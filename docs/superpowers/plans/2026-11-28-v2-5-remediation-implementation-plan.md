@@ -1738,6 +1738,76 @@ Failures / blocked:
 - The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
   not claimed as a Step 8 PASS.
 
+### Step 9 Completed
+
+Modified:
+- `backend/app/Modules/Time/Http/TimeRequestScope.php`
+- `backend/app/Modules/Time/Http/Controllers/{AttendanceController,LeaveController,LeaveOnBehalfController,OvertimeController,OvertimeRequestController,TravelController}.php`
+- `backend/app/Modules/IAM/Authorization/{CapabilityCatalog,RoleTemplateCatalog,pageActions.generated}.php`
+- `backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php`
+- `backend/routes/api.php`
+- `backend/tests/Feature/Time/{LeavePolicyAndOnBehalfTest,OvertimeRequestTest,TimeFactVersionTest,TravelAttendanceLinkTest,TravelPolicyExpenseTest,TravelRequestFilterTest,TravelRequestTest}.php`
+- `docs/openapi/openapi.yaml`, `frontend/src/generated/api.ts`
+- `docs/generated/page-actions.json`, `frontend/src/generated/pageActions.ts`
+- `frontend/src/modules/time/attendance/**`, `frontend/src/modules/time/leave/**`, `frontend/src/modules/time/overtime/**`, `frontend/src/modules/time/travel/**`
+- `frontend/src/modules/time/overtime/pages/OvertimeTravelWorkspacePage.vue` (Delete: unreachable duplicate page)
+- `frontend/tests/unit/{AttendanceWorkspace,LeaveWorkspace,OvertimeWorkspaceTabs,TravelWorkspace,OvertimeTravelWorkspace,attendancePunchesTab,attendanceShiftAdmin,attendanceWorkspaceTabs,leaveWorkspaceTabs}.spec.ts`
+- `frontend/tests/e2e/real/time-managed-subjects.spec.ts` (Add)
+- `docs/evidence/v25/step9/**` (Add)
+
+Changes:
+- Added `TimeRequestScope::subjectEmployment()`. SELF resolves its own live employment; a management
+  actor must supply an explicit `employment_id` and receives a stable `SUBJECT_REQUIRED` validation
+  error rather than silently reading or writing the actor's own employment. Explicit cross-scope
+  subjects return 404.
+- Attendance month/correction, leave balances/preview/ledger/request/on-behalf, overtime
+  request/list/time-off/settlements and travel list/create now use the explicit or record-derived
+  subject. Travel change/cancel derive the subject from the persisted trip record; travel read
+  requires an explicit subject or an explicit team/approval view.
+- Management on-behalf leave permits selecting the actor's own employment as subject while keeping
+  the independent workflow and anti-self-approval policy. The route/command anchor was corrected
+  from MANAGED to COMPANY to match the capability catalog and HR role grants.
+- Fixed the leave-type seed to write an explicit PAID payroll treatment, so seeded reference
+  policies no longer fail submission with `LEAVE_PAYROLL_TREATMENT_UNRESOLVED`.
+- Replaced Time raw controls/overlays/tables with Element Plus, `BusinessForm`, `FormDrawer`,
+  `FormDialog`, `BusinessDatePicker`, `EmployeePicker`, `DepartmentPicker` and `DataTable`. No manual
+  employment-ID text entry remains on the four management workspaces.
+- Management summary views are the defaults for attendance, leave, overtime and travel; self-only
+  tabs/defaults and “我的” management labels were removed while historical SELF reads remain
+  available to genuinely self-scoped actors.
+- Subject changes clear stale balances, previews, conflicts, requests and settlements before the
+  next server read. PAY/TIMEOFF exclusivity, policy snapshots, frozen periods and idempotency are
+  unchanged.
+- Deleted the unreachable `OvertimeTravelWorkspacePage.vue` duplicate instead of maintaining a
+  second, divergent page; its still-relevant component tests were retained.
+- OpenAPI documents explicit management subjects and derived travel change/cancel subjects; the
+  generated client and page/action manifests were regenerated.
+
+Reason:
+- Time facts feed payroll, leave balances and attendance closure. Renaming UI labels without moving
+  the subject boundary would leave management actions silently targeting the signed-in employee and
+  corrupt payroll inputs.
+
+Verification:
+- Full backend suite: 1,750 tests / 61,858 assertions PASS.
+- Full frontend unit suite: 123 files / 734 tests PASS.
+- Typecheck, ESLint (`--max-warnings=0`), HTTP production build, Pint, PHPStan, architecture and
+  capability audit PASS.
+- OpenAPI lint/check, action manifest, page model and `git diff --check` PASS.
+- Step 9-owned Time UI primitive failures: **0**. Repository-wide audit remains FAIL at 697
+  pre-existing failures outside the Time surfaces.
+- Isolated real stack (`v25-step8-live.sqlite`, API `127.0.0.1:8002`, frontend `127.0.0.1:5174`):
+  real M09–M12 management-subject journey PASS (1/1). It proves missing subjects are 422 on all four
+  management APIs, explicit subjects are 200, cross-scope is 404, real leave registration for another
+  employee creates one case and replays idempotently, and all four pages expose explicit employee
+  pickers with no self-only tabs or manual employment-ID fields.
+
+Failures / blocked:
+- Full 37-route visual, 200% zoom, keyboard and reduced-motion acceptance remains BLOCKED to Step 13.
+- Clean/upgraded Docker rebuild and whole-product evidence remain for the Step 13 final pass.
+- The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
+  not claimed as a Step 9 PASS.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again
