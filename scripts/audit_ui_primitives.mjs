@@ -1,18 +1,96 @@
 #!/usr/bin/env node
 /**
- * UI primitive gate.
+ * V2.5 UI primitive and style gate.
  *
- * Business page templates must use the shared presentation layer
- * (`PageShell`, `DataTable`, Element Plus form controls) instead of raw
- * table/input/select/details elements. Shared UI primitives outside the module
- * tree and module form components are out of scope for this gate.
+ * This gate parses every Vue single-file component with the official Vue SFC
+ * compiler and walks the template AST. It replaces the V1 string search, which
+ * skipped shared components and could be defeated by formatting or attributes.
+ *
+ * The pure `auditUiPrimitives` entry point accepts already parsed template
+ * nodes so fixtures do not need the compiler. The repository CLI parses real
+ * SFCs and scans style sources for global resets and hardcoded values.
+ *
+ * Legitimate semantic HTML, chart SVG and the shared primitives themselves are
+ * allowed only through the explicit exception registry below. Every exception
+ * names a reason, an owner and an expiry date.
  */
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const RAW_TAGS = ['<table', '<input', '<select', '<details']
+
+const RAW_CONTROLS = new Set(['input', 'select', 'textarea', 'button', 'details'])
+const RAW_TABLES = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'])
+const RAW_FORM = new Set(['form'])
+const OVERLAYS = new Set(['el-drawer', 'el-dialog', 'formdrawer', 'formdialog', 'form-drawer', 'form-dialog'])
+
+/**
+ * Approved exceptions. Paths are repository-relative POSIX paths. An exception
+ * may narrow itself to a tag; an exact tag match is preferred over a directory
+ * prefix so a broad exception cannot silently cover new code.
+ */
+export const EXCEPTIONS = [
+  {
+    path: 'frontend/src/components/DataTable.vue',
+    tags: ['table', 'thead', 'tbody', 'tr', 'th', 'td'],
+    reason: 'The current DataTable is the controlled native-table implementation; Step 4 replaces it with ElTable and removes this exception.',
+    owner: 'Step 4',
+    expires: '2026-12-31',
+  },
+  {
+    path: 'frontend/src/shared/ui/FormDrawer.vue',
+    tags: ['el-drawer', 'formdrawer', 'form-drawer'],
+    reason: 'Shared overlay primitive encapsulates the Element Plus drawer lifecycle.',
+    owner: 'Shared UI',
+    expires: '2027-06-30',
+  },
+  {
+    path: 'frontend/src/shared/ui/FormDialog.vue',
+    tags: ['el-dialog', 'formdialog', 'form-dialog'],
+    reason: 'Shared overlay primitive encapsulates the Element Plus dialog lifecycle.',
+    owner: 'Shared UI',
+    expires: '2027-06-30',
+  },
+  {
+    path: 'frontend/src/components/PageErrorBoundary.vue',
+    tags: ['button'],
+    reason: 'The error boundary must render a recovery button even if Element Plus failed to load.',
+    owner: 'Shared UI',
+    expires: '2027-06-30',
+  },
+  {
+    path: 'frontend/src/views/LoginView.vue',
+    tags: ['form', 'el-dialog'],
+    reason: 'The authentication forms are native so login remains usable before Element Plus hydration; the single expiry notice is a non-form dialog.',
+    owner: 'Authentication UI',
+    expires: '2027-06-30',
+  },
+]
+
+/**
+ * Global/shared style sources must use the single V2.5 token layer. Scoped page
+ * styles are migrated module by module in later steps, so they are not yet
+ * forced through this list; their raw controls and overlays still are.
+ */
+const GLOBAL_STYLE_PATHS = [
+  'frontend/src/styles/shell.css',
+  'frontend/src/shared/theme/',
+  'frontend/src/shared/ui/',
+  'frontend/src/layouts/',
+  'frontend/src/views/LoginView.vue',
+  'frontend/src/modules/reporting/pages/DashboardPage.vue',
+]
+
+const STYLE_FORBIDDEN = [
+  { pattern: /transition\s*:\s*all\b/i, label: 'transition: all' },
+  { pattern: /--el-drawer-padding-primary\s*:\s*0\b/, label: 'zero global drawer padding' },
+  { pattern: /\.el-(drawer|dialog)\b[^{]*\{[^}]*(padding|margin)\s*:\s*0\b/i, label: 'global overlay padding reset' },
+  { pattern: /#[0-9a-f]{3,8}\b/i, label: 'hardcoded hex color' },
+  { pattern: /\b(?:padding|margin|gap)\s*:\s*\d+px\b/i, label: 'hardcoded spacing' },
+]
+
+const MANUAL_ID = /^(?:employment|employee|person|assignment|orgUnit|org_unit|department|position|contract|scheme|shift|policy|benefit|plan|approver|user|role|manager|owner)(?:_?id|_?code)$/i
 
 function toPosix(value) {
   return value.replaceAll('\\', '/')
@@ -22,38 +100,192 @@ function lineOf(source, index) {
   return source.slice(0, index).split('\n').length
 }
 
-/** Pure primitive audit used by the fixture test and the repository CLI. */
+function tagOf(node) {
+  return typeof node?.tag === 'string' ? node.tag.toLowerCase() : ''
+}
+
+function walk(node, visitor, parent = null) {
+  if (node === null || typeof node !== 'object') return
+  visitor(node, parent)
+
+  for (const child of node.children ?? []) walk(child, visitor, node)
+  for (const branch of node.branches ?? []) {
+    for (const child of branch.children ?? []) walk(child, visitor, node)
+  }
+
+  // v-for renders a child through a FOR node whose source/children differ.
+  if (node.type === 11 && node.source) walk(node.source, visitor, node)
+}
+
+function attrValue(node, names) {
+  for (const prop of node.props ?? []) {
+    const propName = typeof prop.name === 'string' ? prop.name.toLowerCase() : ''
+    if (!names.includes(propName)) continue
+    if (prop.type === 6) return prop.value?.content ?? ''
+    if (prop.type === 7) return typeof prop.exp?.content === 'string' ? prop.exp.content : null
+  }
+  return undefined
+}
+
+function isException(path, tag) {
+  return EXCEPTIONS.some((exception) => {
+    if (exception.path !== path) return false
+    return exception.tags === undefined || exception.tags.includes(tag)
+  })
+}
+
+/**
+ * Pure AST audit. `files` entries are { path, nodes, source? } where nodes are
+ * template AST root children. Returns deterministic failures.
+ */
 export function auditUiPrimitives({ files = [] } = {}) {
   const failures = []
+
   for (const file of files) {
     const path = toPosix(file.path)
-    if (!path.includes('/modules/')) continue
-    if (path.includes('/components/') && !path.endsWith('Page.vue')) continue
-    for (const tag of RAW_TAGS) {
-      const index = file.source.indexOf(tag)
-      if (index !== -1) failures.push(`${path}: raw ${tag.slice(1)} (line ${lineOf(file.source, index)})`)
+    if (!path.endsWith('.vue')) continue
+
+    const roots = Array.isArray(file.nodes) ? file.nodes : []
+    for (const root of roots) {
+      walk(root, (node, parent) => {
+        const tag = tagOf(node)
+        if (tag === '') return
+        const line = node.loc?.start?.line ?? (file.source ? lineOf(file.source, node.loc?.start?.offset ?? 0) : 0)
+
+        if (RAW_CONTROLS.has(tag) && !isException(path, tag)) {
+          failures.push(`${path}:${line}: raw <${tag}> must use an Element Plus control or shared primitive`)
+        }
+        if (RAW_TABLES.has(tag) && !isException(path, tag)) {
+          failures.push(`${path}:${line}: raw <${tag}> must use the shared table contract`)
+        }
+        if (RAW_FORM.has(tag) && !isException(path, tag)) {
+          failures.push(`${path}:${line}: raw <form> must use BusinessForm`)
+        }
+        if (OVERLAYS.has(tag) && !isException(path, tag)) {
+          failures.push(`${path}:${line}: <${tag}> must use FormDrawer/FormDialog`)
+        }
+
+        const type = String(attrValue(node, ['type']) ?? '').toLowerCase()
+        if ((tag === 'input' || tag === 'el-input') && ['date', 'datetime-local', 'month', 'time', 'week'].includes(type)) {
+          failures.push(`${path}:${line}: native ${type} input must use ElDatePicker/ElTimePicker`)
+        }
+
+        for (const prop of node.props ?? []) {
+          const name = typeof prop.name === 'string' ? prop.name : ''
+          const bound = prop.type === 7
+            ? String(prop.exp?.content ?? '').trim()
+            : name
+          const matched = MANUAL_ID.exec(bound)?.[0]
+          if (matched !== undefined && (tag === 'input' || tag === 'el-input' || tag === 'el-input-number')) {
+            failures.push(`${path}:${line}: manual foreign-key field ${matched} must use an object picker`)
+          }
+        }
+
+        // A select whose bound model names a foreign key is a manual-ID control
+        // even when the visible options come from a list.
+        if (tag === 'select' || tag === 'el-select') {
+          const bound = (node.props ?? [])
+            .filter((prop) => prop.type === 7)
+            .map((prop) => String(prop.exp?.content ?? '').trim())
+            .find((value) => MANUAL_ID.test(value))
+          if (bound !== undefined) {
+            failures.push(`${path}:${line}: foreign-key select must use an object picker`)
+          }
+        }
+
+        // Native controls nested in a slot are still native controls; the walk
+        // already visits them, so no special case is required.
+        void parent
+      })
     }
   }
+
+  return { ok: failures.length === 0, failures: [...new Set(failures)].sort() }
+}
+
+/**
+ * Scan CSS/SCSS/Vue style blocks for global design-system violations.
+ */
+export function auditStyles({ files = [] } = {}) {
+  const failures = []
+
+  for (const file of files) {
+    const path = toPosix(file.path)
+    const source = String(file.source ?? '').replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
+    const lines = source.split('\n')
+
+    for (const [index, line] of lines.entries()) {
+      const globalStyle = GLOBAL_STYLE_PATHS.some((prefix) => path.startsWith(prefix))
+      const tokensFile = path.startsWith('frontend/src/shared/theme/')
+
+      for (const rule of STYLE_FORBIDDEN) {
+        if (!globalStyle) continue
+        if (!rule.pattern.test(line)) continue
+        if (tokensFile && (rule.label === 'hardcoded hex color' || rule.label === 'hardcoded spacing')) continue
+        failures.push(`${path}:${index + 1}: ${rule.label}`)
+      }
+    }
+  }
+
   return { ok: failures.length === 0, failures }
 }
 
-function walkVueFiles(directory) {
-  const files = []
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const absolute = join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...walkVueFiles(absolute))
-    else if (entry.isFile() && entry.name.endsWith('.vue')) files.push(absolute)
-  }
-  return files.sort()
+let compilerPromise = null
+function importCompiler() {
+  compilerPromise ??= import(pathToFileURL(resolve(repoRoot, 'node_modules/.pnpm/@vue+compiler-sfc@3.5.46/node_modules/@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js')).href)
+  return compilerPromise
 }
 
-export function auditRepository({ root = repoRoot } = {}) {
-  const modulesPath = join(root, 'frontend/src/modules')
-  const files = walkVueFiles(modulesPath).map((absolute) => ({
+function walkFiles(directory, extensions, output) {
+  for (const entry of readdirSync(directory)) {
+    const absolute = join(directory, entry)
+    const stat = statSync(absolute)
+    if (stat.isDirectory()) {
+      if (entry === 'node_modules' || entry === 'dist') continue
+      walkFiles(absolute, extensions, output)
+    } else if (extensions.some((extension) => entry.endsWith(extension))) {
+      output.push(absolute)
+    }
+  }
+  return output
+}
+
+export async function auditRepository({ root = repoRoot } = {}) {
+  const compiler = await importCompiler()
+  const sourceRoot = join(root, 'frontend/src')
+  const vueFiles = walkFiles(sourceRoot, ['.vue'], []).sort()
+  const files = vueFiles.map((absolute) => {
+    const source = readFileSync(absolute, 'utf8')
+    const parsed = compiler.parse(source, { filename: absolute })
+    return {
+      path: toPosix(relative(root, absolute)),
+      nodes: parsed.descriptor.template?.ast?.children ?? [],
+      source,
+    }
+  })
+
+  const primitiveReport = auditUiPrimitives({ files })
+
+  // Style scanning covers shared CSS plus every SFC style block. The theme
+  // token files are the only place allowed to declare raw hex and pixel spacing.
+  const styleFiles = []
+  styleFiles.push(...walkFiles(sourceRoot, ['.css', '.scss'], []).map((absolute) => ({
     path: toPosix(relative(root, absolute)),
     source: readFileSync(absolute, 'utf8'),
-  }))
-  return auditUiPrimitives({ files })
+  })))
+  for (const absolute of vueFiles) {
+    const source = readFileSync(absolute, 'utf8')
+    for (const match of source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+      styleFiles.push({
+        path: toPosix(relative(root, absolute)),
+        source: match[1],
+      })
+    }
+  }
+  const styleReport = auditStyles({ files: styleFiles })
+
+  const failures = [...primitiveReport.failures, ...styleReport.failures]
+  return { ok: failures.length === 0, failures, scannedVueFiles: vueFiles.length }
 }
 
 function isMainModule() {
@@ -61,10 +293,10 @@ function isMainModule() {
   return resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 }
 
-function main() {
+async function main() {
   let report
   try {
-    report = auditRepository()
+    report = await auditRepository()
   } catch (error) {
     report = { ok: false, failures: [error instanceof Error ? error.message : String(error)] }
   }
@@ -72,4 +304,4 @@ function main() {
   if (!report.ok) process.exitCode = 1
 }
 
-if (isMainModule()) main()
+if (isMainModule()) void main()

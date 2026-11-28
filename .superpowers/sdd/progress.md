@@ -254,3 +254,19 @@ M13, M14, M15, M16, M17, M18, M19, M20. Each writes
 docs/implementation/MXX/integration.json for lead merge.
 
 Boundary: tests/acceptance remain deferred; subagents run only php -l/static.
+
+## V2.5 remediation execution (2026-11-28)
+
+Plan: `docs/superpowers/plans/2026-11-28-v2-5-remediation-implementation-plan.md`
+Baseline HEAD: `980c6de2054bae2a4d172ebb8f2fda3690362af3`
+
+- Step 1: complete — frozen HEAD/package hashes, reproducible scans, exact-HEAD images,
+  isolated clean-install (5181) and upgraded-V2.4 (5182) real stacks; history replay proven.
+- Step 2: complete — ADR-0040, AGENTS V2.5 rules, nine additive import capabilities,
+  actor/subject page metadata for 37 routes, management labels; 22/22 gates passed.
+  - Approved adjustment: OpenAPI/route/action contracts deferred to owning Steps 6–10.
+  - Approved adjustment: EMPLOYEE grant removal deferred to Step 7 with binding migration.
+- Step 3: in progress — AST UI audit, V2.5 tokens, shell/login/dashboard sample.
+- Step 3: complete — AST audit (212 SFCs), V2.5 tokens, Element Plus mapping, login/shell/dashboard
+  sample; login axe PASS; 1440/1024 screenshots captured. Page-scoped migration remains per module.
+- Step 4: next — shared form/dialog/drawer/table/search primitives.

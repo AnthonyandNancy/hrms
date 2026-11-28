@@ -169,7 +169,13 @@ void load()
       <div class="page-header__actions dashboard-actions">
         <label class="dashboard-as-of">
           <span>业务日期</span>
-          <el-input v-model="asOf" type="date" data-testid="dashboard-as-of" aria-label="业务日期" />
+          <el-date-picker
+            v-model="asOf"
+            type="date"
+            value-format="YYYY-MM-DD"
+            data-testid="dashboard-as-of"
+            aria-label="业务日期"
+          />
         </label>
         <el-button :disabled="loading" @click="load">刷新快照</el-button>
       </div>
@@ -299,48 +305,48 @@ void load()
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: var(--v25-space-2);
 }
 
 .dashboard-as-of {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-secondary);
-  font-size: 11px;
+  gap: var(--v25-space-1);
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
 }
 
 .dashboard-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
-  color: var(--color-ink-muted);
-  font-size: 11.5px;
+  gap: var(--v25-space-2) var(--v25-space-4);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .dashboard-anchors {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
-  padding-bottom: 4px;
-  font-size: 12px;
+  gap: var(--v25-space-1) var(--v25-space-4);
+  padding-bottom: var(--v25-space-1);
+  font-size: var(--v25-font-size-small);
 }
 
 .dashboard-anchors a {
-  color: var(--color-ink-secondary);
+  color: var(--v25-text-secondary);
   text-decoration: none;
 }
 
 .dashboard-anchors a:hover {
-  color: var(--color-ink);
+  color: var(--v25-primary);
   text-decoration: underline;
 }
 
 .dashboard-partial__line {
   display: block;
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: var(--v25-font-size-small);
+  line-height: var(--v25-line-height-base);
 }
 
 .dashboard-forbidden {
@@ -355,21 +361,21 @@ void load()
   width: 100%;
   min-width: 620px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--v25-font-size-small);
 }
 
 .drilldown-table th {
-  padding: 9px 14px;
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
+  padding: var(--v25-space-2) var(--v25-space-3);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
+  font-weight: var(--v25-font-weight-heading);
   text-align: left;
-  background: #f8faf9;
-  border-bottom: 1px solid var(--color-line);
+  background: var(--v25-surface-muted);
+  border-bottom: 1px solid var(--v25-border);
 }
 
 .drilldown-table td {
-  padding: 10px 14px;
-  border-bottom: 1px solid #edf1ef;
+  padding: var(--v25-space-2) var(--v25-space-3);
+  border-bottom: 1px solid var(--v25-border);
 }
 </style>

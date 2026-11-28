@@ -1,0 +1,54 @@
+/**
+ * V2.5 motion.
+ *
+ * Only opacity and small transforms animate. There is no `transition: all`,
+ * no table-row reflow animation and no delayed permission check. Reduced motion
+ * removes animation duration and smooth scrolling without hiding state.
+ */
+:root {
+  --v25-ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+  --v25-ease-emphasized: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --v25-transition-fast: var(--v25-motion-hover) var(--v25-ease-standard);
+  --v25-transition-base: var(--v25-motion-fade) var(--v25-ease-standard);
+  --v25-transition-overlay: var(--v25-motion-drawer) var(--v25-ease-emphasized);
+}
+
+.v25-fade-enter-active,
+.v25-fade-leave-active {
+  transition: opacity var(--v25-transition-base);
+}
+
+.v25-fade-enter-from,
+.v25-fade-leave-to {
+  opacity: 0;
+}
+
+.v25-rise-enter-active,
+.v25-rise-leave-active {
+  transition:
+    opacity var(--v25-transition-base),
+    transform var(--v25-transition-base);
+}
+
+.v25-rise-enter-from,
+.v25-rise-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --v25-motion-hover: 0.01ms;
+    --v25-motion-fade: 0.01ms;
+    --v25-motion-drawer: 0.01ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}

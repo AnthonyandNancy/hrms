@@ -1,0 +1,59 @@
+/**
+ * Element Plus theme mapping.
+ *
+ * Element Plus declares its own `--el-*` custom properties. This file maps the
+ * V2.5 token layer onto them once, after the vendor stylesheet. It must not
+ * re-declare component internals or use `!important`; teleported dialogs,
+ * drawers and poppers inherit these body-level variables.
+ */
+:root {
+  --el-color-primary: var(--v25-primary);
+  --el-color-primary-light-3: #8b91ff;
+  --el-color-primary-light-5: #aeb3ff;
+  --el-color-primary-light-7: #d0d3ff;
+  --el-color-primary-light-8: #dfe1ff;
+  --el-color-primary-light-9: var(--v25-primary-soft);
+  --el-color-primary-dark-2: var(--v25-primary-hover);
+
+  --el-color-success: var(--v25-success);
+  --el-color-success-light-9: var(--v25-success-soft);
+  --el-color-warning: var(--v25-warning);
+  --el-color-warning-light-9: var(--v25-warning-soft);
+  --el-color-danger: var(--v25-danger);
+  --el-color-danger-light-9: var(--v25-danger-soft);
+  --el-color-error: var(--v25-danger);
+  --el-color-info: var(--v25-info);
+  --el-color-info-light-9: var(--v25-info-soft);
+
+  --el-bg-color: var(--v25-surface);
+  --el-bg-color-page: var(--v25-layout);
+  --el-bg-color-overlay: var(--v25-surface);
+
+  --el-text-color-primary: var(--v25-text);
+  --el-text-color-regular: var(--v25-text-secondary);
+  --el-text-color-secondary: var(--v25-text-muted);
+  --el-text-color-placeholder: var(--v25-text-muted);
+
+  --el-border-color: var(--v25-border);
+  --el-border-color-light: var(--v25-border);
+  --el-border-color-lighter: var(--v25-border);
+  --el-border-color-extra-light: var(--v25-border);
+  --el-border-color-hover: var(--v25-border-strong);
+
+  --el-border-radius-base: var(--v25-radius-control);
+  --el-border-radius-small: var(--v25-radius-control);
+  --el-border-radius-round: 999px;
+
+  --el-font-family: var(--v25-font-sans);
+  --el-font-size-base: var(--v25-font-size-base);
+  --el-font-size-small: var(--v25-font-size-small);
+  --el-font-size-extra-small: var(--v25-font-size-small);
+
+  --el-box-shadow-light: var(--v25-shadow-card);
+  --el-box-shadow: var(--v25-shadow-overlay);
+  --el-box-shadow-dark: var(--v25-shadow-overlay);
+
+  --el-component-size: var(--v25-control-height);
+  --el-component-size-small: var(--v25-control-height-compact);
+  --el-component-size-large: var(--v25-control-height-login);
+}

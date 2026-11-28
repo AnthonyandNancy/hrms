@@ -1,0 +1,116 @@
+/**
+ * V2.5 design tokens.
+ *
+ * This is the only file allowed to declare raw colour, spacing, radius,
+ * shadow and type values. Business pages and shared components consume the
+ * semantic `--v25-*` variables so a single approved source controls the
+ * Element Plus theme and the shell.
+ *
+ * Light appearance only for this release. All fonts are system fonts; no
+ * remote font request is made and no public CDN dependency is introduced.
+ */
+:root {
+  /* Brand and interaction */
+  --v25-primary: #646cff;
+  --v25-primary-hover: #535bf2;
+  --v25-primary-soft: #eef0ff;
+  --v25-primary-contrast: #ffffff;
+
+  /* Surfaces and text */
+  --v25-layout: #f6f7fb;
+  --v25-surface: #ffffff;
+  --v25-surface-muted: #fafbff;
+  --v25-text: #202534;
+  --v25-text-secondary: #596579;
+  --v25-text-muted: #7b8496;
+  --v25-border: #e5e7ef;
+  --v25-border-strong: #cbd0dc;
+
+  /* Status */
+  --v25-success: #16834d;
+  --v25-success-soft: #e7f5ee;
+  --v25-warning: #a65b06;
+  --v25-warning-soft: #fff3e2;
+  --v25-danger: #d03050;
+  --v25-danger-soft: #fdecef;
+  --v25-info: #2563a8;
+  --v25-info-soft: #eaf2fc;
+
+  /* Spacing scale: only these values may be composed */
+  --v25-space-1: 4px;
+  --v25-space-2: 8px;
+  --v25-space-3: 12px;
+  --v25-space-4: 16px;
+  --v25-space-5: 20px;
+  --v25-space-6: 24px;
+  --v25-space-8: 32px;
+
+  /* Radii */
+  --v25-radius-control: 6px;
+  --v25-radius-card: 8px;
+  --v25-radius-overlay: 12px;
+
+  /* Elevation */
+  --v25-shadow-card: 0 2px 8px rgb(31 41 55 / 5%);
+  --v25-shadow-overlay: 0 12px 40px rgb(31 41 55 / 14%);
+
+  /* Typography */
+  --v25-font-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --v25-font-mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --v25-font-size-base: 14px;
+  --v25-font-size-small: 12px;
+  --v25-font-size-label: 13px;
+  --v25-font-size-title: 22px;
+  --v25-font-size-metric: 28px;
+  --v25-line-height-base: 1.5;
+  --v25-font-weight-heading: 600;
+
+  /* Layout */
+  --v25-sidebar-width: 224px;
+  --v25-sidebar-collapsed-width: 64px;
+  --v25-topbar-height: 56px;
+  --v25-content-padding: 24px;
+  --v25-content-padding-compact: 16px;
+
+  /* Controls */
+  --v25-control-height-compact: 32px;
+  --v25-control-height: 36px;
+  --v25-control-height-login: 40px;
+
+  /* Motion */
+  --v25-motion-hover: 120ms;
+  --v25-motion-fade: 180ms;
+  --v25-motion-drawer: 240ms;
+
+  /* Compatibility aliases for existing V1 pages. These point at the same V2.5
+   * values and will be removed module by module; no page may redefine them. */
+  --font-sans: var(--v25-font-sans);
+  --font-mono: var(--v25-font-mono);
+  --color-ink: var(--v25-text);
+  --color-ink-secondary: var(--v25-text-secondary);
+  --color-ink-muted: var(--v25-text-muted);
+  --color-surface: var(--v25-surface);
+  --color-canvas: var(--v25-layout);
+  --color-canvas-deep: #eef0f7;
+  --color-line: var(--v25-border);
+  --color-line-strong: var(--v25-border-strong);
+  --color-brand: var(--v25-primary);
+  --color-brand-deep: var(--v25-primary-hover);
+  --color-brand-soft: var(--v25-primary-soft);
+  --color-accent: var(--v25-warning);
+  --color-accent-soft: var(--v25-warning-soft);
+  --color-success: var(--v25-success);
+  --color-success-soft: var(--v25-success-soft);
+  --color-warning: var(--v25-warning);
+  --color-warning-soft: var(--v25-warning-soft);
+  --color-danger: var(--v25-danger);
+  --color-danger-soft: var(--v25-danger-soft);
+  --color-info: var(--v25-info);
+  --color-info-soft: var(--v25-info-soft);
+  --shadow-soft: var(--v25-shadow-card);
+  --radius-sm: var(--v25-radius-control);
+  --radius-md: var(--v25-radius-card);
+  --sidebar-width: var(--v25-sidebar-width);
+  --sidebar-width-collapsed: var(--v25-sidebar-collapsed-width);
+  --topbar-height: var(--v25-topbar-height);
+}

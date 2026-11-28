@@ -191,9 +191,9 @@ onBeforeUnmount(() => {
           <span class="sidebar__name">澄明 HR</span>
           <span class="sidebar__tenant">{{ companyLabel }}</span>
         </span>
-        <button
+        <el-button
           class="sidebar__collapse"
-          type="button"
+          text
           :aria-label="app.sidebarCollapsed ? '展开侧边栏' : '收起侧边栏'"
           :aria-expanded="!app.sidebarCollapsed"
           @click="app.toggleSidebar()"
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
             <Expand v-if="app.sidebarCollapsed" />
             <Fold v-else />
           </el-icon>
-        </button>
+        </el-button>
       </div>
 
       <nav class="sidebar__nav" aria-label="V1.1 功能菜单">
@@ -221,8 +221,8 @@ onBeforeUnmount(() => {
             </RouterLink>
           </template>
           <template v-else>
-            <button
-              type="button"
+            <el-button
+              text
               class="nav-link nav-link--group"
               :class="{ 'nav-link--group-active': isGroupOpen(item) }"
               :aria-expanded="isGroupOpen(item)"
@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
                 <ArrowDown v-if="isGroupOpen(item)" />
                 <ArrowRight v-else />
               </el-icon>
-            </button>
+            </el-button>
             <div
               v-if="isGroupOpen(item) && !app.sidebarCollapsed"
               :id="`nav-group-${item.key}`"
@@ -269,15 +269,15 @@ onBeforeUnmount(() => {
 
     <div class="main-area">
       <header class="topbar">
-        <button
+        <el-button
           class="topbar__menu"
-          type="button"
+          text
           :aria-label="app.mobileNavOpen ? '关闭主导航' : '打开主导航'"
           :aria-expanded="app.mobileNavOpen"
           @click="app.toggleMobileNav()"
         >
           <el-icon aria-hidden="true"><Menu /></el-icon>
-        </button>
+        </el-button>
         <div class="topbar__context">
           <p class="topbar__eyebrow">澄明科技 · 人力资源</p>
           <span class="topbar__title">{{ pageTitle }}</span>
@@ -289,14 +289,14 @@ onBeforeUnmount(() => {
           </el-badge>
         </RouterLink>
         <el-dropdown trigger="click" @command="handleCommand">
-          <button class="account" type="button" aria-label="打开账户菜单">
+          <el-button text class="account" aria-label="打开账户菜单">
             <span class="account__avatar" aria-hidden="true">{{ session.principal?.initials }}</span>
             <span class="account__copy">
               <span class="account__name">{{ session.principal?.displayName }}</span>
               <span class="account__role">{{ session.principal?.jobTitle }}</span>
             </span>
             <el-icon aria-hidden="true"><ArrowDown /></el-icon>
-          </button>
+          </el-button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="workspace">我的工作台</el-dropdown-item>

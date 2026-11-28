@@ -1677,6 +1677,54 @@ Verification:
 - `frontend: vitest` affected suites → PASS, 25 tests (plus later full frontend-unit run 115 files / 677 tests)
 - evidence: `docs/implementation/v25/00-baseline/step2-*.log`
 
+### Step 3 Completed
+
+Modified:
+- `frontend/src/shared/theme/tokens.css` (Add)
+- `frontend/src/shared/theme/element-theme.css` (Add)
+- `frontend/src/shared/theme/motion.css` (Add)
+- `frontend/src/main.ts`
+- `frontend/src/styles/main.css`
+- `frontend/src/layouts/AppShell.vue`
+- `frontend/src/views/LoginView.vue`
+- `frontend/src/shared/ui/PageShell.vue`
+- `frontend/src/modules/reporting/pages/DashboardPage.vue`
+- `frontend/tests/unit/themeTokens.spec.ts` (Add)
+- `scripts/audit_ui_primitives.mjs`
+- `scripts/tests/audit_ui_primitives.test.mjs`
+- `.superpowers/sdd/progress.md`
+- `docs/evidence/v25/step3/**` (Add)
+
+Changes:
+- Replaced the partial string scan with an AST-based gate over all 212 Vue SFCs. It detects raw
+  controls, tables, forms, native date controls, manual foreign keys and direct overlays, with a
+  narrow, documented exception registry. Style scanning covers the shared/global surface.
+- Added one token source and mapped Element Plus, typography, spacing, radii, elevation, layout
+  and reduced motion to it. Removed the legacy teal root block and global drawer padding reset.
+- Applied the V2.5 sample to login, AppShell, PageShell and the dashboard date/table surface.
+- Replaced four shell native buttons with Element Plus controls and the dashboard native date
+  input with `el-date-picker`.
+- Captured login screenshots at 1440×900 and 1024×768 plus an axe login check.
+
+Reason:
+- UI changes must be enforced by a real template AST rather than a regex that skips shared
+  components, and the approved visual sample must be frozen before module migration.
+
+Verification:
+- `node --test scripts/tests/audit_ui_primitives.test.mjs` → PASS (6 tests)
+- AST scan parsed 212 SFCs (baseline violations recorded; full blocking deferred to Step 13)
+- `pnpm run typecheck` → PASS
+- `pnpm run lint` → PASS
+- `VITE_API_MODE=http pnpm run build` → PASS
+- focused Vitest → PASS (27 tests: theme/navigation/page-model/workspace-copy)
+- login axe smoke → PASS
+- login screenshots: 1440×900 and 1024×768
+- full a11y/mock smoke and 200% zoom/keyboard/reduced-motion are recorded as FAIL/BLOCKED, not PASS
+
+Residual:
+- 1,760 page-scoped baseline violations remain; each module removes its own in Steps 4–13.
+- Full-route visual acceptance, drawers, 200% zoom, keyboard and reduced-motion evidence → Step 13.
+
 Deferred by approved adjustment:
 - import routes/jobs/handlers and their OpenAPI/action artifacts → Step 6
 - `EMPLOYEE` grant removal and forward-only binding migration → Step 7

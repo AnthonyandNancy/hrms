@@ -7,6 +7,9 @@ import router from './router'
 import { installChunkFailureFallback } from './utils/chunkFailure'
 import { resolveApi } from './api'
 import 'element-plus/dist/index.css'
+import './shared/theme/tokens.css'
+import './shared/theme/element-theme.css'
+import './shared/theme/motion.css'
 import './styles/main.css'
 
 async function bootstrap(): Promise<void> {

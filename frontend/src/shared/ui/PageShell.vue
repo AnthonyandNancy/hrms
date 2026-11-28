@@ -16,7 +16,22 @@ defineProps<{ title: string; description?: string }>()
 </template>
 
 <style scoped>
-.page-shell { display: flex; flex-direction: column; gap: 16px; }
-.page-shell__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.page-shell__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-4);
+}
+
+.page-shell__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--v25-space-4);
+}
+
+.page-shell__actions {
+  display: flex;
+  gap: var(--v25-space-2);
+  flex-wrap: wrap;
+}
 </style>

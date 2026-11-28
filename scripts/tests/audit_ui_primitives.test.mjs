@@ -1,14 +1,126 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { auditUiPrimitives } from '../audit_ui_primitives.mjs'
+import { auditStyles, auditUiPrimitives } from '../audit_ui_primitives.mjs'
 
-test('rejects business pages with raw table/input/select', () => {
+const node = (tag, props = [], line = 1, children = []) => ({
+  type: 1,
+  tag,
+  props,
+  children,
+  loc: { start: { line } },
+})
+const attribute = (name, content) => ({ type: 6, name, value: { content } })
+const directive = (name, content) => ({ type: 7, name, exp: { content } })
+
+test('rejects raw controls, tables, forms and direct overlays in templates', () => {
   const result = auditUiPrimitives({
     files: [
-      { path: 'frontend/src/modules/platform/pages/SystemUsersPage.vue', source: '<table><input /><select /></table>' },
-      { path: 'frontend/src/shared/ui/DataTable.vue', source: '<el-table />' },
+      {
+        path: 'frontend/src/modules/platform/pages/SystemUsersPage.vue',
+        nodes: [
+          node('table', [], 2, [
+            node('thead', [], 3),
+            node('tr', [], 4, [node('th', [], 5)]),
+            node('td', [], 6, [node('input', [], 7), node('select', [], 8), node('textarea', [], 9)]),
+          ]),
+          node('button', [], 10),
+          node('form', [], 11),
+          node('details', [], 12),
+          node('el-drawer', [], 13),
+          node('el-dialog', [], 14),
+        ],
+      },
     ],
   })
+
   assert.equal(result.ok, false)
-  assert.match(result.failures.join('\n'), /SystemUsersPage\.vue: raw table/)
+  const failures = result.failures.join('\n')
+  for (const fragment of [
+    'raw <table>',
+    'raw <input>',
+    'raw <select>',
+    'raw <textarea>',
+    'raw <button>',
+    'raw <form>',
+    'raw <details>',
+    'FormDrawer/FormDialog',
+  ]) {
+    assert.ok(failures.includes(fragment), `missing ${fragment}`)
+  }
+})
+
+test('accepts the approved shared primitives', () => {
+  const result = auditUiPrimitives({
+    files: [
+      { path: 'frontend/src/shared/ui/FormDrawer.vue', nodes: [node('el-drawer', [], 3)] },
+      { path: 'frontend/src/shared/ui/FormDialog.vue', nodes: [node('el-dialog', [], 3)] },
+      { path: 'frontend/src/components/DataTable.vue', nodes: [node('table', [], 3), node('td', [], 4)] },
+      { path: 'frontend/src/components/PageErrorBoundary.vue', nodes: [node('button', [], 3)] },
+      { path: 'frontend/src/modules/example/GoodPage.vue', nodes: [node('el-button', [], 3), node('el-table', [], 4)] },
+    ],
+  })
+
+  assert.deepEqual(result, { ok: true, failures: [] })
+})
+
+test('rejects native date controls and manual foreign-key controls', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/people/contracts/ContractFormDrawer.vue',
+        nodes: [
+          node('el-input', [attribute('type', 'date')], 4),
+          node('input', [attribute('type', 'month')], 5),
+          node('el-input', [directive('model', 'employment_id')], 6),
+          node('el-input-number', [directive('model', 'scheme_code')], 7),
+          node('el-select', [directive('model', 'contract_id')], 8),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const failures = result.failures.join('\n')
+  assert.ok(failures.includes('native date input'))
+  assert.ok(failures.includes('native month input'))
+  assert.ok(failures.includes('manual foreign-key field employment_id'))
+  assert.ok(failures.includes('manual foreign-key field scheme_code'))
+  assert.ok(failures.includes('foreign-key select'))
+})
+
+test('does not scan arbitrary text for hex colors', () => {
+  const result = auditStyles({
+    files: [
+      { path: 'frontend/src/modules/example/GoodPage.vue', source: '<p>#ffffff is a code</p>' },
+    ],
+  })
+
+  assert.deepEqual(result, { ok: true, failures: [] })
+})
+
+test('rejects global drawer padding reset and transition: all', () => {
+  const result = auditStyles({
+    files: [
+      {
+        path: 'frontend/src/layouts/AppShell.vue',
+        source: '.el-drawer { --el-drawer-padding-primary: 0; }\n.a { transition: all 200ms ease; }\n',
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\n').includes('zero global drawer padding'))
+  assert.ok(result.failures.join('\n').includes('transition: all'))
+})
+
+test('allows raw hex only in the shared token source', () => {
+  const result = auditStyles({
+    files: [
+      { path: 'frontend/src/shared/theme/tokens.css', source: ':root { --v25-primary: #646cff; }' },
+      { path: 'frontend/src/shared/ui/Example.vue', source: '.x { color: #ff0000; }' },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\n').includes('frontend/src/shared/ui/Example.vue'))
 })
