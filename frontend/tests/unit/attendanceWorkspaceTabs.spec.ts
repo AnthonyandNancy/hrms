@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useSessionStore } from '@/stores/session'
+import ElementPlus from 'element-plus'
 import AttendanceWorkspacePage from '@/modules/time/attendance/pages/AttendanceWorkspacePage.vue'
 
 const resource = vi.hoisted(() => ({
@@ -96,10 +97,14 @@ function punchPage(): Record<string, unknown> {
   }
 }
 
-async function mountPage(capabilities: string[], query = ''): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
+async function mountPage(capabilities: string[], query = '', employmentId: number | null = 1): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    principal: employmentId === null ? null : { employmentId } as never,
+  })
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -110,11 +115,7 @@ async function mountPage(capabilities: string[], query = ''): Promise<{ wrapper:
 
   const wrapper = mount(AttendanceWorkspacePage, {
     global: {
-      plugins: [pinia, router],
-      stubs: {
-        'el-pagination': { template: '<div />' },
-        'el-input': { template: '<input />' },
-      },
+      plugins: [pinia, router, ElementPlus],
     },
   })
   return { wrapper, router }
@@ -231,16 +232,17 @@ describe('M09 attendance role-aware workspace tabs', () => {
   it('declares the ten-tab type and visibleTabs gate and no TimePayrollPage dependency', () => {
     const page = readFileSync(resolve('src/modules/time/attendance/pages/AttendanceWorkspacePage.vue'), 'utf8')
 
-    expect(page).toContain("type AttendanceTab = 'my' | 'punches' | 'calendar' | 'exceptions' | 'corrections' | 'rules' | 'shifts' | 'schedules' | 'closing' | 'devices'")
+    expect(page).toContain("type AttendanceTab = 'summary' | 'punches' | 'calendar' | 'exceptions' | 'corrections' | 'rules' | 'shifts' | 'schedules' | 'closing' | 'devices'")
     expect(page).toContain('visibleTabs')
     expect(page).not.toContain('TimePayrollPage')
   })
 
-  it('shows only self-service tabs for a plain employee', async () => {
+  it('shows only self-service tabs for an actor without management capabilities', async () => {
     const { wrapper } = await mountPage(['time.attendance.read'], '?month=2026-11')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="attendance-tab-my"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="attendance-tab-summary"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="attendance-tab-my"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-tab-punches"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-tab-rules"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-tab-shifts"]').exists()).toBe(false)
@@ -264,7 +266,7 @@ describe('M09 attendance role-aware workspace tabs', () => {
     ], '?month=2026-11')
     await flushPromises()
 
-    for (const tab of ['my', 'punches', 'calendar', 'exceptions', 'corrections', 'rules', 'shifts', 'schedules', 'closing', 'devices']) {
+    for (const tab of ['summary', 'punches', 'calendar', 'exceptions', 'corrections', 'rules', 'shifts', 'schedules', 'closing', 'devices']) {
       expect(wrapper.find(`[data-testid="attendance-tab-${tab}"]`).exists(), tab).toBe(true)
     }
   })

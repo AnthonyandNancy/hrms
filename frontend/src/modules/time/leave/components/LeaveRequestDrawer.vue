@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   formatLeaveNumber,
@@ -108,6 +111,14 @@ const halfDayDisabled = computed(() => form.startDate === '' || form.endDate ===
 function close(): void {
   if (submitting.value) return
   emit('update:modelValue', false)
+}
+
+function setOpen(open: boolean): void {
+  if (!open) {
+    close()
+    return
+  }
+  emit('update:modelValue', true)
 }
 
 function resetSubmission(): void {
@@ -315,218 +326,194 @@ watch(
     if (canPreview()) void runPreview()
   },
 )
+
+// A management subject change must invalidate any preview, conflict and
+// idempotency identity that belonged to the previous employee.
+watch(
+  () => [props.subjectEmploymentId, props.mode] as const,
+  () => {
+    resetPreview()
+    resetSubmission()
+    if (props.modelValue && canPreview()) void runPreview()
+  },
+)
 </script>
 
 <template>
-  <div v-if="props.modelValue" class="leave-drawer-overlay" role="presentation" @click.self="close">
-    <section class="leave-drawer" role="dialog" aria-modal="true" aria-label="申请请假">
-      <header class="leave-drawer__header">
-        <div>
-          <h2 class="leave-drawer__title">{{ onBehalf ? '代员工申请请假' : '申请请假' }}</h2>
-          <p class="leave-drawer__subtitle">
-            {{ onBehalf ? '申请主体为已选择员工，操作者与申请员工分别记录。' : '申请主体固定为当前登录员工，页面不能指定他人。' }}
-            先由服务端预览扣减与日期冲突，确认后再提交。
-          </p>
-        </div>
-        <button type="button" class="leave-drawer__close" aria-label="关闭请假申请抽屉" @click="close">关闭</button>
-      </header>
+  <FormDrawer
+    :model-value="props.modelValue"
+    :title="onBehalf ? '代员工申请请假' : '申请请假'"
+    size="md"
+    :confirm-loading="submitting"
+    data-testid="leave-request-drawer"
+    @update:model-value="setOpen"
+  >
+    <p class="leave-drawer__subtitle">
+      {{ onBehalf ? '申请主体为已选择员工，操作者与申请员工分别记录。' : '申请主体固定为当前登录员工，页面不能指定他人。' }}
+      先由服务端预览扣减与日期冲突，确认后再提交。
+    </p>
 
-      <form class="leave-drawer__form" data-testid="leave-form" @submit.prevent="submit">
-        <div class="leave-drawer__row">
-          <label class="leave-drawer__field">
-            <span>假期类型</span>
-            <select v-model="form.leaveTypeCode" data-testid="leave-type" required>
-              <option v-if="props.types.length === 0" value="" disabled>暂无可用假期类型</option>
-              <option v-for="type in props.types" :key="type.code" :value="type.code">
-                {{ type.name }}（{{ leaveUnitLabel(type.unit) }}）
-              </option>
-            </select>
-            <small v-if="selectedType?.requiresAttachment" class="leave-drawer__hint">该假期类型需要证明材料，审批时补充。</small>
-            <small v-else-if="selectedType?.allowNegative === false" class="leave-drawer__hint">不允许负余额；提交前必须满足可用余额。</small>
-          </label>
-
-          <div class="leave-drawer__field">
-            <span>当前余额</span>
-            <p class="leave-drawer__balance">
-              <template v-if="balance">
-                {{ formatLeaveQuantity(balance.available, balance.unit) }}
-                <small>截至 {{ balance.asOf || '服务端未返回日期' }}</small>
-              </template>
-              <template v-else>服务端未返回该类型的余额</template>
-            </p>
-          </div>
-        </div>
-
-        <div class="leave-drawer__row">
-          <label class="leave-drawer__field">
-            <span>开始日期</span>
-            <input v-model="form.startDate" data-testid="leave-start" type="date" required />
-          </label>
-          <label class="leave-drawer__field">
-            <span>结束日期</span>
-            <input v-model="form.endDate" data-testid="leave-end" type="date" required />
-          </label>
-        </div>
-
-        <label class="leave-drawer__check">
-          <input
-            v-model="form.halfDay"
-            data-testid="leave-half-day"
-            type="checkbox"
-            :disabled="halfDayDisabled"
+    <BusinessForm
+      :model="form"
+      :columns="2"
+      data-testid="leave-form"
+      class="leave-drawer__form"
+      @submit="submit"
+    >
+      <label class="leave-drawer__field">
+        <span>假期类型</span>
+        <el-select v-model="form.leaveTypeCode" data-testid="leave-type" required>
+          <el-option v-if="props.types.length === 0" value="" disabled label="暂无可用假期类型" />
+          <el-option
+            v-for="type in props.types"
+            :key="type.code"
+            :value="type.code"
+            :label="`${type.name}（${leaveUnitLabel(type.unit)}）`"
           />
-          <span>仅请半天（开始与结束必须为同一天）</span>
-        </label>
+        </el-select>
+        <small v-if="selectedType?.requiresAttachment" class="leave-drawer__hint">该假期类型需要证明材料，审批时补充。</small>
+        <small v-else-if="selectedType?.allowNegative === false" class="leave-drawer__hint">不允许负余额；提交前必须满足可用余额。</small>
+      </label>
 
-        <label class="leave-drawer__field">
-          <span>请假事由</span>
-          <textarea
-            v-model="form.reason"
-            data-testid="leave-reason"
-            rows="3"
-            maxlength="500"
-            placeholder="请填写审批人可见的具体事由"
-          />
-          <small class="leave-drawer__hint">必填，至少 {{ REASON_MIN_LENGTH }} 个字（与接口校验一致）。</small>
-        </label>
-
-        <section class="leave-drawer__preview" aria-live="polite" aria-label="请假预览" data-testid="leave-preview">
-          <header class="leave-drawer__preview-head">
-            <h3>服务端预览</h3>
-            <span v-if="previewLoading" data-testid="leave-preview-loading">正在检查余额与冲突…</span>
-            <span v-else-if="previewFresh" data-testid="leave-preview-fresh">预览已更新</span>
-            <span v-else data-testid="leave-preview-stale">等待预览</span>
-          </header>
-
-          <template v-if="previewFresh && preview">
-            <dl class="leave-drawer__deduction">
-              <div>
-                <dt>本次扣减</dt>
-                <dd>{{ formatLeaveNumber(preview.requestedDays) }} {{ previewUnitLabel }}</dd>
-              </div>
-              <div>
-                <dt>当前可用</dt>
-                <dd>{{ formatLeaveNumber(preview.availableBefore) }} {{ previewUnitLabel }}</dd>
-              </div>
-              <div>
-                <dt>提交后可用</dt>
-                <dd :class="{ 'leave-drawer__negative': preview.availableAfter < 0 }">
-                  {{ formatLeaveNumber(preview.availableAfter) }} {{ previewUnitLabel }}
-                </dd>
-              </div>
-              <div>
-                <dt>服务端计算天数</dt>
-                <dd>{{ preview.workingDays }} 天</dd>
-              </div>
-            </dl>
-
-            <p class="leave-drawer__preview-note">
-              余额在提交时预占，审批通过后结算；预览不能替代服务端最终校验。
-            </p>
-
-            <ul v-if="preview.conflicts.length" class="leave-drawer__conflicts">
-              <li
-                v-for="(conflict, index) in preview.conflicts"
-                :key="`${conflict.code}-${index}`"
-                :class="conflict.severity === 'BLOCKING' ? 'leave-drawer__conflict--blocking' : 'leave-drawer__conflict--warning'"
-              >
-                <span class="leave-drawer__conflict-tag">
-                  {{ conflict.severity === 'BLOCKING' ? '阻断' : '提醒' }}
-                </span>
-                {{ previewConflictText(conflict) }}
-              </li>
-            </ul>
+      <div class="leave-drawer__field">
+        <span>当前余额</span>
+        <p class="leave-drawer__balance">
+          <template v-if="balance">
+            {{ formatLeaveQuantity(balance.available, balance.unit) }}
+            <small>截至 {{ balance.asOf || '服务端未返回日期' }}</small>
           </template>
+          <template v-else>服务端未返回该类型的余额</template>
+        </p>
+      </div>
 
-          <p v-else class="leave-drawer__preview-wait">
-            调整类型或日期后，服务端会重新检查扣减与冲突；预览完成前不能提交。
-          </p>
-        </section>
+      <label class="leave-drawer__field">
+        <span>开始日期</span>
+        <BusinessDatePicker v-model="form.startDate" data-testid="leave-start" />
+      </label>
+      <label class="leave-drawer__field">
+        <span>结束日期</span>
+        <BusinessDatePicker v-model="form.endDate" data-testid="leave-end" />
+      </label>
 
-        <div
-          v-if="validationMessage || submitError"
-          class="leave-drawer__error"
-          role="alert"
-          data-testid="leave-submit-error"
+      <label class="leave-drawer__check">
+        <el-checkbox
+          v-model="form.halfDay"
+          data-testid="leave-half-day"
+          :disabled="halfDayDisabled"
         >
-          <p v-if="validationMessage">{{ validationMessage }}</p>
-          <template v-if="submitError">
-            <p>{{ submitError.message }}</p>
-            <p v-for="(messages, field) in submitError.fieldErrors" :key="field" class="leave-drawer__field-error">
-              {{ messages.join('；') }}
-            </p>
-            <p v-if="submitError.requestId" class="leave-drawer__request-id">
-              请求编号：{{ submitError.requestId }}
-            </p>
-          </template>
-        </div>
+          仅请半天（开始与结束必须为同一天）
+        </el-checkbox>
+      </label>
 
-        <footer class="leave-drawer__actions">
-          <button type="button" class="leave-drawer__secondary" :disabled="submitting" @click="close">取消</button>
-          <button
-            type="submit"
-            class="leave-drawer__primary"
-            data-testid="leave-submit"
-            :disabled="submitting || !previewFresh || previewLoading"
-          >
-            {{ submitting ? '正在提交…' : '提交请假申请' }}
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
+      <label class="leave-drawer__field leave-drawer__field--wide">
+        <span>请假事由</span>
+        <el-input
+          v-model="form.reason"
+          data-testid="leave-reason"
+          type="textarea"
+          :rows="3"
+          maxlength="500"
+          placeholder="请填写审批人可见的具体事由"
+        />
+        <small class="leave-drawer__hint">必填，至少 {{ REASON_MIN_LENGTH }} 个字（与接口校验一致）。</small>
+      </label>
+
+      <section class="leave-drawer__preview leave-drawer__field--wide" aria-live="polite" aria-label="请假预览" data-testid="leave-preview">
+        <header class="leave-drawer__preview-head">
+          <h3>服务端预览</h3>
+          <span v-if="previewLoading" data-testid="leave-preview-loading">正在检查余额与冲突…</span>
+          <span v-else-if="previewFresh" data-testid="leave-preview-fresh">预览已更新</span>
+          <span v-else data-testid="leave-preview-stale">等待预览</span>
+        </header>
+
+        <template v-if="previewFresh && preview">
+          <dl class="leave-drawer__deduction">
+            <div>
+              <dt>本次扣减</dt>
+              <dd>{{ formatLeaveNumber(preview.requestedDays) }} {{ previewUnitLabel }}</dd>
+            </div>
+            <div>
+              <dt>当前可用</dt>
+              <dd>{{ formatLeaveNumber(preview.availableBefore) }} {{ previewUnitLabel }}</dd>
+            </div>
+            <div>
+              <dt>提交后可用</dt>
+              <dd :class="{ 'leave-drawer__negative': preview.availableAfter < 0 }">
+                {{ formatLeaveNumber(preview.availableAfter) }} {{ previewUnitLabel }}
+              </dd>
+            </div>
+            <div>
+              <dt>服务端计算天数</dt>
+              <dd>{{ preview.workingDays }} 天</dd>
+            </div>
+          </dl>
+
+          <p class="leave-drawer__preview-note">
+            余额在提交时预占，审批通过后结算；预览不能替代服务端最终校验。
+          </p>
+
+          <ul v-if="preview.conflicts.length" class="leave-drawer__conflicts">
+            <li
+              v-for="(conflict, index) in preview.conflicts"
+              :key="`${conflict.code}-${index}`"
+              :class="conflict.severity === 'BLOCKING' ? 'leave-drawer__conflict--blocking' : 'leave-drawer__conflict--warning'"
+            >
+              <span class="leave-drawer__conflict-tag">
+                {{ conflict.severity === 'BLOCKING' ? '阻断' : '提醒' }}
+              </span>
+              {{ previewConflictText(conflict) }}
+            </li>
+          </ul>
+        </template>
+
+        <p v-else class="leave-drawer__preview-wait">
+          调整类型或日期后，服务端会重新检查扣减与冲突；预览完成前不能提交。
+        </p>
+      </section>
+
+      <div
+        v-if="validationMessage || submitError"
+        class="leave-drawer__error leave-drawer__field--wide"
+        role="alert"
+        data-testid="leave-submit-error"
+      >
+        <p v-if="validationMessage">{{ validationMessage }}</p>
+        <template v-if="submitError">
+          <p>{{ submitError.message }}</p>
+          <p v-for="(messages, field) in submitError.fieldErrors" :key="field" class="leave-drawer__field-error">
+            {{ messages.join('；') }}
+          </p>
+          <p v-if="submitError.requestId" class="leave-drawer__request-id">
+            请求编号：{{ submitError.requestId }}
+          </p>
+        </template>
+      </div>
+    </BusinessForm>
+
+    <template #footer="{ cancel }">
+      <div class="leave-drawer__actions">
+        <el-button :disabled="submitting" @click="cancel">取消</el-button>
+        <el-button
+          type="primary"
+          data-testid="leave-submit"
+          :loading="submitting"
+          :disabled="submitting || !previewFresh || previewLoading"
+          @click="submit"
+        >
+          {{ submitting ? '正在提交…' : '提交请假申请' }}
+        </el-button>
+      </div>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>
-.leave-drawer-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  justify-content: flex-end;
-  background: rgb(15 23 32 / 36%);
-}
-
-.leave-drawer {
-  display: flex;
-  flex-direction: column;
-  width: min(560px, 100vw);
-  height: 100%;
-  overflow-y: auto;
-  background: #fff;
-  box-shadow: -18px 0 48px rgb(15 23 32 / 18%);
-}
-
-.leave-drawer__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 22px 14px;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.leave-drawer__title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-}
-
 .leave-drawer__subtitle {
   max-width: 430px;
   margin: 5px 0 0;
   color: var(--color-ink-muted);
   font-size: 11.5px;
   line-height: 1.55;
-}
-
-.leave-drawer__close {
-  padding: 5px 10px;
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-  cursor: pointer;
 }
 
 .leave-drawer__form {
@@ -718,39 +705,6 @@ watch(
   color: var(--color-ink-muted);
   font-family: var(--font-mono, monospace);
   font-size: 9.5px;
-}
-
-.leave-drawer__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.leave-drawer__primary,
-.leave-drawer__secondary {
-  padding: 7px 14px;
-  font-size: 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-drawer__primary {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.leave-drawer__primary:disabled,
-.leave-drawer__secondary:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.leave-drawer__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
 }
 
 @media (max-width: 560px) {

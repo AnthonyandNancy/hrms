@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
+import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import AttendanceRecordTable from '@/modules/time/attendance/components/AttendanceRecordTable.vue'
 import type { AttendancePunch, AttendanceRecord } from '@/modules/time/attendance/api'
@@ -51,15 +52,15 @@ function mountTable(capabilities: string[], showPunches = true) {
       canCorrect: capabilities.includes('time.attendance.correct.request'),
     },
     global: {
-      plugins: [pinia],
-      stubs: { 'el-pagination': { template: '<div />' } },
+      plugins: [pinia, ElementPlus],
     },
   })
 }
 
 describe('M09 attendance records/punches table', () => {
-  it('renders scoped record fields and real punch evidence without a hash column', () => {
+  it('renders scoped record fields and real punch evidence without a hash column', async () => {
     const wrapper = mountTable(['time.attendance.read', 'time.punch.read', 'time.attendance.export'])
+    await flushPromises()
 
     expect(wrapper.text()).toContain('E0001')
     expect(wrapper.text()).toContain('合成员工')
@@ -68,12 +69,14 @@ describe('M09 attendance records/punches table', () => {
     expect(wrapper.text()).not.toContain('raw_payload_hash')
   })
 
-  it('gates export and correction buttons by rendered capability', () => {
+  it('gates export and correction buttons by rendered capability', async () => {
     const readOnly = mountTable(['time.attendance.read'])
+    await flushPromises()
     expect(readOnly.find('[data-testid="attendance-export"]').exists()).toBe(false)
     expect(readOnly.find('[data-testid="attendance-record-correct-1-2026-11-24"]').exists()).toBe(false)
 
     const manager = mountTable(['time.attendance.read', 'time.attendance.export', 'time.attendance.correct.request'])
+    await flushPromises()
     expect(manager.find('[data-testid="attendance-export"]').exists()).toBe(true)
     expect(manager.find('[data-testid="attendance-record-correct-1-2026-11-24"]').exists()).toBe(true)
   })

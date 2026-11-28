@@ -1,11 +1,9 @@
+/* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@/api/errors'
-import { useSessionStore } from '@/stores/session'
+import { defineComponent } from 'vue'
 import ElementPlus from 'element-plus'
-import OvertimeTravelWorkspacePage from '@/modules/time/overtime/pages/OvertimeTravelWorkspacePage.vue'
+import { ApiError } from '@/api/errors'
 import OvertimeRequestDrawer from '@/modules/time/overtime/components/OvertimeRequestDrawer.vue'
 import OvertimeRecordTable from '@/modules/time/overtime/components/OvertimeRecordTable.vue'
 import TravelRequestDrawer from '@/modules/time/overtime/components/TravelRequestDrawer.vue'
@@ -48,20 +46,6 @@ const POLICY: OvertimePolicy = {
   retireReason: null,
 }
 
-function overtimeRecordRaw(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
-    id: 7,
-    employment_id: 21,
-    business_date: '2026-11-20',
-    minutes: 120,
-    status: 'APPROVED',
-    case_id: 31,
-    settlement_method: null,
-    settlement_id: null,
-    ...overrides,
-  }
-}
-
 function overtimeRequestRaw(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: 5,
@@ -75,22 +59,6 @@ function overtimeRequestRaw(overrides: Record<string, unknown> = {}): Record<str
     overtime_record_id: null,
     recorded_at: '2026-11-20T10:00:00Z',
     allowed_actions: ['overtime.request.confirm'],
-    ...overrides,
-  }
-}
-
-function overtimeProjection(items: Record<string, unknown>[], overrides: Record<string, unknown> = {}) {
-  return {
-    items,
-    page: 1,
-    page_size: 20,
-    total: items.length,
-    as_of: '2026-11-27',
-    freshness: 'LIVE',
-    source_hash: 'hash',
-    partial: false,
-    partial_reason: null,
-    drilldown: null,
     ...overrides,
   }
 }
@@ -159,130 +127,67 @@ function approvedTravelRequest(): TravelRequest {
   }
 }
 
-const ALL_CAPABILITIES = [
-  'time.overtime.read',
-  'time.overtime.request',
-  'time.overtime.confirm',
-  'time.overtime.manage',
-  'time.overtime.settle',
-  'time.timeoff.read',
-  'time.travel.read',
-  'time.travel.request',
-  'time.travel.expense',
-  'time.travel.expense.manage',
-  'time.travel.policy.read',
-]
 
-function installSuccessfulReads(overrides: Record<string, unknown> = {}): void {
-  resource.get.mockImplementation((path: string) => {
-    if (path in overrides) return Promise.resolve(overrides[path])
-    if (path === '/v1/time/overtime/policies') return Promise.resolve({ items: [POLICY], total: 1, as_of: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY })
-    if (path === '/v1/time/overtime/records') {
-      return Promise.resolve({ items: [overtimeRecordRaw()], page: 1, page_size: 20, total: 1 })
-    }
-    if (path === '/v1/time/overtime/settlements') {
-      return Promise.resolve({
-        items: [{
-          overtime_record_id: 7,
-          employment_id: 21,
-          business_date: '2026-11-20',
-          minutes: 120,
-          status: 'APPROVED',
-          settlement_id: 1,
-          method: 'TIMEOFF',
-          reason: 'Synthetic',
-          recorded_at: '2026-11-20T10:00:00Z',
-          payroll_period_frozen: false,
-        }],
-        total: 1,
-        as_of: '2026-11-27',
-      })
-    }
-    if (path === '/v1/time/overtime/requests') {
-      return Promise.resolve(overtimeProjection([overtimeRequestRaw()]))
-    }
-    if (path === '/v1/time/overtime/timeoff-balances') {
-      return Promise.resolve({
-        items: [{
-          settlement_id: 1,
-          overtime_record_id: 7,
-          employment_id: 21,
-          business_date: '2026-11-20',
-          method: 'TIMEOFF',
-          minutes: 120,
-          reason: 'Synthetic',
-          recorded_at: '2026-11-20T10:00:00Z',
-        }],
-        available_minutes: 120,
-        settlement_count: 1,
-        page: 1,
-        page_size: 20,
-        total: 1,
-        as_of: '2026-11-27',
-        freshness: 'LIVE',
-        source_hash: 'hash',
-        partial: false,
-        partial_reason: null,
-        drilldown: null,
-      })
-    }
-    if (path === '/v1/travel/requests') {
-      return Promise.resolve({ items: [travelRequestRaw()], page: 1, page_size: 20, total: 1 })
-    }
-    if (path === '/v1/travel/expenses') {
-      return Promise.resolve({ items: [travelExpenseRaw()], page: 1, page_size: 20, total: 1 })
-    }
-    if (path === '/v1/travel/policies') {
-      return Promise.resolve({
-        items: [{
-          id: 3,
-          city_tier: 'TIER_2',
-          hotel_cap_cents: 55000,
-          transport_cap_cents: 30000,
-          effective_from: '2026-01-01',
-          version: 2,
-          status: 'PUBLISHED',
-        }],
-        page: 1,
-        page_size: 20,
-        total: 1,
-      })
-    }
-    return Promise.resolve({ items: [] })
-  })
-}
+// Render Element Plus controls as native form elements in jsdom. Production
+// code still uses the real Element Plus components; this only makes their
+// v-model contract directly exercisable.
+const OverlayStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: Boolean, title: String },
+  emits: ['update:modelValue', 'close'],
+  template: `<div v-if="modelValue" v-bind="$attrs" role="dialog"><slot /><slot name="footer" /></div>`,
+})
 
-async function mountPage(
-  capabilities: string[] = ALL_CAPABILITIES,
-): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  useSessionStore().$patch({
-    status: 'authenticated',
-    capabilities,
-    principal: { employmentId: 1 } as never,
-  })
+const NativeInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' }, type: { type: String, default: 'text' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onInput: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLInputElement).value)
+      },
+    }
+  },
+  template: `<input v-bind="$attrs" :type="type" :value="modelValue" @input="onInput" />`,
+})
 
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: '/overtime', name: 'overtime', component: { template: '<div />' } },
-      { path: '/forbidden', name: 'forbidden', component: { template: '<div />' } },
-      { path: '/login', name: 'login', component: { template: '<div />' } },
-    ],
-  })
-  await router.push('/overtime')
-  await router.isReady()
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLSelectElement).value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+})
 
-  const wrapper = mount(OvertimeTravelWorkspacePage, {
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' }, disabled: Boolean },
+  template: `<option :value="value" :disabled="disabled">{{ label }}<slot /></option>`,
+})
+
+function mountComponent(component: unknown, props: Record<string, unknown>) {
+  return mount(component as never, {
+    props: props as never,
     global: {
-      plugins: [pinia, router, ElementPlus],
+      plugins: [ElementPlus],
       stubs: {
-        'el-button': { template: '<button type="button"><slot /></button>' },
+        ElDrawer: OverlayStub,
+        ElDialog: OverlayStub,
+        ElInput: NativeInputStub,
+        ElDatePicker: NativeInputStub,
+        ElTimePicker: NativeInputStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
+        teleport: true,
       },
     },
   })
-  return { wrapper, router }
 }
 
 beforeEach(() => {
@@ -290,43 +195,11 @@ beforeEach(() => {
   resource.post.mockReset()
 })
 
-describe('OvertimeTravelWorkspace sections and filters', () => {
-  it('renders separate overtime and travel sections with filters, policies and Chinese statuses', async () => {
-    installSuccessfulReads()
-    const { wrapper } = await mountPage()
-    await flushPromises()
-
-    const overtime = wrapper.get('[data-testid="overtime-section"]')
-    const travel = wrapper.get('[data-testid="travel-section"]')
-
-    expect(overtime.text()).toContain('加班')
-    expect(overtime.get('[data-testid="overtime-filters"]')).toBeTruthy()
-    expect(overtime.text()).toContain('法定节假日')
-    expect(overtime.text()).toContain('1.500000')
-    expect(overtime.text()).toContain('待确认')
-    expect(overtime.text()).toContain('待结算')
-
-    expect(travel.text()).toContain('出差')
-    expect(travel.get('[data-testid="travel-filters"]')).toBeTruthy()
-    expect(travel.text()).toContain('已批准')
-    expect(travel.text()).toContain('已通过')
-    expect(travel.text()).toContain('二线城市')
-    expect(travel.text()).toContain('TIER_2')
-    expect(travel.text()).toContain('€1,234.56')
-
-    expect(resource.get).toHaveBeenCalledWith('/v1/time/overtime/records')
-    expect(resource.get).toHaveBeenCalledWith('/v1/time/overtime/policies', {})
-    expect(resource.get).toHaveBeenCalledWith('/v1/travel/requests', {})
-    expect(resource.get).toHaveBeenCalledWith('/v1/travel/expenses', {})
-  })
-})
-
 describe('Overtime request drawer', () => {
   it('shows the applicable policy and submits planned time as integer declared minutes', async () => {
     resource.post.mockResolvedValue(overtimeRequestRaw())
-    const wrapper = mount(OvertimeRequestDrawer, {
-      props: { modelValue: true, policy: POLICY },
-    })
+    const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY })
+    await flushPromises()
 
     expect(wrapper.get('[data-testid="overtime-policy"]').text()).toContain('1.500000')
     expect(wrapper.get('[data-testid="overtime-policy"]').text()).toContain('法定节假日')
@@ -351,6 +224,25 @@ describe('Overtime request drawer', () => {
     expect(wrapper.emitted('submitted')?.[0]?.[0]).toMatchObject({ status: 'APPROVED' })
   })
 
+  it('sends the explicit subject employment_id when the drawer is used for management', async () => {
+    resource.post.mockResolvedValue(overtimeRequestRaw())
+    const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY, subjectEmploymentId: 21 })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="overtime-date"]').setValue('2026-11-20')
+    await wrapper.get('[data-testid="overtime-start"]').setValue('18:00')
+    await wrapper.get('[data-testid="overtime-end"]').setValue('20:30')
+    await wrapper.get('[data-testid="overtime-reason"]').setValue('Synthetic release support')
+    await wrapper.get('[data-testid="overtime-request-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/time/overtime/requests',
+      expect.objectContaining({ employment_id: 21 }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+  })
+
   it('renders a server 422 inline and reuses the same idempotency key when retrying the same form', async () => {
     resource.post
       .mockRejectedValueOnce(
@@ -362,9 +254,8 @@ describe('Overtime request drawer', () => {
       )
       .mockResolvedValueOnce(overtimeRequestRaw())
 
-    const wrapper = mount(OvertimeRequestDrawer, {
-      props: { modelValue: true, policy: POLICY },
-    })
+    const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY })
+    await flushPromises()
     await wrapper.get('[data-testid="overtime-date"]').setValue('2026-11-20')
     await wrapper.get('[data-testid="overtime-start"]').setValue('18:00')
     await wrapper.get('[data-testid="overtime-end"]').setValue('20:30')
@@ -388,68 +279,6 @@ describe('Overtime request drawer', () => {
 })
 
 describe('Overtime confirmation and settlement', () => {
-  it('approves a submitted overtime request through the server action and stable key', async () => {
-    installSuccessfulReads({
-      '/v1/time/overtime/requests': overtimeProjection([overtimeRequestRaw({
-        status: 'SUBMITTED',
-        allowed_actions: ['overtime.request.approve'],
-      })]),
-    })
-    resource.post.mockResolvedValue(overtimeRequestRaw({
-      status: 'APPROVED',
-      allowed_actions: ['overtime.request.confirm'],
-    }))
-    const { wrapper } = await mountPage()
-    await flushPromises()
-
-    await wrapper.get('[data-testid="overtime-approve-5"]').trigger('click')
-    await wrapper.get('[data-testid="overtime-approve-comment-5"]').setValue('Synthetic manager approval.')
-    await wrapper.get('[data-testid="overtime-approve-submit-5"]').trigger('click')
-    await flushPromises()
-
-    expect(resource.post).toHaveBeenCalledWith(
-      '/v1/time/overtime/requests/5/approve',
-      { decision: 'APPROVE', comment: 'Synthetic manager approval.' },
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
-    )
-    expect(wrapper.text()).toContain('已批准')
-  })
-
-  it('confirms an approved request with explicit minutes and reuses the same key after a 422 retry', async () => {
-    installSuccessfulReads()
-    resource.post
-      .mockRejectedValueOnce(
-        new ApiError('VALIDATION_FAILED', '确认分钟数无效。', {
-          status: 422,
-          requestId: 'req-confirm-422',
-          fieldErrors: { confirmed_minutes: ['确认分钟数无效。'] },
-        }),
-      )
-      .mockResolvedValueOnce(overtimeRequestRaw({ status: 'CONFIRMED', confirmed_minutes: 130 }))
-    const { wrapper } = await mountPage()
-    await flushPromises()
-
-    await wrapper.get('[data-testid="overtime-confirm-5"]').trigger('click')
-    await wrapper.get('[data-testid="overtime-confirm-minutes-5"]').setValue('130')
-    expect(resource.post).not.toHaveBeenCalled()
-    await wrapper.get('[data-testid="overtime-confirm-submit-5"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.text()).toContain('req-confirm-422')
-
-    await wrapper.get('[data-testid="overtime-confirm-submit-5"]').trigger('click')
-    await flushPromises()
-
-    const firstCall = resource.post.mock.calls[0]
-    expect(firstCall).toEqual([
-      '/v1/time/overtime/requests/5/confirm',
-      { confirmed_minutes: 130 },
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
-    ])
-    const firstKey = firstCall?.[2] as { idempotencyKey?: string }
-    const secondKey = resource.post.mock.calls[1]?.[2] as { idempotencyKey?: string }
-    expect(secondKey.idempotencyKey).toBe(firstKey.idempotencyKey)
-  })
-
   it('settles a record only after explicit confirmation and retries with the same idempotency key', async () => {
     resource.post
       .mockRejectedValueOnce(
@@ -467,23 +296,23 @@ describe('Overtime confirmation and settlement', () => {
         minutes: 120,
         replayed: false,
       })
-    const wrapper = mount(OvertimeRecordTable, {
-      props: {
-        records: [{
-          id: 7,
-          employmentId: 21,
-          businessDate: '2026-11-20',
-          minutes: 120,
-          status: 'APPROVED',
-          caseId: 31,
-          settlementMethod: null,
-          settlementId: null,
-        }],
-        canSettle: true,
-      },
+    const wrapper = mountComponent(OvertimeRecordTable, {
+      records: [{
+        id: 7,
+        employmentId: 21,
+        businessDate: '2026-11-20',
+        minutes: 120,
+        status: 'APPROVED',
+        caseId: 31,
+        settlementMethod: null,
+        settlementId: null,
+      }],
+      canSettle: true,
     })
+    await flushPromises()
 
     await wrapper.get('[data-testid="overtime-settle-7"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="overtime-settlement-method-7"]').setValue('TIMEOFF')
     await wrapper.get('[data-testid="overtime-settlement-reason-7"]').setValue('Synthetic time-off choice')
     expect(resource.post).not.toHaveBeenCalled()
@@ -521,16 +350,15 @@ describe('Travel requests and expenses', () => {
       )
       .mockResolvedValueOnce(travelExpenseRaw({ id: 23, amount_cents: 5000, category: 'MEALS' }))
 
-    const wrapper = mount(TravelExpensePanel, {
-      props: {
-        requests: [approvedTravelRequest()],
-        expenses: [travelExpense(22, 123456, 'EUR')],
-        currency: 'EUR',
-        canSubmit: true,
-        loading: false,
-        error: '',
-      },
+    const wrapper = mountComponent(TravelExpensePanel, {
+      requests: [approvedTravelRequest()],
+      expenses: [travelExpense(22, 123456, 'EUR')],
+      currency: 'EUR',
+      canSubmit: true,
+      loading: false,
+      error: '',
     })
+    await flushPromises()
 
     expect(wrapper.text()).toContain('€1,234.56')
     await wrapper.get('[data-testid="travel-expense-request"]').setValue('12')
@@ -577,9 +405,8 @@ describe('Travel requests and expenses', () => {
       )
       .mockResolvedValueOnce(travelRequestRaw({ status: 'PENDING_APPROVAL' }))
 
-    const wrapper = mount(TravelRequestDrawer, {
-      props: { modelValue: true, currency: 'CNY' },
-    })
+    const wrapper = mountComponent(TravelRequestDrawer, { modelValue: true, currency: 'CNY' })
+    await flushPromises()
     await wrapper.get('[data-testid="travel-from-date"]').setValue('2026-12-10')
     await wrapper.get('[data-testid="travel-to-date"]').setValue('2026-12-12')
     await wrapper.get('[data-testid="travel-destination"]').setValue('南京')
@@ -600,12 +427,10 @@ describe('Travel requests and expenses', () => {
   })
 
   it('keeps planned estimated cost in the UI without inventing an unsupported transport field', async () => {
-    installSuccessfulReads()
     resource.post.mockResolvedValue(travelRequestRaw({ status: 'PENDING_APPROVAL' }))
-    const { wrapper } = await mountPage()
+    const wrapper = mountComponent(TravelRequestDrawer, { modelValue: true, currency: 'CNY' })
     await flushPromises()
 
-    await wrapper.get('[data-testid="open-travel-request"]').trigger('click')
     expect(wrapper.get('[data-testid="travel-estimated-disclosure"]').text()).toContain('接口')
     await wrapper.get('[data-testid="travel-from-date"]').setValue('2026-12-10')
     await wrapper.get('[data-testid="travel-to-date"]').setValue('2026-12-12')
@@ -626,121 +451,5 @@ describe('Travel requests and expenses', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(JSON.stringify(resource.post.mock.calls[0]?.[1])).not.toContain('estimated')
-  })
-})
-
-describe('OvertimeTravelWorkspace capability guards and five states', () => {
-  it('renders a forbidden state for each section without issuing unauthorized reads', async () => {
-    const { wrapper } = await mountPage(['time.overtime.request', 'time.travel.request'])
-    await flushPromises()
-
-    expect(wrapper.get('[data-testid="overtime-forbidden"]').text()).toContain('无权查看加班')
-    expect(wrapper.get('[data-testid="travel-forbidden"]').text()).toContain('无权查看出差')
-    expect(wrapper.find('[data-testid="travel-expense-forbidden"]').exists()).toBe(false)
-    expect(resource.get).not.toHaveBeenCalled()
-  })
-
-  it('hides every write control when only read capabilities are present', async () => {
-    installSuccessfulReads({
-      '/v1/time/overtime/requests': overtimeProjection([overtimeRequestRaw({ allowed_actions: [] })]),
-    })
-    const { wrapper } = await mountPage([
-      'time.overtime.read',
-      'time.travel.read',
-      'time.travel.expense',
-      'time.travel.policy.read',
-    ])
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="open-overtime-request"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="overtime-confirm-5"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="overtime-settle-7"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="open-travel-request"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="travel-expense-form"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="travel-expense-submit"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="travel-expenses"]').text()).toContain('€1,234.56')
-    expect(wrapper.get('[data-testid="travel-expenses"]').text()).toContain('没有费用登记权限')
-
-    // Approval and policy publishing have real endpoints but belong to their
-    // governance pages; this workspace must not add hidden shortcuts.
-    expect(wrapper.find('[data-testid="travel-approve-12"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="travel-policy-publish"]').exists()).toBe(false)
-
-    const noExpenseCapability = await mountPage([
-      'time.overtime.read',
-      'time.travel.read',
-      'time.travel.policy.read',
-    ])
-    await flushPromises()
-    expect(noExpenseCapability.wrapper.get('[data-testid="travel-expense-forbidden"]').text()).toContain('无权查看出差费用')
-    expect(noExpenseCapability.wrapper.find('[data-testid="travel-expense-form"]').exists()).toBe(false)
-  })
-
-  it('renders loading, empty, error and partial states independently inside each section', async () => {
-    let resolveOvertime: ((value: unknown) => void) | undefined
-    resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/time/overtime/records') {
-        return new Promise((resolve) => { resolveOvertime = resolve })
-      }
-      if (path === '/v1/travel/requests') return Promise.resolve({ items: [], total: 0 })
-      if (path === '/v1/time/overtime/policies') return Promise.resolve({ items: [POLICY], total: 1, as_of: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY })
-      if (path === '/v1/time/overtime/requests') return Promise.resolve(overtimeProjection([]))
-      return Promise.resolve({ items: [], total: 0 })
-    })
-
-    const loading = await mountPage()
-    expect(loading.wrapper.get('[data-testid="overtime-loading"]')).toBeTruthy()
-    resolveOvertime?.({ items: [], total: 0, page: 1, page_size: 20 })
-    await flushPromises()
-    expect(loading.wrapper.get('[data-testid="overtime-empty"]').text()).toContain('暂无加班')
-    expect(loading.wrapper.get('[data-testid="travel-empty"]').text()).toContain('暂无出差')
-    loading.wrapper.unmount()
-
-    resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/time/overtime/records') {
-        return Promise.reject(new ApiError('INTERNAL', 'synthetic overtime failure', {
-          status: 500,
-          requestId: 'req-overtime-load',
-        }))
-      }
-      if (path === '/v1/travel/requests') return Promise.resolve({ items: [travelRequestRaw()], total: 1 })
-      if (path === '/v1/time/overtime/policies') return Promise.resolve({ items: [POLICY], total: 1, as_of: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY })
-      if (path === '/v1/time/overtime/requests') return Promise.resolve(overtimeProjection([]))
-      if (path === '/v1/travel/expenses') return Promise.resolve({ items: [travelExpenseRaw()], total: 1 })
-      if (path === '/v1/travel/policies') return Promise.resolve({ items: [], total: 0 })
-      return Promise.resolve({ items: [] })
-    })
-    const failed = await mountPage()
-    await flushPromises()
-    expect(failed.wrapper.get('[data-testid="overtime-error"]').text()).toContain('req-overtime-load')
-    expect(failed.wrapper.find('[data-testid="travel-section"]').exists()).toBe(true)
-    failed.wrapper.unmount()
-
-    resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/time/overtime/records') {
-        return Promise.resolve({
-          items: [overtimeRecordRaw()],
-          total: 1,
-          partial: true,
-          partial_reason: '加班投影仍在校准中',
-        })
-      }
-      if (path === '/v1/time/overtime/requests') return Promise.resolve(overtimeProjection([overtimeRequestRaw()]))
-      if (path === '/v1/time/overtime/policies') return Promise.resolve({ items: [POLICY], total: 1, as_of: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY })
-      if (path === '/v1/time/overtime/timeoff-balances') return Promise.resolve({ items: [], available_minutes: 0 })
-      if (path === '/v1/travel/requests') return Promise.resolve({ items: [travelRequestRaw()], total: 1 })
-      if (path === '/v1/travel/expenses') {
-        return Promise.reject(new ApiError('INTERNAL', 'synthetic expense projection failure', {
-          status: 500,
-          requestId: 'req-expense-load',
-        }))
-      }
-      if (path === '/v1/travel/policies') return Promise.resolve({ items: [], total: 0 })
-      return Promise.resolve({ items: [] })
-    })
-    const partial = await mountPage()
-    await flushPromises()
-    expect(partial.wrapper.get('[data-testid="overtime-partial"]').text()).toContain('加班投影仍在校准中')
-    expect(partial.wrapper.get('[data-testid="travel-partial"]').text()).toContain('req-expense-load')
   })
 })

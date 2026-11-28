@@ -1,7 +1,9 @@
+/* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import ElementPlus from 'element-plus'
+import { defineComponent } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -22,6 +24,50 @@ vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resource.get(...args),
   resourcePost: (...args: unknown[]) => resource.post(...args),
 }))
+
+// Element Plus wrappers retain the caller-provided data-testid on their outer
+// element. These test-only stubs keep native-control interaction semantics
+// while forwarding attributes and v-model so tests do not depend on internals.
+const NativeInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value),
+      onChange: (event: Event) => emit('change', (event.target as HTMLInputElement).value),
+    }
+  },
+  template: `<input v-bind="$attrs" :value="modelValue" @input="onInput" @change="onChange" />`,
+})
+
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const value = (event.target as HTMLSelectElement).value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
+
+const OverlayStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: Boolean, title: String },
+  emits: ['update:modelValue'],
+  template: `<div v-if="modelValue" v-bind="$attrs" class="el-overlay-stub" role="dialog"><h2 v-if="title">{{ title }}</h2><slot /><slot name="footer" /></div>`,
+})
 
 const ALL_CAPABILITIES = [
   'time.travel.read',
@@ -161,10 +207,25 @@ async function mountTravel(
     global: {
       plugins: [pinia, router, ElementPlus],
       stubs: {
-        'el-button': { template: '<button type="button"><slot /></button>' },
-        'el-input': { template: '<input />' },
+        ElButton: defineComponent({
+          inheritAttrs: false,
+          props: {
+            type: { type: String, default: 'default' },
+            nativeType: { type: String, default: 'button' },
+            disabled: Boolean,
+            loading: Boolean,
+          },
+          template: '<button v-bind="$attrs" :type="nativeType" :disabled="disabled || loading"><slot /></button>',
+        }),
+        ElInput: NativeInputStub,
+        ElDatePicker: NativeInputStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
+        ElDrawer: OverlayStub,
+        ElDialog: OverlayStub,
         'el-alert': { template: '<div><slot /></div>' },
         'el-pagination': { template: '<div />' },
+        teleport: true,
       },
     },
   })
@@ -210,10 +271,10 @@ describe('Travel workspace tabs and capability guards', () => {
     expect(wrapper.find('[data-testid="travel-tab-approval"]').exists()).toBe(true)
   })
 
-  it('falls back to my travel for an invalid tab query and shows a forbidden state without read', async () => {
+  it('falls back to the management summary for an invalid tab query and shows a forbidden state without read', async () => {
     const fallback = await mountTravel('/travel?tab=unknown')
     await flushPromises()
-    expect(fallback.wrapper.find('[data-testid="travel-tab-mine"]').attributes('aria-selected')).toBe('true')
+    expect(fallback.wrapper.find('[data-testid="travel-tab-summary"]').attributes('aria-selected')).toBe('true')
 
     resource.get.mockClear()
     const forbidden = await mountTravel('/travel?tab=reports', ['time.travel.request'])
@@ -251,7 +312,7 @@ describe('Travel request ledger rendering', () => {
       }
       return Promise.resolve({ items: [] })
     })
-    const { wrapper } = await mountTravel('/travel?tab=requests')
+    const { wrapper } = await mountTravel('/travel?tab=requests&employee=12')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="travel-request-table"]').exists()).toBe(true)
@@ -262,7 +323,7 @@ describe('Travel request ledger rendering', () => {
 
   it('sends server-side filters for the ledger and opens detail via travel_id', async () => {
     installReads()
-    const { wrapper } = await mountTravel('/travel?tab=requests&travel_id=12')
+    const { wrapper } = await mountTravel('/travel?tab=requests&travel_id=12&employee=12')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="travel-detail-drawer"]').exists()).toBe(true)
@@ -284,7 +345,7 @@ describe('Travel policy, approval and expense commands', () => {
     await wrapper.find('[data-testid="travel-policy-effective-from"]').setValue('2026-07-01')
     await wrapper.find('[data-testid="travel-policy-hotel-cents"]').setValue('90000')
     await wrapper.find('[data-testid="travel-policy-transport-cents"]').setValue('35000')
-    await wrapper.get('[data-testid="travel-policy-form"] form').trigger('submit')
+    await wrapper.get('[data-testid="travel-policy-form"]').trigger('submit')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
@@ -388,7 +449,7 @@ describe('Travel change command', () => {
       change_status: 'PENDING',
       reason: 'Synthetic schedule change',
     })
-    const { wrapper } = await mountTravel('/travel?tab=requests')
+    const { wrapper } = await mountTravel('/travel?tab=requests&employee=12')
     await flushPromises()
 
     await wrapper.find('[data-testid="travel-change-12"]').trigger('click')
@@ -454,7 +515,7 @@ describe('Travel API normalisation and money helpers', () => {
       status: 500,
       requestId: 'req-travel-load',
     }))
-    const { wrapper } = await mountTravel('/travel?tab=requests')
+    const { wrapper } = await mountTravel('/travel?tab=requests&employee=12')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="travel-requests-error"]').text()).toContain('req-travel-load')
@@ -466,7 +527,9 @@ describe('TravelWorkspace no-employment gating', () => {
     const { wrapper } = await mountTravel('/travel', ['time.travel.read'], null)
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="no-active-employment"]').exists()).toBe(true)
+    // Management travel no longer substitutes the signed-in account: with no
+    // explicit subject the picker is shown and no list read is issued.
+    expect(wrapper.find('[data-testid="travel-subject"]').exists()).toBe(true)
     expect(resource.get.mock.calls.some(([path]) => path === '/v1/travel/requests')).toBe(false)
   })
 })

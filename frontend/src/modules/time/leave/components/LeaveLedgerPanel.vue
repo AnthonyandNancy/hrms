@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   formatLedgerMinutes,
@@ -122,6 +122,26 @@ const openingText = computed(() => {
 })
 
 const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
+const tableRoot = ref<HTMLElement | null>(null)
+
+function ledgerRowClassName({ rowIndex }: { rowIndex: number }): string {
+  return `leave-ledger__row leave-ledger__row-${rowIndex}`
+}
+
+/** Preserve the established per-entry test ids on the real Element Plus table rows. */
+function syncRowAttributes(): void {
+  void nextTick(() => {
+    tableRoot.value?.querySelectorAll<HTMLElement>('tbody > tr.leave-ledger__row').forEach((row) => {
+      const match = /leave-ledger__row-(\d+)/.exec(row.className)
+      const index = match === null ? -1 : Number(match[1])
+      const entry = current.value.data?.entries[index]
+      if (entry !== undefined) row.setAttribute('data-testid', `leave-ledger-entry-${entry.id}`)
+    })
+  })
+}
+
+watch(() => current.value.data?.entries.map((entry) => entry.id).join(',') ?? '', syncRowAttributes, { flush: 'post' })
+onMounted(syncRowAttributes)
 </script>
 
 <template>
@@ -139,21 +159,22 @@ const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
     <div class="leave-ledger__toolbar">
       <label class="leave-ledger__field">
         <span>假期类型</span>
-        <select v-model="selectedCode" data-testid="leave-ledger-type" @change="selectType(selectedCode)">
-          <option v-for="balance in props.balances" :key="balance.leaveTypeCode" :value="balance.leaveTypeCode">
-            {{ balance.leaveTypeName }}
-          </option>
-        </select>
+        <el-select v-model="selectedCode" data-testid="leave-ledger-type" @change="selectType(selectedCode)">
+          <el-option
+            v-for="balance in props.balances"
+            :key="balance.leaveTypeCode"
+            :label="balance.leaveTypeName"
+            :value="balance.leaveTypeCode"
+          />
+        </el-select>
       </label>
-      <button
-        type="button"
-        class="leave-ledger__refresh"
+      <el-button
         data-testid="leave-ledger-refresh"
         :disabled="selectedCode === '' || current.loading"
         @click="load(selectedCode)"
       >
         刷新账本
-      </button>
+      </el-button>
     </div>
 
     <p v-if="selectedCode === ''" class="leave-ledger__empty">暂无可查看的假期账户。</p>
@@ -183,56 +204,63 @@ const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
         <p v-if="current.error.requestId" class="leave-ledger__request-id">
           请求编号：{{ current.error.requestId }}
         </p>
-        <button type="button" class="leave-ledger__refresh" @click="load(selectedCode)">重试</button>
+        <el-button size="small" @click="load(selectedCode)">重试</el-button>
       </div>
 
       <p v-else-if="!hasEntries" class="leave-ledger__empty" data-testid="leave-ledger-empty">
         该假期类型暂无账本分录。服务端未返回记录时不会生成占位行。
       </p>
 
-      <div v-else class="leave-ledger__table-wrap">
-        <table class="leave-ledger__table">
-          <caption class="visually-hidden">假期账本分录，按业务日期与分录顺序排列</caption>
-          <thead>
-            <tr>
-              <th scope="col">业务日期</th>
-              <th scope="col">类型</th>
-              <th scope="col">方向</th>
-              <th scope="col" class="leave-ledger__align-right">数量（{{ unitLabel() }}）</th>
-              <th scope="col" class="leave-ledger__align-right">累计余额</th>
-              <th scope="col">原因 / 来源</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="entry in current.data?.entries ?? []"
-              :key="entry.id"
-              :data-testid="`leave-ledger-entry-${entry.id}`"
-            >
-              <td class="leave-ledger__date">{{ entry.businessDate || '—' }}</td>
-              <td>{{ entryLabel(entry) }}</td>
-              <td>
-                <span
-                  class="leave-ledger__direction"
-                  :class="entry.quantityMinutes >= 0 ? 'leave-ledger__direction--credit' : 'leave-ledger__direction--debit'"
-                >
-                  {{ directionLabel(entry) }}
-                </span>
-              </td>
-              <td
-                class="leave-ledger__align-right leave-ledger__quantity"
-                :class="{ 'leave-ledger__quantity--debit': entry.quantityMinutes < 0 }"
+      <div v-else ref="tableRoot">
+        <el-table
+          class="leave-ledger__table"
+          :data="current.data?.entries ?? []"
+          :row-class-name="ledgerRowClassName"
+          row-key="id"
+          border
+        >
+          <el-table-column label="业务日期" width="110">
+            <template #default="{ row }">
+              <span class="leave-ledger__date">{{ row.businessDate || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="类型" width="90">
+            <template #default="{ row }">{{ entryLabel(row) }}</template>
+          </el-table-column>
+          <el-table-column label="方向" width="80">
+            <template #default="{ row }">
+              <span
+                class="leave-ledger__direction"
+                :class="row.quantityMinutes >= 0 ? 'leave-ledger__direction--credit' : 'leave-ledger__direction--debit'"
               >
-                {{ quantityText(entry) }}
-              </td>
-              <td class="leave-ledger__align-right leave-ledger__running">{{ balanceText(entry) }}</td>
-              <td class="leave-ledger__reason">
-                <span>{{ entry.reason || '—' }}</span>
-                <small v-if="entry.sourceCaseNo" class="leave-ledger__case mono">{{ entry.sourceCaseNo }}</small>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                {{ directionLabel(row) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="`数量（${unitLabel()}）`" width="130" align="right">
+            <template #default="{ row }">
+              <span
+                class="leave-ledger__quantity"
+                :class="{ 'leave-ledger__quantity--debit': row.quantityMinutes < 0 }"
+              >
+                {{ quantityText(row) }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="累计余额" width="110" align="right">
+            <template #default="{ row }">
+              <span class="leave-ledger__running">{{ balanceText(row) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="原因 / 来源" min-width="180">
+            <template #default="{ row }">
+              <div class="leave-ledger__reason">
+                <span>{{ row.reason || '—' }}</span>
+                <small v-if="row.sourceCaseNo" class="leave-ledger__case mono">{{ row.sourceCaseNo }}</small>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
       </div>
 
       <footer class="leave-ledger__footer">
@@ -301,31 +329,6 @@ const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
   font-weight: 600;
 }
 
-.leave-ledger__field select {
-  padding: 6px 8px;
-  font: inherit;
-  font-weight: 400;
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-}
-
-.leave-ledger__refresh {
-  padding: 6px 11px;
-  color: var(--color-ink);
-  font-size: 10.5px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-ledger__refresh:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
 .leave-ledger__summary {
   display: flex;
   flex-wrap: wrap;
@@ -383,12 +386,6 @@ const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
   font-size: 9.5px;
 }
 
-.leave-ledger__table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-}
-
 .leave-ledger__table {
   width: 100%;
   min-width: 720px;
@@ -418,10 +415,6 @@ const hasEntries = computed(() => (current.value.data?.entries.length ?? 0) > 0)
 .leave-ledger__date {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-}
-
-.leave-ledger__align-right {
-  text-align: right !important;
 }
 
 .leave-ledger__quantity,

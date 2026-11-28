@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import { computed } from 'vue'
 import type { AttendanceCorrectionType } from '../api'
 
 const props = withDefaults(
@@ -54,6 +56,15 @@ function statusLabel(status: string): string {
 
 // AttendanceCorrectionType is re-exported through the drawer API contract.
 const correctionTypes: AttendanceCorrectionType[] = ['MISSING_PUNCH', 'WRONG_TIME', 'WRONG_STATUS']
+
+const columns = computed<DataTableColumn[]>(() => [
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'employeeName', label: '员工', minWidth: '120px' },
+  { key: 'type', label: '异常类型', width: '110px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'label', label: '说明', minWidth: '150px' },
+  { key: 'actions', label: '操作', width: '120px' },
+])
 </script>
 
 <template>
@@ -77,42 +88,37 @@ const correctionTypes: AttendanceCorrectionType[] = ['MISSING_PUNCH', 'WRONG_TIM
       description="服务端未返回考勤日。补卡只能针对真实考勤日期发起，页面不会生成虚假申请。"
     />
 
-    <div v-else class="attendance-corrections__scroller" role="region" aria-label="可补正考勤日，可横向滚动" tabindex="0">
-      <table class="attendance-corrections__table">
-        <caption class="visually-hidden">可补正考勤日</caption>
-        <thead>
-          <tr>
-            <th scope="col">业务日期</th>
-            <th scope="col">员工</th>
-            <th scope="col">异常类型</th>
-            <th scope="col">状态</th>
-            <th scope="col">说明</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="correction in props.corrections" :key="correction.key" :data-testid="`attendance-correction-${correction.key}`">
-            <td>{{ correction.businessDate }}</td>
-            <td>{{ correction.employeeName || (correction.employeeId === null ? '未提供' : `#${correction.employeeId}`) }}</td>
-            <td>{{ typeLabel(correction.type) }}</td>
-            <td>{{ statusLabel(correction.status) }}</td>
-            <td>{{ correction.label ?? '——' }}</td>
-            <td>
-              <button
-                v-if="props.canRequest"
-                type="button"
-                class="attendance-corrections__link"
-                :data-testid="`attendance-correction-request-${correction.key}`"
-                @click="emit('request-correction', { businessDate: correction.businessDate, employeeId: correction.employeeId })"
-              >
-                发起补卡
-              </button>
-              <span v-else class="muted">仅查看</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="props.corrections as unknown as Array<Record<string, unknown>>"
+      :total="props.corrections.length"
+      :page="1"
+      :page-size="Math.max(1, props.corrections.length)"
+      row-key="key"
+      :row-test-id="(row) => `attendance-correction-${String(row.key)}`"
+      data-testid="attendance-correction-table"
+      empty-title="当前月份没有可补正考勤日"
+    >
+      <template #cell-employeeName="{ row }">
+        {{ row.employeeName || (row.employeeId === null ? '未提供' : `#${String(row.employeeId)}`) }}
+      </template>
+      <template #cell-type="{ row }">{{ typeLabel(String(row.type)) }}</template>
+      <template #cell-status="{ row }">{{ statusLabel(String(row.status)) }}</template>
+      <template #cell-label="{ row }">{{ row.label ?? '——' }}</template>
+      <template #cell-actions="{ row }">
+        <el-button
+          v-if="props.canRequest"
+          link
+          type="primary"
+          :data-testid="`attendance-correction-request-${String(row.key)}`"
+          @click="emit('request-correction', { businessDate: String(row.businessDate), employeeId: row.employeeId as number | null })"
+        >
+          发起补卡
+        </el-button>
+        <span v-else class="muted">仅查看</span>
+      </template>
+    </DataTable>
 
     <p class="attendance-corrections__note">
       支持类型：{{ correctionTypes.join(' / ') }}。页面不提供直接改写原始打卡的能力。
@@ -151,40 +157,6 @@ const correctionTypes: AttendanceCorrectionType[] = ['MISSING_PUNCH', 'WRONG_TIM
   font-size: 11px;
   background: #f5f8f7;
   border-radius: 999px;
-}
-
-.attendance-corrections__scroller {
-  overflow-x: auto;
-}
-
-.attendance-corrections__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-corrections__table th,
-.attendance-corrections__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-corrections__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
-}
-
-.attendance-corrections__link {
-  color: #1d4f8a;
-  font-size: 11.5px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 .attendance-corrections__note {

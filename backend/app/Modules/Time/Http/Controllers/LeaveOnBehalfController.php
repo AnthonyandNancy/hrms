@@ -11,7 +11,6 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
-use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,13 +42,11 @@ final class LeaveOnBehalfController
 
         $employmentId = (int) $data['employment_id'];
 
-        if ($actor->employmentId === $employmentId) {
-            // On-behalf means a genuinely different subject. Self submit uses
-            // the dedicated self command and capability.
-            throw new NotFoundOrForbiddenException;
-        }
-
-        $employment = $this->scope->employment($actor, $employmentId, (string) $data['startDate']);
+        // V2.5 management registration allows the actor to select their own
+        // employment explicitly. Approval is a separate capability and the
+        // workflow anti-self-approval policy still applies, so allowing the
+        // subject is not a self-approval shortcut.
+        $employment = $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate']);
 
         $payload = [
             'employment_id' => $employment->employmentId,
@@ -65,7 +62,9 @@ final class LeaveOnBehalfController
             new CommandDefinition(
                 name: 'time.leave.request.on_behalf',
                 capability: 'time.leave.request.on-behalf',
-                anchor: AnchorType::MANAGED,
+                // The catalog and HR_ADMIN/HR_SPECIALIST grants use the
+                // organization/company anchor, not manager-only MANAGED.
+                anchor: AnchorType::COMPANY,
                 idempotent: true,
                 invariants: [],
                 effect: null,
@@ -116,12 +115,7 @@ final class LeaveOnBehalfController
         ]);
 
         $employmentId = (int) $data['employment_id'];
-
-        if ($actor->employmentId === $employmentId) {
-            throw new NotFoundOrForbiddenException;
-        }
-
-        $this->scope->employment($actor, $employmentId, (string) $data['startDate']);
+        $this->scope->activeEmployment($actor, $employmentId, (string) $data['startDate']);
         $preview = $this->requests->preview(
             employmentId: $employmentId,
             leaveTypeCode: (string) $data['leaveTypeCode'],

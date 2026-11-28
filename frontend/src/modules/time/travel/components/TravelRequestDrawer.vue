@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   stableSubmissionKey,
@@ -14,8 +16,9 @@ const props = withDefaults(
     modelValue: boolean
     mode?: 'request' | 'change'
     request?: TravelRequest | null
+    subjectEmploymentId?: number | null
   }>(),
-  { mode: 'request', request: null },
+  { mode: 'request', request: null, subjectEmploymentId: null },
 )
 
 const emit = defineEmits<{
@@ -154,6 +157,7 @@ async function submit(): Promise<void> {
           toDate: form.toDate,
           destination: form.destination.trim(),
           purpose: form.purpose.trim(),
+          employmentId: props.subjectEmploymentId,
         },
         submissionKey.value.key,
       )
@@ -169,85 +173,101 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="props.modelValue" class="travel-drawer" role="presentation" @click.self="close">
-    <section class="travel-drawer__panel" role="dialog" aria-modal="true" :aria-label="title">
-      <header class="travel-drawer__header">
-        <div>
-          <p class="travel-drawer__eyebrow">出差管理</p>
-          <h2>{{ title }}</h2>
-          <p class="travel-drawer__muted">
-            {{ isChange ? '变更提交后生成独立审批案例；批准前原行程保持不变。' : '提交后生成审批案例；审批通过后方可登记费用。' }}
-          </p>
-        </div>
-        <button type="button" class="travel-drawer__close" aria-label="关闭" @click="close">关闭</button>
-      </header>
+  <FormDrawer
+    :model-value="props.modelValue"
+    :title="title"
+    :confirm-loading="submitting"
+    @update:model-value="emit('update:modelValue', $event)"
+    @confirm="submit"
+  >
+    <p class="travel-drawer__eyebrow">出差管理</p>
+    <p class="travel-drawer__muted">
+      {{ isChange ? '变更提交后生成独立审批案例；批准前原行程保持不变。' : '提交后生成审批案例；审批通过后方可登记费用。' }}
+    </p>
 
-      <form class="travel-drawer__form" data-testid="travel-request-form" @submit.prevent="submit">
-        <p v-if="isChange && props.request" class="travel-drawer__reference" data-testid="travel-change-reference">
-          变更对象：#{{ props.request.travelId }} · {{ props.request.destination ?? '未填写目的地' }}
-        </p>
+    <BusinessForm :model="form" :columns="1" data-testid="travel-request-form" @submit="submit">
+      <p v-if="isChange && props.request" class="travel-drawer__reference" data-testid="travel-change-reference">
+        变更对象：#{{ props.request.travelId }} · {{ props.request.destination ?? '未填写目的地' }}
+      </p>
 
-        <div class="travel-drawer__field-row">
-          <label class="travel-drawer__field">
-            <span>出发日期</span>
-            <input v-model="form.fromDate" data-testid="travel-from-date" type="date" required />
-          </label>
-          <label class="travel-drawer__field">
-            <span>返回日期</span>
-            <input v-model="form.toDate" data-testid="travel-to-date" type="date" required />
-          </label>
-        </div>
-
+      <div class="travel-drawer__field-row">
         <label class="travel-drawer__field">
-          <span>目的地</span>
-          <input v-model="form.destination" data-testid="travel-destination" maxlength="160" required />
-        </label>
-
-        <label class="travel-drawer__field">
-          <span>出差事由</span>
-          <textarea
-            v-model="form.purpose"
-            data-testid="travel-purpose"
-            rows="3"
-            maxlength="500"
-            placeholder="请说明出差事项"
-            required
+          <span>出发日期</span>
+          <el-date-picker
+            v-model="form.fromDate"
+            data-testid="travel-from-date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择出发日期"
           />
         </label>
-
-        <label v-if="isChange" class="travel-drawer__field">
-          <span>变更原因</span>
-          <textarea
-            v-model="form.reason"
-            data-testid="travel-change-reason"
-            rows="2"
-            maxlength="500"
-            placeholder="请说明变更原因，将与审批案例一起留痕"
-            required
+        <label class="travel-drawer__field">
+          <span>返回日期</span>
+          <el-date-picker
+            v-model="form.toDate"
+            data-testid="travel-to-date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择返回日期"
           />
         </label>
+      </div>
 
-        <p v-if="!isChange" class="travel-drawer__disclosure" data-testid="travel-expense-disclosure">
-          申请接口仅持久化目的地、日期与事由；费用需在审批通过后按实际金额登记，金额以整数分保存。
-        </p>
+      <label class="travel-drawer__field">
+        <span>目的地</span>
+        <el-input v-model="form.destination" data-testid="travel-destination" maxlength="160" placeholder="填写出差目的地" />
+      </label>
 
-        <p v-if="validationMessage" class="travel-drawer__error" role="alert" data-testid="travel-request-validation">
-          {{ validationMessage }}
-        </p>
-        <p v-if="serverError" class="travel-drawer__error" role="alert" data-testid="travel-request-error">
-          {{ serverError.message }}
-          <template v-if="serverError.requestId"> 请求编号：<span class="mono">{{ serverError.requestId }}</span></template>
-        </p>
+      <label class="travel-drawer__field">
+        <span>出差事由</span>
+        <el-input
+          v-model="form.purpose"
+          data-testid="travel-purpose"
+          type="textarea"
+          :rows="3"
+          maxlength="500"
+          placeholder="请说明出差事项"
+        />
+      </label>
 
-        <footer class="travel-drawer__footer">
-          <button type="button" class="travel-drawer__secondary" :disabled="submitting" @click="close">取消</button>
-          <button type="submit" class="travel-drawer__primary" :disabled="submitting" data-testid="travel-request-submit">
-            {{ submitting ? '提交中…' : isChange ? '提交变更' : '提交申请' }}
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
+      <label v-if="isChange" class="travel-drawer__field">
+        <span>变更原因</span>
+        <el-input
+          v-model="form.reason"
+          data-testid="travel-change-reason"
+          type="textarea"
+          :rows="2"
+          maxlength="500"
+          placeholder="请说明变更原因，将与审批案例一起留痕"
+        />
+      </label>
+
+      <p v-if="!isChange" class="travel-drawer__disclosure" data-testid="travel-expense-disclosure">
+        申请接口仅持久化目的地、日期与事由；费用需在审批通过后按实际金额登记，金额以整数分保存。
+      </p>
+
+      <p v-if="validationMessage" class="travel-drawer__error" role="alert" data-testid="travel-request-validation">
+        {{ validationMessage }}
+      </p>
+      <p v-if="serverError" class="travel-drawer__error" role="alert" data-testid="travel-request-error">
+        {{ serverError.message }}
+        <template v-if="serverError.requestId"> 请求编号：<span class="mono">{{ serverError.requestId }}</span></template>
+      </p>
+    </BusinessForm>
+
+    <template #footer>
+      <el-button :disabled="submitting" @click="close">取消</el-button>
+      <el-button
+        type="primary"
+        :loading="submitting"
+        :disabled="submitting"
+        data-testid="travel-request-submit"
+        @click="submit"
+      >
+        {{ submitting ? '提交中…' : isChange ? '提交变更' : '提交申请' }}
+      </el-button>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>

@@ -6,6 +6,8 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import {
   cityTierLabel,
   formatMoney,
@@ -169,10 +171,10 @@ onMounted(() => {
       </div>
       <div class="travel-policies__header-actions">
         <span class="travel-policies__badge">{{ total }} 个版本</span>
-        <button type="button" class="travel-policies__secondary" data-testid="travel-policies-refresh" @click="load">刷新</button>
-        <button v-if="props.canPublish" type="button" class="travel-policies__primary" data-testid="travel-policy-publish" @click="createPolicy">
+        <el-button size="small" data-testid="travel-policies-refresh" :loading="loading" :disabled="loading" @click="load">刷新</el-button>
+        <el-button v-if="props.canPublish" type="primary" size="small" data-testid="travel-policy-publish" @click="createPolicy">
           发布新版本
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -217,39 +219,56 @@ onMounted(() => {
       <template #cell-status="{ row }">{{ travelPolicyStatusLabel(String(row.status)) }}</template>
     </DataTable>
 
-    <div v-if="formOpen" class="travel-policies__drawer" role="dialog" aria-modal="true" data-testid="travel-policy-form">
-      <section class="travel-policies__drawer-panel">
-        <header class="travel-policies__drawer-header">
-          <h3>发布差旅政策版本</h3>
-          <button type="button" class="travel-policies__tertiary" data-testid="travel-policy-close" @click="closeForm">关闭</button>
-        </header>
-        <form class="travel-policies__form" @submit.prevent="submit">
-          <label>
-            <span>城市档位</span>
-            <input v-model="form.cityTier" data-testid="travel-policy-city-tier" maxlength="8" required />
-          </label>
-          <label>
-            <span>生效日期</span>
-            <input v-model="form.effectiveFrom" data-testid="travel-policy-effective-from" type="date" required />
-          </label>
-          <label>
-            <span>住宿上限（整数分）</span>
-            <input v-model="form.hotelCapCents" data-testid="travel-policy-hotel-cents" inputmode="numeric" required />
-          </label>
-          <label>
-            <span>交通上限（整数分）</span>
-            <input v-model="form.transportCapCents" data-testid="travel-policy-transport-cents" inputmode="numeric" />
-          </label>
-          <p v-if="actionError" class="travel-policies__error" role="alert" data-testid="travel-policy-error">{{ actionError }}</p>
-          <footer class="travel-policies__form-actions">
-            <button type="button" class="travel-policies__secondary" :disabled="submitting" @click="closeForm">取消</button>
-            <button type="submit" class="travel-policies__primary" :disabled="submitting" data-testid="travel-policy-submit">
-              {{ submitting ? '发布中…' : '发布版本' }}
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+    <FormDrawer
+      v-model="formOpen"
+      title="发布差旅政策版本"
+      :confirm-loading="submitting"
+      data-testid="travel-policy-drawer"
+      @confirm="submit"
+    >
+      <BusinessForm
+        :model="form"
+        :columns="1"
+        data-testid="travel-policy-form"
+        @submit="submit"
+      >
+        <label>
+          <span>城市档位</span>
+          <el-input v-model="form.cityTier" data-testid="travel-policy-city-tier" maxlength="8" />
+        </label>
+        <label>
+          <span>生效日期</span>
+          <el-date-picker
+            v-model="form.effectiveFrom"
+            data-testid="travel-policy-effective-from"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择生效日期"
+          />
+        </label>
+        <label>
+          <span>住宿上限（整数分）</span>
+          <el-input v-model="form.hotelCapCents" data-testid="travel-policy-hotel-cents" inputmode="numeric" />
+        </label>
+        <label>
+          <span>交通上限（整数分）</span>
+          <el-input v-model="form.transportCapCents" data-testid="travel-policy-transport-cents" inputmode="numeric" />
+        </label>
+        <p v-if="actionError" class="travel-policies__error" role="alert" data-testid="travel-policy-error">{{ actionError }}</p>
+      </BusinessForm>
+      <template #footer>
+        <el-button data-testid="travel-policy-close" :disabled="submitting" @click="closeForm">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="submitting"
+          :disabled="submitting"
+          data-testid="travel-policy-submit"
+          @click="submit"
+        >
+          {{ submitting ? '发布中…' : '发布版本' }}
+        </el-button>
+      </template>
+    </FormDrawer>
   </section>
 </template>
 

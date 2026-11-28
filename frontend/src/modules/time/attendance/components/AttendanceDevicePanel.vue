@@ -1,10 +1,20 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import type { AttendanceDevice } from '../api'
 
 const props = defineProps<{
   devices: AttendanceDevice[]
 }>()
+
+const columns: DataTableColumn[] = [
+  { key: 'code', label: '设备编码', width: '140px' },
+  { key: 'name', label: '名称', minWidth: '140px' },
+  { key: 'adapter', label: '适配器', width: '120px' },
+  { key: 'health', label: '健康', width: '100px' },
+  { key: 'lastSeenAt', label: '最近心跳', minWidth: '180px' },
+  { key: 'active', label: '启用', width: '80px' },
+]
 
 function healthLabel(health: string): string {
   const labels: Record<string, string> = {
@@ -33,35 +43,27 @@ function healthLabel(health: string): string {
       description="服务端未返回真实设备行。该 Tab 默认隐藏；接入适配器并产生设备记录后才会出现。"
     />
 
-    <div v-else class="attendance-devices__scroller" role="region" aria-label="考勤设备，可横向滚动" tabindex="0">
-      <table class="attendance-devices__table">
-        <caption class="visually-hidden">考勤设备清单</caption>
-        <thead>
-          <tr>
-            <th scope="col">设备编码</th>
-            <th scope="col">名称</th>
-            <th scope="col">适配器</th>
-            <th scope="col">健康</th>
-            <th scope="col">最近心跳</th>
-            <th scope="col">启用</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="device in props.devices" :key="device.id" :data-testid="`attendance-device-${device.id}`">
-            <td class="mono">{{ device.code }}</td>
-            <td>{{ device.name }}</td>
-            <td>{{ device.adapter }}</td>
-            <td>
-              <span class="attendance-devices__health" :class="`attendance-devices__health--${device.health.toLowerCase()}`">
-                {{ healthLabel(device.health) }}
-              </span>
-            </td>
-            <td>{{ device.lastSeenAt ?? '——' }}</td>
-            <td>{{ device.active ? '是' : '否' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="props.devices as unknown as Array<Record<string, unknown>>"
+      :total="props.devices.length"
+      :page="1"
+      :page-size="Math.max(1, props.devices.length)"
+      row-key="id"
+      :row-test-id="(row) => `attendance-device-${String(row.id)}`"
+      data-testid="attendance-device-table"
+      empty-title="暂无已配置的考勤设备"
+    >
+      <template #cell-code="{ row }"><span class="mono">{{ row.code }}</span></template>
+      <template #cell-health="{ row }">
+        <span class="attendance-devices__health" :class="`attendance-devices__health--${String(row.health).toLowerCase()}`">
+          {{ healthLabel(String(row.health)) }}
+        </span>
+      </template>
+      <template #cell-lastSeenAt="{ row }">{{ row.lastSeenAt ?? '——' }}</template>
+      <template #cell-active="{ row }">{{ row.active ? '是' : '否' }}</template>
+    </DataTable>
 
     <p class="attendance-devices__hint">设备配置与健康状态没有 HTTP 写接口；如需接入，请由运维通过设备适配器流程处理。</p>
   </section>
@@ -98,32 +100,6 @@ function healthLabel(health: string): string {
   font-size: 11px;
   background: #f5f8f7;
   border-radius: 999px;
-}
-
-.attendance-devices__scroller {
-  overflow-x: auto;
-}
-
-.attendance-devices__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-devices__table th,
-.attendance-devices__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-devices__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
 }
 
 .attendance-devices__health {

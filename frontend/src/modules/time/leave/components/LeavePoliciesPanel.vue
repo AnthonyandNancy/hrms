@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, reactive, ref } from 'vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   ACCRUAL_MODE_LABEL,
@@ -35,7 +39,7 @@ const drawerOpen = ref(false)
 const saving = ref(false)
 const formError = ref('')
 const retireTarget = ref<LeavePolicy | null>(null)
-const retireReason = ref('')
+const retireForm = reactive({ reason: '' })
 const retiring = ref(false)
 
 const form = reactive({
@@ -172,13 +176,13 @@ async function save(): Promise<void> {
 function openRetire(policy: LeavePolicy): void {
   if (!props.canManage) return
   retireTarget.value = policy
-  retireReason.value = ''
+  retireForm.reason = ''
 }
 
 async function confirmRetire(): Promise<void> {
   const target = retireTarget.value
   if (target === null || retiring.value) return
-  if (retireReason.value.trim().length < 3) {
+  if (retireForm.reason.trim().length < 3) {
     formError.value = '请填写至少 3 个字的停用原因。'
     return
   }
@@ -188,11 +192,11 @@ async function confirmRetire(): Promise<void> {
   try {
     await retireLeavePolicy(
       target.id,
-      retireReason.value.trim(),
+      retireForm.reason.trim(),
       newLeaveIdempotencyKey('leave-policy-retire'),
     )
     retireTarget.value = null
-    retireReason.value = ''
+    retireForm.reason = ''
     emit('refresh')
     emit('saved', '假期规则版本已停用，历史版本保留。')
   } catch (reason) {
@@ -287,37 +291,42 @@ async function confirmRetire(): Promise<void> {
       </el-table-column>
     </el-table>
 
-    <el-drawer v-model="drawerOpen" :title="'新建假期规则版本'" size="520px" data-testid="leave-policy-drawer">
-      <el-form label-position="top">
-        <el-form-item label="关联假期类型" required>
+    <FormDrawer
+      :model-value="drawerOpen"
+      title="新建假期规则版本"
+      size="md"
+      data-testid="leave-policy-drawer"
+      :confirm-loading="saving"
+      @update:model-value="drawerOpen = $event"
+    >
+      <BusinessForm
+        :model="form"
+        :columns="2"
+        data-testid="leave-policy-form"
+        @submit="save"
+      >
+        <label class="leave-policies__field leave-policies__field--wide">
+          <span>关联假期类型 *</span>
           <el-select v-model="form.leaveTypeId" data-testid="leave-policy-type" placeholder="请选择假期类型">
             <el-option v-for="type in activeTypes" :key="type.id" :label="type.name" :value="type.id" />
           </el-select>
-        </el-form-item>
-        <div class="leave-policies__row">
-          <el-form-item label="生效日" required>
-            <el-date-picker
-              v-model="form.effectiveFrom"
-              type="date"
-              value-format="YYYY-MM-DD"
-              data-testid="leave-policy-effective-from"
-            />
-          </el-form-item>
-          <el-form-item label="失效日" required>
-            <el-date-picker
-              v-model="form.effectiveTo"
-              type="date"
-              value-format="YYYY-MM-DD"
-              data-testid="leave-policy-effective-to"
-            />
-          </el-form-item>
-        </div>
-        <el-form-item label="发放周期">
+        </label>
+        <label class="leave-policies__field">
+          <span>生效日 *</span>
+          <BusinessDatePicker v-model="form.effectiveFrom" data-testid="leave-policy-effective-from" />
+        </label>
+        <label class="leave-policies__field">
+          <span>失效日 *</span>
+          <BusinessDatePicker v-model="form.effectiveTo" data-testid="leave-policy-effective-to" />
+        </label>
+        <label class="leave-policies__field leave-policies__field--wide">
+          <span>发放周期</span>
           <el-select v-model="form.accrualMode" data-testid="leave-policy-accrual-mode">
             <el-option v-for="(label, mode) in ACCRUAL_MODE_LABEL" :key="mode" :label="label" :value="mode" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="年度额度（天）" required>
+        </label>
+        <label class="leave-policies__field">
+          <span>年度额度（天） *</span>
           <el-input-number
             v-model="form.entitlementDays"
             :min="0"
@@ -326,23 +335,24 @@ async function confirmRetire(): Promise<void> {
             :disabled="form.accrualMode === 'NONE'"
             data-testid="leave-policy-entitlement"
           />
-          <p class="leave-policies__hint">以天录入，保存为整数分钟；服务端按公司标准工作日折算。</p>
-        </el-form-item>
-        <div class="leave-policies__row">
-          <el-form-item label="提前申请天数">
-            <el-input-number v-model="form.minNoticeDays" :min="0" :max="365" data-testid="leave-policy-notice" />
-          </el-form-item>
-          <el-form-item label="连续请假上限（天）">
-            <el-input-number
-              v-model="form.maxConsecutiveDays"
-              :min="1"
-              :max="366"
-              :value-on-clear="''"
-              data-testid="leave-policy-max-consecutive"
-            />
-          </el-form-item>
-        </div>
-        <el-form-item label="超过多少天需附件">
+          <small class="leave-policies__hint">以天录入，保存为整数分钟；服务端按公司标准工作日折算。</small>
+        </label>
+        <label class="leave-policies__field">
+          <span>提前申请天数</span>
+          <el-input-number v-model="form.minNoticeDays" :min="0" :max="365" data-testid="leave-policy-notice" />
+        </label>
+        <label class="leave-policies__field">
+          <span>连续请假上限（天）</span>
+          <el-input-number
+            v-model="form.maxConsecutiveDays"
+            :min="1"
+            :max="366"
+            :value-on-clear="''"
+            data-testid="leave-policy-max-consecutive"
+          />
+        </label>
+        <label class="leave-policies__field">
+          <span>超过多少天需附件</span>
           <el-input-number
             v-model="form.attachmentOverDays"
             :min="1"
@@ -350,38 +360,58 @@ async function confirmRetire(): Promise<void> {
             :value-on-clear="''"
             data-testid="leave-policy-attachment-over"
           />
-        </el-form-item>
-        <el-form-item>
+        </label>
+        <label class="leave-policies__check leave-policies__field--wide">
           <el-checkbox v-model="form.allowHalfDay">允许半天请假</el-checkbox>
-        </el-form-item>
-        <el-form-item label="备注 / 法律依据">
+        </label>
+        <label class="leave-policies__field leave-policies__field--wide">
+          <span>备注 / 法律依据</span>
           <el-input v-model="form.legalBasis" type="textarea" :rows="3" maxlength="255" />
-        </el-form-item>
-        <el-alert v-if="formError" type="error" :closable="false" show-icon :title="formError" />
-      </el-form>
-      <template #footer>
-        <el-button :disabled="saving" @click="drawerOpen = false">取消</el-button>
+        </label>
+        <el-alert v-if="formError" class="leave-policies__field--wide" type="error" :closable="false" show-icon :title="formError" />
+      </BusinessForm>
+      <template #footer="{ cancel }">
+        <el-button :disabled="saving" @click="cancel">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="leave-policy-save" @click="save">发布版本</el-button>
       </template>
-    </el-drawer>
+    </FormDrawer>
 
-    <el-dialog v-model="retireTarget" title="停用假期规则版本" width="480px">
-      <p>停用只适用于尚未生效的版本；已生效规则需新增后续版本覆盖。</p>
-      <el-input
-        v-model="retireReason"
-        type="textarea"
-        :rows="3"
-        maxlength="500"
-        placeholder="请填写停用原因（至少 3 个字）"
-        data-testid="leave-policy-retire-reason"
-      />
-      <template #footer>
-        <el-button :disabled="retiring" @click="retireTarget = null">取消</el-button>
+    <FormDialog
+      :model-value="retireTarget !== null"
+      title="停用假期规则版本"
+      size="sm"
+      data-testid="leave-policy-retire-dialog"
+      :confirm-loading="retiring"
+      @update:model-value="(open: boolean) => { if (!open) retireTarget = null }"
+    >
+      <BusinessForm
+        v-if="retireTarget !== null"
+        :model="retireForm"
+        :columns="1"
+        data-testid="leave-policy-retire-form"
+        @submit="confirmRetire"
+      >
+        <p>停用只适用于尚未生效的版本；已生效规则需新增后续版本覆盖。</p>
+        <label class="leave-policies__field">
+          <span>停用原因 *</span>
+          <el-input
+            v-model="retireForm.reason"
+            type="textarea"
+            :rows="3"
+            maxlength="500"
+            placeholder="请填写停用原因（至少 3 个字）"
+            data-testid="leave-policy-retire-reason"
+          />
+        </label>
+        <el-alert v-if="formError" type="error" :closable="false" show-icon :title="formError" />
+      </BusinessForm>
+      <template #footer="{ cancel }">
+        <el-button :disabled="retiring" @click="cancel">取消</el-button>
         <el-button type="danger" :loading="retiring" data-testid="leave-policy-retire-confirm" @click="confirmRetire">
           确认停用
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 
@@ -438,6 +468,25 @@ async function confirmRetire(): Promise<void> {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.leave-policies__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.leave-policies__field--wide {
+  grid-column: 1 / -1;
+}
+
+.leave-policies__check {
+  display: flex;
+  align-items: center;
 }
 
 .leave-policies__hint {

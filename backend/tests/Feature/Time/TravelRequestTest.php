@@ -20,6 +20,7 @@ final class TravelRequestTest extends TimeHttpTestCase
         ]));
 
         $created = $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-05',
             'to_date' => '2026-12-07',
             'destination' => 'Synthetic City',
@@ -39,6 +40,33 @@ final class TravelRequestTest extends TimeHttpTestCase
             ->assertJsonPath('data.items.0.destination', 'Synthetic City');
     }
 
+    public function test_travel_create_requires_an_explicit_subject_and_checks_its_scope(): void
+    {
+        $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, scope: 'COMPANY', capabilities: [
+            'time.travel.read',
+            'time.travel.request',
+        ]));
+
+        $this->postJson('/v1/travel/requests', [
+            'from_date' => '2026-12-20',
+            'to_date' => '2026-12-21',
+            'destination' => 'Synthetic City',
+            'purpose' => 'Missing subject must fail.',
+        ], ['Idempotency-Key' => 'travel-missing-subject'])
+            ->assertUnprocessable();
+
+        $this->postJson('/v1/travel/requests', [
+            'employment_id' => 999,
+            'from_date' => '2026-12-20',
+            'to_date' => '2026-12-21',
+            'destination' => 'Synthetic City',
+            'purpose' => 'Cross-scope subject must fail.',
+        ], ['Idempotency-Key' => 'travel-out-of-scope'])
+            ->assertNotFound();
+
+        $this->assertDatabaseCount('business_trip_records', 0);
+    }
+
     public function test_overlapping_travel_request_is_rejected(): void
     {
         $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: [
@@ -54,6 +82,7 @@ final class TravelRequestTest extends TimeHttpTestCase
         ]);
 
         $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-07',
             'to_date' => '2026-12-09',
             'destination' => 'Synthetic City',
@@ -79,6 +108,7 @@ final class TravelRequestTest extends TimeHttpTestCase
         ]);
 
         $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-05',
             'to_date' => '2026-12-07',
             'destination' => 'Synthetic City',
@@ -108,6 +138,7 @@ final class TravelRequestTest extends TimeHttpTestCase
         ]);
 
         $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-05',
             'to_date' => '2026-12-07',
             'destination' => 'Synthetic City',

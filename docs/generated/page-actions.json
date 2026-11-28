@@ -1059,7 +1059,10 @@
         "confirm": "none",
         "anchorTypes": [
           "SELF",
-          "MANAGED"
+          "MANAGED",
+          "ORG_UNIT",
+          "ORG_SUBTREE",
+          "COMPANY"
         ],
         "fieldProfileMax": "P0_PUBLIC"
       },
@@ -2086,7 +2089,11 @@
         "ui": "danger",
         "confirm": "danger",
         "anchorTypes": [
-          "SELF"
+          "SELF",
+          "MANAGED",
+          "ORG_UNIT",
+          "ORG_SUBTREE",
+          "COMPANY"
         ],
         "fieldProfileMax": "P0_PUBLIC"
       },
@@ -2099,7 +2106,11 @@
         "ui": "secondary",
         "confirm": "none",
         "anchorTypes": [
-          "SELF"
+          "SELF",
+          "MANAGED",
+          "ORG_UNIT",
+          "ORG_SUBTREE",
+          "COMPANY"
         ],
         "fieldProfileMax": "P0_PUBLIC"
       },
@@ -2112,7 +2123,11 @@
         "ui": "primary",
         "confirm": "none",
         "anchorTypes": [
-          "SELF"
+          "SELF",
+          "MANAGED",
+          "ORG_UNIT",
+          "ORG_SUBTREE",
+          "COMPANY"
         ],
         "fieldProfileMax": "P0_PUBLIC"
       }

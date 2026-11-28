@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   closeAttendancePeriod,
@@ -24,10 +27,18 @@ const emit = defineEmits<{
 const saving = ref(false)
 const actionMessage = ref('')
 const actionError = ref('')
-const closeMonth = ref('')
 const reopenReason = ref('')
+const closeForm = reactive({ month: '' })
 
 const latestClosure = computed(() => props.closures[0] ?? null)
+
+const columns: DataTableColumn[] = [
+  { key: 'month', label: '月份', width: '110px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'closedAt', label: '关账时间', minWidth: '180px' },
+  { key: 'reopenReason', label: '重开原因', minWidth: '180px' },
+  { key: 'actions', label: '重开', width: '280px' },
+]
 
 function statusLabel(status: string): string {
   return status === 'CLOSED' ? '已关账' : status === 'REOPENED' ? '已重开' : status
@@ -37,15 +48,15 @@ async function closeMonthAction(): Promise<void> {
   actionMessage.value = ''
   actionError.value = ''
 
-  if (!/^\d{4}-\d{2}$/.test(closeMonth.value)) {
+  if (!/^\d{4}-\d{2}$/.test(closeForm.month)) {
     actionError.value = '请选择有效的考勤月（YYYY-MM）。'
     return
   }
 
   saving.value = true
   try {
-    const result = await closeAttendancePeriod(closeMonth.value, newAttendanceIdempotencyKey('attendance-close'))
-    actionMessage.value = result.replayed ? `${closeMonth.value} 已关账（幂等重放）` : `${closeMonth.value} 已关账`
+    const result = await closeAttendancePeriod(closeForm.month, newAttendanceIdempotencyKey('attendance-close'))
+    actionMessage.value = result.replayed ? `${closeForm.month} 已关账（幂等重放）` : `${closeForm.month} 已关账`
     emit('changed', actionMessage.value)
   } catch (reason) {
     actionError.value = formatActionError(reason)
@@ -83,15 +94,15 @@ async function recalculate(): Promise<void> {
   actionMessage.value = ''
   actionError.value = ''
 
-  if (!/^\d{4}-\d{2}$/.test(closeMonth.value)) {
+  if (!/^\d{4}-\d{2}$/.test(closeForm.month)) {
     actionError.value = '请选择有效的考勤月（YYYY-MM）。'
     return
   }
 
   saving.value = true
   try {
-    await recalculateAttendancePeriod(closeMonth.value, null, newAttendanceIdempotencyKey('attendance-recalculate'))
-    actionMessage.value = `${closeMonth.value} 重算已受理`
+    await recalculateAttendancePeriod(closeForm.month, null, newAttendanceIdempotencyKey('attendance-recalculate'))
+    actionMessage.value = `${closeForm.month} 重算已受理`
     emit('changed', actionMessage.value)
   } catch (reason) {
     if (reason instanceof ApiError && reason.serverReason === 'PERIOD_CLOSED') {
@@ -127,19 +138,22 @@ function formatActionError(reason: unknown): string {
     <p v-if="actionError" class="attendance-closing__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.attendance.manage">
-      <form class="attendance-closing__form" data-testid="attendance-closing-form" @submit.prevent="closeMonthAction">
-        <h3>关账 / 重算</h3>
-        <label>
+      <BusinessForm
+        :model="closeForm"
+        :columns="2"
+        class="attendance-closing__form"
+        data-testid="attendance-closing-form"
+        @submit="closeMonthAction"
+      >
+        <label class="attendance-closing__field">
           <span>考勤月</span>
-          <input v-model="closeMonth" data-testid="attendance-close-month" type="month" />
+          <AttendanceDateTimePicker v-model="closeForm.month" type="month" data-testid="attendance-close-month" />
         </label>
-        <button type="submit" class="attendance-closing__primary" data-testid="attendance-close" :disabled="saving">
-          {{ saving ? '提交中…' : '关账' }}
-        </button>
-        <button type="button" class="attendance-closing__secondary" data-testid="attendance-recalculate" :disabled="saving" @click="recalculate">
-          重算
-        </button>
-      </form>
+        <div class="attendance-closing__actions">
+          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-close">关账</el-button>
+          <el-button :disabled="saving" data-testid="attendance-recalculate" @click="recalculate">重算</el-button>
+        </div>
+      </BusinessForm>
     </ActionGate>
 
     <EmptyState
@@ -148,51 +162,45 @@ function formatActionError(reason: unknown): string {
       description="服务端未返回关账记录。未关账月份保持 OPEN，可直接按真实考勤数据重算。"
     />
 
-    <div v-else class="attendance-closing__scroller" role="region" aria-label="月结记录，可横向滚动" tabindex="0">
-      <table class="attendance-closing__table">
-        <caption class="visually-hidden">考勤月结记录</caption>
-        <thead>
-          <tr>
-            <th scope="col">月份</th>
-            <th scope="col">状态</th>
-            <th scope="col">关账时间</th>
-            <th scope="col">重开原因</th>
-            <th scope="col">重开</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="closure in closures" :key="closure.id" :data-testid="`attendance-closure-${closure.id}`">
-            <td>{{ closure.month }}</td>
-            <td>{{ statusLabel(closure.status) }}</td>
-            <td>{{ closure.closedAt ?? '——' }}</td>
-            <td>{{ closure.reopenReason ?? '——' }}</td>
-            <td>
-              <ActionGate v-if="closure.status === 'CLOSED'" capability="time.attendance.reopen">
-                <div class="attendance-closing__reopen">
-                  <input
-                    v-model="reopenReason"
-                    class="attendance-closing__reason"
-                    :data-testid="`attendance-reopen-reason-${closure.id}`"
-                    placeholder="重开原因（≥5字，会审计）"
-                    maxlength="500"
-                  />
-                  <button
-                    type="button"
-                    class="attendance-closing__danger"
-                    :data-testid="`attendance-reopen-${closure.id}`"
-                    :disabled="saving"
-                    @click="reopen(closure)"
-                  >
-                    重开
-                  </button>
-                </div>
-              </ActionGate>
-              <span v-else class="muted">——</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="closures as unknown as Array<Record<string, unknown>>"
+      :total="closures.length"
+      :page="1"
+      :page-size="Math.max(1, closures.length)"
+      row-key="id"
+      :row-test-id="(row) => `attendance-closure-${String(row.id)}`"
+      data-testid="attendance-closing-table"
+      empty-title="尚无月结记录"
+    >
+      <template #cell-status="{ row }">{{ statusLabel(String(row.status)) }}</template>
+      <template #cell-closedAt="{ row }">{{ row.closedAt ?? '——' }}</template>
+      <template #cell-reopenReason="{ row }">{{ row.reopenReason ?? '——' }}</template>
+      <template #cell-actions="{ row }">
+        <ActionGate v-if="row.status === 'CLOSED'" capability="time.attendance.reopen">
+          <div class="attendance-closing__reopen">
+            <el-input
+              v-model="reopenReason"
+              class="attendance-closing__reason"
+              :data-testid="`attendance-reopen-reason-${String(row.id)}`"
+              placeholder="重开原因（≥5字，会审计）"
+              maxlength="500"
+            />
+            <el-button
+              type="danger"
+              plain
+              :data-testid="`attendance-reopen-${String(row.id)}`"
+              :disabled="saving"
+              @click="reopen(row as unknown as AttendanceClosure)"
+            >
+              重开
+            </el-button>
+          </div>
+        </ActionGate>
+        <span v-else class="muted">——</span>
+      </template>
+    </DataTable>
 
     <p v-if="latestClosure !== null" class="attendance-closing__hint">
       最近一条服务端记录：{{ latestClosure.month }} · {{ statusLabel(latestClosure.status) }}
@@ -235,15 +243,11 @@ function formatActionError(reason: unknown): string {
 }
 
 .attendance-closing__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--color-line);
 }
 
-.attendance-closing__form label {
+.attendance-closing__field {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -251,59 +255,11 @@ function formatActionError(reason: unknown): string {
   font-size: 11px;
 }
 
-.attendance-closing__form input {
-  padding: 6px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-}
-
-.attendance-closing__primary,
-.attendance-closing__secondary,
-.attendance-closing__danger {
-  padding: 6px 12px;
-  font-size: 11.5px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-closing__primary {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.attendance-closing__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-}
-
-.attendance-closing__scroller {
-  overflow-x: auto;
-}
-
-.attendance-closing__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-closing__table th,
-.attendance-closing__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-closing__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
+.attendance-closing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
 }
 
 .attendance-closing__reopen {
@@ -315,16 +271,6 @@ function formatActionError(reason: unknown): string {
 
 .attendance-closing__reason {
   width: 160px;
-  padding: 4px 6px;
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 5px;
-}
-
-.attendance-closing__danger {
-  color: #9f1c12;
-  background: #fff3f1;
-  border: 1px solid #f5c2bd;
 }
 
 .attendance-closing__hint {

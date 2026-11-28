@@ -713,7 +713,7 @@ Route::prefix('time')->middleware('auth.session')->group(function (): void {
         ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.policy.manage,COMPANY'])
         ->name('time.leave.policies.retire');
     Route::post('/leave/requests/on-behalf', [LeaveOnBehalfController::class, 'store'])
-        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.request.on-behalf,MANAGED'])
+        ->middleware(['csrf.header', IdempotentCommand::class, 'capability:time.leave.request.on-behalf,COMPANY'])
         ->name('time.leave.requests.on-behalf');
     Route::post('/leave/requests/{caseId}/revoke', [LeaveAdminController::class, 'revoke'])
         ->whereNumber('caseId')

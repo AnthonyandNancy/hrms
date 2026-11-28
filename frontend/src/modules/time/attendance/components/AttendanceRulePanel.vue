@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   newAttendanceIdempotencyKey,
@@ -41,6 +44,14 @@ function configLabel(rule: AttendanceRuleVersion): string {
   if (typeof config.incomplete_threshold_minutes === 'number') bits.push(`不完整阈值 ${config.incomplete_threshold_minutes} 分钟`)
   return bits.length === 0 ? '配置由服务端返回，当前无可显示键' : bits.join(' · ')
 }
+
+const columns: DataTableColumn[] = [
+  { key: 'version', label: '版本', minWidth: '150px' },
+  { key: 'effectiveFrom', label: '生效日', width: '120px' },
+  { key: 'effectiveStatus', label: '生效状态', width: '110px' },
+  { key: 'config', label: '配置', minWidth: '240px' },
+  { key: 'checksum', label: '校验摘要', minWidth: '180px' },
+]
 
 const sortedRules = computed(() =>
   [...props.rules].sort((left, right) => {
@@ -108,42 +119,42 @@ async function submit(): Promise<void> {
     <p v-if="actionError" class="attendance-rules__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.attendance.rule.manage">
-      <form class="attendance-rules__form" data-testid="attendance-rule-form" @submit.prevent="submit">
-        <h3>发布新规则版本</h3>
-        <div class="attendance-rules__grid">
-          <label>
-            <span>版本号</span>
-            <input v-model="form.version" data-testid="attendance-rule-version" maxlength="32" required />
-          </label>
-          <label>
-            <span>生效日</span>
-            <input v-model="form.effectiveFrom" data-testid="attendance-rule-effective-from" type="date" required />
-          </label>
-          <label>
-            <span>迟到宽限来源</span>
-            <select v-model="form.lateGraceSource" data-testid="attendance-rule-grace-source">
-              <option value="SHIFT">班次</option>
-              <option value="COMPANY">公司</option>
-              <option value="NONE">无</option>
-            </select>
-          </label>
-          <label>
-            <span>不完整阈值（分钟）</span>
-            <input v-model="form.incompleteThresholdMinutes" data-testid="attendance-rule-threshold" inputmode="numeric" />
-          </label>
-          <label class="attendance-rules__check">
-            <input v-model="form.countBreak" type="checkbox" />
-            计入休息扣除
-          </label>
-          <label class="attendance-rules__check">
-            <input v-model="form.overtimeAfterScheduled" type="checkbox" />
-            排班后计加班
-          </label>
+      <BusinessForm
+        :model="form"
+        :columns="2"
+        class="attendance-rules__form"
+        data-testid="attendance-rule-form"
+        @submit="submit"
+      >
+        <h3 class="attendance-rules__form-title">发布新规则版本</h3>
+        <label>
+          <span>版本号</span>
+          <el-input v-model="form.version" data-testid="attendance-rule-version" maxlength="32" />
+        </label>
+        <label>
+          <span>生效日</span>
+          <AttendanceDateTimePicker v-model="form.effectiveFrom" type="date" data-testid="attendance-rule-effective-from" />
+        </label>
+        <label>
+          <span>迟到宽限来源</span>
+          <el-select v-model="form.lateGraceSource" data-testid="attendance-rule-grace-source">
+            <el-option label="班次" value="SHIFT" />
+            <el-option label="公司" value="COMPANY" />
+            <el-option label="无" value="NONE" />
+          </el-select>
+        </label>
+        <label>
+          <span>不完整阈值（分钟）</span>
+          <el-input v-model="form.incompleteThresholdMinutes" data-testid="attendance-rule-threshold" inputmode="numeric" />
+        </label>
+        <el-checkbox v-model="form.countBreak" class="attendance-rules__check">计入休息扣除</el-checkbox>
+        <el-checkbox v-model="form.overtimeAfterScheduled" class="attendance-rules__check">排班后计加班</el-checkbox>
+        <div class="attendance-rules__actions">
+          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-rule-publish">
+            {{ saving ? '发布中…' : '发布版本' }}
+          </el-button>
         </div>
-        <button type="submit" class="attendance-rules__primary" data-testid="attendance-rule-publish" :disabled="saving">
-          {{ saving ? '发布中…' : '发布版本' }}
-        </button>
-      </form>
+      </BusinessForm>
     </ActionGate>
 
     <EmptyState
@@ -152,29 +163,23 @@ async function submit(): Promise<void> {
       description="服务端没有返回规则版本。没有规则时，考勤计算使用代码默认值；页面不会伪造规则行。"
     />
 
-    <div v-else class="attendance-rules__scroller" role="region" aria-label="规则版本，可横向滚动" tabindex="0">
-      <table class="attendance-rules__table">
-        <caption class="visually-hidden">考勤规则版本</caption>
-        <thead>
-          <tr>
-            <th scope="col">版本</th>
-            <th scope="col">生效日</th>
-            <th scope="col">生效状态</th>
-            <th scope="col">配置</th>
-            <th scope="col">校验摘要</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="rule in sortedRules" :key="rule.id" :data-testid="`attendance-rule-${rule.id}`">
-            <td class="mono">{{ rule.version }}</td>
-            <td>{{ rule.effectiveFrom }}</td>
-            <td>{{ rule.isEffective ? '当前生效' : '历史版本' }}</td>
-            <td>{{ configLabel(rule) }}</td>
-            <td class="mono attendance-rules__hash">{{ rule.checksum || '——' }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="sortedRules as unknown as Array<Record<string, unknown>>"
+      :total="sortedRules.length"
+      :page="1"
+      :page-size="Math.max(1, sortedRules.length)"
+      row-key="id"
+      :row-test-id="(row) => `attendance-rule-${String(row.id)}`"
+      data-testid="attendance-rule-table"
+      empty-title="尚未发布考勤规则版本"
+    >
+      <template #cell-version="{ row }"><span class="mono">{{ row.version }}</span></template>
+      <template #cell-effectiveStatus="{ row }">{{ row.isEffective ? '当前生效' : '历史版本' }}</template>
+      <template #cell-config="{ row }">{{ configLabel(row as unknown as AttendanceRuleVersion) }}</template>
+      <template #cell-checksum="{ row }"><span class="mono attendance-rules__hash">{{ row.checksum || '——' }}</span></template>
+    </DataTable>
   </section>
 </template>
 
@@ -216,76 +221,21 @@ async function submit(): Promise<void> {
   border-bottom: 1px solid var(--color-line);
 }
 
-.attendance-rules__form h3 {
-  margin-bottom: 9px;
+.attendance-rules__form-title {
+  grid-column: 1 / -1;
   font-size: 13px;
 }
 
-.attendance-rules__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-}
-
-.attendance-rules__grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.attendance-rules__grid input,
-.attendance-rules__grid select {
-  padding: 6px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-}
-
 .attendance-rules__check {
-  flex-direction: row !important;
-  align-items: center;
-  min-height: 30px;
-  color: var(--color-ink) !important;
+  align-self: end;
+  min-height: 32px;
+  color: var(--color-ink);
 }
 
-.attendance-rules__primary {
-  margin-top: 11px;
-  padding: 6px 12px;
-  color: #fff;
-  font-size: 11.5px;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-rules__scroller {
-  overflow-x: auto;
-}
-
-.attendance-rules__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-rules__table th,
-.attendance-rules__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-rules__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
+.attendance-rules__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .attendance-rules__hash {

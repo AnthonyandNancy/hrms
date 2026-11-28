@@ -827,6 +827,7 @@ final class TimeFactVersionTest extends TimeHttpTestCase
         });
 
         $created = $this->postJson('/v1/time/leave/requests', [
+            'employment_id' => 1,
             'leaveTypeCode' => 'ANNUAL',
             'startDate' => '2026-11-10',
             'endDate' => '2026-11-11',

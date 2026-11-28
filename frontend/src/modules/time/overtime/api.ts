@@ -178,6 +178,8 @@ export type OvertimeRequestInput = {
   businessDate: string
   declaredMinutes: number
   reason: string
+  /** Management create: explicit authorized subject. */
+  employmentId?: number | null
 }
 
 export type OvertimeConfirmationInput = {
@@ -874,8 +876,11 @@ export async function getOvertimeSettlements(
   }
 }
 
-export async function getTimeoffBalances(): Promise<TimeoffBalancesResult> {
-  const raw = await resourceGet<unknown>('/v1/time/overtime/timeoff-balances')
+export async function getTimeoffBalances(employmentId: number | null = null): Promise<TimeoffBalancesResult> {
+  const raw = await resourceGet<unknown>(
+    '/v1/time/overtime/timeoff-balances',
+    employmentId !== null && employmentId > 0 ? { employment_id: employmentId } : {},
+  )
   const payload = isRecord(raw) ? raw : {}
   const meta = listMeta(raw)
   return {
@@ -899,6 +904,7 @@ export async function submitOvertimeRequest(
   const raw = await resourcePost<RawRecord>(
     '/v1/time/overtime/requests',
     {
+      ...(input.employmentId !== null && input.employmentId !== undefined ? { employment_id: input.employmentId } : {}),
       business_date: input.businessDate,
       declared_minutes: input.declaredMinutes,
       reason: input.reason,

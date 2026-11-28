@@ -50,9 +50,11 @@ final class OvertimeController
             'method' => ['sometimes', 'nullable', 'string', 'in:PAY,TIMEOFF'],
         ]);
 
-        $employmentId = isset($data['employment_id'])
-            ? $this->scope->employment($actor, (int) $data['employment_id'], $asOf)->employmentId
-            : $this->scope->selfEmployment($actor, $asOf)->employmentId;
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            $asOf,
+            isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+        )->employmentId;
 
         $records = OvertimeRecord::query()
             ->where('employment_id', $employmentId)

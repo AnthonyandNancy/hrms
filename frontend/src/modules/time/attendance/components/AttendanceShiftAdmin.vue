@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   createShiftTemplate,
@@ -31,6 +34,16 @@ const actionMessage = ref('')
 const actionError = ref('')
 const disableReason = ref('')
 const disablingId = ref<number | null>(null)
+
+const columns: DataTableColumn[] = [
+  { key: 'code', label: '编码', width: '110px' },
+  { key: 'name', label: '名称', minWidth: '120px' },
+  { key: 'timeRange', label: '时段', minWidth: '160px' },
+  { key: 'version', label: '版本', width: '80px' },
+  { key: 'validity', label: '生效区间', minWidth: '190px' },
+  { key: 'status', label: '状态', width: '80px' },
+  { key: 'actions', label: '操作', minWidth: '280px' },
+]
 
 const form = reactive<ShiftTemplateInput>({
   code: '',
@@ -165,54 +178,52 @@ async function disable(shift: ShiftTemplate): Promise<void> {
     <p v-if="actionError" class="attendance-shifts__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.shift.manage">
-      <form class="attendance-shifts__form" data-testid="attendance-shift-form" @submit.prevent="submit">
-        <h3>{{ mode === 'create' ? '新建班次' : `编辑班次 #${editingId}` }}</h3>
-        <div class="attendance-shifts__grid">
-          <label>
-            <span>编码</span>
-            <input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" required />
-          </label>
-          <label>
-            <span>名称</span>
-            <input v-model="form.name" data-testid="attendance-shift-name" maxlength="128" required />
-          </label>
-          <label>
-            <span>上班时间</span>
-            <input v-model="form.startLocalTime" data-testid="attendance-shift-start" type="time" required />
-          </label>
-          <label>
-            <span>下班时间</span>
-            <input v-model="form.endLocalTime" data-testid="attendance-shift-end" type="time" required />
-          </label>
-          <label>
-            <span>跨夜</span>
-            <label class="attendance-shifts__check">
-              <input v-model="form.crossesMidnight" data-testid="attendance-shift-crosses" type="checkbox" />
-              下班时刻在次日
-            </label>
-          </label>
-          <label>
-            <span>休息分钟</span>
-            <input v-model.number="form.breakMinutes" data-testid="attendance-shift-break" type="number" min="0" max="1440" />
-          </label>
-          <label>
-            <span>生效日</span>
-            <input v-model="form.validFrom" data-testid="attendance-shift-valid-from" type="date" required />
-          </label>
-          <label>
-            <span>失效日（不含）</span>
-            <input v-model="form.validTo" data-testid="attendance-shift-valid-to" type="date" required />
-          </label>
-        </div>
+      <BusinessForm
+        :model="form"
+        :columns="2"
+        class="attendance-shifts__form"
+        data-testid="attendance-shift-form"
+        @submit="submit"
+      >
+        <h3 class="attendance-shifts__form-title">{{ mode === 'create' ? '新建班次' : `编辑班次 #${editingId}` }}</h3>
+        <label>
+          <span>编码</span>
+          <el-input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" />
+        </label>
+        <label>
+          <span>名称</span>
+          <el-input v-model="form.name" data-testid="attendance-shift-name" maxlength="128" />
+        </label>
+        <label>
+          <span>上班时间</span>
+          <AttendanceDateTimePicker v-model="form.startLocalTime" type="time" data-testid="attendance-shift-start" />
+        </label>
+        <label>
+          <span>下班时间</span>
+          <AttendanceDateTimePicker v-model="form.endLocalTime" type="time" data-testid="attendance-shift-end" />
+        </label>
+        <el-checkbox v-model="form.crossesMidnight" class="attendance-shifts__check" data-testid="attendance-shift-crosses">
+          下班时刻在次日
+        </el-checkbox>
+        <label>
+          <span>休息分钟</span>
+          <el-input-number v-model="form.breakMinutes" data-testid="attendance-shift-break" :min="0" :max="1440" />
+        </label>
+        <label>
+          <span>生效日</span>
+          <AttendanceDateTimePicker v-model="form.validFrom" type="date" data-testid="attendance-shift-valid-from" />
+        </label>
+        <label>
+          <span>失效日（不含）</span>
+          <AttendanceDateTimePicker v-model="form.validTo" type="date" data-testid="attendance-shift-valid-to" />
+        </label>
         <div class="attendance-shifts__actions">
-          <button type="submit" class="attendance-shifts__primary" data-testid="attendance-shift-submit" :disabled="saving">
+          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-shift-submit">
             {{ saving ? '提交中…' : mode === 'create' ? '创建班次' : '发布新版本' }}
-          </button>
-          <button v-if="mode === 'edit'" type="button" class="attendance-shifts__secondary" :disabled="saving" @click="resetForm">
-            取消编辑
-          </button>
+          </el-button>
+          <el-button v-if="mode === 'edit'" :disabled="saving" @click="resetForm">取消编辑</el-button>
         </div>
-      </form>
+      </BusinessForm>
     </ActionGate>
 
     <EmptyState
@@ -221,57 +232,56 @@ async function disable(shift: ShiftTemplate): Promise<void> {
       description="服务端未返回班次模板。创建班次后，排班和考勤计算才会使用它。"
     />
 
-    <div v-else class="attendance-shifts__scroller" role="region" aria-label="班次版本，可横向滚动" tabindex="0">
-      <table class="attendance-shifts__table">
-        <caption class="visually-hidden">班次模板版本</caption>
-        <thead>
-          <tr>
-            <th scope="col">编码</th>
-            <th scope="col">名称</th>
-            <th scope="col">时段</th>
-            <th scope="col">版本</th>
-            <th scope="col">生效区间</th>
-            <th scope="col">状态</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="shift in shifts" :key="shift.id" :data-testid="`attendance-shift-${shift.id}`">
-            <td class="mono">{{ shift.code }}</td>
-            <td>{{ shift.name }}</td>
-            <td>{{ shift.startLocalTime }} – {{ shift.endLocalTime }}<span v-if="shift.crossesMidnight">（跨夜）</span></td>
-            <td>v{{ shift.version }}</td>
-            <td>{{ shift.validFrom }} – {{ shift.validTo }}</td>
-            <td>{{ shift.supersededAt === null ? '当前' : '历史' }}</td>
-            <td>
-              <ActionGate capability="time.shift.manage">
-                <div class="attendance-shifts__row-actions">
-                  <button type="button" class="attendance-shifts__link" :data-testid="`attendance-shift-edit-${shift.id}`" @click="beginEdit(shift)">
-                    编辑
-                  </button>
-                  <input
-                    v-model="disableReason"
-                    class="attendance-shifts__reason"
-                    :data-testid="`attendance-shift-disable-reason-${shift.id}`"
-                    placeholder="停用原因（≥5字）"
-                    maxlength="500"
-                  />
-                  <button
-                    type="button"
-                    class="attendance-shifts__danger"
-                    :data-testid="`attendance-shift-disable-${shift.id}`"
-                    :disabled="disablingId !== null"
-                    @click="disable(shift)"
-                  >
-                    停用
-                  </button>
-                </div>
-              </ActionGate>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="shifts as unknown as Array<Record<string, unknown>>"
+      :total="shifts.length"
+      :page="1"
+      :page-size="Math.max(1, shifts.length)"
+      row-key="id"
+      :row-test-id="(row) => `attendance-shift-${String(row.id)}`"
+      data-testid="attendance-shift-table"
+      empty-title="还没有配置班次"
+    >
+      <template #cell-code="{ row }"><span class="mono">{{ row.code }}</span></template>
+      <template #cell-timeRange="{ row }">
+        {{ row.startLocalTime }} – {{ row.endLocalTime }}<span v-if="row.crossesMidnight">（跨夜）</span>
+      </template>
+      <template #cell-version="{ row }">v{{ row.version }}</template>
+      <template #cell-validity="{ row }">{{ row.validFrom }} – {{ row.validTo }}</template>
+      <template #cell-status="{ row }">{{ row.supersededAt === null ? '当前' : '历史' }}</template>
+      <template #cell-actions="{ row }">
+        <ActionGate capability="time.shift.manage">
+          <div class="attendance-shifts__row-actions">
+            <el-button
+              link
+              type="primary"
+              :data-testid="`attendance-shift-edit-${String(row.id)}`"
+              @click="beginEdit(row as unknown as ShiftTemplate)"
+            >
+              编辑
+            </el-button>
+            <el-input
+              v-model="disableReason"
+              class="attendance-shifts__reason"
+              :data-testid="`attendance-shift-disable-reason-${String(row.id)}`"
+              placeholder="停用原因（≥5字）"
+              maxlength="500"
+            />
+            <el-button
+              type="danger"
+              plain
+              :data-testid="`attendance-shift-disable-${String(row.id)}`"
+              :disabled="disablingId !== null"
+              @click="disable(row as unknown as ShiftTemplate)"
+            >
+              停用
+            </el-button>
+          </div>
+        </ActionGate>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -318,87 +328,21 @@ async function disable(shift: ShiftTemplate): Promise<void> {
   font-size: 13px;
 }
 
-.attendance-shifts__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
-}
-
-.attendance-shifts__grid label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.attendance-shifts__grid input {
-  padding: 6px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
+.attendance-shifts__form-title {
+  grid-column: 1 / -1;
+  font-size: 13px;
 }
 
 .attendance-shifts__check {
-  display: flex;
-  flex-direction: row;
-  gap: 5px;
-  align-items: center;
-  min-height: 30px;
+  align-self: end;
+  min-height: 32px;
   color: var(--color-ink);
 }
 
 .attendance-shifts__actions {
+  grid-column: 1 / -1;
   display: flex;
   gap: 8px;
-  margin-top: 11px;
-}
-
-.attendance-shifts__primary,
-.attendance-shifts__secondary {
-  padding: 6px 12px;
-  font-size: 11.5px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-shifts__primary {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.attendance-shifts__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-}
-
-.attendance-shifts__scroller {
-  overflow-x: auto;
-}
-
-.attendance-shifts__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-shifts__table th,
-.attendance-shifts__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-shifts__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
 }
 
 .attendance-shifts__row-actions {
@@ -408,30 +352,8 @@ async function disable(shift: ShiftTemplate): Promise<void> {
   align-items: center;
 }
 
-.attendance-shifts__link {
-  color: #1d4f8a;
-  font-size: 11.5px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.attendance-shifts__danger {
-  padding: 3px 8px;
-  color: #9f1c12;
-  font-size: 11px;
-  background: #fff3f1;
-  border: 1px solid #f5c2bd;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
 .attendance-shifts__reason {
   width: 130px;
-  padding: 4px 6px;
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 5px;
 }
 
 .attendance-shifts__error {

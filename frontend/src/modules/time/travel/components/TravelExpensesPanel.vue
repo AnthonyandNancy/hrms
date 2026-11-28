@@ -6,6 +6,7 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   formatMoney,
   getTravelExpenses,
@@ -187,9 +188,9 @@ onMounted(() => {
       </div>
       <div class="travel-expenses__header-actions">
         <span class="travel-expenses__badge">{{ total }} 条</span>
-        <button type="button" class="travel-expenses__secondary" data-testid="travel-expenses-refresh" :disabled="loading" @click="load">
+        <el-button size="small" data-testid="travel-expenses-refresh" :loading="loading" :disabled="loading" @click="load">
           刷新
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -238,16 +239,25 @@ onMounted(() => {
         <template #cell-note="{ row }">{{ row.note ?? '—' }}</template>
       </DataTable>
 
-      <form v-if="props.canSubmit" class="travel-expenses__form" data-testid="travel-expense-form" @submit.prevent="submit">
+      <BusinessForm
+        v-if="props.canSubmit"
+        :model="form"
+        :columns="1"
+        class="travel-expenses__form"
+        data-testid="travel-expense-form"
+        @submit="submit"
+      >
         <h3>登记费用</h3>
         <label>
           <span>出差申请</span>
-          <select v-model="form.travelId" data-testid="travel-expense-request" required>
-            <option value="" disabled>请选择已批准的出差</option>
-            <option v-for="request in approvedRequests" :key="request.travelId" :value="String(request.travelId)">
-              {{ requestLabel(request) }}
-            </option>
-          </select>
+          <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
+            <el-option
+              v-for="request in approvedRequests"
+              :key="request.travelId"
+              :label="requestLabel(request)"
+              :value="String(request.travelId)"
+            />
+          </el-select>
           <small v-if="approvedRequests.length === 0" class="travel-expenses__muted">
             当前没有审批通过的出差申请，费用登记在审批通过后开放。
           </small>
@@ -255,27 +265,27 @@ onMounted(() => {
         <div class="travel-expenses__field-row">
           <label>
             <span>费用类别</span>
-            <select v-model="form.category" data-testid="travel-expense-category">
-              <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
-            </select>
+            <el-select v-model="form.category" data-testid="travel-expense-category">
+              <el-option v-for="category in categories" :key="category.value" :label="category.label" :value="category.value" />
+            </el-select>
           </label>
           <label>
             <span>金额（整数分）</span>
-            <input v-model="form.amountCents" data-testid="travel-expense-amount-cents" inputmode="numeric" placeholder="例如 5000" />
+            <el-input v-model="form.amountCents" data-testid="travel-expense-amount-cents" inputmode="numeric" placeholder="例如 5000" />
             <small class="travel-expenses__muted">显示：{{ formattedAmount }}</small>
           </label>
         </div>
         <label>
           <span>备注</span>
-          <input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
+          <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
         </label>
-        <footer class="travel-expenses__form-actions">
-          <button type="button" class="travel-expenses__secondary" :disabled="submitting" @click="resetClaim">清空</button>
-          <button type="submit" class="travel-expenses__primary" :disabled="submitting" data-testid="travel-expense-submit">
+        <template #actions>
+          <el-button :disabled="submitting" @click="resetClaim">清空</el-button>
+          <el-button type="primary" native-type="submit" :loading="submitting" :disabled="submitting" data-testid="travel-expense-submit">
             {{ submitting ? '提交中…' : '登记费用' }}
-          </button>
-        </footer>
-      </form>
+          </el-button>
+        </template>
+      </BusinessForm>
       <p v-else class="travel-expenses__readonly" data-testid="travel-expense-forbidden">
         当前账号可查看费用，但没有费用登记权限。
       </p>

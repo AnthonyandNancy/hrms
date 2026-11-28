@@ -7920,7 +7920,10 @@ paths:
       operationId: createLeaveRequestOnBehalf
       tags:
         - Platform Governance
-      summary: 代员工提交请假
+      summary: 代员工登记请假（可显式选择操作者本人）
+      description: >
+        管理登记必须显式提供员工；允许操作者选择本人作为申请主体，但审批仍由
+        独立 Workflow 完成且反自审策略继续生效。
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
@@ -7930,7 +7933,15 @@ paths:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required: [employment_id, leaveTypeCode, startDate, endDate, reason]
+              properties:
+                employment_id: { type: integer, minimum: 1 }
+                leaveTypeCode: { type: string, maxLength: 32 }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                halfDay: { type: boolean }
+                reason: { type: string, minLength: 3, maxLength: 500 }
+                attachment_reference: { type: [string, "null"], maxLength: 255 }
       responses:
         "200":
           description: 代员工提交请假
@@ -8070,7 +8081,10 @@ paths:
       operationId: changeTravelRequest
       tags:
         - Platform Governance
-      summary: 提交出差变更
+      summary: 提交出差变更（员工由原出差记录派生）
+      description: >
+        变更主体从持久化的出差记录派生，客户端不能通过提交其他员工编号改变
+        主体；服务端在命令执行时重新校验归属和授权范围。
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
         - $ref: "#/components/parameters/IdempotencyKeyRequired"
@@ -8080,7 +8094,13 @@ paths:
           application/json:
             schema:
               type: object
-              additionalProperties: true
+              required: [from_date, to_date, destination, purpose, reason]
+              properties:
+                from_date: { type: string, format: date }
+                to_date: { type: string, format: date }
+                destination: { type: string, maxLength: 160 }
+                purpose: { type: string, minLength: 3, maxLength: 500 }
+                reason: { type: string, minLength: 3, maxLength: 500 }
       responses:
         "200":
           description: 提交出差变更
@@ -20883,8 +20903,12 @@ paths:
       operationId: timeAttendanceMonth
       tags:
         - Time
-      summary: Self attendance month projection for the frontend calendar
-      description: Requires capability `time.attendance.read`. Dates are business dates in the legal entity timezone.
+      summary: Management attendance month projection for an explicit employee subject
+      description: >
+        Requires capability `time.attendance.read`. Dates are business dates in
+        the company timezone. `employment_id` is required for COMPANY/HR/MANAGED
+        actors; a SELF actor may omit it and is pinned to its session employment.
+        The subject is always scope-checked by the server.
       parameters:
         - name: month
           in: query
@@ -20895,6 +20919,12 @@ paths:
           examples:
             month202611:
               value: 2026-11
+        - name: employment_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
       responses:
         "200":
           description: Attendance month
@@ -20916,6 +20946,9 @@ paths:
                             type: string
                             examples:
                               - Asia/Shanghai
+                          employment_id:
+                            type: integer
+                            minimum: 1
                           employeeName:
                             type: string
                             examples:
@@ -21662,10 +21695,19 @@ paths:
       operationId: timeLeaveBalances
       tags:
         - Time
-      summary: Self leave balances derived from the append-only ledger
-      description: Requires capability `time.leave.read`.
+      summary: Management leave balances derived from the append-only ledger
+      description: >
+        Requires capability `time.leave.read`. Management actors must select an
+        explicit `employment_id`; a SELF actor may omit it and is pinned to its
+        session employment.
       parameters:
         - $ref: "#/components/parameters/AsOf"
+        - name: employment_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
       responses:
         "200":
           description: Balance list
@@ -22057,10 +22099,18 @@ paths:
       operationId: timeLeaveRequestsIndex
       tags:
         - Time
-      summary: Self leave request projections linked to Workflow cases
-      description: Requires capability `time.leave.read`.
+      summary: Management leave request projections linked to Workflow cases
+      description: >
+        Requires capability `time.leave.read`. Management actors use an explicit
+        `employment_id`; `scope=all` remains the authorized ledger view.
       parameters:
         - $ref: "#/components/parameters/AsOf"
+        - name: employment_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
       responses:
         "200":
           description: Leave request list
@@ -22118,8 +22168,11 @@ paths:
       operationId: timeLeaveRequestsStore
       tags:
         - Time
-      summary: Reserve leave and create a Workflow Case
-      description: Requires capability `time.leave.request`. A RESERVE ledger entry is written at submit.
+      summary: Reserve leave and create a Workflow Case for an authorized subject
+      description: >
+        Requires capability `time.leave.request`. A RESERVE ledger entry is
+        written at submit. Management actors must supply `employment_id`; a
+        SELF actor may omit it and is pinned to its session employment.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -22402,7 +22455,7 @@ paths:
       operationId: timeOvertimeRecordsIndex
       tags:
         - Time
-      summary: List self overtime records and settlements
+      summary: List authorized overtime records and settlements
       responses:
         "200":
           description: Self overtime record rows
@@ -22480,11 +22533,11 @@ paths:
       operationId: timeOvertimeRequestsStore
       tags:
         - Time
-      summary: Declare overtime for the caller employment
+      summary: Declare overtime for an authorized explicit employee subject
       description: |
         Stores `declared_minutes` only. Actual minutes are recorded by the
         separate confirmation command; an omitted or blank Idempotency-Key is
-        rejected with 422.
+        rejected with 422. Management actors must supply `employment_id`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -22495,6 +22548,7 @@ paths:
               type: object
               required: [business_date, declared_minutes, reason]
               properties:
+                employment_id: { type: integer, minimum: 1 }
                 business_date: { type: string, format: date }
                 declared_minutes: { type: integer, minimum: 1, maximum: 10080 }
                 reason: { type: string, minLength: 3, maxLength: 500 }
@@ -24069,7 +24123,7 @@ paths:
       operationId: listTravelRequests
       tags:
         - Time
-      summary: List self-service travel requests for the caller employment
+      summary: List authorized travel requests for an explicit employee subject
       responses:
         "200":
           description: Travel request rows
@@ -24100,7 +24154,7 @@ paths:
       operationId: createTravelRequest
       tags:
         - Time
-      summary: Open a travel request; overlapping active trips conflict
+      summary: Open a travel request for an explicit authorized employee; overlapping trips conflict
       requestBody:
         required: true
         content:
@@ -24108,11 +24162,15 @@ paths:
             schema:
               type: object
               required:
+                - employment_id
                 - from_date
                 - to_date
                 - destination
                 - purpose
               properties:
+                employment_id:
+                  type: integer
+                  minimum: 1
                 from_date:
                   type: string
                   format: date

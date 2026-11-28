@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { errorCopy } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -25,6 +26,15 @@ const emit = defineEmits<{
   confirmed: [message: string]
   error: [message: string]
 }>()
+
+const CONFIRM_COLUMNS: DataTableColumn[] = [
+  { key: 'employee', label: '员工', minWidth: '140px' },
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'declaredMinutes', label: '申报分钟', width: '110px' },
+  { key: 'attendance', label: '打卡事实', minWidth: '210px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'confirm', label: '确认', minWidth: '210px' },
+]
 
 const activeId = ref<number | null>(null)
 const minutes = ref('')
@@ -99,70 +109,66 @@ async function submit(request: OvertimeRequest): Promise<void> {
       暂无待确认的加班申请。
     </p>
 
-    <div v-else class="overtime-confirm-panel__table-wrap">
-      <table class="overtime-confirm-panel__table">
-        <thead>
-          <tr>
-            <th scope="col">员工</th>
-            <th scope="col">业务日期</th>
-            <th scope="col">申报分钟</th>
-            <th scope="col">打卡事实</th>
-            <th scope="col">状态</th>
-            <th scope="col">确认</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="request in pending" :key="request.id" :data-testid="`overtime-confirm-row-${request.id}`">
-            <td>{{ request.employeeName ?? request.employeeNo ?? `#${request.employmentId}` }}</td>
-            <td>{{ formatBusinessDate(request.businessDate) }}</td>
-            <td>{{ formatMinutes(request.declaredMinutes) }}</td>
-            <td>
-              <template v-if="request.attendanceStatus !== null">
-                {{ request.attendanceStatus }}；工作 {{ formatMinutes(request.attendanceWorkedMinutes) }}；
-                加班 {{ formatMinutes(request.attendanceOvertimeMinutes) }}
-              </template>
-              <template v-else>尚无打卡事实</template>
-            </td>
-            <td>{{ overtimeStatusLabel(request.status) }}</td>
-            <td>
-              <div v-if="activeId === request.id" class="overtime-confirm-panel__form">
-                <label>
-                  <span>确认分钟</span>
-                  <input
-                    v-model="minutes"
-                    :data-testid="`overtime-confirm-minutes-${request.id}`"
-                    inputmode="numeric"
-                    maxlength="5"
-                  />
-                </label>
-                <p v-if="validation" class="overtime-confirm-panel__error" role="alert">{{ validation }}</p>
-                <div class="overtime-confirm-panel__actions">
-                  <button type="button" class="overtime-confirm-panel__secondary" :disabled="submitting" @click="cancel">取消</button>
-                  <button
-                    type="button"
-                    class="overtime-confirm-panel__primary"
-                    :disabled="submitting"
-                    :data-testid="`overtime-confirm-submit-${request.id}`"
-                    @click="submit(request)"
-                  >
-                    {{ submitting ? '确认中…' : '确认加班' }}
-                  </button>
-                </div>
-              </div>
-              <button
-                v-else
-                type="button"
-                class="overtime-confirm-panel__secondary"
-                :data-testid="`overtime-confirm-${request.id}`"
-                @click="start(request)"
-              >
-                确认实际分钟
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="CONFIRM_COLUMNS"
+      :rows="pending as unknown as Array<Record<string, unknown>>"
+      :total="pending.length"
+      :page="1"
+      :page-size="Math.max(1, pending.length)"
+      row-key="id"
+      :row-test-id="(row) => `overtime-confirm-row-${String(row.id)}`"
+      data-testid="overtime-confirm-table"
+      empty-title="暂无待确认的加班申请"
+    >
+      <template #cell-employee="{ row }">
+        {{ row.employeeName ?? row.employeeNo ?? `#${String(row.employmentId)}` }}
+      </template>
+      <template #cell-businessDate="{ row }">{{ formatBusinessDate(String(row.businessDate)) }}</template>
+      <template #cell-declaredMinutes="{ row }">{{ formatMinutes(Number(row.declaredMinutes)) }}</template>
+      <template #cell-attendance="{ row }">
+        <template v-if="row.attendanceStatus !== null && row.attendanceStatus !== undefined">
+          {{ String(row.attendanceStatus) }}；工作 {{ formatMinutes(Number(row.attendanceWorkedMinutes)) }}；
+          加班 {{ formatMinutes(Number(row.attendanceOvertimeMinutes)) }}
+        </template>
+        <template v-else>尚无打卡事实</template>
+      </template>
+      <template #cell-status="{ row }">{{ overtimeStatusLabel(String(row.status)) }}</template>
+      <template #cell-confirm="{ row }">
+        <div v-if="activeId === Number(row.id)" class="overtime-confirm-panel__form">
+          <label>
+            <span>确认分钟</span>
+            <el-input
+              v-model="minutes"
+              :data-testid="`overtime-confirm-minutes-${String(row.id)}`"
+              inputmode="numeric"
+              maxlength="5"
+            />
+          </label>
+          <p v-if="validation" class="overtime-confirm-panel__error" role="alert">{{ validation }}</p>
+          <div class="overtime-confirm-panel__actions">
+            <el-button size="small" :disabled="submitting" @click="cancel">取消</el-button>
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="submitting"
+              :data-testid="`overtime-confirm-submit-${String(row.id)}`"
+              @click="submit(row as unknown as OvertimeRequest)"
+            >
+              {{ submitting ? '确认中…' : '确认加班' }}
+            </el-button>
+          </div>
+        </div>
+        <el-button
+          v-else
+          size="small"
+          :data-testid="`overtime-confirm-${String(row.id)}`"
+          @click="start(row as unknown as OvertimeRequest)"
+        >
+          确认实际分钟
+        </el-button>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -202,30 +208,6 @@ async function submit(request: OvertimeRequest): Promise<void> {
   border-radius: 999px;
 }
 
-.overtime-confirm-panel__table-wrap {
-  overflow-x: auto;
-}
-
-.overtime-confirm-panel__table {
-  width: 100%;
-  font-size: 11.5px;
-  border-collapse: collapse;
-}
-
-.overtime-confirm-panel__table th,
-.overtime-confirm-panel__table td {
-  padding: 8px 9px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.overtime-confirm-panel__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
-}
-
 .overtime-confirm-panel__empty {
   margin: 0;
   padding: 14px;
@@ -248,37 +230,9 @@ async function submit(request: OvertimeRequest): Promise<void> {
   font-size: 10.5px;
 }
 
-.overtime-confirm-panel__form input {
-  padding: 5px 7px;
-  font: inherit;
-  font-size: 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-}
-
 .overtime-confirm-panel__actions {
   display: flex;
   gap: 6px;
-}
-
-.overtime-confirm-panel__primary,
-.overtime-confirm-panel__secondary {
-  padding: 6px 10px;
-  font-size: 11px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.overtime-confirm-panel__primary {
-  color: #fff;
-  background: #1d4ed8;
-  border: 1px solid #1d4ed8;
-}
-
-.overtime-confirm-panel__secondary {
-  color: #334155;
-  background: #fff;
-  border: 1px solid #cbd5e1;
 }
 
 .overtime-confirm-panel__error {

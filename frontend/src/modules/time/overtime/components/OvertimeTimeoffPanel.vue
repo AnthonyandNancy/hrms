@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed } from 'vue'
 import { formatBusinessDate } from '@/utils/format'
 import { formatMinutes, type TimeoffBalancesResult } from '../api'
@@ -11,6 +12,15 @@ const props = defineProps<{
   timeoff: TimeoffBalancesResult | null
   canRead: boolean
 }>()
+
+const TIMEOFF_COLUMNS: DataTableColumn[] = [
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'kind', label: '流水类型', width: '100px' },
+  { key: 'minutes', label: '分钟', width: '100px' },
+  { key: 'reason', label: '原因', minWidth: '180px' },
+  { key: 'expiry', label: '到期日', width: '120px' },
+  { key: 'recordedAt', label: '记录时间', minWidth: '180px' },
+]
 
 const items = computed(() => props.timeoff?.items ?? [])
 const available = computed(() => props.timeoff?.availableMinutes ?? 0)
@@ -48,30 +58,27 @@ const available = computed(() => props.timeoff?.availableMinutes ?? 0)
       <p v-if="items.length === 0" class="overtime-timeoff-panel__empty" data-testid="overtime-timeoff-empty" role="status">
         暂无调休结算流水。确认加班后选择“调休”结算即可产生一笔真实流水。
       </p>
-      <div v-else class="overtime-timeoff-panel__table-wrap">
-        <table class="overtime-timeoff-panel__table">
-          <thead>
-            <tr>
-              <th scope="col">业务日期</th>
-              <th scope="col">流水类型</th>
-              <th scope="col">分钟</th>
-              <th scope="col">原因</th>
-              <th scope="col">到期日</th>
-              <th scope="col">记录时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="item in items" :key="item.settlementId" :data-testid="`overtime-timeoff-row-${item.settlementId}`">
-              <td>{{ item.businessDate !== null ? formatBusinessDate(item.businessDate) : '—' }}</td>
-              <td>获取</td>
-              <td class="mono">+{{ formatMinutes(item.minutes) }}</td>
-              <td>{{ item.reason }}</td>
-              <td>服务端未返回</td>
-              <td>{{ item.recordedAt ?? '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="TIMEOFF_COLUMNS"
+        :rows="items as unknown as Array<Record<string, unknown>>"
+        :total="items.length"
+        :page="1"
+        :page-size="Math.max(1, items.length)"
+        row-key="settlementId"
+        :row-test-id="(row) => `overtime-timeoff-row-${String(row.settlementId)}`"
+        data-testid="overtime-timeoff-table"
+        empty-title="暂无调休结算流水"
+      >
+        <template #cell-businessDate="{ row }">
+          {{ row.businessDate !== null ? formatBusinessDate(String(row.businessDate)) : '—' }}
+        </template>
+        <template #cell-kind>获取</template>
+        <template #cell-minutes="{ row }"><span class="mono">+{{ formatMinutes(Number(row.minutes)) }}</span></template>
+        <template #cell-reason="{ row }">{{ row.reason }}</template>
+        <template #cell-expiry>服务端未返回</template>
+        <template #cell-recordedAt="{ row }">{{ row.recordedAt ?? '—' }}</template>
+      </DataTable>
     </template>
   </section>
 </template>
@@ -141,30 +148,6 @@ const available = computed(() => props.timeoff?.availableMinutes ?? 0)
   font-size: 12px;
   background: #f8fafc;
   border-radius: 7px;
-}
-
-.overtime-timeoff-panel__table-wrap {
-  overflow-x: auto;
-}
-
-.overtime-timeoff-panel__table {
-  width: 100%;
-  font-size: 11.5px;
-  border-collapse: collapse;
-}
-
-.overtime-timeoff-panel__table th,
-.overtime-timeoff-panel__table td {
-  padding: 8px 9px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.overtime-timeoff-panel__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
 }
 
 .mono {

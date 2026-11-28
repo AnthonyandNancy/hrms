@@ -527,7 +527,9 @@ export async function getLeavePolicies(): Promise<LeavePolicy[]> {
 export async function getLeaveBalances(employmentId?: number | null): Promise<LeaveBalance[]> {
   const raw = await resourceGet<unknown>(
     '/v1/time/leave/balances',
-    employmentId ? { employment_id: employmentId } : {},
+    employmentId !== null && employmentId !== undefined && employmentId > 0
+      ? { employment_id: employmentId }
+      : {},
   )
   return itemsOf(raw)
     .map(normaliseBalance)
@@ -609,12 +611,15 @@ export async function submitLeaveOnBehalf(
 }
 
 export async function previewLeave(input: LeaveRequestInput, employmentId?: number | null): Promise<LeavePreview> {
-  const raw = employmentId
-    ? await resourcePost<RawRecord>('/v1/time/leave/requests/on-behalf/preview', {
-        employment_id: employmentId,
-        ...leaveRequestPayload(input),
-      })
-    : await resourcePost<RawRecord>('/v1/time/leave/preview', leaveRequestPayload(input))
+  // The authoritative preview contract accepts an explicit employment_id and
+  // applies the same row-scope check as the management command. On-behalf
+  // previews therefore use this endpoint, while on-behalf submit still uses
+  // the separate management command below.
+  const payload = leaveRequestPayload(input)
+  if (employmentId !== null && employmentId !== undefined && employmentId > 0) {
+    payload.employment_id = employmentId
+  }
+  const raw = await resourcePost<RawRecord>('/v1/time/leave/preview', payload)
   return normalisePreview(raw)
 }
 

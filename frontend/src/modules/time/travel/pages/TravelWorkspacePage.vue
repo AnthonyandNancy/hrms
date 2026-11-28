@@ -7,10 +7,12 @@ import TravelExpensesPanel from '../components/TravelExpensesPanel.vue'
 import TravelPoliciesPanel from '../components/TravelPoliciesPanel.vue'
 import TravelReportPanel from '../components/TravelReportPanel.vue'
 import TravelRequestsPanel from '../components/TravelRequestsPanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 
 defineOptions({ name: 'TravelWorkspacePage' })
 
-type TravelTab = 'mine' | 'requests' | 'policies' | 'approval' | 'reports' | 'expenses'
+type TravelTab = 'summary' | 'requests' | 'policies' | 'approval' | 'reports' | 'expenses'
 
 const session = useSessionStore()
 const route = useRoute()
@@ -25,14 +27,23 @@ const canExpense = computed(() => session.can('time.travel.expense'))
 const canExpenseManage = computed(() => session.can('time.travel.expense.manage'))
 const canReport = computed(() => session.can('time.travel.report.read'))
 
-const VALID_TABS: TravelTab[] = ['mine', 'requests', 'policies', 'approval', 'reports', 'expenses']
+const VALID_TABS: TravelTab[] = ['summary', 'requests', 'policies', 'approval', 'reports', 'expenses']
 
-const tab = ref<TravelTab>('mine')
+const tab = ref<TravelTab>('summary')
 const message = ref('')
 const detailTravelId = ref<number | null>(null)
+const selectedEmploymentId = ref<number | null>(parseEmploymentId(route.query.employee))
+const subjectDate = todayBusinessDate()
+
+function parseEmploymentId(value: unknown): number | null {
+  const raw = Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '')
+  if (!/^\d+$/.test(raw)) return null
+  const parsed = Number(raw)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}
 
 const availableTabs = computed(() => {
-  const tabs: TravelTab[] = ['mine']
+  const tabs: TravelTab[] = ['summary']
   if (canRead.value) tabs.push('requests')
   if (canPolicyRead.value) tabs.push('policies')
   if (canApprove.value) tabs.push('approval')
@@ -42,7 +53,7 @@ const availableTabs = computed(() => {
 })
 
 const tabMeta: Record<TravelTab, { label: string; testId: string }> = {
-  mine: { label: '我的出差', testId: 'travel-tab-mine' },
+  summary: { label: '员工出差', testId: 'travel-tab-summary' },
   requests: { label: '出差台账', testId: 'travel-tab-requests' },
   policies: { label: '差旅政策', testId: 'travel-tab-policies' },
   approval: { label: '出差审批', testId: 'travel-tab-approval' },
@@ -52,7 +63,7 @@ const tabMeta: Record<TravelTab, { label: string; testId: string }> = {
 
 function parseTab(value: unknown): TravelTab {
   const raw = Array.isArray(value) ? String(value[0] ?? '') : String(value ?? '')
-  return VALID_TABS.includes(raw as TravelTab) ? (raw as TravelTab) : 'mine'
+  return VALID_TABS.includes(raw as TravelTab) ? (raw as TravelTab) : 'summary'
 }
 
 function parseTravelId(value: unknown): number | null {
@@ -64,7 +75,7 @@ function parseTravelId(value: unknown): number | null {
 
 function syncFromRoute(): void {
   const requested = parseTab(route.query.tab)
-  tab.value = availableTabs.value.includes(requested) ? requested : 'mine'
+  tab.value = availableTabs.value.includes(requested) ? requested : 'summary'
   detailTravelId.value = parseTravelId(route.query.travel_id)
 }
 
@@ -75,7 +86,7 @@ function selectTab(next: TravelTab): void {
   void router.replace({
     path: route.path,
     query: {
-      ...(next === 'mine' ? {} : { tab: next }),
+      ...(next === 'summary' ? {} : { tab: next }),
       ...(detailTravelId.value !== null ? { travel_id: String(detailTravelId.value) } : {}),
     },
   })
@@ -120,7 +131,7 @@ watch(
       <div class="travel-workspace__header-actions">
         <span v-if="detailTravelId !== null" class="travel-workspace__detail-flag" data-testid="travel-detail-query">
           明细细单 #{{ detailTravelId }}
-          <button type="button" class="travel-workspace__link" @click="clearDetailTravelId">清除</button>
+          <el-button link type="primary" size="small" @click="clearDetailTravelId">清除</el-button>
         </span>
       </div>
     </header>
@@ -134,41 +145,59 @@ watch(
       <p v-if="message" class="travel-workspace__success" role="status" data-testid="travel-success">{{ message }}</p>
 
       <nav class="travel-workspace__tabs" data-testid="travel-tabs" aria-label="出差工作台标签">
-        <button
+        <el-button
           v-for="key in availableTabs"
           :key="key"
-          type="button"
-          class="travel-workspace__tab"
-          :class="{ 'travel-workspace__tab--active': tab === key }"
+          size="small"
+          :type="tab === key ? 'primary' : 'default'"
+          :plain="tab !== key"
           :aria-selected="tab === key"
           :data-testid="tabMeta[key].testId"
           role="tab"
           @click="selectTab(key)"
         >
           {{ tabMeta[key].label }}
-        </button>
+        </el-button>
       </nav>
 
       <TravelRequestsPanel
-        v-if="tab === 'mine'"
-        mode="mine"
+        v-if="tab === 'summary'"
+        mode="requests"
         :can-request="canRequest"
         :can-change="canRequest"
         :can-cancel="canRequest"
         :open-travel-id="detailTravelId"
+        :subject-employment-id="selectedEmploymentId"
         @success="onSuccess"
         @detail-closed="clearDetailTravelId"
-      />
+      >
+        <template #subject>
+          <label>
+            <span>员工</span>
+            <EmployeePicker v-model="selectedEmploymentId" :as-of="subjectDate" data-testid="travel-subject" label="选择出差员工" />
+          </label>
+          <span>管理登记必须显式选择员工；可选择本人，但审批仍由独立工作流完成。</span>
+        </template>
+      </TravelRequestsPanel>
       <TravelRequestsPanel
         v-else-if="tab === 'requests'"
         mode="requests"
-        :can-request="false"
+        :can-request="canRequest"
         :can-change="canRequest"
         :can-cancel="canRequest"
         :open-travel-id="detailTravelId"
+        :subject-employment-id="selectedEmploymentId"
         @success="onSuccess"
         @detail-closed="clearDetailTravelId"
-      />
+      >
+        <template #subject>
+          <label>
+            <span>员工</span>
+            <EmployeePicker v-model="selectedEmploymentId" :as-of="subjectDate" data-testid="travel-ledger-subject" label="选择出差员工" />
+          </label>
+          <span>管理台账必须显式选择员工；也可按部门筛选授权范围。</span>
+        </template>
+      </TravelRequestsPanel>
       <TravelPoliciesPanel v-else-if="tab === 'policies'" :can-publish="canPolicyManage" @success="onSuccess" />
       <TravelApprovalPanel v-else-if="tab === 'approval'" @success="onSuccess" />
       <TravelReportPanel v-else-if="tab === 'reports'" @success="onSuccess" @open-travel="openTravelFromReport" />

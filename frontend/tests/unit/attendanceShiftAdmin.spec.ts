@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import AttendanceShiftAdminPage from '@/modules/time/attendance/components/AttendanceShiftAdmin.vue'
 import type { ShiftTemplate } from '@/modules/time/attendance/api'
@@ -41,7 +42,7 @@ function mountAdmin(capabilities: string[]) {
 
   return mount(AttendanceShiftAdminPage, {
     props: { shifts: [shift], loading: false, error: '' },
-    global: { plugins: [pinia] },
+    global: { plugins: [pinia, ElementPlus] },
   })
 }
 
@@ -69,12 +70,13 @@ describe('M09 shift administration UI', () => {
     })
 
     const wrapper = mountAdmin(['time.shift.manage'])
+    await flushPromises()
     await wrapper.get('[data-testid="attendance-shift-code"]').setValue('NIGHT')
     await wrapper.get('[data-testid="attendance-shift-name"]').setValue('夜班')
-    await wrapper.get('[data-testid="attendance-shift-start"]').setValue('21:00')
-    await wrapper.get('[data-testid="attendance-shift-end"]').setValue('06:00')
-    await wrapper.get('[data-testid="attendance-shift-crosses"]').setValue(true)
-    await wrapper.get('[data-testid="attendance-shift-valid-from"]').setValue('2026-11-01')
+    wrapper.findAllComponents({ name: 'ElTimePicker' })[0]!.vm.$emit('update:modelValue', '21:00')
+    wrapper.findAllComponents({ name: 'ElTimePicker' })[1]!.vm.$emit('update:modelValue', '06:00')
+    wrapper.getComponent({ name: 'ElCheckbox' }).vm.$emit('update:modelValue', true)
+    wrapper.findAllComponents({ name: 'ElDatePicker' })[0]!.vm.$emit('update:modelValue', '2026-11-01')
     await wrapper.get('[data-testid="attendance-shift-form"]').trigger('submit')
     await flushPromises()
 
@@ -94,6 +96,7 @@ describe('M09 shift administration UI', () => {
 
   it('does not render write controls without time.shift.manage', async () => {
     const wrapper = mountAdmin(['time.shift.read'])
+    await flushPromises()
 
     expect(wrapper.find('[data-testid="attendance-shift-form"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-shift-edit-1"]').exists()).toBe(false)
@@ -107,6 +110,7 @@ describe('M09 shift administration UI', () => {
     })
 
     const wrapper = mountAdmin(['time.shift.manage'])
+    await flushPromises()
     await wrapper.get('[data-testid="attendance-shift-disable-1"]').trigger('click')
     expect(wrapper.text()).toContain('停用原因至少需要 5 个字符')
     expect(resource.post).not.toHaveBeenCalled()

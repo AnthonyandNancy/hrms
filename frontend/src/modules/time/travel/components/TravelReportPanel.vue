@@ -5,6 +5,7 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   formatMoney,
   getTravelReport,
@@ -103,17 +104,37 @@ function openDetail(row: TravelReportRow): void {
       <span class="travel-report__badge">{{ total }} 行</span>
     </header>
 
-    <form class="travel-report__filters" data-testid="travel-report-filters" @submit.prevent="load">
+    <BusinessForm
+      :model="{ fromFilter, toFilter }"
+      :columns="2"
+      class="travel-report__filters"
+      data-testid="travel-report-filters"
+      @submit="load"
+    >
       <label>
         <span>开始日期</span>
-        <input v-model="fromFilter" data-testid="travel-report-from" type="date" required />
+        <el-date-picker
+          v-model="fromFilter"
+          data-testid="travel-report-from"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="选择开始日期"
+        />
       </label>
       <label>
         <span>结束日期</span>
-        <input v-model="toFilter" data-testid="travel-report-to" type="date" required />
+        <el-date-picker
+          v-model="toFilter"
+          data-testid="travel-report-to"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="选择结束日期"
+        />
       </label>
-      <button type="submit" class="travel-report__primary" :disabled="loading" data-testid="travel-report-load">查询</button>
-    </form>
+      <template #actions>
+        <el-button type="primary" native-type="submit" :loading="loading" :disabled="loading" data-testid="travel-report-load">查询</el-button>
+      </template>
+    </BusinessForm>
 
     <p v-if="errorMessage !== ''" class="travel-report__error" role="alert" data-testid="travel-report-error">{{ errorMessage }}</p>
     <p v-if="asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">
@@ -168,14 +189,14 @@ function openDetail(row: TravelReportRow): void {
           <span class="mono">{{ formatMoney(Number(row.expenseCents)) }}</span>
         </template>
         <template #cell-detail="{ row }">
-          <button
-            type="button"
-            class="travel-report__tertiary"
+          <el-button
+            link
+            type="primary"
             :data-testid="`travel-report-detail-${String(row.month)}`"
             @click="openDetail(row as unknown as TravelReportRow)"
           >
             查看明细
-          </button>
+          </el-button>
         </template>
       </DataTable>
     </template>

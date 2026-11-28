@@ -9,6 +9,9 @@ import LoadingState from '@/components/LoadingState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
 import { useSessionStore } from '@/stores/session'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
@@ -30,8 +33,9 @@ const props = withDefaults(
     canChange: boolean
     canCancel: boolean
     openTravelId?: number | null
+    subjectEmploymentId?: number | null
   }>(),
-  { openTravelId: null },
+  { openTravelId: null, subjectEmploymentId: null },
 )
 
 const emit = defineEmits<{
@@ -111,6 +115,19 @@ function captureError(reason: unknown): void {
 }
 
 async function load(): Promise<void> {
+  if (props.mode === 'requests' && props.subjectEmploymentId === null) {
+    // Management mode never defaults the subject to the signed-in account.
+    loading.value = false
+    loaded.value = true
+    rows.value = []
+    total.value = 0
+    errorMessage.value = ''
+    errorRequestId.value = null
+    errorCode.value = ''
+    actionError.value = ''
+    return
+  }
+
   if (props.mode === 'mine' && !hasEmployment.value) {
     loading.value = false
     loaded.value = true
@@ -188,6 +205,10 @@ function closeDetail(): void {
 
 function openRequestDrawer(): void {
   if (!props.canRequest) return
+  if (props.mode === 'requests' && props.subjectEmploymentId === null) {
+    actionError.value = '请先选择员工；管理视角不会默认使用登录账号本人。'
+    return
+  }
   changeTarget.value = null
   changeOpen.value = true
 }
@@ -275,6 +296,16 @@ function changePageSize(next: number): void {
 }
 
 watch(
+  () => props.subjectEmploymentId,
+  (next, previous) => {
+    if (next === previous) return
+    rows.value = []
+    total.value = 0
+    void load()
+  },
+)
+
+watch(
   () => props.openTravelId,
   (id) => {
     if (id !== null && id !== undefined && id > 0) void openDetailById(id)
@@ -296,35 +327,40 @@ onMounted(() => {
       </div>
       <div class="travel-requests__header-actions">
         <span class="travel-requests__badge">{{ total }} 条</span>
-        <button type="button" class="travel-requests__secondary" :disabled="loading" data-testid="travel-requests-refresh" @click="load">
+        <el-button size="small" :disabled="loading" :loading="loading" data-testid="travel-requests-refresh" @click="load">
           刷新
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="props.canRequest"
-          type="button"
-          class="travel-requests__primary"
+          type="primary"
           data-testid="travel-request-open"
           @click="openRequestDrawer"
         >
-          申请出差
-        </button>
+          为员工登记出差
+        </el-button>
       </div>
     </header>
 
-    <form class="travel-requests__filters" data-testid="travel-ledger-filters" @submit.prevent="applyFilters">
+    <BusinessForm
+      :model="{ statusFilter, fromFilter, toFilter, employmentFilter, departmentFilter }"
+      :columns="2"
+      class="travel-requests__filters"
+      data-testid="travel-ledger-filters"
+      @submit="applyFilters"
+    >
       <label>
         <span>状态</span>
-        <select v-model="statusFilter" data-testid="travel-status-filter">
-          <option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-        </select>
+        <el-select v-model="statusFilter" data-testid="travel-status-filter">
+          <el-option v-for="option in statusOptions" :key="option.value" :value="option.value" :label="option.label" />
+        </el-select>
       </label>
       <label>
         <span>开始日期</span>
-        <input v-model="fromFilter" data-testid="travel-from-filter" type="date" />
+        <BusinessDatePicker v-model="fromFilter" data-testid="travel-from-filter" placeholder="选择开始日期" />
       </label>
       <label>
         <span>结束日期</span>
-        <input v-model="toFilter" data-testid="travel-to-filter" type="date" />
+        <BusinessDatePicker v-model="toFilter" data-testid="travel-to-filter" placeholder="选择结束日期" />
       </label>
       <label v-if="mode === 'requests'" class="travel-requests__picker">
         <span>员工</span>
@@ -334,9 +370,14 @@ onMounted(() => {
         <span>部门</span>
         <DepartmentPicker v-model="departmentFilter" :as-of="filterPickerDate" data-testid="travel-department-filter" label="筛选出差部门" />
       </label>
-      <button type="submit" class="travel-requests__secondary" :disabled="loading">应用筛选</button>
-    </form>
+      <template #actions>
+        <el-button native-type="submit" :disabled="loading">应用筛选</el-button>
+      </template>
+    </BusinessForm>
 
+    <section v-if="props.mode === 'requests' && $slots.subject" class="travel-requests__subject" data-testid="travel-subject-row">
+      <slot name="subject" />
+    </section>
     <p v-if="actionError" class="travel-requests__error" role="alert" data-testid="travel-requests-action-error">{{ actionError }}</p>
 
     <NoActiveEmploymentState
@@ -404,49 +445,53 @@ onMounted(() => {
         </template>
         <template #cell-actions="{ row }">
           <div class="travel-requests__row-actions">
-            <button
-              type="button"
-              class="travel-requests__tertiary"
+            <el-button
+              link
+              type="primary"
+              size="small"
               :data-testid="`travel-detail-${String(row.travelId)}`"
               @click="openDetail(row as unknown as TravelRequest)"
             >
               详情
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-if="canChange && ['PENDING_APPROVAL', 'APPROVED'].includes(String(row.status))"
-              type="button"
-              class="travel-requests__tertiary"
+              link
+              type="primary"
+              size="small"
               :data-testid="`travel-change-${String(row.travelId)}`"
               @click="startChange(row as unknown as TravelRequest)"
             >
               变更
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-if="canCancel && !['CANCELLED', 'COMPLETED', 'REJECTED'].includes(String(row.status))"
-              type="button"
-              class="travel-requests__danger"
+              link
+              type="danger"
+              size="small"
               :data-testid="`travel-cancel-${String(row.travelId)}`"
               @click="startCancel(row as unknown as TravelRequest)"
             >
               取消
-            </button>
+            </el-button>
 
             <div v-if="cancellingId === row.travelId" class="travel-requests__cancel-box">
               <label>
                 <span>取消原因</span>
-                <input v-model="cancelReason" :data-testid="`travel-cancel-reason-${String(row.travelId)}`" maxlength="500" />
+                <el-input v-model="cancelReason" :data-testid="`travel-cancel-reason-${String(row.travelId)}`" maxlength="500" />
               </label>
               <div class="travel-requests__row-actions">
-                <button type="button" class="travel-requests__tertiary" :disabled="cancelling" @click="stopCancel">返回</button>
-                <button
-                  type="button"
-                  class="travel-requests__danger"
+                <el-button size="small" :disabled="cancelling" @click="stopCancel">返回</el-button>
+                <el-button
+                  type="danger"
+                  size="small"
+                  :loading="cancelling"
                   :disabled="cancelling"
                   :data-testid="`travel-cancel-confirm-${String(row.travelId)}`"
                   @click="submitCancel(row as unknown as TravelRequest)"
                 >
                   {{ cancelling ? '取消中…' : '确认取消' }}
-                </button>
+                </el-button>
               </div>
             </div>
           </div>
@@ -454,44 +499,46 @@ onMounted(() => {
       </DataTable>
     </template>
 
-    <div v-if="detailOpen && detail" class="travel-requests__drawer" role="dialog" aria-modal="true" data-testid="travel-detail-drawer">
-      <section class="travel-requests__drawer-panel">
-        <header class="travel-requests__drawer-header">
-          <div>
-            <p class="travel-requests__muted">出差详情</p>
-            <h3>#{{ detail.travelId }} · {{ detail.destination ?? '未填写目的地' }}</h3>
-          </div>
-          <button type="button" class="travel-requests__tertiary" data-testid="travel-detail-close" @click="closeDetail">关闭</button>
-        </header>
-        <dl class="travel-requests__detail-grid">
-          <div><dt>日期</dt><dd>{{ formatBusinessDate(detail.fromDate) }} 至 {{ formatBusinessDate(detail.toDate) }}</dd></div>
-          <div><dt>状态</dt><dd>{{ travelStatusLabel(detail.status) }}</dd></div>
-          <div><dt>审批状态</dt><dd>{{ applicationStatusLabel(detail.applicationStatus) }}</dd></div>
-          <div><dt>审批案例</dt><dd>{{ detail.caseNo ?? (detail.caseId === null ? '—' : `#${detail.caseId}`) }}</dd></div>
-          <div class="travel-requests__detail-wide"><dt>事由</dt><dd>{{ detail.purpose }}</dd></div>
-          <div class="travel-requests__detail-wide">
-            <dt>考勤关联</dt>
-            <dd data-testid="travel-attendance-link">
-              <template v-if="detail.attendanceLink">
-                {{ attendanceLinkStatusLabel(detail.attendanceLink.status) }}：
-                {{ formatBusinessDate(detail.attendanceLink.fromDate) }} 至 {{ formatBusinessDate(detail.attendanceLink.toDate) }}
-                <span v-if="detail.attendanceLink.retireReason" class="travel-requests__muted">（{{ detail.attendanceLink.retireReason }}）</span>
-              </template>
-              <template v-else>尚未生成；仅审批通过的行程会写入考勤关联。</template>
-            </dd>
-          </div>
-          <div v-if="detail.change" class="travel-requests__detail-wide">
-            <dt>变更</dt>
-            <dd>{{ travelChangeStatusLabel(detail.change.status) }} · {{ detail.change.reason }}</dd>
-          </div>
-        </dl>
-      </section>
-    </div>
+    <FormDrawer
+      v-if="detail"
+      :model-value="detailOpen"
+      :title="`#${detail.travelId} · ${detail.destination ?? '未填写目的地'}`"
+      data-testid="travel-detail-drawer"
+      @update:model-value="(open) => { if (!open) closeDetail() }"
+    >
+      <p class="travel-requests__muted">出差详情</p>
+      <dl class="travel-requests__detail-grid">
+        <div><dt>日期</dt><dd>{{ formatBusinessDate(detail.fromDate) }} 至 {{ formatBusinessDate(detail.toDate) }}</dd></div>
+        <div><dt>状态</dt><dd>{{ travelStatusLabel(detail.status) }}</dd></div>
+        <div><dt>审批状态</dt><dd>{{ applicationStatusLabel(detail.applicationStatus) }}</dd></div>
+        <div><dt>审批案例</dt><dd>{{ detail.caseNo ?? (detail.caseId === null ? '—' : `#${detail.caseId}`) }}</dd></div>
+        <div class="travel-requests__detail-wide"><dt>事由</dt><dd>{{ detail.purpose }}</dd></div>
+        <div class="travel-requests__detail-wide">
+          <dt>考勤关联</dt>
+          <dd data-testid="travel-attendance-link">
+            <template v-if="detail.attendanceLink">
+              {{ attendanceLinkStatusLabel(detail.attendanceLink.status) }}：
+              {{ formatBusinessDate(detail.attendanceLink.fromDate) }} 至 {{ formatBusinessDate(detail.attendanceLink.toDate) }}
+              <span v-if="detail.attendanceLink.retireReason" class="travel-requests__muted">（{{ detail.attendanceLink.retireReason }}）</span>
+            </template>
+            <template v-else>尚未生成；仅审批通过的行程会写入考勤关联。</template>
+          </dd>
+        </div>
+        <div v-if="detail.change" class="travel-requests__detail-wide">
+          <dt>变更</dt>
+          <dd>{{ travelChangeStatusLabel(detail.change.status) }} · {{ detail.change.reason }}</dd>
+        </div>
+      </dl>
+      <template #footer>
+        <el-button data-testid="travel-detail-close" @click="closeDetail">关闭</el-button>
+      </template>
+    </FormDrawer>
 
     <TravelRequestDrawer
       v-model="changeOpen"
       :mode="changeTarget === null ? 'request' : 'change'"
       :request="changeTarget"
+      :subject-employment-id="props.mode === 'requests' ? props.subjectEmploymentId : null"
       @submitted="onSubmitted"
     />
   </section>

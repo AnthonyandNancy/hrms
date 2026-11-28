@@ -1,0 +1,8 @@
+
+> factoryhr@1.0.0 page-model:check D:\code\ai\factoryHR
+> node scripts/audit_page_model.mjs
+
+{
+  "ok": true,
+  "failures": []
+}

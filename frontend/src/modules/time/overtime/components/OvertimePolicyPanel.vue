@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, reactive, ref } from 'vue'
 import { errorCopy } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   createOvertimePolicy,
   newIdempotencyKey,
@@ -34,6 +37,18 @@ const TIME_UNITS = [1, 5, 10, 15, 30, 60]
 const ALLOCATIONS = ['EMPLOYEE_CHOICE', 'PAY', 'TIMEOFF', 'EMPLOYER_DECIDES']
 const ROUNDINGS = ['HALF_UP', 'HALF_EVEN', 'DOWN', 'UP']
 const MULTIPLIER = /^\d{1,6}\.\d{6,18}$/
+
+const POLICY_COLUMNS: DataTableColumn[] = [
+  { key: 'version', label: '版本', width: '80px' },
+  { key: 'effective', label: '生效期间', minWidth: '190px' },
+  { key: 'timeUnitMinutes', label: '时间单位', width: '105px' },
+  { key: 'multiplier', label: '工作日倍率', width: '125px' },
+  { key: 'statutoryHolidayMultiplier', label: '法定节假日倍率', width: '140px' },
+  { key: 'compensation', label: '补偿', minWidth: '140px' },
+  { key: 'allocation', label: '分配 / 舍入', minWidth: '150px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'actions', label: '操作', minWidth: '180px' },
+]
 
 const editorOpen = ref(false)
 const submitting = ref(false)
@@ -175,153 +190,173 @@ async function retire(): Promise<void> {
         <h2 id="overtime-policy-title">加班规则</h2>
         <p>公司规则按生效日期追加版本；停用只标记未来版本，不删除历史。倍率全程保持定点字符串。</p>
       </div>
-      <button
+      <el-button
         v-if="canManage"
-        type="button"
-        class="overtime-policy-panel__primary"
+        type="primary"
         data-testid="overtime-policy-create"
         @click="openEditor"
       >
         新建规则版本
-      </button>
+      </el-button>
     </header>
 
     <p v-if="items.length === 0" class="overtime-policy-panel__empty" data-testid="overtime-policy-unconfigured" role="status">
       服务端尚未返回公司加班规则版本；页面不会套用代码内置默认值。
     </p>
 
-    <div v-else class="overtime-policy-panel__table-wrap">
-      <table class="overtime-policy-panel__table">
-        <thead>
-          <tr>
-            <th scope="col">版本</th>
-            <th scope="col">生效期间</th>
-            <th scope="col">时间单位</th>
-            <th scope="col">工作日倍率</th>
-            <th scope="col">法定节假日倍率</th>
-            <th scope="col">补偿</th>
-            <th scope="col">分配 / 舍入</th>
-            <th scope="col">状态</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="policy in items" :key="String(policy.id)" :data-testid="`overtime-policy-row-${String(policy.id)}`">
-            <td class="mono">v{{ policy.version }}</td>
-            <td>{{ policy.effectiveFrom ?? '—' }} 至 {{ policy.effectiveTo ?? '—' }}</td>
-            <td>{{ policy.timeUnitMinutes ?? '—' }} 分钟</td>
-            <td class="mono">{{ policy.multiplier }}</td>
-            <td class="mono">{{ policy.statutoryHolidayMultiplier }}</td>
-            <td>
-              {{ policy.allowPay ? '加班费' : '' }}
-              {{ policy.allowPay && policy.allowTimeoff ? ' / ' : '' }}
-              {{ policy.allowTimeoff ? '调休' : '' }}
-            </td>
-            <td>{{ overtimeAllocationLabel(policy.allocation) }} / {{ overtimeRoundingLabel(policy.rounding) }}</td>
-            <td>{{ overtimePolicyStatusLabel(policy.status) }}</td>
-            <td>
-              <div v-if="retiringId === policy.id" class="overtime-policy-panel__retire">
-                <input
-                  v-model="retireReason"
-                  :data-testid="`overtime-policy-retire-reason-${String(policy.id)}`"
-                  maxlength="500"
-                  placeholder="停用原因"
-                />
-                <p v-if="validation" class="overtime-policy-panel__error" role="alert">{{ validation }}</p>
-                <button type="button" class="overtime-policy-panel__secondary" :disabled="retireSubmitting" @click="cancelRetire">取消</button>
-                <button
-                  type="button"
-                  class="overtime-policy-panel__danger"
-                  :disabled="retireSubmitting"
-                  :data-testid="`overtime-policy-retire-submit-${String(policy.id)}`"
-                  @click="retire"
-                >
-                  确认停用
-                </button>
-              </div>
-              <button
-                v-else-if="canManage && policy.status !== 'RETIRED' && policy.retiredAt === null"
-                type="button"
-                class="overtime-policy-panel__secondary"
-                :data-testid="`overtime-policy-retire-${String(policy.id)}`"
-                @click="startRetire(policy)"
-              >
-                停用
-              </button>
-              <span v-else>—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="POLICY_COLUMNS"
+      :rows="items as unknown as Array<Record<string, unknown>>"
+      :total="items.length"
+      :page="1"
+      :page-size="Math.max(1, items.length)"
+      row-key="id"
+      :row-test-id="(row) => `overtime-policy-row-${String(row.id)}`"
+      data-testid="overtime-policy-table"
+      empty-title="服务端尚未返回公司加班规则版本"
+    >
+      <template #cell-version="{ row }"><span class="mono">v{{ row.version }}</span></template>
+      <template #cell-effective="{ row }">{{ row.effectiveFrom ?? '—' }} 至 {{ row.effectiveTo ?? '—' }}</template>
+      <template #cell-timeUnitMinutes="{ row }">{{ row.timeUnitMinutes ?? '—' }} 分钟</template>
+      <template #cell-multiplier="{ row }"><span class="mono">{{ row.multiplier }}</span></template>
+      <template #cell-statutoryHolidayMultiplier="{ row }"><span class="mono">{{ row.statutoryHolidayMultiplier }}</span></template>
+      <template #cell-compensation="{ row }">
+        {{ row.allowPay ? '加班费' : '' }}
+        {{ row.allowPay && row.allowTimeoff ? ' / ' : '' }}
+        {{ row.allowTimeoff ? '调休' : '' }}
+      </template>
+      <template #cell-allocation="{ row }">
+        {{ overtimeAllocationLabel(String(row.allocation)) }} / {{ overtimeRoundingLabel(String(row.rounding)) }}
+      </template>
+      <template #cell-status="{ row }">{{ overtimePolicyStatusLabel(String(row.status)) }}</template>
+      <template #cell-actions="{ row }">
+        <div v-if="retiringId === Number(row.id)" class="overtime-policy-panel__retire">
+          <el-input
+            v-model="retireReason"
+            :data-testid="`overtime-policy-retire-reason-${String(row.id)}`"
+            maxlength="500"
+            placeholder="停用原因"
+          />
+          <p v-if="validation" class="overtime-policy-panel__error" role="alert">{{ validation }}</p>
+          <div class="overtime-policy-panel__retire-actions">
+            <el-button size="small" :disabled="retireSubmitting" @click="cancelRetire">取消</el-button>
+            <el-button
+              type="danger"
+              size="small"
+              :disabled="retireSubmitting"
+              :data-testid="`overtime-policy-retire-submit-${String(row.id)}`"
+              @click="retire"
+            >
+              确认停用
+            </el-button>
+          </div>
+        </div>
+        <el-button
+          v-else-if="canManage && row.status !== 'RETIRED' && row.retiredAt === null"
+          size="small"
+          :data-testid="`overtime-policy-retire-${String(row.id)}`"
+          @click="startRetire(row as unknown as OvertimePolicy)"
+        >
+          停用
+        </el-button>
+        <span v-else>—</span>
+      </template>
+    </DataTable>
 
     <p v-if="current !== null" class="overtime-policy-panel__current" data-testid="overtime-policy-current">
       当前适用：v{{ current.version }}，{{ current.effectiveFrom }} 起；法定节假日倍率 {{ current.statutoryHolidayMultiplier }}。
     </p>
 
-    <div v-if="editorOpen" class="overtime-policy-panel__modal" role="dialog" aria-modal="true" aria-label="新建加班规则版本">
-      <form class="overtime-policy-panel__editor" data-testid="overtime-policy-editor" @submit.prevent="submit">
-        <header>
-          <h3>新建加班规则版本</h3>
-          <button type="button" class="overtime-policy-panel__secondary" :disabled="submitting" @click="closeEditor">关闭</button>
-        </header>
-
-        <div class="overtime-policy-panel__grid">
-          <label>
-            <span>生效开始</span>
-            <input v-model="form.effectiveFrom" type="date" required />
-          </label>
-          <label>
-            <span>生效结束</span>
-            <input v-model="form.effectiveTo" type="date" required />
-          </label>
-          <label>
-            <span>时间单位（分钟）</span>
-            <select v-model.number="form.timeUnitMinutes">
-              <option v-for="unit in TIME_UNITS" :key="unit" :value="unit">{{ unit }}</option>
-            </select>
-          </label>
-          <label>
-            <span>工作日倍率</span>
-            <input v-model="form.multiplier" class="mono" required />
-          </label>
-          <label>
-            <span>法定节假日倍率</span>
-            <input v-model="form.statutoryHolidayMultiplier" class="mono" required />
-          </label>
-          <label>
-            <span>补偿分配</span>
-            <select v-model="form.allocation">
-              <option v-for="allocation in ALLOCATIONS" :key="allocation" :value="allocation">{{ overtimeAllocationLabel(allocation) }}</option>
-            </select>
-          </label>
-          <label>
-            <span>舍入方式</span>
-            <select v-model="form.rounding">
-              <option v-for="rounding in ROUNDINGS" :key="rounding" :value="rounding">{{ overtimeRoundingLabel(rounding) }}</option>
-            </select>
-          </label>
-          <label>
-            <span>法律依据</span>
-            <input v-model="form.legalBasis" maxlength="255" placeholder="可选" />
-          </label>
-        </div>
-
+    <FormDialog
+      v-model="editorOpen"
+      title="新建加班规则版本"
+      size="md"
+      :confirm-loading="submitting"
+    >
+      <BusinessForm
+        :model="form"
+        :columns="2"
+        data-testid="overtime-policy-editor"
+        @submit="submit"
+      >
+        <label class="overtime-policy-panel__field">
+          <span>生效开始</span>
+          <el-date-picker
+            v-model="form.effectiveFrom"
+            type="date"
+            value-format="YYYY-MM-DD"
+            data-testid="overtime-policy-effective-from"
+          />
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>生效结束</span>
+          <el-date-picker
+            v-model="form.effectiveTo"
+            type="date"
+            value-format="YYYY-MM-DD"
+            data-testid="overtime-policy-effective-to"
+          />
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>时间单位（分钟）</span>
+          <el-select v-model="form.timeUnitMinutes">
+            <el-option v-for="unit in TIME_UNITS" :key="unit" :value="unit" :label="String(unit)" />
+          </el-select>
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>工作日倍率</span>
+          <el-input v-model="form.multiplier" class="mono" />
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>法定节假日倍率</span>
+          <el-input v-model="form.statutoryHolidayMultiplier" class="mono" />
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>补偿分配</span>
+          <el-select v-model="form.allocation">
+            <el-option
+              v-for="allocation in ALLOCATIONS"
+              :key="allocation"
+              :value="allocation"
+              :label="overtimeAllocationLabel(allocation)"
+            />
+          </el-select>
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>舍入方式</span>
+          <el-select v-model="form.rounding">
+            <el-option
+              v-for="rounding in ROUNDINGS"
+              :key="rounding"
+              :value="rounding"
+              :label="overtimeRoundingLabel(rounding)"
+            />
+          </el-select>
+        </label>
+        <label class="overtime-policy-panel__field">
+          <span>法律依据</span>
+          <el-input v-model="form.legalBasis" maxlength="255" placeholder="可选" />
+        </label>
         <div class="overtime-policy-panel__checks">
-          <label><input v-model="form.allowPay" type="checkbox" /> 允许折算加班费</label>
-          <label><input v-model="form.allowTimeoff" type="checkbox" /> 允许调休</label>
+          <el-checkbox v-model="form.allowPay">允许折算加班费</el-checkbox>
+          <el-checkbox v-model="form.allowTimeoff">允许调休</el-checkbox>
         </div>
-
         <p v-if="validation" class="overtime-policy-panel__error" role="alert">{{ validation }}</p>
-
-        <footer>
-          <button type="button" class="overtime-policy-panel__secondary" :disabled="submitting" @click="closeEditor">取消</button>
-          <button type="submit" class="overtime-policy-panel__primary" :disabled="submitting" data-testid="overtime-policy-submit">
-            {{ submitting ? '发布中…' : '发布版本' }}
-          </button>
-        </footer>
-      </form>
-    </div>
+      </BusinessForm>
+      <template #footer>
+        <el-button :disabled="submitting" @click="closeEditor">取消</el-button>
+        <el-button
+          type="primary"
+          :loading="submitting"
+          :disabled="submitting"
+          data-testid="overtime-policy-submit"
+          @click="submit"
+        >
+          {{ submitting ? '发布中…' : '发布版本' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
@@ -353,57 +388,6 @@ async function retire(): Promise<void> {
   font-size: 11.5px;
 }
 
-.overtime-policy-panel__primary,
-.overtime-policy-panel__secondary,
-.overtime-policy-panel__danger {
-  padding: 6px 11px;
-  font-size: 11.5px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.overtime-policy-panel__primary {
-  color: #fff;
-  background: #1d4ed8;
-  border: 1px solid #1d4ed8;
-}
-
-.overtime-policy-panel__secondary {
-  color: #334155;
-  background: #fff;
-  border: 1px solid #cbd5e1;
-}
-
-.overtime-policy-panel__danger {
-  color: #fff;
-  background: #b91c1c;
-  border: 1px solid #b91c1c;
-}
-
-.overtime-policy-panel__table-wrap {
-  overflow-x: auto;
-}
-
-.overtime-policy-panel__table {
-  width: 100%;
-  font-size: 11.5px;
-  border-collapse: collapse;
-}
-
-.overtime-policy-panel__table th,
-.overtime-policy-panel__table td {
-  padding: 8px 9px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.overtime-policy-panel__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
-}
-
 .overtime-policy-panel__empty,
 .overtime-policy-panel__current {
   margin: 0;
@@ -420,77 +404,27 @@ async function retire(): Promise<void> {
   min-width: 190px;
 }
 
-.overtime-policy-panel__retire input {
-  padding: 5px 7px;
-  font: inherit;
-  font-size: 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
-}
-
-.overtime-policy-panel__modal {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+.overtime-policy-panel__retire-actions {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgb(15 23 42 / 45%);
+  gap: 6px;
 }
 
-.overtime-policy-panel__editor {
-  display: grid;
-  gap: 12px;
-  width: min(720px, 100%);
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 18px;
-  background: #fff;
-  border-radius: 10px;
-}
-
-.overtime-policy-panel__editor header,
-.overtime-policy-panel__editor footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.overtime-policy-panel__editor h3 {
-  margin: 0;
-  font-size: 15px;
-}
-
-.overtime-policy-panel__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-
-.overtime-policy-panel__grid label {
+.overtime-policy-panel__field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-}
-
-.overtime-policy-panel__grid input,
-.overtime-policy-panel__grid select {
-  padding: 7px 8px;
-  font: inherit;
+  gap: 4px;
   font-size: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
 }
 
 .overtime-policy-panel__checks {
   display: flex;
   gap: 14px;
+  align-items: center;
   font-size: 11.5px;
 }
 
 .overtime-policy-panel__error {
+  grid-column: 1 / -1;
   margin: 0;
   color: #b91c1c;
   font-size: 11px;

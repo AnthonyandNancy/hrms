@@ -1,4 +1,6 @@
+/* eslint-disable vue/one-component-per-file */
 import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -196,6 +198,96 @@ async function mountWorkspace(
   return { wrapper, router }
 }
 
+
+// Render Element Plus controls as native form elements in jsdom so v-model
+// interactions are exercised directly. Production uses the real components.
+const OverlayStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: Boolean, title: String },
+  emits: ['update:modelValue', 'close'],
+  template: `<div v-if="modelValue" v-bind="$attrs" role="dialog"><slot /><slot name="footer" /></div>`,
+})
+
+// DataTable is exercised by its own contract tests; here it only needs to
+// render each row and its slots with the stable row-test-id contract.
+const DataTableStub = defineComponent({
+  props: { columns: { type: Array, default: () => [] }, rows: { type: Array, default: () => [] }, rowTestId: Function },
+  template: `<table><tbody><tr v-for="row in rows" :key="row.id" :data-testid="rowTestId ? rowTestId(row) : undefined"><td v-for="column in columns" :key="column.key"><slot :name="'cell-' + column.key" :row="row" /></td></tr></tbody></table>`,
+})
+
+const NativeInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' }, type: { type: String, default: 'text' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onInput: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLInputElement).value)
+      },
+    }
+  },
+  template: `<input v-bind="$attrs" :type="type" :value="modelValue" @input="onInput" />`,
+})
+
+const NativeCheckboxStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: Boolean },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const checked = (event.target as HTMLInputElement).checked
+        emit('update:modelValue', checked)
+        emit('change', checked)
+      },
+    }
+  },
+  template: `<input v-bind="$attrs" type="checkbox" :checked="modelValue" @change="onChange" />`,
+})
+
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLSelectElement).value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' }, disabled: Boolean },
+  template: `<option :value="value" :disabled="disabled">{{ label }}<slot /></option>`,
+})
+
+function mountComponent(component: unknown, props: Record<string, unknown>) {
+  return mount(component as never, {
+    props: props as never,
+    global: {
+      plugins: [ElementPlus],
+      stubs: {
+        // Mount the actual BusinessForm so its submit contract is exercised.
+        DataTable: DataTableStub,
+        FormDrawer: OverlayStub,
+        FormDialog: OverlayStub,
+        ElDrawer: OverlayStub,
+        ElDialog: OverlayStub,
+        ElInput: NativeInputStub,
+        ElDatePicker: NativeInputStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
+        ElCheckbox: NativeCheckboxStub,
+        ElPagination: true,
+        teleport: true,
+      },
+    },
+  })
+}
+
 beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
@@ -283,11 +375,9 @@ describe('Overtime workspace tabs and states', () => {
 describe('Overtime policy writing', () => {
   it('posts a versionless fixed-point policy and never includes a client version', async () => {
     resource.post.mockResolvedValue(POLICY)
-    const wrapper = mount(OvertimePolicyPanel, {
-      props: {
-        policies: { items: [], total: 0, asOf: '2026-11-27', source: 'COMPANY_VERSION', current: null },
-        canManage: true,
-      },
+    const wrapper = mountComponent(OvertimePolicyPanel, {
+      policies: { items: [], total: 0, asOf: '2026-11-27', source: 'COMPANY_VERSION', current: null },
+      canManage: true,
     })
 
     await wrapper.find('[data-testid="overtime-policy-create"]').trigger('click')
@@ -306,11 +396,9 @@ describe('Overtime policy writing', () => {
 
   it('retires only on explicit confirmation and uses an idempotency key', async () => {
     resource.post.mockResolvedValue({ ...POLICY, status: 'RETIRED', retiredAt: '2026-11-27T00:00:00Z' })
-    const wrapper = mount(OvertimePolicyPanel, {
-      props: {
-        policies: { items: [POLICY], total: 1, asOf: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY },
-        canManage: true,
-      },
+    const wrapper = mountComponent(OvertimePolicyPanel, {
+      policies: { items: [POLICY], total: 1, asOf: '2026-11-27', source: 'COMPANY_VERSION', current: POLICY },
+      canManage: true,
     })
 
     await wrapper.find('[data-testid="overtime-policy-retire-1"]').trigger('click')
@@ -339,8 +427,10 @@ describe('Overtime confirmation and settlement', () => {
         policy_snapshot: { version: 1, multiplier: '1.500000' },
       }))
 
-    const wrapper = mount(OvertimeConfirmPanel, {
-      props: { requests: [normalizedRequest({ status: 'APPROVED' })] as never, canConfirm: true, policyConfigured: true },
+    const wrapper = mountComponent(OvertimeConfirmPanel, {
+      requests: [normalizedRequest({ status: 'APPROVED' })] as never,
+      canConfirm: true,
+      policyConfigured: true,
     })
     await wrapper.find('[data-testid="overtime-confirm-5"]').trigger('click')
     await wrapper.find('[data-testid="overtime-confirm-minutes-5"]').setValue('90')
@@ -367,17 +457,15 @@ describe('Overtime confirmation and settlement', () => {
       { status: 409, details: { reason: 'PAYROLL_PERIOD_FROZEN' } },
     ))
 
-    const wrapper = mount(OvertimeSettlementPanel, {
-      props: {
-        requests: [normalizedRequest({
-          status: 'CONFIRMED',
-          confirmed_minutes: 90,
-          overtime_record_id: 44,
-          settlement_method: null,
-          payroll_period_frozen: true,
-        })] as never,
-        canSettle: true,
-      },
+    const wrapper = mountComponent(OvertimeSettlementPanel, {
+      requests: [normalizedRequest({
+        status: 'CONFIRMED',
+        confirmed_minutes: 90,
+        overtime_record_id: 44,
+        settlement_method: null,
+        payroll_period_frozen: true,
+      })] as never,
+      canSettle: true,
     })
 
     await wrapper.find('[data-testid="overtime-settle-44"]').trigger('click')

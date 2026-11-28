@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -28,6 +29,14 @@ const props = withDefaults(
 const emit = defineEmits<{
   settled: [method: 'PAY' | 'TIMEOFF']
 }>()
+
+const RECORD_COLUMNS: DataTableColumn[] = [
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'minutes', label: '确认分钟', minWidth: '150px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'settlement', label: '结算', width: '120px' },
+  { key: 'nextStep', label: '下一步', minWidth: '260px' },
+]
 
 const activeRecordId = ref<number | null>(null)
 const method = ref<'PAY' | 'TIMEOFF'>('TIMEOFF')
@@ -119,88 +128,84 @@ async function confirmSettle(record: OvertimeRecord): Promise<void> {
       暂无加班记录。确认加班申请后，服务端会生成可结算记录。
     </p>
 
-    <div v-else class="overtime-records__scroller">
-      <table class="overtime-records__table">
-        <thead>
-          <tr>
-            <th scope="col">业务日期</th>
-            <th scope="col">确认分钟</th>
-            <th scope="col">状态</th>
-            <th scope="col">结算</th>
-            <th scope="col">下一步</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="record in props.records" :key="record.id" :data-testid="`overtime-record-${record.id}`">
-            <td>{{ formatBusinessDate(record.businessDate) }}</td>
-            <td>
-              <span class="mono">{{ record.minutes }}</span>
-              <small class="overtime-records__muted">（{{ minutesLabel(record.minutes) }}）</small>
-            </td>
-            <td>{{ overtimeStatusLabel(record.status) }}</td>
-            <td>
-              <span v-if="record.settlementMethod !== null" class="overtime-records__settled">
-                {{ SETTLEMENT_METHOD_LABELS[record.settlementMethod] }}
-              </span>
-              <span v-else class="overtime-records__pending">未结算</span>
-            </td>
-            <td>
-              <div v-if="activeRecordId === record.id" class="overtime-records__form">
-                <label>
-                  <span>结算方式</span>
-                  <select v-model="method" :data-testid="`overtime-settlement-method-${record.id}`">
-                    <option v-for="option in methodOptions" :key="option.value" :value="option.value">
-                      {{ option.label }}
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  <span>结算原因</span>
-                  <input
-                    v-model="reason"
-                    :data-testid="`overtime-settlement-reason-${record.id}`"
-                    maxlength="255"
-                    placeholder="例如：本月选择调休"
-                  />
-                </label>
-                <p v-if="validationMessage" class="overtime-records__error" role="alert">
-                  {{ validationMessage }}
-                </p>
-                <p v-if="serverError" class="overtime-records__error" role="alert">
-                  {{ serverError }}
-                </p>
-                <div class="overtime-records__actions">
-                  <button type="button" class="overtime-records__cancel" :disabled="submitting" @click="cancelSettle">
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    class="overtime-records__confirm"
-                    :disabled="submitting"
-                    :data-testid="`overtime-settlement-confirm-${record.id}`"
-                    @click="confirmSettle(record)"
-                  >
-                    {{ submitting ? '结算中…' : '确认结算' }}
-                  </button>
-                </div>
-              </div>
-              <template v-else-if="props.canSettle && record.settlementMethod === null">
-                <span class="overtime-records__pending">{{ recordNextStep(record) }}</span>
-                <button
-                  type="button"
-                  class="overtime-records__trigger"
-                  :data-testid="`overtime-settle-${record.id}`"
-                  @click="startSettle(record)"
-                >
-                  结算
-                </button>
-              </template>
-              <span v-else class="overtime-records__muted">{{ recordNextStep(record) }}</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="RECORD_COLUMNS"
+      :rows="props.records as unknown as Array<Record<string, unknown>>"
+      :total="props.records.length"
+      :page="1"
+      :page-size="Math.max(1, props.records.length)"
+      row-key="id"
+      :row-test-id="(row) => `overtime-record-${String(row.id)}`"
+      data-testid="overtime-record-table"
+      empty-title="暂无加班记录"
+    >
+      <template #cell-businessDate="{ row }">{{ formatBusinessDate(String(row.businessDate)) }}</template>
+      <template #cell-minutes="{ row }">
+        <span class="mono">{{ row.minutes }}</span>
+        <small class="overtime-records__muted">（{{ minutesLabel(Number(row.minutes)) }}）</small>
+      </template>
+      <template #cell-status="{ row }">{{ overtimeStatusLabel(String(row.status)) }}</template>
+      <template #cell-settlement="{ row }">
+        <span v-if="row.settlementMethod !== null" class="overtime-records__settled">
+          {{ SETTLEMENT_METHOD_LABELS[row.settlementMethod as 'PAY' | 'TIMEOFF'] }}
+        </span>
+        <span v-else class="overtime-records__pending">未结算</span>
+      </template>
+      <template #cell-nextStep="{ row }">
+        <div v-if="activeRecordId === Number(row.id)" class="overtime-records__form">
+          <label>
+            <span>结算方式</span>
+            <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(row.id)}`">
+              <el-option
+                v-for="option in methodOptions"
+                :key="option.value"
+                :value="option.value"
+                :label="option.label"
+              />
+            </el-select>
+          </label>
+          <label>
+            <span>结算原因</span>
+            <el-input
+              v-model="reason"
+              :data-testid="`overtime-settlement-reason-${String(row.id)}`"
+              maxlength="255"
+              placeholder="例如：本月选择调休"
+            />
+          </label>
+          <p v-if="validationMessage" class="overtime-records__error" role="alert">
+            {{ validationMessage }}
+          </p>
+          <p v-if="serverError" class="overtime-records__error" role="alert">
+            {{ serverError }}
+          </p>
+          <div class="overtime-records__actions">
+            <el-button size="small" :disabled="submitting" @click="cancelSettle">取消</el-button>
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="submitting"
+              :data-testid="`overtime-settlement-confirm-${String(row.id)}`"
+              @click="confirmSettle(row as unknown as OvertimeRecord)"
+            >
+              {{ submitting ? '结算中…' : '确认结算' }}
+            </el-button>
+          </div>
+        </div>
+        <template v-else-if="props.canSettle && row.settlementMethod === null">
+          <span class="overtime-records__pending">{{ recordNextStep(row as unknown as OvertimeRecord) }}</span>
+          <el-button
+            size="small"
+            :data-testid="`overtime-settle-${String(row.id)}`"
+            @click="startSettle(row as unknown as OvertimeRecord)"
+          >
+            结算
+          </el-button>
+        </template>
+        <span v-else class="overtime-records__muted">{{ recordNextStep(row as unknown as OvertimeRecord) }}</span>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -247,57 +252,12 @@ async function confirmSettle(record: OvertimeRecord): Promise<void> {
   font-size: 12px;
 }
 
-.overtime-records__scroller {
-  overflow-x: auto;
-}
-
-.overtime-records__table {
-  width: 100%;
-  font-size: 12px;
-  border-collapse: collapse;
-}
-
-.overtime-records__table th,
-.overtime-records__table td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid #f1f5f9;
-  vertical-align: top;
-}
-
-.overtime-records__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
-}
-
 .overtime-records__settled {
   color: #047857;
 }
 
 .overtime-records__pending {
   color: #b45309;
-}
-
-.overtime-records__trigger,
-.overtime-records__confirm {
-  padding: 5px 10px;
-  color: #fff;
-  font-size: 11px;
-  background: #1d4ed8;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.overtime-records__cancel {
-  padding: 5px 10px;
-  color: #475569;
-  font-size: 11px;
-  background: transparent;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  cursor: pointer;
 }
 
 .overtime-records__form {
@@ -311,15 +271,6 @@ async function confirmSettle(record: OvertimeRecord): Promise<void> {
   flex-direction: column;
   gap: 3px;
   font-size: 10.5px;
-}
-
-.overtime-records__form select,
-.overtime-records__form input {
-  padding: 5px 7px;
-  font: inherit;
-  font-size: 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
 }
 
 .overtime-records__actions {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { errorCopy } from '@/api/errors'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   formatLeaveNumber,
   formatLedgerMinutes,
@@ -27,7 +29,8 @@ const props = withDefaults(
 )
 
 const mode = ref<'balance' | 'ledger' | 'summary'>(props.initialMode)
-const employmentInput = ref('')
+const selectedEmploymentId = ref<number | null>(null)
+const pickerDate = todayBusinessDate()
 const selectedCode = ref('')
 const ledger = ref<LeaveLedger | null>(null)
 const ledgerLoading = ref(false)
@@ -48,6 +51,17 @@ const currentBalance = computed(
 )
 const visibleBalances = computed(() => (scopedBalances.value.length > 0 ? scopedBalances.value : props.balances))
 
+// Selecting a different employee invalidates the previous employee's scoped
+// balances, ledger and summary before any new server read is attempted.
+watch(selectedEmploymentId, () => {
+  scopedBalances.value = []
+  ledger.value = null
+  summary.value = null
+  ledgerError.value = ''
+  summaryError.value = ''
+  scopedError.value = ''
+})
+
 watch(
   () => props.balances,
   (value) => {
@@ -57,9 +71,8 @@ watch(
 )
 
 async function loadScoped(): Promise<void> {
-  const parsed = Number(employmentInput.value)
-  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-    scopedError.value = '请输入正整数员工任职编号。'
+  if (selectedEmploymentId.value === null) {
+    scopedError.value = '请先选择员工。'
     scopedBalances.value = []
     return
   }
@@ -67,7 +80,7 @@ async function loadScoped(): Promise<void> {
   scopedLoading.value = true
   scopedError.value = ''
   try {
-    const result = await getLeaveBalances(parsed)
+    const result = await getLeaveBalances(selectedEmploymentId.value)
     scopedBalances.value = result
     if (!result.some((balance) => balance.leaveTypeCode === selectedCode.value)) {
       selectedCode.value = result[0]?.leaveTypeCode ?? selectedCode.value
@@ -88,9 +101,7 @@ async function loadLedger(): Promise<void> {
     ledger.value = await getLeaveLedger(
       selectedCode.value,
       currentBalance.value?.standardDayMinutes ?? null,
-      Number.isSafeInteger(Number(employmentInput.value)) && Number(employmentInput.value) > 0
-        ? Number(employmentInput.value)
-        : null,
+      selectedEmploymentId.value,
     )
   } catch (reason) {
     ledger.value = null
@@ -111,9 +122,7 @@ async function loadSummary(): Promise<void> {
   try {
     const params: Record<string, unknown> = { from: summaryFrom.value, to: summaryTo.value }
     if (props.asOf) params.as_of = props.asOf
-    if (Number.isSafeInteger(Number(employmentInput.value)) && Number(employmentInput.value) > 0) {
-      params.employment_id = Number(employmentInput.value)
-    }
+    if (selectedEmploymentId.value !== null) params.employment_id = selectedEmploymentId.value
     summary.value = await getLeaveSummary(params)
   } catch (reason) {
     summary.value = null
@@ -156,8 +165,13 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
         </p>
       </div>
       <div class="leave-account__toolbar">
-        <el-input v-model="employmentInput" placeholder="员工任职编号" aria-label="员工任职编号" style="width: 150px" />
-        <el-button :loading="scopedLoading" @click="loadScoped">查看员工</el-button>
+        <EmployeePicker
+          v-model="selectedEmploymentId"
+          :as-of="pickerDate"
+          data-testid="leave-balance-employee"
+          label="选择员工"
+        />
+        <el-button :loading="scopedLoading" :disabled="selectedEmploymentId === null" @click="loadScoped">查看员工</el-button>
         <el-button :disabled="selectedCode === ''" @click="openLedger">查看流水</el-button>
         <el-button @click="openSummary">假期汇总</el-button>
       </div>
@@ -166,10 +180,9 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
     <el-alert v-if="scopedError" type="error" :closable="false" show-icon :title="scopedError" />
 
     <div class="leave-account__cards">
-      <button
+      <el-button
         v-for="balance in visibleBalances"
         :key="`${balance.leaveTypeCode}-${balance.leaveTypeId}`"
-        type="button"
         class="leave-account__card"
         :class="{ 'leave-account__card--active': selectedCode === balance.leaveTypeCode }"
         :data-testid="`leave-balance-${balance.leaveTypeCode}`"
@@ -181,7 +194,7 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
           应享 {{ formatLeaveNumber(balance.entitled) }} · 已用 {{ formatLeaveNumber(balance.used) }} · 待占用 {{ formatLeaveNumber(balance.pending) }}
         </span>
         <span class="leave-account__asof">截至 {{ balance.asOf || asOf || '服务端日期' }}</span>
-      </button>
+      </el-button>
     </div>
 
     <p v-if="visibleBalances.length === 0 && !scopedLoading" class="leave-account__empty">
@@ -320,12 +333,10 @@ function balanceText(entry: LeaveLedger['entries'][number]): string {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  height: auto;
   padding: 12px 14px;
   text-align: left;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 8px;
-  cursor: pointer;
+  white-space: normal;
 }
 
 .leave-account__card--active {

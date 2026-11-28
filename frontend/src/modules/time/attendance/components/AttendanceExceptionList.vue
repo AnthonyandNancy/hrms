@@ -104,9 +104,10 @@ watch(
           <p class="attendance-exception__confirm-copy">确认提交异常修正？处理说明将作为更正原因写入审批记录。</p>
           <label class="attendance-exception__field">
             <span>处理说明</span>
-            <textarea
+            <el-input
               v-model="note"
-              rows="2"
+              type="textarea"
+              :rows="2"
               maxlength="500"
               :data-testid="`exception-note-${exceptionKey(exception)}`"
               placeholder="请填写核实结论或处理依据"
@@ -116,30 +117,29 @@ watch(
             {{ validationMessage }}
           </p>
           <div class="attendance-exception__actions">
-            <button type="button" class="attendance-exception__cancel" :disabled="resolvingKey !== null" @click="cancelResolve">
+            <el-button class="attendance-exception__cancel" :disabled="resolvingKey !== null" @click="cancelResolve">
               取消
-            </button>
-            <button
-              type="button"
+            </el-button>
+            <el-button
+              type="primary"
               class="attendance-exception__confirm"
               :disabled="resolvingKey !== null"
               :data-testid="`exception-confirm-${exceptionKey(exception)}`"
               @click="confirmResolve(exception)"
             >
               {{ resolvingKey === exceptionKey(exception) ? '处理中…' : '确认提交' }}
-            </button>
+            </el-button>
           </div>
         </div>
 
-        <button
+        <el-button
           v-else-if="isResolvable(exception)"
-          type="button"
           class="attendance-exception__trigger"
           :data-testid="`exception-resolve-${exceptionKey(exception)}`"
           @click="startResolve(exception)"
         >
           处理
-        </button>
+        </el-button>
       </li>
     </ul>
   </section>
@@ -232,16 +232,7 @@ watch(
 .attendance-exception__cancel,
 .attendance-exception__confirm {
   flex-shrink: 0;
-  padding: 5px 11px;
   font-size: 11.5px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-exception__trigger {
-  color: #1d4f8a;
-  background: #edf4fc;
-  border: 1px solid #cfe0f5;
 }
 
 .attendance-exception__resolve {
@@ -262,13 +253,6 @@ watch(
   font-size: 11.5px;
 }
 
-.attendance-exception__field textarea {
-  padding: 7px 9px;
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-}
-
 .attendance-exception__error {
   margin-top: 4px;
   color: #9f1c12;
@@ -282,22 +266,4 @@ watch(
   margin-top: 7px;
 }
 
-.attendance-exception__cancel {
-  color: var(--color-ink-muted);
-  background: transparent;
-  border: 1px solid var(--color-line);
-}
-
-.attendance-exception__confirm {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.attendance-exception__trigger:disabled,
-.attendance-exception__cancel:disabled,
-.attendance-exception__confirm:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 </style>

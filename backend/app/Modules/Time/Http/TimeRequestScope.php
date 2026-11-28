@@ -81,9 +81,38 @@ final class TimeRequestScope
     }
 
     /**
+     * Resolve a subject for a management or self command. V2.5 management
+     * screens must select the subject explicitly; only a SELF actor with no
+     * requested id may fall back to the session employment. For management
+     * actors the subject is never silently replaced by the actor's own row.
+     */
+    public function subjectEmployment(TimeActor $actor, string $businessDate, ?int $requestedEmploymentId = null): EmploymentSnapshot
+    {
+        $employmentId = $requestedEmploymentId;
+
+        if ($employmentId === null || $employmentId <= 0) {
+            if ($actor->scope !== 'SELF') {
+                throw new ValidationException([
+                    'employment_id' => ['An explicit employee subject is required for management operations.'],
+                ], 'An explicit employee subject is required for management operations.', [
+                    'reason' => 'SUBJECT_REQUIRED',
+                ]);
+            }
+
+            $employmentId = $actor->employmentId;
+        }
+
+        if ($employmentId === null || $employmentId <= 0) {
+            throw new NoActiveEmploymentException('SELF');
+        }
+
+        return $this->employment($actor, $employmentId, $businessDate);
+    }
+
+    /**
      * Resolve the caller's own employment or fail with the explicit SELF
-     * business error. Never substitute 0: that turns a state problem into a
-     * misleading 404.
+     * business error. Reserved for genuinely self-only reads (for example the
+     * legacy self payslip route); management screens use subjectEmployment().
      */
     public function selfEmployment(TimeActor $actor, string $businessDate, ?int $requestedEmploymentId = null): EmploymentSnapshot
     {

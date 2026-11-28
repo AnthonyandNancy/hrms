@@ -1,0 +1,850 @@
++--------------------------------------------------------------+-----------------------------------+---------+
+| Route                                                        | Capability                        | Status  |
++--------------------------------------------------------------+-----------------------------------+---------+
+| GET v1/access-review                                         | iam.audit.read                    | GUARDED |
+| GET v1/audit/events                                          | iam.audit.read                    | GUARDED |
+| POST v1/audit/events/export                                  | iam.audit.read                    | GUARDED |
+| POST v1/auth/break-glass                                     | iam.session.manage                | GUARDED |
+| POST v1/auth/break-glass/{id}/revoke                         | iam.session.manage                | GUARDED |
+| GET v1/auth/csrf                                             | iam.session.manage                | GUARDED |
+| GET v1/auth/events                                           | iam.audit.read                    | GUARDED |
+| POST v1/auth/login                                           | -                                 | PUBLIC  |
+| POST v1/auth/logout                                          | iam.session.manage                | GUARDED |
+| POST v1/auth/logout-all                                      | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/challenge                                   | -                                 | PUBLIC  |
+| GET v1/auth/mfa/status                                       | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/step-up                                     | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/confirm                                | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/disable                                | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/enroll                                 | iam.session.manage                | GUARDED |
+| POST v1/auth/password                                        | iam.session.manage                | GUARDED |
+| GET v1/auth/sessions                                         | iam.session.manage                | GUARDED |
+| DELETE v1/auth/sessions/{id}                                 | iam.session.manage                | GUARDED |
+| POST v1/auth/webauthn/assert/options                         | iam.session.manage                | GUARDED |
+| POST v1/auth/webauthn/register/options                       | iam.session.manage                | GUARDED |
+| GET v1/benefits/enrollments                                  | benefit.read                      | GUARDED |
+| POST v1/benefits/enrollments                                 | benefit.manage                    | GUARDED |
+| GET v1/benefits/plans                                        | benefit.read                      | GUARDED |
+| POST v1/benefits/plans                                       | benefit.manage                    | GUARDED |
+| GET v1/benefits/transactions                                 | benefit.read                      | GUARDED |
+| POST v1/benefits/transactions                                | benefit.manage                    | GUARDED |
+| POST v1/benefits/transactions/{id}/reverse                   | benefit.manage                    | GUARDED |
+| DELETE v1/bindings/{id}                                      | iam.binding.manage                | GUARDED |
+| GET v1/capabilities                                          | iam.permission.read               | GUARDED |
+| GET v1/cases                                                 | workflow.case.read                | GUARDED |
+| POST v1/cases                                                | workflow.case.create              | GUARDED |
+| POST v1/cases/{caseId}/decisions                             | workflow.case.decide              | GUARDED |
+| GET v1/cases/{id}                                            | workflow.case.read                | GUARDED |
+| POST v1/cases/{id}/submit                                    | workflow.case.create              | GUARDED |
+| GET v1/cases/{id}/timeline                                   | workflow.case.read                | GUARDED |
+| POST v1/cases/{id}/withdraw                                  | workflow.case.create              | GUARDED |
+| GET v1/contract-templates                                    | people.contract.read              | GUARDED |
+| POST v1/contract-templates                                   | people.contract.template.manage   | GUARDED |
+| POST v1/contract-templates/{id}/publish                      | people.contract.template.manage   | GUARDED |
+| POST v1/delegations                                          | workflow.case.decide              | GUARDED |
+| DELETE v1/delegations/{id}                                   | workflow.case.decide              | GUARDED |
+| POST v1/departments                                          | org.unit.manage                   | GUARDED |
+| GET v1/departments                                           | org.unit.read                     | GUARDED |
+| GET v1/departments/staffing                                  | org.unit.read                     | GUARDED |
+| PATCH v1/departments/{id}                                    | org.unit.manage                   | GUARDED |
+| GET v1/departments/{id}/members                              | org.unit.read                     | GUARDED |
+| POST v1/departments/{id}/members                             | org.unit.manage                   | GUARDED |
+| DELETE v1/departments/{id}/members/{employmentId}            | org.unit.manage                   | GUARDED |
+| DELETE v1/documents/{document_id}                            | people.employee.manage            | GUARDED |
+| GET v1/documents/{document_id}/content                       | people.document.download          | GUARDED |
+| GET v1/documents/{document_id}/download                      | people.document.download          | GUARDED |
+| GET v1/documents/{document_id}/signed-download               | people.document.download          | GUARDED |
+| POST v1/effects/{id}/retry                                   | workflow.case.admin               | GUARDED |
+| GET v1/employee-imports                                      | people.employee.manage            | GUARDED |
+| GET v1/employees                                             | people.employee.read              | GUARDED |
+| GET v1/employees/export                                      | people.employee.export            | GUARDED |
+| POST v1/employees/onboard                                    | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/certificates                 | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/certificates                | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/certificates/{id}          | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/certificates/{id}         | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/change_requests              | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/change_requests             | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/change_requests/{id}       | people.employee.manage            | GUARDED |
+| POST v1/employees/{employmentId}/change_requests/{id}/submit | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/contacts                     | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/contacts                    | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/contacts/{id}              | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/contacts/{id}             | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/education                    | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/education                   | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/education/{id}             | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/education/{id}            | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/experiences                  | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/experiences                 | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/experiences/{id}           | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/experiences/{id}          | people.employee.manage            | GUARDED |
+| GET v1/employees/{employment_id}                             | people.employee.read              | GUARDED |
+| DELETE v1/employees/{employment_id}                          | people.employee.archive           | GUARDED |
+| GET v1/employees/{employment_id}/onboarding-checklist        | lifecycle.case.read               | GUARDED |
+| POST v1/employees/{employment_id}/restore                    | people.employee.restore           | GUARDED |
+| DELETE v1/employment-contracts/{id}                          | people.contract.delete            | GUARDED |
+| POST v1/employment-contracts/{id}/activate                   | people.contract.manage            | GUARDED |
+| GET v1/employment-contracts/{id}/amendments                  | people.contract.read              | GUARDED |
+| POST v1/employment-contracts/{id}/amendments                 | people.contract.amend             | GUARDED |
+| POST v1/employment-contracts/{id}/restore                    | people.contract.restore           | GUARDED |
+| POST v1/employment-contracts/{id}/terminate                  | people.contract.terminate         | GUARDED |
+| POST v1/employments                                          | people.employee.manage            | GUARDED |
+| GET v1/employments/contracts                                 | people.contract.read              | GUARDED |
+| GET v1/employments/contracts/expiring                        | people.contract.read              | GUARDED |
+| GET v1/employments/{employmentId}/contract-versions          | people.contract.read              | GUARDED |
+| GET v1/employments/{employmentId}/contracts                  | people.contract.read              | GUARDED |
+| POST v1/employments/{employmentId}/contracts                 | people.contract.manage            | GUARDED |
+| GET v1/employments/{employmentId}/contracts/{id}             | people.contract.read              | GUARDED |
+| POST v1/employments/{employment_id}/assignments              | people.assignment.manage          | GUARDED |
+| GET v1/employments/{employment_id}/document-files            | people.document.read              | GUARDED |
+| POST v1/employments/{employment_id}/document-files           | people.document.read              | GUARDED |
+| POST v1/employments/{employment_id}/documents                | people.contract.manage            | GUARDED |
+| POST v1/employments/{employment_id}/terms                    | people.contract.manage            | GUARDED |
+| GET v1/employments/{employment_id}/timeline                  | people.employee.read              | GUARDED |
+| POST v1/employments/{employment_id}/transfer                 | people.employee.manage            | GUARDED |
+| GET v1/engagement/notice-templates                           | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notice-templates                          | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices                                    | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices                                   | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/archive                            | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/audience-preview                  | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/{notice}                           | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices/{notice}/acknowledge              | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices/{notice}/archive                  | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/{notice}/audience                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/decision                 | engagement.notice.publish         | GUARDED |
+| POST v1/engagement/notices/{notice}/publish                  | engagement.notice.publish         | GUARDED |
+| GET v1/engagement/notices/{notice}/reads                     | engagement.notice.read            | GUARDED |
+| GET v1/engagement/notices/{notice}/reads/export              | engagement.notice.export          | GUARDED |
+| POST v1/engagement/notices/{notice}/remind                   | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/restore                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/retract                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/submit                   | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notifications                              | notification.read                 | GUARDED |
+| POST v1/engagement/notifications/{notification}/read         | notification.read                 | GUARDED |
+| GET v1/health                                                | -                                 | PUBLIC  |
+| GET v1/health/live                                           | -                                 | PUBLIC  |
+| GET v1/health/ready                                          | -                                 | PUBLIC  |
+| GET v1/imports/jobs                                          | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs                                         | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}                                     | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/commit                             | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}/errors                              | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}/errors.csv                          | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/retry-failed                       | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/validate                           | platform.import.job.manage        | GUARDED |
+| GET v1/imports/types                                         | platform.import.job.manage        | GUARDED |
+| GET v1/imports/types/{type}/template                         | platform.import.job.manage        | GUARDED |
+| GET v1/leave/balances/{employment_id}                        | time.leave.read                   | GUARDED |
+| GET v1/leave/ledger/{employment_id}                          | time.leave.ledger.read            | GUARDED |
+| POST v1/leave/requests                                       | time.leave.request                | GUARDED |
+| POST v1/leave/requests/{caseId}/cancel                       | time.leave.request.cancel         | GUARDED |
+| GET v1/lifecycle/cases                                       | lifecycle.case.read               | GUARDED |
+| GET v1/lifecycle/cases/{caseId}                              | lifecycle.case.read               | GUARDED |
+| POST v1/lifecycle/contract-renewals                          | lifecycle.contract.manage         | GUARDED |
+| POST v1/lifecycle/offboardings                               | lifecycle.offboard.manage         | GUARDED |
+| POST v1/lifecycle/onboarding                                 | lifecycle.onboarding.manage       | GUARDED |
+| POST v1/lifecycle/probation-confirmations                    | lifecycle.probation.manage        | GUARDED |
+| POST v1/lifecycle/rehires                                    | lifecycle.rehire.manage           | GUARDED |
+| POST v1/lifecycle/salary-changes                             | lifecycle.terms.manage            | GUARDED |
+| GET v1/lifecycle/secondments                                 | lifecycle.secondment.manage       | GUARDED |
+| POST v1/lifecycle/secondments                                | lifecycle.secondment.manage       | GUARDED |
+| POST v1/lifecycle/transfers                                  | lifecycle.transfer.manage         | GUARDED |
+| GET v1/me                                                    | iam.session.manage                | GUARDED |
+| GET v1/me/capabilities                                       | iam.session.manage                | GUARDED |
+| GET v1/me/permissions                                        | iam.session.manage                | GUARDED |
+| GET v1/me/workspace                                          | iam.session.manage                | GUARDED |
+| GET v1/meta                                                  | -                                 | PUBLIC  |
+| GET v1/notification-templates                                | notification.template.manage      | GUARDED |
+| POST v1/notification-templates                               | notification.template.manage      | GUARDED |
+| GET v1/notifications/deliveries                              | notification.delivery.manage      | GUARDED |
+| POST v1/notifications/deliveries/{id}/retry                  | notification.delivery.manage      | GUARDED |
+| POST v1/notifications/dispatch                               | notification.delivery.manage      | GUARDED |
+| PATCH v1/onboarding-tasks/{id}                               | lifecycle.checklist.manage        | GUARDED |
+| POST v1/org-units                                            | org.unit.manage                   | GUARDED |
+| GET v1/org-units/tree                                        | org.tree.read                     | GUARDED |
+| GET v1/org-units/{id}/impact                                 | org.unit.manage                   | GUARDED |
+| POST v1/org-units/{id}/move                                  | org.unit.manage                   | GUARDED |
+| POST v1/overtime/records/{recordId}/settlements              | time.overtime.settle              | GUARDED |
+| GET v1/pages/catalog                                         | iam.role.manage                   | GUARDED |
+| GET v1/payroll/adjustments                                   | payroll.compensation.read         | GUARDED |
+| POST v1/payroll/adjustments                                  | payroll.salary-adjustment.manage  | GUARDED |
+| GET v1/payroll/employee-plans                                | payroll.compensation.read         | GUARDED |
+| POST v1/payroll/employee-plans                               | payroll.compensation.manage       | GUARDED |
+| GET v1/payroll/items                                         | payroll.run.read                  | GUARDED |
+| POST v1/payroll/items                                        | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/items/{id}/retire                            | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/items/{id}/versions                          | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/payslips                                      | payroll.payslip.read.self         | GUARDED |
+| GET v1/payroll/payslips/{id}                                 | payroll.payslip.read.self         | GUARDED |
+| GET v1/payroll/reports/summary                               | payroll.report.read               | GUARDED |
+| GET v1/payroll/rules                                         | payroll.run.read                  | GUARDED |
+| POST v1/payroll/rules/{id}/publish                           | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/rules/{id}/retire                            | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/runs                                          | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs                                         | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/runs/{id}                                     | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/approve                            | payroll.run.approve               | GUARDED |
+| POST v1/payroll/runs/{id}/calculate                          | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/cancel                             | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/close                              | payroll.run.close                 | GUARDED |
+| POST v1/payroll/runs/{id}/corrections                        | payroll.run.correct               | GUARDED |
+| POST v1/payroll/runs/{id}/corrections/void                   | payroll.run.correct               | GUARDED |
+| GET v1/payroll/runs/{id}/employees                           | payroll.run.read                  | GUARDED |
+| GET v1/payroll/runs/{id}/exports/bank                        | payroll.export                    | GUARDED |
+| GET v1/payroll/runs/{id}/exports/tax                         | payroll.export                    | GUARDED |
+| GET v1/payroll/runs/{id}/inputs                              | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/lock-inputs                        | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/mark-paid                          | payroll.run.close                 | GUARDED |
+| POST v1/payroll/runs/{id}/members                            | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/publish                            | payroll.run.publish               | GUARDED |
+| GET v1/payroll/runs/{id}/reconciliation                      | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/reopen                             | payroll.run.reopen                | GUARDED |
+| POST v1/payroll/runs/{id}/review                             | payroll.run.review                | GUARDED |
+| POST v1/payroll/scheme-items/{id}/rules                      | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/schemes                                       | payroll.run.read                  | GUARDED |
+| POST v1/payroll/schemes                                      | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/statutory-parameters                          | payroll.parameters.read           | GUARDED |
+| POST v1/payroll/statutory-parameters                         | payroll.parameters.manage         | GUARDED |
+| GET v1/performance/bonus-mappings                            | performance.report.read           | GUARDED |
+| POST v1/performance/bonus-mappings                           | performance.result.publish        | GUARDED |
+| POST v1/performance/bonus-mappings/{id}/approve              | performance.result.publish        | GUARDED |
+| GET v1/performance/calibration                               | performance.calibration.manage    | GUARDED |
+| GET v1/performance/cycles                                    | performance.cycle.read            | GUARDED |
+| POST v1/performance/cycles                                   | performance.cycle.manage          | GUARDED |
+| POST v1/performance/cycles/{id}/publish                      | performance.result.publish        | GUARDED |
+| GET v1/performance/feedback                                  | performance.feedback.manage       | GUARDED |
+| POST v1/performance/feedback                                 | performance.feedback.manage       | GUARDED |
+| GET v1/performance/goals                                     | performance.goal.manage           | GUARDED |
+| POST v1/performance/goals                                    | performance.goal.manage           | GUARDED |
+| GET v1/performance/indicators                                | performance.indicator.manage      | GUARDED |
+| POST v1/performance/indicators                               | performance.indicator.manage      | GUARDED |
+| GET v1/performance/reports                                   | performance.report.read           | GUARDED |
+| GET v1/performance/results                                   | performance.result.publish        | GUARDED |
+| GET v1/performance/reviews                                   | performance.review.manage         | GUARDED |
+| POST v1/performance/reviews                                  | performance.review.manage         | GUARDED |
+| POST v1/performance/reviews/{id}/appeals                     | performance.appeal.manage         | GUARDED |
+| POST v1/performance/reviews/{id}/calibration                 | performance.calibration.manage    | GUARDED |
+| POST v1/performance/reviews/{id}/submit                      | performance.review.submit         | GUARDED |
+| GET v1/performance/templates                                 | performance.cycle.read            | GUARDED |
+| POST v1/performance/templates                                | performance.cycle.manage          | GUARDED |
+| POST v1/persons                                              | people.employee.manage            | GUARDED |
+| GET v1/platform/features                                     | platform.feature.manage           | GUARDED |
+| PUT v1/platform/features/{flag}                              | platform.feature.manage           | GUARDED |
+| GET v1/positions                                             | org.position.read                 | GUARDED |
+| POST v1/positions                                            | org.position.manage               | GUARDED |
+| GET v1/positions/grades                                      | org.position.grade.manage         | GUARDED |
+| POST v1/positions/grades                                     | org.position.grade.manage         | GUARDED |
+| GET v1/positions/{id}                                        | org.position.read                 | GUARDED |
+| PATCH v1/positions/{id}                                      | org.position.manage               | GUARDED |
+| GET v1/positions/{id}/requirements                           | org.position.qualification.manage | GUARDED |
+| POST v1/positions/{id}/requirements                          | org.position.qualification.manage | GUARDED |
+| GET v1/positions/{id}/staff                                  | org.position.staff.read           | GUARDED |
+| GET v1/recruitment/board                                     | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/budget                                    | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/candidates                                | recruitment.candidate.read        | GUARDED |
+| POST v1/recruitment/candidates                               | recruitment.candidate.manage      | GUARDED |
+| POST v1/recruitment/candidates/imports                       | recruitment.candidate.import      | GUARDED |
+| POST v1/recruitment/candidates/{id}/applications             | recruitment.candidate.manage      | GUARDED |
+| GET v1/recruitment/candidates/{id}/communications            | recruitment.communication.manage  | GUARDED |
+| POST v1/recruitment/candidates/{id}/communications           | recruitment.communication.manage  | GUARDED |
+| POST v1/recruitment/candidates/{id}/convert                  | recruitment.candidate.convert     | GUARDED |
+| GET v1/recruitment/candidates/{id}/evaluations               | recruitment.evaluation.manage     | GUARDED |
+| POST v1/recruitment/candidates/{id}/evaluations              | recruitment.evaluation.manage     | GUARDED |
+| GET v1/recruitment/candidates/{id}/interviews                | recruitment.interview.manage      | GUARDED |
+| POST v1/recruitment/candidates/{id}/interviews               | recruitment.interview.manage      | GUARDED |
+| PATCH v1/recruitment/candidates/{id}/stage                   | recruitment.candidate.manage      | GUARDED |
+| GET v1/recruitment/candidates/{id}/talent-pool               | recruitment.talent-pool.manage    | GUARDED |
+| POST v1/recruitment/candidates/{id}/talent-pool              | recruitment.talent-pool.manage    | GUARDED |
+| GET v1/recruitment/offers                                    | recruitment.offer.manage          | GUARDED |
+| POST v1/recruitment/offers                                   | recruitment.offer.manage          | GUARDED |
+| POST v1/recruitment/offers/{id}/accept                       | recruitment.offer.accept          | GUARDED |
+| GET v1/recruitment/reports                                   | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/requisitions                              | recruitment.requisition.read      | GUARDED |
+| POST v1/recruitment/requisitions                             | recruitment.requisition.manage    | GUARDED |
+| PATCH v1/recruitment/requisitions/{id}                       | recruitment.requisition.manage    | GUARDED |
+| POST v1/recruitment/requisitions/{id}/close                  | recruitment.requisition.manage    | GUARDED |
+| GET v1/recruitment/requisitions/{id}/openings                | recruitment.requisition.read      | GUARDED |
+| POST v1/recruitment/requisitions/{id}/openings               | recruitment.requisition.manage    | GUARDED |
+| GET v1/reporting/dashboard                                   | reporting.dashboard.read          | GUARDED |
+| GET v1/reporting/dashboard/metrics/{metric}                  | reporting.dashboard.read          | GUARDED |
+| GET v1/reporting/definitions                                 | reporting.report.read             | GUARDED |
+| POST v1/reporting/definitions                                | reporting.definition.manage       | GUARDED |
+| GET v1/reporting/exports                                     | reporting.export.read             | GUARDED |
+| POST v1/reporting/exports                                    | reporting.export                  | GUARDED |
+| GET v1/reporting/exports/{jobId}/download                    | reporting.export                  | GUARDED |
+| POST v1/reporting/run                                        | reporting.report.read             | GUARDED |
+| GET v1/reporting/subscriptions                               | reporting.subscription.manage     | GUARDED |
+| POST v1/reporting/subscriptions                              | reporting.subscription.manage     | GUARDED |
+| PATCH v1/reporting/subscriptions/{subscriptionId}            | reporting.subscription.manage     | GUARDED |
+| DELETE v1/reporting/subscriptions/{subscriptionId}           | reporting.subscription.manage     | GUARDED |
+| GET v1/roles                                                 | iam.role.manage                   | GUARDED |
+| POST v1/roles                                                | iam.role.manage                   | GUARDED |
+| PATCH v1/roles/{id}                                          | iam.role.manage                   | GUARDED |
+| DELETE v1/roles/{id}                                         | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/authorization                              | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/capabilities                               | iam.role.manage                   | GUARDED |
+| POST v1/roles/{id}/copy                                      | iam.role.manage                   | GUARDED |
+| GET v1/roles/{id}/pages                                      | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/pages                                      | iam.role.manage                   | GUARDED |
+| POST v1/system/calendars/publish                             | time.calendar.manage              | GUARDED |
+| GET v1/system/company-profile                                | system.settings.manage            | GUARDED |
+| PATCH v1/system/company-profile                              | system.settings.manage            | GUARDED |
+| GET v1/system/data-scopes                                    | iam.scope.manage                  | GUARDED |
+| PUT v1/system/data-scopes/{id}                               | iam.scope.manage                  | GUARDED |
+| GET v1/system/dictionaries                                   | system.dictionary.manage          | GUARDED |
+| POST v1/system/dictionaries                                  | system.dictionary.manage          | GUARDED |
+| PATCH v1/system/dictionaries/{id}                            | system.dictionary.manage          | GUARDED |
+| GET v1/system/field-policies                                 | iam.field.manage                  | GUARDED |
+| PUT v1/system/field-policies/{field_key}                     | iam.field.manage                  | GUARDED |
+| GET v1/system/menus                                          | iam.menu.manage                   | GUARDED |
+| POST v1/system/menus                                         | iam.menu.manage                   | GUARDED |
+| PATCH v1/system/menus/{page_code}                            | iam.menu.manage                   | GUARDED |
+| DELETE v1/system/menus/{page_code}                           | iam.menu.manage                   | GUARDED |
+| GET v1/system/parameters                                     | system.parameter.manage           | GUARDED |
+| PUT v1/system/parameters                                     | system.parameter.manage           | GUARDED |
+| GET v1/tasks/my                                              | workflow.case.read                | GUARDED |
+| GET v1/time/attendance                                       | time.attendance.read              | GUARDED |
+| POST v1/time/attendance/closings                             | time.attendance.manage            | GUARDED |
+| GET v1/time/attendance/closings                              | time.attendance.read              | GUARDED |
+| POST v1/time/attendance/closings/{id}/reopen                 | time.attendance.reopen            | GUARDED |
+| POST v1/time/attendance/corrections                          | time.attendance.correct.request   | GUARDED |
+| GET v1/time/attendance/devices                               | time.attendance.device.read       | GUARDED |
+| POST v1/time/attendance/recalculate                          | time.attendance.manage            | GUARDED |
+| GET v1/time/attendance/records                               | time.attendance.read              | GUARDED |
+| GET v1/time/attendance/records/export                        | time.attendance.export            | GUARDED |
+| GET v1/time/attendance/rules                                 | time.attendance.rule.read         | GUARDED |
+| POST v1/time/attendance/rules                                | time.attendance.rule.manage       | GUARDED |
+| GET v1/time/attendance/{employment_id}                       | time.attendance.read              | GUARDED |
+| GET v1/time/calendars                                        | time.calendar.read                | GUARDED |
+| GET v1/time/leave/balances                                   | time.leave.read                   | GUARDED |
+| GET v1/time/leave/ledger                                     | time.leave.ledger.read            | GUARDED |
+| POST v1/time/leave/policies                                  | time.leave.policy.manage          | GUARDED |
+| GET v1/time/leave/policies                                   | time.leave.read                   | GUARDED |
+| POST v1/time/leave/policies/{id}/retire                      | time.leave.policy.manage          | GUARDED |
+| POST v1/time/leave/preview                                   | time.leave.read                   | GUARDED |
+| GET v1/time/leave/reports/summary                            | time.leave.read                   | GUARDED |
+| GET v1/time/leave/requests                                   | time.leave.read                   | GUARDED |
+| POST v1/time/leave/requests                                  | time.leave.request                | GUARDED |
+| POST v1/time/leave/requests/on-behalf                        | time.leave.request.on-behalf      | GUARDED |
+| POST v1/time/leave/requests/{caseId}/cancel                  | time.leave.request.cancel         | GUARDED |
+| POST v1/time/leave/requests/{caseId}/revoke                  | time.leave.admin                  | GUARDED |
+| GET v1/time/leave/types                                      | time.leave.read                   | GUARDED |
+| POST v1/time/leave/types                                     | time.leave.type.manage            | GUARDED |
+| PATCH v1/time/leave/types/{id}                               | time.leave.type.manage            | GUARDED |
+| GET v1/time/overtime/policies                                | time.overtime.read                | GUARDED |
+| POST v1/time/overtime/policies                               | time.overtime.manage              | GUARDED |
+| POST v1/time/overtime/policies/{id}/retire                   | time.overtime.manage              | GUARDED |
+| GET v1/time/overtime/records                                 | time.overtime.read                | GUARDED |
+| GET v1/time/overtime/requests                                | time.overtime.read                | GUARDED |
+| POST v1/time/overtime/requests                               | time.overtime.request             | GUARDED |
+| POST v1/time/overtime/requests/{id}/approve                  | time.overtime.manage              | GUARDED |
+| POST v1/time/overtime/requests/{id}/confirm                  | time.overtime.confirm             | GUARDED |
+| GET v1/time/overtime/settlements                             | time.overtime.read                | GUARDED |
+| GET v1/time/overtime/timeoff-balances                        | time.timeoff.read                 | GUARDED |
+| GET v1/time/punches                                          | time.punch.read                   | GUARDED |
+| POST v1/time/punches/import                                  | time.punch.import                 | GUARDED |
+| GET v1/time/shift-schedules                                  | time.shift.schedule.read          | GUARDED |
+| POST v1/time/shift-schedules                                 | time.shift.schedule.manage        | GUARDED |
+| POST v1/time/shifts                                          | time.shift.manage                 | GUARDED |
+| GET v1/time/shifts                                           | time.shift.read                   | GUARDED |
+| PATCH v1/time/shifts/{id}                                    | time.shift.manage                 | GUARDED |
+| POST v1/time/shifts/{id}/disable                             | time.shift.manage                 | GUARDED |
+| GET v1/training/checkins                                     | training.checkin.manage           | GUARDED |
+| GET v1/training/courses                                      | training.course.manage            | GUARDED |
+| POST v1/training/courses                                     | training.course.manage            | GUARDED |
+| PATCH v1/training/courses/{id}                               | training.course.manage            | GUARDED |
+| GET v1/training/enrollments                                  | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments                                 | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments/{id}/cancel                     | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments/{id}/complete                   | training.completion.manage        | GUARDED |
+| GET v1/training/exams                                        | training.exam.manage              | GUARDED |
+| POST v1/training/exams                                       | training.exam.manage              | GUARDED |
+| POST v1/training/exams/{id}/attempts                         | training.exam.manage              | GUARDED |
+| POST v1/training/exams/{id}/publish                          | training.exam.manage              | GUARDED |
+| GET v1/training/feedback                                     | training.feedback.manage          | GUARDED |
+| POST v1/training/feedback                                    | training.feedback.manage          | GUARDED |
+| GET v1/training/plans                                        | training.plan.manage              | GUARDED |
+| POST v1/training/plans                                       | training.plan.manage              | GUARDED |
+| GET v1/training/programs                                     | training.program.read             | GUARDED |
+| POST v1/training/programs                                    | training.program.manage           | GUARDED |
+| PATCH v1/training/programs/{id}                              | training.program.manage           | GUARDED |
+| GET v1/training/records                                      | training.record.read              | GUARDED |
+| GET v1/training/records/export                               | training.record.read              | GUARDED |
+| GET v1/training/report                                       | training.report.read              | GUARDED |
+| GET v1/training/reports                                      | training.report.read              | GUARDED |
+| GET v1/training/sessions                                     | training.session.manage           | GUARDED |
+| POST v1/training/sessions                                    | training.session.manage           | GUARDED |
+| PATCH v1/training/sessions/{id}                              | training.session.manage           | GUARDED |
+| GET v1/training/sessions/{id}/checkins                       | training.checkin.manage           | GUARDED |
+| POST v1/training/sessions/{id}/checkins                      | training.checkin.manage           | GUARDED |
+| GET v1/travel/expenses                                       | time.travel.expense               | GUARDED |
+| POST v1/travel/expenses                                      | time.travel.expense.manage        | GUARDED |
+| GET v1/travel/policies                                       | time.travel.policy.read           | GUARDED |
+| POST v1/travel/policies                                      | time.travel.policy.manage         | GUARDED |
+| GET v1/travel/reports/summary                                | time.travel.read                  | GUARDED |
+| GET v1/travel/requests                                       | time.travel.read                  | GUARDED |
+| POST v1/travel/requests                                      | time.travel.request               | GUARDED |
+| POST v1/travel/requests/{id}/approve                         | time.travel.approve               | GUARDED |
+| POST v1/travel/requests/{id}/cancel                          | time.travel.request               | GUARDED |
+| POST v1/travel/requests/{id}/change                          | time.travel.request               | GUARDED |
+| GET v1/users                                                 | iam.user.read                     | GUARDED |
+| POST v1/users                                                | iam.user.manage                   | GUARDED |
+| PATCH v1/users/{id}                                          | iam.user.manage                   | GUARDED |
+| GET v1/users/{id}/bindings                                   | iam.binding.manage                | GUARDED |
+| POST v1/users/{id}/bindings                                  | iam.binding.manage                | GUARDED |
+| GET v1/users/{id}/permissions-preview                        | iam.user.read                     | GUARDED |
+| POST v1/users/{id}/roles                                     | iam.role.manage                   | GUARDED |
+| DELETE v1/users/{id}/roles/{roleCode}                        | iam.role.manage                   | GUARDED |
+| GET v1/workflow/templates                                    | workflow.case.read                | GUARDED |
+| POST v1/workflow/templates                                   | workflow.case.admin               | GUARDED |
++--------------------------------------------------------------+-----------------------------------+---------+
+GUARDED GET v1/access-review iam.audit.read
+GUARDED GET v1/audit/events iam.audit.read
+GUARDED POST v1/audit/events/export iam.audit.read
+GUARDED POST v1/auth/break-glass iam.session.manage
+GUARDED POST v1/auth/break-glass/{id}/revoke iam.session.manage
+GUARDED GET v1/auth/csrf iam.session.manage
+GUARDED GET v1/auth/events iam.audit.read
+PUBLIC POST v1/auth/login -
+GUARDED POST v1/auth/logout iam.session.manage
+GUARDED POST v1/auth/logout-all iam.session.manage
+PUBLIC POST v1/auth/mfa/challenge -
+GUARDED GET v1/auth/mfa/status iam.session.manage
+GUARDED POST v1/auth/mfa/step-up iam.session.manage
+GUARDED POST v1/auth/mfa/totp/confirm iam.session.manage
+GUARDED POST v1/auth/mfa/totp/disable iam.session.manage
+GUARDED POST v1/auth/mfa/totp/enroll iam.session.manage
+GUARDED POST v1/auth/password iam.session.manage
+GUARDED GET v1/auth/sessions iam.session.manage
+GUARDED DELETE v1/auth/sessions/{id} iam.session.manage
+GUARDED POST v1/auth/webauthn/assert/options iam.session.manage
+GUARDED POST v1/auth/webauthn/register/options iam.session.manage
+GUARDED GET v1/benefits/enrollments benefit.read
+GUARDED POST v1/benefits/enrollments benefit.manage
+GUARDED GET v1/benefits/plans benefit.read
+GUARDED POST v1/benefits/plans benefit.manage
+GUARDED GET v1/benefits/transactions benefit.read
+GUARDED POST v1/benefits/transactions benefit.manage
+GUARDED POST v1/benefits/transactions/{id}/reverse benefit.manage
+GUARDED DELETE v1/bindings/{id} iam.binding.manage
+GUARDED GET v1/capabilities iam.permission.read
+GUARDED GET v1/cases workflow.case.read
+GUARDED POST v1/cases workflow.case.create
+GUARDED POST v1/cases/{caseId}/decisions workflow.case.decide
+GUARDED GET v1/cases/{id} workflow.case.read
+GUARDED POST v1/cases/{id}/submit workflow.case.create
+GUARDED GET v1/cases/{id}/timeline workflow.case.read
+GUARDED POST v1/cases/{id}/withdraw workflow.case.create
+GUARDED GET v1/contract-templates people.contract.read
+GUARDED POST v1/contract-templates people.contract.template.manage
+GUARDED POST v1/contract-templates/{id}/publish people.contract.template.manage
+GUARDED POST v1/delegations workflow.case.decide
+GUARDED DELETE v1/delegations/{id} workflow.case.decide
+GUARDED POST v1/departments org.unit.manage
+GUARDED GET v1/departments org.unit.read
+GUARDED GET v1/departments/staffing org.unit.read
+GUARDED PATCH v1/departments/{id} org.unit.manage
+GUARDED GET v1/departments/{id}/members org.unit.read
+GUARDED POST v1/departments/{id}/members org.unit.manage
+GUARDED DELETE v1/departments/{id}/members/{employmentId} org.unit.manage
+GUARDED DELETE v1/documents/{document_id} people.employee.manage
+GUARDED GET v1/documents/{document_id}/content people.document.download
+GUARDED GET v1/documents/{document_id}/download people.document.download
+GUARDED GET v1/documents/{document_id}/signed-download people.document.download
+GUARDED POST v1/effects/{id}/retry workflow.case.admin
+GUARDED GET v1/employee-imports people.employee.manage
+GUARDED GET v1/employees people.employee.read
+GUARDED GET v1/employees/export people.employee.export
+GUARDED POST v1/employees/onboard people.employee.manage
+GUARDED GET v1/employees/{employmentId}/certificates people.employee.read
+GUARDED POST v1/employees/{employmentId}/certificates people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/certificates/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/certificates/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/change_requests people.employee.read
+GUARDED POST v1/employees/{employmentId}/change_requests people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/change_requests/{id} people.employee.manage
+GUARDED POST v1/employees/{employmentId}/change_requests/{id}/submit people.employee.manage
+GUARDED GET v1/employees/{employmentId}/contacts people.employee.read
+GUARDED POST v1/employees/{employmentId}/contacts people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/contacts/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/contacts/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/education people.employee.read
+GUARDED POST v1/employees/{employmentId}/education people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/education/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/education/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/experiences people.employee.read
+GUARDED POST v1/employees/{employmentId}/experiences people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/experiences/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/experiences/{id} people.employee.manage
+GUARDED GET v1/employees/{employment_id} people.employee.read
+GUARDED DELETE v1/employees/{employment_id} people.employee.archive
+GUARDED GET v1/employees/{employment_id}/onboarding-checklist lifecycle.case.read
+GUARDED POST v1/employees/{employment_id}/restore people.employee.restore
+GUARDED DELETE v1/employment-contracts/{id} people.contract.delete
+GUARDED POST v1/employment-contracts/{id}/activate people.contract.manage
+GUARDED GET v1/employment-contracts/{id}/amendments people.contract.read
+GUARDED POST v1/employment-contracts/{id}/amendments people.contract.amend
+GUARDED POST v1/employment-contracts/{id}/restore people.contract.restore
+GUARDED POST v1/employment-contracts/{id}/terminate people.contract.terminate
+GUARDED POST v1/employments people.employee.manage
+GUARDED GET v1/employments/contracts people.contract.read
+GUARDED GET v1/employments/contracts/expiring people.contract.read
+GUARDED GET v1/employments/{employmentId}/contract-versions people.contract.read
+GUARDED GET v1/employments/{employmentId}/contracts people.contract.read
+GUARDED POST v1/employments/{employmentId}/contracts people.contract.manage
+GUARDED GET v1/employments/{employmentId}/contracts/{id} people.contract.read
+GUARDED POST v1/employments/{employment_id}/assignments people.assignment.manage
+GUARDED GET v1/employments/{employment_id}/document-files people.document.read
+GUARDED POST v1/employments/{employment_id}/document-files people.document.read
+GUARDED POST v1/employments/{employment_id}/documents people.contract.manage
+GUARDED POST v1/employments/{employment_id}/terms people.contract.manage
+GUARDED GET v1/employments/{employment_id}/timeline people.employee.read
+GUARDED POST v1/employments/{employment_id}/transfer people.employee.manage
+GUARDED GET v1/engagement/notice-templates engagement.notice.read
+GUARDED POST v1/engagement/notice-templates engagement.notice.manage
+GUARDED GET v1/engagement/notices engagement.notice.read
+GUARDED POST v1/engagement/notices engagement.notice.manage
+GUARDED GET v1/engagement/notices/archive engagement.notice.manage
+GUARDED POST v1/engagement/notices/audience-preview engagement.notice.manage
+GUARDED GET v1/engagement/notices/{notice} engagement.notice.read
+GUARDED POST v1/engagement/notices/{notice}/acknowledge engagement.notice.read
+GUARDED POST v1/engagement/notices/{notice}/archive engagement.notice.manage
+GUARDED GET v1/engagement/notices/{notice}/audience engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/decision engagement.notice.publish
+GUARDED POST v1/engagement/notices/{notice}/publish engagement.notice.publish
+GUARDED GET v1/engagement/notices/{notice}/reads engagement.notice.read
+GUARDED GET v1/engagement/notices/{notice}/reads/export engagement.notice.export
+GUARDED POST v1/engagement/notices/{notice}/remind engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/restore engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/retract engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/submit engagement.notice.manage
+GUARDED GET v1/engagement/notifications notification.read
+GUARDED POST v1/engagement/notifications/{notification}/read notification.read
+PUBLIC GET v1/health -
+PUBLIC GET v1/health/live -
+PUBLIC GET v1/health/ready -
+GUARDED GET v1/imports/jobs platform.import.job.manage
+GUARDED POST v1/imports/jobs platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id} platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/commit platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id}/errors platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id}/errors.csv platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/retry-failed platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/validate platform.import.job.manage
+GUARDED GET v1/imports/types platform.import.job.manage
+GUARDED GET v1/imports/types/{type}/template platform.import.job.manage
+GUARDED GET v1/leave/balances/{employment_id} time.leave.read
+GUARDED GET v1/leave/ledger/{employment_id} time.leave.ledger.read
+GUARDED POST v1/leave/requests time.leave.request
+GUARDED POST v1/leave/requests/{caseId}/cancel time.leave.request.cancel
+GUARDED GET v1/lifecycle/cases lifecycle.case.read
+GUARDED GET v1/lifecycle/cases/{caseId} lifecycle.case.read
+GUARDED POST v1/lifecycle/contract-renewals lifecycle.contract.manage
+GUARDED POST v1/lifecycle/offboardings lifecycle.offboard.manage
+GUARDED POST v1/lifecycle/onboarding lifecycle.onboarding.manage
+GUARDED POST v1/lifecycle/probation-confirmations lifecycle.probation.manage
+GUARDED POST v1/lifecycle/rehires lifecycle.rehire.manage
+GUARDED POST v1/lifecycle/salary-changes lifecycle.terms.manage
+GUARDED GET v1/lifecycle/secondments lifecycle.secondment.manage
+GUARDED POST v1/lifecycle/secondments lifecycle.secondment.manage
+GUARDED POST v1/lifecycle/transfers lifecycle.transfer.manage
+GUARDED GET v1/me iam.session.manage
+GUARDED GET v1/me/capabilities iam.session.manage
+GUARDED GET v1/me/permissions iam.session.manage
+GUARDED GET v1/me/workspace iam.session.manage
+PUBLIC GET v1/meta -
+GUARDED GET v1/notification-templates notification.template.manage
+GUARDED POST v1/notification-templates notification.template.manage
+GUARDED GET v1/notifications/deliveries notification.delivery.manage
+GUARDED POST v1/notifications/deliveries/{id}/retry notification.delivery.manage
+GUARDED POST v1/notifications/dispatch notification.delivery.manage
+GUARDED PATCH v1/onboarding-tasks/{id} lifecycle.checklist.manage
+GUARDED POST v1/org-units org.unit.manage
+GUARDED GET v1/org-units/tree org.tree.read
+GUARDED GET v1/org-units/{id}/impact org.unit.manage
+GUARDED POST v1/org-units/{id}/move org.unit.manage
+GUARDED POST v1/overtime/records/{recordId}/settlements time.overtime.settle
+GUARDED GET v1/pages/catalog iam.role.manage
+GUARDED GET v1/payroll/adjustments payroll.compensation.read
+GUARDED POST v1/payroll/adjustments payroll.salary-adjustment.manage
+GUARDED GET v1/payroll/employee-plans payroll.compensation.read
+GUARDED POST v1/payroll/employee-plans payroll.compensation.manage
+GUARDED GET v1/payroll/items payroll.run.read
+GUARDED POST v1/payroll/items payroll.run.prepare
+GUARDED POST v1/payroll/items/{id}/retire payroll.run.prepare
+GUARDED POST v1/payroll/items/{id}/versions payroll.run.prepare
+GUARDED GET v1/payroll/payslips payroll.payslip.read.self
+GUARDED GET v1/payroll/payslips/{id} payroll.payslip.read.self
+GUARDED GET v1/payroll/reports/summary payroll.report.read
+GUARDED GET v1/payroll/rules payroll.run.read
+GUARDED POST v1/payroll/rules/{id}/publish payroll.run.prepare
+GUARDED POST v1/payroll/rules/{id}/retire payroll.run.prepare
+GUARDED GET v1/payroll/runs payroll.run.read
+GUARDED POST v1/payroll/runs payroll.run.prepare
+GUARDED GET v1/payroll/runs/{id} payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/approve payroll.run.approve
+GUARDED POST v1/payroll/runs/{id}/calculate payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/cancel payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/close payroll.run.close
+GUARDED POST v1/payroll/runs/{id}/corrections payroll.run.correct
+GUARDED POST v1/payroll/runs/{id}/corrections/void payroll.run.correct
+GUARDED GET v1/payroll/runs/{id}/employees payroll.run.read
+GUARDED GET v1/payroll/runs/{id}/exports/bank payroll.export
+GUARDED GET v1/payroll/runs/{id}/exports/tax payroll.export
+GUARDED GET v1/payroll/runs/{id}/inputs payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/lock-inputs payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/mark-paid payroll.run.close
+GUARDED POST v1/payroll/runs/{id}/members payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/publish payroll.run.publish
+GUARDED GET v1/payroll/runs/{id}/reconciliation payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/reopen payroll.run.reopen
+GUARDED POST v1/payroll/runs/{id}/review payroll.run.review
+GUARDED POST v1/payroll/scheme-items/{id}/rules payroll.run.prepare
+GUARDED GET v1/payroll/schemes payroll.run.read
+GUARDED POST v1/payroll/schemes payroll.run.prepare
+GUARDED GET v1/payroll/statutory-parameters payroll.parameters.read
+GUARDED POST v1/payroll/statutory-parameters payroll.parameters.manage
+GUARDED GET v1/performance/bonus-mappings performance.report.read
+GUARDED POST v1/performance/bonus-mappings performance.result.publish
+GUARDED POST v1/performance/bonus-mappings/{id}/approve performance.result.publish
+GUARDED GET v1/performance/calibration performance.calibration.manage
+GUARDED GET v1/performance/cycles performance.cycle.read
+GUARDED POST v1/performance/cycles performance.cycle.manage
+GUARDED POST v1/performance/cycles/{id}/publish performance.result.publish
+GUARDED GET v1/performance/feedback performance.feedback.manage
+GUARDED POST v1/performance/feedback performance.feedback.manage
+GUARDED GET v1/performance/goals performance.goal.manage
+GUARDED POST v1/performance/goals performance.goal.manage
+GUARDED GET v1/performance/indicators performance.indicator.manage
+GUARDED POST v1/performance/indicators performance.indicator.manage
+GUARDED GET v1/performance/reports performance.report.read
+GUARDED GET v1/performance/results performance.result.publish
+GUARDED GET v1/performance/reviews performance.review.manage
+GUARDED POST v1/performance/reviews performance.review.manage
+GUARDED POST v1/performance/reviews/{id}/appeals performance.appeal.manage
+GUARDED POST v1/performance/reviews/{id}/calibration performance.calibration.manage
+GUARDED POST v1/performance/reviews/{id}/submit performance.review.submit
+GUARDED GET v1/performance/templates performance.cycle.read
+GUARDED POST v1/performance/templates performance.cycle.manage
+GUARDED POST v1/persons people.employee.manage
+GUARDED GET v1/platform/features platform.feature.manage
+GUARDED PUT v1/platform/features/{flag} platform.feature.manage
+GUARDED GET v1/positions org.position.read
+GUARDED POST v1/positions org.position.manage
+GUARDED GET v1/positions/grades org.position.grade.manage
+GUARDED POST v1/positions/grades org.position.grade.manage
+GUARDED GET v1/positions/{id} org.position.read
+GUARDED PATCH v1/positions/{id} org.position.manage
+GUARDED GET v1/positions/{id}/requirements org.position.qualification.manage
+GUARDED POST v1/positions/{id}/requirements org.position.qualification.manage
+GUARDED GET v1/positions/{id}/staff org.position.staff.read
+GUARDED GET v1/recruitment/board recruitment.requisition.read
+GUARDED GET v1/recruitment/budget recruitment.requisition.read
+GUARDED GET v1/recruitment/candidates recruitment.candidate.read
+GUARDED POST v1/recruitment/candidates recruitment.candidate.manage
+GUARDED POST v1/recruitment/candidates/imports recruitment.candidate.import
+GUARDED POST v1/recruitment/candidates/{id}/applications recruitment.candidate.manage
+GUARDED GET v1/recruitment/candidates/{id}/communications recruitment.communication.manage
+GUARDED POST v1/recruitment/candidates/{id}/communications recruitment.communication.manage
+GUARDED POST v1/recruitment/candidates/{id}/convert recruitment.candidate.convert
+GUARDED GET v1/recruitment/candidates/{id}/evaluations recruitment.evaluation.manage
+GUARDED POST v1/recruitment/candidates/{id}/evaluations recruitment.evaluation.manage
+GUARDED GET v1/recruitment/candidates/{id}/interviews recruitment.interview.manage
+GUARDED POST v1/recruitment/candidates/{id}/interviews recruitment.interview.manage
+GUARDED PATCH v1/recruitment/candidates/{id}/stage recruitment.candidate.manage
+GUARDED GET v1/recruitment/candidates/{id}/talent-pool recruitment.talent-pool.manage
+GUARDED POST v1/recruitment/candidates/{id}/talent-pool recruitment.talent-pool.manage
+GUARDED GET v1/recruitment/offers recruitment.offer.manage
+GUARDED POST v1/recruitment/offers recruitment.offer.manage
+GUARDED POST v1/recruitment/offers/{id}/accept recruitment.offer.accept
+GUARDED GET v1/recruitment/reports recruitment.requisition.read
+GUARDED GET v1/recruitment/requisitions recruitment.requisition.read
+GUARDED POST v1/recruitment/requisitions recruitment.requisition.manage
+GUARDED PATCH v1/recruitment/requisitions/{id} recruitment.requisition.manage
+GUARDED POST v1/recruitment/requisitions/{id}/close recruitment.requisition.manage
+GUARDED GET v1/recruitment/requisitions/{id}/openings recruitment.requisition.read
+GUARDED POST v1/recruitment/requisitions/{id}/openings recruitment.requisition.manage
+GUARDED GET v1/reporting/dashboard reporting.dashboard.read
+GUARDED GET v1/reporting/dashboard/metrics/{metric} reporting.dashboard.read
+GUARDED GET v1/reporting/definitions reporting.report.read
+GUARDED POST v1/reporting/definitions reporting.definition.manage
+GUARDED GET v1/reporting/exports reporting.export.read
+GUARDED POST v1/reporting/exports reporting.export
+GUARDED GET v1/reporting/exports/{jobId}/download reporting.export
+GUARDED POST v1/reporting/run reporting.report.read
+GUARDED GET v1/reporting/subscriptions reporting.subscription.manage
+GUARDED POST v1/reporting/subscriptions reporting.subscription.manage
+GUARDED PATCH v1/reporting/subscriptions/{subscriptionId} reporting.subscription.manage
+GUARDED DELETE v1/reporting/subscriptions/{subscriptionId} reporting.subscription.manage
+GUARDED GET v1/roles iam.role.manage
+GUARDED POST v1/roles iam.role.manage
+GUARDED PATCH v1/roles/{id} iam.role.manage
+GUARDED DELETE v1/roles/{id} iam.role.manage
+GUARDED PUT v1/roles/{id}/authorization iam.role.manage
+GUARDED PUT v1/roles/{id}/capabilities iam.role.manage
+GUARDED POST v1/roles/{id}/copy iam.role.manage
+GUARDED GET v1/roles/{id}/pages iam.role.manage
+GUARDED PUT v1/roles/{id}/pages iam.role.manage
+GUARDED POST v1/system/calendars/publish time.calendar.manage
+GUARDED GET v1/system/company-profile system.settings.manage
+GUARDED PATCH v1/system/company-profile system.settings.manage
+GUARDED GET v1/system/data-scopes iam.scope.manage
+GUARDED PUT v1/system/data-scopes/{id} iam.scope.manage
+GUARDED GET v1/system/dictionaries system.dictionary.manage
+GUARDED POST v1/system/dictionaries system.dictionary.manage
+GUARDED PATCH v1/system/dictionaries/{id} system.dictionary.manage
+GUARDED GET v1/system/field-policies iam.field.manage
+GUARDED PUT v1/system/field-policies/{field_key} iam.field.manage
+GUARDED GET v1/system/menus iam.menu.manage
+GUARDED POST v1/system/menus iam.menu.manage
+GUARDED PATCH v1/system/menus/{page_code} iam.menu.manage
+GUARDED DELETE v1/system/menus/{page_code} iam.menu.manage
+GUARDED GET v1/system/parameters system.parameter.manage
+GUARDED PUT v1/system/parameters system.parameter.manage
+GUARDED GET v1/tasks/my workflow.case.read
+GUARDED GET v1/time/attendance time.attendance.read
+GUARDED POST v1/time/attendance/closings time.attendance.manage
+GUARDED GET v1/time/attendance/closings time.attendance.read
+GUARDED POST v1/time/attendance/closings/{id}/reopen time.attendance.reopen
+GUARDED POST v1/time/attendance/corrections time.attendance.correct.request
+GUARDED GET v1/time/attendance/devices time.attendance.device.read
+GUARDED POST v1/time/attendance/recalculate time.attendance.manage
+GUARDED GET v1/time/attendance/records time.attendance.read
+GUARDED GET v1/time/attendance/records/export time.attendance.export
+GUARDED GET v1/time/attendance/rules time.attendance.rule.read
+GUARDED POST v1/time/attendance/rules time.attendance.rule.manage
+GUARDED GET v1/time/attendance/{employment_id} time.attendance.read
+GUARDED GET v1/time/calendars time.calendar.read
+GUARDED GET v1/time/leave/balances time.leave.read
+GUARDED GET v1/time/leave/ledger time.leave.ledger.read
+GUARDED POST v1/time/leave/policies time.leave.policy.manage
+GUARDED GET v1/time/leave/policies time.leave.read
+GUARDED POST v1/time/leave/policies/{id}/retire time.leave.policy.manage
+GUARDED POST v1/time/leave/preview time.leave.read
+GUARDED GET v1/time/leave/reports/summary time.leave.read
+GUARDED GET v1/time/leave/requests time.leave.read
+GUARDED POST v1/time/leave/requests time.leave.request
+GUARDED POST v1/time/leave/requests/on-behalf time.leave.request.on-behalf
+GUARDED POST v1/time/leave/requests/{caseId}/cancel time.leave.request.cancel
+GUARDED POST v1/time/leave/requests/{caseId}/revoke time.leave.admin
+GUARDED GET v1/time/leave/types time.leave.read
+GUARDED POST v1/time/leave/types time.leave.type.manage
+GUARDED PATCH v1/time/leave/types/{id} time.leave.type.manage
+GUARDED GET v1/time/overtime/policies time.overtime.read
+GUARDED POST v1/time/overtime/policies time.overtime.manage
+GUARDED POST v1/time/overtime/policies/{id}/retire time.overtime.manage
+GUARDED GET v1/time/overtime/records time.overtime.read
+GUARDED GET v1/time/overtime/requests time.overtime.read
+GUARDED POST v1/time/overtime/requests time.overtime.request
+GUARDED POST v1/time/overtime/requests/{id}/approve time.overtime.manage
+GUARDED POST v1/time/overtime/requests/{id}/confirm time.overtime.confirm
+GUARDED GET v1/time/overtime/settlements time.overtime.read
+GUARDED GET v1/time/overtime/timeoff-balances time.timeoff.read
+GUARDED GET v1/time/punches time.punch.read
+GUARDED POST v1/time/punches/import time.punch.import
+GUARDED GET v1/time/shift-schedules time.shift.schedule.read
+GUARDED POST v1/time/shift-schedules time.shift.schedule.manage
+GUARDED POST v1/time/shifts time.shift.manage
+GUARDED GET v1/time/shifts time.shift.read
+GUARDED PATCH v1/time/shifts/{id} time.shift.manage
+GUARDED POST v1/time/shifts/{id}/disable time.shift.manage
+GUARDED GET v1/training/checkins training.checkin.manage
+GUARDED GET v1/training/courses training.course.manage
+GUARDED POST v1/training/courses training.course.manage
+GUARDED PATCH v1/training/courses/{id} training.course.manage
+GUARDED GET v1/training/enrollments training.enrollment.manage
+GUARDED POST v1/training/enrollments training.enrollment.manage
+GUARDED POST v1/training/enrollments/{id}/cancel training.enrollment.manage
+GUARDED POST v1/training/enrollments/{id}/complete training.completion.manage
+GUARDED GET v1/training/exams training.exam.manage
+GUARDED POST v1/training/exams training.exam.manage
+GUARDED POST v1/training/exams/{id}/attempts training.exam.manage
+GUARDED POST v1/training/exams/{id}/publish training.exam.manage
+GUARDED GET v1/training/feedback training.feedback.manage
+GUARDED POST v1/training/feedback training.feedback.manage
+GUARDED GET v1/training/plans training.plan.manage
+GUARDED POST v1/training/plans training.plan.manage
+GUARDED GET v1/training/programs training.program.read
+GUARDED POST v1/training/programs training.program.manage
+GUARDED PATCH v1/training/programs/{id} training.program.manage
+GUARDED GET v1/training/records training.record.read
+GUARDED GET v1/training/records/export training.record.read
+GUARDED GET v1/training/report training.report.read
+GUARDED GET v1/training/reports training.report.read
+GUARDED GET v1/training/sessions training.session.manage
+GUARDED POST v1/training/sessions training.session.manage
+GUARDED PATCH v1/training/sessions/{id} training.session.manage
+GUARDED GET v1/training/sessions/{id}/checkins training.checkin.manage
+GUARDED POST v1/training/sessions/{id}/checkins training.checkin.manage
+GUARDED GET v1/travel/expenses time.travel.expense
+GUARDED POST v1/travel/expenses time.travel.expense.manage
+GUARDED GET v1/travel/policies time.travel.policy.read
+GUARDED POST v1/travel/policies time.travel.policy.manage
+GUARDED GET v1/travel/reports/summary time.travel.read
+GUARDED GET v1/travel/requests time.travel.read
+GUARDED POST v1/travel/requests time.travel.request
+GUARDED POST v1/travel/requests/{id}/approve time.travel.approve
+GUARDED POST v1/travel/requests/{id}/cancel time.travel.request
+GUARDED POST v1/travel/requests/{id}/change time.travel.request
+GUARDED GET v1/users iam.user.read
+GUARDED POST v1/users iam.user.manage
+GUARDED PATCH v1/users/{id} iam.user.manage
+GUARDED GET v1/users/{id}/bindings iam.binding.manage
+GUARDED POST v1/users/{id}/bindings iam.binding.manage
+GUARDED GET v1/users/{id}/permissions-preview iam.user.read
+GUARDED POST v1/users/{id}/roles iam.role.manage
+GUARDED DELETE v1/users/{id}/roles/{roleCode} iam.role.manage
+GUARDED GET v1/workflow/templates workflow.case.read
+GUARDED POST v1/workflow/templates workflow.case.admin
+Public routes (explicit allowlist): 6
+Warnings: no negative-test manifest entry for 47 route(s).
+  - No negative-test manifest entry: GET /v1/auth/csrf
+  - No negative-test manifest entry: POST /v1/benefits/transactions/{id}/reverse
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/certificates/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/contacts/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/education/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/experiences/{id}
+  - No negative-test manifest entry: POST /v1/employment-contracts/{id}/activate
+  - No negative-test manifest entry: GET /v1/employments/{employmentId}/contract-versions
+  - No negative-test manifest entry: POST /v1/engagement/notices/audience-preview
+  - No negative-test manifest entry: POST /v1/engagement/notices/{notice}/remind
+  - No negative-test manifest entry: POST /v1/payroll/items/{id}/retire
+  - No negative-test manifest entry: POST /v1/payroll/items/{id}/versions
+  - No negative-test manifest entry: GET /v1/payroll/reports/summary
+  - No negative-test manifest entry: GET /v1/payroll/rules
+  - No negative-test manifest entry: POST /v1/payroll/rules/{id}/publish
+  - No negative-test manifest entry: POST /v1/payroll/rules/{id}/retire
+  - No negative-test manifest entry: POST /v1/payroll/runs/{id}/corrections/void
+  - No negative-test manifest entry: POST /v1/payroll/runs/{id}/members
+  - No negative-test manifest entry: POST /v1/payroll/scheme-items/{id}/rules
+  - No negative-test manifest entry: GET /v1/performance/bonus-mappings
+  - No negative-test manifest entry: POST /v1/performance/bonus-mappings
+  - No negative-test manifest entry: POST /v1/performance/bonus-mappings/{id}/approve
+  - No negative-test manifest entry: POST /v1/recruitment/candidates/{id}/applications
+  - No negative-test manifest entry: GET /v1/time/attendance/records
+  - No negative-test manifest entry: GET /v1/time/attendance/records/export
+  - No negative-test manifest entry: POST /v1/time/leave/policies
+  - No negative-test manifest entry: POST /v1/time/leave/policies/{id}/retire
+  - No negative-test manifest entry: GET /v1/time/leave/reports/summary
+  - No negative-test manifest entry: POST /v1/time/leave/requests/on-behalf
+  - No negative-test manifest entry: POST /v1/time/leave/requests/{caseId}/revoke
+  - No negative-test manifest entry: POST /v1/time/leave/types
+  - No negative-test manifest entry: PATCH /v1/time/leave/types/{id}
+  - No negative-test manifest entry: POST /v1/time/overtime/policies
+  - No negative-test manifest entry: POST /v1/time/overtime/policies/{id}/retire
+  - No negative-test manifest entry: POST /v1/time/overtime/requests/{id}/approve
+  - No negative-test manifest entry: GET /v1/time/overtime/settlements
+  - No negative-test manifest entry: GET /v1/time/punches
+  - No negative-test manifest entry: POST /v1/time/shifts
+  - No negative-test manifest entry: PATCH /v1/time/shifts/{id}
+  - No negative-test manifest entry: POST /v1/time/shifts/{id}/disable
+  - No negative-test manifest entry: PATCH /v1/training/courses/{id}
+  - No negative-test manifest entry: POST /v1/training/enrollments/{id}/cancel
+  - No negative-test manifest entry: POST /v1/training/exams/{id}/attempts
+  - No negative-test manifest entry: PATCH /v1/training/programs/{id}
+  - No negative-test manifest entry: PATCH /v1/training/sessions/{id}
+  - No negative-test manifest entry: GET /v1/travel/reports/summary
+  - No negative-test manifest entry: POST /v1/travel/requests/{id}/change
+Capability audit OK.

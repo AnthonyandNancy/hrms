@@ -1,0 +1,5 @@
+
+> factoryhr@1.0.0 actions:check D:\code\ai\factoryHR
+> node scripts/audit_action_manifest.mjs
+
+actions:check OK (37 pages, 28 write pages, 27 pages with actions, 147 actions, 82 explicit write gaps, 9 owned capability gaps, 1 public write exceptions)

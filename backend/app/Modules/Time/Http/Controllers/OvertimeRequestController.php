@@ -59,9 +59,11 @@ final class OvertimeRequestController
         if (($data['view'] ?? null) === 'team') {
             [$employmentId, $employmentIds] = $this->teamScope($actor, $data);
         } else {
-            $employmentId = isset($data['employment_id'])
-                ? $this->scope->employment($actor, (int) $data['employment_id'], $asOf)->employmentId
-                : $this->scope->selfEmployment($actor, $asOf)->employmentId;
+            $employmentId = $this->scope->subjectEmployment(
+                $actor,
+                $asOf,
+                isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            )->employmentId;
             $employmentIds = null;
         }
 
@@ -106,10 +108,15 @@ final class OvertimeRequestController
             'business_date' => ['required', new BusinessDateRule],
             'declared_minutes' => ['required', 'integer', 'min:1', 'max:10080'],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
         $businessDate = (string) $data['business_date'];
-        $employmentId = $this->scope->selfEmployment($actor, $businessDate)->employmentId;
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            $businessDate,
+            isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+        )->employmentId;
 
         $payload = [
             'employment_id' => $employmentId,
@@ -270,9 +277,11 @@ final class OvertimeRequestController
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = isset($data['employment_id'])
-            ? $this->scope->employment($actor, (int) $data['employment_id'], $asOf)->employmentId
-            : $this->scope->selfEmployment($actor, $asOf)->employmentId;
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            $asOf,
+            isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+        )->employmentId;
 
         $result = $this->requests->timeoffBalances($employmentId, $asOf);
         $available = array_reduce(

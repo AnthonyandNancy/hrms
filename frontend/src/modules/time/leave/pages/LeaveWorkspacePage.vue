@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import { usePageError } from '@/composables/usePageError'
@@ -48,11 +48,14 @@ const canManageTypes = computed(() => session.can('time.leave.type.manage'))
 const canManagePolicies = computed(() => session.can('time.leave.policy.manage'))
 const canReadPolicies = computed(() => session.can('time.leave.policy.read') || canManagePolicies.value)
 const canOnBehalf = computed(() => session.can('time.leave.request.on-behalf'))
-const canAdminRevoke = computed(() => session.can('time.leave.admin'))
 const canAdmin = computed(() => session.can('time.leave.admin'))
+// Management workspace is both the on-behalf registration surface and the
+// authorised leave ledger. Either management capability requires an explicit
+// employee subject; neither silently defaults to the actor's own employment.
+const hasManagedSubject = computed(() => canOnBehalf.value || canAdmin.value)
 
 const TABS: Array<{ key: TabKey; label: string; capability?: string }> = [
-  { key: 'mine', label: '我的请假' },
+  { key: 'mine', label: '员工请假' },
   { key: 'requests', label: '请假台账', capability: 'time.leave.admin' },
   { key: 'types', label: '假期类型', capability: 'time.leave.type.manage' },
   { key: 'policies', label: '假期规则' },
@@ -67,6 +70,7 @@ const router = useRouter()
 const activeTab = ref<TabKey>('mine')
 
 const balances = ref<LeaveBalance[]>([])
+const selfBalances = ref<LeaveBalance[]>([])
 const types = ref<LeaveTypeOption[]>([])
 const requests = ref<LeaveRequestItem[]>([])
 const policies = ref<LeavePolicy[]>([])
@@ -80,6 +84,7 @@ const drawerOpen = ref(false)
 const drawerMode = ref<'self' | 'on-behalf'>('self')
 const selectedEmploymentId = ref<number | null>(null)
 const subjectPickerDate = todayBusinessDate()
+let loadSequence = 0
 
 const visibleTabs = computed(() =>
   TABS.filter((tab) => {
@@ -134,8 +139,18 @@ function selectTab(tab: TabKey): void {
 }
 
 function openSelfDrawer(): void {
+  // Legacy SELF entry remains available for an account that still holds the
+  // self request capability; it must not disturb the managed subject.
   drawerMode.value = 'self'
-  selectedEmploymentId.value = null
+  drawerOpen.value = true
+}
+
+function openManagementDrawer(): void {
+  // V2.5 management registration always submits through the explicit
+  // on-behalf capability. The selected employee may legitimately be the actor.
+  const employmentId = selectedEmploymentId.value
+  if (employmentId === null) return
+  drawerMode.value = 'on-behalf'
   drawerOpen.value = true
 }
 
@@ -144,11 +159,7 @@ function onBehalfSubjectValue(): number | null {
 }
 
 function openOnBehalfDrawer(): void {
-  const employmentId = onBehalfSubjectValue()
-  if (employmentId === null) return
-  selectedEmploymentId.value = employmentId
-  drawerMode.value = 'on-behalf'
-  drawerOpen.value = true
+  openManagementDrawer()
 }
 
 async function load(): Promise<void> {
@@ -157,6 +168,7 @@ async function load(): Promise<void> {
     return
   }
 
+  const requestSequence = ++loadSequence
   pageError.value = ''
   pageErrorDetails.value = { code: '', requestId: null }
   pageErrorState.clear()
@@ -166,13 +178,25 @@ async function load(): Promise<void> {
   partialSections.value = []
 
   const calls: Array<Promise<{ key: string; ok: boolean; value?: unknown; reason?: unknown }>> = [
-    (hasEmployment.value
-      ? getLeaveBalances()
-      : Promise.resolve([])).then((value) => ({ key: 'balances', ok: true as const, value })).catch((reason: unknown) => ({ key: 'balances', ok: false as const, reason })),
+    (hasManagedSubject.value
+      ? (selectedEmploymentId.value !== null
+          ? getLeaveBalances(selectedEmploymentId.value)
+          : Promise.resolve([]))
+      : hasEmployment.value
+        ? getLeaveBalances()
+        : Promise.resolve([])).then((value) => ({ key: 'balances', ok: true as const, value })).catch((reason: unknown) => ({ key: 'balances', ok: false as const, reason })),
     getLeaveTypes().then((value) => ({ key: 'types', ok: true as const, value })).catch((reason: unknown) => ({ key: 'types', ok: false as const, reason })),
-    ((hasEmployment.value || canAdmin.value)
-      ? getLeaveRequests(canAdmin.value ? { scope: 'all', page_size: 100 } : {})
-      : Promise.resolve([])).then((value) => ({ key: 'requests', ok: true as const, value })).catch((reason: unknown) => ({ key: 'requests', ok: false as const, reason })),
+    (hasManagedSubject.value
+      ? (selectedEmploymentId.value !== null
+          ? getLeaveRequests({
+              scope: 'all',
+              employment_id: selectedEmploymentId.value,
+              page_size: 100,
+            })
+          : Promise.resolve([]))
+      : hasEmployment.value
+        ? getLeaveRequests()
+        : Promise.resolve([])).then((value) => ({ key: 'requests', ok: true as const, value })).catch((reason: unknown) => ({ key: 'requests', ok: false as const, reason })),
   ]
 
   if (canReadPolicies.value) {
@@ -180,6 +204,9 @@ async function load(): Promise<void> {
   }
 
   const outcomes = await Promise.all(calls)
+  // A subject switch may start a newer load while this one is in flight. Do
+  // not let the older employee's response overwrite the current subject.
+  if (requestSequence !== loadSequence) return
 
   for (const outcome of outcomes) {
     if (outcome.ok) {
@@ -208,9 +235,29 @@ async function load(): Promise<void> {
     }
   }
 
+  // A legacy SELF drawer must show SELF balances even while the management
+  // view is displaying another employee's data.
+  let nextSelfBalances: LeaveBalance[] = balances.value
+  if (hasManagedSubject.value) {
+    nextSelfBalances = hasEmployment.value && canRequest.value
+      ? await getLeaveBalances().catch(() => [])
+      : []
+  }
+  if (requestSequence !== loadSequence) return
+  selfBalances.value = nextSelfBalances
+
   loading.value = false
   loaded.value = true
 }
+
+watch(selectedEmploymentId, () => {
+  // A subject switch invalidates all data that belonged to the previous
+  // employee: balances, requests, partial-state labels and drawer previews.
+  balances.value = []
+  requests.value = []
+  partialSections.value = []
+  if (loaded.value && canRead.value) void load()
+})
 
 function onSubmitted(payload: { caseNo: string; onBehalf?: boolean }): void {
   const message = `${payload.onBehalf ? '代申请' : '请假申请'}已提交：${payload.caseNo || '已受理'}`
@@ -257,35 +304,43 @@ function sectionLabel(key: string): string {
         </p>
       </div>
       <div class="leave-workspace__header-actions">
-        <button
-          v-if="canRequest && activeTypes.length > 0"
-          type="button"
-          class="leave-workspace__primary"
+        <el-button
+          v-if="canRequest && activeTypes.length > 0 && hasEmployment"
+          type="primary"
           data-testid="open-leave-request"
           @click="openSelfDrawer"
         >
-          发起请假
-        </button>
-        <button type="button" class="leave-workspace__secondary" :disabled="loading" @click="load">
-          刷新
-        </button>
+          申请请假
+        </el-button>
+        <el-button
+          v-if="canOnBehalf && activeTypes.length > 0"
+          type="primary"
+          data-testid="open-leave-on-behalf"
+          :disabled="selectedEmploymentId === null"
+          @click="openManagementDrawer"
+        >
+          为员工登记请假
+        </el-button>
+        <el-button :disabled="loading" @click="load">刷新</el-button>
       </div>
     </header>
 
     <nav class="leave-workspace__tabs" role="tablist" aria-label="请假工作区页签">
-      <button
+      <el-button
         v-for="tab in visibleTabs"
         :key="tab.key"
-        type="button"
+        size="small"
         role="tab"
         class="leave-workspace__tab"
         :class="{ 'leave-workspace__tab--active': activeTab === tab.key }"
+        :type="activeTab === tab.key ? 'primary' : 'default'"
+        :plain="activeTab !== tab.key"
         :aria-selected="activeTab === tab.key"
         :data-testid="`leave-tab-${tab.key}`"
         @click="selectTab(tab.key)"
       >
         {{ tab.label }}
-      </button>
+      </el-button>
     </nav>
 
     <p v-if="actionMessage" class="leave-workspace__success" role="status" data-testid="leave-success">
@@ -314,7 +369,7 @@ function sectionLabel(key: string): string {
     <section v-else-if="pageState === 'unconfigured'" class="leave-workspace__state" role="status" data-testid="leave-unconfigured">
       <h2>尚未配置假期类型</h2>
       <p>管理员需先在“假期类型”和“假期规则”中完成配置，员工才可以选择假别发起申请。</p>
-      <button v-if="canManageTypes" type="button" class="leave-workspace__primary" @click="selectTab('types')">前往假期类型</button>
+      <el-button v-if="canManageTypes" type="primary" @click="selectTab('types')">前往假期类型</el-button>
     </section>
 
     <template v-else>
@@ -323,18 +378,42 @@ function sectionLabel(key: string): string {
       </div>
 
       <NoActiveEmploymentState
-        v-if="activeTab === 'mine' && !hasEmployment"
+        v-if="activeTab === 'mine' && !hasEmployment && !hasManagedSubject"
         title="当前账号未绑定员工"
-        description="本人请假和假期余额需要员工任职绑定；请假台账与假期配置仍按授权范围使用。"
+        description="本人请假和假期余额需要员工任职绑定；管理登记请使用授权范围内的员工选择器。"
       />
-      <section v-show="activeTab === 'mine' && hasEmployment" role="tabpanel" aria-label="我的请假" class="leave-workspace__panel">
+      <section v-show="activeTab === 'mine'" role="tabpanel" aria-label="员工请假" class="leave-workspace__panel">
+        <div v-if="hasManagedSubject" class="leave-workspace__subject">
+          <label>
+            <span>申请员工</span>
+            <EmployeePicker
+              v-model="selectedEmploymentId"
+              :as-of="subjectPickerDate"
+              data-testid="leave-on-behalf-subject"
+              label="选择员工"
+            />
+          </label>
+          <el-button
+            type="primary"
+            :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
+            data-testid="leave-on-behalf-open"
+            @click="openOnBehalfDrawer"
+          >
+            为员工登记请假
+          </el-button>
+        </div>
         <section class="leave-workspace__meta" aria-label="请假数据业务日期">
           <span data-testid="leave-as-of">余额截至：{{ asOfLabel }}</span>
           <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
           <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
         </section>
         <EmptyState
-          v-if="mineEmpty"
+          v-if="selectedEmploymentId === null && hasManagedSubject"
+          title="请选择员工"
+          description="管理视角不会默认使用登录账号本人；请先选择要查看请假与余额的员工。"
+        />
+        <EmptyState
+          v-else-if="mineEmpty"
           title="暂无请假数据"
           description="服务端未返回假期余额或请假申请。若已入职，请联系人力资源确认假期账户。"
         />
@@ -347,7 +426,7 @@ function sectionLabel(key: string): string {
               :balances="balances"
               :can-cancel="canCancel"
               :can-revoke="true"
-              title="我的请假申请"
+              title="员工请假申请"
               @cancel="onCancelled($event, false)"
               @revoke="onCancelled($event, true)"
             />
@@ -357,34 +436,14 @@ function sectionLabel(key: string): string {
       </section>
 
       <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
-        <div v-if="canOnBehalf" class="leave-workspace__subject">
-          <label>
-            <span>代申请员工</span>
-            <EmployeePicker
-              v-model="selectedEmploymentId"
-              :as-of="subjectPickerDate"
-              data-testid="leave-on-behalf-subject"
-              label="选择代申请员工"
-            />
-          </label>
-          <button
-            type="button"
-            class="leave-workspace__primary"
-            :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
-            data-testid="leave-on-behalf-open"
-            @click="openOnBehalfDrawer"
-          >
-            代员工申请
-          </button>
-          <span class="leave-workspace__hint">操作者与申请员工分别记录；员工必须在你的授权范围内。</span>
-        </div>
+        <p class="leave-workspace__hint">操作者与申请员工分别记录；员工必须在你的授权范围内，可选择本人但审批仍走独立工作流。</p>
         <LeaveRequestList
           :requests="requests"
           :types="types"
           :balances="balances"
           :can-cancel="canCancel"
           :can-revoke="false"
-          :can-admin-revoke="canAdminRevoke"
+          :can-admin-revoke="canAdmin"
           :can-on-behalf="canOnBehalf"
           title="请假台账"
           show-employee
@@ -437,10 +496,10 @@ function sectionLabel(key: string): string {
     <LeaveRequestDrawer
       v-model="drawerOpen"
       :types="activeTypes"
-      :balances="balances"
-      :submit-enabled="drawerMode === 'self' ? canRequest : canOnBehalf"
+      :balances="drawerMode === 'on-behalf' ? balances : selfBalances"
+      :submit-enabled="drawerMode === 'on-behalf' ? canOnBehalf : canRequest"
       :mode="drawerMode"
-      :subject-employment-id="onBehalfSubjectValue()"
+      :subject-employment-id="drawerMode === 'on-behalf' ? onBehalfSubjectValue() : null"
       @submitted="onSubmitted"
     />
   </div>
@@ -494,42 +553,6 @@ function sectionLabel(key: string): string {
   background: #fff;
   border: 1px solid var(--color-line);
   border-radius: 8px;
-}
-
-.leave-workspace__tab {
-  padding: 7px 12px;
-  color: var(--color-ink-muted);
-  font-size: 12px;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-workspace__tab--active {
-  color: #fff;
-  font-weight: 620;
-  background: var(--color-primary, #1f5f8b);
-}
-
-.leave-workspace__primary,
-.leave-workspace__secondary {
-  padding: 7px 13px;
-  font-size: 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-workspace__primary {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.leave-workspace__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
 }
 
 .leave-workspace__state {

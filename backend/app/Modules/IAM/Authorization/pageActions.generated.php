@@ -1065,6 +1065,9 @@ return [
             'anchorTypes' => [
                 'SELF',
                 'MANAGED',
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
             ],
             'fieldProfileMax' => 'P0_PUBLIC',
         ],
@@ -2092,6 +2095,10 @@ return [
             'confirm' => 'danger',
             'anchorTypes' => [
                 'SELF',
+                'MANAGED',
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
             ],
             'fieldProfileMax' => 'P0_PUBLIC',
         ],
@@ -2105,6 +2112,10 @@ return [
             'confirm' => 'none',
             'anchorTypes' => [
                 'SELF',
+                'MANAGED',
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
             ],
             'fieldProfileMax' => 'P0_PUBLIC',
         ],
@@ -2118,6 +2129,10 @@ return [
             'confirm' => 'none',
             'anchorTypes' => [
                 'SELF',
+                'MANAGED',
+                'ORG_UNIT',
+                'ORG_SUBTREE',
+                'COMPANY',
             ],
             'fieldProfileMax' => 'P0_PUBLIC',
         ],

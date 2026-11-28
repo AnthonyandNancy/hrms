@@ -1,0 +1,9 @@
+warning: in the working copy of 'backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'backend/app/Modules/Time/Console/SeedLeaveTypesCommand.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/attendance/components/AttendanceCorrectionDrawer.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/OvertimeConfirmPanel.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/OvertimePolicyPanel.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/OvertimeRecordTable.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/OvertimeTimeoffPanel.vue', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/modules/time/overtime/components/TravelExpensePanel.vue', LF will be replaced by CRLF the next time Git touches it

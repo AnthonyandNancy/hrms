@@ -236,12 +236,48 @@ describe('Leave workspace seven-tab closure', () => {
 
     const openButton = wrapper.get('[data-testid="leave-on-behalf-open"]')
     expect(openButton.attributes('disabled')).toBeDefined()
-    expect(wrapper.find('[role="dialog"][aria-label="申请请假"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-form"]').exists()).toBe(false)
 
     await flushPromises()
     await wrapper.get('[data-testid="employee-option-2"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-testid="leave-on-behalf-open"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('clears the previous employee balances and requests when the managed subject changes', async () => {
+    const wrapper = await mountPage(
+      ['time.leave.read', 'time.leave.request.on-behalf', 'time.leave.admin'],
+      '/leave?tab=requests',
+    )
+    await flushPromises()
+
+    await wrapper.get('[data-testid="employee-option-2"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledWith(
+      '/v1/time/leave/balances',
+      expect.objectContaining({ employment_id: 2 }),
+    )
+    expect(resource.get).toHaveBeenCalledWith(
+      '/v1/time/leave/requests',
+      expect.objectContaining({ scope: 'all', employment_id: 2 }),
+    )
+    expect(wrapper.find('[data-testid="leave-request-33"]').exists()).toBe(true)
+
+    const beforeClear = resource.get.mock.calls.length
+    const picker = wrapper.findComponent({ name: 'EmployeePicker' })
+    picker.vm.$emit('update:modelValue', null)
+    await flushPromises()
+
+    // Clearing the subject must not start a management read for the old
+    // employee; any extra calls are picker/self-refresh reads, not leave data
+    // for the previous subject.
+    expect(resource.get.mock.calls.slice(beforeClear).some(([path, params]) => (
+      path === '/v1/time/leave/balances'
+      || path === '/v1/time/leave/requests'
+    ) && (params as Record<string, unknown> | undefined)?.employment_id === 2)).toBe(false)
+    expect(wrapper.find('[data-testid="leave-request-33"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('请选择员工')
   })
 
   it('routes HTML never renders the seven folded leave URLs as menu points', async () => {

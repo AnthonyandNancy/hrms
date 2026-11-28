@@ -61,7 +61,12 @@ final class AttendanceController
     {
         $actor = $this->scope->actor($request);
         $start = $this->monthStart((string) $request->query('month', ''));
-        $employment = $this->scope->selfEmployment($actor, $start->format('Y-m-d'));
+        $requestedEmploymentId = $request->query('employment_id');
+        $employment = $this->scope->subjectEmployment(
+            $actor,
+            $start->format('Y-m-d'),
+            is_string($requestedEmploymentId) && $requestedEmploymentId !== '' ? (int) $requestedEmploymentId : null,
+        );
         $timezone = $this->calendar->timezone()
             ?? (string) config('hrms.default_timezone', 'Asia/Shanghai');
         $end = $start->endOfMonth();
@@ -121,6 +126,7 @@ final class AttendanceController
         return ApiResponse::ok([
             'month' => $start->format('Y-m'),
             'timezone' => $timezone,
+            'employment_id' => $employment->employmentId,
             'employeeName' => $employment->employeeNo,
             'days' => $days,
             'summary' => $summary,
@@ -183,7 +189,7 @@ final class AttendanceController
         ]);
 
         $businessDate = (string) ($data['business_date'] ?? $data['date']);
-        $employment = $this->scope->selfEmployment(
+        $employment = $this->scope->subjectEmployment(
             $actor,
             $businessDate,
             isset($data['employment_id']) ? (int) $data['employment_id'] : null,
@@ -192,6 +198,13 @@ final class AttendanceController
         $timezone = $this->calendar->timezone()
             ?? (string) config('hrms.default_timezone', 'Asia/Shanghai');
         $punches = (array) ($data['corrected_punches'] ?? []);
+
+        // A management user may explicitly select their own employment, but
+        // no actor (including HR) can approve their own attendance correction
+        // through this command; approvals remain a separate workflow action.
+        if ((int) $employmentId <= 0) {
+            throw new ValidationException(['employment_id' => ['A subject employment is required.']]);
+        }
 
         if ($punches === []) {
             foreach (['firstIn', 'lastOut'] as $field) {

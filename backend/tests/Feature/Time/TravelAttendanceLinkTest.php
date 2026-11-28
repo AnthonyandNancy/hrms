@@ -15,6 +15,7 @@ final class TravelAttendanceLinkTest extends TimeHttpTestCase
         $this->actingAsTravelManager();
 
         $created = $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-12',
             'to_date' => '2026-12-14',
             'destination' => 'Synthetic Link City',

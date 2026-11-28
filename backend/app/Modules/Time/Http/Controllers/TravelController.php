@@ -15,6 +15,7 @@ use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
 use App\Shared\Exceptions\NoActiveEmploymentException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Projections\ProjectionResponder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,9 +44,14 @@ final class TravelController
         $today = $this->scope->today()->value();
         $requestedView = $request->query('view');
         $view = is_string($requestedView) && $requestedView !== '' ? $requestedView : 'my';
-        $employmentId = $view === 'my'
+
+        // V2.5 management views must not default to the caller's own
+        // employment. The query's explicit employment_id (validated below) is
+        // the subject; `my` is retained only for a SELF caller's historical
+        // self read.
+        $employmentId = $view === 'my' && $actor->scope === 'SELF'
             ? $this->selfEmploymentId($actor)
-            : ($actor->employmentId ?? 0);
+            : 0;
         $data = $request->validate([
             'view' => ['sometimes', 'nullable', 'string', 'in:my,my_approvals,team'],
             'status' => ['sometimes', 'nullable', 'string', 'in:DRAFT,PENDING_APPROVAL,APPROVED,REJECTED,CANCELLED,COMPLETED'],
@@ -59,6 +65,19 @@ final class TravelController
 
         if (! isset($data['view']) || $data['view'] === '') {
             $data['view'] = $view;
+        }
+
+        // Management views require an explicit subject or an explicit team /
+        // approval view. A missing subject must not become a company-wide
+        // read via the `my` query fallback.
+        if ($actor->scope !== 'SELF'
+            && ! isset($data['employment_id'])
+            && ! in_array((string) ($data['view'] ?? ''), ['team', 'my_approvals'], true)) {
+            throw new ValidationException(
+                ['employment_id' => ['An explicit employee subject or team view is required for management travel reads.']],
+                'An explicit employee subject or team view is required for management travel reads.',
+                ['reason' => 'SUBJECT_REQUIRED'],
+            );
         }
 
         $employmentScope = $this->employmentScope($actor);
@@ -119,7 +138,20 @@ final class TravelController
             'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        $employmentId = $this->selfEmploymentId($actor);
+        // Change derives its subject from the persisted trip, not a
+        // client-supplied subject. The service performs the ownership check.
+        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+
+        if ($record === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $employment = $this->scope->subjectEmployment(
+            $actor,
+            $record->from_date->format('Y-m-d'),
+            (int) $record->employment_id,
+        );
+        $employmentId = $employment->employmentId;
         $payload = [
             'employment_id' => $employmentId,
             'travel_id' => $id,
@@ -161,13 +193,18 @@ final class TravelController
     {
         $actor = $this->scope->actor($request);
         $data = $request->validate([
+            'employment_id' => ['required', 'integer', 'min:1'],
             'from_date' => ['required', 'date_format:Y-m-d'],
             'to_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:from_date'],
             'destination' => ['required', 'string', 'max:160'],
             'purpose' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        $employmentId = $this->selfEmploymentId($actor);
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            (string) $data['from_date'],
+            (int) $data['employment_id'],
+        )->employmentId;
         $fromDate = (string) $data['from_date'];
         $payload = [
             'employment_id' => $employmentId,
@@ -211,7 +248,19 @@ final class TravelController
             'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        $employmentId = $this->selfEmploymentId($actor);
+        // Cancellation derives the subject from the trip row; a client cannot
+        // cancel another employee's trip by sending a different subject.
+        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+
+        if ($record === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            $record->from_date->format('Y-m-d'),
+            (int) $record->employment_id,
+        )->employmentId;
         $payload = ['travel_id' => $id, 'reason' => (string) $data['reason']];
 
         $result = $this->commands->run(

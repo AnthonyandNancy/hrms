@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
@@ -23,6 +24,14 @@ const emit = defineEmits<{
   settled: [message: string]
   error: [message: string]
 }>()
+
+const SETTLEMENT_COLUMNS: DataTableColumn[] = [
+  { key: 'employee', label: '员工', minWidth: '140px' },
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'confirmedMinutes', label: '确认分钟', width: '110px' },
+  { key: 'payroll', label: '工资期间', width: '130px' },
+  { key: 'settlement', label: '结算', minWidth: '240px' },
+]
 
 const activeRecordId = ref<number | null>(null)
 const method = ref<'PAY' | 'TIMEOFF'>('TIMEOFF')
@@ -113,73 +122,72 @@ async function settle(request: OvertimeRequest): Promise<void> {
     <p v-else-if="candidates.length === 0" class="overtime-settlement-panel__empty" data-testid="overtime-settlement-empty" role="status">
       暂无待结算加班记录。
     </p>
-    <div v-else class="overtime-settlement-panel__table-wrap">
-      <table class="overtime-settlement-panel__table">
-        <thead>
-          <tr>
-            <th scope="col">员工</th>
-            <th scope="col">业务日期</th>
-            <th scope="col">确认分钟</th>
-            <th scope="col">工资期间</th>
-            <th scope="col">结算</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="request in candidates" :key="String(request.overtimeRecordId)" :data-testid="`overtime-record-row-${String(request.overtimeRecordId)}`">
-            <td>{{ request.employeeName ?? request.employeeNo ?? `#${request.employmentId}` }}</td>
-            <td>{{ request.businessDate }}</td>
-            <td>{{ formatMinutes(request.confirmedMinutes) }}</td>
-            <td>{{ request.payrollPeriodFrozen === true ? '已冻结（仅调休）' : '未冻结' }}</td>
-            <td>
-              <div v-if="activeRecordId === request.overtimeRecordId" class="overtime-settlement-panel__form">
-                <label>
-                  <span>结算方式</span>
-                  <select v-model="method" :data-testid="`overtime-settlement-method-${String(request.overtimeRecordId)}`">
-                    <option value="TIMEOFF">调休</option>
-                    <option value="PAY" :disabled="request.payrollPeriodFrozen === true">折算加班费</option>
-                  </select>
-                </label>
-                <label>
-                  <span>结算原因</span>
-                  <input
-                    v-model="reason"
-                    :data-testid="`overtime-settlement-reason-${String(request.overtimeRecordId)}`"
-                    maxlength="255"
-                    placeholder="例如：本月选择调休"
-                  />
-                </label>
-                <p v-if="validation" class="overtime-settlement-panel__error" role="alert">{{ validation }}</p>
-                <p v-if="serverError" class="overtime-settlement-panel__error" role="alert">
-                  {{ serverError.message }}
-                  <span v-if="serverError.frozen">（仅调休，不再计薪）</span>
-                </p>
-                <div class="overtime-settlement-panel__actions">
-                  <button type="button" class="overtime-settlement-panel__secondary" :disabled="submitting" @click="cancel">取消</button>
-                  <button
-                    type="button"
-                    class="overtime-settlement-panel__primary"
-                    :disabled="submitting"
-                    :data-testid="`overtime-settlement-confirm-${String(request.overtimeRecordId)}`"
-                    @click="settle(request)"
-                  >
-                    {{ submitting ? '结算中…' : '确认结算' }}
-                  </button>
-                </div>
-              </div>
-              <button
-                v-else
-                type="button"
-                class="overtime-settlement-panel__secondary"
-                :data-testid="`overtime-settle-${String(request.overtimeRecordId)}`"
-                @click="start(request)"
-              >
-                结算
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="SETTLEMENT_COLUMNS"
+      :rows="candidates as unknown as Array<Record<string, unknown>>"
+      :total="candidates.length"
+      :page="1"
+      :page-size="Math.max(1, candidates.length)"
+      row-key="overtimeRecordId"
+      :row-test-id="(row) => `overtime-record-row-${String(row.overtimeRecordId)}`"
+      data-testid="overtime-settlement-table"
+      empty-title="暂无待结算加班记录"
+    >
+      <template #cell-employee="{ row }">
+        {{ row.employeeName ?? row.employeeNo ?? `#${String(row.employmentId)}` }}
+      </template>
+      <template #cell-businessDate="{ row }">{{ row.businessDate }}</template>
+      <template #cell-confirmedMinutes="{ row }">{{ formatMinutes(Number(row.confirmedMinutes)) }}</template>
+      <template #cell-payroll="{ row }">
+        {{ row.payrollPeriodFrozen === true ? '已冻结（仅调休）' : '未冻结' }}
+      </template>
+      <template #cell-settlement="{ row }">
+        <div v-if="activeRecordId === Number(row.overtimeRecordId)" class="overtime-settlement-panel__form">
+          <label>
+            <span>结算方式</span>
+            <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(row.overtimeRecordId)}`">
+              <el-option value="TIMEOFF" label="调休" />
+              <el-option value="PAY" label="折算加班费" :disabled="row.payrollPeriodFrozen === true" />
+            </el-select>
+          </label>
+          <label>
+            <span>结算原因</span>
+            <el-input
+              v-model="reason"
+              :data-testid="`overtime-settlement-reason-${String(row.overtimeRecordId)}`"
+              maxlength="255"
+              placeholder="例如：本月选择调休"
+            />
+          </label>
+          <p v-if="validation" class="overtime-settlement-panel__error" role="alert">{{ validation }}</p>
+          <p v-if="serverError" class="overtime-settlement-panel__error" role="alert">
+            {{ serverError.message }}
+            <span v-if="serverError.frozen">（仅调休，不再计薪）</span>
+          </p>
+          <div class="overtime-settlement-panel__actions">
+            <el-button size="small" :disabled="submitting" @click="cancel">取消</el-button>
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="submitting"
+              :data-testid="`overtime-settlement-confirm-${String(row.overtimeRecordId)}`"
+              @click="settle(row as unknown as OvertimeRequest)"
+            >
+              {{ submitting ? '结算中…' : '确认结算' }}
+            </el-button>
+          </div>
+        </div>
+        <el-button
+          v-else
+          size="small"
+          :data-testid="`overtime-settle-${String(row.overtimeRecordId)}`"
+          @click="start(row as unknown as OvertimeRequest)"
+        >
+          结算
+        </el-button>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -228,30 +236,6 @@ async function settle(request: OvertimeRequest): Promise<void> {
   border-radius: 7px;
 }
 
-.overtime-settlement-panel__table-wrap {
-  overflow-x: auto;
-}
-
-.overtime-settlement-panel__table {
-  width: 100%;
-  font-size: 11.5px;
-  border-collapse: collapse;
-}
-
-.overtime-settlement-panel__table th,
-.overtime-settlement-panel__table td {
-  padding: 8px 9px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.overtime-settlement-panel__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
-}
-
 .overtime-settlement-panel__form {
   display: grid;
   gap: 5px;
@@ -265,38 +249,9 @@ async function settle(request: OvertimeRequest): Promise<void> {
   font-size: 10.5px;
 }
 
-.overtime-settlement-panel__form input,
-.overtime-settlement-panel__form select {
-  padding: 5px 7px;
-  font: inherit;
-  font-size: 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-}
-
 .overtime-settlement-panel__actions {
   display: flex;
   gap: 6px;
-}
-
-.overtime-settlement-panel__primary,
-.overtime-settlement-panel__secondary {
-  padding: 6px 10px;
-  font-size: 11px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.overtime-settlement-panel__primary {
-  color: #fff;
-  background: #1d4ed8;
-  border: 1px solid #1d4ed8;
-}
-
-.overtime-settlement-panel__secondary {
-  color: #334155;
-  background: #fff;
-  border: 1px solid #cbd5e1;
 }
 
 .overtime-settlement-panel__error {

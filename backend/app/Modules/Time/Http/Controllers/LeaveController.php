@@ -26,11 +26,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Self leave workspace reads, preview and commands.
+ * Leave workspace reads, preview and commands.
  *
- * `employment_id` is intentionally not accepted by the self submit/preview:
- * the subject is always session.employment_id. HR/on-behalf uses the separate
- * controller and capability.
+ * V2.5 management screens select the subject explicitly. A SELF actor without
+ * a requested id still resolves to its own employment, while COMPANY/MANAGED
+ * actors must supply the subject and are scope-checked before any read or
+ * command. Management registration is a separate on-behalf capability.
  */
 final class LeaveController
 {
@@ -48,7 +49,11 @@ final class LeaveController
     {
         $actor = $this->scope->actor($request);
         $asOf = $this->scope->resolveDate($request->query('as_of') !== null ? (string) $request->query('as_of') : null);
-        $resolved = $this->scope->selfEmployment($actor, $asOf, $employmentId)->employmentId;
+        $requested = $employmentId;
+        if ($requested === null && $request->query('employment_id') !== null) {
+            $requested = (int) $request->query('employment_id');
+        }
+        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requested)->employmentId;
 
         $items = array_map(
             fn (array $balance): array => $this->balancePayload($balance),
@@ -155,9 +160,14 @@ final class LeaveController
             'halfDay' => ['sometimes', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],
             'attachment_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = $this->scope->selfEmployment($actor, (string) $data['startDate'])->employmentId;
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            (string) $data['startDate'],
+            isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+        )->employmentId;
         $preview = $this->requests->preview(
             employmentId: $employmentId,
             leaveTypeCode: (string) $data['leaveTypeCode'],
@@ -195,13 +205,17 @@ final class LeaveController
             'halfDay' => ['sometimes', 'boolean'],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
             'attachment_reference' => ['sometimes', 'nullable', 'string', 'max:255'],
-            // Accepted only to be ignored, so an older client that still
-            // sends it can never change the subject away from the session
-            // employment.
-            'employment_id' => ['sometimes', 'nullable', 'integer'],
+            // V2.5 management registration uses the explicit subject. A SELF
+            // actor cannot widen scope because subjectEmployment() resolves
+            // the requested id through the same row-scope predicate.
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
-        $employmentId = $this->scope->selfEmployment($actor, (string) $data['startDate'])->employmentId;
+        $employmentId = $this->scope->subjectEmployment(
+            $actor,
+            (string) $data['startDate'],
+            isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+        )->employmentId;
         $payload = [
             'employment_id' => $employmentId,
             'leaveTypeCode' => (string) $data['leaveTypeCode'],
@@ -330,7 +344,11 @@ final class LeaveController
     {
         $actor = $this->scope->actor($request);
         $asOf = $this->scope->resolveDate($request->query('as_of') !== null ? (string) $request->query('as_of') : null);
-        $resolved = $this->scope->selfEmployment($actor, $asOf, $employmentId)->employmentId;
+        $requestedEmployment = $employmentId;
+        if ($requestedEmployment === null && $request->query('employment_id') !== null) {
+            $requestedEmployment = (int) $request->query('employment_id');
+        }
+        $resolved = $this->scope->subjectEmployment($actor, $asOf, $requestedEmployment)->employmentId;
 
         $typeId = $request->query('leave_type_id');
         $typeCode = $request->query('leave_type');

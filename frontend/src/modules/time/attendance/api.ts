@@ -180,36 +180,15 @@ function queryParams(query: AttendanceDaysQuery): Record<string, unknown> {
 }
 
 export async function getAttendanceDays(query: AttendanceDaysQuery = {}): Promise<AttendancePeriod> {
-  // GET /v1/time/attendance?month=YYYY-MM is the real self-service contract and
-  // the backend currently requires a month token. The caller must supply it;
-  // omitting it is an explicit contract error rather than a browser-derived
-  // "current month" guess.
-  if (query.employeeId !== null && query.employeeId !== undefined) {
-    if ((query.month ?? '') === '') {
-      throw new ApiError('VALIDATION_FAILED', '指定员工考勤读取需要 from/to 或月份。', { status: 422 })
-    }
-    return normalisePeriod(await resourceGet<unknown>(`/v1/time/attendance/${query.employeeId}`, rangeParams(query)))
-  }
-
+  // GET /v1/time/attendance?month=YYYY-MM is the management month projection.
+  // A management actor must pass an explicit employment_id; a SELF actor omits
+  // it and the server pins the read to the session employment. Omitting the
+  // month is an explicit contract error rather than a browser-derived guess.
   if ((query.month ?? '') === '') {
     throw new ApiError('VALIDATION_FAILED', '请先选择业务月份；页面不会使用浏览器本地月份替代服务端业务日期。', { status: 422 })
   }
 
   return normalisePeriod(await resourceGet<unknown>('/v1/time/attendance', queryParams(query)))
-}
-
-function rangeParams(query: AttendanceDaysQuery): Record<string, unknown> {
-  const params: Record<string, unknown> = {}
-  const month = query.month !== undefined && query.month !== '' ? query.month : ''
-  if (/^\d{4}-\d{2}$/.test(month)) {
-    params.from = `${month}-01`
-    const year = Number(month.slice(0, 4))
-    const monthNumber = Number(month.slice(5, 7))
-    const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
-    params.to = `${month}-${String(lastDay).padStart(2, '0')}`
-  }
-  if (query.orgUnitId !== null && query.orgUnitId !== undefined) params.org_unit_id = query.orgUnitId
-  return params
 }
 
 /* ------------------------------------------------------------------ */

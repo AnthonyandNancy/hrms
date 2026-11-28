@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
-import { formatBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   EXPENSE_CATEGORY_LABELS,
   expenseCategoryLabel,
@@ -34,6 +35,13 @@ const props = withDefaults(
 const emit = defineEmits<{
   submitted: [expense: TravelExpense]
 }>()
+
+const EXPENSE_COLUMNS: DataTableColumn[] = [
+  { key: 'travelId', label: '出差申请', width: '100px' },
+  { key: 'category', label: '类别', width: '110px' },
+  { key: 'amount', label: '金额', minWidth: '180px', align: 'right' },
+  { key: 'paymentStatus', label: '状态', width: '110px' },
+]
 
 const categories = Object.entries(EXPENSE_CATEGORY_LABELS).map(([value, label]) => ({ value, label }))
 
@@ -71,7 +79,7 @@ const formattedAmount = computed(() => {
 const amountFieldError = computed(() => serverError.value?.fieldErrors.amount_cents?.[0] ?? '')
 
 function requestLabel(request: TravelRequest): string {
-  return `#${request.travelId} · ${request.destination ?? '未填写目的地'} · ${formatBusinessDate(request.fromDate)} 至 ${formatBusinessDate(request.toDate)}`
+  return `#${request.travelId} · ${request.destination ?? '未填写目的地'} · ${request.fromDate} 至 ${request.toDate}`
 }
 
 function closeClaim(): void {
@@ -164,47 +172,48 @@ async function submit(): Promise<void> {
         <p v-else-if="props.expenses.length === 0" class="travel-expenses__empty" role="status">
           暂无出差费用记录。
         </p>
-        <div v-else class="travel-expenses__scroller">
-          <table class="travel-expenses__table">
-            <thead>
-              <tr>
-                <th scope="col">出差申请</th>
-                <th scope="col">类别</th>
-                <th scope="col" class="travel-expenses__amount-col">金额</th>
-                <th scope="col">状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="expense in props.expenses" :key="expense.id" :data-testid="`travel-expense-${expense.id}`">
-                <td>#{{ expense.travelId }}</td>
-                <td>{{ expenseCategoryLabel(expense.category) }}</td>
-                <td class="travel-expenses__amount-col">
-                  <span class="mono">{{ formatMinorUnits(expense.amountCents, expense.currency) }}</span>
-                  <small class="travel-expenses__muted">（{{ expense.amountCents }} 分）</small>
-                </td>
-                <td>{{ paymentStatusLabel(expense.paymentStatus) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else
+          :columns="EXPENSE_COLUMNS"
+          :rows="props.expenses as unknown as Array<Record<string, unknown>>"
+          :total="props.expenses.length"
+          :page="1"
+          :page-size="Math.max(1, props.expenses.length)"
+          row-key="id"
+          :row-test-id="(row) => `travel-expense-${String(row.id)}`"
+          data-testid="travel-expense-table"
+          empty-title="暂无出差费用记录"
+        >
+          <template #cell-travelId="{ row }">#{{ row.travelId }}</template>
+          <template #cell-category="{ row }">{{ expenseCategoryLabel(String(row.category)) }}</template>
+          <template #cell-amount="{ row }">
+            <span class="mono">{{ formatMinorUnits(Number(row.amountCents), String(row.currency)) }}</span>
+            <small class="travel-expenses__muted">（{{ row.amountCents }} 分）</small>
+          </template>
+          <template #cell-paymentStatus="{ row }">{{ paymentStatusLabel(String(row.paymentStatus)) }}</template>
+        </DataTable>
       </section>
 
-      <form
+      <BusinessForm
         v-if="props.canSubmit"
+        :model="form"
+        :columns="1"
         class="travel-expenses__form"
         data-testid="travel-expense-form"
-        @submit.prevent="submit"
+        @submit="submit"
       >
         <h4>登记费用</h4>
 
         <label class="travel-expenses__field">
           <span>出差申请</span>
-          <select v-model="form.travelId" data-testid="travel-expense-request" required>
-            <option value="" disabled>请选择已批准的出差</option>
-            <option v-for="request in claimableRequests" :key="request.travelId" :value="String(request.travelId)">
-              {{ requestLabel(request) }}
-            </option>
-          </select>
+          <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
+            <el-option
+              v-for="request in claimableRequests"
+              :key="request.travelId"
+              :label="requestLabel(request)"
+              :value="String(request.travelId)"
+            />
+          </el-select>
           <small v-if="claimableRequests.length === 0" class="travel-expenses__muted">
             当前没有审批通过的出差申请，费用登记在审批通过后开放。
           </small>
@@ -213,16 +222,14 @@ async function submit(): Promise<void> {
         <div class="travel-expenses__field-row">
           <label class="travel-expenses__field">
             <span>费用类别</span>
-            <select v-model="form.category" data-testid="travel-expense-category">
-              <option v-for="category in categories" :key="category.value" :value="category.value">
-                {{ category.label }}
-              </option>
-            </select>
+            <el-select v-model="form.category" data-testid="travel-expense-category">
+              <el-option v-for="category in categories" :key="category.value" :value="category.value" :label="category.label" />
+            </el-select>
           </label>
 
           <label class="travel-expenses__field">
             <span>金额（整数分）</span>
-            <input
+            <el-input
               v-model="form.amountCents"
               data-testid="travel-expense-amount-cents"
               inputmode="numeric"
@@ -236,7 +243,7 @@ async function submit(): Promise<void> {
 
         <label class="travel-expenses__field">
           <span>备注</span>
-          <input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
+          <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
         </label>
 
         <p v-if="validationMessage" class="travel-expenses__error" role="alert" data-testid="travel-expense-validation">
@@ -247,13 +254,19 @@ async function submit(): Promise<void> {
           <template v-if="serverError.requestId"> 请求编号：<span class="mono">{{ serverError.requestId }}</span></template>
         </p>
 
-        <footer class="travel-expenses__actions">
-          <button type="button" class="travel-expenses__secondary" :disabled="submitting" @click="closeClaim">清空</button>
-          <button type="submit" class="travel-expenses__primary" :disabled="submitting" data-testid="travel-expense-submit">
+        <template #actions>
+          <el-button :disabled="submitting" @click="closeClaim">清空</el-button>
+          <el-button
+            type="primary"
+            native-type="submit"
+            :loading="submitting"
+            :disabled="submitting"
+            data-testid="travel-expense-submit"
+          >
             {{ submitting ? '提交中…' : '登记费用' }}
-          </button>
-        </footer>
-      </form>
+          </el-button>
+        </template>
+      </BusinessForm>
 
       <p v-else class="travel-expenses__readonly">
         当前账号可查看费用，但没有费用登记权限。
@@ -308,33 +321,6 @@ async function submit(): Promise<void> {
   border-right: 1px solid #e2e8f0;
 }
 
-.travel-expenses__scroller {
-  overflow-x: auto;
-}
-
-.travel-expenses__table {
-  width: 100%;
-  font-size: 11.5px;
-  border-collapse: collapse;
-}
-
-.travel-expenses__table th,
-.travel-expenses__table td {
-  padding: 9px 12px;
-  text-align: left;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.travel-expenses__table th {
-  color: #64748b;
-  font-weight: 500;
-  background: #f8fafc;
-}
-
-.travel-expenses__amount-col {
-  text-align: right;
-}
-
 .travel-expenses__empty {
   margin: 0;
   padding: 16px;
@@ -343,8 +329,6 @@ async function submit(): Promise<void> {
 }
 
 .travel-expenses__form {
-  display: grid;
-  gap: 10px;
   padding: 14px 16px 18px;
 }
 
@@ -367,15 +351,6 @@ async function submit(): Promise<void> {
   gap: 10px;
 }
 
-.travel-expenses__field select,
-.travel-expenses__field input {
-  padding: 7px 9px;
-  font: inherit;
-  font-size: 11.5px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-}
-
 .travel-expenses__field-error {
   color: #b91c1c;
 }
@@ -391,43 +366,11 @@ async function submit(): Promise<void> {
   border-radius: 7px;
 }
 
-.travel-expenses__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.travel-expenses__primary {
-  padding: 6px 12px;
-  color: #fff;
-  font-size: 11.5px;
-  background: #1d4ed8;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.travel-expenses__secondary {
-  padding: 6px 12px;
-  color: #475569;
-  font-size: 11.5px;
-  background: transparent;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
 .travel-expenses__readonly {
   margin: 0;
   padding: 16px;
   color: #64748b;
   font-size: 11.5px;
-}
-
-.travel-expenses__primary:disabled,
-.travel-expenses__secondary:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .mono {

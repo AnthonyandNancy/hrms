@@ -73,6 +73,7 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
             ->assertJsonPath('data.reason', 'TRIP_NOT_APPROVED');
 
         $created = $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-05',
             'to_date' => '2026-12-07',
             'destination' => 'Synthetic City',
@@ -128,6 +129,7 @@ final class TravelPolicyExpenseTest extends TimeHttpTestCase
         ]);
 
         $rejected = $this->postJson('/v1/travel/requests', [
+            'employment_id' => 1,
             'from_date' => '2026-12-10',
             'to_date' => '2026-12-11',
             'destination' => 'Synthetic Elsewhere',

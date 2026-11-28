@@ -135,9 +135,9 @@ onMounted(() => {
       </div>
       <div class="travel-approval__header-actions">
         <span class="travel-approval__badge">{{ rows.length }} 条待审批</span>
-        <button type="button" class="travel-approval__secondary" data-testid="travel-approval-refresh" :disabled="loading" @click="load">
+        <el-button size="small" data-testid="travel-approval-refresh" :loading="loading" :disabled="loading" @click="load">
           刷新
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -185,7 +185,7 @@ onMounted(() => {
         <div v-if="decidingId === row.travelId" class="travel-approval__decision">
           <label>
             <span>审批意见</span>
-            <input
+            <el-input
               v-model="comment"
               :data-testid="`travel-decision-comment-${String(row.travelId)}`"
               maxlength="4000"
@@ -193,35 +193,36 @@ onMounted(() => {
             />
           </label>
           <div class="travel-approval__decision-actions">
-            <button type="button" class="travel-approval__tertiary" :disabled="submitting" @click="stopDecision">返回</button>
-            <button
-              type="button"
-              class="travel-approval__primary"
+            <el-button size="small" :disabled="submitting" @click="stopDecision">返回</el-button>
+            <el-button
+              :type="decision === 'APPROVE' ? 'primary' : 'danger'"
+              size="small"
+              :loading="submitting"
               :disabled="submitting"
               :data-testid="`travel-approve-${String(row.travelId)}`"
               @click="submitDecision(row as unknown as TravelRequest)"
             >
               {{ submitting ? '处理中…' : decision === 'APPROVE' ? '确认批准' : '确认驳回' }}
-            </button>
+            </el-button>
           </div>
         </div>
         <div v-else class="travel-approval__decision-actions">
-          <button
-            type="button"
-            class="travel-approval__primary"
+          <el-button
+            type="primary"
+            size="small"
             :data-testid="`travel-approve-start-${String(row.travelId)}`"
             @click="startDecision(row as unknown as TravelRequest, 'APPROVE')"
           >
             批准
-          </button>
-          <button
-            type="button"
-            class="travel-approval__danger"
+          </el-button>
+          <el-button
+            type="danger"
+            size="small"
             :data-testid="`travel-reject-start-${String(row.travelId)}`"
             @click="startDecision(row as unknown as TravelRequest, 'REJECT')"
           >
             驳回
-          </button>
+          </el-button>
         </div>
       </template>
     </DataTable>
@@ -238,13 +239,7 @@ onMounted(() => {
 .travel-approval__wrap { max-width: 270px; white-space: normal; word-break: break-word; }
 .travel-approval__decision { display: grid; gap: 6px; }
 .travel-approval__decision label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; }
-.travel-approval__decision input { min-width: 150px; padding: 6px 8px; font: inherit; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 6px; }
 .travel-approval__decision-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.travel-approval__primary, .travel-approval__secondary, .travel-approval__tertiary, .travel-approval__danger { padding: 6px 11px; font-size: 11.5px; border-radius: 6px; cursor: pointer; }
-.travel-approval__primary { color: #fff; background: #1d4ed8; border: 1px solid #1d4ed8; }
-.travel-approval__secondary { color: #334155; background: #fff; border: 1px solid #cbd5e1; }
-.travel-approval__tertiary { color: #1d4ed8; background: transparent; border: 1px solid #bfdbfe; }
-.travel-approval__danger { color: #b91c1c; background: #fff; border: 1px solid #fecaca; }
 .travel-approval__success { margin: 0; padding: 9px 12px; color: #065f46; font-size: 11.5px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; }
 .travel-approval__error { margin: 0; padding: 9px 12px; color: #991b1b; font-size: 11.5px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; }
 .mono { font-family: ui-monospace, monospace; }

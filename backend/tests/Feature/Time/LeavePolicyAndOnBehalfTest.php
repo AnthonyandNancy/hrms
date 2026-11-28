@@ -35,7 +35,7 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
             Route::post('/time/leave/requests', [\App\Modules\Time\Http\Controllers\LeaveController::class, 'request'])
                 ->middleware('capability:time.leave.request');
             Route::post('/time/leave/requests/on-behalf', [\App\Modules\Time\Http\Controllers\LeaveOnBehalfController::class, 'store'])
-                ->middleware('capability:time.leave.request.on-behalf');
+                ->middleware('capability:time.leave.request.on-behalf,COMPANY');
             Route::post('/time/leave/preview', [\App\Modules\Time\Http\Controllers\LeaveController::class, 'preview'])
                 ->middleware('capability:time.leave.read');
         });
@@ -179,7 +179,40 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
         $this->assertSame(2, (int) $projection->employment_id);
     }
 
-    public function test_self_submit_ignores_supplied_employment_id_and_uses_session_employment(): void
+    public function test_management_registration_accepts_the_actor_as_an_explicit_subject(): void
+    {
+        $type = $this->leaveType();
+        $this->policy((int) $type->id);
+        $this->leaveAccount($type);
+        app(LeaveLedgerService::class)->grant(1, (int) $type->id, 4800, '2026-01-01', 'ACCRUAL', '2026', 'Opening');
+
+        $this->actAsHttp(TimeTestFixtures::actor(
+            userId: 10,
+            employmentId: 1,
+            scope: 'COMPANY',
+            capabilities: [
+                'time.leave.read',
+                'time.leave.request.on-behalf',
+            ],
+        ));
+
+        $this->postJson('/v1/time/leave/requests/on-behalf', [
+            'employment_id' => 1,
+            'leaveTypeCode' => 'ANNUAL',
+            'startDate' => '2026-12-01',
+            'endDate' => '2026-12-01',
+            'reason' => 'Synthetic management registration for self.',
+        ], $this->headers('on-behalf-self'))
+            ->assertStatus(201)
+            ->assertJsonPath('data.actor_user_id', 10)
+            ->assertJsonPath('data.subject_employment_id', 1);
+
+        $projection = LeaveRequestProjection::query()->where('employment_id', 1)->firstOrFail();
+        $this->assertSame(10, (int) $projection->actor_user_id);
+        $this->assertSame(1, (int) $projection->employment_id);
+    }
+
+    public function test_self_actor_cannot_switch_subject_but_management_can_select_the_actor_explicitly(): void
     {
         $type = $this->leaveType();
         $this->policy((int) $type->id);
@@ -188,6 +221,7 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
         $this->people->add(TimeTestFixtures::employment(2));
         $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, scope: 'SELF'));
 
+        // A SELF actor cannot widen scope by supplying another employee id.
         $this->postJson('/v1/time/leave/requests', [
             'employment_id' => 2,
             'leaveTypeCode' => 'ANNUAL',
@@ -196,10 +230,10 @@ final class LeavePolicyAndOnBehalfTest extends TimeHttpTestCase
             'halfDay' => false,
             'reason' => 'Synthetic self request.',
         ], $this->headers('self-1'))
-            ->assertStatus(201);
+            ->assertNotFound();
 
         $this->assertSame(0, LeaveRequestProjection::query()->where('employment_id', 2)->count());
-        $this->assertSame(1, LeaveRequestProjection::query()->where('employment_id', 1)->count());
+        $this->assertSame(0, LeaveRequestProjection::query()->where('employment_id', 1)->count());
     }
 
     public function test_calendar_working_days_and_overlap_are_validated_server_side(): void

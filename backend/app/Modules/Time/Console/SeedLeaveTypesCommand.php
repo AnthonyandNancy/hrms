@@ -120,6 +120,10 @@ final class SeedLeaveTypesCommand extends Command
                 'effective_from' => '2026-01-01',
                 'effective_to' => '9999-12-31',
                 'applies_to_json' => ['scope' => 'COMPANY'],
+                // The reference policy must carry an explicit payroll
+                // treatment. Leaving it null would make every seeded leave
+                // type unusable and force submit-time UNRESOLVED failures.
+                'payroll_treatment' => 'PAID',
                 'accrual_json' => ['mode' => 'ANNUAL_FIXED', 'minutes_per_year' => $minutesPerYear],
                 'carryover_json' => null,
                 'min_notice_days' => 0,

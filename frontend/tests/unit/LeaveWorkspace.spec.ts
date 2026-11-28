@@ -275,7 +275,7 @@ describe('LeaveWorkspace balances and request submission', () => {
     const previewsBeforeTypeChange = resource.post.mock.calls.filter(
       ([path]) => path === '/v1/time/leave/preview',
     ).length
-    await wrapper.get('[data-testid="leave-type"]').setValue('SICK')
+    wrapper.findAllComponents({ name: 'ElSelect' }).find((select) => select.attributes('data-testid') === 'leave-type')!.vm.$emit('update:modelValue', 'SICK')
     await flushPromises()
     const previewCalls = resource.post.mock.calls.filter(([path]) => path === '/v1/time/leave/preview')
     expect(previewCalls.length).toBeGreaterThan(previewsBeforeTypeChange)
@@ -352,7 +352,7 @@ describe('LeaveWorkspace balances and request submission', () => {
     await flushPromises()
     await wrapper.get('[data-testid="open-leave-request"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="leave-type"]').setValue('COMP')
+    wrapper.findAllComponents({ name: 'ElSelect' }).find((select) => select.attributes('data-testid') === 'leave-type')!.vm.$emit('update:modelValue', 'COMP')
     await wrapper.get('[data-testid="leave-start"]').setValue('2026-12-01')
     await wrapper.get('[data-testid="leave-end"]').setValue('2026-12-01')
     await wrapper.get('[data-testid="leave-reason"]').setValue('合成调休事由')
@@ -497,19 +497,27 @@ describe('LeaveWorkspace request cancellation and ledger', () => {
       },
     ]
 
-    const wrapper = mount(LeaveLedgerPanel, { props: { balances } })
-    await flushPromises()
+    const wrapper = mount(LeaveLedgerPanel, {
+      props: { balances },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    try {
+      await flushPromises()
 
-    expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL' })
-    expect(wrapper.get('[data-testid="leave-ledger-as-of"]').text()).toContain('2026-11-25')
-    expect(wrapper.text()).toContain('只读')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('发放')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('计入')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('10 天')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('占用')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('扣减')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('-2 天')
-    expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('8 天')
+      expect(resource.get).toHaveBeenCalledWith('/v1/time/leave/ledger', { leave_type: 'ANNUAL' })
+      expect(wrapper.get('[data-testid="leave-ledger-as-of"]').text()).toContain('2026-11-25')
+      expect(wrapper.text()).toContain('只读')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('发放')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('计入')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-1"]').text()).toContain('10 天')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('占用')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('扣减')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('-2 天')
+      expect(wrapper.get('[data-testid="leave-ledger-entry-2"]').text()).toContain('8 天')
+    } finally {
+      wrapper.unmount()
+    }
   })
 })
 

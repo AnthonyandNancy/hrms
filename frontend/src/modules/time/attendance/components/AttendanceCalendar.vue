@@ -181,10 +181,10 @@ function closeDetail(): void {
       <div v-for="header in weekdayHeaders" :key="header" class="attendance-calendar__weekday" role="columnheader">
         {{ header }}
       </div>
-      <button
+      <el-button
         v-for="cell in cells"
         :key="cell.key"
-        type="button"
+        text
         class="attendance-day"
         :class="[
           cell.day === null ? 'attendance-day--empty' : `attendance-day--${statusTone(cell.day.status)}`,
@@ -200,7 +200,7 @@ function closeDetail(): void {
           {{ statusLabel(cell.day.status) }}
         </span>
         <span v-else-if="cell.businessDate !== null" class="attendance-day__status attendance-day__status--muted">无记录</span>
-      </button>
+      </el-button>
     </div>
 
     <p v-if="cells.length === 0" class="muted" role="status">
@@ -216,7 +216,7 @@ function closeDetail(): void {
     >
       <header class="attendance-day-detail__header">
         <h3>{{ selectedDay.businessDate }} · {{ statusLabel(selectedDay.status) }}</h3>
-        <button type="button" class="attendance-day-detail__close" aria-label="关闭当日详情" @click="closeDetail">关闭</button>
+        <el-button link class="attendance-day-detail__close" aria-label="关闭当日详情" @click="closeDetail">关闭</el-button>
       </header>
       <dl class="attendance-day-detail__facts">
         <div>
@@ -247,15 +247,15 @@ function closeDetail(): void {
       <p class="attendance-day-detail__note">
         打卡时刻按公司业务时区 {{ props.timezone || '——' }} 显示；工时由服务端计算，页面不重新计算。
       </p>
-      <button
+      <el-button
         v-if="props.canCorrect"
-        type="button"
+        type="primary"
         class="attendance-day-detail__correct"
         data-testid="calendar-correct"
         @click="emit('correct', selectedDay.businessDate)"
       >
         补卡
-      </button>
+      </el-button>
     </section>
   </section>
 </template>
@@ -332,16 +332,28 @@ function closeDetail(): void {
 }
 
 .attendance-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
   min-height: 76px;
+  height: auto;
   padding: 6px;
   text-align: left;
+  white-space: normal;
   background: #fff;
   border: 0;
+  border-radius: 0;
   cursor: pointer;
 }
 
 .attendance-day:hover {
   background: #f7f9fc;
+}
+
+.attendance-day :deep(span) {
+  line-height: 1.4;
 }
 
 .attendance-day--blank {
@@ -392,9 +404,6 @@ function closeDetail(): void {
 .attendance-day-detail__close {
   color: var(--color-ink-muted);
   font-size: 11.5px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 .attendance-day-detail__facts {
@@ -423,12 +432,6 @@ function closeDetail(): void {
 
 .attendance-day-detail__correct {
   margin-top: 10px;
-  padding: 6px 12px;
-  color: #fff;
   font-size: 12px;
-  background: var(--color-primary, #1f5f8b);
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
 }
 </style>

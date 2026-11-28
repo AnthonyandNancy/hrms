@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, reactive, ref } from 'vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   createLeaveType,
@@ -250,14 +252,22 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
       </el-table-column>
     </el-table>
 
-    <el-dialog
-      v-model="editorOpen"
+    <FormDialog
+      :model-value="editorOpen"
       :title="editing === null ? '新增假期类型' : '编辑假期类型'"
-      width="560px"
+      size="md"
       data-testid="leave-type-dialog"
+      :confirm-loading="saving"
+      @update:model-value="editorOpen = $event"
     >
-      <el-form label-position="top" @submit.prevent="save">
-        <el-form-item label="假期编码" required>
+      <BusinessForm
+        :model="form"
+        :columns="1"
+        data-testid="leave-type-form"
+        @submit="save"
+      >
+        <label class="leave-types__field">
+          <span>假期编码 *</span>
           <el-input
             v-model="form.code"
             :disabled="editing !== null"
@@ -265,18 +275,20 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
             data-testid="leave-type-code"
             placeholder="例如 ANNUAL"
           />
-          <p class="leave-types__hint">创建后不可修改，用于接口与流水稳定引用。</p>
-        </el-form-item>
-        <el-form-item label="中文名称" required>
+          <small class="leave-types__hint">创建后不可修改，用于接口与流水稳定引用。</small>
+        </label>
+        <label class="leave-types__field">
+          <span>中文名称 *</span>
           <el-input v-model="form.name" maxlength="128" data-testid="leave-type-name" />
-        </el-form-item>
-        <el-form-item label="计量单位">
+        </label>
+        <label class="leave-types__field">
+          <span>计量单位</span>
           <el-select v-model="form.unit" :disabled="editing !== null" data-testid="leave-type-unit">
             <el-option label="天" value="DAY" />
             <el-option label="小时" value="HOUR" />
           </el-select>
-          <p class="leave-types__hint">单位影响余额与流水展示，创建后不可修改。</p>
-        </el-form-item>
+          <small class="leave-types__hint">单位影响余额与流水展示，创建后不可修改。</small>
+        </label>
         <div class="leave-types__checks">
           <el-checkbox v-model="form.is_statutory">法定假期</el-checkbox>
           <el-checkbox v-model="form.is_annual">年假</el-checkbox>
@@ -284,12 +296,12 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
           <el-checkbox v-model="form.allow_negative">允许负余额</el-checkbox>
         </div>
         <el-alert v-if="formError" type="error" :closable="false" show-icon :title="formError" />
-      </el-form>
-      <template #footer>
-        <el-button :disabled="saving" @click="editorOpen = false">取消</el-button>
+      </BusinessForm>
+      <template #footer="{ cancel }">
+        <el-button :disabled="saving" @click="cancel">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="leave-type-save" @click="save">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 
@@ -340,6 +352,16 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
   background: var(--color-canvas);
   border: 1px dashed var(--color-line-strong);
   border-radius: 6px;
+}
+
+.leave-types__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  color: var(--color-ink-muted);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .leave-types__hint {

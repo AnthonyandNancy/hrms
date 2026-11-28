@@ -276,6 +276,9 @@ final class OvertimeRequestTest extends TimeTestCase
         $this->actingAsOvertimeManager();
 
         $created = $this->postJson('/v1/time/overtime/requests', [
+            // A MANAGED management actor must name the subject explicitly;
+            // it must never inherit the actor's own employment implicitly.
+            'employment_id' => 1,
             'business_date' => '2026-11-28',
             'declared_minutes' => 60,
             'reason' => 'Synthetic manager object action.',

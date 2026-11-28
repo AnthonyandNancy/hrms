@@ -1073,7 +1073,10 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "confirm": "none",
       "anchorTypes": [
         "SELF",
-        "MANAGED"
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
       ],
       "fieldProfileMax": "P0_PUBLIC"
     },
@@ -2100,7 +2103,11 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "ui": "danger",
       "confirm": "danger",
       "anchorTypes": [
-        "SELF"
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
       ],
       "fieldProfileMax": "P0_PUBLIC"
     },
@@ -2113,7 +2120,11 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "ui": "secondary",
       "confirm": "none",
       "anchorTypes": [
-        "SELF"
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
       ],
       "fieldProfileMax": "P0_PUBLIC"
     },
@@ -2126,7 +2137,11 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "ui": "primary",
       "confirm": "none",
       "anchorTypes": [
-        "SELF"
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
       ],
       "fieldProfileMax": "P0_PUBLIC"
     }

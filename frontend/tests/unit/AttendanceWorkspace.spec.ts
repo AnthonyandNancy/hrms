@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
@@ -98,12 +98,21 @@ async function mountPage(capabilities: string[], employmentId: number | null = 1
 }
 
 function daysCallCount(): number {
-  return resource.get.mock.calls.filter(([path]) => path === '/v1/time/attendance').length
+  // SELF month reads use the collection endpoint; a management subject read
+  // uses the scoped employment endpoint. Both are real projection reads.
+  return resource.get.mock.calls.filter(([path]) =>
+    path === '/v1/time/attendance' || /^\/v1\/time\/attendance\/\d+$/.test(path),
+  ).length
 }
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 
 beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
+  document.body.innerHTML = ''
 })
 
 describe('AttendanceWorkspace calendar', () => {
@@ -236,7 +245,12 @@ describe('AttendanceWorkspace correction and exceptions', () => {
         timezone: 'Asia/Shanghai',
         employmentId: 1,
       },
+      global: {
+        plugins: [ElementPlus],
+        stubs: { teleport: true, ElSelect: true },
+      },
     })
+    await flushPromises()
     await wrapper.get('[data-testid="correction-reason"]').setValue('合成测试补卡')
     await wrapper.get('[data-testid="correction-submit"]').trigger('click')
     await wrapper.get('[data-testid="correction-form"]').trigger('submit')
@@ -286,15 +300,30 @@ describe('AttendanceWorkspace correction and exceptions', () => {
     expect(wrapper.text()).toContain('补卡申请已提交：COR-000001')
   })
 
-  it('requires a note and explicit confirmation before submitting an exception correction', async () => {
-    resource.get.mockResolvedValue(rawPeriod([
-      rawDay({
-        business_date: '2026-11-03',
-        status: 'LATE',
-        late_minutes: 12,
-        exception_label: '迟到 12 分钟',
-      }),
-    ]))
+  it('requires an explicit employee subject, then a note and confirmation before submitting an exception correction', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employees') {
+        return Promise.resolve({
+          items: [{
+            employment_id: 1,
+            employee_no: 'E0001',
+            person_name: '合成员工',
+            status: 'ACTIVE',
+            current_assignment: { org_unit_name: '合成部门', position_title: '合成岗位' },
+          }],
+          total: 1,
+        })
+      }
+      if (path === '/v1/departments') return Promise.resolve({ items: [] })
+      return Promise.resolve(rawPeriod([
+        rawDay({
+          business_date: '2026-11-03',
+          status: 'LATE',
+          late_minutes: 12,
+          exception_label: '迟到 12 分钟',
+        }),
+      ]))
+    })
     resource.post.mockResolvedValue({
       accepted: true,
       requestNo: 'COR-000002',
@@ -308,6 +337,12 @@ describe('AttendanceWorkspace correction and exceptions', () => {
       'time.attendance.manage',
     ])
     await flushPromises()
+    expect(daysCallCount()).toBe(0)
+
+    // Management views never fall back to the logged-in employee; the subject
+    // must be selected explicitly through the scoped EmployeePicker.
+    await wrapper.get('[data-testid="employee-option-1"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="attendance-tab-exceptions"]').trigger('click')
     await flushPromises()
 
@@ -320,7 +355,15 @@ describe('AttendanceWorkspace correction and exceptions', () => {
     await wrapper.get('[data-testid="exception-note-2026-11-03"]').setValue('已核实设备漏卡')
     await wrapper.get('[data-testid="exception-confirm-2026-11-03"]').trigger('click')
     await flushPromises()
+    // The tab keeps the same explicit subject after the command; the page
+    // refetches that subject's month projection rather than falling back.
+    await wrapper.get('[data-testid="attendance-tab-summary"]').trigger('click')
+    await flushPromises()
 
+    expect(resource.get).toHaveBeenCalledWith(
+      '/v1/time/attendance',
+      expect.objectContaining({ month: '2026-11', employment_id: 1 }),
+    )
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/time/attendance/corrections',
       expect.objectContaining({

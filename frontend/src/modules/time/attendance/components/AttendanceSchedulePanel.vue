@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import EmptyState from '@/components/EmptyState.vue'
@@ -38,6 +41,13 @@ const form = reactive({
   shiftTemplateId: '',
 })
 const pickerDate = todayBusinessDate()
+
+const columns: DataTableColumn[] = [
+  { key: 'employmentId', label: '员工任职', width: '110px' },
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'shift', label: '班次', minWidth: '180px' },
+  { key: 'timeRange', label: '时段', minWidth: '160px' },
+]
 
 function positiveInteger(value: string): number | null {
   const trimmed = value.trim()
@@ -106,7 +116,13 @@ async function submit(): Promise<void> {
     <p v-if="actionError" class="attendance-schedules__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.shift.schedule.manage">
-      <form class="attendance-schedules__form" data-testid="attendance-schedule-form" @submit.prevent="submit">
+      <BusinessForm
+        :model="form"
+        :columns="2"
+        class="attendance-schedules__form"
+        data-testid="attendance-schedule-form"
+        @submit="submit"
+      >
         <label class="attendance-schedules__picker">
           <span>员工</span>
           <EmployeePicker
@@ -118,21 +134,25 @@ async function submit(): Promise<void> {
         </label>
         <label>
           <span>业务日期</span>
-          <input v-model="form.businessDate" data-testid="attendance-schedule-date" type="date" />
+          <AttendanceDateTimePicker v-model="form.businessDate" type="date" data-testid="attendance-schedule-date" />
         </label>
         <label>
           <span>班次</span>
-          <select v-model="form.shiftTemplateId" data-testid="attendance-schedule-template">
-            <option value="">选择班次</option>
-            <option v-for="shift in shifts" :key="shift.id" :value="String(shift.id)">
-              {{ shift.code }} · {{ shift.name }}（v{{ shift.version }}）
-            </option>
-          </select>
+          <el-select v-model="form.shiftTemplateId" data-testid="attendance-schedule-template" placeholder="选择班次">
+            <el-option
+              v-for="shift in shifts"
+              :key="shift.id"
+              :label="`${shift.code} · ${shift.name}（v${shift.version}）`"
+              :value="String(shift.id)"
+            />
+          </el-select>
         </label>
-        <button type="submit" class="attendance-schedules__primary" data-testid="attendance-schedule-submit" :disabled="saving">
-          {{ saving ? '保存中…' : '保存排班' }}
-        </button>
-      </form>
+        <div class="attendance-schedules__actions">
+          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-schedule-submit">
+            {{ saving ? '保存中…' : '保存排班' }}
+          </el-button>
+        </div>
+      </BusinessForm>
     </ActionGate>
 
     <p v-if="loading" class="attendance-schedules__loading" role="status">正在加载排班…</p>
@@ -143,42 +163,28 @@ async function submit(): Promise<void> {
       description="服务端没有返回排班记录。排班只写入真实员工和有效班次，不使用占位数据。"
     />
 
-    <div v-else class="attendance-schedules__scroller" role="region" aria-label="排班列表，可横向滚动" tabindex="0">
-      <table class="attendance-schedules__table">
-        <caption class="visually-hidden">排班记录</caption>
-        <thead>
-          <tr>
-            <th scope="col">员工任职</th>
-            <th scope="col">业务日期</th>
-            <th scope="col">班次</th>
-            <th scope="col">时段</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="schedule in schedules" :key="schedule.id" :data-testid="`attendance-schedule-${schedule.id}`">
-            <td class="mono">#{{ schedule.employmentId }}</td>
-            <td>{{ schedule.businessDate }}</td>
-            <td>{{ schedule.shiftCode ?? `#${schedule.shiftTemplateId}` }} · {{ schedule.shiftName ?? '班次信息不可用' }}</td>
-            <td>{{ schedule.startLocalTime ?? '——' }} – {{ schedule.endLocalTime ?? '——' }}<span v-if="schedule.crossesMidnight">（跨夜）</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <footer class="attendance-schedules__footer">
-      <span class="muted">当前第 {{ page }} 页</span>
-      <el-pagination
-        :current-page="page"
-        :page-size="pageSize"
-        :total="total"
-        :page-sizes="[10, 20, 50]"
-        layout="sizes, prev, pager, next"
-        background
-        size="small"
-        @current-change="emit('update:page', $event)"
-        @size-change="emit('update:pageSize', $event)"
-      />
-    </footer>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="schedules as unknown as Array<Record<string, unknown>>"
+      :total="total"
+      :page="page"
+      :page-size="pageSize"
+      row-key="id"
+      :row-test-id="(row) => `attendance-schedule-${String(row.id)}`"
+      data-testid="attendance-schedule-table"
+      empty-title="当前条件下没有排班"
+      @update:page="emit('update:page', $event)"
+      @update:page-size="emit('update:pageSize', $event)"
+    >
+      <template #cell-employmentId="{ row }"><span class="mono">#{{ row.employmentId }}</span></template>
+      <template #cell-shift="{ row }">
+        {{ row.shiftCode ?? `#${String(row.shiftTemplateId)}` }} · {{ row.shiftName ?? '班次信息不可用' }}
+      </template>
+      <template #cell-timeRange="{ row }">
+        {{ row.startLocalTime ?? '——' }} – {{ row.endLocalTime ?? '——' }}<span v-if="row.crossesMidnight">（跨夜）</span>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -216,10 +222,6 @@ async function submit(): Promise<void> {
 }
 
 .attendance-schedules__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
   padding: 14px 16px;
   border-bottom: 1px solid var(--color-line);
 }
@@ -233,59 +235,13 @@ async function submit(): Promise<void> {
   font-size: 11px;
 }
 
-.attendance-schedules__form input,
-.attendance-schedules__form select {
-  padding: 6px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
+.attendance-schedules__picker {
+  grid-column: 1 / -1;
 }
 
-.attendance-schedules__primary {
-  padding: 6px 12px;
-  color: #fff;
-  font-size: 11.5px;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-schedules__scroller {
-  overflow-x: auto;
-}
-
-.attendance-schedules__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-schedules__table th,
-.attendance-schedules__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-schedules__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
-}
-
-.attendance-schedules__footer {
+.attendance-schedules__actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--color-line);
+  align-items: flex-end;
 }
 
 .attendance-schedules__loading {

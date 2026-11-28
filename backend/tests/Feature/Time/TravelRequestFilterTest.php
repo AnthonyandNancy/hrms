@@ -70,9 +70,14 @@ final class TravelRequestFilterTest extends TimeHttpTestCase
             managedEmploymentIds: [2],
         ));
 
+        // A management actor cannot use `my` as a company-wide fallback; it
+        // must select a subject or an explicit team view.
         $this->getJson('/v1/travel/requests?view=my')
+            ->assertUnprocessable();
+
+        $this->getJson('/v1/travel/requests?view=team&employment_id=2')
             ->assertOk()
-            ->assertJsonPath('data.total', 0);
+            ->assertJsonPath('data.total', 1);
 
         $this->getJson('/v1/travel/requests?view=team')
             ->assertOk()

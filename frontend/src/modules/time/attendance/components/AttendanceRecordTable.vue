@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import type { AttendancePunch, AttendanceRecord } from '../api'
@@ -32,7 +33,26 @@ const emit = defineEmits<{
   correct: [record: AttendanceRecord]
 }>()
 
-const pageCount = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
+const recordColumns = computed<DataTableColumn[]>(() => [
+  { key: 'employeeNo', label: '员工编号', width: '110px' },
+  { key: 'employeeName', label: '员工', minWidth: '120px' },
+  { key: 'businessDate', label: '业务日期', width: '120px' },
+  { key: 'status', label: '状态', width: '90px' },
+  { key: 'firstIn', label: '首次打卡', minWidth: '150px' },
+  { key: 'lastOut', label: '末次打卡', minWidth: '150px' },
+  { key: 'source', label: '来源', width: '90px' },
+  { key: 'minutes', label: '迟到 / 早退 / 缺勤', minWidth: '180px' },
+  { key: 'exceptionLabel', label: '异常', minWidth: '130px' },
+  ...(props.canCorrect ? [{ key: 'actions', label: '操作', width: '120px' }] : []),
+])
+
+const punchColumns: DataTableColumn[] = [
+  { key: 'id', label: '打卡记录', width: '100px' },
+  { key: 'employmentId', label: '员工', width: '100px' },
+  { key: 'punchedAtUtc', label: '打卡时刻（UTC）', minWidth: '180px' },
+  { key: 'source', label: '来源', width: '90px' },
+  { key: 'deviceId', label: '设备', minWidth: '140px' },
+]
 
 const STATUS_LABELS: Record<string, string> = {
   PRESENT: '出勤',
@@ -90,15 +110,14 @@ function sourceLabel(source: string | null): string {
       </div>
       <div class="attendance-records__actions">
         <ActionGate capability="time.attendance.export">
-          <button
-            type="button"
+          <el-button
             class="attendance-records__secondary"
             data-testid="attendance-export"
             :disabled="exporting || loading"
             @click="emit('export')"
           >
             {{ exporting ? '导出中…' : '导出 CSV' }}
-          </button>
+          </el-button>
         </ActionGate>
         <span class="attendance-records__count">共 {{ total }} 条</span>
       </div>
@@ -114,67 +133,41 @@ function sourceLabel(source: string | null): string {
         description="服务端没有返回考勤日记录。请调整月份、员工编号或组织单元后重试；页面不会补造打卡数据。"
       />
 
-      <div v-else class="attendance-records__scroller" role="region" aria-label="考勤明细，可横向滚动" tabindex="0">
-        <table class="attendance-records__table">
-          <caption class="visually-hidden">
-            考勤明细，共 {{ total }} 条，第 {{ page }} 页，共 {{ pageCount }} 页
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">员工编号</th>
-              <th scope="col">员工</th>
-              <th scope="col">业务日期</th>
-              <th scope="col">状态</th>
-              <th scope="col">首次打卡</th>
-              <th scope="col">末次打卡</th>
-              <th scope="col">来源</th>
-              <th scope="col">迟到 / 早退 / 缺勤</th>
-              <th scope="col">异常</th>
-              <th v-if="canCorrect" scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="record in records" :key="`${record.employmentId}-${record.businessDate}`" :data-testid="`attendance-record-${record.employmentId}-${record.businessDate}`">
-              <td class="mono">{{ record.employeeNo || `#${record.employmentId}` }}</td>
-              <td>{{ record.employeeName || '未提供姓名' }}</td>
-              <td>{{ record.businessDate }}</td>
-              <td>{{ statusLabel(record.status) }}</td>
-              <td>{{ clockLabel(record.firstIn) }}</td>
-              <td>{{ clockLabel(record.lastOut) }}</td>
-              <td>{{ sourceLabel(record.source) }}</td>
-              <td class="tabular">
-                {{ record.lateMinutes }} / {{ record.earlyLeaveMinutes }} / {{ record.absenceMinutes }} 分钟
-              </td>
-              <td>{{ record.exceptionLabel ?? '——' }}</td>
-              <td v-if="canCorrect">
-                <button
-                  type="button"
-                  class="attendance-records__link"
-                  :data-testid="`attendance-record-correct-${record.employmentId}-${record.businessDate}`"
-                  @click="emit('correct', record)"
-                >
-                  发起补卡
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <footer class="attendance-records__footer">
-        <span class="muted">当前第 {{ page }} / {{ pageCount }} 页</span>
-        <el-pagination
-          :current-page="page"
-          :page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-          layout="sizes, prev, pager, next"
-          background
-          size="small"
-          @current-change="emit('update:page', $event)"
-          @size-change="emit('update:pageSize', $event)"
-        />
-      </footer>
+      <DataTable
+        v-else
+        :columns="recordColumns"
+        :rows="records as unknown as Array<Record<string, unknown>>"
+        :total="total"
+        :page="page"
+        :page-size="pageSize"
+        row-key="businessDate"
+        :row-test-id="(row) => `attendance-record-${String(row.employmentId)}-${String(row.businessDate)}`"
+        data-testid="attendance-record-table"
+        empty-title="当前条件下没有考勤明细"
+        @update:page="emit('update:page', $event)"
+        @update:page-size="emit('update:pageSize', $event)"
+      >
+        <template #cell-employeeNo="{ row }"><span class="mono">{{ row.employeeNo || `#${String(row.employmentId)}` }}</span></template>
+        <template #cell-employeeName="{ row }">{{ row.employeeName || '未提供姓名' }}</template>
+        <template #cell-status="{ row }">{{ statusLabel(String(row.status)) }}</template>
+        <template #cell-firstIn="{ row }">{{ clockLabel(row.firstIn as string | null) }}</template>
+        <template #cell-lastOut="{ row }">{{ clockLabel(row.lastOut as string | null) }}</template>
+        <template #cell-source="{ row }">{{ sourceLabel(row.source as string | null) }}</template>
+        <template #cell-minutes="{ row }">
+          <span class="tabular">{{ row.lateMinutes }} / {{ row.earlyLeaveMinutes }} / {{ row.absenceMinutes }} 分钟</span>
+        </template>
+        <template #cell-exceptionLabel="{ row }">{{ row.exceptionLabel ?? '——' }}</template>
+        <template #cell-actions="{ row }">
+          <el-button
+            link
+            type="primary"
+            :data-testid="`attendance-record-correct-${String(row.employmentId)}-${String(row.businessDate)}`"
+            @click="emit('correct', row as unknown as AttendanceRecord)"
+          >
+            发起补卡
+          </el-button>
+        </template>
+      </DataTable>
 
       <section v-if="showPunches" class="attendance-punches" aria-labelledby="attendance-punches-title">
         <header class="attendance-punches__header">
@@ -191,29 +184,24 @@ function sourceLabel(source: string | null): string {
           description="未返回打卡证据行。页面不会用考勤日投影推算原始打卡时刻。"
         />
 
-        <div v-else class="attendance-records__scroller" role="region" aria-label="原始打卡，可横向滚动" tabindex="0">
-          <table class="attendance-records__table" data-testid="attendance-punch-table">
-            <caption class="visually-hidden">原始打卡证据，共 {{ punches.length }} 条</caption>
-            <thead>
-              <tr>
-                <th scope="col">打卡记录</th>
-                <th scope="col">员工</th>
-                <th scope="col">打卡时刻（UTC）</th>
-                <th scope="col">来源</th>
-                <th scope="col">设备</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="punch in punches" :key="punch.id" :data-testid="`attendance-punch-${punch.id}`">
-                <td class="mono">#{{ punch.id }}</td>
-                <td>#{{ punch.employmentId }}</td>
-                <td>{{ punchClockLabel(punch.punchedAtUtc) }}</td>
-                <td>{{ sourceLabel(punch.source) }}</td>
-                <td>{{ punch.deviceId ?? '——' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          v-else
+          :columns="punchColumns"
+          :rows="punches as unknown as Array<Record<string, unknown>>"
+          :total="punches.length"
+          :page="1"
+          :page-size="Math.max(1, punches.length)"
+          row-key="id"
+          :row-test-id="(row) => `attendance-punch-${String(row.id)}`"
+          data-testid="attendance-punch-table"
+          empty-title="当前条件下没有原始打卡"
+        >
+          <template #cell-id="{ row }"><span class="mono">#{{ row.id }}</span></template>
+          <template #cell-employmentId="{ row }">#{{ row.employmentId }}</template>
+          <template #cell-punchedAtUtc="{ row }">{{ punchClockLabel(String(row.punchedAtUtc)) }}</template>
+          <template #cell-source="{ row }">{{ sourceLabel(String(row.source)) }}</template>
+          <template #cell-deviceId="{ row }">{{ row.deviceId ?? '——' }}</template>
+        </DataTable>
       </section>
     </template>
   </section>
@@ -262,42 +250,6 @@ function sourceLabel(source: string | null): string {
   border-radius: 999px;
 }
 
-.attendance-records__scroller {
-  overflow-x: auto;
-}
-
-.attendance-records__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.attendance-records__table th,
-.attendance-records__table td {
-  padding: 9px 11px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.attendance-records__table th {
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  background: #fafcfb;
-}
-
-.attendance-records__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--color-line);
-}
-
 .attendance-records__error {
   margin: 12px 16px;
   padding: 8px 10px;
@@ -306,24 +258,6 @@ function sourceLabel(source: string | null): string {
   background: #feecea;
   border: 1px solid #f5c2bd;
   border-radius: 6px;
-}
-
-.attendance-records__secondary {
-  padding: 5px 11px;
-  color: var(--color-ink);
-  font-size: 11.5px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-records__link {
-  color: #1d4f8a;
-  font-size: 11.5px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 
 .attendance-punches {

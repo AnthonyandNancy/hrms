@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ActionGate from '@/components/ActionGate.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import AttendanceDateTimePicker from '../components/AttendanceDateTimePicker.vue'
 import LoadingState from '@/components/LoadingState.vue'
-import EmptyState from '@/components/EmptyState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
+import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { usePageError } from '@/composables/usePageError'
@@ -51,12 +53,12 @@ import {
 
 defineOptions({ name: 'AttendanceWorkspacePage' })
 
-type AttendanceTab = 'my' | 'punches' | 'calendar' | 'exceptions' | 'corrections' | 'rules' | 'shifts' | 'schedules' | 'closing' | 'devices'
+type AttendanceTab = 'summary' | 'punches' | 'calendar' | 'exceptions' | 'corrections' | 'rules' | 'shifts' | 'schedules' | 'closing' | 'devices'
 
 type TabSpec = { key: AttendanceTab; label: string }
 
 const ALL_TABS: TabSpec[] = [
-  { key: 'my', label: '我的打卡' },
+  { key: 'summary', label: '员工考勤' },
   { key: 'punches', label: '明细' },
   { key: 'calendar', label: '日历' },
   { key: 'exceptions', label: '异常' },
@@ -73,7 +75,7 @@ const route = useRoute()
 const router = useRouter()
 const pageError = usePageError()
 
-const activeTab = ref<AttendanceTab>('my')
+const activeTab = ref<AttendanceTab>('summary')
 const loading = ref(false)
 const loaded = ref(false)
 const period = ref<AttendancePeriod | null>(null)
@@ -95,6 +97,14 @@ const selectedMonth = ref('')
 const employeeFilter = ref<number | null>(null)
 const orgUnitFilter = ref<number | null>(null)
 const filterPickerDate = todayBusinessDate()
+const filterForm = reactive({ month: '' })
+
+watch(
+  () => filterForm.month,
+  (value) => {
+    if (/^\d{4}-\d{2}$/.test(value)) selectedMonth.value = value
+  },
+)
 
 const recordsPage = ref<AttendancePage<AttendanceRecord> | null>(null)
 const punchesPage = ref<AttendancePage<AttendancePunch> | null>(null)
@@ -130,6 +140,10 @@ const devices = ref<AttendanceDevice[]>([])
 const devicesLoading = ref(false)
 
 const hasEmployment = computed(() => (session.principal?.employmentId ?? null) !== null)
+// Management workspaces require an explicit subject. Without a management
+// capability, the session employment is the only readable subject and the
+// historical self view remains available without a picker.
+const isSelfSubject = computed(() => !canRead.value || !canManage.value)
 const canRead = computed(() => session.can('time.attendance.read'))
 const canManage = computed(() => session.can('time.attendance.manage'))
 const canRequestCorrection = computed(() => session.can('time.attendance.correct.request'))
@@ -144,7 +158,7 @@ const canReadDevices = computed(() => session.can('time.attendance.device.read')
 const canManagePunches = computed(() => canReadPunches.value || canManage.value)
 
 const visibleTabs = computed<AttendanceTab[]>(() => [
-  ...(canRead.value ? (['my'] as AttendanceTab[]) : []),
+  ...(canRead.value ? (['summary'] as AttendanceTab[]) : []),
   ...(canManagePunches.value ? (['punches'] as AttendanceTab[]) : []),
   ...(canRead.value ? (['calendar', 'exceptions'] as AttendanceTab[]) : []),
   ...(canRequestCorrection.value ? (['corrections'] as AttendanceTab[]) : []),
@@ -240,11 +254,25 @@ function selectTab(tab: AttendanceTab): void {
   void loadActiveTab()
 }
 
+function syncMonthForm(): void {
+  filterForm.month = selectedMonth.value
+}
+
 async function loadPeriod(): Promise<void> {
   if (!canRead.value) return
-  const selfScope = activeTab.value === 'my'
+  const needsSubject = activeTab.value === 'summary'
     || (['calendar', 'exceptions', 'corrections'].includes(activeTab.value) && currentEmployeeId.value === null)
-  if (!hasEmployment.value && selfScope) {
+  // Management actors must choose the subject explicitly. SELF actors keep
+  // reading their historical self projection without a picker.
+  if (!isSelfSubject.value && currentEmployeeId.value === null) {
+    period.value = null
+    managementPeriod.value = null
+    exceptions.value = null
+    loading.value = false
+    loaded.value = true
+    return
+  }
+  if (!hasEmployment.value && needsSubject) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null
@@ -257,7 +285,10 @@ async function loadPeriod(): Promise<void> {
   pageError.clear()
   actionError.value = ''
 
-  const employeeId = activeTab.value === 'my' ? null : currentEmployeeId.value
+  // SELF actors read their own historical calendar; management actors must
+  // explicitly pick an authorized subject. The API preserves this as the
+  // explicit employment_id subject query.
+  const employeeId = currentEmployeeId.value
 
   if (!/^\d{4}-\d{2}$/.test(selectedMonth.value)) {
     period.value = null
@@ -268,24 +299,24 @@ async function loadPeriod(): Promise<void> {
     return
   }
 
-  const selfQuery = {
+  const subjectQuery = {
     month: selectedMonth.value,
     employeeId,
     orgUnitId: orgUnitFilter.value,
   }
 
   try {
-    if (employeeId === null) {
-      const next = await getAttendanceDays(selfQuery)
-      period.value = next
-      managementPeriod.value = null
-      exceptions.value = exceptionsFromPeriod(next)
-    } else {
-      const next = await getAttendanceDays(selfQuery)
-      managementPeriod.value = next
-      period.value = next
-      exceptions.value = exceptionsFromPeriod(next)
+    // A management actor selects the subject explicitly. The server rejects
+    // a missing subject for non-SELF actors, so the page never silently
+    // substitutes the signed-in account.
+    const next = await getAttendanceDays(subjectQuery)
+    managementPeriod.value = employeeId === null ? null : next
+    period.value = next
+    if (selectedMonth.value === '' && next.month !== '') {
+      selectedMonth.value = next.month
+      syncMonthForm()
     }
+    exceptions.value = exceptionsFromPeriod(next)
   } catch (reason) {
     period.value = null
     managementPeriod.value = null
@@ -435,15 +466,15 @@ async function loadDevices(): Promise<void> {
   } finally {
     devicesLoading.value = false
     if (activeTab.value === 'devices' && !visibleTabs.value.includes('devices')) {
-      activeTab.value = 'my'
-      tabQuery('my')
+      activeTab.value = 'summary'
+      tabQuery('summary')
     }
   }
 }
 
 async function loadActiveTab(): Promise<void> {
   switch (activeTab.value) {
-    case 'my':
+    case 'summary':
       await loadPeriod()
       break
     case 'punches':
@@ -474,6 +505,7 @@ async function loadActiveTab(): Promise<void> {
 }
 
 function applyFilters(): void {
+  if (filterForm.month !== '') selectedMonth.value = filterForm.month
   recordsPageNumber.value = 1
   schedulePageNumber.value = 1
   tabQuery(activeTab.value)
@@ -572,12 +604,15 @@ function onSchedulesPageSizeChange(pageSize: number): void {
 function initialTabFromQuery(): AttendanceTab {
   const requested = String(route.query.tab ?? '')
   const candidate = ALL_TABS.find((tab) => tab.key === requested)?.key
-  return candidate !== undefined && visibleTabs.value.includes(candidate) ? candidate : 'my'
+  return candidate !== undefined && visibleTabs.value.includes(candidate) ? candidate : 'summary'
 }
 
 function adoptQueryFilters(): void {
   const month = String(route.query.month ?? '')
-  if (/^\d{4}-\d{2}$/.test(month)) selectedMonth.value = month
+  if (/^\d{4}-\d{2}$/.test(month)) {
+    selectedMonth.value = month
+    syncMonthForm()
+  }
   const employee = String(route.query.employee ?? '')
   employeeFilter.value = /^\d+$/.test(employee) && Number(employee) > 0 ? Number(employee) : null
   const orgUnit = String(route.query.org_unit ?? '')
@@ -588,15 +623,15 @@ watch(
   () => session.capabilities,
   () => {
     if (!visibleTabs.value.includes(activeTab.value)) {
-      activeTab.value = 'my'
+      activeTab.value = 'summary'
     }
   },
 )
 
 watch(devices, () => {
   if (activeTab.value === 'devices' && !visibleTabs.value.includes('devices')) {
-    activeTab.value = 'my'
-    tabQuery('my')
+    activeTab.value = 'summary'
+    tabQuery('summary')
   }
 })
 
@@ -627,7 +662,7 @@ onMounted(async () => {
   await loadPeriod()
   activeTab.value = initialTabFromQuery()
 
-  if (activeTab.value !== 'my') {
+  if (activeTab.value !== 'summary') {
     tabQuery(activeTab.value)
     if (activeTab.value === 'punches') {
       await Promise.all([loadRecords(), loadPunches()])
@@ -650,18 +685,17 @@ onMounted(async () => {
       </div>
       <div class="page-header__actions">
         <ActionGate capability="time.attendance.correct.request">
-          <button
-            type="button"
-            class="attendance-workspace__primary"
+          <el-button
+            type="primary"
             data-testid="open-correction"
             @click="openCorrection()"
           >
             补卡
-          </button>
+          </el-button>
         </ActionGate>
-        <button type="button" class="attendance-workspace__secondary" :disabled="loading || !canRead" @click="loadActiveTab">
+        <el-button :disabled="loading || !canRead" @click="loadActiveTab">
           刷新
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -675,10 +709,10 @@ onMounted(async () => {
 
     <template v-else>
       <nav class="attendance-workspace__tabs" aria-label="考勤工作区视图" data-testid="attendance-tabs">
-        <button
+        <el-button
           v-for="tab in availableTabs"
           :key="tab.key"
-          type="button"
+          :type="activeTab === tab.key ? 'primary' : 'default'"
           class="attendance-workspace__tab"
           :class="{ 'attendance-workspace__tab--active': activeTab === tab.key }"
           :aria-current="activeTab === tab.key ? 'page' : undefined"
@@ -686,13 +720,19 @@ onMounted(async () => {
           @click="selectTab(tab.key)"
         >
           {{ tab.label }}
-        </button>
+        </el-button>
       </nav>
 
-      <form class="attendance-workspace__filters" aria-label="考勤筛选" @submit.prevent="applyFilters">
-        <label>
+      <BusinessForm
+        :model="filterForm"
+        :columns="2"
+        class="attendance-workspace__filters"
+        aria-label="考勤筛选"
+        @submit="applyFilters"
+      >
+        <label class="attendance-workspace__field">
           <span>业务月份</span>
-          <el-input v-model="selectedMonth" data-testid="attendance-month" type="month" />
+          <AttendanceDateTimePicker v-model="filterForm.month" type="month" data-testid="attendance-month" />
         </label>
         <label class="attendance-workspace__picker">
           <span>员工</span>
@@ -702,8 +742,10 @@ onMounted(async () => {
           <span>组织单元</span>
           <DepartmentPicker v-model="orgUnitFilter" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
         </label>
-        <button type="submit" class="attendance-workspace__secondary" :disabled="loading">应用筛选</button>
-      </form>
+        <div class="attendance-workspace__filter-actions">
+          <el-button type="primary" native-type="submit" :loading="loading">应用筛选</el-button>
+        </div>
+      </BusinessForm>
 
       <p v-if="tabHint" class="attendance-workspace__hint" role="status">{{ tabHint }}</p>
       <p v-if="actionMessage" class="attendance-workspace__success" role="status">{{ actionMessage }}</p>
@@ -725,11 +767,16 @@ onMounted(async () => {
           <span>{{ partialReason || '部分服务端投影暂不可用；其余数据仍按真实返回值展示。' }}</span>
         </section>
 
-        <template v-if="activeTab === 'my' || activeTab === 'calendar'">
+        <template v-if="activeTab === 'summary' || activeTab === 'calendar'">
           <NoActiveEmploymentState
-            v-if="!hasEmployment && activeTab === 'my'"
+            v-if="!hasEmployment && isSelfSubject"
             title="当前账号未绑定员工"
-            description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。"
+            description="本人考勤读取需要员工任职绑定；管理视图请由具备管理能力的账号选择员工。"
+          />
+          <EmptyState
+            v-else-if="employeeFilter === null && hasEmployment && !isSelfSubject"
+            title="请选择员工"
+            description="管理视角不会默认使用登录账号本人；请先在上方选择要查看的员工。"
           />
           <EmptyState
             v-else-if="selectedMonth === ''"
@@ -748,7 +795,7 @@ onMounted(async () => {
               :month="period.month"
               :timezone="period.timezone"
               :days="period.days"
-              :can-correct="canRequestCorrection && activeTab === 'my'"
+              :can-correct="canRequestCorrection && activeTab === 'summary'"
               @correct="openCorrection"
             />
           </template>
@@ -881,27 +928,14 @@ onMounted(async () => {
 }
 
 .attendance-workspace__tab {
-  padding: 6px 12px;
-  color: var(--color-ink-muted);
   font-size: 11.5px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  cursor: pointer;
 }
 
 .attendance-workspace__tab--active {
-  color: #1d4f8a;
   font-weight: 650;
-  background: #edf4fc;
-  border-color: #cfe0f5;
 }
 
 .attendance-workspace__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
   padding: 12px 14px;
   background: #fff;
   border: 1px solid var(--color-line);
@@ -919,7 +953,6 @@ onMounted(async () => {
 
 .attendance-workspace__filters .attendance-workspace__picker {
   min-width: 280px;
-  flex: 1 1 280px;
 }
 
 .attendance-workspace__picker :deep(.object-picker__list) {
@@ -934,32 +967,9 @@ onMounted(async () => {
   position: relative;
 }
 
-.attendance-workspace__filters input {
-  padding: 6px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
-}
-
-.attendance-workspace__primary,
-.attendance-workspace__secondary {
-  padding: 6px 12px;
-  font-size: 12px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.attendance-workspace__primary {
-  color: #fff;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-}
-
-.attendance-workspace__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
+.attendance-workspace__filter-actions {
+  display: flex;
+  align-items: flex-end;
 }
 
 .attendance-workspace__hint {

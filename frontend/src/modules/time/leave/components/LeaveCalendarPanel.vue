@@ -102,16 +102,16 @@ function statusTone(request: LeaveRequestItem): string {
         role="gridcell"
       >
         <span v-if="cell.inMonth" class="leave-calendar__day">{{ cell.day }}</span>
-        <button
+        <el-button
           v-for="entry in cell.entries"
           :key="entry.caseId"
-          type="button"
+          size="small"
           class="leave-calendar__tag"
           :class="statusTone(entry)"
           :title="`${typeName(entry)} ${entry.fromDate} 至 ${entry.toDate}`"
         >
           {{ typeName(entry) }}
-        </button>
+        </el-button>
       </div>
     </div>
 

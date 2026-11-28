@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, onMounted, ref, watch } from 'vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
-import { formatBusinessDate } from '@/utils/format'
+import { formatBusinessDate, todayBusinessDate } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
@@ -32,7 +33,7 @@ defineOptions({ name: 'OvertimeWorkspacePage' })
 type TabName = 'mine' | 'requests' | 'policies' | 'confirm' | 'timeoff' | 'settlement'
 
 const TABS: Array<{ name: TabName; label: string }> = [
-  { name: 'mine', label: '我的加班' },
+  { name: 'mine', label: '员工加班' },
   { name: 'requests', label: '加班台账' },
   { name: 'policies', label: '加班规则' },
   { name: 'confirm', label: '加班确认' },
@@ -94,6 +95,8 @@ const canManagePolicy = computed(() => session.can('time.overtime.manage'))
 const canReadTimeoff = computed(() => session.can('time.timeoff.read'))
 
 const tab = ref<TabName>('mine')
+const selectedEmploymentId = ref<number | null>(null)
+const subjectDate = ref(todayBusinessDate())
 const loading = ref(false)
 const error = ref('')
 const errorCode = ref('')
@@ -192,21 +195,26 @@ async function load(): Promise<void> {
 
   const failures: string[] = []
   const partialReasons: string[] = []
+  const subjectId = selectedEmploymentId.value
+  // A management change is always scoped to the explicitly selected employee.
+  // Without a management capability a SELF actor may still read their own
+  // historical projection; the server resolves that subject, never the client.
+  const selfSubjectRead = subjectId !== null || (!teamView.value && hasEmployment.value)
   const [policyResult, requestResult, timeoffResult, settlementResult] = await Promise.all([
     getOvertimePolicies().then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason })),
     Promise.all([
-      (hasEmployment.value
-        ? getOvertimeRequests()
+      (selfSubjectRead
+        ? getOvertimeRequests(subjectId !== null ? { employmentId: subjectId } : {})
         : Promise.resolve(null)).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason })),
-      teamView.value
-        ? getOvertimeRequests({ view: 'team' }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+      teamView.value && subjectId !== null
+        ? getOvertimeRequests({ view: 'team', employmentId: subjectId }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
         : Promise.resolve({ ok: true as const, value: null }),
     ]),
-    canReadTimeoff.value && hasEmployment.value
-      ? getTimeoffBalances().then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+    canReadTimeoff.value && selfSubjectRead
+      ? getTimeoffBalances(subjectId).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
       : Promise.resolve({ ok: true as const, value: null }),
-    canSettle.value && hasEmployment.value
-      ? getOvertimeSettlements().then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+    canSettle.value && subjectId !== null
+      ? getOvertimeSettlements(subjectId).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
       : Promise.resolve({ ok: true as const, value: null }),
   ])
 
@@ -271,8 +279,25 @@ async function load(): Promise<void> {
   loading.value = false
 }
 
+watch(selectedEmploymentId, () => {
+  // Changing the subject invalidates that employee's requests, balances and
+  // settlement preview before the next server read.
+  selfRequests.value = null
+  teamRequests.value = null
+  timeoff.value = null
+  settlements.value = null
+  partial.value = ''
+  actionMessage.value = ''
+  actionError.value = ''
+  void load()
+})
+
 function openDrawer(): void {
   if (!canRequest.value || !hasPolicy.value) return
+  if (selectedEmploymentId.value === null && teamView.value) {
+    actionError.value = '请先选择员工；管理视角不会默认使用登录账号本人。'
+    return
+  }
   actionMessage.value = ''
   actionError.value = ''
   drawerOpen.value = true
@@ -317,20 +342,30 @@ onMounted(() => {
         </p>
       </div>
       <div class="overtime-workspace__actions">
-        <button
+        <el-button
           v-if="canRequest && hasPolicy"
-          type="button"
-          class="overtime-workspace__primary"
+          type="primary"
           data-testid="open-overtime-request"
           @click="openDrawer"
         >
-          申请加班
-        </button>
-        <button type="button" class="overtime-workspace__secondary" :disabled="loading || !canRead" @click="load">
-          刷新
-        </button>
+          为员工登记加班
+        </el-button>
+        <el-button :disabled="loading || !canRead" @click="load">刷新</el-button>
       </div>
     </header>
+
+    <section v-if="canRead" class="overtime-workspace__subject">
+      <label>
+        <span>员工</span>
+        <EmployeePicker
+          v-model="selectedEmploymentId"
+          :as-of="subjectDate"
+          data-testid="overtime-subject"
+          label="选择加班员工"
+        />
+      </label>
+      <span class="overtime-workspace__hint">管理加班必须显式选择员工；员工可选择本人，但审批仍由独立工作流完成。</span>
+    </section>
 
     <p v-if="actionMessage" class="overtime-workspace__success" role="status" data-testid="overtime-success">
       {{ actionMessage }}
@@ -346,18 +381,16 @@ onMounted(() => {
 
     <template v-else>
       <nav class="overtime-workspace__tabs" aria-label="加班工作区" data-testid="overtime-tabs">
-        <button
+        <el-button
           v-for="candidate in visibleTabs"
           :key="candidate.name"
-          type="button"
-          class="overtime-workspace__tab"
-          :class="{ 'overtime-workspace__tab--active': tab === candidate.name }"
+          :type="tab === candidate.name ? 'primary' : 'default'"
           :aria-current="tab === candidate.name ? 'page' : undefined"
           :data-testid="`overtime-tab-${candidate.name}`"
           @click="tab = candidate.name"
         >
           {{ candidate.label }}
-        </button>
+        </el-button>
       </nav>
 
       <div v-if="loading" data-testid="overtime-loading">
@@ -394,14 +427,18 @@ onMounted(() => {
         </section>
 
         <NoActiveEmploymentState
-          v-if="tab === 'mine' && !hasEmployment"
-          title="当前账号未绑定员工"
-          description="本人加班需要员工任职绑定；台账、规则、确认与结算仍按授权范围使用。"
+          v-if="tab === 'mine' && selectedEmploymentId === null && (teamView || !hasEmployment)"
+          :title="teamView ? '请选择员工' : '当前账号未绑定员工'"
+          :description="teamView ? '管理加班必须显式选择员工；台账、规则、确认与结算仍按授权范围使用。' : '本人加班需要员工任职绑定；台账、规则、确认与结算仍按授权范围使用。'"
         />
-        <section v-if="tab === 'mine' && hasEmployment" class="overtime-workspace__panel" data-testid="overtime-panel-mine">
+        <section
+          v-if="tab === 'mine' && (selectedEmploymentId !== null || (!teamView && hasEmployment))"
+          class="overtime-workspace__panel"
+          data-testid="overtime-panel-mine"
+        >
           <header class="overtime-workspace__panel-header">
             <div>
-              <h2>我的加班</h2>
+              <h2>员工加班</h2>
               <p>本人申请与审批/确认进度；申报分钟和确认分钟分别保存。</p>
             </div>
             <span class="overtime-workspace__badge">{{ mineRequests.length }} 条</span>
@@ -537,6 +574,7 @@ onMounted(() => {
     <OvertimeRequestDrawer
       v-model="drawerOpen"
       :policy="currentPolicy"
+      :subject-employment-id="selectedEmploymentId"
       @submitted="onSubmitted"
     />
   </div>
@@ -605,6 +643,21 @@ onMounted(() => {
 .overtime-workspace__secondary:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.overtime-workspace__subject {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.overtime-workspace__hint {
+  color: #64748b;
+  font-size: 11.5px;
 }
 
 .overtime-workspace__tabs {

@@ -192,7 +192,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 代员工提交请假 */
+        /**
+         * 代员工登记请假（可显式选择操作者本人）
+         * @description 管理登记必须显式提供员工；允许操作者选择本人作为申请主体，但审批仍由 独立 Workflow 完成且反自审策略继续生效。
+         */
         post: operations["createLeaveRequestOnBehalf"];
         delete?: never;
         options?: never;
@@ -249,7 +252,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 提交出差变更 */
+        /**
+         * 提交出差变更（员工由原出差记录派生）
+         * @description 变更主体从持久化的出差记录派生，客户端不能通过提交其他员工编号改变 主体；服务端在命令执行时重新校验归属和授权范围。
+         */
         post: operations["changeTravelRequest"];
         delete?: never;
         options?: never;
@@ -4802,8 +4808,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Self attendance month projection for the frontend calendar
-         * @description Requires capability `time.attendance.read`. Dates are business dates in the legal entity timezone.
+         * Management attendance month projection for an explicit employee subject
+         * @description Requires capability `time.attendance.read`. Dates are business dates in the company timezone. `employment_id` is required for COMPANY/HR/MANAGED actors; a SELF actor may omit it and is pinned to its session employment. The subject is always scope-checked by the server.
          */
         get: operations["timeAttendanceMonth"];
         put?: never;
@@ -4990,8 +4996,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Self leave balances derived from the append-only ledger
-         * @description Requires capability `time.leave.read`.
+         * Management leave balances derived from the append-only ledger
+         * @description Requires capability `time.leave.read`. Management actors must select an explicit `employment_id`; a SELF actor may omit it and is pinned to its session employment.
          */
         get: operations["timeLeaveBalances"];
         put?: never;
@@ -5068,14 +5074,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Self leave request projections linked to Workflow cases
-         * @description Requires capability `time.leave.read`.
+         * Management leave request projections linked to Workflow cases
+         * @description Requires capability `time.leave.read`. Management actors use an explicit `employment_id`; `scope=all` remains the authorized ledger view.
          */
         get: operations["timeLeaveRequestsIndex"];
         put?: never;
         /**
-         * Reserve leave and create a Workflow Case
-         * @description Requires capability `time.leave.request`. A RESERVE ledger entry is written at submit.
+         * Reserve leave and create a Workflow Case for an authorized subject
+         * @description Requires capability `time.leave.request`. A RESERVE ledger entry is written at submit. Management actors must supply `employment_id`; a SELF actor may omit it and is pinned to its session employment.
          */
         post: operations["timeLeaveRequestsStore"];
         delete?: never;
@@ -5147,7 +5153,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List self overtime records and settlements */
+        /** List authorized overtime records and settlements */
         get: operations["timeOvertimeRecordsIndex"];
         put?: never;
         post?: never;
@@ -5168,10 +5174,10 @@ export interface paths {
         get: operations["timeOvertimeRequestsIndex"];
         put?: never;
         /**
-         * Declare overtime for the caller employment
+         * Declare overtime for an authorized explicit employee subject
          * @description Stores `declared_minutes` only. Actual minutes are recorded by the
          *     separate confirmation command; an omitted or blank Idempotency-Key is
-         *     rejected with 422.
+         *     rejected with 422. Management actors must supply `employment_id`.
          */
         post: operations["timeOvertimeRequestsStore"];
         delete?: never;
@@ -5664,10 +5670,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List self-service travel requests for the caller employment */
+        /** List authorized travel requests for an explicit employee subject */
         get: operations["listTravelRequests"];
         put?: never;
-        /** Open a travel request; overlapping active trips conflict */
+        /** Open a travel request for an explicit authorized employee; overlapping trips conflict */
         post: operations["createTravelRequest"];
         delete?: never;
         options?: never;
@@ -9615,7 +9621,15 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: unknown;
+                    employment_id: number;
+                    leaveTypeCode: string;
+                    /** Format: date */
+                    startDate: string;
+                    /** Format: date */
+                    endDate: string;
+                    halfDay?: boolean;
+                    reason: string;
+                    attachment_reference?: string | null;
                 };
             };
         };
@@ -9738,7 +9752,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    [key: string]: unknown;
+                    /** Format: date */
+                    from_date: string;
+                    /** Format: date */
+                    to_date: string;
+                    destination: string;
+                    purpose: string;
+                    reason: string;
                 };
             };
         };
@@ -19718,6 +19738,7 @@ export interface operations {
         parameters: {
             query: {
                 month: string;
+                employment_id?: number;
             };
             header?: never;
             path?: never;
@@ -19737,6 +19758,7 @@ export interface operations {
                             month?: string;
                             /** @example Asia/Shanghai */
                             timezone?: string;
+                            employment_id?: number;
                             /** @example E0001 */
                             employeeName?: string;
                             days?: {
@@ -20205,6 +20227,7 @@ export interface operations {
             query?: {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
+                employment_id?: number;
             };
             header?: never;
             path?: never;
@@ -20466,6 +20489,7 @@ export interface operations {
             query?: {
                 /** @description Business date. Defaults to today in the legal entity timezone. */
                 as_of?: components["parameters"]["AsOf"];
+                employment_id?: number;
             };
             header?: never;
             path?: never;
@@ -20804,6 +20828,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    employment_id?: number;
                     /** Format: date */
                     business_date: string;
                     declared_minutes: number;
@@ -22151,6 +22176,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    employment_id: number;
                     /** Format: date */
                     from_date: string;
                     /** Format: date */

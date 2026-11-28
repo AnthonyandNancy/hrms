@@ -124,6 +124,8 @@ export type TravelRequestInput = {
   toDate: string
   destination: string
   purpose: string
+  /** Management create: explicit authorized subject. */
+  employmentId?: number | null
 }
 
 export type TravelChangeInput = TravelRequestInput & {
@@ -479,6 +481,7 @@ export async function submitTravelRequest(
   const raw = await resourcePost<RawRecord>(
     '/v1/travel/requests',
     {
+      ...(input.employmentId !== null && input.employmentId !== undefined ? { employment_id: input.employmentId } : {}),
       from_date: input.fromDate,
       to_date: input.toDate,
       destination: input.destination,

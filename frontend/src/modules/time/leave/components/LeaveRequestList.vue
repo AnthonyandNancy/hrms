@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   cancelLeaveRequest,
@@ -79,6 +81,7 @@ const counts = computed(() => ({
 const cancelTarget = ref<LeaveRequestItem | null>(null)
 const cancelRevoke = ref(false)
 const cancelReason = ref('')
+const cancelFormModel = computed<Record<string, unknown>>(() => ({ reason: cancelReason.value }))
 const cancelError = ref<{ message: string; requestId: string | null } | null>(null)
 const localCancelling = ref(false)
 // One key per confirmed cancellation target. Editing the optional reason must
@@ -87,6 +90,26 @@ let cancelKey: string | null = null
 let cancelKeyTarget: number | null = null
 
 const cancelDialogOpen = computed(() => cancelTarget.value !== null)
+const tableRoot = ref<HTMLElement | null>(null)
+
+function requestRowClassName({ rowIndex }: { rowIndex: number }): string {
+  return `leave-requests__row leave-requests__row-${rowIndex}`
+}
+
+/** Element Plus does not forward per-row attributes; keep the existing row test ids on the real DOM rows. */
+function syncRowAttributes(): void {
+  void nextTick(() => {
+    tableRoot.value?.querySelectorAll<HTMLElement>('tbody > tr.leave-requests__row').forEach((row) => {
+      const match = /leave-requests__row-(\d+)/.exec(row.className)
+      const index = match === null ? -1 : Number(match[1])
+      const item = visible.value[index]
+      if (item !== undefined) row.setAttribute('data-testid', `leave-request-${item.caseId}`)
+    })
+  })
+}
+
+watch(() => visible.value.map((item) => item.caseId).join(','), syncRowAttributes, { flush: 'post' })
+onMounted(syncRowAttributes)
 
 const CANCEL_REASON_LABEL: Record<string, string> = {
   LEAVE_REQUEST_NOT_FOUND: '未找到该请假申请，可能已被撤回。',
@@ -229,31 +252,32 @@ async function confirmCancel(): Promise<void> {
           按审批状态筛选；待审批申请可撤回并释放预占。已通过的申请只能走受工资冻结保护的销假。
         </p>
       </div>
-      <button
+      <el-button
         v-if="props.showOnBehalf && props.canOnBehalf"
-        type="button"
         class="leave-requests__on-behalf"
         data-testid="leave-on-behalf"
         @click="emit('on-behalf')"
       >
         代员工申请
-      </button>
+      </el-button>
     </header>
 
     <div class="leave-requests__filters" role="group" aria-label="按审批状态筛选">
-      <button
+      <el-button
         v-for="filter in filters"
         :key="filter.key"
-        type="button"
+        size="small"
         class="leave-requests__filter"
         :class="{ 'leave-requests__filter--active': activeFilter === filter.key }"
+        :type="activeFilter === filter.key ? 'primary' : 'default'"
+        :plain="activeFilter !== filter.key"
         :aria-pressed="activeFilter === filter.key"
         :data-testid="`leave-filter-${filter.key}`"
         @click="activeFilter = filter.key"
       >
         {{ filter.label }}
         <span class="leave-requests__filter-count">{{ counts[filter.key] }}</span>
-      </button>
+      </el-button>
     </div>
 
     <p v-if="props.requests.length === 0" class="leave-requests__empty" data-testid="leave-requests-empty">
@@ -261,91 +285,106 @@ async function confirmCancel(): Promise<void> {
     </p>
     <p v-else-if="visible.length === 0" class="leave-requests__empty">当前筛选条件下没有请假申请。</p>
 
-    <div v-else class="leave-requests__table-wrap">
-      <table class="leave-requests__table">
-        <caption class="visually-hidden">请假申请记录，共 {{ visible.length }} 条</caption>
-        <thead>
-          <tr>
-            <th v-if="props.showEmployee" scope="col">申请人</th>
-            <th scope="col">申请编号</th>
-            <th scope="col">请假日期</th>
-            <th scope="col">时长</th>
-            <th scope="col">审批状态</th>
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in visible" :key="item.caseId" :data-testid="`leave-request-${item.caseId}`">
-            <td class="leave-requests__case">
-              <span class="mono">{{ item.caseNo }}</span>
-              <small class="leave-requests__type">{{ typeName(item) }}</small>
-            </td>
-            <td v-if="props.showEmployee" class="leave-requests__employee">
-              <span>{{ item.employeeNo || `任职 ${item.employmentId ?? '—'}` }}</span>
-              <small>{{ item.departmentName || '部门未返回' }}</small>
-              <small v-if="item.actorUserId && item.employmentId && item.actorUserId !== item.employmentId">
-                由用户 {{ item.actorUserId }} 代申请
+    <div v-else ref="tableRoot" class="leave-requests__table-wrap">
+      <el-table
+        class="leave-requests__table"
+        :data="visible"
+        :row-class-name="requestRowClassName"
+        row-key="caseId"
+        border
+      >
+        <el-table-column v-if="props.showEmployee" label="申请人" min-width="140">
+          <template #default="{ row }">
+            <div class="leave-requests__employee">
+              <span>{{ row.employeeNo || `任职 ${row.employmentId ?? '—'}` }}</span>
+              <small>{{ row.departmentName || '部门未返回' }}</small>
+              <small v-if="row.actorUserId && row.employmentId && row.actorUserId !== row.employmentId">
+                由用户 {{ row.actorUserId }} 代申请
               </small>
-            </td>
-            <td class="leave-requests__dates">
-              <span>{{ item.fromDate || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="申请编号" min-width="120">
+          <template #default="{ row }">
+            <div class="leave-requests__case">
+              <span class="mono">{{ row.caseNo }}</span>
+              <small class="leave-requests__type">{{ typeName(row) }}</small>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="请假日期" min-width="180">
+          <template #default="{ row }">
+            <div class="leave-requests__dates">
+              <span>{{ row.fromDate || '—' }}</span>
               <span aria-hidden="true">→</span>
-              <span>{{ item.toDate || '—' }}</span>
-            </td>
-            <td class="leave-requests__duration">{{ durationText(item) }}</td>
-            <td>
-              <span class="leave-request-row__status" :class="statusTone(item.applicationStatus)">
-                {{ statusLabel(item.applicationStatus) }}
-              </span>
-            </td>
-            <td class="leave-requests__actions">
-              <button
-                v-if="canCancelRequest(item)"
-                type="button"
-                class="leave-requests__cancel"
-                :data-testid="`leave-cancel-${item.caseId}`"
-                @click="openCancel(item)"
+              <span>{{ row.toDate || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="时长" width="100">
+          <template #default="{ row }">
+            <span class="leave-requests__duration">{{ durationText(row) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="审批状态" width="100">
+          <template #default="{ row }">
+            <span class="leave-request-row__status" :class="statusTone(row.applicationStatus)">
+              {{ statusLabel(row.applicationStatus) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" align="right">
+          <template #default="{ row }">
+            <div class="leave-requests__actions">
+              <el-button
+                v-if="canCancelRequest(row)"
+                link
+                type="danger"
+                size="small"
+                :data-testid="`leave-cancel-${row.caseId}`"
+                @click="openCancel(row)"
               >
                 撤回
-              </button>
-              <button
-                v-else-if="revocable(item)"
-                type="button"
-                class="leave-requests__cancel"
-                :data-testid="`leave-revoke-${item.caseId}`"
-                @click="openRevoke(item)"
+              </el-button>
+              <el-button
+                v-else-if="revocable(row)"
+                link
+                type="danger"
+                size="small"
+                :data-testid="`leave-revoke-${row.caseId}`"
+                @click="openRevoke(row)"
               >
                 销假
-              </button>
+              </el-button>
               <span v-else class="leave-requests__readonly">—</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
 
-    <div
-      v-if="cancelDialogOpen"
-      class="leave-cancel-overlay"
-      role="presentation"
-      @click.self="closeCancel"
+    <FormDialog
+      :model-value="cancelDialogOpen"
+      :title="cancelRevoke ? '确认销假' : '确认撤回请假申请'"
+      size="sm"
+      data-testid="leave-cancel-dialog"
+      :confirm-loading="localCancelling"
+      @update:model-value="(open: boolean) => { if (!open) closeCancel() }"
     >
-      <section
-        class="leave-cancel-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label="确认撤回请假申请"
-        data-testid="leave-cancel-dialog"
+      <BusinessForm
+        v-if="cancelTarget !== null"
+        :model="cancelFormModel"
+        :columns="1"
+        @submit="confirmCancel"
       >
-        <h3>{{ cancelRevoke ? '确认销假？' : '确认撤回请假申请？' }}</h3>
         <p>
-          申请 <strong class="mono">{{ cancelTarget?.caseNo }}</strong>
-          （{{ cancelTarget?.fromDate }} 至 {{ cancelTarget?.toDate }}）将被{{ cancelRevoke ? '销假，已结算额度将冲正返还' : '撤回，服务端预占余额会释放' }}。
+          申请 <strong class="mono">{{ cancelTarget.caseNo }}</strong>
+          （{{ cancelTarget.fromDate }} 至 {{ cancelTarget.toDate }}）将被{{ cancelRevoke ? '销假，已结算额度将冲正返还' : '撤回，服务端预占余额会释放' }}。
         </p>
 
         <label class="leave-cancel-dialog__field">
           <span>撤回原因</span>
-          <input
+          <el-input
             v-model="cancelReason"
             data-testid="leave-cancel-reason"
             maxlength="500"
@@ -359,23 +398,23 @@ async function confirmCancel(): Promise<void> {
             （请求编号：{{ cancelError.requestId }}）
           </span>
         </p>
+      </BusinessForm>
 
-        <footer class="leave-cancel-dialog__actions">
-          <button type="button" class="leave-cancel-dialog__secondary" :disabled="localCancelling" @click="closeCancel">
-            保留申请
-          </button>
-          <button
-            type="button"
-            class="leave-cancel-dialog__danger"
+      <template #footer="{ cancel }">
+        <div class="leave-cancel-dialog__actions">
+          <el-button :disabled="localCancelling" @click="cancel">保留申请</el-button>
+          <el-button
+            type="danger"
             data-testid="leave-cancel-confirm"
+            :loading="localCancelling"
             :disabled="localCancelling"
             @click="confirmCancel"
           >
             {{ localCancelling ? '正在处理…' : (cancelRevoke ? '确认销假' : '确认撤回') }}
-          </button>
-        </footer>
-      </section>
-    </div>
+          </el-button>
+        </div>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
@@ -545,23 +584,6 @@ async function confirmCancel(): Promise<void> {
 
 .leave-requests__on-behalf {
   flex: none;
-  padding: 6px 12px;
-  color: #fff;
-  font-size: 11.5px;
-  background: var(--color-primary, #1f5f8b);
-  border: 1px solid var(--color-primary, #1f5f8b);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-requests__cancel {
-  padding: 3px 9px;
-  color: #9f1c12;
-  font-size: 10.5px;
-  background: #fff;
-  border: 1px solid #f5c2bd;
-  border-radius: 5px;
-  cursor: pointer;
 }
 
 .leave-requests__readonly {
@@ -576,51 +598,12 @@ async function confirmCancel(): Promise<void> {
   text-align: center;
 }
 
-.leave-cancel-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgb(15 23 32 / 38%);
-}
-
-.leave-cancel-dialog {
-  width: min(420px, 100%);
-  padding: 18px 20px;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 22px 60px rgb(15 23 32 / 22%);
-}
-
-.leave-cancel-dialog h3 {
-  margin: 0 0 8px;
-  font-size: 15px;
-  font-weight: 680;
-}
-
-.leave-cancel-dialog p {
-  margin: 0 0 12px;
-  color: var(--color-ink-muted);
-  font-size: 11.5px;
-  line-height: 1.6;
-}
-
 .leave-cancel-dialog__field {
   display: flex;
   flex-direction: column;
   gap: 4px;
   color: var(--color-ink-muted);
   font-size: 10.5px;
-}
-
-.leave-cancel-dialog__field input {
-  padding: 6px 8px;
-  font: inherit;
-  color: var(--color-ink);
-  border: 1px solid var(--color-line-strong);
-  border-radius: 6px;
 }
 
 .leave-cancel-dialog__error {
@@ -644,29 +627,4 @@ async function confirmCancel(): Promise<void> {
   margin-top: 14px;
 }
 
-.leave-cancel-dialog__secondary,
-.leave-cancel-dialog__danger {
-  padding: 6px 12px;
-  font-size: 11.5px;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.leave-cancel-dialog__secondary {
-  color: var(--color-ink);
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-}
-
-.leave-cancel-dialog__danger {
-  color: #fff;
-  background: #b3261e;
-  border: 1px solid #b3261e;
-}
-
-.leave-cancel-dialog__secondary:disabled,
-.leave-cancel-dialog__danger:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
 </style>
