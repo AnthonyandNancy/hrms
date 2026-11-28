@@ -6,6 +6,7 @@ import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -486,7 +487,7 @@ onMounted(() => {
   <div class="payroll-detail" data-page="payroll-run-detail">
     <header class="payroll-detail__header">
       <div>
-        <button type="button" class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</button>
+        <el-button link class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</el-button>
         <p class="payroll-detail__breadcrumb">薪酬 · 工资批次详情</p>
         <h1 class="payroll-detail__title">
           <template v-if="detail !== null">{{ periodLabel }} 工资批次</template>
@@ -607,7 +608,13 @@ onMounted(() => {
         </div>
       </section>
 
-      <el-dialog v-model="moreOpen" :title="moreTitle" width="520px" :close-on-click-modal="false" data-testid="payroll-more-dialog">
+      <FormDialog
+        v-model="moreOpen"
+        :title="moreTitle"
+        size="sm"
+        :confirm-loading="moreSaving"
+        data-testid="payroll-more-dialog"
+      >
         <div class="payroll-detail__more-form">
           <label v-if="moreAction === 'correction'">更正期间<el-input v-model="morePeriod" maxlength="7" placeholder="YYYY-MM" data-testid="payroll-more-period" /></label>
           <label v-if="moreAction === 'reopen'">审批人用户编号（逗号分隔，至少两人）<el-input v-model="moreApprovers" data-testid="payroll-more-approvers" /></label>
@@ -622,23 +629,23 @@ onMounted(() => {
           <p v-if="moreError" class="payroll-detail__error" role="alert" data-testid="payroll-more-error">{{ moreError }}</p>
         </div>
         <template #footer><el-button @click="closeMore">取消</el-button><el-button type="primary" :loading="moreSaving" data-testid="payroll-more-submit" @click="submitMore">确认</el-button></template>
-      </el-dialog>
+      </FormDialog>
 
       <p v-if="actionError !== ''" class="payroll-detail__error" role="alert">{{ actionError }}</p>
       <p v-if="actionSuccess !== ''" class="payroll-detail__success" role="status">{{ actionSuccess }}</p>
 
       <nav class="payroll-detail__tabs" aria-label="工资批次详情分区" role="tablist">
-        <button
+        <el-button
           v-for="tab in DETAIL_TABS"
           :key="tab.key"
-          type="button"
           role="tab"
           :aria-selected="activeDetailTab === tab.key"
+          class="payroll-detail__tab"
           :data-testid="`payroll-detail-tab-${tab.key}`"
           @click="selectDetailTab(tab.key)"
         >
           {{ tab.label }}
-        </button>
+        </el-button>
       </nav>
 
       <section
@@ -725,24 +732,24 @@ onMounted(() => {
           </div>
         </div>
         <div class="payroll-detail__export-actions">
-          <button
-            type="button"
+          <el-button
             class="payroll-detail__secondary"
             :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
+            :loading="exportKind === 'bank'"
             data-testid="payroll-export-bank"
             @click="download('bank')"
           >
             {{ exportKind === 'bank' ? '正在生成…' : '银行代发导出' }}
-          </button>
-          <button
-            type="button"
+          </el-button>
+          <el-button
             class="payroll-detail__secondary"
             :disabled="!canExportCapability || exportKind !== null || !['APPROVED', 'PUBLISHED', 'PAID', 'CLOSED'].includes(detail.status)"
+            :loading="exportKind === 'tax'"
             data-testid="payroll-export-tax"
             @click="download('tax')"
           >
             {{ exportKind === 'tax' ? '正在生成…' : '税务申报导出' }}
-          </button>
+          </el-button>
         </div>
         <p v-if="!canExportCapability" class="payroll-detail__masked">
           缺少 payroll.export 能力，导出按钮已禁用。
@@ -1045,9 +1052,9 @@ onMounted(() => {
               <span class="payroll-detail__failure">{{ row.failureReason ?? '—' }}</span>
             </template>
             <template #cell-actions="{ row }">
-              <button type="button" class="payroll-detail__link" @click="openPayslip(asPayrollEmployee(row))">
+              <el-button link class="payroll-detail__link" @click="openPayslip(asPayrollEmployee(row))">
                 查看工资条
-              </button>
+              </el-button>
             </template>
           </DataTable>
         </div>
@@ -1082,12 +1089,9 @@ onMounted(() => {
 .payroll-detail__back {
   margin-bottom: 10px;
   padding: 0;
-  background: none;
-  border: none;
   color: #1d4ed8;
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .payroll-detail__breadcrumb {
@@ -1217,7 +1221,7 @@ onMounted(() => {
   border-radius: 10px;
 }
 
-.payroll-detail__tabs button {
+.payroll-detail__tab {
   padding: 8px 16px;
   color: #475569;
   font-size: 12.5px;
@@ -1228,7 +1232,7 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.payroll-detail__tabs button[aria-selected='true'] {
+.payroll-detail__tab[aria-selected='true'] {
   color: #1d4ed8;
   background: #eff6ff;
   border-color: #bfdbfe;
@@ -1248,13 +1252,6 @@ onMounted(() => {
   background: #fff;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  cursor: pointer;
-}
-
-.payroll-detail__secondary:disabled {
-  color: #94a3b8;
-  background: #f1f5f9;
-  cursor: not-allowed;
 }
 
 .payroll-detail__scroll {
@@ -1295,12 +1292,9 @@ onMounted(() => {
 
 .payroll-detail__link {
   padding: 0;
-  background: none;
-  border: none;
   color: #1d4ed8;
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .payroll-detail__failure {

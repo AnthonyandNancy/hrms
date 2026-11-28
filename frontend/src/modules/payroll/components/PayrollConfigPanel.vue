@@ -4,8 +4,11 @@ import { ElMessage } from 'element-plus'
 import { formatBusinessDate, parseYuanToCents } from '@/utils/format'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import PayrollRuleVersionEditor from './PayrollRuleVersionEditor.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import ContractPicker from '@/shared/ui/pickers/ContractPicker.vue'
 import SalarySchemePicker from '@/shared/ui/pickers/SalarySchemePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import { useSessionStore } from '@/stores/session'
@@ -94,11 +97,19 @@ const schemeForm = reactive({
 
 const compensationForm = reactive({
   employmentId: null as number | null,
+  contractVersionId: null as number | null,
   effectiveFrom: '',
   baseSalaryYuan: '',
   salarySchemeId: null as number | null,
 })
 const compensationPickerDate = todayBusinessDate()
+
+function captureDateInput(draft: object, field: string, event: Event): void {
+  const value = (event.target as HTMLInputElement | null)?.value ?? ''
+  if (value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    ;(draft as Record<string, string>)[field] = value
+  }
+}
 
 const filteredItems = computed(() => {
   const term = itemSearch.value.trim().toLowerCase()
@@ -363,6 +374,7 @@ async function saveScheme(): Promise<void> {
 function openCompensation(): void {
   Object.assign(compensationForm, {
     employmentId: null,
+    contractVersionId: null,
     effectiveFrom: '',
     baseSalaryYuan: '',
     salarySchemeId: null,
@@ -374,6 +386,14 @@ function openCompensation(): void {
 async function saveCompensation(): Promise<void> {
   if (compensationForm.employmentId === null) {
     actionError.value = '请选择员工。'
+    return
+  }
+  if (session.can('people.contract.read') && compensationForm.contractVersionId === null) {
+    actionError.value = '请选择该员工的有效劳动合同。'
+    return
+  }
+  if (compensationForm.effectiveFrom === '') {
+    actionError.value = '请选择生效日。'
     return
   }
   if (compensationForm.salarySchemeId === null) {
@@ -398,6 +418,7 @@ async function saveCompensation(): Promise<void> {
   try {
     await createEmployeeCompensation({
       employment_id: compensationForm.employmentId,
+      contract_version_id: compensationForm.contractVersionId,
       effective_from: compensationForm.effectiveFrom,
       base_salary_cents: baseSalaryCents,
       currency: 'CNY',
@@ -437,21 +458,21 @@ onMounted(() => {
     </div>
 
     <div class="payroll-config__tabs" role="tablist" aria-label="薪酬配置分类">
-      <button
+      <el-button
         v-for="tab in [
           { key: 'items' as const, label: '薪资项目' },
           { key: 'plans' as const, label: '薪酬方案' },
           { key: 'compensations' as const, label: '员工薪资档案' },
         ]"
         :key="tab.key"
-        type="button"
         role="tab"
         :aria-selected="activeTab === tab.key"
+        class="payroll-config__tab"
         :data-testid="`payroll-config-tab-${tab.key}`"
         @click="activeTab = tab.key"
       >
         {{ tab.label }}
-      </button>
+      </el-button>
     </div>
 
     <p v-if="loadError !== ''" class="payroll-config__warning" role="status">{{ loadError }}</p>
@@ -587,7 +608,13 @@ onMounted(() => {
       </DataTable>
     </template>
 
-    <el-dialog v-model="itemDialogOpen" title="新增薪资项目" width="520px" :close-on-click-modal="false" data-testid="payroll-item-dialog">
+    <FormDialog
+      v-model="itemDialogOpen"
+      title="新增薪资项目"
+      size="sm"
+      :confirm-loading="saving"
+      data-testid="payroll-item-dialog"
+    >
       <label class="payroll-config__field">项目编码
         <el-input v-model="itemForm.code" data-testid="payroll-item-code" placeholder="例如 PERFORMANCE_BONUS" maxlength="64" />
       </label>
@@ -611,7 +638,9 @@ onMounted(() => {
         </el-select>
       </label>
       <label class="payroll-config__field">生效日
-        <el-input v-model="itemForm.effectiveFrom" type="date" data-testid="payroll-item-effective-from" />
+        <span class="payroll-config__date" @input.capture="captureDateInput(itemForm, 'effectiveFrom', $event)">
+          <BusinessDatePicker v-model="itemForm.effectiveFrom" data-testid="payroll-item-effective-from" />
+        </span>
       </label>
       <div class="payroll-config__checks">
         <el-checkbox v-model="itemForm.taxable">计税</el-checkbox>
@@ -622,15 +651,23 @@ onMounted(() => {
         <el-button @click="itemDialogOpen = false">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="payroll-item-save" @click="saveItem">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="versionDialogOpen" title="复制为新版本" width="520px" :close-on-click-modal="false" data-testid="payroll-item-version-dialog">
+    <FormDialog
+      v-model="versionDialogOpen"
+      title="复制为新版本"
+      size="sm"
+      :confirm-loading="saving"
+      data-testid="payroll-item-version-dialog"
+    >
       <p class="payroll-config__muted">当前版本：{{ selectedItem?.code }} v{{ selectedItem?.version }}。保存会追加新版本，旧版本业务字段不改写。</p>
       <label class="payroll-config__field">中文名称
         <el-input v-model="versionForm.name" data-testid="payroll-item-version-name" maxlength="160" />
       </label>
       <label class="payroll-config__field">生效日
-        <el-input v-model="versionForm.effectiveFrom" type="date" data-testid="payroll-item-version-effective-from" />
+        <span class="payroll-config__date" @input.capture="captureDateInput(versionForm, 'effectiveFrom', $event)">
+          <BusinessDatePicker v-model="versionForm.effectiveFrom" data-testid="payroll-item-version-effective-from" />
+        </span>
       </label>
       <div class="payroll-config__checks">
         <el-checkbox v-model="versionForm.taxable">计税</el-checkbox>
@@ -640,9 +677,15 @@ onMounted(() => {
         <el-button @click="versionDialogOpen = false">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="payroll-item-version-save" @click="saveVersion">追加版本</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="retireDialogOpen" title="停用薪资项目" width="480px" :close-on-click-modal="false" data-testid="payroll-item-retire-dialog">
+    <FormDialog
+      v-model="retireDialogOpen"
+      title="停用薪资项目"
+      size="sm"
+      :confirm-loading="saving"
+      data-testid="payroll-item-retire-dialog"
+    >
       <p class="payroll-config__muted">
         停用后该项目不能用于新方案或新批次；历史工资条与已冻结批次保持原值。被未来方案引用时服务端会拒绝。
       </p>
@@ -653,11 +696,17 @@ onMounted(() => {
         <el-button @click="retireDialogOpen = false">取消</el-button>
         <el-button type="danger" :loading="saving" data-testid="payroll-item-retire-confirm" @click="confirmRetire">确认停用</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
     <PayrollRuleVersionEditor v-if="canPrepare" v-model="ruleEditorOpen" />
 
-    <el-dialog v-model="schemeDialogOpen" title="新建薪酬方案" width="520px" :close-on-click-modal="false" data-testid="payroll-scheme-dialog">
+    <FormDialog
+      v-model="schemeDialogOpen"
+      title="新建薪酬方案"
+      size="sm"
+      :confirm-loading="saving"
+      data-testid="payroll-scheme-dialog"
+    >
       <label class="payroll-config__field">方案编码
         <el-input v-model="schemeForm.code" data-testid="payroll-scheme-code" maxlength="64" />
       </label>
@@ -668,7 +717,9 @@ onMounted(() => {
         <el-input v-model="schemeForm.currency" data-testid="payroll-scheme-currency" maxlength="3" />
       </label>
       <label class="payroll-config__field">生效日
-        <el-input v-model="schemeForm.validFrom" type="date" data-testid="payroll-scheme-valid-from" />
+        <span class="payroll-config__date" @input.capture="captureDateInput(schemeForm, 'validFrom', $event)">
+          <BusinessDatePicker v-model="schemeForm.validFrom" data-testid="payroll-scheme-valid-from" />
+        </span>
       </label>
       <label class="payroll-config__field">加班倍率（十进制字符串）
         <el-input v-model="schemeForm.overtimeMultiplier" data-testid="payroll-scheme-multiplier" />
@@ -678,9 +729,15 @@ onMounted(() => {
         <el-button @click="schemeDialogOpen = false">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="payroll-scheme-save" @click="saveScheme">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="compensationDialogOpen" title="新增员工薪资档案版本" width="520px" :close-on-click-modal="false" data-testid="payroll-compensation-dialog">
+    <FormDialog
+      v-model="compensationDialogOpen"
+      title="新增员工薪资档案版本"
+      size="md"
+      :confirm-loading="saving"
+      data-testid="payroll-compensation-dialog"
+    >
       <label class="payroll-config__field">员工
         <EmployeePicker
           v-model="compensationForm.employmentId"
@@ -689,8 +746,19 @@ onMounted(() => {
           label="选择薪资档案员工"
         />
       </label>
+      <label class="payroll-config__field">劳动合同
+        <ContractPicker
+          v-model="compensationForm.contractVersionId"
+          :employment-id="compensationForm.employmentId"
+          :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
+          data-testid="payroll-compensation-contract-picker"
+          label="选择劳动合同版本"
+        />
+      </label>
       <label class="payroll-config__field">生效日
-        <el-input v-model="compensationForm.effectiveFrom" type="date" data-testid="payroll-compensation-effective-from" />
+        <span class="payroll-config__date" @input.capture="captureDateInput(compensationForm, 'effectiveFrom', $event)">
+          <BusinessDatePicker v-model="compensationForm.effectiveFrom" data-testid="payroll-compensation-effective-from" />
+        </span>
       </label>
       <label class="payroll-config__field">基本工资（元）
         <el-input v-model="compensationForm.baseSalaryYuan" data-testid="payroll-compensation-salary" placeholder="例如 8000.00" />
@@ -708,7 +776,7 @@ onMounted(() => {
         <el-button @click="compensationDialogOpen = false">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="payroll-compensation-save" @click="saveCompensation">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 
@@ -726,7 +794,7 @@ onMounted(() => {
   padding: 0 16px;
 }
 
-.payroll-config__tabs button {
+.payroll-config__tab {
   padding: 6px 12px;
   color: #475569;
   font-size: 12px;
@@ -737,10 +805,15 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.payroll-config__tabs button[aria-selected='true'] {
+.payroll-config__tab[aria-selected='true'] {
   color: #fff;
   background: #1d4ed8;
   border-color: #1d4ed8;
+}
+
+.payroll-config__date {
+  display: block;
+  width: 100%;
 }
 
 .payroll-config__toolbar {

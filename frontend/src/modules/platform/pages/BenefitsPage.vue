@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { errorCopy } from '@/api/errors'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatMoney, parseYuanToCents, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import StatutoryParametersPanel from '../components/StatutoryParametersPanel.vue'
 import {
   createBenefitEnrollment,
   createBenefitPlan,
   createBenefitTransaction,
   isForbidden,
+  listBenefitEnrollmentOptions,
+  listBenefitPlanOptions,
   listBenefitEnrollments,
   listBenefitPlans,
   listBenefitTransactions,
@@ -23,6 +29,8 @@ import {
   type BenefitEnrollment,
   type BenefitPlan,
   type BenefitTransaction,
+  type BenefitEnrollmentOption,
+  type BenefitPlanOption,
 } from '../api/settings'
 import { nextIdempotencyKey } from '../platformRead'
 
@@ -108,18 +116,23 @@ const form = reactive({
 })
 
 const enrollmentForm = reactive({
-  planId: 0 as number,
-  employmentId: '',
+  planId: null as number | null,
+  employmentId: null as number | null,
   baseYuan: '',
   effectiveFrom: todayBusinessDate(),
   effectiveTo: '',
 })
 
 const transactionForm = reactive({
-  enrollmentId: '',
+  enrollmentId: null as number | null,
   period: todayBusinessDate().slice(0, 7),
   payrollRunId: '',
 })
+
+const enrollmentOptionsLoading = ref(false)
+const enrollmentOptionsError = ref('')
+const planOptionsForEmployee = ref<BenefitPlanOption[]>([])
+const enrollmentOptions = ref<BenefitEnrollmentOption[]>([])
 
 const transactionSaving = ref(false)
 const transactionSavingId = ref<number | null>(null)
@@ -182,11 +195,6 @@ const transactionRows = computed(() =>
     reverseAvailable: transaction.entryType === 'RECORD' && !reversedRecordIds.value.has(transaction.id),
   })),
 )
-
-const planOptions = computed(() => plans.value.map((plan) => ({
-  value: plan.id,
-  label: `${plan.code} · ${plan.name} · 第 ${plan.version} 版`,
-})))
 
 const partial = computed(() => enrollmentsError.value !== null || transactionsError.value !== null)
 const partialReason = computed(() => {
@@ -399,7 +407,7 @@ async function loadTab(tab: BenefitsTab): Promise<void> {
     plansLoaded.value = false
     enrollmentsLoaded.value = false
     await Promise.all([loadEnrollments(false), loadPlans()])
-    if (enrollmentForm.planId < 1) resetEnrollmentForm()
+    if (enrollmentForm.planId === null) resetEnrollmentForm()
     return
   }
   transactionsLoaded.value = false
@@ -428,12 +436,50 @@ function resetForm(): void {
 }
 
 function resetEnrollmentForm(): void {
-  enrollmentForm.planId = planOptions.value[0]?.value ?? 0
-  enrollmentForm.employmentId = ''
+  enrollmentForm.planId = null
+  enrollmentForm.employmentId = null
   enrollmentForm.baseYuan = ''
   enrollmentForm.effectiveFrom = todayBusinessDate()
   enrollmentForm.effectiveTo = ''
 }
+
+const transactionEmployeeId = ref<number | null>(null)
+
+watch(() => transactionEmployeeId.value, async (employmentId) => {
+  transactionForm.enrollmentId = null
+  enrollmentOptions.value = []
+  if (employmentId === null) return
+  enrollmentOptionsLoading.value = true
+  enrollmentOptionsError.value = ''
+  try {
+    enrollmentOptions.value = await listBenefitEnrollmentOptions(employmentId)
+  } catch (error) {
+    enrollmentOptionsError.value = errorCopy(error)
+  } finally {
+    enrollmentOptionsLoading.value = false
+  }
+})
+
+watch(() => enrollmentForm.employmentId, async (employmentId) => {
+  enrollmentForm.planId = null
+  planOptionsForEmployee.value = []
+  enrollmentOptions.value = []
+  if (employmentId === null) return
+  enrollmentOptionsLoading.value = true
+  enrollmentOptionsError.value = ''
+  try {
+    const [plans, enrollments] = await Promise.all([
+      listBenefitPlanOptions(employmentId),
+      listBenefitEnrollmentOptions(employmentId),
+    ])
+    planOptionsForEmployee.value = plans
+    enrollmentOptions.value = enrollments
+  } catch (error) {
+    enrollmentOptionsError.value = errorCopy(error)
+  } finally {
+    enrollmentOptionsLoading.value = false
+  }
+})
 
 async function submitEnrollment(): Promise<void> {
   enrollmentError.value = ''
@@ -444,13 +490,12 @@ async function submitEnrollment(): Promise<void> {
     return
   }
 
-  const employmentText = enrollmentForm.employmentId.trim()
-  if (!/^\d+$/.test(employmentText) || Number(employmentText) < 1) {
-    enrollmentError.value = '请输入有效的员工任职编号。'
+  if (enrollmentForm.employmentId === null) {
+    enrollmentError.value = '请选择员工。'
     return
   }
-  if (!Number.isSafeInteger(enrollmentForm.planId) || enrollmentForm.planId < 1) {
-    enrollmentError.value = '请选择福利方案。'
+  if (enrollmentForm.planId === null || enrollmentForm.planId < 1) {
+    enrollmentError.value = '请选择适用于该员工的福利方案。'
     return
   }
 
@@ -477,8 +522,8 @@ async function submitEnrollment(): Promise<void> {
   enrollmentSaving.value = true
   try {
     await createBenefitEnrollment({
-      planId: enrollmentForm.planId,
-      employmentId: Number(employmentText),
+      planId: Number(enrollmentForm.planId),
+      employmentId: Number(enrollmentForm.employmentId),
       baseAmountCents,
       effectiveFrom: enrollmentForm.effectiveFrom,
       effectiveTo: enrollmentForm.effectiveTo === '' ? null : enrollmentForm.effectiveTo,
@@ -501,7 +546,7 @@ function enrollmentErrorCopy(error: unknown): string {
 }
 
 function resetTransactionForm(): void {
-  transactionForm.enrollmentId = ''
+  transactionForm.enrollmentId = null
   transactionForm.period = todayBusinessDate().slice(0, 7)
   transactionForm.payrollRunId = ''
 }
@@ -556,9 +601,8 @@ async function submitTransaction(): Promise<void> {
     return
   }
 
-  const enrollmentText = transactionForm.enrollmentId.trim()
-  if (!/^\d+$/.test(enrollmentText) || Number(enrollmentText) < 1) {
-    transactionError.value = '请输入有效的参保编号。'
+  if (transactionForm.enrollmentId === null || transactionForm.enrollmentId < 1) {
+    transactionError.value = '请选择参保版本。'
     return
   }
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(transactionForm.period.trim())) {
@@ -574,7 +618,7 @@ async function submitTransaction(): Promise<void> {
   transactionSaving.value = true
   try {
     await createBenefitTransaction({
-      enrollmentId: Number(enrollmentText),
+      enrollmentId: Number(transactionForm.enrollmentId),
       period: transactionForm.period.trim(),
       payrollRunId: payrollText === '' ? null : Number(payrollText),
     }, nextIdempotencyKey('benefit-transaction'))
@@ -699,7 +743,7 @@ function retry(): void {
 
 watch(currentTab, (tab) => {
   if (!canRead.value) return
-  if (tab === 'enrollments' && enrollmentForm.planId < 1) resetEnrollmentForm()
+  if (tab === 'enrollments' && (enrollmentForm.planId === null || enrollmentForm.planId < 1)) resetEnrollmentForm()
   void ensureTabLoaded(tab)
 })
 
@@ -843,7 +887,7 @@ onMounted(() => {
               </div>
               <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
               <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
-              <div class="panel__body benefit-form">
+              <BusinessForm :model="form" :columns="2" class="panel__body benefit-form" @submit="submitPlan">
                 <label class="benefit-field">
                   <span>方案代码</span>
                   <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
@@ -862,30 +906,26 @@ onMounted(() => {
                 </label>
                 <label class="benefit-field">
                   <span>生效日</span>
-                  <el-date-picker
+                  <BusinessDatePicker
                     v-model="form.effectiveFrom"
                     class="benefit-field__date"
                     data-testid="benefit-plan-effective-from"
-                    type="date"
-                    value-format="YYYY-MM-DD"
                     aria-label="生效日"
                   />
                 </label>
                 <label class="benefit-field">
                   <span>失效日（可选）</span>
-                  <el-date-picker
+                  <BusinessDatePicker
                     v-model="form.effectiveTo"
                     class="benefit-field__date"
                     data-testid="benefit-plan-effective-to"
-                    type="date"
-                    value-format="YYYY-MM-DD"
                     aria-label="失效日"
                   />
                 </label>
                 <el-button type="primary" :loading="saving" data-testid="benefit-plan-submit" @click="submitPlan">
                   创建方案版本
                 </el-button>
-              </div>
+              </BusinessForm>
             </section>
           </template>
         </template>
@@ -955,47 +995,67 @@ onMounted(() => {
               />
             </section>
             <section v-if="canManage" class="panel" data-testid="benefit-enrollment-editor-panel">
-              <div v-if="canManage" class="panel__body benefit-form" data-testid="benefit-enrollment-editor">
+              <BusinessForm
+                v-if="canManage"
+                :model="enrollmentForm"
+                :columns="2"
+                class="panel__body benefit-form"
+                data-testid="benefit-enrollment-editor"
+                @submit="submitEnrollment"
+              >
+                <label class="benefit-field">
+                  <span>员工</span>
+                  <EmployeePicker
+                    v-model="enrollmentForm.employmentId"
+                    :as-of="enrollmentForm.effectiveFrom"
+                    data-testid="benefit-enrollment-employment"
+                    label="选择参保员工"
+                  />
+                </label>
                 <label class="benefit-field">
                   <span>福利方案</span>
-                  <el-select v-model="enrollmentForm.planId" data-testid="benefit-enrollment-plan" aria-label="福利方案">
-                    <el-option v-for="option in planOptions" :key="option.value" :label="option.label" :value="option.value" />
+                  <el-select
+                    v-model="enrollmentForm.planId"
+                    data-testid="benefit-enrollment-plan"
+                    aria-label="福利方案"
+                    :loading="enrollmentOptionsLoading"
+                    placeholder="请选择适用于该员工的方案"
+                  >
+                    <el-option
+                      v-for="option in planOptionsForEmployee"
+                      :key="option.id"
+                      :label="`${option.code} · ${option.name} · V${option.version}`"
+                      :value="option.id"
+                    />
                   </el-select>
                 </label>
-                <label class="benefit-field">
-                  <span>员工任职编号</span>
-                  <el-input v-model="enrollmentForm.employmentId" data-testid="benefit-enrollment-employment" inputmode="numeric" />
-                </label>
+                <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
                 <label class="benefit-field">
                   <span>参保基数（元）</span>
                   <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
                 </label>
                 <label class="benefit-field">
                   <span>生效日</span>
-                  <el-date-picker
+                  <BusinessDatePicker
                     v-model="enrollmentForm.effectiveFrom"
                     class="benefit-field__date"
                     data-testid="benefit-enrollment-effective-from"
-                    type="date"
-                    value-format="YYYY-MM-DD"
                     aria-label="参保生效日"
                   />
                 </label>
                 <label class="benefit-field">
                   <span>失效日（可选）</span>
-                  <el-date-picker
+                  <BusinessDatePicker
                     v-model="enrollmentForm.effectiveTo"
                     class="benefit-field__date"
                     data-testid="benefit-enrollment-effective-to"
-                    type="date"
-                    value-format="YYYY-MM-DD"
                     aria-label="参保失效日"
                   />
                 </label>
                 <el-button type="primary" :loading="enrollmentSaving" data-testid="benefit-enrollment-submit" @click="submitEnrollment">
                   登记参保版本
                 </el-button>
-              </div>
+              </BusinessForm>
             </section>
           </template>
         </template>
@@ -1072,10 +1132,38 @@ onMounted(() => {
               </p>
             </section>
             <section v-if="canManage" class="panel" data-testid="benefit-transaction-editor-panel">
-              <div v-if="canManage" class="panel__body benefit-form" data-testid="benefit-transaction-editor">
+              <BusinessForm
+                v-if="canManage"
+                :model="transactionForm"
+                :columns="2"
+                class="panel__body benefit-form"
+                data-testid="benefit-transaction-editor"
+                @submit="submitTransaction"
+              >
                 <label class="benefit-field">
-                  <span>参保编号</span>
-                  <el-input v-model="transactionForm.enrollmentId" data-testid="benefit-transaction-enrollment" inputmode="numeric" />
+                  <span>员工</span>
+                  <EmployeePicker
+                    v-model="transactionEmployeeId"
+                    :as-of="todayBusinessDate()"
+                    data-testid="benefit-transaction-employment"
+                    label="选择台账员工"
+                  />
+                </label>
+                <label class="benefit-field">
+                  <span>参保版本</span>
+                  <el-select
+                    v-model="transactionForm.enrollmentId"
+                    data-testid="benefit-transaction-enrollment"
+                    aria-label="参保版本"
+                    placeholder="请选择参保版本"
+                  >
+                    <el-option
+                      v-for="option in enrollmentOptions"
+                      :key="option.id"
+                      :label="`${option.planName} · 员工 #${option.employmentId} · ${option.effectiveFrom}`"
+                      :value="option.id"
+                    />
+                  </el-select>
                 </label>
                 <label class="benefit-field">
                   <span>计费期间</span>
@@ -1088,7 +1176,7 @@ onMounted(() => {
                 <el-button type="primary" :loading="transactionSaving" data-testid="benefit-transaction-submit" @click="submitTransaction">
                   登记缴费台账
                 </el-button>
-              </div>
+              </BusinessForm>
             </section>
           </template>
         </template>

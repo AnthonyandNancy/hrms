@@ -17,7 +17,7 @@ const router = useRouter()
 const session = useSessionStore()
 
 const canRead = computed(() => session.can('payroll.run.read'))
-const canPayslip = computed(() => session.can('payroll.payslip.read.self'))
+const canPayslip = computed(() => session.can('payroll.payslip.read'))
 const canReport = computed(() => session.can('payroll.report.read'))
 
 const TABS: ReadonlyArray<{ key: PayrollTab; label: string }> = [
@@ -115,17 +115,17 @@ onMounted(() => {
 
     <template v-else>
       <nav class="payroll-workspace__tabs" aria-label="薪资工作台分类" role="tablist">
-        <button
+        <el-button
           v-for="tab in visibleTabs"
           :key="tab.key"
-          type="button"
           role="tab"
           :aria-selected="currentTab === tab.key"
+          class="payroll-workspace__tab"
           :data-testid="`payroll-tab-${tab.key}`"
           @click="selectTab(tab.key)"
         >
           {{ tab.label }}
-        </button>
+        </el-button>
       </nav>
 
       <PayrollBatchesPanel v-if="currentTab === 'batches'" />
@@ -186,7 +186,7 @@ onMounted(() => {
   border-radius: 10px;
 }
 
-.payroll-workspace__tabs button {
+.payroll-workspace__tab {
   padding: 8px 18px;
   color: #475569;
   font-size: 12.5px;
@@ -197,7 +197,7 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.payroll-workspace__tabs button[aria-selected='true'] {
+.payroll-workspace__tab[aria-selected='true'] {
   color: #1d4ed8;
   background: #eff6ff;
   border-color: #bfdbfe;

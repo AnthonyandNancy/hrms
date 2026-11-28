@@ -434,3 +434,8 @@
 | 383 | `GET` | `/v1/imports/jobs/{id}/errors` | `platform.import.job.manage` | `COMPANY` | kernel | — |
 | 384 | `GET` | `/v1/imports/jobs/{id}/errors.csv` | `platform.import.job.manage` | `COMPANY` | kernel | — |
 | 385 | `POST` | `/v1/imports/jobs/{id}/retry-failed` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 404 | `GET` | `/v1/payroll/management/payslips` | `payroll.payslip.read` | `PAYROLL_RUN` | kernel | — |
+| 405 | `GET` | `/v1/payroll/management/payslips/{id}` | `payroll.payslip.read` | `PAYROLL_RUN` | kernel | — |
+| 406 | `GET` | `/v1/payroll/management/payslips/export` | `payroll.export` | `PAYROLL_RUN` | kernel | — |
+| 407 | `GET` | `/v1/benefits/references/plans` | `benefit.read` | `COMPANY` | kernel | — |
+| 408 | `GET` | `/v1/benefits/references/enrollments/{id}` | `benefit.read` | `COMPANY` | kernel | — |

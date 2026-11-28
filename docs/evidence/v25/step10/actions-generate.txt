@@ -1,0 +1,8 @@
+
+> factoryhr@1.0.0 actions:generate D:\code\ai\factoryHR
+> node scripts/generate_action_manifest.mjs
+
+wrote docs/generated/page-actions.json
+wrote frontend/src/generated/pageActions.ts
+wrote backend/app/Modules/IAM/Authorization/pageActions.generated.php
+action manifest OK (27 pages, 147 actions, 82 explicit write gaps, 8 owned capability gaps)

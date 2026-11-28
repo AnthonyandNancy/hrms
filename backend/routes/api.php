@@ -1466,6 +1466,20 @@ Route::prefix('payroll')->middleware(['auth.session', 'csrf.header'])->group(fun
         ->middleware('capability:payroll.payslip.read.self,SELF')
         ->name('payroll.payslips.show');
 
+    // Management payslips are a distinct, run-anchored surface. The old self
+    // route is not widened: a management caller must hold payroll.payslip.read
+    // and be a recorded member of the run.
+    Route::get('/management/payslips', [PayrollPayslipController::class, 'management'])
+        ->middleware('capability:payroll.payslip.read,PAYROLL_RUN,run_id')
+        ->name('payroll.management.payslips.index');
+    Route::get('/management/payslips/export', [PayrollPayslipController::class, 'managementExport'])
+        ->middleware(['mfa.step-up', 'capability:payroll.export,PAYROLL_RUN,run_id'])
+        ->name('payroll.management.payslips.export');
+    Route::get('/management/payslips/{id}', [PayrollPayslipController::class, 'managementShow'])
+        ->whereNumber('id')
+        ->middleware('capability:payroll.payslip.read,PAYROLL_RUN,id')
+        ->name('payroll.management.payslips.show');
+
     Route::get('/statutory-parameters', [PayrollStatutoryParameterController::class, 'index'])
         ->middleware('capability:payroll.parameters.read,COMPANY')
         ->name('payroll.parameters.index');
@@ -1526,6 +1540,14 @@ Route::prefix('benefits')->middleware(['auth.session', 'csrf.header'])->group(fu
         ->whereNumber('id')
         ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:benefit.manage,COMPANY'])
         ->name('benefits.transactions.reverse');
+
+    Route::get('/references/plans', [App\Modules\Payroll\Http\Controllers\BenefitReferenceController::class, 'plans'])
+        ->middleware(['mfa.enrolled', 'capability:benefit.read,COMPANY'])
+        ->name('benefits.references.plans');
+    Route::get('/references/enrollments/{id}', [App\Modules\Payroll\Http\Controllers\BenefitReferenceController::class, 'enrollment'])
+        ->whereNumber('id')
+        ->middleware(['mfa.enrolled', 'capability:benefit.read,COMPANY'])
+        ->name('benefits.references.enrollment');
 });
 
 /*

@@ -2103,4 +2103,34 @@ return [
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
     ],
+    'GET /v1/payroll/management/payslips' => [
+        'capability' => 'payroll.payslip.read',
+        'anchor' => 'PAYROLL_RUN',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+    ],
+    'GET /v1/payroll/management/payslips/{id}' => [
+        'capability' => 'payroll.payslip.read',
+        'anchor' => 'PAYROLL_RUN',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+    ],
+    'GET /v1/payroll/management/payslips/export' => [
+        'capability' => 'payroll.export',
+        'anchor' => 'PAYROLL_RUN',
+        'risk' => 'critical',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+    ],
+    'GET /v1/benefits/references/plans' => [
+        'capability' => 'benefit.read',
+        'anchor' => 'COMPANY',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+    ],
+    'GET /v1/benefits/references/enrollments/{id}' => [
+        'capability' => 'benefit.read',
+        'anchor' => 'COMPANY',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export', 'mfa_required'],
+    ],
 ];

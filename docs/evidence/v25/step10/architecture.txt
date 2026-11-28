@@ -1,0 +1,7 @@
+Scanned 838 module PHP files.
+WARN Platform/Migration/Adapters/DatabaseMigrationTarget.php:114 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:65 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:120 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:134 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+Warnings (non-blocking): 4
+Module boundaries OK.

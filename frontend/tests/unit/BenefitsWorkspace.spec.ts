@@ -63,9 +63,11 @@ function useCapabilities(capabilities: string[]): void {
 
 
 const SelectStub = defineComponent({
+  name: 'ElSelect',
+  inheritAttrs: false,
   props: { modelValue: [String, Number] },
   emits: ['update:modelValue'],
-  template: `<select :value="modelValue" @change="$emit('update:modelValue', $event.target.value)"><slot /></select>`,
+  template: `<select v-bind="$attrs" :value="modelValue" @change="$emit('update:modelValue', $event.target.value)"><slot /></select>`,
 })
 
 const OptionStub = defineComponent({
@@ -199,6 +201,9 @@ const statutoryRows = [
 
 function mockBenefitsAndStatutory() {
   resource.get.mockImplementation((path: string) => {
+    if (path === '/v1/benefits/references/plans') {
+      return Promise.resolve({ items: [{ id: 10, code: 'SUPPLEMENTARY_MEDICAL', name: '补充医疗', version: 1, effective_from: '2026-01-01', effective_to: null }], page: 1, page_size: 100, total: 1 })
+    }
     if (path === '/v1/benefits/plans') return Promise.resolve(listResponse([plan]))
     if (path === '/v1/benefits/enrollments') return Promise.resolve(listResponse([enrollment]))
     if (path === '/v1/benefits/transactions') return Promise.resolve(listResponse([transaction]))
@@ -493,7 +498,12 @@ describe('benefits workspace', () => {
     await vi.waitFor(() => {
       expect(enrollmentWrapper.find('[data-testid="benefit-enrollment-employment"]').exists()).toBe(true)
     })
-    await enrollmentWrapper.get('[data-testid="benefit-enrollment-employment"]').setValue('1001')
+    // The employee control is a real picker, not a raw employment-ID input.
+    const employeePicker = enrollmentWrapper.findComponent({ name: 'EmployeePicker' })
+    employeePicker.vm.$emit('update:modelValue', 1001)
+    await flushPromises()
+    await enrollmentWrapper.get('[data-testid="benefit-enrollment-plan"]').setValue('10')
+    await flushPromises()
     await enrollmentWrapper.get('[data-testid="benefit-enrollment-base"]').setValue('10000')
     await enrollmentWrapper.get('[data-testid="benefit-enrollment-submit"]').trigger('click')
     await flushPromises()
@@ -547,7 +557,11 @@ describe('benefits workspace', () => {
 
     const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
     await flushPromises()
+    const transactionEmployee = wrapper.findComponent({ name: 'EmployeePicker' })
+    transactionEmployee.vm.$emit('update:modelValue', 1001)
+    await flushPromises()
     await wrapper.get('[data-testid="benefit-transaction-enrollment"]').setValue('20')
+    await flushPromises()
     await wrapper.get('[data-testid="benefit-transaction-payroll-run"]').setValue('77')
     await wrapper.get('[data-testid="benefit-transaction-submit"]').trigger('click')
     await flushPromises()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -8,15 +8,27 @@ import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
-import { listMyPayslips, listPayrollRuns, type MyPayslip, type PayrollRunSummary } from '../api'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
+import {
+  exportManagementPayslips,
+  getManagementPayslip,
+  listManagementPayslips,
+  listPayrollRuns,
+  savePayrollExport,
+  type ManagementPayslipDetail,
+  type MyPayslip,
+  type PayrollRunSummary,
+} from '../api'
 
 defineOptions({ name: 'PayrollPayslipsPanel' })
 
 const router = useRouter()
 const session = useSessionStore()
 
-const canReadPayslip = computed(() => session.can('payroll.payslip.read.self'))
-const canManage = computed(() => session.can('payroll.run.publish'))
+const canReadPayslip = computed(() => session.can('payroll.payslip.read'))
+const canExport = computed(() => session.can('payroll.export'))
 const canRunRead = computed(() => session.can('payroll.run.read'))
 
 const loading = ref(false)
@@ -27,32 +39,41 @@ const errorRequestId = ref<string | null>(null)
 
 const payslips = ref<MyPayslip[]>([])
 const publishedRuns = ref<PayrollRunSummary[]>([])
-const publishedLoading = ref(false)
+const employmentId = ref<number | null>(null)
+const runId = ref<number | null>(null)
+const period = ref('')
+const pickerDate = todayBusinessDate()
+
+const detail = ref<ManagementPayslipDetail | null>(null)
+const detailLoading = ref(false)
+const detailError = ref('')
+const exporting = ref(false)
+const exportMessage = ref('')
+const exportError = ref('')
 
 const columns: DataTableColumn[] = [
   { key: 'period', label: '工资期间', minWidth: '130px' },
   { key: 'runId', label: '批次', width: '100px' },
+  { key: 'employmentId', label: '员工', width: '100px' },
   { key: 'version', label: '工资条版本', width: '110px' },
   { key: 'gross', label: '应发', width: '120px', align: 'right' },
   { key: 'deductions', label: '扣款', width: '120px', align: 'right' },
   { key: 'net', label: '实发', width: '120px', align: 'right' },
   { key: 'publishedAt', label: '发布时间', minWidth: '170px' },
+  { key: 'actions', label: '操作', width: '100px', align: 'right' },
 ]
 
-const publishedRunColumns: DataTableColumn[] = [
-  { key: 'period', label: '期间', minWidth: '120px' },
-  { key: 'statusLabel', label: '批次状态', width: '120px' },
-  { key: 'employeeCount', label: '人数', width: '90px', align: 'right' },
-  { key: 'netCents', label: '实发合计', width: '140px', align: 'right' },
-  { key: 'actions', label: '操作', width: '130px', align: 'right' },
-]
+const runOptions = computed(() => publishedRuns.value.map((run) => ({
+  value: run.id,
+  label: `${run.period} · 批次 #${run.id} · ${run.employeeCount} 人`,
+})))
 
 function capture(reason: unknown): void {
   errorCodeValue.value = errorCode(reason)
   errorRequestId.value = reason instanceof ApiError ? reason.requestId : null
   errorMessage.value =
     reason instanceof ApiError && reason.code === 'FORBIDDEN'
-      ? '无权查看工资条。工资条仅本人可见，未发布或他人工资条统一返回 404。'
+      ? '无权查看管理工资条。当前账号必须具备 payroll.payslip.read，并属于对应工资批次。'
       : errorCopy(reason)
 }
 
@@ -61,11 +82,23 @@ async function load(): Promise<void> {
     loaded.value = true
     return
   }
+  if (employmentId.value === null && runId.value === null && period.value === '') {
+    // A management payslip query requires an explicit filter. Closing the
+    // result set here is safer than issuing a company-wide read.
+    payslips.value = []
+    loaded.value = true
+    errorMessage.value = ''
+    return
+  }
   loading.value = true
   loaded.value = false
   errorMessage.value = ''
   try {
-    payslips.value = await listMyPayslips()
+    payslips.value = await listManagementPayslips({
+      employmentId: employmentId.value,
+      runId: runId.value,
+      period: period.value,
+    })
   } catch (reason) {
     payslips.value = []
     capture(reason)
@@ -77,34 +110,60 @@ async function load(): Promise<void> {
 
 async function loadPublishedRuns(): Promise<void> {
   if (!canRunRead.value) return
-  publishedLoading.value = true
   try {
-    const page = await listPayrollRuns({ status: 'PUBLISHED' }, 1, 20)
+    const page = await listPayrollRuns({ status: 'PUBLISHED' }, 1, 100)
     publishedRuns.value = page.items
   } catch {
     publishedRuns.value = []
-  } finally {
-    publishedLoading.value = false
   }
 }
 
-function runPeriod(runId: number): string {
-  const run = publishedRuns.value.find((candidate) => candidate.id === runId)
-  return run?.period ?? '—'
+async function openDetail(row: MyPayslip): Promise<void> {
+  detailLoading.value = true
+  detailError.value = ''
+  detail.value = null
+  try {
+    detail.value = await getManagementPayslip(row.id)
+  } catch (reason) {
+    detailError.value = errorCopy(reason)
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+async function exportRun(): Promise<void> {
+  const id = runId.value
+  if (id === null || !canExport.value) return
+  exporting.value = true
+  exportError.value = ''
+  exportMessage.value = ''
+  try {
+    const file = await exportManagementPayslips(id)
+    savePayrollExport(file)
+    exportMessage.value = `已导出 ${file.filename}；隐藏字段标记为 HIDDEN，不写入 0。`
+  } catch (reason) {
+    exportError.value = errorCopy(reason)
+  } finally {
+    exporting.value = false
+  }
 }
 
 function publishedAtLabel(value: string | null): string {
   return value === null ? '—' : value.slice(0, 10)
 }
 
-function openRun(run: PayrollRunSummary): void {
-  void router.push(`/payroll/runs/${run.id}?tab=payslips`)
+function openRun(): void {
+  if (runId.value === null) return
+  void router.push(`/payroll/runs/${runId.value}?tab=payslips`)
 }
 
+watch([employmentId, runId, period], () => {
+  void load()
+})
 
 onMounted(() => {
-  void load()
   void loadPublishedRuns()
+  void load()
 })
 </script>
 
@@ -112,88 +171,127 @@ onMounted(() => {
   <section class="panel payroll-payslips" data-testid="payroll-payslips-panel">
     <div class="panel__header">
       <div>
-        <h2 class="panel__title">工资条</h2>
+        <h2 class="panel__title">管理工资条</h2>
         <p class="panel__subtitle">
-          本人工资条只显示已发布记录；金额按字段策略返回，缺失时显示隐藏说明而不是 0。
+          仅显示已发布工资条；查询必须指定员工、批次或期间。金额按字段策略返回，缺失时显示隐藏说明而不是 0。
         </p>
       </div>
       <el-button :disabled="loading" @click="load">刷新</el-button>
     </div>
 
     <section v-if="!canReadPayslip" class="payroll-payslips__state" role="alert" data-testid="payroll-payslip-forbidden">
-      <h2>无本人工资条权限</h2>
-      <p>当前账号缺少 payroll.payslip.read.self 能力，页面不会请求任何工资条。</p>
+      <h2>无管理工资条权限</h2>
+      <p>当前账号缺少 payroll.payslip.read 能力，页面不会请求任何工资条。</p>
     </section>
 
-    <ErrorState
-      v-else-if="errorMessage !== ''"
-      title="工资条暂时无法加载"
-      :description="errorMessage"
-      :code="errorCodeValue"
-      :request-id="errorRequestId"
-      @retry="load"
-    />
-    <LoadingState v-else-if="loading" :rows="4" label="正在加载本人工资条" />
-
     <template v-else>
-      <EmptyState
-        v-if="payslips.length === 0"
-        title="还没有已发布工资条"
-        description="工资批次发布后，本人工资条会出现在这里；未发布批次不会提前显示。"
-      />
-      <DataTable
-        v-else
-        :columns="columns"
-        :rows="payslips as unknown as Array<Record<string, unknown>>"
-        :total="payslips.length"
-        :page="1"
-        :page-size="Math.max(1, payslips.length)"
-        row-key="id"
-        data-testid="payroll-payslip-table"
-        empty-title="还没有已发布工资条"
-      >
-        <template #cell-period="{ row }">{{ row.period ?? runPeriod(Number(row.runId)) }}</template>
-        <template #cell-runId="{ row }">批次 #{{ row.runId }}</template>
-        <template #cell-version="{ row }">v{{ row.version }}</template>
-        <template #cell-gross="{ row }">
-          <MoneyText v-if="row.grossCents !== undefined" :cents="Number(row.grossCents)" size="sm" />
-          <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
-        </template>
-        <template #cell-deductions="{ row }">
-          <MoneyText v-if="row.deductionsCents !== undefined" :cents="Number(row.deductionsCents)" size="sm" />
-          <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
-        </template>
-        <template #cell-net="{ row }">
-          <MoneyText v-if="row.netCents !== undefined" :cents="Number(row.netCents)" size="sm" tone="strong" />
-          <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
-        </template>
-        <template #cell-publishedAt="{ row }">{{ publishedAtLabel(row.publishedAt as string | null) }}</template>
-      </DataTable>
+      <section class="payroll-payslips__filters" aria-label="管理工资条筛选">
+        <label>
+          <span>员工</span>
+          <EmployeePicker v-model="employmentId" :as-of="pickerDate" data-testid="payroll-payslip-employee" label="筛选工资条员工" />
+        </label>
+        <label>
+          <span>已发布批次</span>
+          <el-select v-model="runId" clearable placeholder="全部已发布批次" data-testid="payroll-payslip-run">
+            <el-option v-for="option in runOptions" :key="option.value" :value="option.value" :label="option.label" />
+          </el-select>
+        </label>
+        <label>
+          <span>期间</span>
+          <el-input v-model="period" placeholder="例如 2026-11" data-testid="payroll-payslip-period" />
+        </label>
+        <el-button :disabled="runId === null" data-testid="payroll-payslip-open-run" @click="openRun">打开批次</el-button>
+        <el-button
+          v-if="canExport"
+          :disabled="runId === null || exporting"
+          :loading="exporting"
+          data-testid="payroll-payslip-export"
+          @click="exportRun"
+        >
+          导出批次工资条
+        </el-button>
+      </section>
 
-      <template v-if="canManage && canRunRead">
-        <h3 class="payroll-payslips__subtitle">已发布批次</h3>
-        <p v-if="publishedLoading" class="payroll-payslips__muted">正在加载已发布批次…</p>
+      <p v-if="exportMessage" class="payroll-payslips__success" role="status" data-testid="payroll-payslip-export-success">{{ exportMessage }}</p>
+      <p v-if="exportError" class="payroll-payslips__error" role="alert" data-testid="payroll-payslip-export-error">{{ exportError }}</p>
+
+      <ErrorState
+        v-if="errorMessage !== ''"
+        title="工资条暂时无法加载"
+        :description="errorMessage"
+        :code="errorCodeValue"
+        :request-id="errorRequestId"
+        @retry="load"
+      />
+      <LoadingState v-else-if="loading" :rows="4" label="正在加载管理工资条" />
+
+      <template v-else>
+        <EmptyState
+          v-if="employmentId === null && runId === null && period === ''"
+          title="请选择查询条件"
+          description="管理工资条不会默认显示本人或公司全员；请先选择员工、已发布批次或期间。"
+        />
+        <EmptyState
+          v-else-if="payslips.length === 0"
+          title="没有符合条件的已发布工资条"
+          description="只有已经发布的工资条会被返回；未发布或不在授权批次内的记录不会显示。"
+        />
         <DataTable
           v-else
-          :columns="publishedRunColumns"
-          :rows="publishedRuns as unknown as Array<Record<string, unknown>>"
-          :total="publishedRuns.length"
+          :columns="columns"
+          :rows="payslips as unknown as Array<Record<string, unknown>>"
+          :total="payslips.length"
           :page="1"
-          :page-size="Math.max(1, publishedRuns.length)"
-          data-testid="payroll-published-runs-table"
-          empty-title="还没有已发布批次"
+          :page-size="Math.max(1, payslips.length)"
+          row-key="id"
+          data-testid="payroll-payslip-table"
+          empty-title="没有符合条件的已发布工资条"
         >
-          <template #cell-statusLabel>已发布</template>
-          <template #cell-employeeCount="{ row }">{{ row.employeeCount }} 人</template>
-          <template #cell-netCents="{ row }">
-            <MoneyText v-if="row.netCents !== undefined" :cents="Number(row.netCents)" size="sm" />
-            <span v-else class="payroll-payslips__masked">已隐藏</span>
+          <template #cell-runId="{ row }">批次 #{{ row.runId }}</template>
+          <template #cell-employmentId="{ row }">员工 #{{ row.employmentId }}</template>
+          <template #cell-version="{ row }">v{{ row.version }}</template>
+          <template #cell-gross="{ row }">
+            <MoneyText v-if="row.grossCents !== undefined" :cents="Number(row.grossCents)" size="sm" />
+            <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
           </template>
+          <template #cell-deductions="{ row }">
+            <MoneyText v-if="row.deductionsCents !== undefined" :cents="Number(row.deductionsCents)" size="sm" />
+            <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
+          </template>
+          <template #cell-net="{ row }">
+            <MoneyText v-if="row.netCents !== undefined" :cents="Number(row.netCents)" size="sm" tone="strong" />
+            <span v-else class="payroll-payslips__masked">已按字段权限隐藏</span>
+          </template>
+          <template #cell-publishedAt="{ row }">{{ publishedAtLabel(row.publishedAt as string | null) }}</template>
           <template #cell-actions="{ row }">
-            <el-button text size="small" @click="openRun(row as unknown as PayrollRunSummary)">批次工资条</el-button>
+            <el-button text size="small" @click="openDetail(row as unknown as MyPayslip)">明细</el-button>
           </template>
         </DataTable>
       </template>
+
+      <FormDrawer
+        :model-value="detail !== null || detailLoading || detailError !== ''"
+        title="管理工资条明细"
+        size="md"
+        data-testid="payroll-payslip-detail"
+        @update:model-value="(open: boolean) => { if (!open) { detail = null; detailError = '' } }"
+      >
+        <p v-if="detailLoading" role="status">正在加载工资条明细…</p>
+        <p v-else-if="detailError !== ''" role="alert">{{ detailError }}</p>
+        <template v-else-if="detail !== null">
+          <p>期间：{{ detail.period ?? '—' }} · 批次 #{{ detail.runId }} · 员工 #{{ detail.employmentId }}</p>
+          <el-table :data="detail.lines" data-testid="payroll-payslip-lines">
+            <el-table-column prop="itemCode" label="项目编码" />
+            <el-table-column prop="category" label="类别" />
+            <el-table-column prop="unit" label="单位" />
+            <el-table-column label="金额">
+              <template #default="{ row }">
+                <MoneyText :cents="Number(row.amountCents)" size="sm" />
+              </template>
+            </el-table-column>
+          </el-table>
+        </template>
+      </FormDrawer>
     </template>
   </section>
 </template>
@@ -203,6 +301,21 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.payroll-payslips__filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1.2fr) minmax(150px, 0.8fr) auto auto;
+  gap: 12px;
+  align-items: end;
+  padding: 0 16px;
+}
+
+.payroll-payslips__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
 }
 
 .payroll-payslips__state {
@@ -218,8 +331,7 @@ onMounted(() => {
   font-size: 16px;
 }
 
-.payroll-payslips__state p,
-.payroll-payslips__muted {
+.payroll-payslips__state p {
   margin: 0;
   color: #475569;
   font-size: 12px;
@@ -230,8 +342,23 @@ onMounted(() => {
   font-size: 11.5px;
 }
 
-.payroll-payslips__subtitle {
-  margin: 8px 16px 0;
-  font-size: 14px;
+.payroll-payslips__success,
+.payroll-payslips__error {
+  margin: 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.payroll-payslips__success {
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.payroll-payslips__error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
 }
 </style>

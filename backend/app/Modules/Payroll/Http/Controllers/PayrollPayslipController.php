@@ -7,6 +7,7 @@ namespace App\Modules\Payroll\Http\Controllers;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Models\Payslip;
 use App\Modules\Payroll\Models\PayslipLine;
+use App\Modules\Payroll\Services\ManagementPayslipService;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\Authorizer;
@@ -29,7 +30,96 @@ final class PayrollPayslipController
         private readonly PrincipalResolver $principals,
         private readonly PeopleDirectory $people,
         private readonly Authorizer $authorizer,
+        private readonly ManagementPayslipService $management,
     ) {}
+
+    public function management(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'run_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'period' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+        ]);
+
+        $rows = $this->management->list([
+            'run_id' => isset($data['run_id']) ? (int) $data['run_id'] : null,
+            'employment_id' => isset($data['employment_id']) ? (int) $data['employment_id'] : null,
+            'period' => isset($data['period']) && $data['period'] !== '' ? (string) $data['period'] : null,
+        ]);
+
+        return ApiResponse::ok(ApiResponse::list($rows, 1, max(1, count($rows)), count($rows)));
+    }
+
+    public function managementShow(int $id): JsonResponse
+    {
+        return ApiResponse::ok($this->management->detail($id));
+    }
+
+    public function managementExport(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'run_id' => ['required', 'integer', 'min:1'],
+        ]);
+        $runId = (int) $data['run_id'];
+        $principal = $this->principals->resolve();
+
+        if (! $this->managementMembership()->isMember($principal->userId(), $runId, 'payroll.payslip.read')) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $this->authorizer->fields($principal, 'payroll.export', new ResourceRef(
+            resourceType: 'payslip',
+            id: $runId,
+            row: [],
+            payrollRunId: $runId,
+        ));
+
+        $run = PayrollRun::query()->whereKey($runId)->first();
+
+        if ($run === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $lines = [['payslip_id', 'run_id', 'period', 'employment_id', 'version', 'gross_cents', 'deductions_cents', 'net_cents', 'employer_cost_cents', 'published_at']];
+
+        foreach ($this->management->list(['run_id' => $runId]) as $row) {
+            $lines[] = [
+                (string) $row['id'],
+                (string) $row['run_id'],
+                (string) ($row['period'] ?? ''),
+                (string) $row['employment_id'],
+                (string) $row['version'],
+                array_key_exists('gross_cents', $row) ? (string) $row['gross_cents'] : 'HIDDEN',
+                array_key_exists('deductions_cents', $row) ? (string) $row['deductions_cents'] : 'HIDDEN',
+                array_key_exists('net_cents', $row) ? (string) $row['net_cents'] : 'HIDDEN',
+                array_key_exists('employer_cost_cents', $row) ? (string) $row['employer_cost_cents'] : 'HIDDEN',
+                (string) ($row['published_at'] ?? ''),
+            ];
+        }
+
+        $handle = fopen('php://temp', 'r+');
+
+        if ($handle === false) {
+            throw new \RuntimeException('Unable to build payslip export.');
+        }
+
+        fwrite($handle, "\xEF\xBB\xBF");
+        fwrite($handle, "# MANAGEMENT PAYSLIP EXPORT; HIDDEN MEANS FIELD PERMISSION DENIED, NOT ZERO\n");
+
+        foreach ($lines as $line) {
+            fputcsv($handle, $line, ',', '"', '\\', "\n");
+        }
+
+        rewind($handle);
+        $content = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return ApiResponse::ok([
+            'filename' => "payslips-{$run->period}-run-{$runId}.csv",
+            'content' => $content,
+            'sha256' => hash('sha256', $content),
+        ]);
+    }
 
     public function mine(Request $request): JsonResponse
     {
@@ -134,6 +224,11 @@ final class PayrollPayslipController
             ...($fields->isVisible('employer_cost') ? ['employer_cost_cents' => (int) $payslip->employer_cost_cents] : []),
             'published_at' => $payslip->published_at?->toIso8601ZuluString(),
         ];
+    }
+
+    private function managementMembership(): \App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory
+    {
+        return app(\App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory::class);
     }
 
     private function fieldsFor(Payslip $payslip): FieldSet

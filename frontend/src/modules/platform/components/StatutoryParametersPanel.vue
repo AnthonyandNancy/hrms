@@ -2,6 +2,9 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { useSessionStore } from '@/stores/session'
 import {
   formatBusinessDate,
@@ -504,13 +507,15 @@ onMounted(() => {
       </template>
     </template>
 
-    <el-drawer
+    <FormDrawer
       v-model="editorOpen"
       :title="`新增${selectedSetLabel}参数版本`"
-      size="640px"
+      size="md"
       data-testid="statutory-version-drawer"
+      :confirm-loading="saving"
+      @confirm="submit"
     >
-      <div class="statutory-form">
+      <BusinessForm :model="form" :columns="1" @submit="submit">
         <p class="muted small">
           版本提交后会同时写入参数行、审计记录与生效日期。页面不会根据福利方案或历史数据推断费率。
         </p>
@@ -530,21 +535,17 @@ onMounted(() => {
         <div class="statutory-form__pair">
           <label class="statutory-field">
             <span>生效日</span>
-            <el-date-picker
+            <BusinessDatePicker
               v-model="form.effectiveFrom"
               data-testid="statutory-effective-from"
-              type="date"
-              value-format="YYYY-MM-DD"
               aria-label="生效日"
             />
           </label>
           <label class="statutory-field">
             <span>失效日（可选）</span>
-            <el-date-picker
+            <BusinessDatePicker
               v-model="form.effectiveTo"
               data-testid="statutory-effective-to"
-              type="date"
-              value-format="YYYY-MM-DD"
               aria-label="失效日"
             />
           </label>
@@ -653,11 +654,11 @@ onMounted(() => {
         </template>
 
         <p v-if="actionError" class="inline-error" role="alert" data-testid="statutory-action-error">{{ actionError }}</p>
-      </div>
+      </BusinessForm>
 
-      <template #footer>
+      <template #footer="{ cancel }">
         <div class="statutory-drawer-footer">
-          <el-button :disabled="saving" @click="editorOpen = false">取消</el-button>
+          <el-button :disabled="saving" @click="cancel">取消</el-button>
           <el-button
             type="primary"
             :loading="saving"
@@ -668,7 +669,7 @@ onMounted(() => {
           </el-button>
         </div>
       </template>
-    </el-drawer>
+    </FormDrawer>
   </section>
 </template>
 

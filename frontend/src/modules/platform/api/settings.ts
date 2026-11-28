@@ -384,6 +384,58 @@ export async function listBenefitPlans(): Promise<PageResult<BenefitPlan>> {
   return { ...page, items: page.items.map(benefitPlanOf) }
 }
 
+export type BenefitPlanOption = {
+  id: number
+  code: string
+  name: string
+  version: number
+  effectiveFrom: string
+  effectiveTo: string | null
+}
+
+export async function listBenefitPlanOptions(employmentId: number | null = null): Promise<BenefitPlanOption[]> {
+  const payload = record(
+    await resourceGet<unknown>(
+      '/v1/benefits/references/plans',
+      employmentId !== null && employmentId > 0 ? { employment_id: employmentId } : undefined,
+    ),
+    'benefit_plan_options',
+  )
+  return rowsOf(payload, 'benefit_plan_options').map((row) => ({
+    id: integer(row.id, '方案编号'),
+    code: text(row.code, '方案代码'),
+    name: text(row.name, '方案名称'),
+    version: integer(row.version, '方案版本'),
+    effectiveFrom: text(row.effective_from, '方案生效日'),
+    effectiveTo: nullableText(row.effective_to),
+  }))
+}
+
+export type BenefitEnrollmentOption = {
+  id: number
+  employmentId: number
+  planId: number
+  planCode: string
+  planName: string
+  effectiveFrom: string
+  effectiveTo: string | null
+}
+
+export async function listBenefitEnrollmentOptions(employmentId: number | null = null): Promise<BenefitEnrollmentOption[]> {
+  const params: Record<string, unknown> = { page: 1, page_size: 100 }
+  if (employmentId !== null && employmentId > 0) params.employment_id = employmentId
+  const page = pageFrom(await resourceGet<unknown>('/v1/benefits/enrollments', params))
+  return page.items.map((row) => ({
+    id: integer(row.id, '参保编号'),
+    employmentId: integer(row.employment_id, '参保员工'),
+    planId: integer(row.plan_id, '参保方案'),
+    planCode: '',
+    planName: `方案 #${integer(row.plan_id, '参保方案')}`,
+    effectiveFrom: text(row.effective_from, '参保生效日'),
+    effectiveTo: nullableText(row.effective_to),
+  }))
+}
+
 export async function createBenefitPlan(
   input: BenefitPlanInput,
   idempotencyKey: string,

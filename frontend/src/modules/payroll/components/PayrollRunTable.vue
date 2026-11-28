@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { formatBusinessDate } from '@/utils/format'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import {
   PAYROLL_STATUS_LABELS,
@@ -29,28 +30,42 @@ const props = withDefaults(
 const emit = defineEmits<{
   open: [run: PayrollRunSummary]
   'page-change': [page: number]
+  'page-size-change': [pageSize: number]
 }>()
 
 const totalPages = computed(() => Math.max(1, Math.ceil(props.total / Math.max(1, props.pageSize))))
 
-function canGoPrevious(): boolean {
-  return props.page > 1 && !props.loading
-}
+const columns: DataTableColumn[] = [
+  { key: 'period', label: '期间', minWidth: '150px' },
+  { key: 'runType', label: '批次类型', minWidth: '110px' },
+  { key: 'status', label: '阶段', minWidth: '150px' },
+  { key: 'employeeSummary', label: '明细状态', width: '110px' },
+  { key: 'employeeCount', label: '人数', width: '90px', align: 'right' },
+  { key: 'grossCents', label: '应发合计', width: '120px', align: 'right' },
+  { key: 'deductionsCents', label: '扣款合计', width: '120px', align: 'right' },
+  { key: 'netCents', label: '实发合计', width: '120px', align: 'right' },
+  { key: 'payDate', label: '发放日', width: '120px' },
+  { key: 'actions', label: '操作', width: '100px', align: 'right' },
+]
 
-function canGoNext(): boolean {
-  return props.page < totalPages.value && !props.loading
-}
-
-function previous(): void {
-  if (canGoPrevious()) emit('page-change', props.page - 1)
-}
-
-function next(): void {
-  if (canGoNext()) emit('page-change', props.page + 1)
+function asRun(row: Record<string, unknown>): PayrollRunSummary {
+  return row as unknown as PayrollRunSummary
 }
 
 function moneyOrNull(value: number | undefined): number | null {
   return value === undefined ? null : value
+}
+
+function rowTestId(row: Record<string, unknown>): string {
+  return `payroll-run-${String(row.id)}`
+}
+
+function changePage(next: number): void {
+  emit('page-change', next)
+}
+
+function changePageSize(next: number): void {
+  emit('page-size-change', next)
 }
 </script>
 
@@ -64,72 +79,73 @@ function moneyOrNull(value: number | undefined): number | null {
       <span class="plain-chip">共 {{ total }} 批</span>
     </div>
 
-    <div class="payroll-runs__scroll">
-      <table class="payroll-runs__table">
-        <caption class="visually-hidden">工资批次列表</caption>
-        <thead>
-          <tr>
-            <th scope="col">期间</th>
-            <th scope="col">批次类型</th>
-            <th scope="col">阶段</th>
-            <th scope="col">明细状态</th>
-            <th scope="col" class="is-numeric">人数</th>
-            <th scope="col" class="is-numeric">应发合计</th>
-            <th scope="col" class="is-numeric">扣款合计</th>
-            <th scope="col" class="is-numeric">实发合计</th>
-            <th scope="col">发放日</th>
-            <th scope="col" class="is-actions">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="run in runs" :key="run.id" :data-testid="`payroll-run-${run.id}`">
-            <th scope="row">
-              <button type="button" class="payroll-runs__link" @click="emit('open', run)">
-                {{ run.period }}
-              </button>
-              <span class="payroll-runs__period-note">{{ payrollRunTypeLabel(run.runType) }}</span>
-            </th>
-            <td>{{ payrollRunTypeLabel(run.runType) }}</td>
-            <td>
-              <span class="payroll-runs__stage" :data-tone="payrollStageTone(payrollStage(run.status))">
-                {{ payrollStage(run.status) }}
-              </span>
-              <span class="payroll-runs__status">{{ PAYROLL_STATUS_LABELS[run.status] }}</span>
-            </td>
-            <td>
-              <span class="payroll-runs__count">{{ run.employeeCount }} 人</span>
-            </td>
-            <td class="is-numeric">{{ run.employeeCount }}</td>
-            <td class="is-numeric">
-              <MoneyText v-if="run.grossCents !== undefined" :cents="moneyOrNull(run.grossCents)" size="sm" />
-              <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
-            </td>
-            <td class="is-numeric">
-              <MoneyText v-if="run.deductionsCents !== undefined" :cents="moneyOrNull(run.deductionsCents)" size="sm" />
-              <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
-            </td>
-            <td class="is-numeric">
-              <MoneyText v-if="run.netCents !== undefined" :cents="moneyOrNull(run.netCents)" size="sm" tone="strong" />
-              <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
-            </td>
-            <td>{{ formatBusinessDate(run.payDate) }}</td>
-            <td class="is-actions">
-              <button type="button" class="payroll-runs__link" @click="emit('open', run)">
-                打开详情
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="columns"
+      :rows="runs as unknown as Array<Record<string, unknown>>"
+      :total="total"
+      :page="page"
+      :page-size="pageSize"
+      :loading="loading"
+      row-key="id"
+      :row-test-id="rowTestId"
+      empty-title="没有匹配的工资批次"
+      @update:page="changePage"
+      @update:page-size="changePageSize"
+    >
+      <template #toolbar>
+        <span class="payroll-runs__page-status">第 {{ page }} / {{ totalPages }} 页</span>
+      </template>
 
-    <footer class="payroll-runs__footer">
-      <span>第 {{ page }} / {{ totalPages }} 页</span>
-      <div class="payroll-runs__pager">
-        <button type="button" :disabled="!canGoPrevious()" @click="previous">上一页</button>
-        <button type="button" :disabled="!canGoNext()" @click="next">下一页</button>
-      </div>
-    </footer>
+      <template #cell-period="{ row }">
+        <el-button link type="primary" class="payroll-runs__link" @click="emit('open', asRun(row))">
+          {{ row.period }}
+        </el-button>
+        <span class="payroll-runs__period-note">{{ payrollRunTypeLabel(asRun(row).runType) }}</span>
+      </template>
+
+      <template #cell-runType="{ row }">{{ payrollRunTypeLabel(asRun(row).runType) }}</template>
+
+      <template #cell-status="{ row }">
+        <span class="payroll-runs__stage" :data-tone="payrollStageTone(payrollStage(asRun(row).status))">
+          {{ payrollStage(asRun(row).status) }}
+        </span>
+        <span class="payroll-runs__status">{{ PAYROLL_STATUS_LABELS[asRun(row).status] }}</span>
+      </template>
+
+      <template #cell-employeeSummary="{ row }">
+        <span class="payroll-runs__count">{{ asRun(row).employeeCount }} 人</span>
+      </template>
+
+      <template #cell-grossCents="{ row }">
+        <MoneyText v-if="asRun(row).grossCents !== undefined" :cents="moneyOrNull(asRun(row).grossCents)" size="sm" />
+        <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
+      </template>
+
+      <template #cell-deductionsCents="{ row }">
+        <MoneyText
+          v-if="asRun(row).deductionsCents !== undefined"
+          :cents="moneyOrNull(asRun(row).deductionsCents)"
+          size="sm"
+        />
+        <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
+      </template>
+
+      <template #cell-netCents="{ row }">
+        <MoneyText
+          v-if="asRun(row).netCents !== undefined"
+          :cents="moneyOrNull(asRun(row).netCents)"
+          size="sm"
+          tone="strong"
+        />
+        <span v-else class="payroll-runs__masked">已按字段权限隐藏</span>
+      </template>
+
+      <template #cell-payDate="{ row }">{{ formatBusinessDate(asRun(row).payDate) }}</template>
+
+      <template #cell-actions="{ row }">
+        <el-button link type="primary" @click="emit('open', asRun(row))">打开详情</el-button>
+      </template>
+    </DataTable>
   </section>
 </template>
 
@@ -138,58 +154,13 @@ function moneyOrNull(value: number | undefined): number | null {
   align-items: flex-start;
 }
 
-.payroll-runs__scroll {
-  overflow-x: auto;
-}
-
-.payroll-runs__table {
-  width: 100%;
-  min-width: 960px;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.payroll-runs__table th,
-.payroll-runs__table td {
-  padding: 11px 12px;
-  border-bottom: 1px solid var(--color-line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.payroll-runs__table thead th {
+.payroll-runs__page-status {
   color: var(--color-muted);
-  font-weight: 600;
   font-size: 12px;
-  background: var(--color-surface-alt, #f8fafc);
-  white-space: nowrap;
-}
-
-.payroll-runs__table tbody th {
-  font-weight: 600;
-}
-
-.payroll-runs__table .is-numeric {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.payroll-runs__table .is-actions {
-  text-align: right;
-  white-space: nowrap;
 }
 
 .payroll-runs__link {
-  padding: 0;
-  color: var(--color-primary, #2563eb);
-  background: none;
-  border: none;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.payroll-runs__link:hover {
-  text-decoration: underline;
 }
 
 .payroll-runs__period-note,
@@ -241,33 +212,5 @@ function moneyOrNull(value: number | undefined): number | null {
 .payroll-runs__masked {
   color: var(--color-muted);
   font-size: 11.5px;
-}
-
-.payroll-runs__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  font-size: 12px;
-}
-
-.payroll-runs__pager {
-  display: inline-flex;
-  gap: 8px;
-}
-
-.payroll-runs__pager button {
-  padding: 5px 12px;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.payroll-runs__pager button:disabled {
-  color: var(--color-muted);
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 </style>

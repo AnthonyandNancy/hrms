@@ -887,6 +887,67 @@ export function normaliseMyPayslip(raw: unknown): MyPayslip {
   }
 }
 
+/**
+ * Management payslip list. The caller is a run member with
+ * payroll.payslip.read; money keys are absent when the P3 profile is denied.
+ */
+export async function listManagementPayslips(filters: {
+  runId?: number | null
+  employmentId?: number | null
+  period?: string | null
+} = {}): Promise<MyPayslip[]> {
+  const params: Record<string, unknown> = {}
+  if (filters.runId !== null && filters.runId !== undefined && filters.runId > 0) params.run_id = filters.runId
+  if (filters.employmentId !== null && filters.employmentId !== undefined && filters.employmentId > 0) params.employment_id = filters.employmentId
+  if (filters.period !== null && filters.period !== undefined && filters.period !== '') params.period = filters.period
+  const payload = record(
+    await resourceGet<unknown>('/v1/payroll/management/payslips', Object.keys(params).length > 0 ? params : undefined),
+    'management_payslips',
+  )
+  return listOf(payload.items, 'management_payslips.items').map(normaliseMyPayslip)
+}
+
+export type ManagementPayslipDetail = MyPayslip & {
+  lines: Array<{
+    itemCode: string
+    category: string
+    quantityScaled: number
+    unit: string
+    rateScaled: number
+    amountCents: number
+    taxable: boolean
+    sourceType: string
+    sourceId: string
+  }>
+}
+
+export async function getManagementPayslip(id: number): Promise<ManagementPayslipDetail> {
+  const row = record(await resourceGet<unknown>(`/v1/payroll/management/payslips/${id}`), 'management_payslip')
+  return {
+    ...normaliseMyPayslip(row),
+    lines: listOf(row.lines, 'management_payslip.lines').map((entry) => {
+      const line = record(entry, 'management_payslip.line')
+      return {
+        itemCode: text(line.item_code, 'line.item_code'),
+        category: text(line.category, 'line.category'),
+        quantityScaled: requiredInteger(line.quantity_scaled, 'line.quantity_scaled'),
+        unit: text(line.unit, 'line.unit'),
+        rateScaled: requiredInteger(line.rate_scaled, 'line.rate_scaled'),
+        amountCents: requiredInteger(line.amount_cents, 'line.amount_cents'),
+        taxable: line.taxable === true,
+        sourceType: text(line.source_type, 'line.source_type'),
+        sourceId: text(line.source_id, 'line.source_id'),
+      }
+    }),
+  }
+}
+
+export async function exportManagementPayslips(runId: number): Promise<PayrollExport> {
+  return normalisePayrollExport(
+    await resourceGet<unknown>('/v1/payroll/management/payslips/export', { run_id: runId }),
+  )
+}
+
 export async function listMyPayslips(period?: string): Promise<MyPayslip[]> {
   const payload = record(
     await resourceGet<unknown>('/v1/payroll/payslips', period ? { period } : undefined),

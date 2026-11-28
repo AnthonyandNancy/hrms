@@ -5889,6 +5889,32 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/PayslipDetail"
+    ManagementPayslipPageEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/PayslipPage"
+    ManagementPayslipDetailEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              $ref: "#/components/schemas/PayslipDetail"
+    ManagementPayslipExportEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [filename, content, sha256]
+              properties:
+                filename: { type: string }
+                content: { type: string }
+                sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
     StatutoryParameterPageEnvelope:
       allOf:
         - $ref: "#/components/schemas/Envelope"
@@ -9501,6 +9527,59 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: benefit.manage
       x-action-label: 登记社保基数调整
+  /v1/benefits/references/plans:
+    get:
+      operationId: benefitsReferencePlans
+      tags:
+        - Benefits
+      summary: Authorized benefit plan options for an employee object picker
+      parameters:
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Benefit plan picker rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BenefitProjectionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: benefit.read
+  /v1/benefits/references/enrollments/{id}:
+    get:
+      operationId: benefitsReferenceEnrollment
+      tags:
+        - Benefits
+      summary: Authorized enrollment reference for the contribution picker
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Enrollment reference with field-projected base amount
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: benefit.read
   /v1/benefits/plans:
     get:
       operationId: benefitsPlansIndex
@@ -16116,6 +16195,98 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: payroll.run.prepare
       x-action-label: 新增薪资项目
+  /v1/payroll/management/payslips:
+    get:
+      operationId: payrollManagementPayslipsIndex
+      tags:
+        - Payroll
+      summary: List published payslips for run members
+      description: >
+        Distinct from the SELF payslip route. The caller must hold
+        payroll.payslip.read and be a recorded member of each returned run.
+        Money keys are omitted when the field profile does not permit them.
+      parameters:
+        - name: run_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: employment_id
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: period
+          in: query
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$' }
+      responses:
+        "200":
+          description: Published management payslips
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagementPayslipPageEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: payroll.payslip.read
+  /v1/payroll/management/payslips/export:
+    get:
+      operationId: payrollManagementPayslipsExport
+      tags:
+        - Payroll
+      summary: Export published payslips for a run with hidden-field markers
+      parameters:
+        - name: run_id
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: CSV export with HIDDEN markers for unauthorized fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagementPayslipExportEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: payroll.export
+  /v1/payroll/management/payslips/{id}:
+    get:
+      operationId: payrollManagementPayslipsShow
+      tags:
+        - Payroll
+      summary: Read one published management payslip
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Management payslip detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagementPayslipDetailEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: payroll.payslip.read
   /v1/payroll/payslips:
     get:
       operationId: payrollv1_payroll_payslips_get

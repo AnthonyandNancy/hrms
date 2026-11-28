@@ -1,0 +1,11 @@
+
+> factoryhr@1.0.0 openapi:check D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs openapi:check
+
+
+> @hrms/frontend@0.1.0 openapi:check D:\code\ai\factoryHR\frontend
+> node scripts/generate-api.mjs --check
+
+[openapi:generate] D:\code\ai\factoryHR\frontend\src\generated\api.ts is current
+(node:54700) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

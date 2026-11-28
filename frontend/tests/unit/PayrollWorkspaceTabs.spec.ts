@@ -85,7 +85,7 @@ const CAPABILITIES = [
   'payroll.run.publish',
   'payroll.run.close',
   'payroll.export',
-  'payroll.payslip.read.self',
+  'payroll.payslip.read',
   'payroll.compensation.read',
   'payroll.compensation.manage',
   'payroll.report.read',

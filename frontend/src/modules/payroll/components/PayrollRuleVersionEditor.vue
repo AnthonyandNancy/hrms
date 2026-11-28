@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   createPayrollRuleVersion,
   listPayrollRuleVersions,
@@ -164,11 +165,10 @@ watch(() => props.modelValue, (open) => {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="受限薪酬规则版本"
-    width="920px"
-    :close-on-click-modal="false"
+    size="lg"
     data-testid="payroll-rule-editor"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -240,7 +240,7 @@ watch(() => props.modelValue, (open) => {
     <template #footer>
       <el-button @click="close">关闭</el-button>
     </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

@@ -471,15 +471,6 @@
       "reason": "Requisition export operation (GET /v1/recruitment/requisitions/export) is absent from OpenAPI and routes; no operation carries recruitment.requisition.export."
     },
     {
-      "capability": "payroll.payslip.read",
-      "pages": [
-        "payroll"
-      ],
-      "missing": "Admin payslip read operation is absent; only payroll.payslip.read.self is routed for GET /v1/payroll/payslips.",
-      "owner": "Volume 3 Task 12",
-      "reason": "Admin payslip read operation is absent; GET /v1/payroll/payslips and /{id} carry payroll.payslip.read.self only."
-    },
-    {
       "capability": "time.travel.manage",
       "pages": [
         "travel"

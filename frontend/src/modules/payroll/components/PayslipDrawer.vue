@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MoneyText from '@/components/MoneyText.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import {
   PAYROLL_STATUS_LABELS,
   payrollEmployeeStatusLabel,
@@ -52,6 +53,9 @@ const lines = computed<Line[]>(() => {
 
 const hasAmounts = computed(() => lines.value.length > 0)
 const netCents = computed(() => props.employee?.netCents)
+function lineAmount(line: Line): number {
+  return line.negative ? -Math.abs(line.cents) : line.cents
+}
 
 function close(): void {
   emit('update:modelValue', false)
@@ -59,10 +63,10 @@ function close(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     :model-value="modelValue"
     title="工资条明细"
-    size="min(560px, 96vw)"
+    size="md"
     data-testid="payslip-drawer"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -102,28 +106,28 @@ function close(): void {
 
       <section v-if="hasAmounts" class="payslip-drawer__lines" aria-label="工资条金额明细">
         <h3>金额明细</h3>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">项目</th>
-              <th scope="col">说明</th>
-              <th scope="col" class="is-numeric">金额</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="line in lines" :key="line.key" :data-testid="`payslip-line-${line.key}`">
-              <th scope="row">{{ line.label }}</th>
-              <td>{{ line.hint }}</td>
-              <td class="is-numeric">
-                <MoneyText
-                  :cents="line.negative ? -Math.abs(line.cents) : line.cents"
-                  size="sm"
-                  :tone="line.key === 'net' ? 'strong' : 'default'"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="payslip-drawer__line-head" aria-hidden="true">
+          <span>项目</span><span>说明</span><span>金额</span>
+        </div>
+        <div class="payslip-drawer__line-list" role="list">
+          <div
+            v-for="line in lines"
+            :key="line.key"
+            class="payslip-drawer__line"
+            role="listitem"
+            :data-testid="`payslip-line-${line.key}`"
+          >
+            <strong class="payslip-drawer__line-label">{{ line.label }}</strong>
+            <span class="payslip-drawer__line-hint">{{ line.hint }}</span>
+            <span class="payslip-drawer__line-amount">
+              <MoneyText
+                :cents="lineAmount(line)"
+                size="sm"
+                :tone="line.key === 'net' ? 'strong' : 'default'"
+              />
+            </span>
+          </div>
+        </div>
       </section>
 
       <section v-else class="payslip-drawer__masked" data-testid="payslip-masked">
@@ -137,15 +141,17 @@ function close(): void {
       <p class="payslip-drawer__note">
         本抽屉只展示该批次员工记录的已返回金额，不构成工资条凭据；正式工资条以发布后的服务端记录为准。
       </p>
-
-      <footer class="payslip-drawer__footer">
-        <span>实发合计（已返回部分）：<MoneyText :cents="netCents ?? null" size="sm" tone="strong" /></span>
-        <el-button @click="close">关闭</el-button>
-      </footer>
     </template>
 
     <div v-else class="payslip-drawer__state">请选择一名员工查看工资条。</div>
-  </el-drawer>
+
+    <template #footer>
+      <footer v-if="employee !== null" class="payslip-drawer__footer">
+        <span>实发合计（已返回部分）：<MoneyText :cents="netCents ?? null" size="sm" tone="strong" /></span>
+        <el-button data-testid="payslip-close" @click="close">关闭</el-button>
+      </footer>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>
@@ -212,37 +218,44 @@ function close(): void {
   font-size: 13px;
 }
 
-.payslip-drawer__lines table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.payslip-drawer__lines th,
-.payslip-drawer__lines td {
+.payslip-drawer__line-head,
+.payslip-drawer__line {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.6fr) minmax(90px, 0.8fr);
+  gap: 8px;
+  align-items: center;
   padding: 8px 10px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: left;
 }
 
-.payslip-drawer__lines thead th {
+.payslip-drawer__line-head {
   color: #64748b;
   font-size: 11px;
   font-weight: 600;
+  border-bottom: 1px solid #e2e8f0;
 }
 
-.payslip-drawer__lines tbody th {
-  font-weight: 600;
-}
-
-.payslip-drawer__lines td {
-  color: #475569;
-}
-
-.payslip-drawer__lines .is-numeric {
+.payslip-drawer__line-head span:last-child,
+.payslip-drawer__line-amount {
   text-align: right;
-  font-variant-numeric: tabular-nums;
+}
+
+.payslip-drawer__line {
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.payslip-drawer__line-label {
+  color: #334155;
   white-space: nowrap;
+}
+
+.payslip-drawer__line-hint {
+  color: #64748b;
+}
+
+.payslip-drawer__line-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .payslip-drawer__masked {
@@ -271,9 +284,7 @@ function close(): void {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #e2e8f0;
+  width: 100%;
   font-size: 12px;
 }
 

@@ -58,6 +58,13 @@ final class SeedDemoCommand extends Command
             ['demo.manager', false, ['LINE_MANAGER']],
             ['demo.employee', false, ['EMPLOYEE']],
             ['demo.payroll', false, ['PAYROLL_SPECIALIST']],
+            // Review, approval and publication are separate duties. A
+            // dedicated approver keeps the demo able to exercise real SOD
+            // rather than requiring one person to hold every payroll step.
+            ['demo.payroll.approver', false, ['PAYROLL_APPROVER']],
+            // Publication is a third duty; the approver cannot publish the
+            // same run under the separation-of-duties state machine.
+            ['demo.payroll.publisher', false, ['PAYROLL_APPROVER']],
         ];
 
         $payrollRunId = app(PayrollRunDirectory::class)->latestRunId();
@@ -99,8 +106,10 @@ final class SeedDemoCommand extends Command
                 $user->refresh();
             }
 
-            $employeeNo = $demoEmployments[$username];
-            $employmentId = $people->employmentIdByEmployeeNo($employeeNo);
+            $employeeNo = $demoEmployments[$username] ?? null;
+            $employmentId = $employeeNo !== null
+                ? $people->employmentIdByEmployeeNo($employeeNo)
+                : null;
             if ($employmentId !== null) {
                 // Stable start date makes repeated demo seeds idempotent while
                 // giving every synthetic operator a real self-service identity.

@@ -24,7 +24,6 @@ final class ActionManifestParityTest extends TestCase
         'org.unit.export' => 'Volume 3 Task 5',
         'org.position.export' => 'Volume 3 Task 6',
         'recruitment.requisition.export' => 'Volume 3 Task 14',
-        'payroll.payslip.read' => 'Volume 3 Task 12',
         'time.travel.manage' => 'Volume 3 Task 11',
         'workflow.template.manage' => 'Volume 3 Task 17',
         'notification.manage' => 'Volume 3 Task 16',

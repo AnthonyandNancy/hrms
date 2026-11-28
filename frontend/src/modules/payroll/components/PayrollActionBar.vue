@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { payrollActionLabel, type PayrollAction, type PayrollRunStatus } from '../api'
 
 type ActionRule = {
@@ -144,8 +145,14 @@ function confirm(): void {
 }
 
 function cancelConfirm(): void {
+  if (props.submitting != null) return
   confirmOpen.value = false
   pending.value = null
+}
+
+function onConfirmOpenChange(open: boolean): void {
+  confirmOpen.value = open
+  if (!open) pending.value = null
 }
 </script>
 
@@ -162,17 +169,17 @@ function cancelConfirm(): void {
 
     <div class="payroll-actions__grid">
       <div v-for="view in actionViews" :key="view.action" class="payroll-actions__item">
-        <button
-          type="button"
+        <el-button
           class="payroll-actions__button"
           :class="`payroll-actions__button--${view.tone}`"
+          :type="view.tone === 'primary' ? 'primary' : view.tone === 'danger' ? 'danger' : 'default'"
           :disabled="view.disabled"
           :aria-describedby="view.reason !== '' ? `payroll-action-reason-${view.action}` : undefined"
           :data-testid="`payroll-action-${view.action}`"
           @click="requestAction(view)"
         >
           {{ view.label }}
-        </button>
+        </el-button>
         <p
           v-if="view.reason !== ''"
           :id="`payroll-action-reason-${view.action}`"
@@ -184,12 +191,13 @@ function cancelConfirm(): void {
       </div>
     </div>
 
-    <el-dialog
-      v-model="confirmOpen"
+    <FormDialog
+      :model-value="confirmOpen"
       :title="pending?.confirmTitle ?? '确认操作'"
-      width="460px"
-      :close-on-click-modal="false"
+      size="sm"
+      :confirm-loading="submitting != null"
       data-testid="payroll-action-confirm"
+      @update:model-value="onConfirmOpenChange"
     >
       <p class="payroll-actions__confirm-body">{{ pending?.confirmBody }}</p>
       <p class="payroll-actions__confirm-period">批次期间：<strong>{{ period }}</strong></p>
@@ -206,7 +214,7 @@ function cancelConfirm(): void {
           确认执行
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

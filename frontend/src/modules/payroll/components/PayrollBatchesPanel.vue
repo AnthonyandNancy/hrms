@@ -7,6 +7,8 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import PayrollRunTable from './PayrollRunTable.vue'
 import {
   listPayrollRuns,
@@ -158,6 +160,17 @@ function clearFilters(): void {
 function changePage(next: number): void {
   page.value = next
   void load()
+}
+
+function changePageSize(next: number): void {
+  pageSize.value = next
+  page.value = 1
+  void load()
+}
+
+function onCreateOpenChange(open: boolean): void {
+  createOpen.value = open
+  if (!open) createError.value = ''
 }
 
 function openRun(run: PayrollRunSummary): void {
@@ -321,6 +334,7 @@ onMounted(() => {
           :loading="loading"
           @open="openRun"
           @page-change="changePage"
+          @page-size-change="changePageSize"
         />
 
         <p v-if="filtersActive" class="payroll-batches__filter-note">
@@ -330,7 +344,15 @@ onMounted(() => {
       </template>
     </template>
 
-    <el-dialog v-model="createOpen" title="创建工资批次" width="480px" :close-on-click-modal="false" data-testid="payroll-run-dialog">
+    <FormDialog
+      :model-value="createOpen"
+      title="创建工资批次"
+      size="sm"
+      :confirm-loading="creating"
+      :submit-error="createError !== '' ? createError : null"
+      data-testid="payroll-run-dialog"
+      @update:model-value="onCreateOpenChange"
+    >
       <label class="payroll-batches__field">期间
         <el-input v-model="createPeriod" placeholder="2026-11" data-testid="payroll-run-period" />
       </label>
@@ -345,14 +367,17 @@ onMounted(() => {
         </el-select>
       </label>
       <label class="payroll-batches__field">发放日（可选）
-        <el-input v-model="createPayDate" type="date" data-testid="payroll-run-pay-date" />
+        <BusinessDatePicker
+          v-model="createPayDate"
+          placeholder="选择发放日（可选）"
+          data-testid="payroll-run-pay-date"
+        />
       </label>
       <p v-if="activeSchemes.length === 0" class="payroll-batches__warning" role="status">
         尚无可用薪酬方案，请先在“配置”中创建方案。
       </p>
-      <p v-if="createError !== ''" class="payroll-batches__error" role="alert">{{ createError }}</p>
-      <template #footer>
-        <el-button @click="createOpen = false">取消</el-button>
+      <template #footer="{ cancel }">
+        <el-button @click="cancel">取消</el-button>
         <el-button
           type="primary"
           :loading="creating"
@@ -363,7 +388,7 @@ onMounted(() => {
           创建
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

@@ -36,9 +36,17 @@ async function login(page: Page): Promise<void> {
 }
 
 test.describe('@real payroll workspace', () => {
-  test.beforeEach(async ({ page }) => {
+  // One login per file keeps these checks clear of the deliberate 5/min login
+  // throttle while every assertion still crosses the real session boundary.
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
     await login(page)
+    await context.storageState({ path: 'test-results/payroll-state.json' })
+    await context.close()
   })
+
+  test.use({ storageState: 'test-results/payroll-state.json' })
 
   test('renders only real payroll runs with Chinese stages and integer-cent money', async ({ page }) => {
     const listResponse = page.waitForResponse(

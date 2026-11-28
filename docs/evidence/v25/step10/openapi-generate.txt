@@ -1,0 +1,9 @@
+
+> factoryhr@1.0.0 openapi:generate D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs openapi:generate
+
+
+> @hrms/frontend@0.1.0 openapi:generate D:\code\ai\factoryHR\frontend
+> node scripts/generate-api.mjs
+
+[openapi:generate] wrote D:\code\ai\factoryHR\frontend\src\generated\api.ts from D:\code\ai\factoryHR\docs\openapi\openapi.yaml
