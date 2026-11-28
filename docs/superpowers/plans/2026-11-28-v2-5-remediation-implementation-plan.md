@@ -1412,6 +1412,40 @@ This table must be updated immediately whenever a file is added, modified or del
 
 ---
 
+### Step 4 Completed
+
+Modified:
+- `frontend/src/shared/ui/FormDrawer.vue`
+- `frontend/src/shared/ui/FormDialog.vue`
+- `frontend/src/shared/ui/PageShell.vue`
+- `frontend/src/shared/ui/BusinessForm.vue` (Add)
+- `frontend/src/shared/ui/SearchPanel.vue` (Add)
+- `frontend/src/components/DataTable.vue`
+- `frontend/tests/unit/sharedUiPrimitives.spec.ts` (Add)
+- `frontend/tests/unit/dataTableContract.spec.ts` (Add)
+- `docs/evidence/v25/step4/**` (Add)
+
+Changes:
+- Implemented the V2.5 overlay lifecycle with sizes, fixed regions, scrollable body, busy lock,
+  dirty-close request, field/server errors and backwards-compatible confirm.
+- Expanded PageShell to a shared loading/empty/error/forbidden/partial contract.
+- Added BusinessForm and SearchPanel shared primitives with tokenized layouts.
+- Replaced DataTable internals with ElTable/ElTableColumn/ElPagination while preserving the frozen
+  slots, row semantics, accessible caption and pagination emits; added safe object display,
+  loading/error/empty states and sort events.
+
+Verification:
+- RED: 5 failed / 10 primitive tests before implementation.
+- Shared primitives: 14/14 PASS.
+- DataTable contract: 5/5 PASS.
+- Affected consumers: 7 files / 76 tests PASS.
+- Typecheck, lint, production build PASS.
+- AST audit parses 214 SFCs; remaining page-owned violations are explicit and deferred.
+
+Deferred:
+- Browser geometry/focus/zoom evidence → Step 13.
+- Full unit and full gate matrix → run before final sign-off; any failure reported, not hidden.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again

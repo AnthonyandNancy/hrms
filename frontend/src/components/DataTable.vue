@@ -9,6 +9,7 @@ export type DataTableColumn = {
   minWidth?: string
   align?: 'left' | 'center' | 'right'
   sortable?: boolean
+  fixed?: 'left' | 'right'
 }
 
 const props = withDefaults(
@@ -42,6 +43,7 @@ const emit = defineEmits<{
   'update:page': [page: number]
   'update:pageSize': [pageSize: number]
   'update:searchValue': [value: string]
+  'sort-change': [payload: { prop: string; order: 'ascending' | 'descending' | null }]
   retry: []
 }>()
 
@@ -64,6 +66,7 @@ function valueOf(row: Record<string, unknown>, key: string): unknown {
 function display(row: Record<string, unknown>, key: string): string {
   const value = valueOf(row, key)
   if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'object') return '—'
   return String(value)
 }
 
@@ -93,58 +96,47 @@ const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageS
     </el-alert>
 
     <div class="data-table__scroller" role="region" aria-label="数据表格，可横向滚动" tabindex="0">
-      <table class="data-table__table">
-        <caption class="visually-hidden">
-          共 {{ total }} 条记录，第 {{ page }} 页，共 {{ pageCount }} 页
-        </caption>
-        <thead>
-          <tr>
-            <th
-              v-for="column in columns"
-              :key="column.key"
-              scope="col"
-              :style="{ width: column.width, minWidth: column.minWidth, textAlign: column.align ?? 'left' }"
-              :aria-sort="column.sortable ? 'none' : undefined"
-            >
-              {{ column.label }}
-            </th>
-          </tr>
-        </thead>
-        <tbody v-if="loading">
-          <tr v-for="index in pageSize" :key="`skeleton-${index}`" class="data-table__skeleton">
-            <td :colspan="columns.length"><span class="data-table__skeleton-line" /></td>
-          </tr>
-        </tbody>
-        <tbody v-else-if="rows.length === 0">
-          <tr>
-            <td :colspan="columns.length">
-              <div class="data-table__empty">
-                <p>{{ emptyTitle }}</p>
-                <slot name="empty-action" />
-              </div>
-            </td>
-          </tr>
-        </tbody>
-        <tbody v-else>
-          <tr
-            v-for="(row, index) in rows"
-            :key="String(row[rowKey] ?? index)"
-            class="data-table__row"
-            :data-testid="rowTestId?.(row)"
-          >
-            <td
-              v-for="column in columns"
-              :key="column.key"
-              :style="{ textAlign: column.align ?? 'left' }"
-              :data-label="column.label"
-            >
-              <slot :name="`cell-${column.key}`" :row="row" :value="valueOf(row, column.key)">
-                {{ display(row, column.key) }}
-              </slot>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p class="visually-hidden data-table__caption">
+        共 {{ total }} 条记录，第 {{ page }} 页，共 {{ pageCount }} 页
+      </p>
+      <el-table
+        :data="loading ? [] : rows"
+        :row-key="rowKey"
+        class="data-table__el"
+        border
+        stripe
+        table-layout="auto"
+        @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => emit('sort-change', payload)"
+      >
+        <template #empty>
+          <div class="data-table__empty">
+            <p>{{ emptyTitle }}</p>
+            <slot name="empty-action" />
+          </div>
+        </template>
+
+        <el-table-column
+          v-for="column in columns"
+          :key="column.key"
+          :prop="column.key"
+          :label="column.label"
+          :width="column.width"
+          :min-width="column.minWidth"
+          :align="column.align ?? 'left'"
+          :sortable="column.sortable === true ? 'custom' : false"
+          :fixed="column.fixed"
+        >
+          <template #default="{ row }">
+            <slot :name="`cell-${column.key}`" :row="row" :value="valueOf(row, column.key)">
+              {{ display(row, column.key) }}
+            </slot>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div v-if="loading" class="data-table__loading" data-testid="data-table-loading" aria-live="polite">
+        <el-skeleton :rows="3" animated />
+      </div>
     </div>
 
     <div class="data-table__pagination">

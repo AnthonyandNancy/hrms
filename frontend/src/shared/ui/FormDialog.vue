@@ -1,20 +1,200 @@
 <script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
 import { ElDialog } from 'element-plus'
 
-const props = defineProps<{ modelValue: boolean; title: string; confirmLoading?: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [value: boolean]; confirm: [] }>()
+type OverlaySize = 'sm' | 'md' | 'lg'
 
-function close(): void {
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean
+    title: string
+    confirmLoading?: boolean
+    size?: OverlaySize
+    dirty?: boolean
+    submitError?: string | null
+    fieldErrors?: Record<string, string> | null
+    confirmText?: string
+    cancelText?: string
+  }>(),
+  {
+    confirmLoading: false,
+    size: 'md',
+    dirty: false,
+    submitError: null,
+    fieldErrors: null,
+    confirmText: '保存',
+    cancelText: '取消',
+  },
+)
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  confirm: []
+  'close-request': []
+  'field-error-focus': [field: string]
+}>()
+
+const dirtyConfirmOpen = ref(false)
+const bodyRef = ref<HTMLElement | null>(null)
+const dialogWidth = computed(() => {
+  if (props.size === 'sm') return 'min(480px, calc(100vw - 32px))'
+  if (props.size === 'lg') return 'min(800px, calc(100vw - 32px))'
+  return 'min(640px, calc(100vw - 32px))'
+})
+const errorEntries = computed(() => Object.entries(props.fieldErrors ?? {}).filter(([, message]) => message !== ''))
+
+function requestClose(): void {
+  if (props.confirmLoading) return
+  if (props.dirty) {
+    dirtyConfirmOpen.value = true
+    emit('close-request')
+    return
+  }
   emit('update:modelValue', false)
 }
+
+function discardAndClose(): void {
+  dirtyConfirmOpen.value = false
+  emit('update:modelValue', false)
+}
+
+function keepEditing(): void {
+  dirtyConfirmOpen.value = false
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!open) return
+    void nextTick(() => bodyRef.value?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]')?.focus())
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <ElDialog :model-value="props.modelValue" :title="props.title" width="640px" @close="close">
-    <slot />
+  <ElDialog
+    :model-value="props.modelValue"
+    :title="props.title"
+    :width="dialogWidth"
+    :close-on-click-modal="!props.confirmLoading"
+    :close-on-press-escape="!props.confirmLoading"
+    :show-close="!props.confirmLoading"
+    class="form-dialog"
+    @close="requestClose"
+  >
+    <div ref="bodyRef" class="form-dialog__body">
+      <slot />
+    </div>
+
+    <div v-if="errorEntries.length > 0" class="form-dialog__errors" role="alert" aria-live="assertive">
+      <p class="form-dialog__error-title">请修正以下字段</p>
+      <ul>
+        <li v-for="[field, message] in errorEntries" :key="field">
+          <button type="button" class="form-dialog__error-link" @click="emit('field-error-focus', field)">
+            {{ message }}
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <el-alert v-if="props.submitError" type="error" :closable="false" show-icon class="form-dialog__alert">
+      <template #title>{{ props.submitError }}</template>
+    </el-alert>
+
     <template #footer>
-      <el-button @click="close">取消</el-button>
-      <el-button type="primary" :loading="props.confirmLoading" @click="emit('confirm')">保存</el-button>
+      <div class="form-dialog__footer">
+        <el-button :disabled="props.confirmLoading" @click="requestClose">{{ props.cancelText }}</el-button>
+        <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
+          {{ props.confirmText }}
+        </el-button>
+      </div>
     </template>
   </ElDialog>
+
+  <el-dialog
+    v-model="dirtyConfirmOpen"
+    title="放弃未保存的修改？"
+    width="min(420px, calc(100vw - 32px))"
+    :close-on-click-modal="false"
+    append-to-body
+    @closed="keepEditing"
+  >
+    <p>当前表单有未保存内容。关闭后这些内容会丢失。</p>
+    <template #footer>
+      <el-button @click="keepEditing">继续编辑</el-button>
+      <el-button type="danger" @click="discardAndClose">放弃并关闭</el-button>
+    </template>
+  </el-dialog>
 </template>
+
+<style scoped>
+.form-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-4);
+  max-height: min(60vh, 560px);
+  padding: 0 var(--v25-space-6);
+  overflow-y: auto;
+}
+
+.form-dialog__errors {
+  margin: var(--v25-space-3) var(--v25-space-6) 0;
+  padding: var(--v25-space-3);
+  color: var(--v25-danger);
+  background: var(--v25-danger-soft);
+  border-radius: var(--v25-radius-card);
+}
+
+.form-dialog__error-title {
+  font-weight: 600;
+}
+
+.form-dialog__errors ul {
+  margin: var(--v25-space-1) 0 0;
+  padding-left: var(--v25-space-5);
+}
+
+.form-dialog__error-link {
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.form-dialog__alert {
+  margin: var(--v25-space-3) var(--v25-space-6) 0;
+}
+
+.form-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--v25-space-2);
+  padding: var(--v25-space-4) var(--v25-space-6);
+  border-top: 1px solid var(--v25-border);
+}
+</style>
+
+<style>
+.form-dialog.el-dialog {
+  border-radius: var(--v25-radius-overlay);
+  box-shadow: var(--v25-shadow-overlay);
+}
+
+.form-dialog .el-dialog__header {
+  margin: 0;
+  padding: var(--v25-space-5) var(--v25-space-6);
+  border-bottom: 1px solid var(--v25-border);
+}
+
+.form-dialog .el-dialog__body {
+  padding: 0;
+}
+
+.form-dialog .el-dialog__footer {
+  padding: 0;
+}
+</style>

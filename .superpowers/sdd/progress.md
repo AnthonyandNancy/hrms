@@ -270,3 +270,6 @@ Baseline HEAD: `980c6de2054bae2a4d172ebb8f2fda3690362af3`
 - Step 3: complete — AST audit (212 SFCs), V2.5 tokens, Element Plus mapping, login/shell/dashboard
   sample; login axe PASS; 1440/1024 screenshots captured. Page-scoped migration remains per module.
 - Step 4: next — shared form/dialog/drawer/table/search primitives.
+- Step 4: complete — FormDrawer/FormDialog/PageShell/BusinessForm/SearchPanel + ElTable-backed
+  DataTable contract; 14 primitive tests, 5 table contract tests and 76 consumer tests pass.
+- Step 5: next — real object pickers and server-side reference validation.
