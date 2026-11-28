@@ -1,0 +1,19 @@
+[WebServer] (node:41884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:41532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:41936) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:45:3 › @real contract workspace › renders the live ledger and keeps the expiry filter on real rows (5.1s)
+  -  2 [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:73:3 › @real contract workspace › opens the draft drawer for a manager with contract.manage and validates local dates
+  -  3 [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:97:3 › @real contract workspace › opens a contract detail timeline and shows the irreversible termination copy
+  ok 4 [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:120:3 › @real contract workspace › deep link to an unknown contract shows the honest not-found state (2.2s)
+  ok 5 [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:128:3 › @real contract workspace › exposes the current employee contract route only through the real ledger (403ms)
+  ok 6 [real-chromium] › tests\e2e\real\employee-records.spec.ts:24:1 › @real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes (30.3s)
+  ok 7 [real-chromium] › tests\e2e\real\movement-workspace.spec.ts:49:3 › @real employee movement workspace › HR creates a transfer draft, sees it in the real movement list, and opens its real timeline (15.6s)
+
+  2 skipped
+  5 passed (1.0m)

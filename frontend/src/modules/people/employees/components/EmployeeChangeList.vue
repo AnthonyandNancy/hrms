@@ -8,6 +8,7 @@ import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 
@@ -436,9 +437,9 @@ watch(
         <p>先保存草稿，再提交审批；提交后申请内容只读。审批人与决定时间以服务端返回为准。</p>
       </div>
       <ActionGate capability="people.employee.manage">
-        <button type="button" class="change-list__add" data-testid="change-add" @click="openCreate">
+        <el-button type="primary" data-testid="change-add" @click="openCreate">
           新建变更申请
-        </button>
+        </el-button>
       </ActionGate>
     </header>
 
@@ -467,25 +468,27 @@ watch(
       >
         <template #cell-display_actions="{ row }">
           <span class="change-list__actions">
-            <button
-              type="button"
-              class="change-list__link"
+            <el-button
+              link
+              type="primary"
+              size="small"
               :aria-label="`查看变更申请 #${String(row.id)}`"
               @click="selectedId = Number(row.id)"
             >
               查看
-            </button>
+            </el-button>
             <ActionGate capability="people.employee.manage">
-              <button
+              <el-button
                 v-if="rows.find((item) => item.id === Number(row.id))?.status === 'DRAFT'"
-                type="button"
-                class="change-list__link"
+                link
+                type="primary"
+                size="small"
                 :disabled="submitting"
                 :data-testid="`change-submit-${String(row.id)}`"
                 @click="submitRequest(rows.find((item) => item.id === Number(row.id))!)"
               >
                 提交
-              </button>
+              </el-button>
             </ActionGate>
           </span>
         </template>
@@ -503,15 +506,13 @@ watch(
             </p>
           </div>
           <ActionGate capability="people.employee.manage">
-            <button
+            <el-button
               v-if="selected.status === 'DRAFT'"
-              type="button"
-              class="change-list__link"
               data-testid="change-detail-edit"
               @click="openEdit(selected)"
             >
               编辑草稿
-            </button>
+            </el-button>
           </ActionGate>
         </header>
 
@@ -582,14 +583,12 @@ watch(
       @update:model-value="formOpen = false"
       @confirm="submitDraftForm"
     >
-      <div class="change-form" data-testid="change-form">
+      <BusinessForm :model="draft" :columns="1" :disabled="submitting" data-testid="change-form">
         <label class="change-form__field">
           <span>变更类型 *</span>
-          <select v-model="draft.changeType" aria-label="变更类型" data-testid="change-form-type">
-            <option v-for="type in CHANGE_TYPES" :key="type.value" :value="type.value">
-              {{ type.label }}
-            </option>
-          </select>
+          <el-select v-model="draft.changeType" aria-label="变更类型" data-testid="change-form-type">
+            <el-option v-for="type in CHANGE_TYPES" :key="type.value" :label="type.label" :value="type.value" />
+          </el-select>
         </label>
         <label class="change-form__field">
           <span>目标子档案 *</span>
@@ -613,12 +612,12 @@ watch(
         </label>
         <label class="change-form__field">
           <span>变更原因 *</span>
-          <textarea v-model="draft.reason" aria-label="变更原因" rows="4" data-testid="change-form-reason" placeholder="请说明需要更正或变更的内容" />
+          <el-input v-model="draft.reason" type="textarea" :rows="4" aria-label="变更原因" data-testid="change-form-reason" placeholder="请说明需要更正或变更的内容" />
         </label>
         <p v-if="formError" class="change-form__error" role="alert" data-testid="change-form-error">
           {{ formError }}
         </p>
-      </div>
+      </BusinessForm>
     </FormDialog>
   </section>
 </template>
@@ -648,15 +647,6 @@ watch(
 }
 .change-list__add {
   flex: none;
-  padding: 7px 13px;
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--color-brand, #2563eb);
-  border: 1px solid var(--color-brand, #2563eb);
-  border-radius: 6px;
 }
 .change-list__state {
   padding: 20px;
@@ -671,16 +661,6 @@ watch(
 .change-list__actions {
   display: inline-flex;
   gap: 8px;
-}
-.change-list__link {
-  padding: 3px 8px;
-  color: var(--color-brand, #2563eb);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--color-line, #d1d5db);
-  border-radius: 5px;
 }
 .change-detail {
   margin-top: 16px;
@@ -798,11 +778,6 @@ watch(
 .change-detail__link {
   color: var(--color-brand, #2563eb);
 }
-.change-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
 .change-form__field {
   display: flex;
   flex-direction: column;
@@ -813,15 +788,8 @@ watch(
 .change-form__field span {
   font-weight: 600;
 }
-.change-form__field select,
-.change-form__field textarea {
+.change-form__field :deep(.el-select) {
   width: 100%;
-  padding: 7px 9px;
-  font: inherit;
-  color: var(--color-ink, #111827);
-  background: #fff;
-  border: 1px solid var(--color-line-strong, #d1d5db);
-  border-radius: 6px;
 }
 .change-form__error {
   margin: 0;

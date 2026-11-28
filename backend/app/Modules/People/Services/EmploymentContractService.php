@@ -10,6 +10,7 @@ use App\Modules\People\Models\EmploymentContract;
 use App\Modules\People\Models\Person;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
@@ -68,6 +69,27 @@ final class EmploymentContractService
     public function open(int $employmentId, array $data, int $actorUserId, ?callable $afterOpen = null): array
     {
         return DB::transaction(function () use ($employmentId, $data, $actorUserId, $afterOpen): array {
+            // A contract is a real employment relationship. The invariant is
+            // enforced here, not only in the HTTP controller, so imports and
+            // future callers cannot create a contract before the employment
+            // exists or after it has been archived.
+            $employment = Employment::query()->whereKey($employmentId)->first();
+
+            // Archived employments remain readable for history, but they are
+            // not operational subjects for a new contract. The HTTP surface
+            // deliberately reports 404 so archived subjects are not revealed.
+            if ($employment === null || $employment->archived_at !== null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $startDate = (string) $data['start_date'];
+
+            if ($startDate < (string) $employment->valid_from || $startDate >= (string) $employment->valid_to) {
+                throw new ValidationException([
+                    'start_date' => ['The contract start date must fall inside the employment validity window.'],
+                ])->withReason('CONTRACT_START_OUTSIDE_EMPLOYMENT');
+            }
+
             $renewalOf = isset($data['renewal_of_contract_id']) ? (int) $data['renewal_of_contract_id'] : null;
 
             // An explicit renewal target is authoritative. Falling back to the

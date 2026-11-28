@@ -12,6 +12,7 @@ use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Shared\Exceptions\ValidationException;
 
 /**
  * Employment-contract import. The handler owns only contract template,
@@ -160,23 +161,33 @@ final class ContractImportHandler implements ImportDomainHandler
 
         $this->assertNoPeriodOverlap($normalized);
 
-        $payload = $this->contracts->open(
-            $employmentId,
-            [
-                'contract_no' => $contractNo,
-                'contract_type' => (string) $normalized['contract_type'],
-                'start_date' => (string) $normalized['start_date'],
-                'end_date' => $normalized['end_date'] !== null ? (string) $normalized['end_date'] : null,
-                'signed_on' => $normalized['signed_on'] !== null ? (string) $normalized['signed_on'] : null,
-                'status' => 'ACTIVE',
-                'terms_summary' => $normalized['terms_summary'] !== null ? (string) $normalized['terms_summary'] : null,
-                'work_location' => $normalized['work_location'] !== null ? (string) $normalized['work_location'] : null,
-                'probation_end_date' => $normalized['probation_end_date'] !== null ? (string) $normalized['probation_end_date'] : null,
-                'source_type' => 'IMPORT',
-                'source_id' => $context->jobId,
-            ],
-            $context->principal->userId(),
-        );
+        try {
+            $payload = $this->contracts->open(
+                $employmentId,
+                [
+                    'contract_no' => $contractNo,
+                    'contract_type' => (string) $normalized['contract_type'],
+                    'start_date' => (string) $normalized['start_date'],
+                    'end_date' => $normalized['end_date'] !== null ? (string) $normalized['end_date'] : null,
+                    'signed_on' => $normalized['signed_on'] !== null ? (string) $normalized['signed_on'] : null,
+                    'status' => 'ACTIVE',
+                    'terms_summary' => $normalized['terms_summary'] !== null ? (string) $normalized['terms_summary'] : null,
+                    'work_location' => $normalized['work_location'] !== null ? (string) $normalized['work_location'] : null,
+                    'probation_end_date' => $normalized['probation_end_date'] !== null ? (string) $normalized['probation_end_date'] : null,
+                    'source_type' => 'IMPORT',
+                    'source_id' => $context->jobId,
+                ],
+                $context->principal->userId(),
+            );
+        } catch (ValidationException $exception) {
+            // Preserve the owning service's stable reason at the import row
+            // boundary instead of leaking a generic 422.
+            $reason = (string) ($exception->details()['reason'] ?? 'CONTRACT_INVALID');
+            $field = array_key_first((array) ($exception->details()['fields'] ?? [])) ?? 'start_date';
+            $message = (string) (($exception->details()['fields'][$field][0] ?? null) ?? $exception->getMessage());
+
+            throw new ImportRowException($reason, $field, $message);
+        }
 
         return [
             'action' => 'new',

@@ -285,8 +285,8 @@ describe('department workspace', () => {
 
     await drawer.get('[data-testid="department-name"]').setValue('合成测试部')
     await drawer.get('[data-testid="department-code"]').setValue('SYN-001')
-    await drawer.get('[data-testid="department-valid-from"]').setValue('2026-12-01')
-    await drawer.get('[data-testid="department-valid-to"]').setValue('2026-12-01')
+    drawer.get('[data-testid="department-valid-from"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
+    drawer.get('[data-testid="department-valid-to"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
     await flushPromises()
     await drawer.get('[data-testid="employee-option-88"]').trigger('click')
     await drawer.get('[data-testid="department-save"]').trigger('click')
@@ -294,7 +294,8 @@ describe('department workspace', () => {
     expect(wrapper.get('[data-testid="department-date-range-error"]').text()).toContain('晚于')
     expect(resource.post).not.toHaveBeenCalled()
 
-    await drawer.get('[data-testid="department-valid-to"]').setValue('2026-12-31')
+    drawer.get('[data-testid="department-valid-to"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-31')
+    await flushPromises()
     await drawer.get('[data-testid="department-save"]').trigger('click')
     await flushPromises()
 
@@ -383,7 +384,8 @@ describe('department workspace', () => {
     await nextTick()
 
     await wrapper.findComponent('[data-testid="move-parent"]').setValue('4')
-    await wrapper.get('[data-testid="move-effective-date"]').setValue('2026-12-01')
+    wrapper.get('[data-testid="move-effective-date"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
+    await flushPromises()
     await wrapper.get('[data-testid="move-confirm"]').trigger('click')
     await flushPromises()
 
@@ -413,8 +415,11 @@ describe('department workspace', () => {
 
     await flushPromises()
     await panel.get('[data-testid="employee-option-44"]').trigger('click')
-    await panel.get('[data-testid="member-effective-date"]').setValue('2026-12-01')
-    await panel.get('[data-testid="member-reason"]').setValue('合成部门调整')
+    const datePicker = panel.findComponent({ name: 'ElDatePicker' })
+    datePicker.vm.$emit('update:modelValue', '2026-12-01')
+    await flushPromises()
+    const reasonInput = panel.find('[data-testid="member-reason"]').find('input')
+    await (reasonInput.exists() ? reasonInput : panel.get('[data-testid="member-reason"]')).setValue('合成部门调整')
     await panel.get('[data-testid="member-add"]').trigger('click')
     await flushPromises()
 
@@ -435,7 +440,7 @@ describe('department workspace', () => {
     expect(resource.post).toHaveBeenCalledTimes(1)
     expect(axiosClient.delete).not.toHaveBeenCalled()
 
-    await wrapper.get('[data-testid="member-remove-effective-date"]').setValue('2026-12-01')
+    await wrapper.get('[data-testid="member-remove-dialog"] .el-date-editor input').setValue('2026-12-01')
     await wrapper.get('[data-testid="member-remove-reason"]').setValue('合成部门移出')
     await wrapper.get('[data-testid="member-remove-confirm-final"]').trigger('click')
     await flushPromises()

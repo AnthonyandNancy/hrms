@@ -32,6 +32,7 @@ final class PeopleDirectoryFrozenSignatureTest extends TestCase
             'orgUnitIds' => [['array', 'string'], 'array'],
             'subtreeIds' => [['int', 'string'], 'array'],
             'tree' => [['string'], 'array'],
+            'positions' => [['string'], 'array'],
         ];
 
         $this->assertFrozenSignatures(OrganizationDirectory::class, $expected);

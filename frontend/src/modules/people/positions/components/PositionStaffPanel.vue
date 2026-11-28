@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   assignmentTypeLabel,
   listPositionStaff,
@@ -20,6 +21,22 @@ const loading = ref(false)
 const page = ref<PositionStaffPage | null>(null)
 const errorMessage = ref('')
 const errorRequestId = ref<string | null>(null)
+
+const columns: DataTableColumn[] = [
+  { key: 'employee_no', label: '工号', width: '100px' },
+  { key: 'person_name', label: '姓名', minWidth: '120px' },
+  { key: 'assignment_type', label: '任职类型', minWidth: '110px' },
+  { key: 'is_primary', label: '是否主岗', width: '90px' },
+  { key: 'valid_from', label: '生效日期', minWidth: '110px' },
+  { key: 'valid_to', label: '失效日期', minWidth: '110px' },
+]
+
+const staffRows = computed(() => (page.value?.items ?? []).map((row) => ({
+  ...row,
+  assignment_type: typeLabel(row),
+  is_primary: row.is_primary ? '是' : '否',
+  valid_to: row.valid_to === '9999-12-31' ? '长期' : row.valid_to,
+})))
 
 let requestSequence = 0
 
@@ -75,15 +92,13 @@ onBeforeUnmount(() => {
           人数与人员来自有效任职（assignment）投影，按业务日期读取；本页不提供人工改写入口。
         </p>
       </div>
-      <button
-        type="button"
-        class="staff-panel__refresh"
+      <el-button
         data-testid="position-staff-refresh"
         :disabled="loading || positionId === null || !canRead"
         @click="load"
       >
         刷新
-      </button>
+      </el-button>
     </header>
 
     <p v-if="!canRead" class="staff-panel__state" data-testid="position-staff-gap">
@@ -100,38 +115,24 @@ onBeforeUnmount(() => {
     >
       {{ errorMessage }}
       <span v-if="errorRequestId">（请求编号 {{ errorRequestId }}）</span>
-      <button type="button" class="staff-panel__link" @click="load">重试</button>
+      <el-button link type="primary" @click="load">重试</el-button>
     </p>
 
     <template v-else>
       <p v-if="(page?.items.length ?? 0) === 0" class="staff-panel__state" data-testid="position-staff-empty">
         该岗位在所选业务日期没有在岗任职。
       </p>
-      <div v-else class="staff-panel__table-wrap">
-        <table class="staff-panel__table" data-testid="position-staff-table">
-          <caption class="visually-hidden">在岗人员，共 {{ page?.total ?? 0 }} 条</caption>
-          <thead>
-            <tr>
-              <th scope="col">工号</th>
-              <th scope="col">姓名</th>
-              <th scope="col">任职类型</th>
-              <th scope="col">是否主岗</th>
-              <th scope="col">生效日期</th>
-              <th scope="col">失效日期</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in page?.items ?? []" :key="row.assignment_id">
-              <td class="mono">{{ row.employee_no }}</td>
-              <td>{{ row.person_name }}</td>
-              <td>{{ typeLabel(row) }}</td>
-              <td>{{ row.is_primary ? '是' : '否' }}</td>
-              <td>{{ row.valid_from }}</td>
-              <td>{{ row.valid_to === '9999-12-31' ? '长期' : row.valid_to }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="staffRows as unknown as Array<Record<string, unknown>>"
+        :total="page?.total ?? 0"
+        :page="1"
+        :page-size="Math.max(1, page?.total ?? 1)"
+        row-key="assignment_id"
+        data-testid="position-staff-table"
+        empty-title="该岗位在所选业务日期没有在岗任职"
+      />
     </template>
   </section>
 </template>
@@ -162,26 +163,6 @@ onBeforeUnmount(() => {
   font-size: 11px;
 }
 
-.staff-panel__refresh,
-.staff-panel__link {
-  color: var(--color-brand);
-  font-size: 11px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.staff-panel__refresh {
-  padding: 4px 9px;
-}
-
-.staff-panel__link {
-  padding: 0;
-  border: 0;
-  text-decoration: underline;
-}
-
 .staff-panel__state {
   margin: 0;
   padding: 10px 12px;
@@ -196,30 +177,4 @@ onBeforeUnmount(() => {
   background: var(--color-danger-soft);
 }
 
-.staff-panel__table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-}
-
-.staff-panel__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.staff-panel__table th,
-.staff-panel__table td {
-  padding: 8px 10px;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.staff-panel__table th {
-  color: var(--color-ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--color-canvas);
-}
 </style>

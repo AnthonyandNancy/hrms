@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   REQUIRED_REQUIREMENT_FIELDS,
   listPositionRequirements,
@@ -36,6 +37,7 @@ const effectiveFrom = ref('')
 const saving = ref(false)
 const saveError = ref<ApiError | null>(null)
 const saveLocalError = ref('')
+const formModel = computed<Record<string, unknown>>(() => ({ effectiveFrom: effectiveFrom.value }))
 
 let requestSequence = 0
 
@@ -177,15 +179,13 @@ onBeforeUnmount(() => {
           资格版本只追加、不覆盖；保存时仅提交发生变化的行，并立即重新读取版本列表。
         </p>
       </div>
-      <button
-        type="button"
-        class="requirements-panel__refresh"
+      <el-button
         data-testid="position-requirements-refresh"
         :disabled="loading || !canManage || positionId === null"
         @click="load"
       >
         刷新
-      </button>
+      </el-button>
     </header>
 
     <p
@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
       >
         {{ loadError }}
         <span v-if="loadRequestId">（请求编号 {{ loadRequestId }}）</span>
-        <button type="button" class="requirements-panel__link" @click="load">重试</button>
+        <el-button link type="primary" @click="load">重试</el-button>
       </p>
 
       <template v-else>
@@ -220,14 +220,19 @@ onBeforeUnmount(() => {
           <span>生效日期：{{ latest.effective_from }}</span>
         </div>
 
-        <div class="requirements-panel__editor">
+        <BusinessForm
+          class="requirements-panel__editor"
+          :model="formModel"
+          :columns="2"
+          @submit="save"
+        >
           <label
             v-for="row in draftRows"
             :key="row.key"
             class="requirements-panel__field"
           >
             <span>{{ row.label }}</span>
-            <input
+            <el-input
               v-model="row.value"
               :data-testid="`requirement-input-${row.key}`"
               autocomplete="off"
@@ -237,11 +242,14 @@ onBeforeUnmount(() => {
 
           <label class="requirements-panel__field">
             <span>生效日期 *</span>
-            <input
-              v-model="effectiveFrom"
-              type="date"
-              data-testid="position-requirement-effective-from"
-            />
+            <span data-testid="position-requirement-effective-from" class="requirements-panel__control">
+              <el-date-picker
+                v-model="effectiveFrom"
+                type="date"
+                value-format="YYYY-MM-DD"
+                aria-label="任职资格生效日期"
+              />
+            </span>
             <small v-if="firstFieldError('effective_from') !== ''" class="requirements-panel__error">
               {{ firstFieldError('effective_from') }}
             </small>
@@ -251,15 +259,15 @@ onBeforeUnmount(() => {
             <span class="requirements-panel__changed-count" data-testid="requirements-changed-count">
               已修改 {{ changedRows.length }} 行
             </span>
-            <button
-              type="button"
-              class="requirements-panel__save"
+            <el-button
+              type="primary"
               data-testid="position-requirements-save"
+              :loading="saving"
               :disabled="saving"
               @click="save"
             >
               {{ saving ? '保存中…' : '保存为新版本' }}
-            </button>
+            </el-button>
           </div>
 
           <p
@@ -279,7 +287,7 @@ onBeforeUnmount(() => {
           >
             {{ saveLocalError }}
           </p>
-        </div>
+        </BusinessForm>
 
         <div v-if="versionHistory.length > 0" class="requirements-panel__history">
           <h4 class="requirements-panel__history-title">历史版本</h4>
@@ -322,27 +330,6 @@ onBeforeUnmount(() => {
   font-size: 11px;
 }
 
-.requirements-panel__refresh,
-.requirements-panel__save,
-.requirements-panel__link {
-  color: var(--color-brand);
-  font-size: 11px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.requirements-panel__refresh {
-  padding: 4px 9px;
-}
-
-.requirements-panel__link {
-  padding: 0;
-  border: 0;
-  text-decoration: underline;
-}
-
 .requirements-panel__state,
 .requirements-panel__empty {
   padding: 10px 12px;
@@ -369,12 +356,6 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
 }
 
-.requirements-panel__editor {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
-}
-
 .requirements-panel__field {
   display: flex;
   flex-direction: column;
@@ -387,15 +368,12 @@ onBeforeUnmount(() => {
 .requirements-panel__field > span {
   font-weight: 600;
 }
-
-.requirements-panel__field input {
+.requirements-panel__control {
+  display: flex;
   width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+}
+.requirements-panel__control :deep(.el-date-editor) {
+  width: 100%;
 }
 
 .requirements-panel__changed {
@@ -421,18 +399,6 @@ onBeforeUnmount(() => {
 .requirements-panel__changed-count {
   color: var(--color-ink-muted);
   font-size: 11px;
-}
-
-.requirements-panel__save {
-  padding: 6px 12px;
-  color: #fff;
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-}
-
-.requirements-panel__save:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .requirements-panel__history-title {

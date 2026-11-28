@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -26,12 +27,17 @@ vi.mock('@/modules/people/employees/components/EmployeeProfileSection.vue', () =
     template: '<div :data-testid="`profile-${resource}`">profile editor</div>',
   }),
 }))
-vi.mock('element-plus', () => ({
-  ElMessageBox: {
-    prompt: dialogs.prompt,
-    confirm: dialogs.confirm,
-  },
-}))
+vi.mock('element-plus', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('element-plus')>()
+  return {
+    ...actual,
+    ElMessageBox: {
+      ...actual.ElMessageBox,
+      prompt: dialogs.prompt,
+      confirm: dialogs.confirm,
+    },
+  }
+})
 
 import EmployeeDetailPage from '@/modules/people/employees/pages/EmployeeDetailPage.vue'
 import type { EmployeeTabPayload } from '@/modules/people/employees/detailApi'
@@ -204,7 +210,7 @@ async function mountPage(
   await router.isReady()
 
   const wrapper = mount(EmployeeDetailPage, {
-    global: { plugins: [pinia, router] },
+    global: { plugins: [pinia, router, ElementPlus] },
   })
   await flushPromises()
   return { wrapper, router }

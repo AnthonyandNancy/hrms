@@ -75,8 +75,9 @@ export type OnboardPayload = {
     valid_from: string | null
   }
   terms: {
-    salary_minor: number
-    currency: string
+    // Omitted together when compensation is pending. Never send zero.
+    salary_minor?: number | null
+    currency?: string | null
     work_location: string | null
     work_schedule: string | null
     effective_from: string | null

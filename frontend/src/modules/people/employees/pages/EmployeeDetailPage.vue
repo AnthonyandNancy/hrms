@@ -267,9 +267,9 @@ watch(
 <template>
   <PageShell :title="pageTitle" description="同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。">
     <template #actions>
-      <button type="button" class="employee-detail__back" data-testid="back-to-list" @click="backToList">
+      <el-button class="employee-detail__back" data-testid="back-to-list" @click="backToList">
         返回员工列表
-      </button>
+      </el-button>
     </template>
 
     <LoadingState v-if="loading" :rows="5" label="正在加载员工详情" />
@@ -281,14 +281,14 @@ watch(
       <p v-if="requestId" class="employee-detail__request">
         请求编号：<span class="employee-detail__mono">{{ requestId }}</span>
       </p>
-      <button type="button" class="employee-detail__button" @click="backToList">返回员工列表</button>
+      <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
     </section>
 
     <section v-else-if="forbidden" class="employee-detail__state employee-detail__state--forbidden" data-testid="employee-forbidden" role="status">
       <p class="employee-detail__state-code">403</p>
       <h2>无权查看</h2>
       <p>由于数据范围或字段权限限制，当前账号不能查看该员工的档案。本页不会透露该员工是否存在。</p>
-      <button type="button" class="employee-detail__button" @click="backToList">返回员工列表</button>
+      <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
     </section>
 
     <ErrorState
@@ -362,17 +362,6 @@ watch(
 </template>
 
 <style scoped>
-.employee-detail__back,
-.employee-detail__button {
-  padding: 7px 14px;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid var(--color-line, #d1d5db);
-  border-radius: 6px;
-}
-
 .employee-detail__state {
   max-width: 600px;
   padding: 32px;

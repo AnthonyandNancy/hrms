@@ -46,8 +46,11 @@ final class CreateEmployeeRequest extends FormRequest
             'assignment.valid_from' => ['nullable', new BusinessDateRule],
 
             'terms' => ['required', 'array'],
-            'terms.salary_minor' => ['required', 'integer', 'min:1'],
-            'terms.currency' => ['required', 'string', 'size:3'],
+            // Compensation may be explicitly pending. A supplied amount must
+            // still be a positive integer minor-unit value; omission must not
+            // become zero.
+            'terms.salary_minor' => ['nullable', 'integer', 'min:1', 'required_with:terms.currency'],
+            'terms.currency' => ['nullable', 'string', 'size:3', 'required_with:terms.salary_minor'],
             'terms.work_location' => ['nullable', 'string', 'max:120'],
             'terms.work_schedule' => ['nullable', 'string', 'max:64'],
             'terms.effective_from' => ['nullable', new BusinessDateRule],
@@ -63,7 +66,7 @@ final class CreateEmployeeRequest extends FormRequest
             'employment.employee_no.required' => '员工编号为必填项。',
             'employment.hire_date.required' => '入职日期为必填项。',
             'assignment.org_unit_id.required' => '必须指定任职部门。',
-            'terms.salary_minor.min' => '基本工资必须为正整数（最小货币单位）。',
+            'terms.salary_minor.min' => '基本工资必须为正整数（最小货币单位）；如尚未确定，请留空并将薪酬标记为待补。',
             'terms.currency.size' => '币种必须是三位 ISO 代码。',
         ];
     }

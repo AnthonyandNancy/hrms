@@ -76,11 +76,12 @@ function headcountLabel(value: number | null): string {
   <section class="department-tree" aria-label="组织架构树">
     <label class="department-tree__search">
       <span>搜索部门</span>
-      <input
+      <el-input
         v-model="query"
-        type="search"
         data-testid="dept-search"
+        clearable
         placeholder="按部门名称或编码搜索"
+        aria-label="搜索部门"
       />
     </label>
 
@@ -102,16 +103,16 @@ function headcountLabel(value: number | null): string {
           :data-testid="`dept-node-${row.node.id}`"
           @click="emit('select', row.node.id)"
         >
-          <button
+          <el-button
             v-if="row.node.children.length > 0"
-            type="button"
+            text
             class="department-tree__toggle"
             :aria-label="`${isExpanded(row.node.id) ? '收起' : '展开'}${row.node.name}`"
             :data-testid="`dept-toggle-${row.node.id}`"
             @click.stop="toggle(row.node.id)"
           >
             {{ isExpanded(row.node.id) ? '▾' : '▸' }}
-          </button>
+          </el-button>
           <span v-else class="department-tree__toggle department-tree__toggle--empty" aria-hidden="true" />
 
           <span class="department-tree__copy">
@@ -148,15 +149,6 @@ function headcountLabel(value: number | null): string {
 .department-tree__search > span {
   font-weight: 600;
 }
-.department-tree__search input {
-  width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-}
 .department-tree__hint {
   margin: 0 12px 8px;
   padding: 6px 8px;
@@ -192,9 +184,6 @@ function headcountLabel(value: number | null): string {
   padding: 0;
   color: var(--color-brand);
   font-size: 12px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
 .department-tree__toggle--empty {
   cursor: default;

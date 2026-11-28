@@ -62,8 +62,8 @@ final class EmployeeImportHandler implements ImportDomainHandler
             ['key' => 'hire_date', 'header' => '入职日期', 'required' => true, 'type' => 'date', 'description' => '格式 YYYY-MM-DD。'],
             ['key' => 'employment_type', 'header' => '雇佣类型', 'required' => true, 'type' => 'enum', 'description' => '员工雇佣类型。', 'dictionary' => ['FULL_TIME', 'PART_TIME', 'FIXED_TERM', 'INTERN', 'CONTRACTOR']],
             ['key' => 'work_location', 'header' => '工作地点', 'required' => false, 'type' => 'string', 'description' => '默认 HQ。'],
-            ['key' => 'salary_minor', 'header' => '基本工资(分)', 'required' => true, 'type' => 'integer', 'description' => '整数最小货币单位，不接受小数或浮点数。'],
-            ['key' => 'currency', 'header' => '币种', 'required' => true, 'type' => 'string', 'description' => '三位 ISO 币种代码，例如 CNY。'],
+            ['key' => 'salary_minor', 'header' => '基本工资(分)', 'required' => false, 'type' => 'integer', 'description' => '可选；整数最小货币单位。留空表示薪酬待补，入职后必须补齐才能计算工资。'],
+            ['key' => 'currency', 'header' => '币种', 'required' => false, 'type' => 'string', 'description' => '可选；与基本工资同时填写，三位 ISO 币种代码，例如 CNY。'],
             ['key' => 'email', 'header' => '邮箱', 'required' => false, 'type' => 'string', 'description' => '可选；不会用于创建登录账号。'],
             ['key' => 'mobile', 'header' => '手机号', 'required' => false, 'type' => 'string', 'description' => '可选；仅作为员工业务对象资料。'],
         ];
@@ -78,13 +78,13 @@ final class EmployeeImportHandler implements ImportDomainHandler
         $hireDate = $this->requiredDate($row, 'hire_date', '入职日期');
         $employmentType = $this->requiredEnum($row, 'employment_type', '雇佣类型', ['FULL_TIME', 'PART_TIME', 'FIXED_TERM', 'INTERN', 'CONTRACTOR']);
         $salaryMinor = $this->optionalInteger($row, 'salary_minor', '基本工资(分)', 1);
-        $currency = strtoupper($this->requiredString($row, 'currency', '币种', 3));
+        $currency = strtoupper($this->optionalString($row, 'currency', '币种', 3) ?? '');
 
-        if ($salaryMinor === null) {
-            throw new ImportRowException('REQUIRED_FIELD', 'salary_minor', '基本工资(分)为必填项。');
+        if (($salaryMinor === null) !== ($currency === '')) {
+            throw new ImportRowException('COMPENSATION_PAIR_REQUIRED', 'salary_minor', '基本工资与币种必须同时填写，或同时留空表示薪酬待补。');
         }
 
-        if (! preg_match('/^[A-Z]{3}$/', $currency)) {
+        if ($currency !== '' && ! preg_match('/^[A-Z]{3}$/', $currency)) {
             throw new ImportRowException('INVALID_CURRENCY', 'currency', '币种必须是三位 ISO 代码。');
         }
 
@@ -112,6 +112,7 @@ final class EmployeeImportHandler implements ImportDomainHandler
             'work_location' => $this->optionalString($row, 'work_location', '工作地点', 120) ?? 'HQ',
             'salary_minor' => $salaryMinor,
             'currency' => $currency,
+            'position_id' => $this->positionId($context->businessDate, $orgId, $positionCode),
             'email' => $this->optionalString($row, 'email', '邮箱', 254),
             'mobile' => $this->optionalString($row, 'mobile', '手机号', 32),
         ];
@@ -180,7 +181,7 @@ final class EmployeeImportHandler implements ImportDomainHandler
                 'onboarding_draft_id' => (int) $draft['draft_id'],
                 'employee_no' => $employeeNo,
                 'org_unit_id' => (int) $normalized['org_unit_id'],
-                'position_id' => null,
+                'position_id' => $normalized['position_id'],
                 'hire_date' => (string) $normalized['hire_date'],
                 'employment_type' => (string) $normalized['employment_type'],
                 'initial_status' => 'ACTIVE',
@@ -188,8 +189,10 @@ final class EmployeeImportHandler implements ImportDomainHandler
                 'terms' => [
                     'work_location' => (string) $normalized['work_location'],
                     'work_schedule' => 'STANDARD',
-                    'base_salary_minor' => (int) $normalized['salary_minor'],
-                    'salary_currency' => (string) $normalized['currency'],
+                    ...($normalized['salary_minor'] !== null ? [
+                        'base_salary_minor' => (int) $normalized['salary_minor'],
+                        'salary_currency' => (string) $normalized['currency'],
+                    ] : []),
                     'effective_from' => (string) $normalized['hire_date'],
                 ],
                 'submit' => true,
@@ -241,6 +244,31 @@ final class EmployeeImportHandler implements ImportDomainHandler
         usort($entries, static fn (array $left, array $right): int => (int) $left['source_row'] <=> (int) $right['source_row']);
 
         return $entries;
+    }
+
+    private function positionId(string $businessDate, int $orgUnitId, ?string $positionCode): ?int
+    {
+        if ($positionCode === null) {
+            return null;
+        }
+
+        $rows = $this->organization->positions($businessDate);
+
+        foreach ($rows as $row) {
+            if ((string) ($row['code'] ?? '') === $positionCode) {
+                if ((int) ($row['org_unit_id'] ?? 0) !== $orgUnitId) {
+                    throw new ImportRowException(
+                        'POSITION_ORG_MISMATCH',
+                        'position_code',
+                        '岗位不属于导入行指定的部门。',
+                    );
+                }
+
+                return (int) $row['id'];
+            }
+        }
+
+        throw new ImportRowException('POSITION_NOT_FOUND', 'position_code', '岗位编码不存在或在该业务日期无效。');
     }
 
     private function personEmailExists(string $email): bool

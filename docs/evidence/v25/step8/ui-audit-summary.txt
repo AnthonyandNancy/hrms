@@ -1,0 +1,3 @@
+Step 8-owned UI primitive failures: 0
+Repository-wide failures: 1211 (pre-existing outside Step 8)
+Scanned Vue files: 210

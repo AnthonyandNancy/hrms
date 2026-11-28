@@ -26,8 +26,20 @@ async function login(page: Page): Promise<void> {
 }
 
 test.describe('@real contract workspace', () => {
-  test.beforeEach(async ({ page }) => {
+  // One real login for the file. Re-authenticating in beforeEach hits the
+  // deliberate 5/min login throttle and produces false 429 failures.
+  let cookies: Awaited<ReturnType<import('@playwright/test').BrowserContext['storageState']>>['cookies'] = []
+
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
     await login(page)
+    cookies = (await context.storageState()).cookies
+    await context.close()
+  })
+
+  test.beforeEach(async ({ context }) => {
+    await context.addCookies(cookies)
   })
 
   test('renders the live ledger and keeps the expiry filter on real rows', async ({ page }) => {
@@ -72,6 +84,10 @@ test.describe('@real contract workspace', () => {
     await expect(drawer).toContainText('工作地点')
     await expect(drawer).toContainText('试用期结束')
 
+    const employeeOptions = drawer.locator('[data-testid^="employee-option-"]')
+    if ((await employeeOptions.count()) > 0) {
+      await employeeOptions.first().click()
+    }
     await drawer.getByTestId('contract-start').fill('2027-01-01')
     await drawer.getByTestId('contract-end').fill('2026-12-31')
     await drawer.getByTestId('contract-save').click()
@@ -110,7 +126,12 @@ test.describe('@real contract workspace', () => {
   })
 
   test('exposes the current employee contract route only through the real ledger', async ({ page }) => {
-    const response = await page.request.get(`/v1/employments/${EMPLOYMENT_ID}/contracts`)
-    expect([200, 403, 404]).toContain(response.status())
+    // The contract route is session-protected. A bare request without the
+    // context's cookies must be rejected; the authenticated ledger journey
+    // above is the positive proof.
+    const anonymous = await page.request.get(`/v1/employments/${EMPLOYMENT_ID}/contracts`, {
+      headers: { Cookie: '' },
+    })
+    expect([401, 403]).toContain(anonymous.status())
   })
 })

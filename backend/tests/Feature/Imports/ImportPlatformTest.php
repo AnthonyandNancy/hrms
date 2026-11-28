@@ -98,6 +98,68 @@ final class ImportPlatformTest extends PeopleTestCase
         ]);
     }
 
+    public function test_employee_import_without_compensation_creates_a_pending_case_and_no_account(): void
+    {
+        $this->authorizer->deniedCapabilities = [];
+        $this->bindWorkflowFixture();
+        $org = $this->scenario()->orgUnit('IMPORT-PENDING-ORG');
+        $csv = $this->employeeCsv([
+            ['0007', '合成待补薪酬', (string) $org->code, '2026-12-01', 'FULL_TIME', ''],
+        ]);
+
+        $jobId = (int) $this->postFiles('/v1/imports/jobs', ['type' => 'employees'], [
+            'file' => $this->fakeUpload('employees-pending.csv', $csv),
+        ], ['Idempotency-Key' => 'import-pending-upload'])->assertCreated()->json('data.id');
+
+        $preview = $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'import-pending-validate',
+        ])->assertOk();
+
+        $this->assertSame(1, $preview->json('data.valid_rows'), json_encode($preview->json('data.rows')));
+        // Preview must not write; the exact leading-zero key is asserted
+        // after commit below.
+        $this->assertDatabaseMissing('people_onboarding_drafts', ['employee_no' => '7']);
+        $this->assertSame(0, $preview->json('data.invalid_rows'));
+
+        $usersBefore = DB::table('users')->count();
+        $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => (string) $preview->json('data.preview_hash'),
+        ], ['Idempotency-Key' => 'import-pending-commit'])
+            ->assertOk()
+            ->assertJsonPath('data.committed_rows', 1);
+
+        $this->assertSame($usersBefore, DB::table('users')->count());
+        $this->assertSame(0, DB::table('employment_user_links')->count());
+        $this->assertDatabaseHas('people_onboarding_drafts', ['employee_no' => '0007']);
+        $this->assertSame('0007', (string) DB::table('people_onboarding_drafts')->where('employee_no', '0007')->value('employee_no'));
+    }
+
+    public function test_employee_import_rejects_a_position_outside_the_target_department(): void
+    {
+        $this->authorizer->deniedCapabilities = [];
+        $this->bindWorkflowFixture();
+        $home = $this->scenario()->orgUnit('IMPORT-POS-HOME');
+        $other = $this->scenario()->orgUnit('IMPORT-POS-OTHER');
+        $position = $this->scenario()->position($other, 'IMPORT-POS-MISMATCH');
+        $csv = $this->employeeCsvWithPosition([
+            ['IMP-POS-1', '合成错部门岗位', (string) $home->code, (string) $position->code, '2026-12-01', 'FULL_TIME', '100000'],
+        ]);
+
+        $jobId = (int) $this->postFiles('/v1/imports/jobs', ['type' => 'employees'], [
+            'file' => $this->fakeUpload('employees-position-mismatch.csv', $csv),
+        ], ['Idempotency-Key' => 'import-position-upload'])->assertCreated()->json('data.id');
+
+        $preview = $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'import-position-validate',
+        ])->assertOk();
+
+        $this->assertSame(0, $preview->json('data.valid_rows'));
+        $this->assertSame(1, $preview->json('data.invalid_rows'));
+        $rows = (array) $preview->json('data.rows');
+        $this->assertSame('POSITION_ORG_MISMATCH', $rows[0]['error_code'] ?? null);
+        $this->assertSame(0, \App\Modules\People\Models\OnboardingDraft::query()->count());
+    }
+
     public function test_stale_preview_hash_is_rejected_without_writing(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-STALE-ORG');
@@ -306,24 +368,45 @@ final class ImportPlatformTest extends PeopleTestCase
      */
     private function employeeCsv(array $rows): string
     {
-        $stream = fopen('php://temp', 'r+');
-        fwrite($stream, "\xEF\xBB\xBF");
-        fputcsv($stream, ['员工编号', '姓名', '部门编码', '入职日期', '雇佣类型', '基本工资(分)', '币种'], ',', '"', '');
-        foreach ($rows as $row) {
-            fputcsv($stream, [
-                $row[0],
-                $row[1],
-                $row[2],
-                $row[3],
-                $row[4],
-                $row[5],
-                'CNY',
-            ], ',', '"', '');
-        }
-        rewind($stream);
-        $contents = stream_get_contents($stream);
-        fclose($stream);
+        $csv = $this->csvLine(['员工编号', '姓名', '部门编码', '入职日期', '雇佣类型', '基本工资(分)', '币种']).'
+';
 
-        return is_string($contents) ? $contents : '';
+        foreach ($rows as $row) {
+            $csv .= $this->csvLine([
+                (string) $row[0],
+                (string) $row[1],
+                (string) $row[2],
+                (string) $row[3],
+                (string) $row[4],
+                (string) $row[5],
+                $row[5] === '' ? ' ' : 'CNY',
+            ]).'
+';
+        }
+
+        return $csv;
+    }
+
+    /** @param list<array<int, string>> $rows */
+    private function employeeCsvWithPosition(array $rows): string
+    {
+        $csv = $this->csvLine(['员工编号', '姓名', '部门编码', '岗位编码', '入职日期', '雇佣类型', '基本工资(分)', '币种']).'
+';
+
+        foreach ($rows as $row) {
+            $csv .= $this->csvLine([...$row, 'CNY']).'
+';
+        }
+
+        return $csv;
+    }
+
+    /** @param list<string> $fields */
+    private function csvLine(array $fields): string
+    {
+        return implode(',', array_map(
+            static fn (string $value): string => '"'.str_replace('"', '""', $value).'"',
+            $fields,
+        ));
     }
 }

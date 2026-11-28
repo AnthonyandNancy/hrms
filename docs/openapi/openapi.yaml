@@ -555,13 +555,22 @@ components:
             valid_from: { type: [string, "null"], format: date }
         terms:
           type: object
-          required: [salary_minor, currency]
+          description: >
+            Compensation is optional. Omit both salary_minor and currency to
+            create an explicit compensation-pending employee; payroll will
+            report COMPENSATION_PENDING until a real amount is configured. A
+            supplied salary must be positive integer minor units and is always
+            paired with currency.
           properties:
             salary_minor:
-              type: integer
+              type: [integer, "null"]
               minimum: 1
-              description: Integer minor units; never a floating-point amount.
-            currency: { type: string, minLength: 3, maxLength: 3 }
+              description: Integer minor units; never a floating-point amount. Omit when compensation is pending.
+            currency:
+              type: [string, "null"]
+              minLength: 3
+              maxLength: 3
+              description: Required together with salary_minor; omit both when compensation is pending.
             work_location: { type: [string, "null"], maxLength: 120 }
             work_schedule: { type: [string, "null"], maxLength: 64 }
             effective_from: { type: [string, "null"], format: date }

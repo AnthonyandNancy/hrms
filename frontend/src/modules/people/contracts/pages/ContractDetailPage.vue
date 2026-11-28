@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -6,6 +7,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { requestIdFromError } from '@/utils/renderErrors'
@@ -68,12 +71,14 @@ const terminateDate = ref('')
 const terminateReason = ref('')
 const terminating = ref(false)
 const terminateError = ref('')
+const terminateFormModel = computed<Record<string, unknown>>(() => ({ effectiveDate: terminateDate.value, reason: terminateReason.value }))
 
 const activateOpen = ref(false)
 const activateDate = ref('')
 const activateReason = ref('')
 const activating = ref(false)
 const activateError = ref('')
+const activateFormModel = computed<Record<string, unknown>>(() => ({ effectiveDate: activateDate.value, reason: activateReason.value }))
 
 let requestSequence = 0
 
@@ -502,9 +507,9 @@ onBeforeUnmount(() => {
                   <template v-if="attachment.legal_hold"> · 法律保留</template>
                 </small>
               </div>
-              <button type="button" class="contract-attachments__download" @click="downloadAttachment(attachment)">
+              <el-button class="contract-attachments__download" @click="downloadAttachment(attachment)">
                 下载
-              </button>
+              </el-button>
             </li>
           </ul>
         </div>
@@ -525,31 +530,38 @@ onBeforeUnmount(() => {
       @amend="amend"
     />
 
-    <el-dialog
-      v-model="activateOpen"
+    <FormDialog
+      :model-value="activateOpen"
       title="激活劳动合同"
-      width="480px"
-      :close-on-click-modal="false"
+      size="sm"
       data-testid="contract-activate-dialog"
+      @update:model-value="activateOpen = false"
     >
-      <div v-if="contract !== null" class="contract-terminate">
-        <p>
-          即将激活 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
-          （合同编号 {{ contract.contract_no }}）。
-        </p>
-        <p class="contract-terminate__warning">
-          激活后合同进入生效流程，生效日期会写入版本历史；请确认与签署起始日期一致。
-        </p>
-        <label class="contract-terminate__field">
-          <span>激活生效日期 *</span>
-          <el-date-picker v-model="activateDate" data-testid="activate-date" type="date" value-format="YYYY-MM-DD" aria-label="激活生效日期" />
-        </label>
-        <label class="contract-terminate__field">
-          <span>激活原因</span>
-          <el-input v-model="activateReason" data-testid="activate-reason" type="textarea" :rows="3" maxlength="500" aria-label="激活原因" />
-        </label>
-        <p v-if="activateError !== ''" class="contract-terminate__error" role="alert">{{ activateError }}</p>
-      </div>
+      <BusinessForm
+        v-if="contract !== null"
+        :model="activateFormModel"
+        :columns="1"
+        @submit="confirmActivate"
+      >
+        <div class="contract-terminate">
+          <p>
+            即将激活 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
+            （合同编号 {{ contract.contract_no }}）。
+          </p>
+          <p class="contract-terminate__warning">
+            激活后合同进入生效流程，生效日期会写入版本历史；请确认与签署起始日期一致。
+          </p>
+          <label class="contract-terminate__field">
+            <span>激活生效日期 *</span>
+            <BusinessDatePicker v-model="activateDate" data-testid="activate-date" aria-label="激活生效日期" />
+          </label>
+          <label class="contract-terminate__field">
+            <span>激活原因</span>
+            <el-input v-model="activateReason" data-testid="activate-reason" type="textarea" :rows="3" maxlength="500" aria-label="激活原因" />
+          </label>
+          <p v-if="activateError !== ''" class="contract-terminate__error" role="alert">{{ activateError }}</p>
+        </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="activateOpen = false">取消</el-button>
         <el-button
@@ -561,33 +573,40 @@ onBeforeUnmount(() => {
           确认激活
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog
-      v-model="terminateOpen"
+    <FormDialog
+      :model-value="terminateOpen"
       title="终止劳动合同"
-      width="480px"
-      :close-on-click-modal="false"
+      size="sm"
       data-testid="contract-terminate-dialog"
+      @update:model-value="terminateOpen = false"
     >
-      <div v-if="contract !== null" class="contract-terminate">
-        <p>
-          即将终止 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
-          （合同编号 {{ contract.contract_no }}）的劳动合同。
-        </p>
-        <p class="contract-terminate__warning">
-          终止不可撤销。提交后该合同状态变为“已终止”，历史版本会保留，不会删除既有签署记录。
-        </p>
-        <label class="contract-terminate__field">
-          <span>终止生效日期 *</span>
-          <el-date-picker v-model="terminateDate" data-testid="terminate-date" type="date" value-format="YYYY-MM-DD" aria-label="终止生效日期" />
-        </label>
-        <label class="contract-terminate__field">
-          <span>终止原因 *</span>
-          <el-input v-model="terminateReason" data-testid="terminate-reason" type="textarea" :rows="3" maxlength="500" aria-label="终止原因" />
-        </label>
-        <p v-if="terminateError !== ''" class="contract-terminate__error" role="alert">{{ terminateError }}</p>
-      </div>
+      <BusinessForm
+        v-if="contract !== null"
+        :model="terminateFormModel"
+        :columns="1"
+        @submit="confirmTerminate"
+      >
+        <div class="contract-terminate">
+          <p>
+            即将终止 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
+            （合同编号 {{ contract.contract_no }}）的劳动合同。
+          </p>
+          <p class="contract-terminate__warning">
+            终止不可撤销。提交后该合同状态变为“已终止”，历史版本会保留，不会删除既有签署记录。
+          </p>
+          <label class="contract-terminate__field">
+            <span>终止生效日期 *</span>
+            <BusinessDatePicker v-model="terminateDate" data-testid="terminate-date" aria-label="终止生效日期" />
+          </label>
+          <label class="contract-terminate__field">
+            <span>终止原因 *</span>
+            <el-input v-model="terminateReason" data-testid="terminate-reason" type="textarea" :rows="3" maxlength="500" aria-label="终止原因" />
+          </label>
+          <p v-if="terminateError !== ''" class="contract-terminate__error" role="alert">{{ terminateError }}</p>
+        </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="terminateOpen = false">取消</el-button>
         <el-button
@@ -599,7 +618,7 @@ onBeforeUnmount(() => {
           确认终止（不可撤销）
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </PageShell>
 </template>
 

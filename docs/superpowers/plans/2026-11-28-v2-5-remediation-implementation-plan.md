@@ -1662,6 +1662,82 @@ Failures / blocked:
   Step 13.
 - Clean/upgraded Docker rebuild and full browser evidence remain for the final evidence pass.
 
+### Step 8 Completed
+
+Modified:
+- `backend/app/Modules/Lifecycle/Domain/LifecycleValidator.php`
+- `backend/app/Modules/Lifecycle/EffectHandlers/OnboardingEffectHandler.php`
+- `backend/app/Modules/Organization/Contracts/OrganizationDirectory.php`
+- `backend/app/Modules/Organization/Services/OrganizationDirectoryService.php`
+- `backend/app/Modules/Payroll/Services/SnapshotService.php`
+- `backend/app/Modules/People/Http/Controllers/{EmployeeController,EmploymentContractController}.php`
+- `backend/app/Modules/People/Http/Requests/CreateEmployeeRequest.php`
+- `backend/app/Modules/People/Imports/{EmployeeImportHandler,ContractImportHandler}.php`
+- `backend/app/Modules/People/Services/EmploymentContractService.php`
+- `backend/tests/Contract/PeopleDirectoryFrozenSignatureTest.php`
+- `backend/tests/Feature/Imports/{ImportPlatformTest,ContractImportHandlerTest}.php`
+- `backend/tests/Feature/Lifecycle/OnboardingEffectTest.php`
+- `backend/tests/Feature/Payroll/PayrollCompensationPendingTest.php` (Add)
+- `backend/tests/Feature/People/{CreateEmployeeCommandTest,EmploymentContractApiTest}.php`
+- `docs/openapi/openapi.yaml`, `frontend/src/generated/api.ts`
+- `frontend/src/shared/ui/BusinessDatePicker.vue` (Add)
+- `frontend/src/modules/people/employees/{api.ts,components/**,pages/EmployeeDetailPage.vue}`
+- `frontend/src/modules/people/departments/{components/**,pages/DepartmentWorkspacePage.vue}`
+- `frontend/src/modules/people/positions/{components/**,pages/PositionWorkspacePage.vue}`
+- `frontend/src/modules/people/lifecycle/{api.ts,components/MovementFormDrawer.vue,pages/**}`
+- `frontend/src/modules/people/contracts/{components/**,pages/**}`
+- `frontend/src/modules/people/components/**` (Delete: unreachable legacy PeopleWorkspace shell and its private children)
+- `frontend/tests/unit/{EmployeeListPage,EmployeeDetailPage,EmployeeProfileSection,EmployeeFilter,DepartmentWorkspace,PositionWorkspace,positionRequirementsPanel,positionGradesPanel,ContractWorkspace,contractLedgerFilter,MovementWorkspace,movementDetail}.spec.ts`
+- `frontend/tests/e2e/real/{employee-records,contract-workspace,movement-workspace}.spec.ts`
+- `docs/evidence/v25/step8/**` (Add)
+
+Changes:
+- Onboarding and employee import now accept an explicit compensation-pending state: the salary and
+  currency keys are omitted together, no zero-salary compensation row is created, and the effect
+  result records `compensation_status=PENDING`.
+- Payroll snapshots report `COMPENSATION_PENDING` and block calculation only when neither
+  contractual terms salary nor effective execution compensation exists. V2.4 terms-salary fallback,
+  published snapshots, rule versions and history are preserved.
+- Employee import resolves department and position codes through the Organization read contract;
+  unknown/metadata-mismatched positions are row errors, preview remains zero-write, commit keeps
+  leading-zero employee numbers (`0007`), and no IAM user or employment link is created.
+- Onboarding/transfer reference validation now rejects positions that belong to another department
+  or are not active on the effective date, using one shared validator rule.
+- The employment contract service now owns the subject/date invariant: a new contract must start
+  inside a live employment window; missing and archived subjects are 404. Import maps the owning
+  service validation back to stable row errors instead of bypassing the gate.
+- Converted the live M04–M08 forms, tables, pickers and overlays to Element Plus plus the shared
+  `BusinessForm`, `FormDrawer`, `FormDialog`, `BusinessDatePicker` and table contract. Foreign keys
+  use explicit object pickers; contract creation no longer silently defaults to the first employee.
+- Removed the unreachable legacy `PeopleWorkspace` shell rather than restyling dead code; all eight
+  People routes resolve to the current module workspaces.
+- Updated OpenAPI for optional onboarding compensation and regenerated the frontend client.
+- Real E2E now drives the actual Element Plus controls, keeps one login per file to respect the
+  production throttle, and proves employee records, contract workspace and movement draft/detail
+  against an isolated real backend.
+
+Reason:
+- M04–M08 are the master-data source for attendance and payroll; partial employees, arbitrary IDs,
+  invented zero salaries and contracts outside an employment would corrupt every downstream module.
+
+Verification:
+- Full backend suite: 1,748 tests / 61,805 assertions PASS.
+- Full frontend unit suite: 123 files / 738 tests PASS.
+- Typecheck, ESLint (`--max-warnings=0`), HTTP production build, Pint, PHPStan, architecture and
+  capability audit PASS.
+- OpenAPI lint/check, action manifest, page model, Playwright collection PASS.
+- Step 8-owned UI primitive failures: **0**. Repository-wide audit remains FAIL at 1,211
+  pre-existing failures outside these surfaces.
+- Isolated real stack (`v25-step8-live.sqlite`, API `127.0.0.1:8002`): employee records, contract
+  workspace and movement create/detail journeys PASS (5 passed, 2 skipped for absent optional
+  seeded contract rows). Evidence: `docs/evidence/v25/step8/real-playwright-m04-m08.txt`.
+
+Failures / blocked:
+- Full 37-route visual, 200% zoom, keyboard and reduced-motion acceptance remains BLOCKED to Step 13.
+- Clean/upgraded Docker rebuild and whole-product evidence remain for the Step 13 final pass.
+- The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
+  not claimed as a Step 8 PASS.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again

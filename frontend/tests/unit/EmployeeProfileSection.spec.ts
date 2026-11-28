@@ -177,9 +177,22 @@ describe('EmployeeProfileSection', () => {
     await buttonByText(wrapper, '新增教育经历')!.trigger('click')
     await flushPromises()
 
-    await wrapper.get('[data-testid="profile-field-school"]').setValue('合成理工大学')
-    await wrapper.get('[data-testid="profile-field-degree"]').setValue('MASTER')
-    await wrapper.get('[data-testid="profile-field-start_date"]').setValue('2020-09-01')
+    await wrapper.get('input[data-testid="profile-field-school"]').setValue('合成理工大学')
+    const degreeSelect = wrapper
+      .findAllComponents({ name: 'ElSelect' })
+      .find((select) => select.attributes('data-testid') === 'profile-field-degree')
+    expect(degreeSelect).toBeDefined()
+    degreeSelect!.vm.$emit('update:modelValue', 'MASTER')
+    await flushPromises()
+    // The dialog teleports its body, so query the Element Plus components
+    // globally instead of through the table wrapper. Emit each date
+    // separately so the first model update commits before the second.
+    const datePickers = wrapper.findAllComponents({ name: 'ElDatePicker' })
+    expect(datePickers).toHaveLength(2)
+    datePickers[0]!.vm.$emit('update:modelValue', '2020-09-01')
+    await flushPromises()
+    datePickers[1]!.vm.$emit('update:modelValue', '')
+    await flushPromises()
     await buttonByText(wrapper, '保存')!.trigger('click')
     await flushPromises()
 
@@ -209,7 +222,7 @@ describe('EmployeeProfileSection', () => {
     await edit!.trigger('click')
     await flushPromises()
 
-    await wrapper.get('[data-testid="profile-field-school"]').setValue('合成超长大学')
+    await wrapper.get('input[data-testid="profile-field-school"]').setValue('合成超长大学')
     await buttonByText(wrapper, '保存')!.trigger('click')
     await flushPromises()
 
@@ -253,7 +266,7 @@ describe('EmployeeFileList', () => {
   it('rejects an oversized file client-side with Chinese copy and never calls the server', async () => {
     resource.get.mockResolvedValue({ items: [], total: 0 })
     const wrapper = await mountComponent(EmployeeFileList, { employmentId: 1 })
-    const input = wrapper.get('[data-testid="file-upload-input"]')
+    const input = wrapper.get('[data-testid="file-upload-input"] input[type="file"]')
     const oversized = new File(['x'], 'synthetic.pdf', { type: 'application/pdf' })
     Object.defineProperty(oversized, 'size', { value: 21 * 1024 * 1024 })
     Object.defineProperty(input.element, 'files', { value: [oversized], configurable: true })
@@ -269,7 +282,7 @@ describe('EmployeeFileList', () => {
   it('rejects an unsupported file type client-side with Chinese copy', async () => {
     resource.get.mockResolvedValue({ items: [], total: 0 })
     const wrapper = await mountComponent(EmployeeFileList, { employmentId: 1 })
-    const input = wrapper.get('[data-testid="file-upload-input"]')
+    const input = wrapper.get('[data-testid="file-upload-input"] input[type="file"]')
     const unsupported = new File(['x'], 'synthetic.exe', { type: 'application/x-msdownload' })
     Object.defineProperty(input.element, 'files', { value: [unsupported], configurable: true })
 

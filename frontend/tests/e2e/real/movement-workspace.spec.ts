@@ -37,40 +37,41 @@ function futureDate(daysFromNow: number): string {
   return date.toISOString().slice(0, 10)
 }
 
-async function firstRealOption(page: Page, testId: string): Promise<string> {
-  const select = page.locator(`[data-testid="${testId}"]`)
-  await expect(select).toBeVisible()
-  const options = select.locator('option')
-  const count = await options.count()
-
-  for (let index = 1; index < count; index += 1) {
-    const value = await options.nth(index).getAttribute('value')
-    if (value !== null && value !== '') return value
-  }
-
-  throw new Error(`${testId} has no real seeded option`)
+async function chooseMovementKind(page: Page, value: string): Promise<void> {
+  const kind = page.getByTestId('movement-kind')
+  await expect(kind).toBeVisible()
+  await kind.click()
+  await page.locator('.el-select-dropdown__item').filter({ hasText: value }).first().click()
 }
 
+
 test.describe('@real employee movement workspace', () => {
-  test('HR creates a transfer draft and sees it in the real movement list', async ({ page }) => {
+  test('HR creates a transfer draft, sees it in the real movement list, and opens its real timeline', async ({ page }) => {
     await login(page)
     await page.goto('/hr/movements')
 
-    await expect(page.locator('h1').first()).toContainText('异动列表')
+    await expect(page.locator('h1').first()).toContainText('员工异动工作台')
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
     await expect(page.getByTestId('open-movement-drawer')).toBeVisible()
 
     await page.getByTestId('open-movement-drawer').click()
     await expect(page.getByTestId('movement-form')).toBeVisible()
 
-    await page.getByTestId('movement-kind').selectOption('transfer')
-    const employeeId = await firstRealOption(page, 'movement-employment')
-    const targetOrgId = await firstRealOption(page, 'movement-target-org')
+    await chooseMovementKind(page, '调岗/调部门')
+    await expect(page.getByTestId('movement-employment')).toBeVisible()
+    const employeeOption = page.locator('[data-testid="movement-employment"] [data-testid^="employee-option-"]').first()
+    await expect(employeeOption).toBeVisible({ timeout: 20_000 })
+    const employeeId = (await employeeOption.getAttribute('data-testid'))?.replace('employee-option-', '') ?? ''
+    await employeeOption.click()
+    const targetOrgOption = page.locator('[data-testid="movement-target-org"] [data-testid^="department-option-"]').first()
+    await expect(targetOrgOption).toBeVisible({ timeout: 20_000 })
+    const targetOrgId = (await targetOrgOption.getAttribute('data-testid'))?.replace('department-option-', '') ?? ''
+    await targetOrgOption.click()
     const effectiveDate = futureDate(60)
     const reason = `Synthetic workspace transfer ${Date.now()}`
 
-    await page.getByTestId('movement-employment').selectOption(employeeId)
-    await page.getByTestId('movement-target-org').selectOption(targetOrgId)
+    expect(employeeId).not.toBe('')
+    expect(targetOrgId).not.toBe('')
     await page.getByTestId('movement-effective-date').fill(effectiveDate)
     await page.getByTestId('movement-reason').fill(reason)
 
@@ -87,56 +88,15 @@ test.describe('@real employee movement workspace', () => {
     const caseNo = body.data?.case_no ?? ''
     expect(caseNo).not.toBe('')
 
-    await expect(page.getByTestId('movement-form')).toHaveCount(0)
+    await expect(page.getByTestId('movement-form')).toBeHidden()
     await expect(page.getByTestId('movement-table')).toBeVisible()
     await expect(page.getByText(caseNo)).toBeVisible()
     await expect(page.getByText(reason)).toHaveCount(0)
     await expect(page.getByText('草稿').first()).toBeVisible()
-  })
 
-  test('HR opens a real movement case and sees effective date plus timeline', async ({ page }) => {
-    const loginResponse = await login(page)
-    const loginBody = (await loginResponse.json()) as { data?: { csrf_token?: string } }
-    const csrf = loginBody.data?.csrf_token ?? ''
-    expect(csrf).not.toBe('')
-
-    const employees = await page.request.get('/v1/employees?as_of=' + futureDate(0) + '&page=1&page_size=5', {
-      headers: { Accept: 'application/json' },
-    })
-    expect(employees.status()).toBe(200)
-    const employeeBody = (await employees.json()) as {
-      data?: { items?: Array<{ employment_id?: number }> }
-    }
-    const employmentId = employeeBody.data?.items?.[0]?.employment_id ?? 0
-    expect(employmentId).toBeGreaterThan(0)
-
-    const orgs = await page.request.get('/v1/departments?as_of=' + futureDate(0), {
-      headers: { Accept: 'application/json' },
-    })
-    expect(orgs.status()).toBe(200)
-    const orgBody = (await orgs.json()) as { data?: { items?: Array<{ id?: number }> } }
-    const orgUnitId = orgBody.data?.items?.[0]?.id ?? 0
-    expect(orgUnitId).toBeGreaterThan(0)
-
-    const effectiveDate = futureDate(30)
-    const createResponse = await page.request.post('/v1/lifecycle/transfers', {
-      data: {
-        employment_id: employmentId,
-        org_unit_id: orgUnitId,
-        effective_date: effectiveDate,
-        reason: `Synthetic detail transfer ${Date.now()}`,
-        submit: false,
-      },
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': csrf,
-        'Idempotency-Key': `movement-e2e-${Date.now()}`,
-      },
-    })
-    expect(createResponse.status(), 'real lifecycle draft creation must succeed').toBe(201)
-    const created = (await createResponse.json()) as { data?: { case_id?: number } }
-    const caseId = created.data?.case_id ?? 0
+    // Open the just-created case. This proves the detail view is backed by
+    // the persisted workflow case and effective date, not a fixture.
+    const caseId = body.data?.case_id ?? 0
     expect(caseId).toBeGreaterThan(0)
 
     await page.goto(`/hr/movements/${caseId}`)

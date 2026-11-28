@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent } from 'vue'
 import { useSessionStore } from '@/stores/session'
 import MovementDetailPage from '@/modules/people/lifecycle/pages/MovementDetailPage.vue'
 
@@ -14,6 +15,20 @@ vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resource.get(...args),
   resourcePost: (...args: unknown[]) => resource.post(...args),
 }))
+
+const NativeInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' }, type: { type: String, default: 'text' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onInput: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLInputElement).value)
+      },
+    }
+  },
+  template: `<textarea v-if="type === 'textarea'" v-bind="$attrs" :value="modelValue" @input="onInput" /><input v-else v-bind="$attrs" :value="modelValue" @input="onInput" />`,
+})
 
 const CAPABILITIES = [
   'lifecycle.case.read',
@@ -197,7 +212,13 @@ async function mountDetail(path = '/hr/movements/31'): Promise<{ wrapper: Return
   await router.push(path)
   await router.isReady()
   const wrapper = mount(MovementDetailPage, {
-    global: { plugins: [pinia, router] },
+    global: {
+      plugins: [pinia, router],
+      stubs: {
+        'el-button': { template: '<button type="button"><slot /></button>' },
+        'el-input': NativeInputStub,
+      },
+    },
   })
   return { wrapper, router }
 }

@@ -8,6 +8,7 @@ import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { todayBusinessDate } from '@/utils/format'
@@ -484,9 +485,9 @@ watch(
         <p>{{ config.note ?? '按服务端返回的字段展示；缺省或遮罩字段统一显示“无权查看”。' }}</p>
       </div>
       <ActionGate capability="people.employee.manage">
-        <button type="button" class="profile-section__add" data-testid="profile-add" @click="openCreate">
+        <el-button type="primary" data-testid="profile-add" @click="openCreate">
           {{ config.addLabel }}
-        </button>
+        </el-button>
       </ActionGate>
     </header>
 
@@ -515,23 +516,25 @@ watch(
     >
       <template #cell-display_actions="{ row }">
         <ActionGate capability="people.employee.manage">
-          <button
-            type="button"
-            class="profile-section__edit"
+          <el-button
+            link
+            type="primary"
+            size="small"
             :aria-label="`编辑${config.singular} #${String(row.id)}`"
             @click="openEdit(Number(row.id))"
           >
             编辑
-          </button>
-          <button
-            type="button"
-            class="profile-section__retire"
+          </el-button>
+          <el-button
+            link
+            type="danger"
+            size="small"
             :aria-label="`退役${config.singular} #${String(row.id)}`"
             :disabled="retiringId === Number(row.id)"
             @click="retire(Number(row.id))"
           >
             退役
-          </button>
+          </el-button>
         </ActionGate>
       </template>
     </DataTable>
@@ -544,51 +547,64 @@ watch(
       @update:model-value="closeForm"
       @confirm="submit"
     >
-      <div class="profile-form" data-testid="profile-form">
-        <label v-for="field in config.fields" :key="field.key" class="profile-form__field">
-          <span>{{ field.label }}<em v-if="field.required"> *</em></span>
-          <select
+      <BusinessForm :model="draft" :columns="1" data-testid="profile-form">
+        <el-form-item v-for="field in config.fields" :key="field.key" :label="field.required ? `${field.label} *` : field.label">
+          <el-select
             v-if="field.type === 'select'"
-            :value="String(draft[field.key] ?? '')"
+            :model-value="String(draft[field.key] ?? '')"
             :aria-label="field.label"
             :data-testid="`profile-field-${field.key}`"
-            @change="setText(field.key, ($event.target as HTMLSelectElement).value)"
+            @update:model-value="setText(field.key, String($event ?? ''))"
           >
-            <option value="">请选择</option>
-            <option v-for="option in field.options" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-          <textarea
+            <el-option label="请选择" value="" />
+            <el-option v-for="option in field.options" :key="option.value" :label="option.label" :value="option.value" />
+          </el-select>
+          <el-input
             v-else-if="field.type === 'textarea'"
-            :value="String(draft[field.key] ?? '')"
+            type="textarea"
+            :model-value="String(draft[field.key] ?? '')"
             :aria-label="field.label"
             :data-testid="`profile-field-${field.key}`"
-            @input="setText(field.key, ($event.target as HTMLTextAreaElement).value)"
+            @update:model-value="setText(field.key, $event)"
           />
-          <input
+          <el-checkbox
             v-else-if="field.type === 'checkbox'"
-            type="checkbox"
-            :checked="draft[field.key] === true"
+            :model-value="draft[field.key] === true"
             :aria-label="field.label"
             :data-testid="`profile-field-${field.key}`"
-            @change="setBoolean(field.key, ($event.target as HTMLInputElement).checked)"
+            @update:model-value="setBoolean(field.key, $event === true)"
           />
-          <input
-            v-else
-            :type="field.type"
-            :value="String(draft[field.key] ?? '')"
+          <el-date-picker
+            v-else-if="field.type === 'date'"
+            :model-value="String(draft[field.key] ?? '')"
+            type="date"
+            value-format="YYYY-MM-DD"
             :aria-label="field.label"
             :data-testid="`profile-field-${field.key}`"
-            @input="setText(field.key, ($event.target as HTMLInputElement).value)"
+            @update:model-value="setText(field.key, String($event ?? ''))"
+          />
+          <el-input-number
+            v-else-if="field.type === 'number'"
+            :model-value="draft[field.key] === '' ? null : Number(draft[field.key])"
+            :min="1"
+            :aria-label="field.label"
+            :data-testid="`profile-field-${field.key}`"
+            @update:model-value="setText(field.key, $event === null || $event === undefined ? '' : String($event))"
+          />
+          <el-input
+            v-else
+            :model-value="String(draft[field.key] ?? '')"
+            :aria-label="field.label"
+            :data-testid="`profile-field-${field.key}`"
+            @update:model-value="setText(field.key, $event)"
           />
           <small v-if="firstFieldError(field.key) !== ''" class="profile-form__field-error">
             {{ firstFieldError(field.key) }}
           </small>
           <small v-else-if="field.hint" class="profile-form__hint">{{ field.hint }}</small>
-        </label>
+        </el-form-item>
         <p v-if="formError" class="profile-form__error" data-testid="profile-form-error">{{ formError }}</p>
-      </div>
+      </BusinessForm>
     </FormDialog>
   </section>
 </template>
@@ -616,33 +632,6 @@ watch(
   color: var(--color-ink-muted, #6b7280);
   font-size: 12px;
 }
-.profile-section__add,
-.profile-section__edit,
-.profile-section__retire {
-  padding: 5px 12px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid var(--color-line-strong, #d1d5db);
-  border-radius: 5px;
-}
-.profile-section__add {
-  color: #fff;
-  background: var(--color-brand, #2563eb);
-  border-color: var(--color-brand, #2563eb);
-}
-.profile-section__edit {
-  margin-right: 6px;
-}
-.profile-section__retire {
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-.profile-section__retire:disabled {
-  cursor: wait;
-  opacity: 0.6;
-}
 .profile-section__state {
   padding: 20px;
   text-align: center;
@@ -662,49 +651,20 @@ watch(
   color: #991b1b;
   background: #fef2f2;
 }
-.profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.profile-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--color-ink-secondary, #4b5563);
-  font-size: 12px;
-}
-.profile-form__field span {
-  font-weight: 600;
-}
-.profile-form__field input,
-.profile-form__field select,
-.profile-form__field textarea {
-  width: 100%;
-  padding: 7px 9px;
-  font: inherit;
-  color: var(--color-ink, #111827);
-  background: #fff;
-  border: 1px solid var(--color-line-strong, #d1d5db);
-  border-radius: 6px;
-}
-.profile-form__field input[type='checkbox'] {
-  width: auto;
-  align-self: flex-start;
-}
 .profile-form__field-error {
-  color: #b91c1c;
+  color: var(--color-danger, #b91c1c);
+  font-size: 12px;
 }
 .profile-form__hint {
   color: var(--color-ink-muted, #6b7280);
+  font-size: 12px;
 }
 .profile-form__error {
   margin: 0;
   padding: 9px 10px;
-  color: #b91c1c;
+  color: var(--color-danger, #b91c1c);
   font-size: 12px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
+  background: var(--color-danger-soft, #fef2f2);
+  border-radius: var(--radius-sm, 6px);
 }
 </style>

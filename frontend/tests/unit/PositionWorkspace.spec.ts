@@ -87,10 +87,11 @@ const GRADES = [
 ]
 
 const DrawerStub = defineComponent({
+  name: 'FormDrawer',
   inheritAttrs: false,
   props: { modelValue: Boolean, title: String },
-  emits: ['update:modelValue', 'close'],
-  template: `<div v-if="modelValue" v-bind="$attrs" role="dialog">
+  emits: ['update:modelValue', 'close', 'confirm'],
+  template: `<div v-if="modelValue" role="dialog" data-testid="position-form-drawer">
     <h2>{{ title }}</h2>
     <slot />
     <slot name="footer" />
@@ -226,14 +227,17 @@ async function fillCreateFields(
     validTo: '2027-12-01',
     ...overrides,
   }
-  await wrapper.get('[data-testid="position-code"]').setValue(values.code)
-  await wrapper.get('[data-testid="position-title"]').setValue(values.title)
+  await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-code"]').setValue(values.code)
+  await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-title"]').setValue(values.title)
   await flushPromises()
   await wrapper.get(`[data-testid="department-option-${values.orgUnitId}"]`).trigger('click')
-  await wrapper.get('[data-testid="position-grade"]').setValue(values.grade)
-  await wrapper.get('[data-testid="position-headcount-limit"]').setValue(values.headcount)
-  await wrapper.get('[data-testid="position-valid-from"]').setValue(values.validFrom)
-  await wrapper.get('[data-testid="position-valid-to"]').setValue(values.validTo)
+  const dialog = wrapper.get('[data-testid="position-form-drawer"]')
+  dialog.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', values.grade)
+  await dialog.get('[data-testid="position-headcount-limit"]').setValue(values.headcount)
+  const dates = dialog.findAll('.el-date-editor input')
+  await dates[0]!.setValue(values.validFrom)
+  await dates[1]!.setValue(values.validTo)
+  await flushPromises()
 }
 
 beforeEach(() => {
@@ -287,7 +291,8 @@ describe('PositionWorkspacePage', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="position-filter-q"]').setValue('工程师')
-    await wrapper.get('[data-testid="position-filter-as-of"]').setValue('2026-12-01')
+    wrapper.get('[data-testid="position-filter-as-of"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
+    await flushPromises()
     await wrapper.findComponent('[data-testid="position-filter-status"]').setValue('DISABLED')
     await wrapper.findComponent('[data-testid="position-filter-org-unit"]').setValue('10')
     await wrapper.findComponent('[data-testid="position-filter-sort"]').setValue('title')
@@ -346,7 +351,7 @@ describe('PositionWorkspacePage', () => {
     expect(wrapper.get('[data-testid="position-date-range-error"]').text()).toContain('晚于')
     expect(resource.post).not.toHaveBeenCalled()
 
-    await wrapper.get('[data-testid="position-valid-to"]').setValue('2027-01-01')
+    await wrapper.get('[data-testid="position-form-drawer"]').findAll('.el-date-editor input')[1]!.setValue('2027-01-01')
     resource.post.mockRejectedValueOnce(
       new ApiError('VALIDATION_FAILED', '提交内容未通过校验', {
         status: 422,
@@ -390,7 +395,7 @@ describe('PositionWorkspacePage', () => {
     expect(wrapper.get('[data-testid="field-error-code"]').text()).toContain('岗位编码「ENG-001」已存在')
     expect(resource.post).not.toHaveBeenCalled()
 
-    await wrapper.get('[data-testid="position-code"]').setValue('ENG-NEW')
+    await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-code"]').setValue('ENG-NEW')
     resource.post.mockRejectedValueOnce(
       new ApiError('CONFLICT', 'Conflict', { status: 409 }),
     )
@@ -411,14 +416,16 @@ describe('PositionWorkspacePage', () => {
     await wrapper.get('[data-testid="position-edit"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="position-code"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-code"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="position-org-unit"]').attributes('aria-disabled')).toBe('true')
-    expect(wrapper.get('[data-testid="position-valid-from"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="position-valid-to"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="position-form-drawer"] .el-date-editor input').attributes('disabled')).toBeDefined()
+    const drawerDates = wrapper.get('[data-testid="position-form-drawer"]').findAll('.el-date-editor input')
+    expect(drawerDates).toHaveLength(2)
+    expect(drawerDates[1]!.attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="position-edit-readonly-note"]').text()).toContain('不可修改')
 
-    await wrapper.get('[data-testid="position-title"]').setValue('高级合成工程师')
-    await wrapper.get('[data-testid="position-headcount-limit"]').setValue('5')
+    await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-title"]').setValue('高级合成工程师')
+    await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-headcount-limit"]').setValue('5')
     await wrapper.get('[data-testid="position-save"]').trigger('click')
     await flushPromises()
 
@@ -448,16 +455,17 @@ describe('PositionWorkspacePage', () => {
 
     expect(wrapper.get('[data-testid="position-requirements"]').text()).toContain('第 2 版')
     expect(
-      (wrapper.get('[data-testid="requirement-input-skills"]').element as HTMLInputElement).value,
+      (wrapper.get('input[data-testid="requirement-input-skills"]').element as HTMLInputElement).value,
     ).toBe('PHP')
     expect(
-      (wrapper.get('[data-testid="requirement-input-qualifications"]').element as HTMLInputElement)
+      (wrapper.get('input[data-testid="requirement-input-qualifications"]').element as HTMLInputElement)
         .value,
     ).toBe('PMP')
 
     requirementRows = [requirementVersion(3, { skills: 'TypeScript', qualifications: 'PMP' })]
-    await wrapper.get('[data-testid="requirement-input-skills"]').setValue('TypeScript')
-    await wrapper.get('[data-testid="position-requirement-effective-from"]').setValue('2026-12-01')
+    await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('TypeScript')
+    wrapper.get('[data-testid="position-requirement-effective-from"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
+    await flushPromises()
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()
 
@@ -490,7 +498,7 @@ describe('PositionWorkspacePage', () => {
 
     await wrapper.get('[data-testid="position-edit"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="position-headcount-limit"]').setValue('1')
+    await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-headcount-limit"]').setValue('1')
     expect(wrapper.get('[data-testid="position-form-variance"]').text()).toContain('超过')
     expect(wrapper.get('[data-testid="position-save"]').attributes('disabled')).toBeUndefined()
 

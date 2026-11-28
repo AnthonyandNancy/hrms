@@ -384,6 +384,7 @@ final class EmployeeController
         $employment = (array) $data['employment'];
         $assignment = (array) $data['assignment'];
         $terms = (array) $data['terms'];
+        $hasCompensation = isset($terms['salary_minor']) && $terms['salary_minor'] !== '';
         $legalName = trim((string) $person['given_name'].' '.(string) $person['family_name']);
         $employeeNo = (string) $employment['employee_no'];
         $draft = $drafts->reserve($employeeNo, (string) $request->header('Idempotency-Key', ''), [
@@ -409,8 +410,10 @@ final class EmployeeController
                 'terms' => [
                     'work_location' => $terms['work_location'] ?? 'HQ',
                     'work_schedule' => $terms['work_schedule'] ?? 'STANDARD',
-                    'base_salary_minor' => (int) $terms['salary_minor'],
-                    'salary_currency' => (string) $terms['currency'],
+                    ...($hasCompensation ? [
+                        'base_salary_minor' => (int) $terms['salary_minor'],
+                        'salary_currency' => (string) $terms['currency'],
+                    ] : []),
                     'effective_from' => (string) ($terms['effective_from'] ?? $employment['hire_date']),
                 ],
                 'submit' => true,

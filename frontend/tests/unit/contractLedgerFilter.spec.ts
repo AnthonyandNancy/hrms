@@ -198,7 +198,7 @@ describe('contract ledger filtering and workspace tabs', () => {
     const wrapper = await mountAt('/hr/contracts')
     const router = wrapper.vm.$router
 
-    const link = wrapper.findAll('.contract-link')
+    const link = wrapper.findAll('[data-testid="contract-table"] tbody .contract-link')
     expect(link.length).toBeGreaterThan(0)
     await link[0]!.trigger('click')
     await flushPromises()

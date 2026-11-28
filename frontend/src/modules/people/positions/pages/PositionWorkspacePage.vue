@@ -470,24 +470,21 @@ onBeforeUnmount(() => {
         </p>
       </div>
       <div class="position-page-header__actions">
-        <button
-          type="button"
-          class="position-button"
+        <el-button
           data-testid="position-refresh"
           :disabled="loading"
           @click="loadWorkspace"
         >
           刷新
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="canManage && state !== 'forbidden'"
-          type="button"
-          class="position-button position-button--primary"
+          type="primary"
           data-testid="position-create"
           @click="openCreate"
         >
           新增岗位
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -510,15 +507,15 @@ onBeforeUnmount(() => {
           请求编号：<span class="mono">{{ errorRequestId }}</span>
         </p>
       </div>
-      <button type="button" class="position-button" @click="loadWorkspace">重试</button>
+      <el-button type="primary" @click="loadWorkspace">重试</el-button>
     </section>
 
     <template v-else>
       <nav class="position-workspace-tabs" aria-label="岗位工作区视图">
-        <button
+        <el-button
           v-for="tab in WORKSPACE_TABS"
           :key="tab.name"
-          type="button"
+          text
           class="position-workspace-tabs__button"
           :class="{ 'position-workspace-tabs__button--active': activeTab === tab.name }"
           :data-testid="`position-tab-${tab.name}`"
@@ -527,7 +524,7 @@ onBeforeUnmount(() => {
           @click="selectTab(tab.name)"
         >
           {{ tab.label }}
-        </button>
+        </el-button>
       </nav>
 
       <template v-if="activeTab !== 'grades'">
@@ -544,12 +541,14 @@ onBeforeUnmount(() => {
           </label>
           <label class="position-filter__field">
             <span>业务日期</span>
-            <el-input
-              v-model="asOfInput"
-              type="date"
-              data-testid="position-filter-as-of"
-              aria-label="业务日期"
-            />
+            <span data-testid="position-filter-as-of" class="position-filter__control">
+              <el-date-picker
+                v-model="asOfInput"
+                type="date"
+                value-format="YYYY-MM-DD"
+                aria-label="业务日期"
+              />
+            </span>
           </label>
           <label class="position-filter__field">
             <span>状态</span>
@@ -577,14 +576,13 @@ onBeforeUnmount(() => {
               <el-option v-for="item in SORTS" :key="item.value" :value="item.value" :label="item.label" />
             </el-select>
           </label>
-          <button
-            type="button"
-            class="position-button position-button--primary"
+          <el-button
+            type="primary"
             data-testid="position-filter-submit"
             @click="applyServerFilters"
           >
             查询
-          </button>
+          </el-button>
         </section>
 
         <p
@@ -631,14 +629,13 @@ onBeforeUnmount(() => {
             <h2 class="state-panel__title">暂无岗位</h2>
             <p class="state-panel__body">当前查询条件下没有岗位。可以调整业务日期、关键词、部门或状态。</p>
           </div>
-          <button
+          <el-button
             v-if="canManage"
-            type="button"
-            class="position-button position-button--primary"
+            type="primary"
             @click="openCreate"
           >
             新增岗位
-          </button>
+          </el-button>
         </section>
 
         <PositionTable
@@ -672,36 +669,33 @@ onBeforeUnmount(() => {
             <p class="position-detail__subtitle">{{ selected.code }}</p>
           </div>
           <div class="position-detail__actions">
-            <button
+            <el-button
               v-if="canManage"
-              type="button"
-              class="position-button position-button--primary"
+              type="primary"
               data-testid="position-edit"
               @click="openEdit(selected)"
             >
               编辑岗位
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-if="canManage"
-              type="button"
-              class="position-button"
               data-testid="position-toggle-status"
               :disabled="statusSaving"
               @click="toggleSelectedStatus"
             >
               {{ selected.status === DISPLAY_CODES.positionStatus.active ? '停用岗位' : '启用岗位' }}
-            </button>
-            <button type="button" class="position-button" data-testid="position-detail-close" @click="closeDetail">
+            </el-button>
+            <el-button data-testid="position-detail-close" @click="closeDetail">
               关闭
-            </button>
+            </el-button>
           </div>
         </header>
 
         <nav class="position-detail-tabs" aria-label="岗位详情分区">
-          <button
+          <el-button
             v-for="tab in DETAIL_TABS"
             :key="tab.name"
-            type="button"
+            text
             class="position-detail-tabs__button"
             :class="{ 'position-detail-tabs__button--active': detailTab === tab.name }"
             :data-testid="`position-detail-tab-${tab.name}`"
@@ -710,7 +704,7 @@ onBeforeUnmount(() => {
             @click="selectDetailTab(tab.name)"
           >
             {{ tab.label }}
-          </button>
+          </el-button>
         </nav>
 
         <template v-if="detailTab === 'overview'">
@@ -789,15 +783,14 @@ onBeforeUnmount(() => {
             调整核定编制不会改变在岗人员；如实际在岗超过编制，请走员工异动流程。
           </p>
           <div>
-            <button
+            <el-button
               v-if="canManage"
-              type="button"
-              class="position-button position-button--primary"
+              type="primary"
               data-testid="position-headcount-edit"
               @click="openEdit(selected)"
             >
               调整编制
-            </button>
+            </el-button>
           </div>
         </template>
       </section>
@@ -876,10 +869,7 @@ onBeforeUnmount(() => {
   color: var(--color-ink-secondary);
   font-size: 12px;
   font-weight: 600;
-  background: transparent;
-  border: 0;
   border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 
 .position-workspace-tabs__button--active,
@@ -887,28 +877,6 @@ onBeforeUnmount(() => {
   color: var(--color-brand);
   background: #fff;
   box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
-}
-
-.position-button {
-  padding: 7px 14px;
-  color: var(--color-brand);
-  font-size: 12px;
-  font-weight: 600;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.position-button--primary {
-  color: #fff;
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-}
-
-.position-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 
 .position-filter {
@@ -937,6 +905,13 @@ onBeforeUnmount(() => {
 
 .position-filter__field > span {
   font-weight: 600;
+}
+.position-filter__control {
+  display: flex;
+  width: 100%;
+}
+.position-filter__control :deep(.el-date-editor) {
+  width: 100%;
 }
 
 .position-inline-warning,

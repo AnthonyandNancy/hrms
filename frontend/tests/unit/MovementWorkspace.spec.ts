@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ElementPlus from 'element-plus'
+import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import MovementWorkspacePage from '@/modules/people/lifecycle/pages/MovementWorkspacePage.vue'
@@ -14,6 +15,44 @@ const resource = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
 }))
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeInputStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number], default: '' }, type: { type: String, default: 'text' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onInput: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLInputElement).value)
+      },
+    }
+  },
+  template: `<textarea v-if="type === 'textarea'" v-bind="$attrs" :value="modelValue" @input="onInput" /><input v-else v-bind="$attrs" :value="modelValue" @input="onInput" />`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const value = (event.target as HTMLSelectElement).value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: String, default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
 
 vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resource.get(...args),
@@ -245,6 +284,8 @@ async function mountWorkspace(
       stubs: {
         'el-button': { template: '<button type="button"><slot /></button>' },
         'el-alert': { template: '<div role="alert"><slot name="title" /><slot /></div>' },
+        'el-select': NativeSelectStub,
+        'el-option': NativeOptionStub,
         'el-drawer': { props: ['modelValue'], template: '<section v-if="modelValue"><slot /></section>' },
       },
     },
@@ -313,13 +354,20 @@ async function mountDrawer(
         'offboarding',
       ]) as never,
       employees: (options.employees ?? [
-        { employmentId: 21, name: 'Synthetic Employee', employeeNo: 'E-1001', status: 'ACTIVE', validFrom: '2026-01-01' },
+        { employmentId: 21, assignmentId: 501, name: 'Synthetic Employee', employeeNo: 'E-1001', status: 'ACTIVE', validFrom: '2026-01-01' },
       ]) as never,
       orgUnits: (options.orgUnits ?? [
         { id: 4, code: 'PLATFORM', name: '平台部' },
       ]) as never,
     },
-    global: { plugins: [pinia, router, ElementPlus] },
+    global: {
+      plugins: [pinia, router, ElementPlus],
+      stubs: {
+        ElDatePicker: NativeInputStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
+      },
+    },
   })
   return { wrapper, router }
 }
@@ -369,6 +417,7 @@ async function mountDetail(
       plugins: [pinia, router],
       stubs: {
         'el-button': { template: '<button type="button"><slot /></button>' },
+        'el-input': NativeInputStub,
         'el-alert': { template: '<div role="alert"><slot name="title" /><slot /></div>' },
         'el-drawer': { props: ['modelValue'], template: '<section v-if="modelValue"><slot /></section>' },
       },

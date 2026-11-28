@@ -31,6 +31,7 @@ import {
   type OrgTreeNode,
 } from '../api'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import DepartmentTree from '../components/DepartmentTree.vue'
 import DepartmentFormDrawer from '../components/DepartmentFormDrawer.vue'
 import DepartmentMembersPanel from '../components/DepartmentMembersPanel.vue'
@@ -563,7 +564,15 @@ watch(
       <div class="page-header__actions">
         <label class="department-asof">
           <span>业务日期</span>
-          <el-input v-model="asOf" type="date" data-testid="department-as-of" @change="loadWorkspace" />
+          <span data-testid="department-as-of" class="department-field__control">
+            <el-date-picker
+              v-model="asOf"
+              type="date"
+              value-format="YYYY-MM-DD"
+              aria-label="业务日期"
+              @change="loadWorkspace"
+            />
+          </span>
         </label>
         <el-button :disabled="loading" @click="loadWorkspace">刷新</el-button>
         <el-button
@@ -656,15 +665,15 @@ watch(
               data-testid="departments-empty"
             >
               暂无部门。业务日期 {{ asOf }} 没有生效的组织节点。
-              <button
+              <el-button
                 v-if="canManage"
-                type="button"
-                class="department-link"
+                link
+                type="primary"
                 data-testid="department-empty-create"
                 @click="openCreate()"
               >
                 新增部门
-              </button>
+              </el-button>
             </p>
             <DepartmentTree
               v-else
@@ -687,41 +696,36 @@ watch(
                   </p>
                 </div>
                 <div class="department-detail__actions">
-                  <button
+                  <el-button
                     v-if="canManage"
-                    type="button"
-                    class="department-button"
+                    type="primary"
                     data-testid="department-add-child"
                     @click="openCreate(selectedNode.id)"
                   >
                     添加下级
-                  </button>
-                  <button
+                  </el-button>
+                  <el-button
                     v-if="canManage"
-                    type="button"
-                    class="department-button department-button--secondary"
                     data-testid="department-edit"
                     @click="openEdit"
                   >
                     编辑部门
-                  </button>
-                  <button
+                  </el-button>
+                  <el-button
                     v-if="canManage"
-                    type="button"
-                    class="department-button department-button--secondary"
                     data-testid="department-move"
                     @click="openMove"
                   >
                     迁移部门
-                  </button>
+                  </el-button>
                 </div>
               </header>
 
               <nav class="department-tabs" role="tablist" aria-label="部门视图" data-testid="department-tabs">
-                <button
+                <el-button
                   v-for="tab in DEPARTMENT_TABS"
                   :key="tab.value"
-                  type="button"
+                  text
                   role="tab"
                   class="department-tab"
                   :class="{ 'department-tab--active': activeTab === tab.value }"
@@ -730,7 +734,7 @@ watch(
                   @click="changeTab(tab.value)"
                 >
                   {{ tab.label }}
-                </button>
+                </el-button>
               </nav>
 
               <div v-if="activeTab === 'overview'" class="panel__body" data-testid="department-overview-tab">
@@ -803,9 +807,9 @@ watch(
                   empty-title="当前组织没有可展示的部门"
                 >
                   <template #cell-name="{ row }">
-                    <button type="button" class="department-link" @click="selectDepartment(Number(row.id))">
+                    <el-button link type="primary" @click="selectDepartment(Number(row.id))">
                       {{ row.name }}
-                    </button>
+                    </el-button>
                   </template>
                 </DataTable>
               </div>
@@ -817,14 +821,14 @@ watch(
                   <h2 class="panel__title">成员概览</h2>
                   <p class="panel__subtitle">仅展示实时任职投影，联系方式不在此页面渲染。</p>
                 </div>
-                <button
-                  type="button"
-                  class="department-link"
+                <el-button
+                  link
+                  type="primary"
                   data-testid="department-members-refresh"
                   @click="refreshMembers"
                 >
                   刷新成员
-                </button>
+                </el-button>
               </header>
               <div class="panel__body">
                 <p
@@ -873,18 +877,17 @@ watch(
                   </p>
                 </div>
                 <div class="department-detail__actions">
-                  <button type="button" class="department-link" data-testid="staffing-refresh" @click="refreshStaffing">
+                  <el-button link type="primary" data-testid="staffing-refresh" @click="refreshStaffing">
                     刷新编制
-                  </button>
-                  <button
+                  </el-button>
+                  <el-button
                     v-if="canManage"
-                    type="button"
-                    class="department-button"
+                    type="primary"
                     data-testid="staffing-maintain"
                     @click="openHeadcount"
                   >
                     追加编制版本
-                  </button>
+                  </el-button>
                 </div>
               </header>
               <div class="panel__body">
@@ -945,11 +948,10 @@ watch(
       @save="saveDepartment"
     />
 
-    <el-dialog
+    <FormDialog
       v-model="moveOpen"
       title="迁移部门"
-      width="480px"
-      :close-on-click-modal="false"
+      size="sm"
       data-testid="department-move-dialog"
     >
       <div v-if="selectedNode !== null" class="department-move">
@@ -973,12 +975,15 @@ watch(
 
         <label class="department-field">
           <span>生效日期</span>
-          <el-input
-            v-model="moveDate"
-            type="date"
-            data-testid="move-effective-date"
-            :disabled="moveStep === 'confirm'"
-          />
+          <span data-testid="move-effective-date" class="department-field__control">
+            <el-date-picker
+              v-model="moveDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              aria-label="迁移生效日期"
+              :disabled="moveStep === 'confirm'"
+            />
+          </span>
         </label>
 
         <p
@@ -1030,14 +1035,15 @@ watch(
           确认迁移
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog
+    <FormDialog
       v-model="headcountOpen"
       title="追加编制版本"
-      width="460px"
-      :close-on-click-modal="false"
+      size="sm"
+      :confirm-loading="headcountSaving"
       data-testid="department-headcount-dialog"
+      @confirm="submitHeadcount"
     >
       <div class="department-move">
         <p>编制上限会作为新的历史版本追加；在岗人数仍由有效任职实时计算，不会被手工写入。</p>
@@ -1047,7 +1053,14 @@ watch(
         </label>
         <label class="department-field">
           <span>版本生效日期 *</span>
-          <el-input v-model="headcountDate" type="date" data-testid="headcount-effective-date" />
+          <span data-testid="headcount-effective-date" class="department-field__control">
+            <el-date-picker
+              v-model="headcountDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              aria-label="编制版本生效日期"
+            />
+          </span>
         </label>
         <p v-if="headcountError !== ''" class="department-form__error" role="alert" data-testid="headcount-error">
           {{ headcountError }}
@@ -1064,7 +1077,7 @@ watch(
           保存编制版本
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </div>
 </template>
 
@@ -1075,12 +1088,6 @@ watch(
   align-items: center;
   color: var(--color-ink-muted);
   font-size: 11px;
-}
-.department-asof input {
-  padding: 5px 7px;
-  font-size: 12px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
 }
 .department-tabs {
   display: flex;
@@ -1093,10 +1100,7 @@ watch(
   color: var(--color-ink-muted);
   font-size: 12px;
   font-weight: 600;
-  background: transparent;
-  border: 0;
   border-bottom: 2px solid transparent;
-  cursor: pointer;
 }
 .department-tab--active {
   color: var(--color-brand);
@@ -1195,28 +1199,6 @@ watch(
   font-size: 12px;
   border-bottom: 1px solid var(--color-line);
 }
-.department-button {
-  padding: 7px 14px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.department-button--secondary {
-  color: var(--color-brand);
-  background: #fff;
-}
-.department-link {
-  padding: 0;
-  color: var(--color-brand);
-  font-size: 12px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
 .department-partial {
   margin-bottom: 12px;
 }
@@ -1243,15 +1225,12 @@ watch(
 .department-field > span {
   font-weight: 600;
 }
-.department-field select,
-.department-field input {
+.department-field__control {
+  display: flex;
   width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+}
+.department-field__control :deep(.el-date-editor) {
+  width: 100%;
 }
 .department-field small {
   color: var(--color-ink-muted);

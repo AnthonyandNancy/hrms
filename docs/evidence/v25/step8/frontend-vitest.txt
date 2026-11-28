@@ -1,0 +1,656 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+···········································································································································································································································stderr | tests/unit/PayrollWorkspace.spec.ts > payroll run detail and action bar > keeps exports available on a published run and downloads the real API response
+Not implemented: navigation to another Document
+
+················stderr | tests/unit/dashboardSections.spec.ts > DashboardSections > renders unavailable departments with the server reason, not an empty zero table
+[Vue warn]: Failed to resolve component: RouterLink
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DashboardSections sections= {
+  departments: [],
+  workforce: [
+    { key: 'ACTIVE', label: '在职', count: 3 },
+    { key: 'PROBATION', label: '试用期', count: 1 }
+  ],
+  recruitment: []
+} metrics= [
+  {
+    code: 'headcount',
+    label: '在职人数',
+    value: 4,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'FORBIDDEN',
+    reason: '当前账号无权查看该指标。',
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/employees', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'probation',
+    label: '试用期人数',
+    value: 1,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/employees', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'contract_expiring',
+    label: '即将到期合同',
+    value: 2,
+    unit: 'CONTRACT',
+    unitLabel: '份',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/contracts', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'pending_approvals',
+    label: '待审批事项',
+    value: 1,
+    unit: 'ITEM',
+    unitLabel: '项',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/workflow', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'leave_liability',
+    label: '假期负债',
+    value: 840,
+    unit: 'MINUTE',
+    unitLabel: '分钟',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/leave', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'payroll_cost_by_entity',
+    label: '薪酬成本',
+    value: 123456,
+    unit: 'CNY_CENT',
+    unitLabel: '元',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/payroll', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'recruitment_funnel',
+    label: '招聘漏斗',
+    value: 0,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'UNCONFIGURED',
+    reason: '招聘漏斗投影尚未配置：需由招聘模块发布真实候选人阶段数量，当前不提供推断值。',
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/recruitment/candidates', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  }
+] pendingApprovals= [
+  {
+    id: 8204,
+    caseNo: 'CASE-8204',
+    title: '合成请假审批',
+    status: 'PENDING',
+    statusLabel: '待处理',
+    ageDays: 2,
+    dueAt: '2026-11-26T09:00:00Z'
+  }
+]  ... > 
+  at <VTUROOT>
+
+···············································································································································································································stdout | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+<Suspense> is an experimental feature and its API will likely change.
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+[Vue Router warn]: No match found for location with path "/notices"
+
+·stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+[Vue Router warn]: No match found for location with path "/account"
+[Vue Router warn]: No match found for location with path "/system/users"
+[Vue Router warn]: No match found for location with path "/system/pages"
+[Vue Router warn]: No match found for location with path "/workflow"
+[Vue Router warn]: No match found for location with path "/benefits"
+[Vue Router warn]: No match found for location with path "/system/settings"
+[Vue Router warn]: No match found for location with path "/notifications"
+[Vue Router warn]: No match found for location with path "/system/audit"
+
+·stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders the chevron and an explicit child icon for every expandable group
+[Vue Router warn]: No match found for location with path "/dashboard"
+[Vue Router warn]: No match found for location with path "/reports"
+[Vue Router warn]: No match found for location with path "/hr/departments"
+[Vue Router warn]: No match found for location with path "/hr/positions"
+[Vue Router warn]: No match found for location with path "/hr/movements"
+[Vue Router warn]: No match found for location with path "/hr/contracts"
+[Vue Router warn]: No match found for location with path "/attendance"
+[Vue Router warn]: No match found for location with path "/leave"
+[Vue Router warn]: No match found for location with path "/overtime"
+[Vue Router warn]: No match found for location with path "/travel"
+[Vue Router warn]: No match found for location with path "/performance"
+[Vue Router warn]: No match found for location with path "/account"
+[Vue Router warn]: No match found for location with path "/system/users"
+[Vue Router warn]: No match found for location with path "/system/pages"
+[Vue Router warn]: No match found for location with path "/workflow"
+[Vue Router warn]: No match found for location with path "/benefits"
+[Vue Router warn]: No match found for location with path "/system/settings"
+[Vue Router warn]: No match found for location with path "/notifications"
+[Vue Router warn]: No match found for location with path "/system/audit"
+[Vue Router warn]: No match found for location with path "/recruitment/requests"
+[Vue Router warn]: No match found for location with path "/recruitment/candidates"
+[Vue Router warn]: No match found for location with path "/training"
+[Vue Router warn]: No match found for location with path "/notices"
+[Vue Router warn]: No match found for location with path "/notices"
+
+····stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > opens the group containing the active route without persisting permission state
+[Vue Router warn]: No match found for location with path "/notices"
+
+··stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > marks the active workspace link with aria-current="page"
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > shows only self-service tabs for a plain employee
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > shows only self-service tabs for a plain employee
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+····stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > restores and persists the expanded-group preference under hrms.nav.expanded
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > shows management tabs only when the actor holds their read capabilities and real devices exist
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > shows management tabs only when the actor holds their read capabilities and real devices exist
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·····stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > never writes capability decisions to storage when a group is toggled
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > ignores malformed or non-string persisted expansion values
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > hides the devices tab when the real device list is empty
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > hides the devices tab when the real device list is empty
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > ignores malformed or non-string persisted expansion values
+[Vue Router warn]: No match found for location with path "/notices"
+
+·stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > restores an authorised active tab from the query string
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > restores an authorised active tab from the query string
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > requests both scoped records and raw punches for the punches tab
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > requests both scoped records and raw punches for the punches tab
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+Not implemented: navigation to another Document
+
+···stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > does not call the punch endpoint without time.punch.read
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > does not call the punch endpoint without time.punch.read
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=1 onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > renders the explicit unconfigured message rather than fabricating shift data
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <NoActiveEmploymentState key=0 title="当前账号未绑定员工" description="本人考勤需要员工任职绑定；管理视图仍可按授权范围使用。" > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > renders the explicit unconfigured message rather than fabricating shift data
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-checkbox
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmployeePicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DepartmentPicker modelValue=null onUpdate:modelValue=fn as-of="2026-11-29"  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > renders the explicit unconfigured message rather than fabricating shift data
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <EmptyState key=3 title="还没有配置班次" description="服务端未返回班次模板。创建班次后，排班和考勤计算才会使用它。" > 
+  at <AttendanceShiftAdmin key=1 shifts= [] loading=false  ... > 
+  at <AttendanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··········································stdout | tests/unit/errorBoundary.spec.ts > PageErrorBoundary > keeps the shell navigation when a child page throws
+<Suspense> is an experimental feature and its API will likely change.
+
+··································stderr | tests/unit/NoticesAudience.spec.ts > notice role audience > publishes a role audience and previews the real count
+[Vue Router warn]: No match found for location with path ""
+
+··stderr | tests/unit/PageShell.spec.ts > PageShell > renders title, primary action slot and body
+[Vue warn]: Failed to resolve component: el-alert
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-skeleton
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··························································································································stderr | tests/unit/dictionary.spec.ts > dictionary > returns a safe placeholder and records unknown codes
+[dictionary] unknown code people.employeeStatus=UNKNOWN_CODE
+
+·······················································
+
+ Test Files  123 passed (123)
+      Tests  738 passed (738)
+   Start at  05:11:09
+   Duration  60.14s (transform 17.64s, setup 0ms, collect 381.31s, tests 166.30s, environment 246.86s, prepare 34.38s)
+

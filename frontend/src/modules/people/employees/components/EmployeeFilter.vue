@@ -95,56 +95,61 @@ onBeforeUnmount(() => {
   <section class="employee-filter" aria-label="员工筛选">
     <label class="employee-filter__field employee-filter__field--wide">
       <span>搜索</span>
-      <input
+      <el-input
         v-model="local.q"
         type="search"
         aria-label="搜索员工"
         placeholder="员工编号或姓名"
         :disabled="disabled"
+        clearable
         @input="schedule"
       />
     </label>
 
     <label class="employee-filter__field">
       <span>业务日期</span>
-      <input
+      <el-date-picker
         v-model="local.asOf"
         type="date"
+        value-format="YYYY-MM-DD"
         aria-label="业务日期"
         :disabled="disabled"
+        :clearable="false"
         @change="schedule"
       />
     </label>
 
     <label class="employee-filter__field">
       <span>部门</span>
-      <select
+      <el-select
         v-model="local.orgUnitId"
         aria-label="按部门筛选"
         :disabled="disabled"
         @change="schedule"
       >
-        <option value="">全部部门</option>
-        <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-          {{ unit.name }}{{ unit.code ? `（${unit.code}）` : '' }}
-        </option>
-      </select>
+        <el-option label="全部部门" value="" />
+        <el-option
+          v-for="unit in orgUnits"
+          :key="unit.id"
+          :value="String(unit.id)"
+          :label="unit.code ? `${unit.name}（${unit.code}）` : unit.name"
+        />
+      </el-select>
     </label>
 
-    <label class="employee-filter__check">
-      <input
-        v-model="local.includeArchived"
-        type="checkbox"
-        aria-label="包含已归档"
-        :disabled="disabled"
-        @change="schedule"
-      />
-      <span>包含已归档</span>
-    </label>
+    <el-checkbox
+      v-model="local.includeArchived"
+      class="employee-filter__check"
+      aria-label="包含已归档"
+      :disabled="disabled"
+      @change="schedule"
+    >
+      包含已归档
+    </el-checkbox>
 
-    <button type="button" class="employee-filter__reset" :disabled="disabled" @click="reset">
+    <el-button class="employee-filter__reset" :disabled="disabled" @click="reset">
       重置筛选
-    </button>
+    </el-button>
   </section>
 </template>
 
@@ -178,42 +183,15 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.employee-filter__field input,
-.employee-filter__field select,
-.employee-filter__reset {
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-}
-
-.employee-filter__field input:focus,
-.employee-filter__field select:focus,
-.employee-filter__reset:focus {
-  border-color: var(--color-brand);
-  outline: 2px solid var(--color-brand-soft);
-  outline-offset: 0;
+.employee-filter__field :deep(.el-input),
+.employee-filter__field :deep(.el-select),
+.employee-filter__field :deep(.el-date-editor) {
+  width: 100%;
 }
 
 .employee-filter__check {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 33px;
+  min-height: 32px;
   color: var(--color-ink-secondary);
   font-size: 12px;
-}
-
-.employee-filter__reset {
-  min-height: 33px;
-  color: var(--color-brand);
-  cursor: pointer;
-}
-
-.employee-filter__reset:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
 </style>

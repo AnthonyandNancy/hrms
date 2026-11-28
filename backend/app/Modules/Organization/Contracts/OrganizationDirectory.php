@@ -25,4 +25,12 @@ interface OrganizationDirectory
      * @return list<array{id: int, parent_id: int|null, code: string, name: string, type: string}>
      */
     public function tree(string $on): array;
+
+    /**
+     * Active position catalogue for an import/lookup boundary. Positions are
+     * read-only here; Organization remains the sole writer.
+     *
+     * @return list<array{id: int, org_unit_id: int|null, code: string, title: string, status: string}>
+     */
+    public function positions(string $on): array;
 }

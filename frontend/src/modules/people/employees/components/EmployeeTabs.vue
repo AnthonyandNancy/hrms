@@ -353,10 +353,10 @@ function cell(row: Record<string, unknown>, column: Column): string {
 <template>
   <section class="employee-tabs" data-testid="employee-tabs">
     <nav class="employee-tabs__nav" role="tablist" aria-label="员工详情页签">
-      <button
+      <el-button
         v-for="tab in TABS"
         :key="tab.key"
-        type="button"
+        text
         role="tab"
         class="employee-tabs__tab"
         :class="{ 'employee-tabs__tab--active': activeTab === tab.key }"
@@ -365,7 +365,7 @@ function cell(row: Record<string, unknown>, column: Column): string {
         @click="selectTab(tab.key)"
       >
         {{ tab.label }}
-      </button>
+      </el-button>
     </nav>
 
     <div class="employee-tabs__panel" role="tabpanel" :data-testid="panelTestId">
@@ -401,7 +401,7 @@ function cell(row: Record<string, unknown>, column: Column): string {
         <p v-if="activeState.requestId">
           请求编号：<span class="employee-tabs__mono">{{ activeState.requestId }}</span>
         </p>
-        <button type="button" class="employee-tabs__retry" @click="load(activeTab, true)">重试</button>
+        <el-button class="employee-tabs__retry" @click="load(activeTab, true)">重试</el-button>
       </section>
 
       <template v-else>
@@ -419,25 +419,21 @@ function cell(row: Record<string, unknown>, column: Column): string {
             <p>暂无{{ section.label }}记录。</p>
           </div>
           <div v-else class="employee-tabs__table-wrap">
-            <table class="employee-tabs__table">
-              <caption class="employee-tabs__caption">{{ section.label }}</caption>
-              <thead>
-                <tr>
-                  <th v-for="column in columnsFor(section.kind)" :key="column.key" scope="col">{{ column.label }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(row, index) in section.rows" :key="String(row.id ?? index)">
-                  <td
-                    v-for="column in columnsFor(section.kind)"
-                    :key="column.key"
-                    :class="{ 'employee-tabs__hidden': cell(row, column) === HIDDEN }"
-                  >
+            <p class="visually-hidden">{{ section.label }}</p>
+            <el-table :data="section.rows" :aria-label="section.label" border stripe class="employee-tabs__table">
+              <el-table-column
+                v-for="column in columnsFor(section.kind)"
+                :key="column.key"
+                :prop="column.key"
+                :label="column.label"
+              >
+                <template #default="{ row }">
+                  <span :class="{ 'employee-tabs__hidden': cell(row, column) === HIDDEN }">
                     {{ cell(row, column) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  </span>
+                </template>
+              </el-table-column>
+            </el-table>
           </div>
         </div>
       </template>
@@ -461,14 +457,10 @@ function cell(row: Record<string, unknown>, column: Column): string {
 }
 
 .employee-tabs__tab {
-  padding: 10px 14px;
-  font: inherit;
-  font-size: 13px;
   color: var(--color-ink-secondary, #4b5563);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
+  font-size: 13px;
   border-bottom: 2px solid transparent;
+  border-radius: 0;
 }
 
 .employee-tabs__tab:hover {
@@ -553,12 +545,6 @@ function cell(row: Record<string, unknown>, column: Column): string {
 
 .employee-tabs__retry {
   margin-top: 10px;
-  padding: 6px 14px;
-  font: inherit;
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid var(--color-line, #d1d5db);
-  border-radius: 6px;
 }
 
 .employee-tabs__table-wrap {
@@ -568,36 +554,12 @@ function cell(row: Record<string, unknown>, column: Column): string {
 
 .employee-tabs__table {
   width: 100%;
-  border-collapse: collapse;
   font-size: 13px;
-}
-
-.employee-tabs__table th,
-.employee-tabs__table td {
-  padding: 9px 10px;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--color-line, #e5e7eb);
-}
-
-.employee-tabs__table th {
-  color: var(--color-ink-muted, #6b7280);
-  font-weight: 600;
-  background: var(--color-canvas, #f9fafb);
 }
 
 .employee-tabs__hidden {
   color: var(--color-ink-muted, #6b7280);
   font-style: italic;
-}
-
-.employee-tabs__caption {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .employee-tabs__mono {

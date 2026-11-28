@@ -11,7 +11,9 @@ import {
   type PositionUpdateInput,
 } from '../api'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { todayBusinessDate } from '@/utils/format'
 
 const props = defineProps<{
@@ -61,6 +63,7 @@ const open = computed({
 })
 
 const title = computed(() => (props.mode === 'create' ? '新增岗位' : '编辑岗位'))
+const formModel = computed<Record<string, unknown>>(() => ({ ...draft }))
 
 const fieldErrors = computed<Record<string, string[]>>(() => props.serverError?.fieldErrors ?? {})
 
@@ -202,145 +205,150 @@ function submit(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     v-model="open"
     :title="title"
-    size="min(620px, 96vw)"
-    :close-on-click-modal="false"
+    :confirm-loading="saving"
     data-testid="position-form-drawer"
+    @confirm="submit"
   >
-    <form class="position-form" @submit.prevent="submit">
-      <div class="position-form__grid">
-        <label class="position-field">
-          <span>岗位编码 *</span>
-          <input
-            v-model="draft.code"
-            data-testid="position-code"
-            maxlength="64"
-            :disabled="mode === 'edit'"
-            autocomplete="off"
-          />
-          <small v-if="localCodeError !== ''" class="position-field__error" data-testid="field-error-code">
-            {{ localCodeError }}
-          </small>
-          <small
-            v-else-if="duplicateCodeMessage !== ''"
-            class="position-field__error"
-            data-testid="field-error-code"
-          >
-            {{ duplicateCodeMessage }}
-          </small>
-          <small
-            v-else-if="firstFieldError('code') !== ''"
-            class="position-field__error"
-            data-testid="field-error-code"
-          >
-            {{ firstFieldError('code') }}
-          </small>
-        </label>
+    <BusinessForm
+      class="position-form"
+      :model="formModel"
+      :columns="2"
+      @submit="submit"
+    >
+      <label class="position-field">
+        <span>岗位编码 *</span>
+        <el-input
+          v-model="draft.code"
+          data-testid="position-code"
+          maxlength="64"
+          :disabled="mode === 'edit'"
+          autocomplete="off"
+        />
+        <small v-if="localCodeError !== ''" class="position-field__error" data-testid="field-error-code">
+          {{ localCodeError }}
+        </small>
+        <small
+          v-else-if="duplicateCodeMessage !== ''"
+          class="position-field__error"
+          data-testid="field-error-code"
+        >
+          {{ duplicateCodeMessage }}
+        </small>
+        <small
+          v-else-if="firstFieldError('code') !== ''"
+          class="position-field__error"
+          data-testid="field-error-code"
+        >
+          {{ firstFieldError('code') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>岗位名称 *</span>
-          <input v-model="draft.title" data-testid="position-title" maxlength="160" autocomplete="off" />
-          <small
-            v-if="firstFieldError('title') !== ''"
-            class="position-field__error"
-            data-testid="field-error-title"
-          >
-            {{ firstFieldError('title') }}
-          </small>
-        </label>
+      <label class="position-field">
+        <span>岗位名称 *</span>
+        <el-input v-model="draft.title" data-testid="position-title" maxlength="160" autocomplete="off" />
+        <small
+          v-if="firstFieldError('title') !== ''"
+          class="position-field__error"
+          data-testid="field-error-title"
+        >
+          {{ firstFieldError('title') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>部门</span>
-          <DepartmentPicker
-            v-model="draft.orgUnitId"
-            :as-of="draft.validFrom === '' ? todayBusinessDate() : draft.validFrom"
-            :disabled="mode === 'edit'"
-            data-testid="position-org-unit"
-            label="选择所属部门"
-          />
-          <small
-            v-if="firstFieldError('org_unit_id') !== ''"
-            class="position-field__error"
-            data-testid="field-error-org-unit"
-          >
-            {{ firstFieldError('org_unit_id') }}
-          </small>
-        </label>
+      <label class="position-field">
+        <span>部门</span>
+        <DepartmentPicker
+          v-model="draft.orgUnitId"
+          :as-of="draft.validFrom === '' ? todayBusinessDate() : draft.validFrom"
+          :disabled="mode === 'edit'"
+          data-testid="position-org-unit"
+          label="选择所属部门"
+        />
+        <small
+          v-if="firstFieldError('org_unit_id') !== ''"
+          class="position-field__error"
+          data-testid="field-error-org-unit"
+        >
+          {{ firstFieldError('org_unit_id') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>职级</span>
-          <select v-model="draft.grade" data-testid="position-grade">
-            <option value="">未设置</option>
-            <option v-for="grade in grades" :key="grade.id" :value="grade.code">
-              {{ grade.name }}（{{ grade.code }}）
-            </option>
-            <option v-if="draft.grade !== '' && !grades.some((grade) => grade.code === draft.grade)" :value="draft.grade">
-              {{ draft.grade }}
-            </option>
-          </select>
-          <small
-            v-if="firstFieldError('grade') !== ''"
-            class="position-field__error"
-            data-testid="field-error-grade"
-          >
-            {{ firstFieldError('grade') }}
-          </small>
-        </label>
+      <label class="position-field">
+        <span>职级</span>
+        <el-select v-model="draft.grade" data-testid="position-grade">
+          <el-option value="" label="未设置" />
+          <el-option v-for="grade in grades" :key="grade.id" :value="grade.code" :label="`${grade.name}（${grade.code}）`" />
+          <el-option v-if="draft.grade !== '' && !grades.some((grade) => grade.code === draft.grade)" :value="draft.grade" :label="draft.grade" />
+        </el-select>
+        <small
+          v-if="firstFieldError('grade') !== ''"
+          class="position-field__error"
+          data-testid="field-error-grade"
+        >
+          {{ firstFieldError('grade') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>核定编制</span>
-          <input
-            v-model="draft.headcountLimit"
-            data-testid="position-headcount-limit"
-            inputmode="numeric"
-            autocomplete="off"
-          />
-          <small
-            v-if="firstFieldError('headcount_limit') !== ''"
-            class="position-field__error"
-            data-testid="field-error-headcount-limit"
-          >
-            {{ firstFieldError('headcount_limit') }}
-          </small>
-        </label>
+      <label class="position-field">
+        <span>核定编制</span>
+        <el-input
+          v-model="draft.headcountLimit"
+          data-testid="position-headcount-limit"
+          inputmode="numeric"
+          autocomplete="off"
+        />
+        <small
+          v-if="firstFieldError('headcount_limit') !== ''"
+          class="position-field__error"
+          data-testid="field-error-headcount-limit"
+        >
+          {{ firstFieldError('headcount_limit') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>生效日期</span>
-          <input
+      <label class="position-field">
+        <span>生效日期</span>
+        <span data-testid="position-valid-from" class="position-field__control">
+          <el-date-picker
             v-model="draft.validFrom"
             type="date"
-            data-testid="position-valid-from"
+            value-format="YYYY-MM-DD"
+            aria-label="岗位生效日期"
             :disabled="mode === 'edit'"
           />
-          <small
-            v-if="firstFieldError('valid_from') !== ''"
-            class="position-field__error"
-            data-testid="field-error-valid-from"
-          >
-            {{ firstFieldError('valid_from') }}
-          </small>
-        </label>
+        </span>
+        <small
+          v-if="firstFieldError('valid_from') !== ''"
+          class="position-field__error"
+          data-testid="field-error-valid-from"
+        >
+          {{ firstFieldError('valid_from') }}
+        </small>
+      </label>
 
-        <label class="position-field">
-          <span>失效日期</span>
-          <input
+      <label class="position-field">
+        <span>失效日期</span>
+        <span data-testid="position-valid-to" class="position-field__control">
+          <el-date-picker
             v-model="draft.validTo"
             type="date"
-            data-testid="position-valid-to"
+            value-format="YYYY-MM-DD"
+            aria-label="岗位失效日期"
             :disabled="mode === 'edit'"
           />
-          <small class="position-field__hint">失效日当天不再生效；留空表示长期有效。</small>
-          <small
-            v-if="firstFieldError('valid_to') !== ''"
-            class="position-field__error"
-            data-testid="field-error-valid-to"
-          >
-            {{ firstFieldError('valid_to') }}
-          </small>
-        </label>
-      </div>
+        </span>
+        <small class="position-field__hint">失效日当天不再生效；留空表示长期有效。</small>
+        <small
+          v-if="firstFieldError('valid_to') !== ''"
+          class="position-field__error"
+          data-testid="field-error-valid-to"
+        >
+          {{ firstFieldError('valid_to') }}
+        </small>
+      </label>
 
       <p
         v-if="mode === 'edit'"
@@ -383,27 +391,21 @@ function submit(): void {
       >
         {{ localError }}
       </p>
+    </BusinessForm>
 
-      <div class="position-form__actions">
-        <button
-          type="button"
-          class="position-button position-button--secondary"
-          @click="open = false"
-        >
-          取消
-        </button>
-        <button
-          type="button"
-          class="position-button"
-          data-testid="position-save"
-          :disabled="saving"
-          @click="submit"
-        >
-          {{ saving ? '保存中…' : '保存' }}
-        </button>
-      </div>
-    </form>
-  </el-drawer>
+    <template #footer>
+      <el-button :disabled="saving" @click="open = false">取消</el-button>
+      <el-button
+        type="primary"
+        data-testid="position-save"
+        :loading="saving"
+        :disabled="saving"
+        @click="submit"
+      >
+        {{ saving ? '保存中…' : '保存' }}
+      </el-button>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>
@@ -411,12 +413,6 @@ function submit(): void {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.position-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 12px;
 }
 
 .position-field {
@@ -431,29 +427,12 @@ function submit(): void {
 .position-field > span {
   font-weight: 600;
 }
-
-.position-field input,
-.position-field select {
+.position-field__control {
+  display: flex;
   width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
 }
-
-.position-field input:disabled,
-.position-field select:disabled {
-  color: var(--color-ink-muted);
-  background: var(--color-canvas);
-}
-
-.position-field input:focus,
-.position-field select:focus {
-  border-color: var(--color-brand);
-  outline: 2px solid var(--color-brand-soft);
-  outline-offset: 0;
+.position-field__control :deep(.el-date-editor) {
+  width: 100%;
 }
 
 .position-field__error {
@@ -482,30 +461,4 @@ function submit(): void {
   border-radius: var(--radius-sm);
 }
 
-.position-form__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.position-button {
-  padding: 7px 14px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.position-button--secondary {
-  color: var(--color-brand);
-  background: #fff;
-}
-
-.position-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
 </style>

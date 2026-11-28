@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   listPositionGrades,
   upsertPositionGrade,
@@ -174,23 +175,20 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <div class="grades-panel__actions">
-          <button
-            type="button"
-            class="grades-panel__button"
+          <el-button
             data-testid="position-grades-refresh"
             :disabled="loading"
             @click="load"
           >
             刷新
-          </button>
-          <button
-            type="button"
-            class="grades-panel__button grades-panel__button--primary"
+          </el-button>
+          <el-button
+            type="primary"
             data-testid="position-grade-create"
             @click="openCreate"
           >
             新增职级
-          </button>
+          </el-button>
         </div>
       </header>
 
@@ -203,7 +201,7 @@ onBeforeUnmount(() => {
         data-testid="position-grades-error"
       >
         {{ loadErrorMessage }}
-        <button type="button" class="grades-panel__link" @click="load">重试</button>
+        <el-button link type="primary" @click="load">重试</el-button>
       </p>
       <p
         v-else-if="grades.length === 0"
@@ -213,97 +211,104 @@ onBeforeUnmount(() => {
         尚未维护职级目录。新增职级后，岗位表单即可选择。
       </p>
 
-      <div v-else class="grades-panel__table-wrap">
-        <table class="grades-panel__table" data-testid="position-grades-table">
-          <caption class="visually-hidden">职级目录</caption>
-          <thead>
-            <tr>
-              <th scope="col">职级代码</th>
-              <th scope="col">名称</th>
-              <th scope="col">序号</th>
-              <th scope="col">状态</th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="grade in grades" :key="grade.id" :data-testid="`position-grade-row-${grade.code}`">
-              <td class="mono">{{ grade.code }}</td>
-              <td>{{ grade.name }}</td>
-              <td>{{ grade.level }}</td>
-              <td>
-                <span :class="grade.active ? 'grades-panel__active' : 'grades-panel__inactive'">
-                  {{ grade.active ? '启用' : '停用' }}
-                </span>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  class="grades-panel__link"
-                  :data-testid="`position-grade-edit-${grade.code}`"
-                  @click="openEdit(grade)"
-                >
-                  编辑
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <el-table
+        v-else
+        :data="grades"
+        row-key="id"
+        data-testid="position-grades-table"
+        border
+        size="small"
+      >
+        <el-table-column label="职级代码" min-width="110">
+          <template #default="{ row: grade }">
+            <span class="mono" :data-testid="`position-grade-row-${grade.code}`">{{ grade.code }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="name" label="名称" min-width="130" />
+        <el-table-column prop="level" label="序号" width="90" />
+        <el-table-column label="状态" width="90">
+          <template #default="{ row }">
+            <span :class="row.active ? 'grades-panel__active' : 'grades-panel__inactive'">
+              {{ row.active ? '启用' : '停用' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row: grade }">
+            <el-button
+              link
+              type="primary"
+              :data-testid="`position-grade-edit-${grade.code}`"
+              @click="openEdit(grade)"
+            >
+              编辑
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
 
-      <div v-if="editorOpen" class="grades-panel__editor" data-testid="position-grade-editor">
-        <h4>{{ editorMode === 'create' ? '新增职级' : '编辑职级' }}</h4>
-        <label class="grades-panel__field">
-          <span>职级代码 *</span>
-          <input
-            v-model="draft.code"
-            data-testid="position-grade-code"
-            maxlength="32"
-            :disabled="editorMode === 'edit'"
-            autocomplete="off"
-          />
-          <small v-if="firstFieldError('code') !== ''" class="grades-panel__error">
-            {{ firstFieldError('code') }}
-          </small>
-        </label>
-        <label class="grades-panel__field">
-          <span>名称 *</span>
-          <input v-model="draft.name" data-testid="position-grade-name" maxlength="120" autocomplete="off" />
-          <small v-if="firstFieldError('name') !== ''" class="grades-panel__error">
-            {{ firstFieldError('name') }}
-          </small>
-        </label>
-        <label class="grades-panel__field">
-          <span>序号 *</span>
-          <input v-model="draft.level" data-testid="position-grade-level" inputmode="numeric" autocomplete="off" />
-          <small v-if="firstFieldError('level') !== ''" class="grades-panel__error">
-            {{ firstFieldError('level') }}
-          </small>
-        </label>
-        <label class="grades-panel__field grades-panel__field--inline">
-          <input v-model="draft.active" type="checkbox" data-testid="position-grade-active" />
-          <span>启用</span>
-        </label>
+      <FormDialog
+        :model-value="editorOpen"
+        :title="editorMode === 'create' ? '新增职级' : '编辑职级'"
+        size="sm"
+        :confirm-loading="saving"
+        data-testid="position-grade-editor"
+        @update:model-value="(open: boolean) => { if (!open) editorOpen = false }"
+        @confirm="save"
+      >
+        <div class="grades-panel__editor">
+          <label class="grades-panel__field">
+            <span>职级代码 *</span>
+            <el-input
+              v-model="draft.code"
+              data-testid="position-grade-code"
+              maxlength="32"
+              :disabled="editorMode === 'edit'"
+              autocomplete="off"
+            />
+            <small v-if="firstFieldError('code') !== ''" class="grades-panel__error">
+              {{ firstFieldError('code') }}
+            </small>
+          </label>
+          <label class="grades-panel__field">
+            <span>名称 *</span>
+            <el-input v-model="draft.name" data-testid="position-grade-name" maxlength="120" autocomplete="off" />
+            <small v-if="firstFieldError('name') !== ''" class="grades-panel__error">
+              {{ firstFieldError('name') }}
+            </small>
+          </label>
+          <label class="grades-panel__field">
+            <span>序号 *</span>
+            <el-input v-model="draft.level" data-testid="position-grade-level" inputmode="numeric" autocomplete="off" />
+            <small v-if="firstFieldError('level') !== ''" class="grades-panel__error">
+              {{ firstFieldError('level') }}
+            </small>
+          </label>
+          <label class="grades-panel__field grades-panel__field--inline">
+            <el-switch v-model="draft.active" data-testid="position-grade-active" />
+            <span>启用</span>
+          </label>
 
-        <p v-if="localError !== ''" class="grades-panel__state grades-panel__state--error" role="alert">
-          {{ localError }}
-        </p>
-        <p v-if="saveError !== null" class="grades-panel__state grades-panel__state--error" role="alert">
-          提交内容未通过校验：{{ saveError.message }}
-        </p>
-
-        <div class="grades-panel__actions">
-          <button type="button" class="grades-panel__button" @click="editorOpen = false">取消</button>
-          <button
-            type="button"
-            class="grades-panel__button grades-panel__button--primary"
-            data-testid="position-grade-save"
-            :disabled="saving"
-            @click="save"
-          >
-            {{ saving ? '保存中…' : '保存' }}
-          </button>
+          <p v-if="localError !== ''" class="grades-panel__state grades-panel__state--error" role="alert">
+            {{ localError }}
+          </p>
+          <p v-if="saveError !== null" class="grades-panel__state grades-panel__state--error" role="alert">
+            提交内容未通过校验：{{ saveError.message }}
+          </p>
         </div>
-      </div>
+        <template #footer="{ confirm, cancel, loading: confirmLoading }">
+          <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+          <el-button
+            type="primary"
+            data-testid="position-grade-save"
+            :loading="confirmLoading"
+            :disabled="confirmLoading"
+            @click="confirm"
+          >
+            {{ confirmLoading ? '保存中…' : '保存' }}
+          </el-button>
+        </template>
+      </FormDialog>
     </template>
   </section>
 </template>
@@ -359,65 +364,6 @@ onBeforeUnmount(() => {
   background: var(--color-danger-soft);
 }
 
-.grades-panel__button {
-  padding: 6px 12px;
-  color: var(--color-brand);
-  font-size: 12px;
-  font-weight: 600;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.grades-panel__button--primary {
-  color: #fff;
-  background: var(--color-brand);
-  border-color: var(--color-brand);
-}
-
-.grades-panel__button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.grades-panel__link {
-  padding: 0;
-  color: var(--color-brand);
-  font-size: 11px;
-  background: transparent;
-  border: 0;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.grades-panel__table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-}
-
-.grades-panel__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.grades-panel__table th,
-.grades-panel__table td {
-  padding: 8px 10px;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--color-line);
-}
-
-.grades-panel__table th {
-  color: var(--color-ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--color-canvas);
-}
-
 .grades-panel__active {
   color: var(--color-success);
 }
@@ -451,20 +397,6 @@ onBeforeUnmount(() => {
   flex-direction: row;
   gap: 6px;
   align-items: center;
-}
-
-.grades-panel__field input:not([type='checkbox']) {
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-}
-
-.grades-panel__field input:disabled {
-  color: var(--color-ink-muted);
-  background: var(--color-canvas);
 }
 
 .grades-panel__error {

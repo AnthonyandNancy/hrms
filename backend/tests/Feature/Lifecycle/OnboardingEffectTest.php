@@ -111,6 +111,83 @@ final class OnboardingEffectTest extends LifecycleTestCase
             ->assertJsonPath('data.total', 5);
     }
 
+    public function test_onboarding_without_compensation_creates_no_zero_salary_and_marks_compensation_pending(): void
+    {
+        $org = $this->peopleScenario->orgUnit('ONB-PENDING-COMP');
+        $this->bindWorkflowPrincipal(10);
+
+        $created = $this->createLifecycleCase('onboarding', [
+            'person' => ['legal_name' => 'Synthetic Pending Compensation'],
+            'employee_no' => 'ONB-PENDING-1',
+            'org_unit_id' => $org->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => [
+                'work_location' => 'Shanghai',
+                'work_schedule' => 'STANDARD',
+            ],
+            'submit' => true,
+        ], 'onboarding-pending-create')->assertCreated();
+
+        $caseId = (int) $created->json('data.case_id');
+        $this->approveCase($caseId, 'onboarding-pending-approve')
+            ->assertOk()
+            ->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $employment = Employment::query()->where('source_id', $caseId)->firstOrFail();
+        $terms = EmploymentTerms::query()->where('employment_id', $employment->id)->firstOrFail();
+
+        $this->assertNull($terms->base_salary_minor, 'Compensation pending must not fabricate a zero salary.');
+        $this->assertSame(0, EmployeeCompensation::query()->where('employment_id', $employment->id)->count());
+
+        $contract = EmploymentContract::query()->where('employment_id', $employment->id)->firstOrFail();
+        $version = EmploymentContractVersion::query()->where('contract_id', $contract->id)->firstOrFail();
+        $this->assertNull($version->agreed_salary_minor);
+
+        $intent = LifecycleIntent::query()->where('case_id', $caseId)->firstOrFail();
+        $effect = (array) $intent->effect_result_json;
+        $this->assertSame('PENDING', (string) ($effect['compensation_status'] ?? ''));
+
+        // The employee is still real master data with an assignment and terms;
+        // only payroll is blocked until compensation is configured.
+        $this->assertSame(1, Assignment::query()->where('employment_id', $employment->id)->count());
+    }
+
+    public function test_onboarding_rejects_a_position_from_another_department_or_a_retired_position(): void
+    {
+        $home = $this->peopleScenario->orgUnit('ONB-POS-HOME');
+        $other = $this->peopleScenario->orgUnit('ONB-POS-OTHER');
+        $position = $this->peopleScenario->position($other, 'ONB-POS-CODE');
+        $this->bindWorkflowPrincipal(10);
+
+        $base = [
+            'person' => ['legal_name' => 'Synthetic Position Candidate'],
+            'org_unit_id' => $home->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD'],
+            'submit' => true,
+        ];
+
+        $this->createLifecycleCase('onboarding', [
+            ...$base,
+            'employee_no' => 'ONB-POS-1',
+            'position_id' => $position->id,
+        ], 'onboarding-position-mismatch')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'POSITION_ORG_MISMATCH');
+
+        $homePosition = $this->peopleScenario->position($home, 'ONB-POS-HOME-CODE');
+        $homePosition->forceFill(['status' => 'DISABLED'])->save();
+        $this->createLifecycleCase('onboarding', [
+            ...$base,
+            'employee_no' => 'ONB-POS-2',
+            'position_id' => $homePosition->id,
+        ], 'onboarding-position-retired')
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'POSITION_NOT_ACTIVE');
+    }
+
     public function test_compensation_draft_failure_rolls_back_all_onboarding_rows(): void
     {
         $org = $this->peopleScenario->orgUnit('ONB-ROLLBACK');

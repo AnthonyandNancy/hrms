@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -80,6 +82,8 @@ const templateDialogOpen = ref(false)
 const templateSaving = ref(false)
 const templateError = ref<ApiError | null>(null)
 const templateDraft = ref({ code: '', name: '', body: '' })
+const searchFormModel = computed<Record<string, unknown>>(() => ({ search: search.value }))
+const templateSearchFormModel = computed<Record<string, unknown>>(() => ({ templateSearch: templateSearch.value }))
 
 const drawerOpen = ref(false)
 const drawerMode = ref<'create' | 'renew'>('create')
@@ -438,33 +442,30 @@ onBeforeUnmount(() => {
 
     <template v-else>
       <nav class="contract-tabs" aria-label="劳动合同工作区">
-        <button
-          type="button"
+        <el-button
           class="contract-tab"
           :class="{ 'contract-tab--active': activeTab === 'ledger' }"
           data-testid="contract-tab-ledger"
           @click="setTab('ledger')"
         >
           合同台账
-        </button>
-        <button
-          type="button"
+        </el-button>
+        <el-button
           class="contract-tab"
           :class="{ 'contract-tab--active': activeTab === 'expiry' }"
           data-testid="contract-tab-expiry"
           @click="setTab('expiry')"
         >
           到期管理
-        </button>
-        <button
-          type="button"
+        </el-button>
+        <el-button
           class="contract-tab"
           :class="{ 'contract-tab--active': activeTab === 'templates' }"
           data-testid="contract-tab-templates"
           @click="setTab('templates')"
         >
           合同模板
-        </button>
+        </el-button>
       </nav>
 
       <ErrorState
@@ -515,7 +516,13 @@ onBeforeUnmount(() => {
 
         <section v-if="activeTab !== 'templates'" class="panel contract-toolbar" aria-label="合同筛选">
           <div class="panel__body contract-toolbar__body">
-            <form v-if="activeTab === 'ledger'" class="contract-toolbar__search" @submit.prevent="submitSearch">
+            <BusinessForm
+              v-if="activeTab === 'ledger'"
+              :model="searchFormModel"
+              :columns="1"
+              class="contract-toolbar__search"
+              @submit="submitSearch"
+            >
               <span>搜索</span>
               <div class="contract-toolbar__search-row">
                 <el-input
@@ -525,23 +532,22 @@ onBeforeUnmount(() => {
                   aria-label="搜索劳动合同"
                   data-testid="contract-search"
                 />
-                <button type="submit" class="contract-filter" data-testid="contract-search-submit">搜索</button>
+                <el-button native-type="submit" class="contract-filter" data-testid="contract-search-submit">搜索</el-button>
               </div>
               <small>筛选由服务端执行，翻页后仍保持。</small>
-            </form>
+            </BusinessForm>
             <div v-if="activeTab === 'expiry'" class="contract-toolbar__filters">
               <span class="contract-toolbar__label">到期窗口</span>
-              <button
+              <el-button
                 v-for="window in (['7', '30', '60'] as ExpiryWindow[])"
                 :key="window"
-                type="button"
                 class="contract-filter"
                 :class="{ 'contract-filter--active': expiryWindow === window }"
                 :data-testid="`contract-expiry-${window}`"
                 @click="setExpiryWindow(window)"
               >
                 {{ window }} 天内
-              </button>
+              </el-button>
             </div>
             <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
@@ -549,7 +555,12 @@ onBeforeUnmount(() => {
 
         <section v-else class="panel contract-toolbar" aria-label="模板筛选">
           <div class="panel__body contract-toolbar__body">
-            <form class="contract-toolbar__search" @submit.prevent="loadTemplates">
+            <BusinessForm
+              :model="templateSearchFormModel"
+              :columns="1"
+              class="contract-toolbar__search"
+              @submit="loadTemplates"
+            >
               <span>搜索模板</span>
               <div class="contract-toolbar__search-row">
                 <el-input
@@ -559,9 +570,9 @@ onBeforeUnmount(() => {
                   aria-label="搜索合同模板"
                   data-testid="contract-template-search"
                 />
-                <button type="submit" class="contract-filter" data-testid="contract-template-search-submit">搜索</button>
+                <el-button native-type="submit" class="contract-filter" data-testid="contract-template-search-submit">搜索</el-button>
               </div>
-            </form>
+            </BusinessForm>
             <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
         </section>
@@ -610,9 +621,9 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <template #cell-contract_no="{ row }">
-            <button type="button" class="contract-link mono" @click="view(row as unknown as Contract)">
+            <el-button link class="contract-link mono" @click="view(row as unknown as Contract)">
               {{ row.contract_no }}
-            </button>
+            </el-button>
           </template>
           <template #cell-status_label="{ row }">
             <span
@@ -634,29 +645,29 @@ onBeforeUnmount(() => {
           </template>
           <template #cell-actions="{ row }">
             <div class="contract-actions">
-              <button type="button" class="contract-action" @click="view(row as unknown as Contract)">详情</button>
-              <button
+              <el-button link class="contract-action" @click="view(row as unknown as Contract)">详情</el-button>
+              <el-button
                 v-if="
                   canManage &&
                     (row as unknown as Contract).display_status_label !== '已终止' &&
                     (row as unknown as Contract).display_status_label !== '已续签'
                 "
-                type="button"
+                link
                 class="contract-action"
                 :data-testid="`contract-renew-${(row as unknown as Contract).id}`"
                 @click="openRenew(row as unknown as Contract)"
               >
                 续签
-              </button>
-              <button
+              </el-button>
+              <el-button
                 v-if="canTerminate && (row as unknown as Contract).display_status_label !== '已终止'"
-                type="button"
+                link
                 class="contract-action contract-action--danger"
                 :data-testid="`contract-terminate-${(row as unknown as Contract).id}`"
                 @click="view(row as unknown as Contract)"
               >
                 终止
-              </button>
+              </el-button>
             </div>
           </template>
         </DataTable>
@@ -675,15 +686,15 @@ onBeforeUnmount(() => {
             <span class="mono">{{ row.code }}</span>
           </template>
           <template #cell-actions="{ row }">
-            <button
+            <el-button
               v-if="canManageTemplates && (row as unknown as ContractTemplate).status === 'DRAFT'"
-              type="button"
+              link
               class="contract-action"
               :data-testid="`contract-template-publish-${(row as unknown as ContractTemplate).id}`"
               @click="publishTemplate(row as unknown as ContractTemplate)"
             >
               发布
-            </button>
+            </el-button>
             <span v-else class="contract-archive-note">只读</span>
           </template>
         </DataTable>
@@ -710,14 +721,19 @@ onBeforeUnmount(() => {
       @save="save"
     />
 
-    <el-dialog
-      v-model="templateDialogOpen"
+    <FormDialog
+      :model-value="templateDialogOpen"
       title="新建合同模板草稿"
-      width="560px"
-      :close-on-click-modal="false"
+      size="md"
       data-testid="contract-template-dialog"
+      @update:model-value="templateDialogOpen = false"
     >
-      <div class="contract-template-form">
+      <BusinessForm
+        :model="templateDraft"
+        :columns="1"
+        class="contract-template-form"
+        @submit="saveTemplate"
+      >
         <label>
           <span>模板编码 *</span>
           <el-input v-model="templateDraft.code" data-testid="contract-template-code" maxlength="64" placeholder="例如 CN-FIXED" />
@@ -741,7 +757,7 @@ onBeforeUnmount(() => {
           {{ templateError.message }}
           <span v-if="templateError.requestId">（请求编号 {{ templateError.requestId }}）</span>
         </p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="templateDialogOpen = false">取消</el-button>
         <el-button
@@ -753,7 +769,7 @@ onBeforeUnmount(() => {
           保存草稿
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </PageShell>
 </template>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
@@ -71,7 +72,8 @@ function blankDraft() {
     org_unit_id: props.orgUnits[0] === undefined ? null : props.orgUnits[0].id,
     position_id: null as number | null,
     valid_from: '',
-    salary_minor: '',
+    salaryMinorYuan: '',
+    compensationPending: false,
     currency: 'CNY',
     work_location: '',
     work_schedule: '',
@@ -94,6 +96,19 @@ let keyPayload: string | null = null
 
 const title = computed(() => '新建员工')
 
+/**
+ * Convert a yuan decimal string to integer minor units without floating-point
+ * arithmetic. Empty or malformed input returns null and is rejected by
+ * validate(); the form never sends NaN, Infinity or a truncated amount.
+ */
+function minorUnitsOf(value: string): number | null {
+  const trimmed = value.trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null
+  const [whole, fraction = ''] = trimmed.split('.')
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  return Number.isSafeInteger(cents) ? cents : null
+}
+
 function payload(): OnboardPayload {
   return {
     person: {
@@ -114,8 +129,12 @@ function payload(): OnboardPayload {
       valid_from: draft.valid_from === '' ? null : draft.valid_from,
     },
     terms: {
-      salary_minor: Number(draft.salary_minor),
-      currency: draft.currency.trim().toUpperCase() || 'CNY',
+      ...(draft.compensationPending
+        ? {}
+        : {
+            salary_minor: minorUnitsOf(draft.salaryMinorYuan),
+            currency: draft.currency.trim().toUpperCase() || 'CNY',
+          }),
       work_location: draft.work_location.trim() === '' ? null : draft.work_location.trim(),
       work_schedule: draft.work_schedule.trim() === '' ? null : draft.work_schedule.trim(),
       effective_from: draft.effective_from === '' ? null : draft.effective_from,
@@ -203,14 +222,16 @@ function validate(): boolean {
     fieldErrors['assignment.org_unit_id'] = '请选择部门。'
     valid = false
   }
-  const salary = Number(draft.salary_minor)
-  if (!Number.isInteger(salary) || salary <= 0) {
-    fieldErrors['terms.salary_minor'] = '请输入正整数基本工资（最小货币单位）。'
-    valid = false
-  }
-  if (!/^[A-Za-z]{3}$/.test(draft.currency.trim())) {
-    fieldErrors['terms.currency'] = '币种必须是三位字母代码。'
-    valid = false
+  if (!draft.compensationPending) {
+    const salary = minorUnitsOf(draft.salaryMinorYuan)
+    if (salary === null || salary <= 0) {
+      fieldErrors['terms.salary_minor'] = '请输入大于 0 的工资金额（元，最多两位小数）；如尚未确定请勾选“薪酬待补”。'
+      valid = false
+    }
+    if (!/^[A-Za-z]{3}$/.test(draft.currency.trim())) {
+      fieldErrors['terms.currency'] = '币种必须是三位字母代码。'
+      valid = false
+    }
   }
   if (!valid) summaryError.value = '请检查标记的字段后再提交。'
   return valid
@@ -299,7 +320,13 @@ watch(
     @update:model-value="close"
     @confirm="submit"
   >
-    <form class="employee-drawer" novalidate @submit.prevent="submit">
+    <BusinessForm
+      :model="draft"
+      :columns="1"
+      :disabled="submitting"
+      data-testid="employee-drawer-form"
+      @submit="submit"
+    >
       <p v-if="summaryError" class="employee-drawer__error" role="alert" data-testid="employee-drawer-error">
         {{ summaryError }}
       </p>
@@ -308,27 +335,27 @@ watch(
         <legend>主档案</legend>
         <label class="employee-drawer__field">
           <span>姓 *</span>
-          <input v-model="draft.family_name" aria-label="姓" :aria-invalid="fieldErrors['person.family_name'] ? 'true' : undefined" />
+          <el-input v-model="draft.family_name" aria-label="姓" :aria-invalid="fieldErrors['person.family_name'] ? 'true' : undefined" />
           <small v-if="fieldErrors['person.family_name']" class="employee-drawer__field-error">{{ fieldErrors['person.family_name'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>名 *</span>
-          <input v-model="draft.given_name" aria-label="名" :aria-invalid="fieldErrors['person.given_name'] ? 'true' : undefined" />
+          <el-input v-model="draft.given_name" aria-label="名" :aria-invalid="fieldErrors['person.given_name'] ? 'true' : undefined" />
           <small v-if="fieldErrors['person.given_name']" class="employee-drawer__field-error">{{ fieldErrors['person.given_name'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>邮箱</span>
-          <input v-model="draft.email" type="email" aria-label="邮箱" :aria-invalid="fieldErrors['person.email'] ? 'true' : undefined" />
+          <el-input v-model="draft.email" type="email" aria-label="邮箱" :aria-invalid="fieldErrors['person.email'] ? 'true' : undefined" />
           <small v-if="fieldErrors['person.email']" class="employee-drawer__field-error">{{ fieldErrors['person.email'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>手机号</span>
-          <input v-model="draft.mobile" aria-label="手机号" :aria-invalid="fieldErrors['person.mobile'] ? 'true' : undefined" />
+          <el-input v-model="draft.mobile" aria-label="手机号" :aria-invalid="fieldErrors['person.mobile'] ? 'true' : undefined" />
           <small v-if="fieldErrors['person.mobile']" class="employee-drawer__field-error">{{ fieldErrors['person.mobile'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>证件号</span>
-          <input v-model="draft.national_id" aria-label="证件号" :aria-invalid="fieldErrors['person.national_id'] ? 'true' : undefined" />
+          <el-input v-model="draft.national_id" aria-label="证件号" :aria-invalid="fieldErrors['person.national_id'] ? 'true' : undefined" />
           <small v-if="fieldErrors['person.national_id']" class="employee-drawer__field-error">{{ fieldErrors['person.national_id'] }}</small>
         </label>
       </fieldset>
@@ -337,19 +364,19 @@ watch(
         <legend>入职信息</legend>
         <label class="employee-drawer__field">
           <span>员工编号 *</span>
-          <input v-model="draft.employee_no" aria-label="员工编号" autocomplete="off" :aria-invalid="fieldErrors['employment.employee_no'] ? 'true' : undefined" />
+          <el-input v-model="draft.employee_no" aria-label="员工编号" autocomplete="off" :aria-invalid="fieldErrors['employment.employee_no'] ? 'true' : undefined" />
           <small v-if="fieldErrors['employment.employee_no']" class="employee-drawer__field-error">{{ fieldErrors['employment.employee_no'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>入职日期 *</span>
-          <input v-model="draft.hire_date" type="date" aria-label="入职日期" :aria-invalid="fieldErrors['employment.hire_date'] ? 'true' : undefined" />
+          <el-date-picker v-model="draft.hire_date" type="date" value-format="YYYY-MM-DD" aria-label="入职日期" :aria-invalid="fieldErrors['employment.hire_date'] ? 'true' : undefined" />
           <small v-if="fieldErrors['employment.hire_date']" class="employee-drawer__field-error">{{ fieldErrors['employment.hire_date'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>用工类型</span>
-          <select v-model="draft.employment_type" aria-label="用工类型" :aria-invalid="fieldErrors['employment.employment_type'] ? 'true' : undefined">
-            <option v-for="type in EMPLOYMENT_TYPES" :key="type.value" :value="type.value">{{ type.label }}</option>
-          </select>
+          <el-select v-model="draft.employment_type" aria-label="用工类型" :aria-invalid="fieldErrors['employment.employment_type'] ? 'true' : undefined">
+            <el-option v-for="type in EMPLOYMENT_TYPES" :key="type.value" :label="type.label" :value="type.value" />
+          </el-select>
           <small v-if="fieldErrors['employment.employment_type']" class="employee-drawer__field-error">{{ fieldErrors['employment.employment_type'] }}</small>
         </label>
       </fieldset>
@@ -360,6 +387,7 @@ watch(
           <span>部门 *</span>
           <DepartmentPicker
             v-model="draft.org_unit_id"
+            data-testid="employee-department"
             :as-of="draft.hire_date === '' ? new Date().toISOString().slice(0, 10) : draft.hire_date"
             aria-label="部门编号"
             label="选择任职部门"
@@ -378,50 +406,55 @@ watch(
         </label>
         <label class="employee-drawer__field">
           <span>任职生效日</span>
-          <input v-model="draft.valid_from" type="date" aria-label="任职生效日" :aria-invalid="fieldErrors['assignment.valid_from'] ? 'true' : undefined" />
+          <el-date-picker v-model="draft.valid_from" data-testid="employee-valid-from" type="date" value-format="YYYY-MM-DD" :aria-invalid="fieldErrors['assignment.valid_from'] ? 'true' : undefined" />
           <small v-if="fieldErrors['assignment.valid_from']" class="employee-drawer__field-error">{{ fieldErrors['assignment.valid_from'] }}</small>
         </label>
       </fieldset>
 
       <fieldset class="employee-drawer__group">
         <legend>雇佣条款</legend>
-        <label class="employee-drawer__field">
-          <span>基本工资（分）*</span>
-          <input v-model="draft.salary_minor" inputmode="numeric" aria-label="基本工资（分）" :aria-invalid="fieldErrors['terms.salary_minor'] ? 'true' : undefined" />
+        <label class="employee-drawer__field employee-drawer__field--wide">
+          <span>薪酬状态</span>
+          <el-checkbox v-model="draft.compensationPending" data-testid="compensation-pending">
+            薪酬待补（先建立员工，补齐前不能计算工资）
+          </el-checkbox>
+          <small class="employee-drawer__field-hint">
+            {{ draft.compensationPending
+              ? '将创建真实员工与合同草稿，但不会生成 0 元薪酬；薪资计算会明确报告 COMPENSATION_PENDING。'
+              : '请输入已确认的工资金额。金额仅用于创建合同/薪酬草稿，不进入已发布工资历史。' }}
+          </small>
+        </label>
+        <label v-if="!draft.compensationPending" class="employee-drawer__field">
+          <span>基本工资（元）*</span>
+          <el-input v-model="draft.salaryMinorYuan" data-testid="employee-salary-yuan" inputmode="decimal" placeholder="例如 15000.00" :aria-invalid="fieldErrors['terms.salary_minor'] ? 'true' : undefined" />
           <small v-if="fieldErrors['terms.salary_minor']" class="employee-drawer__field-error">{{ fieldErrors['terms.salary_minor'] }}</small>
         </label>
-        <label class="employee-drawer__field">
+        <label v-if="!draft.compensationPending" class="employee-drawer__field">
           <span>币种 *</span>
-          <input v-model="draft.currency" maxlength="3" aria-label="币种" :aria-invalid="fieldErrors['terms.currency'] ? 'true' : undefined" />
+          <el-input v-model="draft.currency" maxlength="3" aria-label="币种" :aria-invalid="fieldErrors['terms.currency'] ? 'true' : undefined" />
           <small v-if="fieldErrors['terms.currency']" class="employee-drawer__field-error">{{ fieldErrors['terms.currency'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>工作地点</span>
-          <input v-model="draft.work_location" aria-label="工作地点" :aria-invalid="fieldErrors['terms.work_location'] ? 'true' : undefined" />
+          <el-input v-model="draft.work_location" aria-label="工作地点" :aria-invalid="fieldErrors['terms.work_location'] ? 'true' : undefined" />
           <small v-if="fieldErrors['terms.work_location']" class="employee-drawer__field-error">{{ fieldErrors['terms.work_location'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>工作安排</span>
-          <input v-model="draft.work_schedule" aria-label="工作安排" placeholder="例如 5x8" :aria-invalid="fieldErrors['terms.work_schedule'] ? 'true' : undefined" />
+          <el-input v-model="draft.work_schedule" aria-label="工作安排" placeholder="例如 5x8" :aria-invalid="fieldErrors['terms.work_schedule'] ? 'true' : undefined" />
           <small v-if="fieldErrors['terms.work_schedule']" class="employee-drawer__field-error">{{ fieldErrors['terms.work_schedule'] }}</small>
         </label>
-        <label class="employee-drawer__field">
+        <label v-if="!draft.compensationPending" class="employee-drawer__field">
           <span>条款生效日</span>
-          <input v-model="draft.effective_from" type="date" aria-label="条款生效日" :aria-invalid="fieldErrors['terms.effective_from'] ? 'true' : undefined" />
+          <el-date-picker v-model="draft.effective_from" data-testid="employee-terms-effective" type="date" value-format="YYYY-MM-DD" :aria-invalid="fieldErrors['terms.effective_from'] ? 'true' : undefined" />
           <small v-if="fieldErrors['terms.effective_from']" class="employee-drawer__field-error">{{ fieldErrors['terms.effective_from'] }}</small>
         </label>
       </fieldset>
-    </form>
+    </BusinessForm>
   </FormDrawer>
 </template>
 
 <style scoped>
-.employee-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .employee-drawer__error {
   margin: 0;
   padding: 8px 10px;

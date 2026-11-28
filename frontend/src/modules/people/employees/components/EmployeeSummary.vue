@@ -158,35 +158,32 @@ const fields = computed(() => [
         <p class="employee-summary__subtitle">本页所有页签都只属于这位员工，不混入薪资、考勤或绩效模块。</p>
       </div>
       <div class="employee-summary__actions">
-        <button
+        <el-button
           v-if="!archived && canEdit"
-          type="button"
-          class="employee-action"
           :disabled="busy"
           @click="emit('edit')"
         >
           编辑
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="!archived && canArchive"
-          type="button"
-          class="employee-action employee-action--danger"
+          type="danger"
+          plain
           :disabled="busy"
           data-testid="archive-employee"
           @click="emit('archive')"
         >
           归档
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="archived && canRestore"
-          type="button"
-          class="employee-action employee-action--primary"
+          type="primary"
           :disabled="busy"
           data-testid="restore-employee"
           @click="emit('restore')"
         >
           恢复
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -254,33 +251,6 @@ const fields = computed(() => [
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.employee-action {
-  padding: 7px 14px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--color-ink, #111827);
-  cursor: pointer;
-  background: #fff;
-  border: 1px solid var(--color-line, #d1d5db);
-  border-radius: 6px;
-}
-
-.employee-action:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.employee-action--primary {
-  color: #fff;
-  background: var(--color-brand, #2563eb);
-  border-color: var(--color-brand, #2563eb);
-}
-
-.employee-action--danger {
-  color: #b91c1c;
-  border-color: #fca5a5;
 }
 
 .employee-summary__facts {

@@ -255,6 +255,23 @@ final class SnapshotService
             $employmentId,
             (string) $run->period,
         ));
+
+        // V2.5 permits onboarding without immediate compensation. That is an
+        // explicit pending state, never a zero salary and never a silent
+        // fallback to the payroll scheme's default amount. Also flag a terms
+        // row that exists but carries no salary amount.
+        $termsSalary = $terms?->baseSalaryMinor;
+        $hasTermsSalary = $termsSalary !== null && $termsSalary > 0;
+
+        if (! $hasTermsSalary && $compensation === null && $compensationSegments === []) {
+            $blockers[] = [
+                'code' => 'COMPENSATION_PENDING',
+                'message' => 'No contractual or execution compensation is effective for this payroll period; payroll cannot invent a salary.',
+                'employment_id' => $employmentId,
+                'period' => (string) $run->period,
+                'as_of' => $asOf,
+            ];
+        }
         $resolvedScheme = $scheme;
         $publishedRules = [];
 

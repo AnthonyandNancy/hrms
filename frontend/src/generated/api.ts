@@ -6147,10 +6147,12 @@ export interface components {
                 /** Format: date */
                 valid_from?: string | null;
             };
+            /** @description Compensation is optional. Omit both salary_minor and currency to create an explicit compensation-pending employee; payroll will report COMPENSATION_PENDING until a real amount is configured. A supplied salary must be positive integer minor units and is always paired with currency. */
             terms: {
-                /** @description Integer minor units; never a floating-point amount. */
-                salary_minor: number;
-                currency: string;
+                /** @description Integer minor units; never a floating-point amount. Omit when compensation is pending. */
+                salary_minor?: number | null;
+                /** @description Required together with salary_minor; omit both when compensation is pending. */
+                currency?: string | null;
                 work_location?: string | null;
                 work_schedule?: string | null;
                 /** Format: date */

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import {
@@ -15,6 +16,8 @@ import {
   type StableSubmissionKey,
 } from '../api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
@@ -105,6 +108,15 @@ const isOffboarding = computed(() => draft.kind === 'offboarding')
 
 const kindOptions = computed(() =>
   props.allowedKinds.map((value) => ({ value, label: movementKindLabel(value) })),
+)
+
+const managerAssignmentOptions = computed(() =>
+  props.employees
+    .filter((employee) => employee.assignmentId !== null)
+    .map((employee) => ({
+      value: String(employee.assignmentId),
+      label: `${employee.name}（${employee.employeeNo}）`,
+    })),
 )
 
 const selectedEmployee = computed(() =>
@@ -518,15 +530,20 @@ function submitForApproval(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     v-model="open"
     :title="`发起异动 · ${movementKindLabel(draft.kind)}`"
-    size="min(720px, 96vw)"
-    :close-on-click-modal="false"
+    size="lg"
     data-testid="movement-form-drawer"
     @closed="resetDraft"
   >
-    <form class="movement-form" data-testid="movement-form" @submit.prevent="submitForApproval">
+    <BusinessForm
+      :model="draft"
+      :columns="1"
+      class="movement-form"
+      data-testid="movement-form"
+      @submit="submitForApproval"
+    >
       <section class="movement-form__disclosure" data-testid="movement-effective-disclosure">
         <strong>生效日导向</strong>
         <p>{{ effectiveDisclosure }}</p>
@@ -535,11 +552,14 @@ function submitForApproval(): void {
       <div class="movement-form__grid">
         <label class="movement-field">
           <span>异动类型 *</span>
-          <select v-model="draft.kind" data-testid="movement-kind">
-            <option v-for="option in kindOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+          <el-select v-model="draft.kind" data-testid="movement-kind">
+            <el-option
+              v-for="option in kindOptions"
+              :key="option.value"
+              :value="option.value"
+              :label="option.label"
+            />
+          </el-select>
         </label>
 
         <label v-if="needsEmployment" class="movement-field">
@@ -562,36 +582,42 @@ function submitForApproval(): void {
         <template v-if="isOnboarding">
           <label class="movement-field">
             <span>员工姓名 *</span>
-            <input v-model="draft.personLegalName" data-testid="movement-person-name" maxlength="120" />
+            <el-input v-model="draft.personLegalName" data-testid="movement-person-name" maxlength="120" />
             <small v-if="firstFieldError('person.legal_name') !== ''" class="movement-field__error">
               {{ firstFieldError('person.legal_name') }}
             </small>
           </label>
           <label class="movement-field">
             <span>工号 *</span>
-            <input v-model="draft.employeeNo" data-testid="movement-employee-no" maxlength="64" />
+            <el-input v-model="draft.employeeNo" data-testid="movement-employee-no" maxlength="64" />
             <small v-if="firstFieldError('employee_no') !== ''" class="movement-field__error">
               {{ firstFieldError('employee_no') }}
             </small>
           </label>
           <label class="movement-field">
             <span>邮箱</span>
-            <input v-model="draft.personEmail" type="email" maxlength="254" />
+            <el-input v-model="draft.personEmail" type="email" maxlength="254" />
           </label>
           <label class="movement-field">
             <span>入职日期 *</span>
-            <input v-model="draft.effectiveDate" data-testid="movement-effective-date" type="date" />
+            <BusinessDatePicker
+              v-model="draft.effectiveDate"
+              data-testid="movement-effective-date"
+            />
             <small v-if="firstFieldError('hire_date') !== ''" class="movement-field__error">
               {{ firstFieldError('hire_date') }}
             </small>
           </label>
           <label class="movement-field">
             <span>用工类型 *</span>
-            <select v-model="draft.employmentType">
-              <option v-for="option in EMPLOYMENT_TYPES" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+            <el-select v-model="draft.employmentType">
+              <el-option
+                v-for="option in EMPLOYMENT_TYPES"
+                :key="option.value"
+                :value="option.value"
+                :label="option.label"
+              />
+            </el-select>
           </label>
           <label class="movement-field">
             <span>入职组织 *</span>
@@ -608,15 +634,17 @@ function submitForApproval(): void {
           </label>
           <label class="movement-field">
             <span>工作地点 *</span>
-            <input v-model="draft.workLocation" data-testid="movement-work-location" maxlength="160" />
+            <el-input v-model="draft.workLocation" data-testid="movement-work-location" maxlength="160" />
           </label>
           <label class="movement-field">
             <span>工作安排 *</span>
-            <input v-model="draft.workSchedule" data-testid="movement-work-schedule" maxlength="80" />
+            <el-input v-model="draft.workSchedule" data-testid="movement-work-schedule" maxlength="80" />
           </label>
           <label class="movement-field">
             <span>试用期结束日期</span>
-            <input v-model="draft.probationEndDate" type="date" />
+            <BusinessDatePicker
+              v-model="draft.probationEndDate"
+            />
             <small v-if="firstFieldError('probation_end_date') !== ''" class="movement-field__error">
               {{ firstFieldError('probation_end_date') }}
             </small>
@@ -626,17 +654,15 @@ function submitForApproval(): void {
         <template v-else>
           <label class="movement-field">
             <span>{{ isOffboarding ? '最后工作日 *' : '生效日期 *' }}</span>
-            <input
+            <BusinessDatePicker
               v-if="isOffboarding"
               v-model="draft.lastWorkingDate"
               data-testid="movement-last-working-date"
-              type="date"
             />
-            <input
+            <BusinessDatePicker
               v-else
               v-model="draft.effectiveDate"
               data-testid="movement-effective-date"
-              type="date"
             />
             <small class="movement-field__hint">
               {{ isSecondment ? '借调开始日（含）' : '变更从该日期开始生效，批准本身不改变入离职状态' }}
@@ -652,7 +678,7 @@ function submitForApproval(): void {
 
         <label v-if="isProbation" class="movement-field movement-field--wide">
           <span>转正意见</span>
-          <textarea v-model="draft.comment" rows="2" maxlength="1000" />
+          <el-input v-model="draft.comment" type="textarea" :rows="2" maxlength="1000" />
           <small v-if="firstFieldError('comment') !== ''" class="movement-field__error">
             {{ firstFieldError('comment') }}
           </small>
@@ -687,8 +713,22 @@ function submitForApproval(): void {
         </label>
 
         <label v-if="isTransfer" class="movement-field">
-          <span>直属主管任职编号（可选）</span>
-          <el-input v-model="draft.managerAssignmentId" inputmode="numeric" placeholder="主管任职编号（可选）" />
+          <span>直属主管任职（可选）</span>
+          <el-select
+            v-model="draft.managerAssignmentId"
+            clearable
+            filterable
+            placeholder="选择主管员工"
+            aria-label="直属主管任职"
+          >
+            <el-option
+              v-for="option in managerAssignmentOptions"
+              :key="option.value"
+              :value="option.value"
+              :label="option.label"
+            />
+          </el-select>
+          <small class="movement-field__hint">主管任职来自授权员工目录，不能手工输入任职编号。</small>
           <small v-if="firstFieldError('manager_assignment_id') !== ''" class="movement-field__error">
             {{ firstFieldError('manager_assignment_id') }}
           </small>
@@ -697,7 +737,7 @@ function submitForApproval(): void {
         <template v-if="isSalary">
           <label class="movement-field">
             <span>新基本工资（最小货币单位）*</span>
-            <input
+            <el-input
               v-model="draft.salaryMinor"
               data-testid="movement-salary-minor"
               inputmode="numeric"
@@ -712,7 +752,7 @@ function submitForApproval(): void {
           </label>
           <label class="movement-field">
             <span>币种 *</span>
-            <input v-model="draft.salaryCurrency" maxlength="3" />
+            <el-input v-model="draft.salaryCurrency" maxlength="3" />
             <small v-if="firstFieldError('salary_currency') !== ''" class="movement-field__error">
               {{ firstFieldError('salary_currency') }}
             </small>
@@ -750,7 +790,10 @@ function submitForApproval(): void {
           </label>
           <label class="movement-field">
             <span>借调结束日期 *</span>
-            <input v-model="draft.secondmentTo" data-testid="movement-secondment-to" type="date" />
+            <BusinessDatePicker
+              v-model="draft.secondmentTo"
+              data-testid="movement-secondment-to"
+            />
             <small v-if="firstFieldError('effective_to') !== ''" class="movement-field__error">
               {{ firstFieldError('effective_to') }}
             </small>
@@ -760,35 +803,38 @@ function submitForApproval(): void {
         <template v-if="isOffboarding">
           <label class="movement-field">
             <span>离职类型 *</span>
-            <select v-model="draft.terminationType" data-testid="movement-termination-type">
-              <option v-for="option in TERMINATION_TYPES" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+            <el-select v-model="draft.terminationType" data-testid="movement-termination-type">
+              <el-option
+                v-for="option in TERMINATION_TYPES"
+                :key="option.value"
+                :value="option.value"
+                :label="option.label"
+              />
+            </el-select>
           </label>
           <label class="movement-field">
             <span>离职原因代码 *</span>
-            <input v-model="draft.reasonCode" data-testid="movement-reason-code" maxlength="64" />
+            <el-input v-model="draft.reasonCode" data-testid="movement-reason-code" maxlength="64" />
             <small v-if="firstFieldError('reason_code') !== ''" class="movement-field__error">
               {{ firstFieldError('reason_code') }}
             </small>
           </label>
           <label class="movement-field">
             <span>需要最终薪资结算</span>
-            <select v-model="draft.finalPayrollRequired">
-              <option value="true">需要</option>
-              <option value="false">不需要（需填豁免原因）</option>
-            </select>
+            <el-select v-model="draft.finalPayrollRequired">
+              <el-option value="true" label="需要" />
+              <el-option value="false" label="不需要（需填豁免原因）" />
+            </el-select>
           </label>
           <label v-if="draft.finalPayrollRequired === 'false'" class="movement-field movement-field--wide">
             <span>最终薪资豁免原因 *</span>
-            <input v-model="draft.finalPayrollWaiverReason" maxlength="500" />
+            <el-input v-model="draft.finalPayrollWaiverReason" maxlength="500" />
           </label>
         </template>
 
         <label v-if="isTransfer || isSalary || isSecondment" class="movement-field movement-field--wide">
           <span>原因 *</span>
-          <textarea v-model="draft.reason" data-testid="movement-reason" rows="2" maxlength="500" />
+          <el-input v-model="draft.reason" data-testid="movement-reason" type="textarea" :rows="2" maxlength="500" />
           <small v-if="firstFieldError('reason') !== ''" class="movement-field__error">
             {{ firstFieldError('reason') }}
           </small>
@@ -802,33 +848,33 @@ function submitForApproval(): void {
         {{ serverError }}
         <span v-if="serverRequestId !== null"> 请求编号：{{ serverRequestId }}</span>
       </p>
+    </BusinessForm>
 
-      <footer class="movement-form__actions">
-        <button type="button" class="movement-form__secondary" :disabled="submitting !== null" @click="close">
+    <template #footer>
+      <div class="movement-form__actions">
+        <el-button :disabled="submitting !== null" @click="close">
           取消
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="isWorkflow"
-          type="button"
-          class="movement-form__secondary"
           :disabled="submitting !== null"
           data-testid="movement-save-draft"
           @click="saveDraft"
         >
           {{ submitting === 'draft' ? '保存中…' : '保存草稿' }}
-        </button>
-        <button
-          type="button"
-          class="movement-form__primary"
+        </el-button>
+        <el-button
+          type="primary"
           :disabled="submitting !== null"
+          :loading="submitting === 'submit'"
           data-testid="movement-submit"
           @click="submitForApproval"
         >
           {{ submitting === 'submit' ? '提交中…' : isSecondment ? '提交借调' : '提交审批' }}
-        </button>
-      </footer>
-    </form>
-  </el-drawer>
+        </el-button>
+      </div>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>

@@ -113,7 +113,7 @@ async function mountPage(capabilities = ['people.employee.read']) {
               this.$emit('update:modelValue', Number((event.target as HTMLSelectElement).value))
             },
           },
-          template: '<select aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
+          template: '<select data-testid="employee-department" aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
         },
         PositionPicker: { template: '<p>岗位选择器</p>' },
       },
@@ -128,18 +128,19 @@ async function waitForDebounce(): Promise<void> {
 }
 
 async function fillDrawer(wrapper: ReturnType<typeof mount>): Promise<void> {
-  await wrapper.get('[aria-label="姓"]').setValue('合成')
-  await wrapper.get('[aria-label="名"]').setValue('员工')
-  await wrapper.get('[aria-label="员工编号"]').setValue('E0007')
-  await wrapper.get('[aria-label="入职日期"]').setValue('2026-12-01')
-  await wrapper.get('[aria-label="部门编号"]').setValue('10')
-  await wrapper.get('[aria-label="基本工资（分）"]').setValue('100000')
+  await wrapper.get('input[aria-label="姓"]').setValue('合成')
+  await wrapper.get('input[aria-label="名"]').setValue('员工')
+  await wrapper.get('input[aria-label="员工编号"]').setValue('E0007')
+  await wrapper.get('input[aria-label="入职日期"]').setValue('2026-12-01')
+  await wrapper.get('[data-testid="employee-department"]').setValue('10')
+  await wrapper.get('input[placeholder="例如 15000.00"]').setValue('1000')
 }
 
 function mountDrawer() {
   return mount(EmployeeCreateDrawer, {
     props: { modelValue: true, orgUnits: [{ id: 10, name: '研发部', code: 'DEV' }], positions: [] },
     global: {
+      plugins: [ElementPlus],
       stubs: {
         FormDrawer: FormDrawerStub,
         DepartmentPicker: {
@@ -150,7 +151,7 @@ function mountDrawer() {
               this.$emit('update:modelValue', Number((event.target as HTMLSelectElement).value))
             },
           },
-          template: '<select aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
+          template: '<select data-testid="employee-department" aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
         },
         PositionPicker: { template: '<p>岗位选择器</p>' },
       },
@@ -237,7 +238,7 @@ describe('EmployeeListPage', () => {
     expect(api.listEmployees).toHaveBeenCalledTimes(3)
     expect(api.listEmployees.mock.calls[2]?.[0]).toMatchObject({ page: 1, q: 'Synthetic' })
 
-    await wrapper.get('[aria-label="包含已归档"]').setValue(true)
+    await wrapper.get('[aria-label="包含已归档"] input').setValue(true)
     await waitForDebounce()
     expect(api.listEmployees.mock.calls[3]?.[0]).toMatchObject({
       page: 1,
@@ -381,6 +382,33 @@ describe('EmployeeListPage', () => {
 })
 
 describe('EmployeeCreateDrawer', () => {
+  it('sends no salary key at all when compensation is explicitly pending', async () => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+
+    await wrapper.get('input[aria-label="姓"]').setValue('合成')
+    await wrapper.get('input[aria-label="名"]').setValue('员工')
+    await wrapper.get('input[aria-label="员工编号"]').setValue('E0008')
+    await wrapper.get('input[aria-label="入职日期"]').setValue('2026-12-01')
+    await wrapper.get('[data-testid="employee-department"]').setValue('10')
+
+    const boxes = wrapper.findAll('input[type="checkbox"]')
+    const pending = boxes[boxes.length - 1]!
+    await pending.setValue(true)
+    await flushPromises()
+
+    expect(wrapper.find('input[aria-label="基本工资（元）"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="employee-drawer-save"]').trigger('click')
+    await flushPromises()
+
+    expect(api.onboardEmployee).toHaveBeenCalledTimes(1)
+    const payload = api.onboardEmployee.mock.calls[0]![0] as Record<string, unknown>
+    const terms = payload.terms as Record<string, unknown>
+    expect(terms).not.toHaveProperty('salary_minor')
+    expect(terms).not.toHaveProperty('currency')
+  })
+
   it('maps 422 field errors onto inputs and never renders the raw code', async () => {
     api.onboardEmployee.mockRejectedValue(
       new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {

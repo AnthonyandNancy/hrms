@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
@@ -47,6 +49,7 @@ const removalError = ref('')
 const removing = ref(false)
 
 const fieldErrors = computed<Record<string, string[]>>(() => addError.value?.fieldErrors ?? {})
+const addFormModel = computed<Record<string, unknown>>(() => ({ ...draft }))
 
 const countLabel = computed(() => {
   if (props.loading || props.error !== '') return '—'
@@ -181,7 +184,7 @@ function memberLabel(member: DepartmentMember | null): string {
       <p v-if="loading" class="department-members__state" data-testid="members-loading">正在加载部门成员…</p>
       <p v-else-if="error !== ''" class="department-members__state department-members__state--error" data-testid="members-error">
         {{ error }}
-        <button type="button" class="department-link" @click="emit('refresh')">重试</button>
+        <el-button link type="primary" @click="emit('refresh')">重试</el-button>
       </p>
       <template v-else>
         <p v-if="partialReason !== ''" class="department-members__partial" data-testid="members-partial">
@@ -192,50 +195,58 @@ function memberLabel(member: DepartmentMember | null): string {
           当前部门暂无生效成员。可通过下方调入员工建立主任职。
         </div>
 
-        <table v-else class="department-members__table">
-          <caption class="visually-hidden">部门成员列表</caption>
-          <thead>
-            <tr>
-              <th scope="col">员工关系</th>
-              <th scope="col">任职类型</th>
-              <th scope="col">生效日期</th>
-              <th scope="col">失效日期</th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="member in members?.items ?? []" :key="member.assignment_id">
-              <td>
-                <router-link :to="`/hr/employees/${member.employment_id}`" class="department-link">
-                  员工关系 #{{ member.employment_id }}
-                </router-link>
-              </td>
-              <td>
-                {{ assignmentTypeLabel(member.assignment_type) }}
-                <span v-if="member.is_primary">（主）</span>
-              </td>
-              <td>{{ member.valid_from }}</td>
-              <td>{{ member.valid_to === '9999-12-31' ? '长期' : member.valid_to }}</td>
-              <td>
-                <button
-                  v-if="canManage"
-                  type="button"
-                  class="department-link department-link--danger"
-                  :data-testid="`member-remove-${member.assignment_id}`"
-                  @click="askRemove(member)"
-                >
-                  移除
-                </button>
-                <span v-else class="department-members__readonly">只读</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <el-table
+          v-else
+          :data="members?.items ?? []"
+          row-key="assignment_id"
+          class="department-members__table"
+          size="small"
+          border
+        >
+          <el-table-column label="员工关系" min-width="150">
+            <template #default="{ row: member }">
+              <router-link :to="`/hr/employees/${member.employment_id}`" class="department-link">
+                员工关系 #{{ member.employment_id }}
+              </router-link>
+            </template>
+          </el-table-column>
+          <el-table-column label="任职类型" min-width="110">
+            <template #default="{ row: member }">
+              {{ assignmentTypeLabel(member.assignment_type) }}
+              <span v-if="member.is_primary">（主）</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="valid_from" label="生效日期" min-width="110" />
+          <el-table-column label="失效日期" min-width="110">
+            <template #default="{ row: member }">
+              {{ member.valid_to === '9999-12-31' ? '长期' : member.valid_to }}
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90">
+            <template #default="{ row: member }">
+              <el-button
+                v-if="canManage"
+                link
+                type="danger"
+                :data-testid="`member-remove-${member.assignment_id}`"
+                @click="askRemove(member)"
+              >
+                移除
+              </el-button>
+              <span v-else class="department-members__readonly">只读</span>
+            </template>
+          </el-table-column>
+        </el-table>
       </template>
     </div>
 
     <footer v-if="canManage" class="panel__footer department-members__footer">
-      <form class="department-member-form" @submit.prevent="submitAdd">
+      <BusinessForm
+        class="department-member-form"
+        :model="addFormModel"
+        :columns="2"
+        @submit="submitAdd"
+      >
         <label class="department-field department-field--picker">
           <span>员工</span>
           <EmployeePicker
@@ -250,22 +261,24 @@ function memberLabel(member: DepartmentMember | null): string {
         </label>
         <label class="department-field">
           <span>生效日期</span>
-          <input v-model="draft.effectiveFrom" type="date" data-testid="member-effective-date" />
+          <span data-testid="member-effective-date" class="department-field__control">
+            <el-date-picker v-model="draft.effectiveFrom" type="date" value-format="YYYY-MM-DD" aria-label="成员生效日期" />
+          </span>
           <small v-if="firstFieldError('effective_from')" class="department-field__error" data-testid="member-field-error-date">
             {{ firstFieldError('effective_from') }}
           </small>
         </label>
         <label class="department-field department-field--reason">
           <span>调整原因</span>
-          <input v-model="draft.reason" maxlength="255" data-testid="member-reason" autocomplete="off" />
+          <el-input v-model="draft.reason" maxlength="255" data-testid="member-reason" autocomplete="off" />
           <small v-if="firstFieldError('reason')" class="department-field__error" data-testid="member-field-error-reason">
             {{ firstFieldError('reason') }}
           </small>
         </label>
-        <button type="button" class="department-button" :disabled="adding" data-testid="member-add" @click="submitAdd">
+        <el-button type="primary" :loading="adding" :disabled="adding" data-testid="member-add" @click="submitAdd">
           {{ adding ? '提交中…' : '调入成员' }}
-        </button>
-      </form>
+        </el-button>
+      </BusinessForm>
 
       <p v-if="addError" class="department-form__error" role="alert" data-testid="member-add-error">
         提交内容未通过校验：{{ addError.message }}
@@ -276,13 +289,14 @@ function memberLabel(member: DepartmentMember | null): string {
       </p>
     </footer>
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingRemoval !== null"
       title="确认移除部门成员"
-      width="460px"
-      :close-on-click-modal="false"
+      size="sm"
+      :confirm-loading="removing"
       data-testid="member-remove-dialog"
-      @close="closeRemoval"
+      @update:model-value="(open: boolean) => { if (!open) closeRemoval() }"
+      @confirm="confirmRemoval"
     >
       <div class="department-confirm">
         <p>
@@ -291,29 +305,31 @@ function memberLabel(member: DepartmentMember | null): string {
         </p>
         <label class="department-field">
           <span>生效日期 *</span>
-          <input v-model="removalDate" type="date" data-testid="member-remove-effective-date" />
+          <span data-testid="member-remove-effective-date" class="department-field__control">
+            <el-date-picker v-model="removalDate" type="date" value-format="YYYY-MM-DD" aria-label="移除生效日期" />
+          </span>
         </label>
         <label class="department-field">
           <span>移除原因 *</span>
-          <input v-model="removalReason" maxlength="255" data-testid="member-remove-reason" />
+          <el-input v-model="removalReason" maxlength="255" data-testid="member-remove-reason" />
         </label>
         <p v-if="removalError !== ''" class="department-form__error" role="alert" data-testid="member-remove-error">
           {{ removalError }}
         </p>
       </div>
-      <template #footer>
-        <el-button @click="closeRemoval">取消</el-button>
+      <template #footer="{ confirm, cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
         <el-button
           type="danger"
-          :disabled="removalDate === '' || removing"
-          :loading="removing"
+          :disabled="removalDate === '' || loading"
+          :loading="confirmLoading"
           data-testid="member-remove-confirm-final"
-          @click="confirmRemoval"
+          @click="confirm"
         >
           确认移除
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 
@@ -341,19 +357,7 @@ function memberLabel(member: DepartmentMember | null): string {
 }
 .department-members__table {
   width: 100%;
-  border-collapse: collapse;
   font-size: 12px;
-}
-.department-members__table th,
-.department-members__table td {
-  padding: 8px 10px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
-}
-.department-members__table th {
-  color: var(--color-ink-muted);
-  font-size: 11px;
-  font-weight: 600;
 }
 .department-members__readonly {
   color: var(--color-ink-muted);
@@ -366,11 +370,13 @@ function memberLabel(member: DepartmentMember | null): string {
   align-items: flex-end;
 }
 .department-member-form {
-  display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: flex-end;
+}
+.department-member-form :deep(.business-form__grid) {
+  align-items: end;
+}
+.department-field--reason {
+  grid-column: 1 / -1;
 }
 .department-field {
   display: flex;
@@ -386,14 +392,12 @@ function memberLabel(member: DepartmentMember | null): string {
 .department-field > span {
   font-weight: 600;
 }
-.department-field input {
+.department-field__control {
+  display: flex;
   width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+}
+.department-field__control :deep(.el-date-editor) {
+  width: 100%;
 }
 .department-field__error {
   color: var(--color-danger);
@@ -407,31 +411,11 @@ function memberLabel(member: DepartmentMember | null): string {
   background: var(--color-danger-soft);
   border-radius: var(--radius-sm);
 }
-.department-button {
-  padding: 7px 14px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.department-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
 .department-link {
-  padding: 0;
   color: var(--color-brand);
   font-size: 12px;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
 }
-.department-link--danger {
-  color: var(--color-danger);
-}
+
 .department-confirm {
   display: flex;
   flex-direction: column;

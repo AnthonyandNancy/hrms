@@ -7,6 +7,7 @@ namespace App\Modules\Organization\Services;
 use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Models\OrgUnitClosure;
+use App\Modules\Organization\Models\Position;
 use App\Shared\Time\AsOfQuery;
 use App\Shared\Time\BusinessDate;
 
@@ -43,6 +44,29 @@ final class OrganizationDirectoryService implements OrganizationDirectory
             ->orderBy('descendant_id')
             ->pluck('descendant_id')
             ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Active position catalogue for an import/lookup boundary.
+     *
+     * @return list<array{id: int, org_unit_id: int|null, code: string, title: string, status: string}>
+     */
+    public function positions(string $on): array
+    {
+        return Position::query()
+            ->where('status', 'ACTIVE')
+            ->where('valid_from', '<=', $on)
+            ->where('valid_to', '>', $on)
+            ->orderBy('code')
+            ->get()
+            ->map(static fn (Position $position): array => [
+                'id' => (int) $position->id,
+                'org_unit_id' => $position->org_unit_id !== null ? (int) $position->org_unit_id : null,
+                'code' => (string) $position->code,
+                'title' => (string) $position->title,
+                'status' => (string) $position->status,
+            ])
             ->all();
     }
 

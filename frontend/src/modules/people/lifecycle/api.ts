@@ -78,6 +78,7 @@ const MOVEMENT_PAGE_SIZE = 100
 
 export type EmployeeOption = {
   employmentId: number
+  assignmentId: number | null
   name: string
   employeeNo: string
   status: string
@@ -600,8 +601,10 @@ export async function listEmployees(asOf = todayBusinessDate()): Promise<Employe
     .map((row) => {
       const employmentId = positiveInteger(row.employment_id)
       if (employmentId === null) return null
+      const assignment = isRecord(row.current_assignment) ? row.current_assignment : null
       return {
         employmentId,
+        assignmentId: assignment === null ? null : positiveInteger(assignment.id),
         name: text(row.person_name) || `员工 #${employmentId}`,
         employeeNo: text(row.employee_no),
         status: text(row.status),

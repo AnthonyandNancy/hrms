@@ -165,6 +165,10 @@ final class OnboardingEffectHandler implements DomainEffectHandler
                     'contract_draft_id' => (int) $contractDraft['contract_id'],
                     'contract_version_id' => (int) $contractDraft['contract_version_id'],
                     'compensation_draft_id' => $compensationDraft !== null ? (int) $compensationDraft['compensation_id'] : null,
+                    // V2.5 allows an employee to exist before compensation is
+                    // configured. The absence is explicit and blocks payroll;
+                    // no zero-salary compensation row is created.
+                    'compensation_status' => $compensationDraft !== null ? 'DRAFT' : 'PENDING',
                 ],
                 result: [
                     'employment_id' => $employmentId,
@@ -174,6 +178,7 @@ final class OnboardingEffectHandler implements DomainEffectHandler
                     'contract_draft_id' => (int) $contractDraft['contract_id'],
                     'contract_version_id' => (int) $contractDraft['contract_version_id'],
                     'compensation_draft_id' => $compensationDraft !== null ? (int) $compensationDraft['compensation_id'] : null,
+                    'compensation_status' => $compensationDraft !== null ? 'DRAFT' : 'PENDING',
                 ],
             );
 
@@ -184,6 +189,7 @@ final class OnboardingEffectHandler implements DomainEffectHandler
                 'case_id' => $command->caseId,
                 'contract_draft_id' => (int) $contractDraft['contract_id'],
                 'compensation_draft_id' => $compensationDraft !== null ? (int) $compensationDraft['compensation_id'] : null,
+                'compensation_status' => $compensationDraft !== null ? 'DRAFT' : 'PENDING',
             ]);
         });
     }

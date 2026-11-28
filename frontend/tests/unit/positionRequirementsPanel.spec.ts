@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 
 const resource = vi.hoisted(() => ({
@@ -53,6 +54,7 @@ function version(id: number, versionNo: number, requirements: Record<string, unk
 function mountPanel(canManage = true) {
   return mount(PositionRequirementsPanel, {
     props: { positionId: 4, asOf: '2026-11-27', canManage },
+    global: { plugins: [ElementPlus] },
   })
 }
 
@@ -83,7 +85,7 @@ describe('PositionRequirementsPanel append-only versions', () => {
       ]),
     )
 
-    await wrapper.get('[data-testid="requirement-input-skills"]').setValue('TypeScript')
+    await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('TypeScript')
     expect(wrapper.get('[data-testid="requirements-changed-count"]').text()).toContain('1')
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()
@@ -127,12 +129,12 @@ describe('PositionRequirementsPanel append-only versions', () => {
     const wrapper = mountPanel()
     await flushPromises()
 
-    await wrapper.get('[data-testid="requirement-input-skills"]').setValue('Kubernetes')
+    await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('Kubernetes')
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()
 
     expect(
-      (wrapper.get('[data-testid="requirement-input-skills"]').element as HTMLInputElement).value,
+      (wrapper.get('input[data-testid="requirement-input-skills"]').element as HTMLInputElement).value,
     ).toBe('Kubernetes')
     expect(wrapper.get('[data-testid="position-requirements-error-save"]').text()).toContain(
       'req-qualification-conflict',

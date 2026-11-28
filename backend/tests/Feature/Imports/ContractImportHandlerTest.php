@@ -261,6 +261,31 @@ final class ContractImportHandlerTest extends PeopleTestCase
         );
     }
 
+    public function test_commit_rejects_a_contract_starting_before_the_employment_is_effective(): void
+    {
+        $employment = $this->employment('IMP-CON-EFFECTIVE');
+        $employment->forceFill(['valid_from' => '2026-06-01'])->save();
+        $handler = $this->handler();
+        $context = $this->context();
+
+        $normalized = $handler->normalize($this->row([
+            'employee_no' => 'IMP-CON-EFFECTIVE',
+            'contract_no' => 'HT-BEFORE-HIRE',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+        ]), $context);
+
+        // Preview is a read-only classification, so the range check belongs
+        // to the commit/reauthorization boundary.
+        $this->assertRowError(
+            fn (): array => $handler->commit($normalized, $context),
+            'CONTRACT_START_OUTSIDE_EMPLOYMENT',
+            'start_date',
+        );
+
+        $this->assertDatabaseMissing('employment_contracts', ['contract_no' => 'HT-BEFORE-HIRE']);
+    }
+
     private function handler(): ContractImportHandler
     {
         return app(ContractImportHandler::class);

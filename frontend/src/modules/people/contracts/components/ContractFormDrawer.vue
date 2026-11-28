@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import {
   CONTRACT_TYPES,
@@ -156,7 +159,10 @@ function hydrate(): void {
     return
   }
 
-  draft.employmentId = props.employees[0]?.employment_id.toString() ?? ''
+  // No implicit first employee: a new contract must be bound to an explicit
+  // subject selected from the authorized directory. A pre-filled ID silently
+  // turns a forgotten click into a contract for the wrong person.
+  draft.employmentId = ''
 }
 
 watch(
@@ -294,14 +300,18 @@ function submit(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     v-model="open"
     :title="title"
-    size="min(640px, 96vw)"
-    :close-on-click-modal="false"
+    size="md"
     data-testid="contract-form-drawer"
   >
-    <form class="contract-form" @submit.prevent="submit">
+    <BusinessForm
+      :model="draft"
+      :columns="1"
+      class="contract-form"
+      @submit="submit"
+    >
       <p class="contract-form__description">{{ description }}</p>
 
       <div
@@ -323,15 +333,13 @@ function submit(): void {
       <div class="contract-form__grid">
         <label class="contract-field">
           <span>员工 *</span>
-          <select
+          <el-input
             v-if="mode !== 'create'"
-            v-model="draft.employmentId"
+            :model-value="employeeLabel"
             data-testid="contract-employee"
             disabled
             aria-label="员工"
-          >
-            <option :value="draft.employmentId">{{ employeeLabel }}</option>
-          </select>
+          />
           <EmployeePicker
             v-else
             :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
@@ -345,7 +353,7 @@ function submit(): void {
 
         <label class="contract-field">
           <span>合同编号 *</span>
-          <input
+          <el-input
             v-model="draft.contractNo"
             data-testid="contract-no"
             maxlength="80"
@@ -357,18 +365,17 @@ function submit(): void {
 
         <label class="contract-field">
           <span>合同类型 *</span>
-          <select v-model="draft.contractType" data-testid="contract-type">
-            <option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value">{{ type.label }}</option>
-          </select>
+          <el-select v-model="draft.contractType" data-testid="contract-type">
+            <el-option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
+          </el-select>
           <small v-if="firstFieldError('contract_type')" class="contract-field__error">{{ firstFieldError('contract_type') }}</small>
         </label>
 
         <label class="contract-field">
           <span>开始日期 *</span>
-          <input
+          <BusinessDatePicker
             v-model="draft.startDate"
             data-testid="contract-start"
-            type="date"
             :disabled="mode !== 'create'"
           />
           <small v-if="firstFieldError('start_date')" class="contract-field__error">{{ firstFieldError('start_date') }}</small>
@@ -376,17 +383,19 @@ function submit(): void {
 
         <label class="contract-field">
           <span>结束日期</span>
-          <input v-model="draft.endDate" data-testid="contract-end" type="date" />
+          <BusinessDatePicker
+            v-model="draft.endDate"
+            data-testid="contract-end"
+          />
           <small class="contract-field__hint">无固定期限时可留空。</small>
           <small v-if="firstFieldError('end_date')" class="contract-field__error">{{ firstFieldError('end_date') }}</small>
         </label>
 
         <label class="contract-field">
           <span>试用期结束</span>
-          <input
+          <BusinessDatePicker
             v-model="draft.probationEndDate"
             data-testid="contract-probation"
-            type="date"
           />
           <small class="contract-field__hint">不得超过六个月且须在合同期限内。</small>
           <small v-if="firstFieldError('probation_end_date')" class="contract-field__error">{{ firstFieldError('probation_end_date') }}</small>
@@ -394,7 +403,7 @@ function submit(): void {
 
         <label class="contract-field">
           <span>工作地点</span>
-          <input
+          <el-input
             v-model="draft.workLocation"
             data-testid="contract-location"
             maxlength="160"
@@ -405,25 +414,31 @@ function submit(): void {
 
         <label class="contract-field">
           <span>签署日期</span>
-          <input v-model="draft.signedOn" data-testid="contract-signed" type="date" />
+          <BusinessDatePicker
+            v-model="draft.signedOn"
+            data-testid="contract-signed"
+          />
           <small v-if="firstFieldError('signed_on')" class="contract-field__error">{{ firstFieldError('signed_on') }}</small>
         </label>
 
         <label v-if="mode === 'edit'" class="contract-field">
           <span>变更生效日期 *</span>
-          <input v-model="draft.effectiveDate" data-testid="contract-effective" type="date" />
+          <BusinessDatePicker
+            v-model="draft.effectiveDate"
+            data-testid="contract-effective"
+          />
           <small v-if="firstFieldError('effective_date')" class="contract-field__error">{{ firstFieldError('effective_date') }}</small>
         </label>
 
         <label v-if="mode !== 'create'" class="contract-field contract-field--wide">
           <span>{{ mode === 'renew' ? '续签原因 *' : '变更原因 *' }}</span>
-          <input v-model="draft.reason" data-testid="contract-reason" maxlength="500" />
+          <el-input v-model="draft.reason" data-testid="contract-reason" maxlength="500" />
           <small v-if="firstFieldError('reason')" class="contract-field__error">{{ firstFieldError('reason') }}</small>
         </label>
 
         <label class="contract-field contract-field--wide">
           <span>条款摘要</span>
-          <textarea v-model="draft.termsSummary" data-testid="contract-terms" rows="3" maxlength="2000" />
+          <el-input v-model="draft.termsSummary" data-testid="contract-terms" type="textarea" :rows="3" maxlength="2000" />
           <small v-if="firstFieldError('terms_summary')" class="contract-field__error">{{ firstFieldError('terms_summary') }}</small>
         </label>
       </div>
@@ -444,15 +459,17 @@ function submit(): void {
         </el-checkbox>
         <span class="contract-field__hint">生效合同会进入有效期与到期管理；草稿不会。</span>
       </label>
+    </BusinessForm>
 
+    <template #footer="{ cancel }">
       <div class="contract-form__actions">
-        <el-button @click="open = false">取消</el-button>
+        <el-button @click="cancel">取消</el-button>
         <el-button type="primary" :loading="saving" data-testid="contract-save" @click="submit">
           {{ mode === 'edit' ? '追加变更版本' : mode === 'renew' ? '确认续签' : draft.activateImmediately ? '保存并生效' : '保存草稿' }}
         </el-button>
       </div>
-    </form>
-  </el-drawer>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>

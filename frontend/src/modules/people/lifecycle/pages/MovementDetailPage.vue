@@ -472,9 +472,9 @@ onMounted(() => {
   <div class="movement-detail" data-page="movement-detail">
     <header class="movement-detail__header">
       <div>
-        <button type="button" class="movement-detail__back" data-testid="movement-back" @click="backToList">
+        <el-button link class="movement-detail__back" data-testid="movement-back" @click="backToList">
           ← 返回员工异动
-        </button>
+        </el-button>
         <p class="movement-detail__breadcrumb">员工与组织 · 员工异动 · {{ typeLabel }}</p>
         <h1 class="movement-detail__title">
           {{ typeLabel }}详情
@@ -482,16 +482,15 @@ onMounted(() => {
         </h1>
       </div>
       <div class="movement-detail__actions">
-        <button type="button" class="movement-detail__secondary" @click="load">刷新</button>
-        <button
+        <el-button class="movement-detail__secondary" @click="load">刷新</el-button>
+        <el-button
           v-if="lifecycle !== null && (lifecycle.employmentId !== null || lifecycle.resultEmploymentId !== null)"
-          type="button"
           class="movement-detail__secondary"
           data-testid="movement-employee-link"
           @click="openEmployee"
         >
           查看员工档案
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -617,15 +616,16 @@ onMounted(() => {
           <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
           <p v-if="decisionSuccess !== ''" class="movement-detail__success" role="status">{{ decisionSuccess }}</p>
           <div class="movement-detail__decision-actions">
-            <button
-              type="button"
+            <el-button
+              type="primary"
               class="movement-detail__approve"
               :disabled="decisionSubmitting !== null"
+              :loading="decisionSubmitting === 'SUBMIT'"
               data-testid="movement-submit"
               @click="submitDraft"
             >
               {{ decisionSubmitting === 'SUBMIT' ? '提交中…' : '提交审批' }}
-            </button>
+            </el-button>
           </div>
         </section>
 
@@ -640,25 +640,27 @@ onMounted(() => {
           </header>
           <label>
             <span>撤回原因</span>
-            <textarea
+            <el-input
               v-model="comment"
               data-testid="movement-withdraw-comment"
-              rows="3"
+              type="textarea"
+              :rows="3"
               maxlength="2000"
               placeholder="必填：说明撤回原因"
             />
           </label>
           <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
           <div class="movement-detail__decision-actions">
-            <button
-              type="button"
+            <el-button
+              type="danger"
               class="movement-detail__reject"
               :disabled="decisionSubmitting !== null"
+              :loading="decisionSubmitting === 'WITHDRAW'"
               data-testid="movement-withdraw"
               @click="withdraw"
             >
               {{ decisionSubmitting === 'WITHDRAW' ? '撤回中…' : '撤回申请' }}
-            </button>
+            </el-button>
           </div>
         </section>
 
@@ -673,10 +675,11 @@ onMounted(() => {
           </header>
           <label>
             <span>审批意见</span>
-            <textarea
+            <el-input
               v-model="comment"
               data-testid="movement-decision-comment"
-              rows="3"
+              type="textarea"
+              :rows="3"
               maxlength="4000"
               placeholder="可选：填写本次审批意见"
             />
@@ -684,24 +687,26 @@ onMounted(() => {
           <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
           <p v-if="decisionSuccess !== ''" class="movement-detail__success" role="status">{{ decisionSuccess }}</p>
           <div class="movement-detail__decision-actions">
-            <button
-              type="button"
+            <el-button
+              type="danger"
               class="movement-detail__reject"
               :disabled="decisionSubmitting !== null"
+              :loading="decisionSubmitting === 'REJECT'"
               data-testid="movement-reject"
               @click="decide('REJECT')"
             >
               {{ decisionSubmitting === 'REJECT' ? '提交中…' : '驳回' }}
-            </button>
-            <button
-              type="button"
+            </el-button>
+            <el-button
+              type="primary"
               class="movement-detail__approve"
               :disabled="decisionSubmitting !== null"
+              :loading="decisionSubmitting === 'APPROVE'"
               data-testid="movement-approve"
               @click="decide('APPROVE')"
             >
               {{ decisionSubmitting === 'APPROVE' ? '提交中…' : '批准' }}
-            </button>
+            </el-button>
           </div>
         </section>
 

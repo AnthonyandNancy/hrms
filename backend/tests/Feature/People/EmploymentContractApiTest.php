@@ -53,6 +53,39 @@ final class EmploymentContractApiTest extends PeopleTestCase
             ->assertJsonPath('data.items.1.id', $id);
     }
 
+    public function test_contract_rejects_an_employment_that_is_archived_or_not_effective_on_the_start_date(): void
+    {
+        $scenario = $this->scenario();
+        $employment = $scenario->employment($scenario->person(), 'CON-EFFECTIVE-1', [
+            'valid_from' => '2026-06-01',
+        ]);
+        $scenario->assignment($employment, $scenario->orgUnit('CON-EFFECTIVE-ORG'));
+
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-BEFORE-HIRE',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+        ])->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'CONTRACT_START_OUTSIDE_EMPLOYMENT');
+
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-VALID',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-06-01',
+            'end_date' => '2027-05-31',
+        ])->assertCreated();
+
+        $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+
+        $this->postJson("/v1/employments/{$employment->id}/contracts", [
+            'contract_no' => 'CT-ARCHIVED',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2027-06-01',
+            'end_date' => '2028-05-31',
+        ])->assertStatus(404);
+    }
+
     public function test_expiring_contracts_are_listed_without_duplicates(): void
     {
         $scenario = $this->scenario();

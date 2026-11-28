@@ -240,6 +240,27 @@ final class CreateEmployeeCommandTest extends LifecycleTestCase
         $this->assertSame(0, Employment::query()->count());
     }
 
+    public function test_onboarding_without_compensation_is_accepted_as_pending_and_creates_no_zero_salary(): void
+    {
+        $payload = $this->payload();
+        unset($payload['terms']['salary_minor'], $payload['terms']['currency']);
+
+        $created = $this->postJson('/v1/employees/onboard', $payload, $this->headers('pending-comp'))
+            ->assertStatus(202)
+            ->json('data');
+
+        $this->approveCase((int) $created['case_id'], 'pending-comp-approve')
+            ->assertOk()
+            ->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $employment = Employment::query()->where('employee_no', 'SYNTH-ONB-001')->firstOrFail();
+        $terms = EmploymentTerms::query()->where('employment_id', $employment->id)->firstOrFail();
+        $this->assertNull($terms->base_salary_minor);
+        $this->assertSame(0, \App\Modules\Payroll\Models\EmployeeCompensation::query()
+            ->where('employment_id', $employment->id)
+            ->count());
+    }
+
     public function test_the_capability_is_required(): void
     {
         $this->app->forgetInstance(\App\Modules\IAM\Contracts\Principal::class);

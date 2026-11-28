@@ -53,6 +53,27 @@ const NativeInputStub = defineComponent({
   template: `<input v-bind="$attrs" :value="modelValue" @input="onInput" />`,
 })
 
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        emit('update:modelValue', (event.target as HTMLSelectElement).value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: String, default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
+
 const CONTRACTS = [
   {
     id: 31,
@@ -234,6 +255,8 @@ async function mountPage(
         ElPagination: true,
         ElInput: NativeInputStub,
         ElDatePicker: NativeInputStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
         teleport: true,
       },
     },

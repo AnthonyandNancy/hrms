@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import type { UploadFile, UploadInstance } from 'element-plus'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios, { AxiosError } from 'axios'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -66,6 +67,7 @@ const forbidden = ref(false)
 const error = ref<string | null>(null)
 const requestId = ref<string | null>(null)
 const busyId = ref<number | null>(null)
+const uploadRef = ref<UploadInstance | null>(null)
 
 const upload = ref<UploadedFileInput>({
   file: null,
@@ -214,12 +216,22 @@ function validateFile(file: File): string {
   return ''
 }
 
-function chooseFile(event: Event): void {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0] ?? null
-  upload.value.file = file
+function chooseFile(file: UploadFile): void {
+  upload.value.file = (file.raw as File | undefined) ?? null
   upload.value.progress = 0
-  upload.value.localError = file === null ? '' : validateFile(file)
+  upload.value.localError = upload.value.file === null ? '' : validateFile(upload.value.file)
+}
+
+function onUploadChange(file: UploadFile): void {
+  // ElUpload fires a second change event when validation-level status is
+  // updated; keep the already selected raw file instead of clearing it.
+  if (file.raw !== undefined) chooseFile(file)
+}
+
+function onUploadRemove(): void {
+  upload.value.file = null
+  upload.value.progress = 0
+  upload.value.localError = ''
 }
 
 function uploadFailure(error: unknown): ApiError {
@@ -304,6 +316,7 @@ async function submitUpload(): Promise<void> {
       uploading: false,
       localError: '',
     }
+    uploadRef.value?.clearFiles()
     await reload(false)
   } catch (reason) {
     upload.value.localError = errorCopy(reason)
@@ -381,6 +394,7 @@ watch(
   () => props.employmentId,
   () => {
     upload.value.localError = ''
+    uploadRef.value?.clearFiles()
     void reload()
   },
 )
@@ -421,26 +435,28 @@ watch(
         <template #cell-display_actions="{ row }">
           <span class="file-list__actions">
             <ActionGate capability="people.document.download">
-              <button
-                type="button"
-                class="file-list__link"
+              <el-button
+                link
+                type="primary"
+                size="small"
                 :disabled="busyId === Number(row.id)"
                 :data-testid="`file-download-${String(row.id)}`"
                 @click="downloadById(Number(row.id))"
               >
                 下载
-              </button>
+              </el-button>
             </ActionGate>
             <ActionGate capability="people.employee.manage">
-              <button
-                type="button"
-                class="file-list__link file-list__link--danger"
+              <el-button
+                link
+                type="danger"
+                size="small"
                 :disabled="busyId === Number(row.id)"
                 :data-testid="`file-delete-${String(row.id)}`"
                 @click="removeById(Number(row.id))"
               >
                 删除
-              </button>
+              </el-button>
             </ActionGate>
           </span>
         </template>
@@ -450,41 +466,44 @@ watch(
         <section class="file-upload" data-testid="file-upload">
           <h4>上传附件</h4>
           <div class="file-upload__row">
-            <label class="file-upload__field">
+            <div class="file-upload__field">
               <span>文件 *</span>
-              <input
-                type="file"
-                data-testid="file-upload-input"
-                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+              <el-upload
+                ref="uploadRef"
+                :auto-upload="false"
+                :limit="1"
                 :disabled="upload.uploading"
-                @change="chooseFile"
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                data-testid="file-upload-input"
+                :on-change="onUploadChange"
+                :on-remove="onUploadRemove"
               >
-            </label>
+                <el-button :disabled="upload.uploading">选择文件</el-button>
+              </el-upload>
+            </div>
             <label class="file-upload__field">
               <span>分类</span>
-              <select v-model="upload.category" data-testid="file-upload-category" :disabled="upload.uploading">
-                <option v-for="category in DOCUMENT_CATEGORIES" :key="category.value" :value="category.value">
-                  {{ category.label }}
-                </option>
-              </select>
+              <el-select v-model="upload.category" data-testid="file-upload-category" :disabled="upload.uploading">
+                <el-option v-for="category in DOCUMENT_CATEGORIES" :key="category.value" :label="category.label" :value="category.value" />
+              </el-select>
             </label>
             <label class="file-upload__field">
               <span>保留类别</span>
-              <select v-model="upload.retentionClass" data-testid="file-upload-retention" :disabled="upload.uploading">
-                <option value="GENERAL_2Y">通用 2 年</option>
-                <option value="CONTRACT_7Y">合同 7 年</option>
-                <option value="IDENTITY_10Y">身份证明 10 年</option>
-              </select>
+              <el-select v-model="upload.retentionClass" data-testid="file-upload-retention" :disabled="upload.uploading">
+                <el-option label="通用 2 年" value="GENERAL_2Y" />
+                <el-option label="合同 7 年" value="CONTRACT_7Y" />
+                <el-option label="身份证明 10 年" value="IDENTITY_10Y" />
+              </el-select>
             </label>
-            <button
-              type="button"
-              class="file-upload__submit"
+            <el-button
+              type="primary"
+              :loading="upload.uploading"
               :disabled="upload.uploading"
               data-testid="file-upload-submit"
               @click="submitUpload"
             >
               {{ upload.uploading ? '上传中…' : '上传' }}
-            </button>
+            </el-button>
           </div>
           <p v-if="upload.file" class="file-upload__hint">
             已选择：{{ upload.file.name }}（{{ sizeLabel(upload.file.size) }}）
@@ -539,19 +558,6 @@ watch(
   display: inline-flex;
   gap: 8px;
 }
-.file-list__link {
-  padding: 3px 8px;
-  color: var(--color-brand, #2563eb);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--color-line, #d1d5db);
-  border-radius: 5px;
-}
-.file-list__link--danger {
-  color: #b91c1c;
-}
 .file-upload {
   margin-top: 16px;
   padding: 12px;
@@ -575,31 +581,8 @@ watch(
   color: var(--color-ink-muted, #6b7280);
   font-size: 11px;
 }
-.file-upload__field input[type='file'] {
-  max-width: 240px;
-  font-size: 12px;
-}
-.file-upload__field select {
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 12px;
-  border: 1px solid var(--color-line-strong, #d1d5db);
-  border-radius: 5px;
-}
-.file-upload__submit {
-  padding: 7px 14px;
-  color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  background: var(--color-brand, #2563eb);
-  border: 1px solid var(--color-brand, #2563eb);
-  border-radius: 6px;
-}
-.file-upload__submit:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
+.file-upload__field :deep(.el-select) {
+  width: 180px;
 }
 .file-upload__hint,
 .file-list__retention-note {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
@@ -332,16 +333,16 @@ onMounted(() => {
         </p>
       </div>
       <div class="movement-workspace__header-actions">
-        <button type="button" class="movement-workspace__secondary" :disabled="loading" @click="load">刷新</button>
-        <button
+        <el-button class="movement-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+        <el-button
           v-if="canCreate"
-          type="button"
+          type="primary"
           class="movement-workspace__primary"
           data-testid="open-movement-drawer"
           @click="drawerOpen = true"
         >
           发起异动
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -369,38 +370,35 @@ onMounted(() => {
         </p>
 
         <nav class="movement-tabs" aria-label="异动类型">
-          <button
+          <el-button
             v-for="tab in typeTabs"
             :key="tab.value"
-            type="button"
             class="movement-tabs__button"
             :class="{ 'is-active': typeFilter === tab.value }"
             :data-testid="`movement-tab-${tab.value}`"
             @click="setTypeFilter(tab.value)"
           >
             {{ tab.label }}
-          </button>
+          </el-button>
         </nav>
 
         <div class="movement-view-toggle" role="group" aria-label="台账视图">
-          <button
-            type="button"
+          <el-button
             class="movement-view-toggle__button"
             :class="{ 'is-active': view === 'ledger' }"
             data-testid="movement-view-ledger"
             @click="setView('ledger')"
           >
             台账
-          </button>
-          <button
-            type="button"
+          </el-button>
+          <el-button
             class="movement-view-toggle__button"
             :class="{ 'is-active': view === 'calendar' }"
             data-testid="movement-view-calendar"
             @click="setView('calendar')"
           >
             日历
-          </button>
+          </el-button>
         </div>
 
         <section class="movement-filters" aria-label="异动筛选">
@@ -441,11 +439,19 @@ onMounted(() => {
           </label>
           <label>
             <span>生效日期从</span>
-            <el-input v-model="effectiveFrom" type="date" data-testid="movement-effective-from" @change="resetPageAndLoad" />
+            <BusinessDatePicker
+              v-model="effectiveFrom"
+              data-testid="movement-effective-from"
+              @change="resetPageAndLoad"
+            />
           </label>
           <label>
             <span>生效日期至</span>
-            <el-input v-model="effectiveTo" type="date" data-testid="movement-effective-to" @change="resetPageAndLoad" />
+            <BusinessDatePicker
+              v-model="effectiveTo"
+              data-testid="movement-effective-to"
+              @change="resetPageAndLoad"
+            />
           </label>
           <label class="movement-filters__search">
             <span>搜索</span>
@@ -517,22 +523,22 @@ onMounted(() => {
               </el-table-column>
               <el-table-column label="操作" min-width="130">
                 <template #default="{ row }">
-                  <button
+                  <el-button
                     v-if="row.caseId !== null || row.secondmentAssignmentId !== null"
-                    type="button"
+                    link
                     class="movement-table__link"
                     :data-testid="`movement-open-${row.rowId}`"
                     @click.stop="openCase(row)"
                   >
                     {{ row.caseId === null ? '查看借调任职' : '查看详情' }}
-                  </button>
+                  </el-button>
                 </template>
               </el-table-column>
             </el-table>
           </div>
           <footer class="movement-pagination">
-            <button type="button" :disabled="page <= 1" data-testid="movement-prev-page" @click="previousPage">上一页</button>
-            <button type="button" :disabled="page >= pageCount" data-testid="movement-next-page" @click="nextPage">下一页</button>
+            <el-button :disabled="page <= 1" data-testid="movement-prev-page" @click="previousPage">上一页</el-button>
+            <el-button :disabled="page >= pageCount" data-testid="movement-next-page" @click="nextPage">下一页</el-button>
           </footer>
         </section>
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
@@ -134,104 +136,124 @@ function submit(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     v-model="open"
     :title="title"
-    size="min(560px, 96vw)"
-    :close-on-click-modal="false"
+    :confirm-loading="saving"
     data-testid="department-form-drawer"
+    @confirm="submit"
   >
-    <form class="department-form" @submit.prevent="submit">
-      <div class="department-form__grid">
-        <label class="department-field">
-          <span>部门名称 *</span>
-          <input
-            v-model="draft.name"
-            data-testid="department-name"
-            maxlength="160"
-            autocomplete="off"
+    <BusinessForm
+      class="department-form"
+      :model="draft as unknown as Record<string, unknown>"
+      :columns="2"
+      @submit="submit"
+    >
+      <label class="department-field">
+        <span>部门名称 *</span>
+        <el-input
+          v-model="draft.name"
+          data-testid="department-name"
+          maxlength="160"
+          autocomplete="off"
+        />
+        <small v-if="firstFieldError('name')" class="department-field__error" data-testid="field-error-name">
+          {{ firstFieldError('name') }}
+        </small>
+      </label>
+
+      <label class="department-field">
+        <span>部门编码 *</span>
+        <el-input
+          v-model="draft.code"
+          data-testid="department-code"
+          maxlength="64"
+          autocomplete="off"
+        />
+        <small v-if="firstFieldError('code')" class="department-field__error" data-testid="field-error-code">
+          {{ firstFieldError('code') }}
+        </small>
+      </label>
+
+      <label class="department-field">
+        <span>上级部门</span>
+        <DepartmentPicker
+          v-model="draft.parentId"
+          :as-of="pickerDate"
+          :exclude-subtree-of="props.department?.id ?? null"
+          data-testid="department-parent"
+          label="选择上级部门"
+        />
+        <small v-if="firstFieldError('parent_id')" class="department-field__error" data-testid="field-error-parent">
+          {{ firstFieldError('parent_id') }}
+        </small>
+      </label>
+
+      <label class="department-field">
+        <span>组织类型</span>
+        <el-select v-model="draft.type" data-testid="department-type">
+          <el-option
+            v-for="type in DEPARTMENT_TYPES"
+            :key="type.value"
+            :value="type.value"
+            :label="type.label"
           />
-          <small v-if="firstFieldError('name')" class="department-field__error" data-testid="field-error-name">
-            {{ firstFieldError('name') }}
-          </small>
-        </label>
+        </el-select>
+        <small v-if="firstFieldError('type')" class="department-field__error" data-testid="field-error-type">
+          {{ firstFieldError('type') }}
+        </small>
+      </label>
 
-        <label class="department-field">
-          <span>部门编码 *</span>
-          <input
-            v-model="draft.code"
-            data-testid="department-code"
-            maxlength="64"
-            autocomplete="off"
+      <label class="department-field">
+        <span>生效日期</span>
+        <span data-testid="department-valid-from" class="department-field__control">
+          <el-date-picker
+            v-model="draft.validFrom"
+            type="date"
+            value-format="YYYY-MM-DD"
+            aria-label="部门生效日期"
           />
-          <small v-if="firstFieldError('code')" class="department-field__error" data-testid="field-error-code">
-            {{ firstFieldError('code') }}
-          </small>
-        </label>
+        </span>
+        <small v-if="firstFieldError('valid_from')" class="department-field__error" data-testid="field-error-valid-from">
+          {{ firstFieldError('valid_from') }}
+        </small>
+      </label>
 
-        <label class="department-field">
-          <span>上级部门</span>
-          <DepartmentPicker
-            v-model="draft.parentId"
-            :as-of="pickerDate"
-            :exclude-subtree-of="props.department?.id ?? null"
-            data-testid="department-parent"
-            label="选择上级部门"
+      <label class="department-field">
+        <span>失效日期</span>
+        <span data-testid="department-valid-to" class="department-field__control">
+          <el-date-picker
+            v-model="draft.validTo"
+            type="date"
+            value-format="YYYY-MM-DD"
+            aria-label="部门失效日期"
           />
-          <small v-if="firstFieldError('parent_id')" class="department-field__error" data-testid="field-error-parent">
-            {{ firstFieldError('parent_id') }}
-          </small>
-        </label>
+        </span>
+        <small class="department-field__hint">失效日当天不再生效；留空表示长期有效。</small>
+        <small v-if="firstFieldError('valid_to')" class="department-field__error" data-testid="field-error-valid-to">
+          {{ firstFieldError('valid_to') }}
+        </small>
+      </label>
 
-        <label class="department-field">
-          <span>组织类型</span>
-          <select v-model="draft.type" data-testid="department-type">
-            <option v-for="type in DEPARTMENT_TYPES" :key="type.value" :value="type.value">
-              {{ type.label }}
-            </option>
-          </select>
-          <small v-if="firstFieldError('type')" class="department-field__error" data-testid="field-error-type">
-            {{ firstFieldError('type') }}
-          </small>
-        </label>
-
-        <label class="department-field">
-          <span>生效日期</span>
-          <input v-model="draft.validFrom" type="date" data-testid="department-valid-from" />
-          <small v-if="firstFieldError('valid_from')" class="department-field__error" data-testid="field-error-valid-from">
-            {{ firstFieldError('valid_from') }}
-          </small>
-        </label>
-
-        <label class="department-field">
-          <span>失效日期</span>
-          <input v-model="draft.validTo" type="date" data-testid="department-valid-to" />
-          <small class="department-field__hint">失效日当天不再生效；留空表示长期有效。</small>
-          <small v-if="firstFieldError('valid_to')" class="department-field__error" data-testid="field-error-valid-to">
-            {{ firstFieldError('valid_to') }}
-          </small>
-        </label>
-
-        <label class="department-field department-field--wide">
-          <span>负责人</span>
-          <EmployeePicker
-            v-model="draft.managerEmploymentId"
-            :as-of="pickerDate"
-            data-testid="department-manager"
-            label="选择部门负责人"
-          />
-          <small class="department-field__hint" data-testid="department-manager-hint">
-            负责人来自授权员工目录；服务端会再次校验该员工在生效日有效。
-          </small>
-          <small
-            v-if="firstFieldError('manager_employment_id')"
-            class="department-field__error"
-            data-testid="field-error-manager"
-          >
-            {{ firstFieldError('manager_employment_id') }}
-          </small>
-        </label>
-      </div>
+      <label class="department-field department-field--wide">
+        <span>负责人</span>
+        <EmployeePicker
+          v-model="draft.managerEmploymentId"
+          :as-of="pickerDate"
+          data-testid="department-manager"
+          label="选择部门负责人"
+        />
+        <small class="department-field__hint" data-testid="department-manager-hint">
+          负责人来自授权员工目录；服务端会再次校验该员工在生效日有效。
+        </small>
+        <small
+          v-if="firstFieldError('manager_employment_id')"
+          class="department-field__error"
+          data-testid="field-error-manager"
+        >
+          {{ firstFieldError('manager_employment_id') }}
+        </small>
+      </label>
 
       <p
         v-if="dateRangeError !== ''"
@@ -255,23 +277,21 @@ function submit(): void {
       <p v-else-if="localError !== ''" class="department-form__error" role="alert" data-testid="department-form-error">
         {{ localError }}
       </p>
+    </BusinessForm>
 
-      <div class="department-form__actions">
-        <button type="button" class="department-button department-button--secondary" @click="open = false">
-          取消
-        </button>
-        <button
-          type="button"
-          class="department-button"
-          :disabled="saving"
-          data-testid="department-save"
-          @click="submit"
-        >
-          {{ saving ? '保存中…' : '保存' }}
-        </button>
-      </div>
-    </form>
-  </el-drawer>
+    <template #footer>
+      <el-button :disabled="saving" @click="open = false">取消</el-button>
+      <el-button
+        type="primary"
+        :loading="saving"
+        :disabled="saving"
+        data-testid="department-save"
+        @click="submit"
+      >
+        {{ saving ? '保存中…' : '保存' }}
+      </el-button>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>
@@ -279,11 +299,6 @@ function submit(): void {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-.department-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 .department-field {
   display: flex;
@@ -299,15 +314,12 @@ function submit(): void {
 .department-field > span {
   font-weight: 600;
 }
-.department-field input,
-.department-field select {
+.department-field__control {
+  display: flex;
   width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+}
+.department-field__control :deep(.el-date-editor) {
+  width: 100%;
 }
 .department-field__hint {
   color: var(--color-ink-muted);
@@ -326,28 +338,5 @@ function submit(): void {
   font-size: 12px;
   background: var(--color-danger-soft);
   border-radius: var(--radius-sm);
-}
-.department-form__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.department-button {
-  padding: 7px 16px;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.department-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.department-button--secondary {
-  color: var(--color-brand);
-  background: #fff;
 }
 </style>

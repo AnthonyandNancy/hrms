@@ -52,6 +52,38 @@ final class LifecycleValidator
             throw (new ValidationException(['manager_assignment_id' => ['The manager assignment must be active on the hire date.']]))
                 ->withReason('MANAGER_NOT_ACTIVE');
         }
+
+        $this->assertPosition($payload, (int) $payload['org_unit_id'], (string) $payload['hire_date']);
+    }
+
+    /**
+     * A new assignment may reference only an active position that belongs to
+     * the target department on the hire/effective date. Historical positions
+     * stay readable, but they are not valid new-assignment targets.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function assertPosition(array $payload, int $orgUnitId, string $on): void
+    {
+        $positionId = isset($payload['position_id']) ? (int) $payload['position_id'] : null;
+
+        if ($positionId === null) {
+            return;
+        }
+
+        $position = $this->organization->position($positionId);
+
+        if ($position === null || $position->orgUnitId !== $orgUnitId) {
+            throw (new ValidationException(['position_id' => ['The position does not belong to the target organization unit.']]))
+                ->withReason('POSITION_ORG_MISMATCH');
+        }
+
+        if ($position->status !== 'ACTIVE'
+            || $position->validFrom > $on
+            || $position->validTo <= $on) {
+            throw (new ValidationException(['position_id' => ['The position is not active on the effective date.']]))
+                ->withReason('POSITION_NOT_ACTIVE');
+        }
     }
 
     /**
@@ -87,25 +119,6 @@ final class LifecycleValidator
                 ->withReason('ORG_UNIT_NOT_ACTIVE');
         }
 
-        $positionId = isset($payload['position_id']) ? (int) $payload['position_id'] : null;
-
-        if ($positionId === null) {
-            return;
-        }
-
-        $position = $this->organization->position($positionId);
-
-        if ($position === null
-            || $position->orgUnitId !== $orgUnitId) {
-            throw (new ValidationException(['position_id' => ['The position does not belong to the target organization unit.']]))
-                ->withReason('POSITION_ORG_MISMATCH');
-        }
-
-        if ($position->status !== 'ACTIVE'
-            || $position->validFrom > $on
-            || $position->validTo <= $on) {
-            throw (new ValidationException(['position_id' => ['The position is not active on the effective date.']]))
-                ->withReason('POSITION_NOT_ACTIVE');
-        }
+        $this->assertPosition($payload, $orgUnitId, $on);
     }
 }
