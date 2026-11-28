@@ -1869,6 +1869,74 @@ Failures / blocked:
 - The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
   not claimed as a Step 10 PASS.
 
+### Step 11 Completed
+
+Modified:
+- `backend/app/Modules/Engagement/Services/{NoticeAudienceService,NoticeService}.php`
+- `backend/tests/Feature/Engagement/{V25ManagedAudienceTest,V25NotificationLinkAndRetryTest}.php` (Add)
+- `backend/tests/Feature/Talent/V25TalentManagedSubjectTest.php` (Add)
+- `backend/tests/Feature/Talent/OfferOnboardingSinglePathTest.php`
+- `docs/openapi/openapi.yaml`, generated API client
+- `frontend/src/modules/talent/performance/**`, `frontend/src/modules/talent/recruiting/**`,
+  `frontend/src/modules/talent/training/**`
+- `frontend/src/modules/reporting/{pages/NoticesPage.vue,components/NoticeComposer.vue,components/NoticeDetailDrawer.vue,components/noticeApi.ts}`
+- `frontend/src/modules/platform/pages/NotificationsPage.vue`
+- Talent/engagement unit tests and real recruitment E2E
+- `docs/evidence/v25/step11/**` (Add)
+
+Changes:
+- Candidate import moved from a page-local textarea call to the versioned shared ImportWizard
+  restricted to the `candidates` domain handler. Preview remains zero-write; commit revalidates and
+  delegates to `RecruitmentFunnelService`.
+- Requisition department/position/owner inputs and candidate conversion now use object pickers and
+  business date controls. No manual foreign-key entry remains.
+- Performance/training employee references use EmployeePicker. Employees without an IAM account can
+  participate in reviews, training enrollment/completion and training-history reads; no account is
+  auto-created.
+- Unpublished performance reviews cannot produce payroll bonus mappings. Published snapshots remain
+  append-only.
+- Notice audience preview now reports `employmentCount`, `linkedEmployeeCount` and
+  `hasAccountLinkedEmployees`, distinguishing employee records from actual account recipients.
+  No-account employees receive no inbox notification or acknowledgement receipt.
+- Notification payloads remain IDs only, never payroll amounts. Revoked/expired notice and payslip
+  links invalidate on live recheck; retry of the same event stays idempotent.
+- Talent and engagement surfaces use Element Plus/shared form, table, overlay and date primitives
+  with existing test IDs and error states preserved.
+
+Verification:
+- Step 11 focused frontend suites: 14 files / 89 tests PASS.
+- Combined Step 11–12 backend suites: 247 tests / 2,328 assertions PASS.
+- Typecheck and ESLint PASS.
+- Step 11-owned UI primitive failures: 0; repository-wide audit remains FAIL at 209 outside scope.
+- Full real-browser M15–M18 journeys remain BLOCKED to Step 13.
+
+### Step 12 Completed
+
+Modified:
+- `frontend/src/modules/reporting/pages/{DashboardPage,ReportsPage}.vue` and reporting components
+- `frontend/src/modules/platform/pages/{SystemSettingsPage,SystemAuditPage}.vue` and Settings tabs
+- `backend/tests/Feature/Reporting/{V25ManagementScopeTest,V25ReportAuthorizationTest}.php` (Add)
+- `frontend/tests/unit/{ReportingWorkspace,V25ImportHistoryAndExport}.spec.ts` and settings tests
+- `docs/evidence/v25/step12/**` (Add)
+
+Changes:
+- Dashboard/report date, organization, select and text filters use shared pickers and Element Plus
+  controls. Metric scope/as-of/availability/reason remain server-owned; unavailable metrics are
+  never rendered as measured zero.
+- Report export creation remains capability-gated and field-whitelisted; downloads recheck
+  authorization and auth version. Import history is requested only with the generic job capability
+  plus the domain import capability and shows real status/counts.
+- Settings company/dictionary/calendar/parameter surfaces use shared forms, dialogs and date
+  controls. Calendar publication, parameter masking, feature-flag audit reasons and employee file
+  pickers remain intact; no tenant switcher or fabricated settings were added.
+
+Verification:
+- Step 12 focused frontend suites: 9 files / 56 tests PASS.
+- Combined Step 11–12 backend suites: 247 tests / 2,328 assertions PASS.
+- Typecheck and ESLint PASS.
+- Step 12-owned UI primitive failures: 0; repository-wide audit remains FAIL at 209 outside scope.
+- Full visual/zoom/keyboard and whole-product browser acceptance remain BLOCKED to Step 13.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again
