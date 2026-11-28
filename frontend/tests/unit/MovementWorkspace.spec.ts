@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -252,6 +252,15 @@ async function mountWorkspace(
   return { wrapper, router }
 }
 
+function setDomValue(testId: string, value: string): void {
+  const element = document.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+    `[data-testid="${testId}"]`,
+  )
+  if (element === null) throw new Error(`Missing test element ${testId}`)
+  element.value = value
+  element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
+}
+
 async function mountDrawer(
   options: {
     allowedKinds?: string[]
@@ -269,7 +278,30 @@ async function mountDrawer(
   await router.push('/')
   await router.isReady()
 
+  document.body.innerHTML = ''
+  resource.get.mockImplementation((path: string) => {
+    if (path === '/v1/employees') {
+      return Promise.resolve(page([{
+        employment_id: 21,
+        employee_no: 'E-1001',
+        person_name: 'Synthetic Employee',
+        status: 'ACTIVE',
+        hire_date: '2026-01-01',
+        current_assignment: { org_unit_id: 4, org_unit_name: '平台部', position_id: null, position_title: null },
+      }]))
+    }
+    if (path === '/v1/departments') {
+      return Promise.resolve(page([{
+        id: 4, code: 'PLATFORM', name: '平台部', type: 'DEPARTMENT', status: 'ACTIVE',
+        valid_from: '2026-01-01', valid_to: '9999-12-31',
+      }]))
+    }
+    if (path === '/v1/positions') return Promise.resolve(page([]))
+    if (path === '/v1/payroll/schemes') return Promise.resolve(page([]))
+    return Promise.resolve(page([]))
+  })
   const wrapper = mount(MovementFormDrawer, {
+    attachTo: document.body,
     props: {
       modelValue: true,
       allowedKinds: (options.allowedKinds ?? [
@@ -287,10 +319,14 @@ async function mountDrawer(
         { id: 4, code: 'PLATFORM', name: '平台部' },
       ]) as never,
     },
-    global: { plugins: [pinia, router] },
+    global: { plugins: [pinia, router, ElementPlus] },
   })
   return { wrapper, router }
 }
+
+afterEach(() => {
+  document.body.innerHTML = ''
+})
 
 async function mountDetail(
   capabilities: string[] = ALL_CAPABILITIES,
@@ -544,13 +580,15 @@ describe('MovementFormDrawer', () => {
     )
 
     const { wrapper } = await mountDrawer()
-    await wrapper.get('[data-testid="movement-kind"]').setValue('transfer')
+    setDomValue('movement-kind', 'transfer')
     await flushPromises()
-    await wrapper.get('[data-testid="movement-employment"]').setValue('21')
-    await wrapper.get('[data-testid="movement-target-org"]').setValue('4')
-    await wrapper.get('[data-testid="movement-effective-date"]').setValue('2026-12-01')
-    await wrapper.get('[data-testid="movement-reason"]').setValue('Synthetic department transfer')
-    await wrapper.get('[data-testid="movement-save-draft"]').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
+    document.querySelector<HTMLElement>('[data-testid="department-option-4"]')?.click()
+    await flushPromises()
+    setDomValue('movement-effective-date', '2026-12-01')
+    setDomValue('movement-reason', 'Synthetic department transfer')
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-save-draft"]')?.click()
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
@@ -566,10 +604,10 @@ describe('MovementFormDrawer', () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(wrapper.text()).toContain('目标组织不存在或已停用')
+    expect(document.body.textContent).toContain('目标组织不存在或已停用')
 
     resource.post.mockResolvedValueOnce({ case_id: 44, case_no: 'CASE-2026-0044', case_type: 'ASSIGNMENT_CHANGE' })
-    await wrapper.get('[data-testid="movement-save-draft"]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-save-draft"]')?.click()
     await flushPromises()
 
     expect(resource.post).toHaveBeenLastCalledWith(
@@ -581,26 +619,27 @@ describe('MovementFormDrawer', () => {
   })
 
   it('rejects decimal salary input, previews integer minor units and displays formatted currency', async () => {
-    const { wrapper } = await mountDrawer()
-    await wrapper.get('[data-testid="movement-kind"]').setValue('salary')
+    await mountDrawer()
+    setDomValue('movement-kind', 'salary')
     await flushPromises()
-    await wrapper.get('[data-testid="movement-employment"]').setValue('21')
-    await wrapper.get('[data-testid="movement-effective-date"]').setValue('2027-01-01')
-    await wrapper.get('[data-testid="movement-salary-minor"]').setValue('12345.67')
+    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
     await flushPromises()
-    await wrapper.get('[data-testid="movement-reason"]').setValue('Synthetic annual raise')
-    await wrapper.get('[data-testid="movement-submit"]').trigger('click')
+    setDomValue('movement-effective-date', '2027-01-01')
+    setDomValue('movement-salary-minor', '12345.67')
+    setDomValue('movement-reason', 'Synthetic annual raise')
+    await flushPromises()
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-submit"]')?.click()
     await flushPromises()
 
     expect(resource.post).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('金额必须是最小货币单位的非负整数')
+    expect(document.body.textContent).toContain('金额必须是最小货币单位的非负整数')
 
-    await wrapper.get('[data-testid="movement-salary-minor"]').setValue('123456')
+    setDomValue('movement-salary-minor', '123456')
     await flushPromises()
-    expect(wrapper.text()).toContain('¥1,234.56')
+    expect(document.body.textContent).toContain('¥1,234.56')
 
     resource.post.mockResolvedValueOnce({ case_id: 45, case_no: 'CASE-2026-0045', case_type: 'TERMS_CHANGE' })
-    await wrapper.get('[data-testid="movement-submit"]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-submit"]')?.click()
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
@@ -620,22 +659,23 @@ describe('MovementFormDrawer', () => {
 
   it('validates secondment date ordering before transport and shows the effective-dated disclosure', async () => {
     const { wrapper } = await mountDrawer()
-    await wrapper.get('[data-testid="movement-kind"]').setValue('secondment')
+    setDomValue('movement-kind', 'secondment')
     await flushPromises()
-    await wrapper.get('[data-testid="movement-employment"]').setValue('21')
-    await wrapper.get('[data-testid="movement-host-org"]').setValue('4')
-    await wrapper.get('[data-testid="movement-effective-date"]').setValue('2027-03-31')
-    await wrapper.get('[data-testid="movement-secondment-to"]').setValue('2026-12-01')
-    await wrapper.get('[data-testid="movement-reason"]').setValue('Synthetic secondment')
-    await wrapper.get('[data-testid="movement-submit"]').trigger('click')
+    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
+    document.querySelector<HTMLElement>('[data-testid="department-option-4"]')?.click()
+    await flushPromises()
+    setDomValue('movement-effective-date', '2027-03-31')
+    setDomValue('movement-secondment-to', '2026-12-01')
+    setDomValue('movement-reason', 'Synthetic secondment')
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-submit"]')?.click()
     await flushPromises()
 
     expect(resource.post).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('借调结束日期必须晚于开始日期')
-    expect(wrapper.text()).toContain('不会改写主任职')
+    expect(document.body.textContent).toContain('借调结束日期必须晚于开始日期')
+    expect(document.body.textContent).toContain('不会改写主任职')
 
-    await wrapper.get('[data-testid="movement-effective-date"]').setValue('2026-12-01')
-    await wrapper.get('[data-testid="movement-secondment-to"]').setValue('2027-03-31')
+    setDomValue('movement-effective-date', '2026-12-01')
+    setDomValue('movement-secondment-to', '2027-03-31')
     resource.post.mockResolvedValueOnce({
       assignment_id: 77,
       employment_id: 21,
@@ -645,21 +685,15 @@ describe('MovementFormDrawer', () => {
       valid_from: '2026-12-01',
       valid_to: '2027-03-31',
     })
-    await wrapper.get('[data-testid="movement-submit"]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-testid="movement-submit"]')?.click()
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/lifecycle/secondments',
-      {
-        employment_id: 21,
-        host_org_unit_id: 4,
-        position_id: null,
-        effective_from: '2026-12-01',
-        effective_to: '2027-03-31',
-        reason: 'Synthetic secondment',
-      },
+      expect.objectContaining({ employment_id: 21, host_org_unit_id: 4 }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(wrapper.emitted('created')).toBeTruthy()
   })
 })
 

@@ -11,6 +11,8 @@ import {
   type PositionUpdateInput,
 } from '../api'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 
 const props = defineProps<{
   modelValue: boolean
@@ -33,7 +35,7 @@ defineOptions({ name: 'PositionFormDrawer' })
 type Draft = {
   code: string
   title: string
-  orgUnitId: string
+  orgUnitId: number | null
   grade: string
   headcountLimit: string
   validFrom: string
@@ -43,7 +45,7 @@ type Draft = {
 const draft = reactive<Draft>({
   code: '',
   title: '',
-  orgUnitId: '',
+  orgUnitId: null,
   grade: '',
   headcountLimit: '',
   validFrom: '',
@@ -117,7 +119,7 @@ function hydrate(): void {
   if (props.mode === 'edit' && props.position !== null) {
     draft.code = props.position.code
     draft.title = props.position.title
-    draft.orgUnitId = props.position.org_unit_id === null ? '' : String(props.position.org_unit_id)
+    draft.orgUnitId = props.position.org_unit_id
     draft.grade = props.position.grade ?? ''
     draft.headcountLimit =
       props.position.headcount_limit === null ? '' : String(props.position.headcount_limit)
@@ -128,7 +130,7 @@ function hydrate(): void {
 
   draft.code = ''
   draft.title = ''
-  draft.orgUnitId = ''
+  draft.orgUnitId = null
   draft.grade = ''
   draft.headcountLimit = ''
   draft.validFrom = ''
@@ -171,7 +173,7 @@ function submit(): void {
   if (props.mode === 'create') {
     if (!validateCreate()) return
     emit('save', {
-      org_unit_id: draft.orgUnitId === '' ? null : Number(draft.orgUnitId),
+      org_unit_id: draft.orgUnitId,
       code: draft.code.trim(),
       title: draft.title.trim(),
       grade: draft.grade === '' ? null : draft.grade,
@@ -251,16 +253,13 @@ function submit(): void {
 
         <label class="position-field">
           <span>部门</span>
-          <select
+          <DepartmentPicker
             v-model="draft.orgUnitId"
-            data-testid="position-org-unit"
+            :as-of="draft.validFrom === '' ? todayBusinessDate() : draft.validFrom"
             :disabled="mode === 'edit'"
-          >
-            <option value="">未关联组织</option>
-            <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-              {{ unit.name }}（{{ unit.code }}）
-            </option>
-          </select>
+            data-testid="position-org-unit"
+            label="选择所属部门"
+          />
           <small
             v-if="firstFieldError('org_unit_id') !== ''"
             class="position-field__error"

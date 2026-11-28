@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import {
   CONTRACT_TYPES,
   type Contract,
@@ -114,6 +115,8 @@ const summaryError = computed(() => {
   if (first !== undefined && first.length > 0 && first[0] !== undefined) return first[0]
   return props.serverError.message || '保存未完成，请检查后重试。'
 })
+
+const pickerDate = computed(() => draft.startDate === '' ? new Date().toISOString().slice(0, 10) : draft.startDate)
 
 const employeeLabel = computed(() => {
   if (props.mode === 'edit' && props.contract !== null) {
@@ -321,29 +324,22 @@ function submit(): void {
         <label class="contract-field">
           <span>员工 *</span>
           <select
-            v-if="employees.length > 0 || mode !== 'create'"
+            v-if="mode !== 'create'"
             v-model="draft.employmentId"
             data-testid="contract-employee"
-            :disabled="mode !== 'create'"
+            disabled
             aria-label="员工"
           >
-            <option value="">请选择员工</option>
-            <option v-for="employee in employees" :key="employee.employment_id" :value="String(employee.employment_id)">
-              {{ employee.person_name }}（{{ employee.employee_no }}）
-            </option>
-            <option v-if="mode !== 'create' && employeeLabel !== ''" :value="draft.employmentId">
-              {{ employeeLabel }}
-            </option>
+            <option :value="draft.employmentId">{{ employeeLabel }}</option>
           </select>
-          <input
+          <EmployeePicker
             v-else
-            v-model="draft.employmentId"
-            data-testid="contract-employee-manual"
-            inputmode="numeric"
-            placeholder="员工目录不可读，请输入员工关系编号"
-            aria-label="员工关系编号"
+            :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
+            :as-of="pickerDate"
+            label="选择合同员工"
+            @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
           />
-          <small class="contract-field__hint">员工下拉来自员工目录；无员工读取权限时可手动输入员工关系编号。</small>
+          <small class="contract-field__hint">员工来自服务端授权目录；目录不可读时不能手工输入编号。</small>
           <small v-if="firstFieldError('employment_id')" class="contract-field__error">{{ firstFieldError('employment_id') }}</small>
         </label>
 

@@ -15,6 +15,8 @@ final class TimeTestFixtures
         string $validTo = '9999-12-31',
         string $seniorityStartDate = '2020-01-01',
         ?int $managerEmploymentId = null,
+        string $status = 'ACTIVE',
+        bool $archived = false,
     ): EmploymentSnapshot {
         return new EmploymentSnapshot(
             employmentId: $employmentId,
@@ -25,6 +27,8 @@ final class TimeTestFixtures
             seniorityStartDate: $seniorityStartDate,
             managerEmploymentId: $managerEmploymentId,
             orgUnitId: null,
+            status: $status,
+            archived: $archived,
         );
     }
 

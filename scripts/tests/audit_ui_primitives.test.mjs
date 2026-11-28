@@ -54,10 +54,29 @@ test('accepts the approved shared primitives', () => {
     files: [
       { path: 'frontend/src/shared/ui/FormDrawer.vue', nodes: [node('el-drawer', [], 3)] },
       { path: 'frontend/src/shared/ui/FormDialog.vue', nodes: [node('el-dialog', [], 3)] },
-      { path: 'frontend/src/components/DataTable.vue', nodes: [node('table', [], 3), node('td', [], 4)] },
       { path: 'frontend/src/components/PageErrorBoundary.vue', nodes: [node('button', [], 3)] },
       { path: 'frontend/src/modules/example/GoodPage.vue', nodes: [node('el-button', [], 3), node('el-table', [], 4)] },
+      { path: 'frontend/src/modules/example/FormConsumer.vue', nodes: [node('FormDrawer', [], 5), node('FormDialog', [], 6)] },
     ],
+  })
+
+  assert.deepEqual(result, { ok: true, failures: [] })
+})
+
+test('accepts the shared form, pickers and overlay consumers without a false overlay finding', () => {
+  const result = auditUiPrimitives({
+    files: [{
+      path: 'frontend/src/modules/example/PickerConsumer.vue',
+      nodes: [
+        node('FormDrawer', [], 3),
+        node('BusinessForm', [], 4),
+        node('EmployeePicker', [directive('model', 'employeeId')], 5),
+        node('DepartmentPicker', [directive('model', 'orgUnitId')], 6),
+        node('SalarySchemePicker', [directive('model', 'salarySchemeId')], 7),
+        node('el-form', [], 8),
+        node('el-button', [], 9),
+      ],
+    }],
   })
 
   assert.deepEqual(result, { ok: true, failures: [] })

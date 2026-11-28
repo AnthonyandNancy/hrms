@@ -228,7 +228,8 @@ async function fillCreateFields(
   }
   await wrapper.get('[data-testid="position-code"]').setValue(values.code)
   await wrapper.get('[data-testid="position-title"]').setValue(values.title)
-  await wrapper.get('[data-testid="position-org-unit"]').setValue(values.orgUnitId)
+  await flushPromises()
+  await wrapper.get(`[data-testid="department-option-${values.orgUnitId}"]`).trigger('click')
   await wrapper.get('[data-testid="position-grade"]').setValue(values.grade)
   await wrapper.get('[data-testid="position-headcount-limit"]').setValue(values.headcount)
   await wrapper.get('[data-testid="position-valid-from"]').setValue(values.validFrom)
@@ -411,7 +412,7 @@ describe('PositionWorkspacePage', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-testid="position-code"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="position-org-unit"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="position-org-unit"]').attributes('aria-disabled')).toBe('true')
     expect(wrapper.get('[data-testid="position-valid-from"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="position-valid-to"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="position-edit-readonly-note"]').text()).toContain('不可修改')

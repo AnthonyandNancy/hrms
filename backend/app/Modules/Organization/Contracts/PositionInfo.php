@@ -16,5 +16,8 @@ final readonly class PositionInfo
         public string $code,
         public string $title,
         public ?string $grade,
+        public string $status = 'ACTIVE',
+        public string $validFrom = '0001-01-01',
+        public string $validTo = '9999-12-31',
     ) {}
 }

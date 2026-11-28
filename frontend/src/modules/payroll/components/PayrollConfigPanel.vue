@@ -5,6 +5,9 @@ import { formatBusinessDate, parseYuanToCents } from '@/utils/format'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PayrollRuleVersionEditor from './PayrollRuleVersionEditor.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SalarySchemePicker from '@/shared/ui/pickers/SalarySchemePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import { useSessionStore } from '@/stores/session'
 import {
   createEmployeeCompensation,
@@ -90,11 +93,12 @@ const schemeForm = reactive({
 })
 
 const compensationForm = reactive({
-  employmentId: '',
+  employmentId: null as number | null,
   effectiveFrom: '',
   baseSalaryYuan: '',
-  salarySchemeCode: '',
+  salarySchemeId: null as number | null,
 })
+const compensationPickerDate = todayBusinessDate()
 
 const filteredItems = computed(() => {
   const term = itemSearch.value.trim().toLowerCase()
@@ -358,19 +362,22 @@ async function saveScheme(): Promise<void> {
 
 function openCompensation(): void {
   Object.assign(compensationForm, {
-    employmentId: '',
+    employmentId: null,
     effectiveFrom: '',
     baseSalaryYuan: '',
-    salarySchemeCode: '',
+    salarySchemeId: null,
   })
   actionError.value = ''
   compensationDialogOpen.value = true
 }
 
 async function saveCompensation(): Promise<void> {
-  const employmentId = Number(compensationForm.employmentId)
-  if (!Number.isSafeInteger(employmentId) || employmentId <= 0) {
-    actionError.value = '请填写有效的员工关系编号。'
+  if (compensationForm.employmentId === null) {
+    actionError.value = '请选择员工。'
+    return
+  }
+  if (compensationForm.salarySchemeId === null) {
+    actionError.value = '请选择有效薪酬方案。'
     return
   }
 
@@ -390,13 +397,11 @@ async function saveCompensation(): Promise<void> {
   saving.value = true
   try {
     await createEmployeeCompensation({
-      employment_id: employmentId,
+      employment_id: compensationForm.employmentId,
       effective_from: compensationForm.effectiveFrom,
       base_salary_cents: baseSalaryCents,
       currency: 'CNY',
-      ...(compensationForm.salarySchemeCode
-        ? { salary_scheme_code: compensationForm.salarySchemeCode.trim().toUpperCase() }
-        : {}),
+      payroll_scheme_id: compensationForm.salarySchemeId,
     })
     compensationDialogOpen.value = false
     actionMessage.value = '员工薪资档案已追加新版本。'
@@ -676,8 +681,13 @@ onMounted(() => {
     </el-dialog>
 
     <el-dialog v-model="compensationDialogOpen" title="新增员工薪资档案版本" width="520px" :close-on-click-modal="false" data-testid="payroll-compensation-dialog">
-      <label class="payroll-config__field">员工关系编号
-        <el-input v-model="compensationForm.employmentId" data-testid="payroll-compensation-employment" />
+      <label class="payroll-config__field">员工
+        <EmployeePicker
+          v-model="compensationForm.employmentId"
+          :as-of="compensationPickerDate"
+          data-testid="payroll-compensation-employment-picker"
+          label="选择薪资档案员工"
+        />
       </label>
       <label class="payroll-config__field">生效日
         <el-input v-model="compensationForm.effectiveFrom" type="date" data-testid="payroll-compensation-effective-from" />
@@ -685,8 +695,13 @@ onMounted(() => {
       <label class="payroll-config__field">基本工资（元）
         <el-input v-model="compensationForm.baseSalaryYuan" data-testid="payroll-compensation-salary" placeholder="例如 8000.00" />
       </label>
-      <label class="payroll-config__field">方案编码（可选）
-        <el-input v-model="compensationForm.salarySchemeCode" data-testid="payroll-compensation-scheme" />
+      <label class="payroll-config__field">薪酬方案
+        <SalarySchemePicker
+          v-model="compensationForm.salarySchemeId"
+          :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
+          data-testid="payroll-compensation-scheme-picker"
+          label="选择薪酬方案"
+        />
       </label>
       <p class="payroll-config__muted">页面只把元转换为整数分提交；调薪必须走已批准审批案例，不在此直接改历史工资。</p>
       <template #footer>

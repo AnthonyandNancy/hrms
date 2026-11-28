@@ -168,7 +168,7 @@ final class AttendanceOpsController
             'shift_template_id' => ['required', 'integer', 'min:1'],
         ]);
 
-        $employment = $this->scope->employment(
+        $employment = $this->scope->activeEmployment(
             $actor,
             (int) $data['employment_id'],
             (string) $data['business_date'],

@@ -103,7 +103,20 @@ async function mountPage(capabilities = ['people.employee.read']) {
   const wrapper = mount(EmployeeListPage, {
     global: {
       plugins: [ElementPlus, router],
-      stubs: { FormDrawer: FormDrawerStub },
+      stubs: {
+        FormDrawer: FormDrawerStub,
+        DepartmentPicker: {
+          props: ['modelValue'],
+          emits: ['update:modelValue'],
+          methods: {
+            choose(event: Event) {
+              this.$emit('update:modelValue', Number((event.target as HTMLSelectElement).value))
+            },
+          },
+          template: '<select aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
+        },
+        PositionPicker: { template: '<p>岗位选择器</p>' },
+      },
     },
   })
   return { wrapper, router }
@@ -126,7 +139,22 @@ async function fillDrawer(wrapper: ReturnType<typeof mount>): Promise<void> {
 function mountDrawer() {
   return mount(EmployeeCreateDrawer, {
     props: { modelValue: true, orgUnits: [{ id: 10, name: '研发部', code: 'DEV' }], positions: [] },
-    global: { stubs: { FormDrawer: FormDrawerStub } },
+    global: {
+      stubs: {
+        FormDrawer: FormDrawerStub,
+        DepartmentPicker: {
+          props: ['modelValue'],
+          emits: ['update:modelValue'],
+          methods: {
+            choose(event: Event) {
+              this.$emit('update:modelValue', Number((event.target as HTMLSelectElement).value))
+            },
+          },
+          template: '<select aria-label="部门编号" :value="modelValue" @change="choose"><option value="">请选择部门</option><option value="10">研发部（DEV）</option></select>',
+        },
+        PositionPicker: { template: '<p>岗位选择器</p>' },
+      },
+    },
   })
 }
 

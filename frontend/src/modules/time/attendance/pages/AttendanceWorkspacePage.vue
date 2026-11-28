@@ -16,6 +16,9 @@ import AttendanceRecordTable from '../components/AttendanceRecordTable.vue'
 import AttendanceShiftAdmin from '../components/AttendanceShiftAdmin.vue'
 import AttendanceRulePanel from '../components/AttendanceRulePanel.vue'
 import AttendanceSchedulePanel from '../components/AttendanceSchedulePanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import AttendanceClosingPanel from '../components/AttendanceClosingPanel.vue'
 import AttendanceDevicePanel from '../components/AttendanceDevicePanel.vue'
 import AttendanceCorrectionPanel from '../components/AttendanceCorrectionPanel.vue'
@@ -89,8 +92,9 @@ const resolvingKey = ref<string | null>(null)
  * business date or month.
  */
 const selectedMonth = ref('')
-const employeeFilter = ref('')
-const orgUnitFilter = ref('')
+const employeeFilter = ref<number | null>(null)
+const orgUnitFilter = ref<number | null>(null)
+const filterPickerDate = todayBusinessDate()
 
 const recordsPage = ref<AttendancePage<AttendanceRecord> | null>(null)
 const punchesPage = ref<AttendancePage<AttendancePunch> | null>(null)
@@ -191,7 +195,7 @@ const corrections = computed(() => {
     }))
 })
 
-const currentEmployeeId = computed(() => integerFilter(employeeFilter.value))
+const currentEmployeeId = computed(() => employeeFilter.value)
 
 const tabHint = computed(() => {
   if (activeTab.value === 'devices') return '仅展示服务端真实设备行；没有设备时该 Tab 不显示。'
@@ -200,13 +204,6 @@ const tabHint = computed(() => {
   if (activeTab.value === 'shifts') return '班次编辑创建新版本；停用保留历史行和已排班引用。'
   return ''
 })
-
-function integerFilter(value: string): number | null {
-  const trimmed = value.trim()
-  if (!/^\d+$/.test(trimmed)) return null
-  const parsed = Number(trimmed)
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
-}
 
 function currentRange(): { from: string; to: string } | null {
   const month = selectedMonth.value
@@ -231,8 +228,8 @@ async function ensureMonth(): Promise<boolean> {
 function tabQuery(tab: AttendanceTab): void {
   const query: Record<string, string> = { tab }
   if (selectedMonth.value !== '') query.month = selectedMonth.value
-  if (employeeFilter.value !== '') query.employee = employeeFilter.value
-  if (orgUnitFilter.value !== '') query.org_unit = orgUnitFilter.value
+  if (employeeFilter.value !== null) query.employee = String(employeeFilter.value)
+  if (orgUnitFilter.value !== null) query.org_unit = String(orgUnitFilter.value)
   void router.replace({ path: '/attendance', query })
 }
 
@@ -274,7 +271,7 @@ async function loadPeriod(): Promise<void> {
   const selfQuery = {
     month: selectedMonth.value,
     employeeId,
-    orgUnitId: integerFilter(orgUnitFilter.value),
+    orgUnitId: orgUnitFilter.value,
   }
 
   try {
@@ -582,9 +579,9 @@ function adoptQueryFilters(): void {
   const month = String(route.query.month ?? '')
   if (/^\d{4}-\d{2}$/.test(month)) selectedMonth.value = month
   const employee = String(route.query.employee ?? '')
-  if (/^\d+$/.test(employee)) employeeFilter.value = employee
+  employeeFilter.value = /^\d+$/.test(employee) && Number(employee) > 0 ? Number(employee) : null
   const orgUnit = String(route.query.org_unit ?? '')
-  if (/^\d+$/.test(orgUnit)) orgUnitFilter.value = orgUnit
+  orgUnitFilter.value = /^\d+$/.test(orgUnit) && Number(orgUnit) > 0 ? Number(orgUnit) : null
 }
 
 watch(
@@ -697,13 +694,13 @@ onMounted(async () => {
           <span>业务月份</span>
           <el-input v-model="selectedMonth" data-testid="attendance-month" type="month" />
         </label>
-        <label>
-          <span>员工任职 ID</span>
-          <el-input v-model="employeeFilter" data-testid="attendance-employee" inputmode="numeric" placeholder="管理视角按授权范围筛选" />
+        <label class="attendance-workspace__picker">
+          <span>员工</span>
+          <EmployeePicker v-model="employeeFilter" :as-of="filterPickerDate" data-testid="attendance-employee-picker" label="筛选员工" />
         </label>
-        <label>
-          <span>组织单元编号</span>
-          <el-input v-model="orgUnitFilter" data-testid="attendance-org-unit" inputmode="numeric" placeholder="按授权范围筛选" />
+        <label class="attendance-workspace__picker">
+          <span>组织单元</span>
+          <DepartmentPicker v-model="orgUnitFilter" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
         </label>
         <button type="submit" class="attendance-workspace__secondary" :disabled="loading">应用筛选</button>
       </form>
@@ -918,6 +915,23 @@ onMounted(async () => {
   min-width: 150px;
   color: var(--color-ink-muted);
   font-size: 11px;
+}
+
+.attendance-workspace__filters .attendance-workspace__picker {
+  min-width: 280px;
+  flex: 1 1 280px;
+}
+
+.attendance-workspace__picker :deep(.object-picker__list) {
+  position: absolute;
+  z-index: 20;
+  width: 100%;
+  background: var(--v25-surface);
+  box-shadow: var(--v25-shadow-overlay);
+}
+
+.attendance-workspace__picker {
+  position: relative;
 }
 
 .attendance-workspace__filters input {

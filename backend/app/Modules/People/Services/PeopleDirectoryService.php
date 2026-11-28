@@ -131,6 +131,7 @@ final class PeopleDirectoryService implements PeopleDirectory
             managerAssignmentId: $assignment?->manager_assignment_id !== null ? (int) $assignment->manager_assignment_id : null,
             validFrom: (string) $employment->valid_from,
             employmentType: (string) $employment->employment_type,
+            archived: $employment->archived_at !== null,
         );
     }
 

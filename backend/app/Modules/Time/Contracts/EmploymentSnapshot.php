@@ -16,5 +16,7 @@ final readonly class EmploymentSnapshot
         public ?int $managerEmploymentId = null,
         public ?int $orgUnitId = null,
         public string $employeeName = '',
+        public string $status = 'ACTIVE',
+        public bool $archived = false,
     ) {}
 }

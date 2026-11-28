@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   addDepartmentMember,
   assignmentTypeLabel,
@@ -27,12 +29,13 @@ const emit = defineEmits<{
 defineOptions({ name: 'DepartmentMembersPanel' })
 
 type AddDraft = {
-  employmentId: string
+  employmentId: number | null
   effectiveFrom: string
   reason: string
 }
 
-const draft = reactive<AddDraft>({ employmentId: '', effectiveFrom: '', reason: '' })
+const draft = reactive<AddDraft>({ employmentId: null, effectiveFrom: '', reason: '' })
+const pickerDate = todayBusinessDate()
 const adding = ref(false)
 const addError = ref<ApiError | null>(null)
 const localError = ref('')
@@ -57,7 +60,7 @@ function firstFieldError(field: string): string {
 watch(
   () => props.departmentId,
   () => {
-    draft.employmentId = ''
+    draft.employmentId = null
     draft.effectiveFrom = ''
     draft.reason = ''
     addError.value = null
@@ -70,9 +73,8 @@ watch(
 )
 
 function validateAdd(): string {
-  const employmentId = Number(draft.employmentId)
-  if (!Number.isSafeInteger(employmentId) || employmentId <= 0) {
-    return '请填写有效的员工关系编号。'
+  if (draft.employmentId === null) {
+    return '请选择员工。'
   }
   if (draft.effectiveFrom === '') {
     return '请填写生效日期。'
@@ -99,12 +101,12 @@ async function submitAdd(): Promise<void> {
   adding.value = true
   try {
     await addDepartmentMember(props.departmentId, {
-      employment_id: Number(draft.employmentId),
+      employment_id: draft.employmentId as number,
       effective_from: draft.effectiveFrom,
       reason: draft.reason.trim(),
     })
     ElMessage.success('部门成员已调入；历史任职保留。')
-    draft.employmentId = ''
+    draft.employmentId = null
     draft.effectiveFrom = ''
     draft.reason = ''
     emit('refresh')
@@ -234,13 +236,13 @@ function memberLabel(member: DepartmentMember | null): string {
 
     <footer v-if="canManage" class="panel__footer department-members__footer">
       <form class="department-member-form" @submit.prevent="submitAdd">
-        <label class="department-field">
-          <span>员工关系编号</span>
-          <input
+        <label class="department-field department-field--picker">
+          <span>员工</span>
+          <EmployeePicker
             v-model="draft.employmentId"
-            inputmode="numeric"
-            data-testid="member-employment-id"
-            autocomplete="off"
+            :as-of="pickerDate"
+            data-testid="member-employment-picker"
+            label="选择调入员工"
           />
           <small v-if="firstFieldError('employment_id')" class="department-field__error" data-testid="member-field-error-employment">
             {{ firstFieldError('employment_id') }}

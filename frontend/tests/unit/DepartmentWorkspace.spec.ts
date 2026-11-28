@@ -152,6 +152,26 @@ function mockWorkspaceGet(): void {
       })
     }
     if (path === '/v1/departments') return Promise.resolve(listResponse(DEPARTMENTS))
+    if (path === '/v1/employees') {
+      return Promise.resolve(listResponse([
+        {
+          employment_id: 44,
+          employee_no: 'E0044',
+          person_name: '合成成员',
+          status: 'ACTIVE',
+          hire_date: '2026-01-01',
+          current_assignment: { org_unit_id: 2, org_unit_name: '人力资源部', position_id: null, position_title: null },
+        },
+        {
+          employment_id: 88,
+          employee_no: 'E0088',
+          person_name: '合成负责人',
+          status: 'ACTIVE',
+          hire_date: '2020-01-01',
+          current_assignment: { org_unit_id: 1, org_unit_name: '总公司', position_id: null, position_title: null },
+        },
+      ]))
+    }
     if (path === '/v1/org-units/tree') return Promise.resolve(listResponse(TREE_ROWS))
     if (/^\/v1\/departments\/\d+\/members$/.test(path)) {
       return Promise.resolve(listResponse(MEMBER_ROWS))
@@ -267,7 +287,8 @@ describe('department workspace', () => {
     await drawer.get('[data-testid="department-code"]').setValue('SYN-001')
     await drawer.get('[data-testid="department-valid-from"]').setValue('2026-12-01')
     await drawer.get('[data-testid="department-valid-to"]').setValue('2026-12-01')
-    await drawer.get('[data-testid="department-manager"]').setValue('88')
+    await flushPromises()
+    await drawer.get('[data-testid="employee-option-88"]').trigger('click')
     await drawer.get('[data-testid="department-save"]').trigger('click')
 
     expect(wrapper.get('[data-testid="department-date-range-error"]').text()).toContain('晚于')
@@ -305,17 +326,18 @@ describe('department workspace', () => {
     const drawer = wrapper.get('[data-testid="department-form-drawer"]')
     expect((drawer.get('[data-testid="department-name"]').element as HTMLInputElement).value).toBe('人力资源部')
 
-    const parentOptions = drawer
-      .findAll('[data-testid="department-parent"] option')
-      .map((option) => option.attributes('value'))
-    expect(parentOptions).not.toContain('2')
-    expect(parentOptions).not.toContain('3')
-    expect(parentOptions).toContain('1')
-    expect(parentOptions).toContain('4')
+    await flushPromises()
+    const parentIds = drawer
+      .findAll('[data-testid="department-parent"] [data-testid^="department-option-"]')
+      .map((option) => option.attributes('data-testid'))
+    expect(parentIds).not.toContain('department-option-2')
+    expect(parentIds).not.toContain('department-option-3')
+    expect(parentIds).toContain('department-option-1')
+    expect(parentIds).toContain('department-option-4')
 
     await drawer.get('[data-testid="department-name"]').setValue('人力资源与行政部')
-    await drawer.get('[data-testid="department-parent"]').setValue('4')
-    await drawer.get('[data-testid="department-manager"]').setValue('88')
+    await drawer.get('[data-testid="department-option-4"]').trigger('click')
+    await drawer.get('[data-testid="employee-option-88"]').trigger('click')
     await drawer.get('[data-testid="department-save"]').trigger('click')
     await flushPromises()
 
@@ -389,7 +411,8 @@ describe('department workspace', () => {
     expect(panel.text()).toContain('员工关系 #44')
     expect(panel.text()).toContain('主任职')
 
-    await panel.get('[data-testid="member-employment-id"]').setValue('44')
+    await flushPromises()
+    await panel.get('[data-testid="employee-option-44"]').trigger('click')
     await panel.get('[data-testid="member-effective-date"]').setValue('2026-12-01')
     await panel.get('[data-testid="member-reason"]').setValue('合成部门调整')
     await panel.get('[data-testid="member-add"]').trigger('click')

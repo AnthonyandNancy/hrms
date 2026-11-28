@@ -58,6 +58,9 @@ final class OrganizationFactsService implements OrganizationFacts
             code: (string) $position->code,
             title: (string) $position->title,
             grade: $position->grade !== null ? (string) $position->grade : null,
+            status: (string) $position->status,
+            validFrom: (string) $position->valid_from,
+            validTo: (string) $position->valid_to,
         );
     }
 }

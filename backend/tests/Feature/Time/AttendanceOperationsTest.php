@@ -70,6 +70,40 @@ final class AttendanceOperationsTest extends TimeHttpTestCase
         ]);
     }
 
+    public function test_a_terminated_employment_cannot_receive_a_new_schedule(): void
+    {
+        $this->actAsAttendanceSpecialist();
+        $this->people->add(TimeTestFixtures::employment(1, status: 'TERMINATED'));
+        $this->shift(code: 'DAY');
+
+        $this->postJson('/v1/time/shift-schedules', [
+            'employment_id' => 1,
+            'business_date' => '2026-11-25',
+            'shift_template_id' => 1,
+        ], ['Idempotency-Key' => 'sch-terminated'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'EMPLOYMENT_NOT_ACTIVE');
+
+        $this->assertDatabaseCount('shift_schedules', 0);
+    }
+
+    public function test_an_archived_employment_cannot_receive_a_new_schedule(): void
+    {
+        $this->actAsAttendanceSpecialist();
+        $this->people->add(TimeTestFixtures::employment(1, archived: true));
+        $this->shift(code: 'DAY');
+
+        $this->postJson('/v1/time/shift-schedules', [
+            'employment_id' => 1,
+            'business_date' => '2026-11-25',
+            'shift_template_id' => 1,
+        ], ['Idempotency-Key' => 'sch-archived'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'EMPLOYMENT_NOT_ACTIVE');
+
+        $this->assertDatabaseCount('shift_schedules', 0);
+    }
+
     public function test_rescheduling_the_same_template_is_an_idempotent_replay(): void
     {
         $this->actAsAttendanceSpecialist();

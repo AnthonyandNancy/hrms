@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import EmptyState from '@/components/EmptyState.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
@@ -31,10 +33,11 @@ const actionError = ref('')
 const saving = ref(false)
 
 const form = reactive({
-  employmentId: '',
+  employmentId: null as number | null,
   businessDate: '',
   shiftTemplateId: '',
 })
+const pickerDate = todayBusinessDate()
 
 function positiveInteger(value: string): number | null {
   const trimmed = value.trim()
@@ -47,11 +50,10 @@ async function submit(): Promise<void> {
   actionMessage.value = ''
   actionError.value = ''
 
-  const employmentId = positiveInteger(form.employmentId)
   const shiftTemplateId = positiveInteger(form.shiftTemplateId)
 
-  if (employmentId === null) {
-    actionError.value = '员工任职 ID 必须是正整数。'
+  if (form.employmentId === null) {
+    actionError.value = '请选择员工。'
     return
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.businessDate)) {
@@ -66,7 +68,7 @@ async function submit(): Promise<void> {
   saving.value = true
   try {
     const result = await createAttendanceSchedule(
-      { employmentId, businessDate: form.businessDate, shiftTemplateId },
+      { employmentId: form.employmentId, businessDate: form.businessDate, shiftTemplateId },
       newAttendanceIdempotencyKey('attendance-schedule'),
     )
     actionMessage.value = result.replayed ? '相同排班已存在（幂等重放）。' : `排班已保存 #${result.scheduleId}`
@@ -105,9 +107,14 @@ async function submit(): Promise<void> {
 
     <ActionGate capability="time.shift.schedule.manage">
       <form class="attendance-schedules__form" data-testid="attendance-schedule-form" @submit.prevent="submit">
-        <label>
-          <span>员工任职 ID</span>
-          <input v-model="form.employmentId" data-testid="attendance-schedule-employment" inputmode="numeric" placeholder="来自授权范围" />
+        <label class="attendance-schedules__picker">
+          <span>员工</span>
+          <EmployeePicker
+            v-model="form.employmentId"
+            :as-of="pickerDate"
+            data-testid="attendance-schedule-employee-picker"
+            label="选择排班员工"
+          />
         </label>
         <label>
           <span>业务日期</span>

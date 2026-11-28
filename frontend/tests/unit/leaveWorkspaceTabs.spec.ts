@@ -108,6 +108,21 @@ const policies = {
 }
 
 function defaultGet(path: string): Promise<unknown> {
+  if (path === '/v1/employees') {
+    return Promise.resolve({
+      items: [{
+        employment_id: 2,
+        employee_no: 'E0002',
+        person_name: '代申请员工',
+        status: 'ACTIVE',
+        hire_date: '2026-01-01',
+        current_assignment: { org_unit_id: 5, org_unit_name: '人事部', position_id: null, position_title: null },
+      }],
+      page: 1,
+      page_size: 20,
+      total: 1,
+    })
+  }
   if (path === '/v1/time/leave/balances') return Promise.resolve(balances)
   if (path === '/v1/time/leave/types') return Promise.resolve(types)
   if (path === '/v1/time/leave/requests') return Promise.resolve(requests)
@@ -223,7 +238,8 @@ describe('Leave workspace seven-tab closure', () => {
     expect(openButton.attributes('disabled')).toBeDefined()
     expect(wrapper.find('[role="dialog"][aria-label="申请请假"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="leave-on-behalf-subject"]').setValue('2')
+    await flushPromises()
+    await wrapper.get('[data-testid="employee-option-2"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-testid="leave-on-behalf-open"]').attributes('disabled')).toBeUndefined()
   })

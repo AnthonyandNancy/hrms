@@ -34,6 +34,8 @@ final class PeopleEmploymentDirectory implements EmploymentDirectory
             managerEmploymentId: $snapshot->managerEmploymentId,
             orgUnitId: $snapshot->orgUnitId,
             employeeName: (string) ($snapshot->personName ?? ''),
+            status: $snapshot->status,
+            archived: $snapshot->archived,
         );
     }
 

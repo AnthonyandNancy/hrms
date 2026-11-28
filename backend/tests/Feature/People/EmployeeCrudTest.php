@@ -58,6 +58,24 @@ final class EmployeeCrudTest extends PeopleTestCase
             ->assertJsonPath('data.items.0.archived_by', 10);
     }
 
+    public function test_status_filter_is_server_scoped_and_rejects_unknown_statuses(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('STATUS-ORG');
+        $active = $scenario->employment($scenario->person(), 'STATUS-0001');
+        $scenario->assignment($active, $org);
+        $terminated = $scenario->employment($scenario->person(), 'STATUS-0002');
+        $terminated->forceFill(['status' => 'TERMINATED'])->save();
+        $scenario->assignment($terminated, $org);
+
+        $response = $this->getJson('/v1/employees?as_of=2026-11-23&status=TERMINATED')->assertOk();
+        $this->assertSame(1, $response->json('data.total'));
+        $this->assertSame('TERMINATED', $response->json('data.items.0.status'));
+        $this->assertSame((int) $terminated->id, $response->json('data.items.0.employment_id'));
+
+        $this->getJson('/v1/employees?as_of=2026-11-23&status=NOT_A_STATUS')->assertUnprocessable();
+    }
+
     public function test_employee_number_is_never_reused_after_archive(): void
     {
         $scenario = $this->scenario();

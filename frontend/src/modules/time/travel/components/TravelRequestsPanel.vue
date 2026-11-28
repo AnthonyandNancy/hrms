@@ -8,6 +8,9 @@ import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
 import { useSessionStore } from '@/stores/session'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   applicationStatusLabel,
   attendanceLinkStatusLabel,
@@ -51,8 +54,9 @@ const pageSize = ref(20)
 const statusFilter = ref('')
 const fromFilter = ref('')
 const toFilter = ref('')
-const employmentFilter = ref('')
-const departmentFilter = ref('')
+const employmentFilter = ref<number | null>(null)
+const departmentFilter = ref<number | null>(null)
+const filterPickerDate = todayBusinessDate()
 
 const detail = ref<TravelRequest | null>(null)
 const detailOpen = ref(false)
@@ -126,17 +130,15 @@ async function load(): Promise<void> {
   actionError.value = ''
 
   try {
-    const employment = employmentFilter.value.trim()
-    const department = departmentFilter.value.trim()
-    const employmentId = employment === '' ? null : Number(employment)
-    const departmentId = department === '' ? null : Number(department)
+    const employmentId = employmentFilter.value
+    const departmentId = departmentFilter.value
     const result = await getTravelRequests({
       view: props.mode === 'mine' ? 'my' : 'team',
       status: statusFilter.value,
       from: fromFilter.value,
       to: toFilter.value,
-      employmentId: employmentId !== null && Number.isSafeInteger(employmentId) ? employmentId : null,
-      departmentId: departmentId !== null && Number.isSafeInteger(departmentId) ? departmentId : null,
+      employmentId,
+      departmentId,
       page: page.value,
       pageSize: pageSize.value,
     })
@@ -255,16 +257,6 @@ function applyFilters(): void {
     return
   }
 
-  const employment = employmentFilter.value.trim()
-  const department = departmentFilter.value.trim()
-  if (employment !== '' && (!/^\d+$/.test(employment) || Number(employment) < 1)) {
-    actionError.value = '员工 ID 必须是正整数。'
-    return
-  }
-  if (department !== '' && (!/^\d+$/.test(department) || Number(department) < 1)) {
-    actionError.value = '部门 ID 必须是正整数。'
-    return
-  }
 
   actionError.value = ''
   page.value = 1
@@ -334,13 +326,13 @@ onMounted(() => {
         <span>结束日期</span>
         <input v-model="toFilter" data-testid="travel-to-filter" type="date" />
       </label>
-      <label v-if="mode === 'requests'">
-        <span>员工 ID</span>
-        <input v-model="employmentFilter" data-testid="travel-employment-filter" inputmode="numeric" placeholder="可选" />
+      <label v-if="mode === 'requests'" class="travel-requests__picker">
+        <span>员工</span>
+        <EmployeePicker v-model="employmentFilter" :as-of="filterPickerDate" data-testid="travel-employment-filter" label="筛选出差员工" />
       </label>
-      <label v-if="mode === 'requests'">
-        <span>部门 ID</span>
-        <input v-model="departmentFilter" data-testid="travel-department-filter" inputmode="numeric" placeholder="可选" />
+      <label v-if="mode === 'requests'" class="travel-requests__picker">
+        <span>部门</span>
+        <DepartmentPicker v-model="departmentFilter" :as-of="filterPickerDate" data-testid="travel-department-filter" label="筛选出差部门" />
       </label>
       <button type="submit" class="travel-requests__secondary" :disabled="loading">应用筛选</button>
     </form>
@@ -515,6 +507,7 @@ onMounted(() => {
 .travel-requests__filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
 .travel-requests__filters label, .travel-requests__cancel-box label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
 .travel-requests__filters select, .travel-requests__filters input, .travel-requests__cancel-box input { min-width: 140px; padding: 6px 8px; font: inherit; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 6px; }
+.travel-requests__picker { min-width: 240px; flex: 1 1 240px; }
 .travel-requests__row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .travel-requests__cancel-box { display: grid; gap: 6px; padding: 7px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 7px; }
 .travel-requests__wrap { max-width: 280px; white-space: normal; word-break: break-word; }

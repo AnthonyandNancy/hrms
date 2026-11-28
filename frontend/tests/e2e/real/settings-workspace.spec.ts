@@ -181,11 +181,18 @@ test.describe('@real settings workspace', () => {
     // File management is owned by the employee document surface.
     await expect(page.getByTestId('settings-files')).toBeVisible()
     await expect(page.getByTestId('settings-files')).toContainText('员工附件')
-    await expect(page.getByTestId('settings-files-employment')).toBeVisible()
-    const fileLink = page.getByTestId('settings-files-link')
-    if (await fileLink.count()) {
-      const href = await fileLink.getAttribute('href')
-      expect(href ?? '').toMatch(/^\/hr\/employees\/\d+\/files$/)
+    const employeePicker = page.getByTestId('settings-files-employment')
+    await expect(employeePicker).toBeVisible()
+    // The picker is the only way to choose a subject. Opening an attachment
+    // route requires a real selected employment, not a typed identifier.
+    const employeeOption = employeePicker.locator('[data-testid^="employee-option-"]').first()
+    if (await employeeOption.count()) {
+      await employeeOption.click()
+      const fileLink = page.getByTestId('settings-files-link')
+      if (await fileLink.count()) {
+        const href = await fileLink.getAttribute('href')
+        expect(href ?? '').toMatch(/^\/hr\/employees\/\d+\/files$/)
+      }
     }
   })
 })

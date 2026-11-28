@@ -23,7 +23,7 @@ final class AsOfEmployeeQuery
     public function __construct(private readonly OrganizationFacts $organization) {}
 
     /**
-     * @param  array{org_unit_id?: int|null, q?: string|null, include_archived?: bool|null}  $filters
+     * @param  array{org_unit_id?: int|null, q?: string|null, status?: string|null, include_archived?: bool|null}  $filters
      * @return array{items: list<array<string, mixed>>, page: int, page_size: int, total: int}
      */
     public function paginate(
@@ -52,7 +52,7 @@ final class AsOfEmployeeQuery
      * Exact export projection. The caller must enforce the field whitelist and
      * row cap; this method never silently truncates or fabricates a value.
      *
-     * @param  array{org_unit_id?: int|null, q?: string|null, include_archived?: bool|null}  $filters
+     * @param  array{org_unit_id?: int|null, q?: string|null, status?: string|null, include_archived?: bool|null}  $filters
      * @return array{items: list<array<string, mixed>>, total: int}
      */
     public function exportRows(
@@ -88,7 +88,7 @@ final class AsOfEmployeeQuery
     }
 
     /**
-     * @param  array{org_unit_id?: int|null, q?: string|null, include_archived?: bool|null}  $filters
+     * @param  array{org_unit_id?: int|null, q?: string|null, status?: string|null, include_archived?: bool|null}  $filters
      * @return Builder<Employment>
      */
     private function scopedQuery(
@@ -111,6 +111,10 @@ final class AsOfEmployeeQuery
 
         if (! (bool) ($filters['include_archived'] ?? false)) {
             $query->whereNull('archived_at');
+        }
+
+        if (($filters['status'] ?? null) !== null && $filters['status'] !== '') {
+            $query->where('status', (string) $filters['status']);
         }
 
         if (($filters['org_unit_id'] ?? null) !== null) {

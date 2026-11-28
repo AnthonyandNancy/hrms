@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
@@ -66,8 +68,8 @@ function blankDraft() {
     employee_no: '',
     hire_date: today(),
     employment_type: DISPLAY_CODES.employmentType.fullTime,
-    org_unit_id: props.orgUnits[0] === undefined ? '' : String(props.orgUnits[0].id),
-    position_id: '',
+    org_unit_id: props.orgUnits[0] === undefined ? null : props.orgUnits[0].id,
+    position_id: null as number | null,
     valid_from: '',
     salary_minor: '',
     currency: 'CNY',
@@ -107,8 +109,8 @@ function payload(): OnboardPayload {
       employment_type: draft.employment_type,
     },
     assignment: {
-      org_unit_id: Number(draft.org_unit_id),
-      position_id: draft.position_id === '' ? null : Number(draft.position_id),
+      org_unit_id: draft.org_unit_id as number,
+      position_id: draft.position_id,
       valid_from: draft.valid_from === '' ? null : draft.valid_from,
     },
     terms: {
@@ -196,8 +198,8 @@ function validate(): boolean {
     fieldErrors['employment.hire_date'] = '请选择入职日期。'
     valid = false
   }
-  const orgUnitId = Number(draft.org_unit_id)
-  if (!Number.isInteger(orgUnitId) || orgUnitId <= 0) {
+  const orgUnitId = draft.org_unit_id
+  if (orgUnitId === null || !Number.isInteger(orgUnitId) || orgUnitId <= 0) {
     fieldErrors['assignment.org_unit_id'] = '请选择部门。'
     valid = false
   }
@@ -356,22 +358,22 @@ watch(
         <legend>岗位任职</legend>
         <label class="employee-drawer__field">
           <span>部门 *</span>
-          <select v-model="draft.org_unit_id" aria-label="部门编号" :aria-invalid="fieldErrors['assignment.org_unit_id'] ? 'true' : undefined">
-            <option value="">请选择部门</option>
-            <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-              {{ unit.name }}{{ unit.code ? `（${unit.code}）` : '' }}
-            </option>
-          </select>
+          <DepartmentPicker
+            v-model="draft.org_unit_id"
+            :as-of="draft.hire_date === '' ? new Date().toISOString().slice(0, 10) : draft.hire_date"
+            aria-label="部门编号"
+            label="选择任职部门"
+          />
           <small v-if="fieldErrors['assignment.org_unit_id']" class="employee-drawer__field-error">{{ fieldErrors['assignment.org_unit_id'] }}</small>
         </label>
         <label class="employee-drawer__field">
           <span>岗位</span>
-          <select v-model="draft.position_id" aria-label="岗位编号" :aria-invalid="fieldErrors['assignment.position_id'] ? 'true' : undefined">
-            <option value="">不指定</option>
-            <option v-for="position in positions" :key="position.id" :value="String(position.id)">
-              {{ position.title }}{{ position.code ? `（${position.code}）` : '' }}
-            </option>
-          </select>
+          <PositionPicker
+            v-model="draft.position_id"
+            :department-id="draft.org_unit_id"
+            :as-of="draft.hire_date === '' ? new Date().toISOString().slice(0, 10) : draft.hire_date"
+            label="选择任职岗位"
+          />
           <small v-if="fieldErrors['assignment.position_id']" class="employee-drawer__field-error">{{ fieldErrors['assignment.position_id'] }}</small>
         </label>
         <label class="employee-drawer__field">

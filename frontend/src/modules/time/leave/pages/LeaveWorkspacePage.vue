@@ -17,6 +17,8 @@ import LeaveTypesPanel from '../components/LeaveTypesPanel.vue'
 import LeavePoliciesPanel from '../components/LeavePoliciesPanel.vue'
 import LeaveBalancePanel from '../components/LeaveBalancePanel.vue'
 import LeaveCalendarPanel from '../components/LeaveCalendarPanel.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   formatLeaveQuantity,
   getLeaveBalances,
@@ -77,6 +79,7 @@ const actionMessage = ref('')
 const drawerOpen = ref(false)
 const drawerMode = ref<'self' | 'on-behalf'>('self')
 const selectedEmploymentId = ref<number | null>(null)
+const subjectPickerDate = todayBusinessDate()
 
 const visibleTabs = computed(() =>
   TABS.filter((tab) => {
@@ -137,8 +140,7 @@ function openSelfDrawer(): void {
 }
 
 function onBehalfSubjectValue(): number | null {
-  const parsed = Number(selectedEmploymentId.value)
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+  return selectedEmploymentId.value
 }
 
 function openOnBehalfDrawer(): void {
@@ -357,13 +359,12 @@ function sectionLabel(key: string): string {
       <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
         <div v-if="canOnBehalf" class="leave-workspace__subject">
           <label>
-            <span>代申请员工任职编号</span>
-            <el-input
-              v-model.number="selectedEmploymentId"
-              type="number"
-              placeholder="先选择或输入员工任职编号"
-              style="width: 220px"
+            <span>代申请员工</span>
+            <EmployeePicker
+              v-model="selectedEmploymentId"
+              :as-of="subjectPickerDate"
               data-testid="leave-on-behalf-subject"
+              label="选择代申请员工"
             />
           </label>
           <button

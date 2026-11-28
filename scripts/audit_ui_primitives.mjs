@@ -23,7 +23,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const RAW_CONTROLS = new Set(['input', 'select', 'textarea', 'button', 'details'])
 const RAW_TABLES = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'])
 const RAW_FORM = new Set(['form'])
-const OVERLAYS = new Set(['el-drawer', 'el-dialog', 'formdrawer', 'formdialog', 'form-drawer', 'form-dialog'])
+const OVERLAYS = new Set(['el-drawer', 'el-dialog'])
 
 /**
  * Approved exceptions. Paths are repository-relative POSIX paths. An exception
@@ -32,23 +32,30 @@ const OVERLAYS = new Set(['el-drawer', 'el-dialog', 'formdrawer', 'formdialog', 
  */
 export const EXCEPTIONS = [
   {
-    path: 'frontend/src/components/DataTable.vue',
-    tags: ['table', 'thead', 'tbody', 'tr', 'th', 'td'],
-    reason: 'The current DataTable is the controlled native-table implementation; Step 4 replaces it with ElTable and removes this exception.',
-    owner: 'Step 4',
-    expires: '2026-12-31',
-  },
-  {
     path: 'frontend/src/shared/ui/FormDrawer.vue',
-    tags: ['el-drawer', 'formdrawer', 'form-drawer'],
-    reason: 'Shared overlay primitive encapsulates the Element Plus drawer lifecycle.',
+    tags: ['el-drawer', 'el-dialog', 'button', 'form-drawer'],
+    reason: 'Shared overlay primitive encapsulates the Element Plus drawer lifecycle and its discard confirmation.',
     owner: 'Shared UI',
     expires: '2027-06-30',
   },
   {
     path: 'frontend/src/shared/ui/FormDialog.vue',
-    tags: ['el-dialog', 'formdialog', 'form-dialog'],
+    tags: ['el-dialog', 'button', 'form-dialog'],
     reason: 'Shared overlay primitive encapsulates the Element Plus dialog lifecycle.',
+    owner: 'Shared UI',
+    expires: '2027-06-30',
+  },
+  {
+    path: 'frontend/src/shared/ui/BusinessForm.vue',
+    tags: ['button', 'el-form'],
+    reason: 'BusinessForm is the shared Element Plus form adapter and its field-error jump control.',
+    owner: 'Shared UI',
+    expires: '2027-06-30',
+  },
+  {
+    path: 'frontend/src/shared/ui/SearchPanel.vue',
+    tags: ['form', 'el-form'],
+    reason: 'SearchPanel owns the semantic search form used by shared filters.',
     owner: 'Shared UI',
     expires: '2027-06-30',
   },

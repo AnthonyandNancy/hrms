@@ -64,4 +64,48 @@ final class LifecycleValidator
                 ->withReason('EMPLOYMENT_NOT_FOUND');
         }
     }
+
+    /**
+     * Validate real, effective-dated references for a transfer. The target
+     * department must exist and be active, and a selected position must belong
+     * to that department and be active on the effective date.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function assertAssignmentChange(array $payload): void
+    {
+        $this->assertEmployment($payload);
+        $on = (string) ($payload['effective_date'] ?? $payload['effective_from'] ?? '');
+        $orgUnitId = (int) ($payload['org_unit_id'] ?? 0);
+        $org = $this->organization->orgUnit($orgUnitId);
+
+        if ($org === null
+            || $org->status !== 'ACTIVE'
+            || $org->validFrom > $on
+            || $org->validTo <= $on) {
+            throw (new ValidationException(['org_unit_id' => ['The target organization unit is not active on the effective date.']]))
+                ->withReason('ORG_UNIT_NOT_ACTIVE');
+        }
+
+        $positionId = isset($payload['position_id']) ? (int) $payload['position_id'] : null;
+
+        if ($positionId === null) {
+            return;
+        }
+
+        $position = $this->organization->position($positionId);
+
+        if ($position === null
+            || $position->orgUnitId !== $orgUnitId) {
+            throw (new ValidationException(['position_id' => ['The position does not belong to the target organization unit.']]))
+                ->withReason('POSITION_ORG_MISMATCH');
+        }
+
+        if ($position->status !== 'ACTIVE'
+            || $position->validFrom > $on
+            || $position->validTo <= $on) {
+            throw (new ValidationException(['position_id' => ['The position is not active on the effective date.']]))
+                ->withReason('POSITION_NOT_ACTIVE');
+        }
+    }
 }

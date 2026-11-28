@@ -79,6 +79,35 @@ final class EmploymentContractApiTest extends PeopleTestCase
             ->assertJsonPath('data.items.0.days_to_expiry', 8);
     }
 
+    public function test_a_contract_for_an_out_of_scope_employment_is_not_created(): void
+    {
+        $scenario = $this->scenario();
+        $mine = $scenario->employment($scenario->person(), 'CON-SCOPE-1');
+        $other = $scenario->employment($scenario->person(), 'CON-SCOPE-2');
+        $scenario->assignment($mine, $scenario->orgUnit('CON-SCOPE-MINE'));
+        $scenario->assignment($other, $scenario->orgUnit('CON-SCOPE-OTHER'));
+
+        $this->actAs(userId: 999);
+        $this->app->instance(
+            \App\Shared\Authorization\Authorizer::class,
+            new \Tests\Support\DirectoryScopeAuthorizer(
+                app(\App\Modules\People\Contracts\PeopleDirectory::class),
+                app(\App\Modules\Organization\Contracts\OrganizationDirectory::class),
+                'ORG_UNIT',
+                (int) \App\Modules\Organization\Models\OrgUnit::query()->where('code', 'CON-SCOPE-MINE')->value('id'),
+            ),
+        );
+
+        $this->postJson("/v1/employments/{$other->id}/contracts", [
+            'contract_no' => 'CT-SCOPE-DENIED',
+            'contract_type' => 'FIXED_TERM',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-12-31',
+        ], ['Idempotency-Key' => 'contract-scope-denied'])->assertNotFound();
+
+        $this->assertDatabaseMissing('employment_contracts', ['contract_no' => 'CT-SCOPE-DENIED']);
+    }
+
     public function test_out_of_scope_contract_read_is_404(): void
     {
         $scenario = $this->scenario();

@@ -61,6 +61,26 @@ final class TimeRequestScope
     }
 
     /**
+     * A schedule may target only an employment that is active for a new
+     * management write. A terminated or suspended employment remains readable
+     * for history, but cannot receive a new shift.
+     */
+    public function activeEmployment(TimeActor $actor, int $employmentId, string $businessDate): EmploymentSnapshot
+    {
+        $snapshot = $this->employment($actor, $employmentId, $businessDate);
+
+        if ($snapshot->archived || ! in_array($snapshot->status, ['ACTIVE', 'PROBATION', 'LEAVE'], true)) {
+            throw new ValidationException(
+                ['employment_id' => ['The employment is not active on the requested business date.']],
+                'The employment is not active on the requested business date.',
+                ['reason' => 'EMPLOYMENT_NOT_ACTIVE'],
+            );
+        }
+
+        return $snapshot;
+    }
+
+    /**
      * Resolve the caller's own employment or fail with the explicit SELF
      * business error. Never substitute 0: that turns a state problem into a
      * misleading 404.

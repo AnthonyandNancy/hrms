@@ -273,3 +273,8 @@ Baseline HEAD: `980c6de2054bae2a4d172ebb8f2fda3690362af3`
 - Step 4: complete — FormDrawer/FormDialog/PageShell/BusinessForm/SearchPanel + ElTable-backed
   DataTable contract; 14 primitive tests, 5 table contract tests and 76 consumer tests pass.
 - Step 5: next — real object pickers and server-side reference validation.
+- Step 5: complete — five real object pickers + lookup boundary, typed foreign keys replaced,
+  lifecycle/schedule/contract/compensation reference validation added; 17 picker tests, 140
+  focused frontend tests and 1,653 backend tests pass. Full frontend unit suite retains 17
+  pre-existing failures (verified independent of Step 4 changes), recorded FAIL not PASS.
+- Step 6: next — versioned import platform with domain-owned handlers.

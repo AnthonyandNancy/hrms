@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payroll;
 
+use App\Modules\Lifecycle\Models\EmploymentContractVersion;
 use App\Modules\Payroll\Models\EmployeeCompensation;
+use App\Modules\Payroll\Models\PayrollScheme;
 use Tests\Fakes\SpySensitiveAccessAuditor;
 use Tests\Support\PayrollTestCase;
 
@@ -112,6 +114,68 @@ final class CompensationTest extends PayrollTestCase
         ], $this->headers('mismatch-1'))->assertConflict();
 
         $this->assertSame('IDEMPOTENCY_PAYLOAD_MISMATCH', $conflict->json('data.reason'));
+    }
+
+    public function test_a_contract_version_from_another_employment_is_rejected(): void
+    {
+        $base = $this->seedPayrollBase();
+        $employmentId = (int) $base['employment_id'];
+        $other = $this->scenario->employment('E0002', 900000);
+        $otherVersion = EmploymentContractVersion::query()->create([
+            'employment_id' => (int) $other->id,
+            'terms_version' => 1,
+            'document_version' => 1,
+            'effective_from' => '2026-01-01',
+            'effective_to' => '2026-12-31',
+            'agreed_currency' => 'CNY',
+            'status' => 'RECORDED',
+            'recorded_at' => $this->clock->now(),
+            'source_type' => 'TEST',
+        ]);
+
+        $this->postJson('/v1/payroll/employee-plans', [
+            'employment_id' => $employmentId,
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1000000,
+            'currency' => 'CNY',
+            'contract_version_id' => (int) $otherVersion->id,
+        ], $this->headers('contract-mismatch-1'))
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'COMPENSATION_CONTRACT_EMPLOYMENT_MISMATCH');
+
+        $this->assertSame(0, EmployeeCompensation::query()->count());
+    }
+
+    public function test_a_retired_payroll_scheme_is_rejected_for_new_compensation(): void
+    {
+        $base = $this->seedPayrollBase();
+        $scheme = PayrollScheme::query()->create([
+            'code' => 'SCHEME-RETIRED',
+            'name' => 'Synthetic retired scheme',
+            'frequency' => 'MONTHLY',
+            'currency' => 'CNY',
+            'version' => 1,
+            'status' => 'RETIRED',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '9999-12-31',
+            'proration_divisor' => 'ANNUAL_DAYS_365',
+            'rounding_mode' => 'HALF_UP',
+            'overtime_multiplier' => '1.500000',
+            'allow_negative_net' => false,
+            'base_salary_cents' => 0,
+        ]);
+
+        $this->postJson('/v1/payroll/employee-plans', [
+            'employment_id' => (int) $base['employment_id'],
+            'effective_from' => '2026-01-01',
+            'base_salary_cents' => 1000000,
+            'currency' => 'CNY',
+            'payroll_scheme_id' => (int) $scheme->id,
+        ], $this->headers('retired-scheme-1'))
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'COMPENSATION_SCHEME_NOT_ACTIVE');
+
+        $this->assertSame(0, EmployeeCompensation::query()->count());
     }
 
     public function test_a_p2_reader_gets_compensation_metadata_without_the_p3_amount(): void

@@ -8,8 +8,6 @@ import {
   parseMinorUnitsInput,
   stableSubmissionKey,
   createMovement,
-  employeeLabel,
-  orgUnitLabel,
   type EmployeeOption,
   type MovementKind,
   type MovementCreateResult,
@@ -17,6 +15,12 @@ import {
   type StableSubmissionKey,
 } from '../api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
+import type { SalarySchemePickerRow } from '@/shared/ui/pickers/lookups'
+import { listSalarySchemePickerRows } from '@/shared/ui/pickers/lookups'
+import { todayBusinessDate } from '@/utils/format'
 
 const props = defineProps<{
   modelValue: boolean
@@ -107,11 +111,40 @@ const selectedEmployee = computed(() =>
   props.employees.find((employee) => String(employee.employmentId) === draft.employmentId) ?? null,
 )
 
+const movementSchemeRows = ref<SalarySchemePickerRow[]>([])
+const movementSchemeLoading = ref(false)
+
+async function loadMovementSchemes(): Promise<void> {
+  movementSchemeLoading.value = true
+  try {
+    movementSchemeRows.value = await listSalarySchemePickerRows(
+      draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate,
+    )
+  } catch {
+    movementSchemeRows.value = []
+  } finally {
+    movementSchemeLoading.value = false
+  }
+}
+
+function selectedSchemeLabel(): string {
+  const selected = movementSchemeRows.value.find((row) => row.code === draft.salarySchemeCode)
+  return selected === undefined ? '' : `${selected.code} · ${selected.name}`
+}
+
 const salaryPreview = computed(() => {
   const amount = parseMinorUnitsInput(draft.salaryMinor)
   if (amount === null) return ''
   return formatMinorUnits(amount, draft.salaryCurrency.trim().toUpperCase())
 })
+
+watch(
+  () => [props.modelValue, isSalary.value, draft.kind, draft.effectiveDate] as const,
+  ([open, salary]) => {
+    if (open && salary) void loadMovementSchemes()
+  },
+  { immediate: true },
+)
 
 const effectiveDisclosure = computed(() => {
   if (isSecondment.value) {
@@ -511,12 +544,13 @@ function submitForApproval(): void {
 
         <label v-if="needsEmployment" class="movement-field">
           <span>员工 *</span>
-          <select v-model="draft.employmentId" data-testid="movement-employment">
-            <option value="">请选择员工</option>
-            <option v-for="employee in employees" :key="employee.employmentId" :value="String(employee.employmentId)">
-              {{ employeeLabel(employee) }}
-            </option>
-          </select>
+          <EmployeePicker
+            :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
+            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+            data-testid="movement-employment"
+            label="选择异动员工"
+            @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
+          />
           <small v-if="selectedEmployee !== null" class="movement-field__hint">
             任职自 {{ selectedEmployee.validFrom ?? '—' }} 起
           </small>
@@ -561,12 +595,13 @@ function submitForApproval(): void {
           </label>
           <label class="movement-field">
             <span>入职组织 *</span>
-            <select v-model="draft.orgUnitId" data-testid="movement-target-org">
-              <option value="">请选择组织</option>
-              <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-                {{ orgUnitLabel(unit) }}
-              </option>
-            </select>
+            <DepartmentPicker
+              :model-value="draft.orgUnitId === '' ? null : Number(draft.orgUnitId)"
+              :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+              data-testid="movement-target-org"
+              label="选择入职组织"
+              @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
+            />
             <small v-if="firstFieldError('org_unit_id') !== ''" class="movement-field__error">
               {{ firstFieldError('org_unit_id') }}
             </small>
@@ -625,12 +660,13 @@ function submitForApproval(): void {
 
         <label v-if="isTransfer" class="movement-field">
           <span>目标组织 *</span>
-          <select v-model="draft.orgUnitId" data-testid="movement-target-org">
-            <option value="">请选择目标组织</option>
-            <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-              {{ orgUnitLabel(unit) }}
-            </option>
-          </select>
+          <DepartmentPicker
+            :model-value="draft.orgUnitId === '' ? null : Number(draft.orgUnitId)"
+            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+            data-testid="movement-target-org"
+            label="选择目标组织"
+            @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
+          />
           <small v-if="firstFieldError('org_unit_id') !== ''" class="movement-field__error">
             {{ firstFieldError('org_unit_id') }}
           </small>
@@ -638,7 +674,13 @@ function submitForApproval(): void {
 
         <label v-if="isTransfer || isSecondment" class="movement-field">
           <span>目标岗位（可选）</span>
-          <input v-model="draft.positionId" inputmode="numeric" placeholder="岗位编号" />
+          <PositionPicker
+            :model-value="draft.positionId === '' ? null : Number(draft.positionId)"
+            :department-id="isSecondment ? (draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)) : (draft.orgUnitId === '' ? null : Number(draft.orgUnitId))"
+            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+            label="选择目标岗位"
+            @update:model-value="(value) => (draft.positionId = value === null ? '' : String(value))"
+          />
           <small v-if="firstFieldError('position_id') !== ''" class="movement-field__error">
             {{ firstFieldError('position_id') }}
           </small>
@@ -646,7 +688,7 @@ function submitForApproval(): void {
 
         <label v-if="isTransfer" class="movement-field">
           <span>直属主管任职编号（可选）</span>
-          <input v-model="draft.managerAssignmentId" inputmode="numeric" />
+          <el-input v-model="draft.managerAssignmentId" inputmode="numeric" placeholder="主管任职编号（可选）" />
           <small v-if="firstFieldError('manager_assignment_id') !== ''" class="movement-field__error">
             {{ firstFieldError('manager_assignment_id') }}
           </small>
@@ -677,7 +719,15 @@ function submitForApproval(): void {
           </label>
           <label class="movement-field">
             <span>薪资方案代码（可选）</span>
-            <input v-model="draft.salarySchemeCode" maxlength="64" />
+            <el-select v-model="draft.salarySchemeCode" clearable filterable :loading="movementSchemeLoading" placeholder="选择薪资方案">
+              <el-option
+                v-for="row in movementSchemeRows"
+                :key="row.id"
+                :label="`${row.code} · ${row.name}（v${row.version}）`"
+                :value="row.code"
+              />
+            </el-select>
+            <small v-if="selectedSchemeLabel() !== ''" class="movement-field__hint">{{ selectedSchemeLabel() }}</small>
           </label>
           <p v-if="salaryPreview !== ''" class="movement-form__preview" data-testid="movement-salary-preview">
             格式化预览：{{ salaryPreview }}
@@ -687,12 +737,13 @@ function submitForApproval(): void {
         <template v-if="isSecondment">
           <label class="movement-field">
             <span>借调接收组织 *</span>
-            <select v-model="draft.hostOrgUnitId" data-testid="movement-host-org">
-              <option value="">请选择接收组织</option>
-              <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-                {{ orgUnitLabel(unit) }}
-              </option>
-            </select>
+            <DepartmentPicker
+              :model-value="draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)"
+              :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+              data-testid="movement-host-org"
+              label="选择借调接收组织"
+              @update:model-value="(value) => (draft.hostOrgUnitId = value === null ? '' : String(value))"
+            />
             <small v-if="firstFieldError('host_org_unit_id') !== ''" class="movement-field__error">
               {{ firstFieldError('host_org_unit_id') }}
             </small>

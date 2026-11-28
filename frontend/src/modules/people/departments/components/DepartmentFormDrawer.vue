@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   DEPARTMENT_TYPES,
   type Department,
@@ -29,21 +32,21 @@ defineOptions({ name: 'DepartmentFormDrawer' })
 type Draft = {
   name: string
   code: string
-  parentId: string
+  parentId: number | null
   type: DepartmentType
   validFrom: string
   validTo: string
-  managerEmploymentId: string
+  managerEmploymentId: number | null
 }
 
 const draft = reactive<Draft>({
   name: '',
   code: '',
-  parentId: '',
+  parentId: null,
   type: 'DEPARTMENT',
   validFrom: '',
   validTo: '',
-  managerEmploymentId: '',
+  managerEmploymentId: null,
 })
 
 const localError = ref('')
@@ -54,6 +57,8 @@ const open = computed({
 })
 
 const title = computed(() => (props.mode === 'create' ? '新增部门' : '编辑部门'))
+
+const pickerDate = computed(() => draft.validFrom === '' ? todayBusinessDate() : draft.validFrom)
 
 const dateRangeError = computed(() => {
   if (draft.validFrom === '' || draft.validTo === '') return ''
@@ -79,24 +84,21 @@ function hydrate(): void {
   if (props.mode === 'edit' && props.department !== null) {
     draft.name = props.department.name
     draft.code = props.department.code
-    draft.parentId = props.department.parent_id === null ? '' : String(props.department.parent_id)
+    draft.parentId = props.department.parent_id
     draft.type = props.department.type
     draft.validFrom = props.department.valid_from
     draft.validTo = props.department.valid_to === '9999-12-31' ? '' : props.department.valid_to
-    draft.managerEmploymentId =
-      props.department.manager_employment_id == null
-        ? ''
-        : String(props.department.manager_employment_id)
+    draft.managerEmploymentId = props.department.manager_employment_id ?? null
     return
   }
 
   draft.name = ''
   draft.code = ''
-  draft.parentId = props.preselectedParentId == null ? '' : String(props.preselectedParentId)
+  draft.parentId = props.preselectedParentId ?? null
   draft.type = 'DEPARTMENT'
   draft.validFrom = ''
   draft.validTo = ''
-  draft.managerEmploymentId = ''
+  draft.managerEmploymentId = null
 }
 
 watch(
@@ -119,14 +121,13 @@ function submit(): void {
   }
 
   const input: DepartmentUpdateInput = {
-    parent_id: draft.parentId === '' ? null : Number(draft.parentId),
+    parent_id: draft.parentId,
     code: draft.code.trim(),
     name: draft.name.trim(),
     type: draft.type,
     valid_from: draft.validFrom,
     valid_to: draft.validTo === '' ? null : draft.validTo,
-    manager_employment_id:
-      draft.managerEmploymentId === '' ? null : Number(draft.managerEmploymentId),
+    manager_employment_id: draft.managerEmploymentId,
   }
   emit('save', input)
 }
@@ -170,12 +171,13 @@ function submit(): void {
 
         <label class="department-field">
           <span>上级部门</span>
-          <select v-model="draft.parentId" data-testid="department-parent">
-            <option value="">无（根节点）</option>
-            <option v-for="option in parentOptions" :key="option.id" :value="String(option.id)">
-              {{ option.name }}（{{ option.code }}）
-            </option>
-          </select>
+          <DepartmentPicker
+            v-model="draft.parentId"
+            :as-of="pickerDate"
+            :exclude-subtree-of="props.department?.id ?? null"
+            data-testid="department-parent"
+            label="选择上级部门"
+          />
           <small v-if="firstFieldError('parent_id')" class="department-field__error" data-testid="field-error-parent">
             {{ firstFieldError('parent_id') }}
           </small>
@@ -212,14 +214,14 @@ function submit(): void {
 
         <label class="department-field department-field--wide">
           <span>负责人</span>
-          <input
+          <EmployeePicker
             v-model="draft.managerEmploymentId"
+            :as-of="pickerDate"
             data-testid="department-manager"
-            inputmode="numeric"
-            placeholder="按员工关系编号指定负责人"
+            label="选择部门负责人"
           />
           <small class="department-field__hint" data-testid="department-manager-hint">
-            按员工关系编号保存负责人；服务端校验该员工关系在生效日有效。
+            负责人来自授权员工目录；服务端会再次校验该员工在生效日有效。
           </small>
           <small
             v-if="firstFieldError('manager_employment_id')"

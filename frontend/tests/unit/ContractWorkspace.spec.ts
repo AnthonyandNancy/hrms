@@ -291,7 +291,8 @@ describe('contract workspace', () => {
     const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
 
     await wrapper.get('[data-testid="contract-create"]').trigger('click')
-    await wrapper.get('[data-testid="contract-employee"]').setValue('1')
+    await flushPromises()
+    await wrapper.get('[data-testid="employee-option-1"]').trigger('click')
     await wrapper.get('[data-testid="contract-no"]').setValue('CT-2027-0099')
     await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
     await wrapper.get('[data-testid="contract-end"]').setValue('2026-12-31')
@@ -475,7 +476,7 @@ describe('contract workspace', () => {
     wrapper.unmount()
   })
 
-  it('falls back to a manual employment id when the employee directory is not readable', async () => {
+  it('refuses manual employment-id entry when the employee directory is not readable', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/employments/contracts') return Promise.resolve(projectionEnvelope(CONTRACTS))
       if (path === '/v1/employees') {
@@ -488,17 +489,16 @@ describe('contract workspace', () => {
     await wrapper.get('[data-testid="contract-create"]').trigger('click')
     await flushPromises()
 
-    await wrapper.get('[data-testid="contract-employee-manual"]').setValue('7')
+    expect(wrapper.find('[data-testid="contract-employee-manual"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="contract-form-drawer"]').text()).toContain('没有读取员工目录的权限')
+
     await wrapper.get('[data-testid="contract-no"]').setValue('CT-2027-0007')
     await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
     await wrapper.get('[data-testid="contract-save"]').trigger('click')
     await flushPromises()
 
-    expect(resource.post).toHaveBeenCalledWith(
-      '/v1/employments/7/contracts',
-      expect.objectContaining({ contract_no: 'CT-2027-0007' }),
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
-    )
+    expect(wrapper.get('[data-testid="contract-form-drawer"]').text()).toContain('请选择员工')
+    expect(resource.post).not.toHaveBeenCalled()
   })
 
   it('hides write actions from a read-only role', async () => {

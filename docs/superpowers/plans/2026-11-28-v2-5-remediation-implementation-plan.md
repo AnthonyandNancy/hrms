@@ -1446,6 +1446,54 @@ Deferred:
 - Browser geometry/focus/zoom evidence → Step 13.
 - Full unit and full gate matrix → run before final sign-off; any failure reported, not hidden.
 
+### Step 5 Completed
+
+Modified:
+- `frontend/src/shared/ui/pickers/EmployeePicker.vue` (Add)
+- `frontend/src/shared/ui/pickers/DepartmentPicker.vue` (Add)
+- `frontend/src/shared/ui/pickers/PositionPicker.vue` (Add)
+- `frontend/src/shared/ui/pickers/ContractPicker.vue` (Add)
+- `frontend/src/shared/ui/pickers/SalarySchemePicker.vue` (Add)
+- `frontend/src/shared/ui/pickers/lookups.ts` (Add)
+- `frontend/src/modules/people/{contracts,departments,employees,lifecycle,positions}/**` forms
+- `frontend/src/modules/time/{attendance,leave,travel}/**` subject/filter surfaces
+- `frontend/src/modules/payroll/components/PayrollConfigPanel.vue`
+- `frontend/src/modules/platform/components/SettingsFileTab.vue`
+- `frontend/tests/unit/objectPickers.spec.ts` (Add)
+- `frontend/tests/unit/payrollReferencePickers.spec.ts` (Add)
+- affected form tests and `frontend/tests/e2e/real/settings-workspace.spec.ts`
+- `backend/app/Modules/{Lifecycle,Organization,People,Time}/**` reference read/validation paths
+- `backend/tests/Feature/**` reference negative/positive tests
+- `docs/openapi/openapi.yaml`, `frontend/src/generated/api.ts`
+- `scripts/audit_ui_primitives.mjs`, `scripts/tests/audit_ui_primitives.test.mjs`
+- `docs/evidence/v25/step5/**` (Add)
+
+Changes:
+- Added the five shared object pickers and a single lookup boundary. Pickers use real IDs,
+  display names/business numbers, leading-zero employee numbers, server pagination, debounce
+  cancellation, cross-page multi-select and explicit loading/empty/error/forbidden states.
+- Replaced typed foreign keys across onboarding, departments, positions, contracts, movement,
+  attendance, leave on-behalf, payroll compensation, travel filters and settings file navigation.
+- Added server reference failures for missing/out-of-scope/disabled references, employee-contract
+  mismatch, retired schemes, and inactive/archived scheduling subjects.
+- Added the OpenAPI employee `status` filter and regenerated types.
+
+Verification:
+- Picker tests: 17/17 PASS.
+- Focused frontend suites: 14 files / 140 tests PASS.
+- Full backend suite: 1,653 tests / 61,017 assertions PASS.
+- Focused backend suites: 103 tests / 642 PASS.
+- Typecheck, lint, Pint, PHPStan, build, OpenAPI, actions, page-model, route-coverage,
+  frontend-module and audit-fixture checks PASS.
+- UI audit: shared primitives clean; 1,737 page-scoped baseline violations remain owned by
+  later module migration.
+
+Failures / blocked:
+- Full frontend unit suite: 17 failures / 720 across 8 files. They reproduce with Step 4 shared
+  primitive changes stashed, so they are recorded as pre-existing module failures, not Step 5 PASS.
+- Live Playwright picker interaction is BLOCKED to the Step 13 real browser pass; only collection
+  was executed.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again

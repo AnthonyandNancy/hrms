@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useSessionStore } from '@/stores/session'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 
 const session = useSessionStore()
 const employmentId = ref<number | null>(session.principal?.employmentId ?? null)
+const pickerDate = todayBusinessDate()
 
 const filesRoute = computed(() =>
   employmentId.value !== null && Number.isSafeInteger(employmentId.value) && employmentId.value > 0
@@ -23,14 +26,13 @@ const filesRoute = computed(() =>
 
     <section class="settings-subpanel" data-testid="settings-files">
       <div class="settings-file-row">
-        <label class="settings-field">
-          <span>任职编号</span>
-          <el-input-number
+        <label class="settings-field settings-field--picker">
+          <span>员工</span>
+          <EmployeePicker
             v-model="employmentId"
-            :min="1"
-            :controls="false"
+            :as-of="pickerDate"
             data-testid="settings-files-employment"
-            aria-label="任职编号"
+            label="选择员工文件"
           />
         </label>
         <router-link
@@ -41,7 +43,7 @@ const filesRoute = computed(() =>
         >
           打开员工附件页
         </router-link>
-        <span v-else class="muted small">输入有效任职编号后打开员工附件页。</span>
+        <span v-else class="muted small">选择员工后打开员工附件页。</span>
       </div>
       <p class="muted small">附件列表与上传都由员工附件服务提供，需先选择任职记录。文件容量与全局访问策略尚无 API，本页不展示虚构开关。</p>
     </section>
@@ -82,6 +84,11 @@ const filesRoute = computed(() =>
   font-size: 12px;
   font-weight: 600;
 }
+.settings-field--picker {
+  max-width: 520px;
+  flex: 1 1 320px;
+}
+
 .settings-files__link {
   padding: 6px 10px;
   color: var(--color-brand-deep, #0f4956);

@@ -11730,6 +11730,7 @@ export interface operations {
                 as_of?: components["parameters"]["AsOf"];
                 org_unit_id?: number;
                 q?: string;
+                status?: "PROBATION" | "ACTIVE" | "LEAVE" | "SUSPENDED" | "TERMINATED";
                 page?: number;
                 page_size?: number;
             };

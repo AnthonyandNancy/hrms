@@ -203,6 +203,7 @@ final class LifecycleService implements OnboardingCaseCommand
     {
         match ($type) {
             LifecycleCaseType::ONBOARDING, LifecycleCaseType::REHIRE => $this->validator->assertOnboarding($payload),
+            LifecycleCaseType::ASSIGNMENT_CHANGE => $this->validator->assertAssignmentChange($payload),
             default => $this->validator->assertEmployment($payload),
         };
     }

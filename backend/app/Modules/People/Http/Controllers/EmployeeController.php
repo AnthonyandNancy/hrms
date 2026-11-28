@@ -42,6 +42,7 @@ final class EmployeeController
             'as_of' => ['nullable', new BusinessDateRule],
             'org_unit_id' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:120'],
+            'status' => ['nullable', 'string', 'in:'.implode(',', Employment::STATUSES)],
             'page' => ['nullable', 'integer', 'min:1'],
             'page_size' => ['nullable', 'integer', 'min:1', 'max:100'],
             'include_archived' => ['nullable', 'boolean'],
@@ -57,6 +58,7 @@ final class EmployeeController
             [
                 'org_unit_id' => $data['org_unit_id'] ?? null,
                 'q' => $data['q'] ?? null,
+                'status' => $data['status'] ?? null,
                 'include_archived' => (bool) ($data['include_archived'] ?? false),
             ],
             (int) ($data['page'] ?? 1),

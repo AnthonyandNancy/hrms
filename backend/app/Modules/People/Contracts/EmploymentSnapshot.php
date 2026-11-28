@@ -23,5 +23,6 @@ final readonly class EmploymentSnapshot
         public ?string $personName = null,
         public ?string $validFrom = null,
         public ?string $employmentType = null,
+        public bool $archived = false,
     ) {}
 }

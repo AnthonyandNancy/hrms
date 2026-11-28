@@ -10887,6 +10887,11 @@ paths:
           schema:
             type: string
             maxLength: 120
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PROBATION, ACTIVE, LEAVE, SUSPENDED, TERMINATED]
         - name: page
           in: query
           schema:
