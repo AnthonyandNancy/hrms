@@ -43,6 +43,7 @@ const TODAY = '2026-11-23'
 const TENANT_TIMEZONE = 'Asia/Shanghai'
 
 const CAPABILITIES = [
+  'iam.session.manage',
   'people.employee.read',
   'people.employee.manage',
   'people.employee.read',
@@ -92,16 +93,11 @@ const PRINCIPAL: Principal = {
   companyName: '澄明科技（上海）有限公司',
 }
 
+// V2.5 account-only employee: iam.session.manage is intrinsic to a live
+// session and the mock session inherits it from the base capability catalog.
+// No business self-service capability remains.
 const DEMO_EMPLOYEE_CAPABILITIES = [
-  'workflow.case.read',
-  'time.leave.request',
-  'time.leave.read',
-  'time.leave.ledger.read',
-  'time.attendance.read',
-  'time.attendance.correct.request',
-  'payroll.payslip.read.self',
-  'engagement.notice.read',
-  'reporting.dashboard.read',
+  'iam.session.manage',
 ] as const
 
 
@@ -133,7 +129,7 @@ export function sessionForRole(role: 'admin' | 'hr' | 'employee'): SessionBootst
     principal,
     capabilities,
     csrfToken: 'mock-csrf-token',
-    sessionExpiresAt: '2026-11-23T17:12:00Z',
+    sessionExpiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
     mfaEnrollmentRequired: false,
   }
 }
@@ -2363,48 +2359,20 @@ function metricDrilldown(metric: DashboardMetricCode): MetricDrilldown {
   }
 }
 
-function workspace(principal: Principal): WorkspaceProjection {
-  const employee = employeeSeed.find((item) => item.employeeNo === principal.employmentNo) ?? employeeSeed[0]!
+function workspace(principal: Principal, capabilities: readonly string[]): WorkspaceProjection {
   return {
-    employment_linked: true,
-    profile: {
-      employmentId: 5105,
-      name: principal.displayName,
-      initials: principal.initials,
-      employeeNo: principal.employmentNo,
-      jobTitle: principal.jobTitle,
-      orgName: principal.orgName,
-      managerName: employee.managerName,
-      workLocation: employee.workLocation,
-      email: principal.email,
-      phone: employee.phone,
+    employment_linked: principal.employmentNo !== '',
+    actor: {
+      userId: principal.userId,
+      username: principal.displayName,
+      roles: [],
     },
-    contract: employee.contract,
     businessDate: '2026-11-23',
-    attendanceSummary: attendanceFor().summary,
-    attendanceMonth: '2026-11',
-    attendanceException: { date: '2026-11-23', label: '下班打卡缺失' },
-    leaveBalances: leaves,
-    myRequests: caseDetails
-      .filter((item) => item.isMine)
-      .slice(0, 4)
-      .map((item) => ({
-        case_id: item.id,
-        leave_type_id: 1,
-        from_date: item.appliedAt.slice(0, 10),
-        to_date: item.appliedAt.slice(0, 10),
-        minutes: 480,
-        state: item.applicationStatus,
-      })),
-    payslips: payslipsFor(principal)
-      .slice(0, 3)
-      .map((slip) => ({
-        id: slip.id,
-        period: slip.period,
-        payDate: slip.payDate,
-        netCents: slip.netCents,
-        state: slip.state,
-      })),
+    shortcuts: [
+      { key: 'employees', label: '员工列表', path: '/hr/employees', capability: 'people.employee.read' },
+      { key: 'leave', label: '请假管理', path: '/leave', capability: 'time.leave.read' },
+      { key: 'workflow', label: '审批中心', path: '/workflow', capability: 'workflow.case.read' },
+    ].filter((shortcut) => capabilities.includes(shortcut.capability)),
     notices: notices
       .filter((notice) => notice.status === 'PUBLISHED')
       .slice(0, 3)
@@ -2545,16 +2513,6 @@ function clearMockRole(): void {
   document.cookie = 'hrms_mock_role=; Max-Age=0; path=/; SameSite=Lax'
 }
 
-function payslipsFor(principal: Principal | null): Payslip[] {
-  if (!principal) return []
-  return payslips.map((slip) => ({
-    ...slip,
-    employeeName: principal.displayName,
-    employeeNo: principal.employmentNo,
-    orgName: principal.orgName,
-  }))
-}
-
 export function createMockAdapter(options: { delay?: number } = {}): ApiAdapter {
   const latency = options.delay ?? 120
   let role: MockRole = 'admin'
@@ -2661,7 +2619,7 @@ export function createMockAdapter(options: { delay?: number } = {}): ApiAdapter 
       demoAccounts: () => [
         { role: 'admin', label: '超级管理员', username: 'demo.admin', password: 'Demo!2026', note: '完整治理与薪酬权限' },
         { role: 'hr', label: 'HR 管理员', username: 'demo.hr', password: 'Demo!2026', note: '人员、审批、考勤与薪酬批次' },
-        { role: 'employee', label: '普通员工', username: 'demo.employee', password: 'Demo!2026', note: '自助与本人数据' },
+        { role: 'employee', label: '普通员工', username: 'demo.employee', password: 'Demo!2026', note: '账号安全与管理工作台' },
         { role: 'mfa', label: 'MFA 演示账号', username: 'mfa@demo.example', password: 'Demo!2026', note: '触发动态口令第二步' },
       ],
     },
@@ -3156,7 +3114,7 @@ export function createMockAdapter(options: { delay?: number } = {}): ApiAdapter 
       },
     },
     workspace: {
-      get: () => current(workspace(currentSession.principal ?? PRINCIPAL)),
+      get: () => current(workspace(currentSession.principal ?? PRINCIPAL, currentSession.capabilities)),
     },
   }
 }

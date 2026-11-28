@@ -29,7 +29,7 @@ const requestId = computed(() => {
         请求编号：<span class="mono" data-testid="request-id">{{ requestId }}</span>
       </p>
       <div class="row" style="margin-top: 16px">
-        <el-button type="primary" @click="router.push('/workspace')">返回我的工作台</el-button>
+        <el-button type="primary" @click="router.push('/workspace')">返回管理工作台</el-button>
         <el-button @click="router.back()">返回上一页</el-button>
       </div>
     </section>

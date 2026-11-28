@@ -39,17 +39,20 @@ final class NoActiveEmploymentTest extends AuthorizationTestSupport
             ->assertJsonPath('code', 'NO_ACTIVE_EMPLOYMENT');
     }
 
-    public function test_workspace_without_employment_returns_an_empty_projection_instead_of_error(): void
+    public function test_workspace_without_employment_returns_a_management_projection_instead_of_error(): void
     {
         $admin = $this->adminWithoutEmployment();
         $this->loginAs($admin);
 
-        $this->getJson('/v1/me/workspace')
-            ->assertOk()
-            ->assertJsonPath('data.employment_linked', false)
-            ->assertJsonPath('data.profile.employmentId', null)
-            ->assertJsonPath('data.leaveBalances', [])
-            ->assertJsonPath('data.payslips', []);
+        $response = $this->getJson('/v1/me/workspace')->assertOk();
+
+        $response->assertJsonPath('data.employment_linked', false);
+        $response->assertJsonStructure([
+            'data' => ['actor' => ['userId', 'username', 'roles'], 'shortcuts', 'notices', 'freshness'],
+        ]);
+        $response->assertJsonMissingPath('data.profile');
+        $response->assertJsonMissingPath('data.leaveBalances');
+        $response->assertJsonMissingPath('data.payslips');
     }
 
     private function adminWithoutEmployment(): User

@@ -40,13 +40,19 @@ final class MeController
             'mfa_verified' => $principal->hasMfa(),
             'auth_version' => $principal->authVersion(),
             'company_name' => $this->companyName(),
+            // Project only the authorization generation this session is
+            // bound to. Earlier versions are retained as history and must not
+            // make a single current role appear twice.
             'roles' => BindingValidity::whereActiveOn(
                 UserRole::query()
-                    ->where('user_id', $principal->userId()),
+                    ->where('user_id', $principal->userId())
+                    ->where('auth_version', $principal->authVersion()),
                 $this->clock->now()->toDateString(),
             )
                 ->orderBy('role_code')
                 ->pluck('role_code')
+                ->unique()
+                ->values()
                 ->all(),
         ]);
     }

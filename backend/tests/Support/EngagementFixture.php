@@ -87,7 +87,7 @@ trait EngagementFixture
         foreach ([$manager, $userA, $userB] as $user) {
             UserRole::query()->create([
                 'user_id' => (int) $user->id,
-                'role_code' => 'EMPLOYEE',
+                'role_code' => 'NOTICE_RECIPIENT',
                 'valid_from' => '2026-01-01 00:00:00',
                 'valid_to' => '9999-12-31 00:00:00',
                 'granted_by' => null,

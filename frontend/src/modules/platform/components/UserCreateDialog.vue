@@ -1,26 +1,21 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+defineOptions({ name: 'UserCreateDialog' })
+
+import { reactive, ref, watch } from 'vue'
 import { resourcePost } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import FormDialog from '@/shared/ui/FormDialog.vue'
-
-export type EmploymentOption = {
-  employment_id: number
-  employee_no: string
-  person_name: string | null
-}
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 
 const props = withDefaults(
   defineProps<{
     modelValue: boolean
-    employmentOptions?: EmploymentOption[]
-    employmentLoading?: boolean
   }>(),
-  {
-    employmentOptions: () => [],
-    employmentLoading: false,
-  },
+  {},
 )
+
+const pickerDate = todayBusinessDate()
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -37,7 +32,7 @@ const form = reactive({
   email: '',
   displayName: '',
   password: '',
-  employmentId: '',
+  employmentId: null as number | null,
 })
 
 const FIELD_LABELS: Record<string, string> = {
@@ -48,19 +43,12 @@ const FIELD_LABELS: Record<string, string> = {
   employment_id: '任职绑定',
 }
 
-const employmentChoices = computed(() =>
-  props.employmentOptions.map((option) => ({
-    value: String(option.employment_id),
-    label: `${option.employee_no}${option.person_name ? ` · ${option.person_name}` : ''}`,
-  })),
-)
-
 function reset(): void {
   form.username = ''
   form.email = ''
   form.displayName = ''
   form.password = ''
-  form.employmentId = ''
+  form.employmentId = null
   fieldErrors.value = {}
   generalError.value = ''
   submitting.value = false
@@ -137,13 +125,6 @@ function validate(): boolean {
     errors.password = '初始密码过长。'
   }
 
-  if (form.employmentId.trim() !== '') {
-    const parsed = Number(form.employmentId)
-    if (!Number.isInteger(parsed) || parsed <= 0) {
-      errors.employment_id = '任职编号必须是正整数。'
-    }
-  }
-
   fieldErrors.value = errors
   return Object.keys(errors).length === 0
 }
@@ -161,8 +142,8 @@ async function submit(): Promise<void> {
     password: form.password,
   }
 
-  if (form.employmentId.trim() !== '') {
-    payload.employment_id = Number(form.employmentId)
+  if (form.employmentId !== null) {
+    payload.employment_id = form.employmentId
   }
 
   submitting.value = true
@@ -208,7 +189,7 @@ async function submit(): Promise<void> {
       <div class="platform-form-grid">
         <label class="platform-field">
           <span>用户名 *</span>
-          <input
+          <el-input
             v-model="form.username"
             data-testid="user-username"
             autocomplete="off"
@@ -223,7 +204,7 @@ async function submit(): Promise<void> {
 
         <label class="platform-field">
           <span>邮箱</span>
-          <input
+          <el-input
             v-model="form.email"
             data-testid="user-email"
             type="email"
@@ -239,7 +220,7 @@ async function submit(): Promise<void> {
 
       <label class="platform-field">
         <span>显示名称 *</span>
-        <input
+        <el-input
           v-model="form.displayName"
           data-testid="user-display-name-input"
           autocomplete="off"
@@ -254,11 +235,12 @@ async function submit(): Promise<void> {
 
       <label class="platform-field">
         <span>初始密码 *</span>
-        <input
+        <el-input
           v-model="form.password"
           data-testid="user-password"
           type="password"
           autocomplete="new-password"
+          show-password
           maxlength="1024"
           :aria-invalid="fieldErrors.password !== undefined"
         />
@@ -268,29 +250,21 @@ async function submit(): Promise<void> {
         </small>
       </label>
 
-      <label class="platform-field">
-        <span>员工任职绑定</span>
-        <input
-          v-model="form.employmentId"
-          data-testid="user-employment-input"
-          list="user-employment-options"
-          inputmode="numeric"
-          autocomplete="off"
-          placeholder="可选，输入或选择任职编号"
-          :aria-invalid="fieldErrors.employment_id !== undefined"
+      <div class="platform-field" data-testid="user-employment-picker">
+        <span>员工任职绑定（可选）</span>
+        <p class="muted small">
+          账号与员工是两个独立对象。只有确实需要登录的员工才绑定任职；不绑定不影响管理账号使用管理工作台。
+        </p>
+        <EmployeePicker
+          :model-value="form.employmentId"
+          :as-of="pickerDate"
+          label="选择要绑定任职的员工"
+          @update:model-value="(value) => (form.employmentId = Array.isArray(value) ? value[0] ?? null : value)"
         />
-        <datalist id="user-employment-options">
-          <option v-for="choice in employmentChoices" :key="choice.value" :value="choice.value">
-            {{ choice.label }}
-          </option>
-        </datalist>
-        <small class="muted small">
-          {{ props.employmentLoading ? '正在加载可绑定任职…' : '不绑定任职时，该账号仅用于系统管理或数据查看。' }}
-        </small>
         <small v-if="fieldErrors.employment_id" class="field-error" data-testid="field-error-employment">
           {{ fieldErrors.employment_id }}
         </small>
-      </label>
+      </div>
     </div>
   </FormDialog>
 </template>

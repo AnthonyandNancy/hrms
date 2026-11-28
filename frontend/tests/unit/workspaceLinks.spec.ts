@@ -5,15 +5,15 @@ import { PAGE_REGISTRY } from '@/router/registry'
 
 const workspace = readFileSync(resolve(__dirname, '../../src/views/WorkspaceView.vue'), 'utf8')
 const taskList = readFileSync(
-  resolve(__dirname, '../../src/modules/platform/self-service/components/MyTasks.vue'),
+  resolve(__dirname, '../../src/modules/platform/workbench/MyTasks.vue'),
   'utf8',
 )
 
 const registered = new Set(PAGE_REGISTRY.map((page) => page.path))
 
 describe('M01 workspace links', () => {
-  it('routes through the internal route constants rather than dead literals', () => {
-    expect(workspace).toContain('INTERNAL_ROUTES')
+  it('navigates only through server-provided shortcut paths', () => {
+    expect(workspace).toContain('shortcut.path')
     expect(workspace).not.toMatch(/go\('\/[a-z]/)
   })
 

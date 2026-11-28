@@ -141,8 +141,10 @@ final class PagePermissionCoverageTest extends TestCase
             $this->assertSame($allCodes, $sorted, "{$role} must be assigned all 37 pages.");
         }
 
+        // EMPLOYEE is now an account-only security template, not a personal
+        // business portal. It must reach only the two base-security pages.
         $employeePages = $assignments->pagesForRole('EMPLOYEE');
-        $this->assertNotEmpty($employeePages);
+        $this->assertSame(['/account', '/workspace'], array_column($employeePages, 'path'));
 
         foreach ($employeePages as $page) {
             $this->assertSame(

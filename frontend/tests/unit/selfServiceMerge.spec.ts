@@ -4,7 +4,7 @@ import { INTERNAL_ROUTES } from '@/shared/navigation/internalRoutes'
 
 const retired = ['/account/mfa', '/account/sessions', '/self-service']
 
-describe('M01 self-service merge', () => {
+describe('M01 account/self-service retirement', () => {
   it('permanently deletes the legacy account and self-service routes', () => {
     const paths = PAGE_REGISTRY.map((page) => page.path)
     for (const path of retired) expect(paths).not.toContain(path)
@@ -17,11 +17,15 @@ describe('M01 self-service merge', () => {
     expect(accounts[0]?.menu?.label).toBe('登录与账号安全')
   })
 
-  it('keeps all self-service entry points on surviving workspaces', () => {
+  it('keeps management destinations but no personal business entry point', () => {
     expect(INTERNAL_ROUTES.account).toBe('/account')
     expect(INTERNAL_ROUTES.workflow).toBe('/workflow')
     expect(INTERNAL_ROUTES.payroll).toBe('/payroll')
     expect(INTERNAL_ROUTES.leave).toBe('/leave')
     expect(INTERNAL_ROUTES.training).toBe('/training')
+
+    const workspace = PAGE_REGISTRY.find((page) => page.path === '/workspace')
+    expect(workspace?.actorMode).toBe('management')
+    expect(workspace?.subjectMode).toBe('none')
   })
 })

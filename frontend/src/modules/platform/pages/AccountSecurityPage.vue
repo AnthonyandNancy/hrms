@@ -264,7 +264,7 @@ onMounted(() => {
 <template>
   <PageShell
     title="登录与账号安全"
-    description="管理与本账号关联的密码、登录设备和可选的第二因素。能力校验始终由服务端按角色授权执行。"
+    description="管理与本账号关联的密码、登录设备和可选的第二因素。这里是账号安全，不是员工自助门户；员工业务数据由有权限的管理页面维护。"
     data-testid="account-security-page"
   >
     <template #actions>
@@ -277,7 +277,7 @@ onMounted(() => {
     <section v-if="!canOpen" class="account-security__card" role="alert" data-testid="account-forbidden">
       <h2>无权访问账号安全</h2>
       <p class="account-security__copy">
-        当前账号没有管理自身登录会话的能力。请联系系统管理员授予自助会话权限后再试。
+        当前账号没有管理自身登录会话的能力。iam.session.manage 是每个账号的固有账号安全权限；如缺失，请重新登录或联系系统管理员检查账号状态。
       </p>
       <p class="account-security__muted">错误类别：FORBIDDEN · 能力：iam.session.manage</p>
     </section>

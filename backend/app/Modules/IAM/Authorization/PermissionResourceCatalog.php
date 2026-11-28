@@ -154,7 +154,7 @@ final class PermissionResourceCatalog
                 'required_capability' => 'iam.session.manage',
                 'actions' => ['iam.session.manage'],
                 'menu_group' => '工作台与安全',
-                'menu_label' => '我的工作台',
+                'menu_label' => '管理工作台',
                 'order' => 0,
                 'icon' => 'HomeFilled',
                 'component_key' => 'base/WorkspaceView',

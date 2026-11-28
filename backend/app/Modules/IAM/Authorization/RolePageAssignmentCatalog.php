@@ -156,12 +156,11 @@ final class RolePageAssignmentCatalog
             '仪表盘', '报表中心', '员工档案', '考勤打卡', '请假管理', '加班管理',
             '出差管理', '绩效考核', '培训管理', '公告通知',
         ], ['/workflow', '/notifications']);
-        $rolePages['EMPLOYEE'] = $this->selectPaths($pages, [
-            '/workspace', '/account',
-            '/hr/employees', '/hr/employees/:id', '/hr/contracts',
-            '/attendance', '/leave', '/overtime', '/travel',
-            '/performance', '/training', '/notices', '/notifications', '/benefits',
-        ]);
+        // Account-only template: business pages are management surfaces and
+        // must be granted through an explicit management role. Keeping only
+        // the two base-security pages prevents the shell from advertising a
+        // self-service portal the backend no longer authorizes.
+        $rolePages['EMPLOYEE'] = $this->selectPaths($pages, ['/workspace', '/account']);
         $rolePages['AUDITOR'] = $this->select($pages, [
             '仪表盘', '报表中心', '公告通知',
         ], ['/system/audit', '/system/pages', '/workflow', '/notifications']);

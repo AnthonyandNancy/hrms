@@ -1,0 +1,9 @@
+V2.5 Step 7 UI primitive audit
+==============================
+ok=false
+scannedVueFiles=219
+failures=1700
+filesWithFailures=145
+Step 7-owned surface failures=0
+Targets checked: WorkspaceView, UserCreateDialog, SystemUsersPage, AccountSecurityPage, workbench/MyTasks, workbench/api, FormDialog, FormDrawer
+The remaining failures are the pre-existing page baseline owned by later module steps and are not reported as PASS.

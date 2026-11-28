@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
  * Covers, in one authenticated session:
  *  1. the unauthenticated redirect contract;
  *  2. login landing on the workspace, not /forbidden;
- *  3. the workspace as the self-service portal;
+ *  3. the workspace as a management workbench (no personal projection);
  *  4. destructive removal of /self-service, /account/mfa and /account/sessions;
  *  5. the single /account profile + sessions + optional MFA page.
  *
@@ -16,6 +16,9 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
 const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.employee'
+// The UI is served by Vite, but API assertions must target the configured
+// backend when the suite runs against an isolated stack on a non-default port.
+const BACKEND = (process.env.HRMS_BACKEND_URL ?? '').replace(/\/$/, '')
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M01 test.')
 
@@ -25,7 +28,7 @@ async function login(page: Page): Promise<void> {
   await page.getByRole('button', { name: '登录', exact: true }).click()
 }
 
-test('@real M01 login, workspace self-service and account security', async ({ page }) => {
+test('@real M01 login, management workspace and account security', async ({ page }) => {
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
@@ -41,38 +44,45 @@ test('@real M01 login, workspace self-service and account security', async ({ pa
   await expect(page).not.toHaveURL(/forbidden/)
   await expect(page.locator('button.nav-link--group').first()).toBeVisible()
 
-  // 3. The projection is the caller's own employment, never a selected id.
-  const meResponse = await page.request.get('/v1/me', { headers: { Accept: 'application/json' } })
+  // 3. The workspace is a management workbench, not a personal projection.
+  const meResponse = await page.request.get(`${BACKEND}/v1/me`, { headers: { Accept: 'application/json' } })
   expect(meResponse.status()).toBe(200)
-  const me = (await meResponse.json()) as { data?: { employment_id?: number | null } }
 
-  const workspaceResponse = await page.request.get('/v1/me/workspace', {
+  const workspaceResponse = await page.request.get(`${BACKEND}/v1/me/workspace`, {
     headers: { Accept: 'application/json' },
   })
   expect(workspaceResponse.status()).toBe(200)
   const workspace = (await workspaceResponse.json()) as {
     data?: {
       employment_linked?: boolean
-      profile?: { employmentId?: number | null; employeeNo?: string }
+      actor?: { userId?: number; username?: string | null; roles?: string[] }
+      shortcuts?: Array<{ key: string; path: string; capability: string }>
+      profile?: unknown
+      payslips?: unknown
     }
   }
-  expect(workspace.data?.employment_linked).toBe(true)
-  expect(workspace.data?.profile?.employmentId ?? null).toBe(me.data?.employment_id ?? null)
-  expect(workspace.data?.profile?.employeeNo ?? '').not.toBe('')
+  expect(workspace.data?.actor?.userId).toBeGreaterThan(0)
+  expect(workspace.data?.profile).toBeUndefined()
+  expect(workspace.data?.payslips).toBeUndefined()
 
-  await expect(page.getByTestId('workspace-quick-actions')).toBeVisible()
-  await expect(page.getByTestId('quick-account')).toBeVisible()
-  await expect(page.getByTestId('quick-overtime')).toBeVisible()
-  // No workflow.case.read => no task panel and no task request.
-  await expect(page.getByTestId('my-tasks')).toHaveCount(0)
+  const accountOnly = (workspace.data?.shortcuts ?? []).length === 0
+  if (accountOnly) {
+    await expect(page.getByText('暂无管理入口')).toBeVisible()
+  } else {
+    await expect(page.getByTestId('workspace-shortcuts')).toBeVisible()
+  }
+
+  // No business self-service widgets may be rendered on any account.
+  await expect(page.getByTestId('workspace-self-payslips')).toHaveCount(0)
+  await expect(page.getByTestId('workspace-start-leave')).toHaveCount(0)
+  await expect(page.getByTestId('workspace-quick-actions')).toHaveCount(0)
 
   const main = page.locator('#main-content')
-  await expect(main.getByLabel(/选择员工|员工选择器/)).toHaveCount(0)
   await expect(main.getByRole('link', { name: '用户管理' })).toHaveCount(0)
   await expect(main.getByRole('link', { name: '角色管理' })).toHaveCount(0)
 
   // 4. /account is one page with three sections.
-  await page.getByTestId('quick-account').click()
+  await page.goto('/account', { waitUntil: 'load' })
   await expect(page).toHaveURL(/\/account$/)
   await expect(page.getByTestId('account-profile')).toBeVisible()
   await expect(page.getByTestId('account-sessions')).toBeVisible()

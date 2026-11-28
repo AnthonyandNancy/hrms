@@ -54,6 +54,27 @@ final class MePermissionsPageGrantTest extends TestCase
         $this->assertSame([], $nonPublic);
     }
 
+    public function test_me_role_list_exposes_each_current_role_once(): void
+    {
+        $user = User::factory()->create(['auth_version' => 2]);
+        UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => 'HR_ADMIN',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'reason' => 'TEST',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+        $this->role($user, 'HR_ADMIN');
+        $this->role($user, 'EMPLOYEE');
+
+        $this->actAs($user);
+        $roles = $this->getJson('/v1/me')->assertOk()->json('data.roles');
+
+        $this->assertSame(['EMPLOYEE', 'HR_ADMIN'], $roles);
+    }
+
     public function test_an_expired_role_grant_does_not_authorize_a_page(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);
@@ -81,6 +102,13 @@ final class MePermissionsPageGrantTest extends TestCase
      */
     private function permissions(User $user): array
     {
+        $this->actAs($user);
+
+        return $this->getJson('/v1/me/permissions')->assertOk()->json('data');
+    }
+
+    private function actAs(User $user): void
+    {
         $principal = new AuthenticatedPrincipal(
             userId: (int) $user->id,
             employmentId: 1,
@@ -92,8 +120,6 @@ final class MePermissionsPageGrantTest extends TestCase
         $this->app->instance(Principal::class, $principal);
         $this->app->instance(AuthenticatedPrincipal::class, $principal);
         $this->app->make(AuthenticationContext::class)->set($principal);
-
-        return $this->getJson('/v1/me/permissions')->assertOk()->json('data');
     }
 
     private function role(User $user, string $roleCode): void

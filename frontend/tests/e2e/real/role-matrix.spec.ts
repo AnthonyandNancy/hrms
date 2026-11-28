@@ -46,10 +46,11 @@ const ROLES: RoleCase[] = [
     hiddenButton: '新增用户',
   },
   {
+    // V2.5 account-only employee: no business menu group at all.
     role: '普通员工',
     username: process.env.HRMS_DEMO_EMPLOYEE ?? 'demo.employee',
-    visibleGroup: '仪表盘',
-    forbiddenPath: '/system/roles',
+    visibleGroup: '工作台与安全',
+    forbiddenPath: '/hr/employees',
     hiddenButton: '新增用户',
   },
   {

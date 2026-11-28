@@ -2,12 +2,14 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { resourceGet, resourcePatch } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { rowText, rowsFrom, type PlatformRow } from '../platformRead'
-import UserCreateDialog, { type EmploymentOption } from '../components/UserCreateDialog.vue'
+import UserCreateDialog from '../components/UserCreateDialog.vue'
 import UserRoleDrawer, { type RoleChoice, type UserRoleRow } from '../components/UserRoleDrawer.vue'
 import UserPermissionPreview from '../components/UserPermissionPreview.vue'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
@@ -46,8 +48,6 @@ const roleLoading = ref(false)
 const rolePermissionDenied = ref(false)
 
 const createOpen = ref(false)
-const employmentOptions = ref<EmploymentOption[]>([])
-const employmentLoading = ref(false)
 
 const roleDrawerOpen = ref(false)
 const selectedUser = ref<UserRow | null>(null)
@@ -195,30 +195,10 @@ async function loadRoles(): Promise<void> {
   }
 }
 
-async function loadEmploymentOptions(): Promise<void> {
-  if (!session.can('people.employee.read')) return
-  employmentLoading.value = true
-  try {
-    const payload = await resourceGet<unknown>('/v1/employees', { page: 1, page_size: 100 })
-    employmentOptions.value = rowsFrom(payload)
-      .map((row) => ({
-        employment_id: Number(row.employment_id ?? row.id ?? 0),
-        employee_no: rowText(row, 'employee_no', ''),
-        person_name: rowText(row, 'person_name', '') === '—' ? null : rowText(row, 'person_name', ''),
-      }))
-      .filter((option) => Number.isInteger(option.employment_id) && option.employment_id > 0)
-  } catch {
-    employmentOptions.value = []
-  } finally {
-    employmentLoading.value = false
-  }
-}
-
 function openCreate(): void {
   actionError.value = ''
   actionMessage.value = ''
   createOpen.value = true
-  if (employmentOptions.value.length === 0) void loadEmploymentOptions()
 }
 
 function openRoleDrawer(user: PlatformRow): void {
@@ -539,12 +519,7 @@ onMounted(async () => {
       </DataTable>
     </section>
 
-    <UserCreateDialog
-      v-model="createOpen"
-      :employment-options="employmentOptions"
-      :employment-loading="employmentLoading"
-      @created="refreshAfterCreate"
-    />
+    <UserCreateDialog v-model="createOpen" @created="refreshAfterCreate" />
 
     <UserRoleDrawer
       v-model="roleDrawerOpen"
@@ -557,16 +532,25 @@ onMounted(async () => {
       @saved="refreshAfterRoleSave"
     />
 
-    <el-drawer v-model="previewOpen" size="min(680px, 94vw)" title="权限预览">
+    <FormDrawer
+      v-model="previewOpen"
+      title="权限预览"
+      size="lg"
+      cancel-text="关闭"
+      @confirm="previewOpen = false"
+    >
       <UserPermissionPreview :preview="preview" :loading="previewLoading" />
-    </el-drawer>
+    </FormDrawer>
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingAction !== null"
       :title="confirmTitle"
-      width="460px"
-      :close-on-click-modal="false"
-      @close="closeConfirm"
+      size="sm"
+      confirm-text="确认"
+      :confirm-loading="actionLoading"
+      :dirty="statusReason !== ''"
+      @update:model-value="(open: boolean) => { if (!open) closeConfirm() }"
+      @confirm="confirmPending"
     >
       <div data-testid="confirm-message">
         <p>{{ confirmMessage }}</p>
@@ -574,14 +558,13 @@ onMounted(async () => {
           <span>操作原因 *</span>
           <el-input v-model="statusReason" data-testid="confirm-reason" maxlength="255" placeholder="至少 3 个字符" />
         </label>
+        <p v-if="actionError" class="inline-error" role="alert" data-testid="role-error">{{ actionError }}</p>
       </div>
-      <template #footer>
-        <el-button @click="closeConfirm">取消</el-button>
-        <el-button type="danger" :loading="actionLoading" data-testid="confirm-ok" @click="confirmPending">
-          确认
-        </el-button>
+      <template #footer="{ confirm, cancel, loading: confirmBusy }">
+        <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+        <el-button type="danger" :loading="confirmBusy" data-testid="confirm-ok" @click="confirm">确认</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </PageShell>
 </template>
 

@@ -6,13 +6,13 @@ async function loginAsAdmin(page: Page): Promise<void> {
   await page.getByLabel('密码').fill('Demo!2026')
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page).toHaveURL(/\/workspace/)
-  await expect(page.getByRole('heading', { name: /林若桐，下午好/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '管理工作台' })).toBeVisible()
 }
 
 test.describe('@smoke mock-mode critical journeys', () => {
   test('login -> dashboard -> KPI drill-down with matching total', async ({ page }) => {
     await loginAsAdmin(page)
-    await page.getByRole('link', { name: '人力仪表盘' }).click()
+    await page.goto('/dashboard')
     await expect(page).toHaveURL(/\/dashboard/)
     await expect(page.getByRole('heading', { name: /林若桐，下午好/ })).toBeVisible()
 

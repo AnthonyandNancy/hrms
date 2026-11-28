@@ -5440,99 +5440,55 @@ components:
       type: object
       required:
         - employment_linked
-        - profile
-        - contract
+        - actor
         - businessDate
-        - attendanceSummary
-        - attendanceMonth
-        - attendanceException
-        - leaveBalances
-        - myRequests
-        - payslips
+        - shortcuts
         - notices
         - freshness
       properties:
         employment_linked:
           type: boolean
-        profile:
+          description: Whether the authenticated account is linked to an employee business record. The workspace does not require a link.
+        actor:
           type: object
           required:
-            - employmentId
-            - employeeNo
-            - name
-            - initials
-            - jobTitle
-            - orgName
-            - managerName
-            - workLocation
-            - email
-            - phone
+            - userId
+            - username
+            - roles
           properties:
-            employmentId:
-              type:
-                - integer
-                - "null"
-            employeeNo:
-              type: string
-            name:
-              type: string
-            initials:
-              type: string
-            jobTitle:
+            userId:
+              type: integer
+              minimum: 1
+            username:
               type:
                 - string
                 - "null"
-            orgName:
-              type:
-                - string
-                - "null"
-            managerName:
-              type:
-                - string
-                - "null"
-            workLocation:
-              type:
-                - string
-                - "null"
-            email:
-              type:
-                - string
-                - "null"
-            phone:
-              $ref: "#/components/schemas/MaskedFieldValue"
-        contract:
-          type:
-            - object
-            - "null"
-          additionalProperties: true
+            roles:
+              type: array
+              items:
+                type: string
         businessDate:
           type: string
           format: date
-        attendanceSummary:
-          type: object
-          additionalProperties: true
-        attendanceMonth:
-          type: string
-        attendanceException:
-          type:
-            - object
-            - "null"
-          additionalProperties: true
-        leaveBalances:
+        shortcuts:
           type: array
+          description: Authorized management destinations only. No personal employee data is projected.
           items:
             type: object
-            additionalProperties: true
-        myRequests:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        payslips:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
+            required:
+              - key
+              - label
+              - path
+              - capability
+            properties:
+              key:
+                type: string
+              label:
+                type: string
+              path:
+                type: string
+              capability:
+                type: string
         notices:
           type: array
           items:
@@ -15436,10 +15392,10 @@ paths:
       operationId: meWorkspace
       tags:
         - IAM Auth
-      summary: Self-service workspace projection composed from module contracts
+      summary: Management workspace projection with authorized shortcuts and notices
       responses:
         "200":
-          description: GET /v1/me/workspace response
+          description: Management workbench. Requires no employee link and returns no personal employee data.
           content:
             application/json:
               schema:

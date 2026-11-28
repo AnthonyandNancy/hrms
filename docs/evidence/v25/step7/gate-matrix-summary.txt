@@ -1,0 +1,30 @@
+V2.5 Step 7 gate matrix summary
+=================================
+GATE PASS backend:phpunit (145.4s)
+GATE PASS backend:pint (2.8s)
+GATE PASS backend:phpstan (2.5s)
+GATE PASS backend:capability (1.0s)
+GATE PASS backend:arch (1.7s)
+GATE PASS contract:openapi-lint (0.5s)
+GATE PASS contract:openapi-validate (3.1s)
+GATE PASS contract:actions-check (1.4s)
+GATE PASS contract:action-manifest (0.8s)
+GATE PASS contract:openapi-check (3.3s)
+GATE PASS frontend:typecheck (17.5s)
+GATE PASS frontend:lint (11.4s)
+GATE PASS frontend:unit (71.4s)
+GATE PASS frontend:build (27.1s)
+GATE PASS product:page-model (0.2s)
+GATE FAIL product:ui-primitives (0.7s, exit=1)
+
+Direct post-matrix gates:
+product:user-copy PASS
+product:page-components PASS
+product:route-coverage PASS
+product:frontend-modules PASS
+product:single-company PASS
+e2e:collect PASS (53 tests / 17 files)
+
+UI primitive audit:
+ok=false scannedVueFiles=219 failures=1700 filesWithFailures=145
+Step 7-owned files with failures=0

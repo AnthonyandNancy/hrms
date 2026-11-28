@@ -11,7 +11,7 @@ contracts, but it never becomes a second home for a business domain.
 | Account security | `pages/AccountSecurityPage.vue` | Session, password and optional MFA posture belong to the authenticated principal, not to a business domain. |
 | IAM administration | `pages/SystemUsersPage.vue`, `SystemRolesPage.vue`, `SystemPagesPage.vue` | These screens edit the capability/role/page model itself. They must stay next to the IAM contracts. |
 | Workflow governance | `pages/WorkflowCenterPage.vue`, `workflow/pages/WorkflowCaseDetailPage.vue` | Approval cases are cross-domain platform infrastructure; a case timeline is not owned by People or Time. |
-| Employee self-service | `@/views/WorkspaceView.vue` with typed readers from `self-service/api.ts` | Self-service is a section of the workspace. It aggregates the caller's own cross-domain facts and links and owns no domain writes. |
+| Management workbench | `@/views/WorkspaceView.vue` with typed readers from `workbench/api.ts` | The workspace projects only the authenticated management account's authorized shortcuts, assigned workflow tasks and relevant notices. It requires no employee link and contains no employee self-service surface. |
 | Benefits administration | `pages/BenefitsPage.vue` | Statutory benefit plans and enrollments are company-wide settings, not a People profile tab. |
 | Company calendar | `components/SettingsCalendarTab.vue` | One company calendar, holidays and workweek are edited inside the single `/system/settings` workspace. |
 | Settings | `pages/SystemSettingsPage.vue` | Dictionaries, parameters and file metadata are platform configuration. |

@@ -53,7 +53,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'body' => 'Synthetic handbook acknowledgement body for the test.',
             'audience' => 'ROLE',
             'audienceLabel' => 'Employees',
-            'roleCodes' => ['EMPLOYEE'],
+            'roleCodes' => ['NOTICE_RECIPIENT'],
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => true,
         ])->assertCreated()->json('data.id');

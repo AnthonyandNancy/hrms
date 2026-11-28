@@ -356,7 +356,7 @@ final class TimeWorkflowIntegrationTest extends TestCase
             employmentId: 1,
             authVersion: 1,
             isPrivileged: false,
-            roles: ['EMPLOYEE'],
+            roles: ['MANAGEMENT_TEST'],
             capabilities: ['workflow.case.create', 'workflow.case.read'],
         );
     }

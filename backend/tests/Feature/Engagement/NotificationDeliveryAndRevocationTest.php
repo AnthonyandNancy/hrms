@@ -306,7 +306,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'body' => 'Synthetic notice body used to prove live audience checks.',
             'audience' => 'ROLE',
             'audienceLabel' => 'Employees',
-            'roleCodes' => ['EMPLOYEE'],
+            'roleCodes' => ['NOTICE_RECIPIENT'],
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
@@ -322,7 +322,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
         // longer does. Possession of the old notification is not authority.
         \App\Modules\IAM\Models\UserRole::query()
             ->where('user_id', $fixture['user_a_id'])
-            ->where('role_code', 'EMPLOYEE')
+            ->where('role_code', 'NOTICE_RECIPIENT')
             ->delete();
 
         $invalid = $this->getJson('/v1/engagement/notifications')

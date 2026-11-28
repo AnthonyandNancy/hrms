@@ -5,10 +5,10 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
-import type { SelfServiceTask } from '../api'
+import type { WorkspaceTask } from './api'
 
 const props = defineProps<{
-  tasks: SelfServiceTask[]
+  tasks: WorkspaceTask[]
   loading: boolean
   canReadWorkflow: boolean
   errorMessage: string
@@ -56,8 +56,8 @@ const isPartial = computed(() => !props.loading && props.errorMessage !== '' && 
   <section class="panel my-tasks" data-testid="my-tasks" aria-labelledby="my-tasks-title">
     <div class="panel__header">
       <div>
-        <h2 id="my-tasks-title" class="panel__title">我的待办</h2>
-        <p class="panel__subtitle">只显示指派给当前账号的待处理审批；每项可直接进入所属流程案例。</p>
+        <h2 id="my-tasks-title" class="panel__title">待我处理</h2>
+        <p class="panel__subtitle">只显示指派给当前管理账号的待处理审批；被管理员工与审批人是两个独立对象。</p>
       </div>
       <span v-if="canReadWorkflow" class="plain-chip">{{ loading ? '加载中' : `${tasks.length} 项` }}</span>
     </div>
@@ -66,7 +66,7 @@ const isPartial = computed(() => !props.loading && props.errorMessage !== '' && 
       <p class="task-note">无权查看待办。当前账号未获得流程查看能力；如确有审批职责，请联系系统管理员授予流程查看能力。</p>
     </div>
 
-    <LoadingState v-else-if="loading" :rows="3" label="正在加载我的待办" />
+    <LoadingState v-else-if="loading" :rows="3" label="正在加载待办" />
 
     <div v-else-if="errorMessage !== ''" class="panel__body" data-testid="tasks-error">
       <p class="task-note task-note--error">{{ errorMessage }}</p>
@@ -85,9 +85,9 @@ const isPartial = computed(() => !props.loading && props.errorMessage !== '' && 
         v-for="task in tasks"
         :key="task.taskId"
         class="task-list__item"
-        :data-testid="`self-task-${task.caseId}`"
+        :data-testid="`workspace-task-${task.caseId}`"
       >
-        <RouterLink :to="casePath(task.caseId)" class="task-link" :data-testid="`self-task-link-${task.caseId}`">
+        <RouterLink :to="casePath(task.caseId)" class="task-link" :data-testid="`workspace-task-link-${task.caseId}`">
           <span class="task-link__main">
             <span class="task-link__title">{{ task.title ?? '未命名审批任务' }}</span>
             <span class="task-link__meta">{{ task.caseNo ?? `案例 #${task.caseId}` }}</span>

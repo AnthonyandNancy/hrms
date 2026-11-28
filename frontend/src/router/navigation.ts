@@ -190,7 +190,7 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
   return [
     {
       key: 'workspace',
-      label: '我的工作台',
+      label: '管理工作台',
       path: '/workspace',
       icon: 'HomeFilled',
       expandable: false,

@@ -220,7 +220,7 @@ class CapabilityCatalogTest extends TestCase
         }
     }
 
-    public function test_time_route_capabilities_are_issued_by_role_templates(): void
+    public function test_time_route_capabilities_are_issued_by_management_role_templates(): void
     {
         $codes = [];
 
@@ -231,5 +231,11 @@ class CapabilityCatalogTest extends TestCase
         foreach (['time.punch.import', 'time.attendance.correct.request', 'time.calendar.read', 'time.shift.read', 'time.leave.ledger.read'] as $code) {
             $this->assertContains($code, $codes, "No role template issues {$code}.");
         }
+
+        // The account-only EMPLOYEE template must not be the issuer of any
+        // business capability.
+        $employee = RoleTemplateCatalog::find('EMPLOYEE');
+        $this->assertNotNull($employee);
+        $this->assertSame(['iam.session.manage'], $employee->capabilityCodes());
     }
 }

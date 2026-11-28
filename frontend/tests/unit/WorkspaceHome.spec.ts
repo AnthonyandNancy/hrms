@@ -24,35 +24,28 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 const workspacePayload = {
-  employment_linked: true,
-  profile: {
-    employmentId: 11,
-    employeeNo: 'SELF-0011',
-    name: '合成自助员工',
-    initials: '合成',
-    jobTitle: '合成运营专员',
-    orgName: '合成数字产品部',
-    managerName: '合成直属经理',
-    workLocation: '合成上海办公点',
-    email: 'self.service@example.test',
-    phone: { display: null, masked: true, profile: 'P1_INTERNAL', revealable: false, exportable: false },
+  employment_linked: false,
+  actor: {
+    userId: 42,
+    username: 'hr.workbench',
+    roles: ['HR_ADMIN'],
   },
-  contract: null,
   businessDate: '2026-11-23',
-  attendanceSummary: {
-    expectedDays: 20,
-    presentDays: 19,
-    lateCount: 1,
-    absentCount: 0,
-    leaveDays: 0,
-    remoteDays: 0,
-  },
-  attendanceMonth: '2026-11',
-  attendanceException: null,
-  leaveBalances: [],
-  myRequests: [],
-  payslips: [],
-  notices: [],
+  shortcuts: [
+    { key: 'employees', label: '员工列表', path: '/hr/employees', capability: 'people.employee.read' },
+    { key: 'leave', label: '请假管理', path: '/leave', capability: 'time.leave.read' },
+    { key: 'workflow', label: '审批中心', path: '/workflow', capability: 'workflow.case.read' },
+  ],
+  notices: [
+    {
+      id: 7,
+      title: '合成管理公告',
+      publishedAt: '2026-11-22T08:00:00Z',
+      requiresAck: true,
+      acknowledged: false,
+      authorName: null,
+    },
+  ],
   freshness: '2026-11-23T06:00:00Z',
 }
 
@@ -118,67 +111,64 @@ describe('workspace home', () => {
 
     expect(resource.get).toHaveBeenCalledWith('/v1/me/workspace')
     expect(resource.get).toHaveBeenCalledWith('/v1/tasks/my')
-    expect(wrapper.text()).toContain('合成自助员工')
-    expect(wrapper.text()).toContain('我的待办')
+    expect(wrapper.text()).toContain('管理工作台')
+    expect(wrapper.text()).toContain('hr.workbench')
+    expect(wrapper.text()).toContain('HR_ADMIN')
     expect(wrapper.text()).toContain('合成请假审批任务')
-    expect(wrapper.find('[data-testid="workspace-quick-actions"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="self-task-link-88"]').attributes('href')).toBe('/workflow/cases/88')
+    expect(wrapper.get('[data-testid="workspace-shortcut-employees"]').text()).toContain('员工列表')
+    expect(wrapper.get('[data-testid="workspace-task-link-88"]').attributes('href')).toBe('/workflow/cases/88')
+
+    // The personal projection and self-service shortcuts are gone.
+    expect(wrapper.find('[data-testid="workspace-self-payslips"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="workspace-start-leave"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="workspace-quick-actions"]').exists()).toBe(false)
   })
 
-  it('loads the self-service payslip panel from /v1/payroll/payslips without payroll.run.read', async () => {
+  it('never requests a self payslip or personal attendance endpoint', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/me/workspace') return Promise.resolve(workspacePayload)
-      if (path === '/v1/payroll/payslips') {
-        return Promise.resolve({
-          items: [{
-            id: 501,
-            run_id: 77,
-            employment_id: 11,
-            version: 1,
-            period: '2026-10',
-            pay_date: '2026-10-31',
-            gross_cents: 400000,
-            deductions_cents: 100000,
-            net_cents: 300000,
-            published_at: '2026-10-31T00:00:00Z',
-          }],
-          page: 1,
-          page_size: 20,
-          total: 1,
-        })
-      }
-      return Promise.reject(new Error(`Unexpected path ${path}`))
-    })
-
-    const { wrapper } = await mountWorkspace(['iam.session.manage', 'payroll.payslip.read.self'])
-
-    expect(resource.get).toHaveBeenCalledWith('/v1/payroll/payslips', undefined)
-    expect(resource.get).not.toHaveBeenCalledWith('/v1/payroll/runs', expect.anything())
-    expect(wrapper.find('[data-testid="workspace-self-payslips"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('2026-10')
-    expect(wrapper.text()).toContain('¥3,000.00')
-  })
-
-  it('shows management tasks but no self-service actions when the account has no employment', async () => {
-    resource.get.mockImplementation((path: string) => {
-      if (path === '/v1/me/workspace') {
-        return Promise.resolve({
-          ...workspacePayload,
-          employment_linked: false,
-          profile: { ...workspacePayload.profile, employmentId: null, employeeNo: '', name: '' },
-          payslips: [],
-        })
-      }
       if (path === '/v1/tasks/my') return Promise.resolve(taskPayload)
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
 
     const { wrapper } = await mountWorkspace()
 
-    expect(wrapper.text()).toContain('当前账号未绑定员工')
+    expect(resource.get).not.toHaveBeenCalledWith('/v1/payroll/payslips', expect.anything())
+    expect(resource.get).not.toHaveBeenCalledWith('/v1/time/attendance', expect.anything())
+    expect(resource.get).not.toHaveBeenCalledWith('/v1/time/leave/balances', expect.anything())
+    expect(wrapper.find('[data-testid="workspace-self-payslips"]').exists()).toBe(false)
+  })
+
+  it('shows the management workbench even when the account has no employment link', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/me/workspace') return Promise.resolve({ ...workspacePayload, employment_linked: false })
+      if (path === '/v1/tasks/my') return Promise.resolve(taskPayload)
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+
+    const { wrapper } = await mountWorkspace()
+
+    expect(wrapper.text()).toContain('未关联员工业务档案')
+    expect(wrapper.text()).toContain('管理入口')
     expect(wrapper.text()).toContain('合成请假审批任务')
     expect(wrapper.find('[data-testid="workspace-start-leave"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="workspace-quick-actions"]').exists()).toBe(false)
+  })
+
+  it('renders the honest empty-shortcut state for an account-security-only account', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/me/workspace') {
+        return Promise.resolve({ ...workspacePayload, shortcuts: [], notices: [] })
+      }
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+
+    const { wrapper } = await mountWorkspace(['iam.session.manage'])
+
+    expect(wrapper.text()).toContain('暂无管理入口')
+    expect(wrapper.text()).toContain('账号安全权限')
+    // The task panel may explain the missing workflow capability, but it must
+    // never call the task API without that capability.
+    expect(resource.get).not.toHaveBeenCalledWith('/v1/tasks/my')
   })
 
   it('does not call the task API without workflow read and explains the missing capability', async () => {
@@ -204,7 +194,7 @@ describe('workspace home', () => {
 
     const { wrapper } = await mountWorkspace()
 
-    expect(wrapper.text()).toContain('合成自助员工')
+    expect(wrapper.text()).toContain('hr.workbench')
     expect(wrapper.text()).toContain('待办列表暂时无法加载')
     expect(wrapper.text()).not.toContain('{"')
   })

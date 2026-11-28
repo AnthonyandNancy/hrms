@@ -88,7 +88,7 @@ trait WorkflowTestHelpers
             employmentId: null,
             authVersion: 3,
             isPrivileged: false,
-            roles: ['EMPLOYEE'],
+            roles: ['MANAGEMENT_TEST'],
             capabilities: $capabilities,
         ));
 
@@ -100,7 +100,7 @@ trait WorkflowTestHelpers
                 employmentId: null,
                 authVersion: 3,
                 isPrivileged: false,
-                roles: ['EMPLOYEE'],
+                roles: ['MANAGEMENT_TEST'],
                 capabilities: $capabilities,
             ));
         }

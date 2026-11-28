@@ -1,0 +1,8 @@
+Running 1 test using 1 worker
+
+(node:55660) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1/1] [real-chromium] › tests\e2e\real\self-service.spec.ts:31:1 › @real M01 login, management workspace and account security
+  1 passed (16.0s)

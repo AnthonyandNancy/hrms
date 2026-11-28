@@ -1,0 +1,49 @@
+V2.5 Step 7 — live role separation
+Environment: isolated SQLite database backend/database/v25-step7-live.sqlite migrated fresh through
+2026_11_29_000200, synthetic demo install/seed, and a real Laravel HTTP server on 127.0.0.1:8001.
+All names and identifiers below are synthetic.
+
+hr_login_status=200
+hr login user: demo.hr csrf_present: True
+hr_me_status=200
+hr_workspace_status=200
+hr_employees_status=200
+hr employment_id: 1 (stock demo HR is employment-linked)
+hr roles: HR_ADMIN
+workspace employment_linked: True
+workspace personal keys present: []
+workspace shortcut count: 17
+workspace shortcut paths: /hr/employees,/hr/departments,/hr/positions,/hr/contracts,/hr/movements,/attendance,/leave,/overtime,/travel,/performance
+authorized employee rows visible to stock demo HR: 4
+NOTE: /me roles below were captured before the Step 7 fix that now restricts the role
+projection to the caller's current auth generation; the duplicate HR_ADMIN entries are the
+pre-fix defect this step corrects and the regression test covers the fixed behaviour.
+nolink_login_status=200
+nolink_me_status=200
+nolink_workspace_status=200
+nolink_employees_status=200
+no-link HR employment_id: None
+no-link HR roles: HR_ADMIN,HR_ADMIN
+no-link workspace employment_linked: False
+no-link workspace shortcut count: 17
+no-link workspace personal keys present: []
+no-link HR can list authorized employees: 4
+employee_login_status=200
+employee_me_status=200
+employee_workspace_status=200
+employee_employees_status=403
+employee_users_status=403
+employee_payroll/runs_status=403
+employee_time/leave/balances_status=403
+employee_account_status=200
+employee roles: EMPLOYEE
+employee workspace shortcuts: 0 notices: 0
+employee workspace personal keys present: []
+employee employees response code: FORBIDDEN reason: CAPABILITY_DENIED
+employee users response code: FORBIDDEN reason: CAPABILITY_DENIED
+employee payroll-runs response code: FORBIDDEN reason: CAPABILITY_DENIED
+employee time-leave-balances response code: FORBIDDEN reason: CAPABILITY_DENIED
+employee_self_role_revoke_status=403
+{"code":"OK","message":"OK","data":{"user_id":4,"role_code":"EMPLOYEE","revoked":true},"request_id":"01M8HRKWRN0Z49SDXSZ073SNDQ"}
+revoke_status=200
+employee_old_session_after_revoke=401

@@ -232,7 +232,8 @@ describe('system users permissions management', () => {
     await wrapper.find('[data-testid="user-email"]').setValue('demo.hr@example.test')
     await wrapper.find('[data-testid="user-display-name-input"]').setValue('演示人事')
     await wrapper.find('[data-testid="user-password"]').setValue('Synthetic-Password-9!')
-    await wrapper.find('[data-testid="user-employment-input"]').setValue('88')
+    await wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 88)
+    await flushPromises()
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 

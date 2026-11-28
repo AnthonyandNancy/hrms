@@ -1573,6 +1573,95 @@ Failures / blocked:
 - Page-scoped UI primitive baseline remains non-zero from pre-existing screens
   owned by Steps 7–12. The new import surfaces themselves report no violations.
 
+### Step 7 Completed
+
+Modified:
+- `backend/app/Modules/IAM/Http/Controllers/WorkspaceController.php`
+- `backend/app/Modules/IAM/Http/Controllers/MeController.php`
+- `backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php` (Add)
+- `backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php`
+- `backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php`
+- `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php`
+- `backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php`
+- `backend/database/migrations/2026_11_29_000200_retire_employee_self_service.php` (Add)
+- `backend/tests/Feature/IAM/{ManagementWorkspaceTest,EmployeeSelfServiceRetirementMigrationTest}.php` (Add)
+- `backend/tests/Feature/Authorization/{ManagementWorkspaceProjectionTest,NoActiveEmploymentTest}.php`
+- `backend/tests/Unit/Authorization/{ManagementWorkspaceContractTest,CapabilityCatalogTest}.php`
+- `backend/tests/Feature/IAM/{RolePagesTest,MePermissionsPageGrantTest}.php`
+- `backend/tests/Contract/PagePermissionCoverageTest.php`
+- `backend/tests/{Support/EngagementFixture,Support/WorkflowTestHelpers}.php`
+- `backend/tests/Feature/Engagement/{NoticeAudienceTest,NotificationDeliveryAndRevocationTest}.php`
+- `backend/tests/Feature/Time/TimeWorkflowIntegrationTest.php`
+- `frontend/src/views/WorkspaceView.vue`
+- `frontend/src/views/ForbiddenView.vue`
+- `frontend/src/layouts/AppShell.vue`
+- `frontend/src/router/navigation.ts`
+- `frontend/src/modules/platform/workbench/{api.ts,MyTasks.vue}` (Move from self-service)
+- `frontend/src/modules/platform/self-service/components/MyProfile.vue` (Delete)
+- `frontend/src/modules/platform/pages/{AccountSecurityPage,SystemUsersPage}.vue`
+- `frontend/src/modules/platform/components/UserCreateDialog.vue`
+- `frontend/src/modules/platform/README.md`
+- `frontend/src/modules/people/employees/pages/EmployeeListPage.vue`
+- `frontend/src/shared/ui/{FormDialog,FormDrawer}.vue`
+- `frontend/src/mocks/adapter.ts`, `frontend/src/api/{contracts.ts,generated}`
+- `frontend/src/generated/api.ts`
+- `frontend/tests/unit/{WorkspaceHome,workspaceCopy,workspaceLinks,selfServiceMerge,systemUsersPage}.spec.ts`
+- `frontend/tests/e2e/{smoke.spec.ts,real/self-service.spec.ts,real/role-matrix.spec.ts}`
+- `docs/openapi/openapi.yaml`, `docs/02-permissions.md`
+- `docs/evidence/v25/step7/**` (Add)
+
+Changes:
+- Replaced the personal self-service `/v1/me/workspace` projection with a management workbench:
+  account identity, business date, capability-filtered shortcuts, authorized notices and freshness.
+  It requires no employment link and returns no personal profile, attendance, balances, requests or
+  payslips. Shortcut advertisements are tied to a registered page whose required capability matches
+  exactly; notices are only composed with `engagement.notice.read`.
+- Made `EMPLOYEE` account-only in the code-owned role template (`iam.session.manage` only) and
+  limited its page assignment to `/workspace` and `/account`.
+- Added the forward-only retirement migration. It expires obsolete SELF business grants, replays
+  every surviving binding and role into the next auth generation, preserves users, employments,
+  role history and audit rows, reduces EMPLOYEE role pages and never upgrades SELF to COMPANY.
+  Replaying the migration is idempotent.
+- Fixed `/v1/me` to project only the current auth generation's effective roles, removing duplicated
+  historical role names while retaining the history rows.
+- Rewrote the workspace UI as `管理工作台` with account/actor card, real management shortcuts,
+  assignee-scoped workflow tasks, management notices and an honest “未关联员工业务档案” state.
+  Personal payslips, attendance, balances, requests and training shortcuts were removed.
+- Clarified account-security copy, replaced the create-user employment-ID field with the shared
+  `EmployeePicker`, converted new workplace controls to Element Plus/shared overlays, and updated
+  the demo/mock employee identities to account-only.
+- Kept self-only leave/attendance/overtime/travel and payslip routes capability-guarded and
+  unissued by any role template. Their retirement remains with the owning Steps 9/10 management
+  replacements, as the plan permits; no route was removed before a replacement existed.
+
+Reason:
+- Remove the remaining self-service product assumption without deleting accounts or history and
+  without silently granting management authority to employee-only accounts.
+
+Verification:
+- Full backend suite: 1,739 tests / 61,755 assertions PASS.
+- Full frontend unit suite: 121 files / 732 tests PASS.
+- Typecheck, lint, HTTP production build, Pint, PHPStan, architecture and capability audit PASS.
+- OpenAPI lint/check, action manifest, page model and Playwright collection PASS.
+- `pnpm gate:all`: see `docs/evidence/v25/step7/gate-all.log`; all gates before
+  `product:ui-primitives` PASS, and that gate remains FAIL on the recorded pre-existing page
+  baseline (1,700 failures). Step 7-owned surfaces have **0** UI-primitive failures.
+- Isolated real HTTP/DB proof in `docs/evidence/v25/step7/live-role-separation.txt`:
+  no-employment HR logs in, loads a 17-shortcut management workspace with no personal keys and
+  lists authorized employees; employee-only account loads workspace/account but receives 403
+  `CAPABILITY_DENIED` on employee directory, users, payroll runs and leave balances; self role
+  escalation is 403; administrator role revocation invalidates the old session (401); user and
+  employment counts are retained.
+- Real browser M01 journey PASS in `docs/evidence/v25/step7/real-playwright-m01.txt`;
+  mock employee-only journey PASS with no management portal or self payslip entry.
+
+Failures / blocked:
+- Repo-wide UI primitive audit remains FAIL at 1,700 pre-existing failures outside the Step 7
+  surfaces (145 files). This is not claimed as a Step 7 PASS.
+- Full 37-route visual, 200% zoom, keyboard and reduced-motion acceptance remains BLOCKED to
+  Step 13.
+- Clean/upgraded Docker rebuild and full browser evidence remain for the final evidence pass.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again
@@ -1611,6 +1700,19 @@ after each implementation step.
 | `frontend/src/components/DataTable.vue`, `frontend/src/shared/ui/{FormDialog,FormDrawer}.vue` | Modify | Restore `rowTestId` row semantics and forward overlay attributes; fixes shared primitive regressions. |
 | `frontend/tests/unit/{importWizard,employeeImportExportActions,sharedUiPrimitives}.spec.ts` | Add/Modify | Wizard, import-history, authorization and row-test-id coverage. |
 | `docs/evidence/v25/step6/**` | Add | Gate logs, UI audit, live isolated import run and Step 6 summary. |
+| `backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php` | Add | Maps each management shortcut to one registered page and exactly its required capability; unknown or mismatched destinations are never advertised. |
+| `backend/app/Modules/IAM/Http/Controllers/WorkspaceController.php` | Modify | Replaced the personal self-service projection with an employment-independent management workbench; no personal business fields or payslips. |
+| `backend/app/Modules/IAM/Http/Controllers/MeController.php` | Modify | Restricts the `/me` role list to the caller’s current auth generation, removing duplicated historical role names. |
+| `backend/app/Modules/IAM/Authorization/{RoleTemplateCatalog,RolePageAssignmentCatalog}.php` | Modify | `EMPLOYEE` became account-only (`iam.session.manage`) with only `/workspace` and `/account` pages. |
+| `backend/database/migrations/2026_11_29_000200_retire_employee_self_service.php` | Add | Forward-only, idempotent SELF-grant retirement and snapshot replay preserving users, employments, role history and audit rows; no COMPANY escalation. |
+| `backend/tests/Feature/IAM/{ManagementWorkspaceTest,EmployeeSelfServiceRetirementMigrationTest}.php`, `backend/tests/Feature/Authorization/ManagementWorkspaceProjectionTest.php`, `backend/tests/Unit/Authorization/ManagementWorkspaceContractTest.php` | Add/Modify | No-employment management workspace, account-only template, migration retention/no-escalation/idempotency and capability/page consistency tests. |
+| `frontend/src/views/WorkspaceView.vue` | Modify | Replaced personal workspace with management workbench: authorized shortcuts, tasks, notices, account context and unlinked-employee state. |
+| `frontend/src/modules/platform/workbench/{api.ts,MyTasks.vue}` | Move | Task projection moved out of the retired self-service namespace: no personal profile/payslip readers remain. |
+| `frontend/src/modules/platform/{components/UserCreateDialog.vue,pages/SystemUsersPage.vue}` | Modify | Account provisioning now uses the shared employee picker and shared FormDialog/FormDrawer; no manual employment-ID entry. |
+| `frontend/src/shared/ui/{FormDialog,FormDrawer}.vue` | Modify | Added footer slot support so page-specific confirm actions still use the shared overlay primitives. |
+| `frontend/src/modules/platform/pages/AccountSecurityPage.vue`, `frontend/src/layouts/AppShell.vue`, `frontend/src/router/navigation.ts` | Modify | Account/management wording; no self-service portal or “我的工作台” labels. |
+| `frontend/tests/e2e/{smoke.spec.ts,real/self-service.spec.ts,real/role-matrix.spec.ts}` | Modify | Employee-only and no-employment browser journeys assert the management workspace, account security and absence of personal widgets. |
+| `docs/evidence/v25/step7/**` | Add | Gate log, UI audit, isolated live role-separation run and real browser M01 evidence. |
 
 
 ## 5. Verification Checklist

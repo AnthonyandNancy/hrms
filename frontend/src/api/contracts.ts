@@ -788,28 +788,22 @@ export type WorkspaceAttendanceSummary = {
   remoteDays: number
 }
 
+export type WorkspaceShortcut = {
+  key: string
+  label: string
+  path: string
+  capability: string
+}
+
 export type WorkspaceProjection = {
   employment_linked: boolean
-  profile: {
-    employmentId: number | null
-    name: string
-    initials: string
-    employeeNo: string
-    jobTitle: string | null
-    orgName: string | null
-    managerName: string | null
-    workLocation: string | null
-    email: string | null
-    phone: MaskedFieldValue
+  actor: {
+    userId: number
+    username: string | null
+    roles: string[]
   }
-  contract: WorkspaceContractSummary | null
   businessDate: string
-  attendanceSummary: WorkspaceAttendanceSummary
-  attendanceMonth: string
-  attendanceException: { date: string; label: string } | null
-  leaveBalances: LeaveBalance[]
-  myRequests: WorkspaceRequest[]
-  payslips: WorkspacePayslip[]
+  shortcuts: WorkspaceShortcut[]
   notices: WorkspaceNotice[]
   freshness: string
 }

@@ -49,12 +49,15 @@ final class SeedDemoCommand extends Command
         // order; the seeder is idempotent.
         app(DemoOrganizationSeeder::class)->seedDemo();
 
+        // EMPLOYEE is the account-security-only template. Mixed management
+        // demo accounts keep their explicit management role; the plain
+        // employee account intentionally has no business role.
         $users = [
-            ['demo.admin', true, ['SYSTEM_ADMIN', 'EMPLOYEE']],
-            ['demo.hr', false, ['HR_ADMIN', 'EMPLOYEE']],
-            ['demo.manager', false, ['LINE_MANAGER', 'EMPLOYEE']],
+            ['demo.admin', true, ['SYSTEM_ADMIN']],
+            ['demo.hr', false, ['HR_ADMIN']],
+            ['demo.manager', false, ['LINE_MANAGER']],
             ['demo.employee', false, ['EMPLOYEE']],
-            ['demo.payroll', false, ['PAYROLL_SPECIALIST', 'EMPLOYEE']],
+            ['demo.payroll', false, ['PAYROLL_SPECIALIST']],
         ];
 
         $payrollRunId = app(PayrollRunDirectory::class)->latestRunId();

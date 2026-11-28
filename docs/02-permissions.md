@@ -20,11 +20,12 @@ record.
 - Employee creation, import and candidate conversion do not create IAM accounts. Account
   provisioning remains an explicit IAM action.
 - `iam.session.manage` remains the intrinsic SELF capability for password, session and MFA.
-- The currently deployed `EMPLOYEE` template still contains legacy SELF business grants so existing
-  accounts are not locked out before management routes land. The target account-only template and
-  its forward-only binding migration are executed in Step 7, after the management paths and
-  negative tests exist. The target template grants only `iam.session.manage` and page access to
-  `/workspace` and `/account`.
+- `EMPLOYEE` is account-only: it grants `iam.session.manage` and page access to `/workspace` and
+  `/account`, and no business capability.
+- Existing EMPLOYEE business SELF grants are retired by the forward-only
+  `2026_11_29_000200_retire_employee_self_service` migration. The migration preserves users,
+  employments, role history and audit rows; a mixed management account keeps only its explicitly
+  granted management authority and is never upgraded to COMPANY.
 
 This decision is recorded in ADR-0040.
 
@@ -169,9 +170,10 @@ continues to use `time.punch.import`. No import capability accepts a SELF anchor
 creates IAM accounts or mutates published payroll.
 
 
-`iam.session.manage` is intrinsic self-service: middleware grants it only when
-the request has a live server-side session. It is not issued by any role and
-cannot be delegated.
+`iam.session.manage` is intrinsic account security: middleware grants it only
+when the request has a live server-side session. It covers the caller's own
+password, sessions and MFA only. It is not issued by any role and cannot be
+delegated; it is not a business self-service grant.
 
 ## Fourteen role templates
 
@@ -186,7 +188,7 @@ cannot be delegated.
 | `PAYROLL_APPROVER` | review/approve payroll within assigned runs | PAYROLL_RUN, COMPANY |
 | `ATTENDANCE_SPECIALIST` | attendance correction and leave administration | ORG_UNIT |
 | `LINE_MANAGER` | team approvals and team visibility | MANAGED |
-| `EMPLOYEE` | account-only target; legacy SELF business grants remain only until the Step 7 migration | SELF (account security) |
+| `EMPLOYEE` | account security only; grants no employee self-service business capability | SELF (account security) |
 | `AUDITOR` | read-only audit evidence and organization context | COMPANY |
 | `TRAINING_ADMIN` | training plans, sessions and enrollment administration | ORG_UNIT, COMPANY |
 | `BENEFITS_ADMIN` | benefit plans and enrollment administration | ORG_UNIT, COMPANY |

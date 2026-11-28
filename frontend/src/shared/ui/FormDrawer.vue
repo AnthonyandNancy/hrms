@@ -120,12 +120,14 @@ function focusField(field: string): void {
     </el-alert>
 
     <template #footer>
-      <div class="form-drawer__footer">
-        <el-button :disabled="props.confirmLoading" @click="requestClose">{{ props.cancelText }}</el-button>
-        <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
-          {{ props.confirmText }}
-        </el-button>
-      </div>
+      <slot name="footer" :confirm="() => emit('confirm')" :cancel="requestClose" :loading="props.confirmLoading">
+        <div class="form-drawer__footer">
+          <el-button :disabled="props.confirmLoading" @click="requestClose">{{ props.cancelText }}</el-button>
+          <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
+            {{ props.confirmText }}
+          </el-button>
+        </div>
+      </slot>
     </template>
   </ElDrawer>
 

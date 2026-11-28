@@ -398,38 +398,11 @@ final class RoleTemplateCatalog
                 $grant('LINE_MANAGER', 'recruitment.evaluation.manage', $managed, FieldProfile::P2_SENSITIVE),
                 $grant('LINE_MANAGER', 'training.feedback.manage', $managed, FieldProfile::P1_INTERNAL),
             ]),
-            new RoleTemplate('EMPLOYEE', 'Employee self-service', 'Own profile, leave, attendance, payslips and notices.', [
-                $grant('EMPLOYEE', 'people.employee.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'people.contract.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'performance.cycle.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'performance.appeal.manage', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'training.program.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.attendance.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.leave.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.leave.request', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'time.leave.request.cancel', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'time.leave.ledger.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.attendance.correct.request', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.calendar.read', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'time.shift.read', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'payroll.payslip.read.self', $self, FieldProfile::P3_RESTRICTED),
-                $grant('EMPLOYEE', 'engagement.notice.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'org.tree.read', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'reporting.dashboard.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'notification.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.overtime.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.overtime.request', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'time.travel.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.travel.request', $self, FieldProfile::P0_PUBLIC),
-                $grant('EMPLOYEE', 'time.travel.expense', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'people.document.download', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'benefit.read', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'reporting.report.read', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'people.document.read', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'time.timeoff.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'time.travel.policy.read', $self, FieldProfile::P1_INTERNAL),
-                $grant('EMPLOYEE', 'performance.goal.manage', $self, FieldProfile::P2_SENSITIVE),
-                $grant('EMPLOYEE', 'training.record.read', $self, FieldProfile::P1_INTERNAL),
+            new RoleTemplate('EMPLOYEE', 'Employee account (account security only)', 'Account security for employees who require a login. It grants no employee self-service business capability.', [
+                // Intrinsic iam.session.manage is appended below for every
+                // template. /workspace and /account are the only pages that
+                // remain assigned to this template; business pages are
+                // management surfaces requiring an explicit management role.
             ]),
             new RoleTemplate('AUDITOR', 'Auditor', 'Read-only audit evidence and organization context; cannot manage grants.', [
                 $grant('AUDITOR', 'iam.audit.read', $le, FieldProfile::P2_SENSITIVE),

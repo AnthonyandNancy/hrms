@@ -2812,7 +2812,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Self-service workspace projection composed from module contracts */
+        /** Management workspace projection with authorized shortcuts and notices */
         get: operations["meWorkspace"];
         put?: never;
         post?: never;
@@ -8198,39 +8198,21 @@ export interface components {
             }[];
         };
         WorkspaceProjection: {
+            /** @description Whether the authenticated account is linked to an employee business record. The workspace does not require a link. */
             employment_linked: boolean;
-            profile: {
-                employmentId: number | null;
-                employeeNo: string;
-                name: string;
-                initials: string;
-                jobTitle: string | null;
-                orgName: string | null;
-                managerName: string | null;
-                workLocation: string | null;
-                email: string | null;
-                phone: components["schemas"]["MaskedFieldValue"];
+            actor: {
+                userId: number;
+                username: string | null;
+                roles: string[];
             };
-            contract: {
-                [key: string]: unknown;
-            } | null;
             /** Format: date */
             businessDate: string;
-            attendanceSummary: {
-                [key: string]: unknown;
-            };
-            attendanceMonth: string;
-            attendanceException: {
-                [key: string]: unknown;
-            } | null;
-            leaveBalances: {
-                [key: string]: unknown;
-            }[];
-            myRequests: {
-                [key: string]: unknown;
-            }[];
-            payslips: {
-                [key: string]: unknown;
+            /** @description Authorized management destinations only. No personal employee data is projected. */
+            shortcuts: {
+                key: string;
+                label: string;
+                path: string;
+                capability: string;
             }[];
             notices: {
                 [key: string]: unknown;
@@ -15243,7 +15225,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description GET /v1/me/workspace response */
+            /** @description Management workbench. Requires no employee link and returns no personal employee data. */
             200: {
                 headers: {
                     [name: string]: unknown;
