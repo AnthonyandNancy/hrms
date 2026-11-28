@@ -1808,6 +1808,67 @@ Failures / blocked:
 - The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
   not claimed as a Step 9 PASS.
 
+### Step 10 Completed
+
+Modified:
+- `backend/app/Modules/Payroll/Http/Controllers/{PayrollPayslipController,BenefitReferenceController}.php`
+- `backend/app/Modules/Payroll/Services/ManagementPayslipService.php` (Add)
+- `backend/routes/api.php`, `docs/openapi/openapi.yaml`, `frontend/src/generated/api.ts`
+- `backend/app/Modules/IAM/Console/Commands/SeedDemoCommand.php`
+- `backend/tests/Feature/Payroll/{ManagementPayslipTest,CompensationContractPickerTest,BenefitReferencePickerTest}.php` (Add)
+- `backend/tests/Authorization/endpoint_matrix.php`, `backend/tests/Contract/ActionManifestParityTest.php`, `backend/tests/Unit/IAM/IamCommandsTest.php`
+- `docs/audit/{2026-11-25-v11-legacy-routes.md,2026-11-26-v2-action-gaps.json}`
+- `frontend/src/modules/payroll/**`, `frontend/src/modules/platform/{api/settings.ts,components/StatutoryParametersPanel.vue,pages/BenefitsPage.vue}`
+- `frontend/src/router/registry.ts`, generated page-action artifacts
+- `frontend/tests/unit/{managementPayslips,PayrollWorkspaceTabs,BenefitsWorkspace}.spec.ts`
+- `frontend/tests/e2e/real/{payroll-workspace,payroll-benefits-management}.spec.ts`
+- `docs/evidence/v25/step10/**` (Add)
+
+Changes:
+- Added a distinct, run-anchored management payslip list/detail/export surface. The old SELF payslip
+  routes remain untouched. Access requires the payroll payslip/export capability and membership of
+  the run; non-members receive no rows and detail requests are indistinguishable from not found.
+- Management payslips apply the P3 field projection per row. Hidden amount keys remain absent in
+  API responses and render/export as “已按字段权限隐藏” / `HIDDEN`, never as zero.
+- `PayrollPayslipsPanel` is now a management list filtered by explicit employee, published run and
+  period, with detail and CSV export. It does not default to the caller’s own payslip.
+- Compensation uses EmployeePicker → ContractPicker → SalarySchemePicker. Contracts are required
+  when contract read is authorized; the server enforces contract ownership/effective range and
+  rejects retired schemes.
+- Payroll batches, run tables, action bar, rule editor, run detail and payslip drawer now use
+  Element Plus and the shared table/form/overlay/date primitives; no manual internal IDs remain.
+- Benefits enrollment and transaction editors use employee, plan and enrollment pickers. Added
+  field-projected benefit reference endpoints for those authorized lookups.
+- Added separate synthetic demo approver and publisher identities so review, approval and publication
+  can exercise the real separation-of-duties rules instead of weakening them.
+- Updated OpenAPI, generated client, page model, action manifest and legacy route ledger; removed
+  the now-resolved `payroll.payslip.read` capability gap.
+
+Reason:
+- Payroll is the highest-risk historical domain. A management payslip surface must not widen the SELF
+  route or expose amounts outside the caller's run membership and field profile, and later master-data
+  changes must never alter published payroll facts.
+
+Verification:
+- Full backend suite: 1,760 tests / 61,611 assertions PASS.
+- Full frontend unit suite: 124 files / 738 tests PASS.
+- Typecheck, ESLint (`--max-warnings=0`), HTTP production build, Pint, PHPStan, architecture and
+  capability audit PASS.
+- OpenAPI lint/check, action manifest, page model and `git diff --check` PASS.
+- Step 10-owned payroll/benefits UI primitive failures: **0**. Repository-wide audit remains FAIL at
+  633 pre-existing failures outside these surfaces.
+- Isolated real stack (`v25-step10-live.sqlite`, API `127.0.0.1:8002`, production preview
+  `127.0.0.1:5174`): real M13–M14 journey PASS (2/2). A synthetic run was prepared by
+  `demo.payroll`, reviewed by `demo.admin`, approved by `demo.payroll.approver`, and published by
+  `demo.payroll.publisher`; final state PUBLISHED with four published payslips. Changing employee
+  compensation afterwards left published gross/net/input hash unchanged.
+
+Failures / blocked:
+- Full 37-route visual, 200% zoom, keyboard and reduced-motion acceptance remains BLOCKED to Step 13.
+- Clean/upgraded Docker rebuild and whole-product evidence remain for the Step 13 final pass.
+- The repo-wide UI primitive gate remains FAIL on pre-existing surfaces owned by later steps; this is
+  not claimed as a Step 10 PASS.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again
