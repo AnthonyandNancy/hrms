@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
-import { formatBusinessDate, formatMoney } from '@/utils/format'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import { formatBusinessDate, formatMoney, todayBusinessDate } from '@/utils/format'
 import {
   convertCandidate,
   listOffers,
-  listOrgUnits,
   serverReason,
   type Candidate,
   type CandidateConversion,
   type Offer,
-  type OrgUnitOption,
 } from '../api'
 
 const props = defineProps<{
@@ -19,14 +19,17 @@ const props = defineProps<{
 }>()
 
 const offers = ref<Offer[]>([])
-const orgUnits = ref<OrgUnitOption[]>([])
 const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const formRequestId = ref<string | null>(null)
 const submitting = ref(false)
 const result = ref<CandidateConversion | null>(null)
-const form = reactive({ orgUnitId: '', employeeNo: '', hireDate: '' })
+const form = reactive<{ orgUnitId: number | null; employeeNo: string; hireDate: string }>({
+  orgUnitId: null,
+  employeeNo: '',
+  hireDate: '',
+})
 
 const latestAcceptedOffer = computed(() => offers.value.find((offer) => offer.status === 'ACCEPTED') ?? null)
 const onboardingHref = computed(() => {
@@ -48,13 +51,8 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const [offerRows, units] = await Promise.all([
-      listOffers(props.candidate.id),
-      props.canConvert ? listOrgUnits() : Promise.resolve([] as OrgUnitOption[]),
-    ])
+    const offerRows = await listOffers(props.candidate.id)
     offers.value = offerRows
-    orgUnits.value = units
-    if (form.orgUnitId === '' && units.length > 0) form.orgUnitId = String(units[0]?.id ?? '')
     if (form.hireDate === '' && offerRows[0] !== undefined) form.hireDate = offerRows[0].startDate
   } catch (failure) {
     error.value = failure instanceof ApiError && failure.message !== '' ? failure.message : '转入职信息加载失败。'
@@ -89,7 +87,7 @@ async function submit(): Promise<void> {
     formError.value = '请填写员工编号。'
     return
   }
-  if (!/^\d+$/.test(form.orgUnitId) || Number(form.orgUnitId) <= 0) {
+  if (form.orgUnitId === null || form.orgUnitId <= 0) {
     formError.value = '请选择目标组织单元。'
     return
   }
@@ -97,7 +95,7 @@ async function submit(): Promise<void> {
   submitting.value = true
   try {
     result.value = await convertCandidate(props.candidate.id, {
-      orgUnitId: Number(form.orgUnitId),
+      orgUnitId: form.orgUnitId,
       employeeNo: form.employeeNo,
       hireDate: form.hireDate === '' ? null : form.hireDate,
     })
@@ -137,13 +135,23 @@ onMounted(load)
     </p>
     <p v-if="blockedReason !== ''" class="panel-muted">{{ blockedReason }}</p>
 
-    <form class="panel-form" @submit.prevent="submit">
+    <BusinessForm
+      :model="form as unknown as Record<string, unknown>"
+      :columns="1"
+      :loading="submitting"
+      class="panel-form"
+      data-testid="conversion-form"
+      @submit="submit"
+    >
       <label>
         <span>目标组织单元</span>
-        <el-select v-model="form.orgUnitId" data-testid="conversion-org-unit">
-          <el-option value="" disabled label="请选择组织单元" />
-          <el-option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)" :label="`${unit.name}（${unit.code}）`" />
-        </el-select>
+        <DepartmentPicker
+          v-model="form.orgUnitId"
+          :as-of="todayBusinessDate()"
+          :disabled="submitting"
+          data-testid="conversion-org-unit"
+          label="选择目标组织单元"
+        />
       </label>
       <label>
         <span>员工编号</span>
@@ -151,32 +159,39 @@ onMounted(load)
       </label>
       <label>
         <span>入职日期</span>
-        <el-input v-model="form.hireDate" data-testid="conversion-hire-date" placeholder="2026-12-01" />
+        <span data-testid="conversion-hire-date">
+          <el-date-picker
+            v-model="form.hireDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择入职日期"
+          />
+        </span>
       </label>
       <p v-if="formError !== ''" class="panel-error" role="alert" data-testid="conversion-error">
         {{ formError }}
         <span v-if="formRequestId !== null" data-testid="conversion-request-id">请求编号：{{ formRequestId }}</span>
       </p>
-      <button
-        type="button"
-        class="panel-primary"
+      <el-button
+        type="primary"
+        native-type="submit"
+        :loading="submitting"
         :disabled="submitting || !canConvert"
-        data-testid="conversion-submit"
-        @click="submit"
+        data-testid="conversion-submit" @click.prevent="submit"
       >
         {{ submitting ? '转入职中…' : '确认转入职' }}
-      </button>
-    </form>
+      </el-button>
+    </BusinessForm>
   </section>
 </template>
 
 <style scoped>
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
-.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; margin-top: 16px; }
+.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }
 .panel-form label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
-.panel-primary { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #1d4ed8; border-radius: 7px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.panel-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.panel-form :deep(.el-date-editor) { width: 100%; }
+.panel-form label > span:has(> .el-date-editor) { display: block; width: 100%; }
 .panel-result { padding: 12px; border: 1px solid #a7f3d0; border-radius: 8px; background: #ecfdf5; color: #065f46; font-size: 12.5px; }
 .panel-result h4 { margin: 0 0 6px; font-size: 14px; }
 .panel-result a { color: #047857; font-weight: 600; }

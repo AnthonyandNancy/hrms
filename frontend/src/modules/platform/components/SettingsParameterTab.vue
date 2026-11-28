@@ -15,6 +15,8 @@ import { featureFlagDescription, featureFlagLabel, parameterScopeLabel } from '.
 import { nextIdempotencyKey } from '../platformRead'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const session = useSessionStore()
 const canManageFlags = computed(() => session.can('platform.feature.manage'))
@@ -331,15 +333,17 @@ onMounted(reload)
       </ul>
     </section>
 
-    <el-dialog
+    <FormDialog
       :model-value="selectedFlag !== null"
       title="变更功能开关"
-      width="480px"
-      :close-on-click-modal="false"
+      size="sm"
+      :confirm-loading="flagSaving"
+      :submit-error="selectedFlag !== null ? actionError : null"
       data-testid="settings-flag-dialog"
-      @close="selectedFlag = null"
+      @update:model-value="(open: boolean) => { if (!open) selectedFlag = null }"
+      @confirm="confirmFlag"
     >
-      <div v-if="selectedFlag !== null" class="settings-dialog">
+      <BusinessForm v-if="selectedFlag !== null" :model="({ flagReason } as unknown as Record<string, unknown>)" :columns="1" @submit="confirmFlag">
         <p>
           将{{ selectedFlag.enabled ? '停用' : '启用' }}
           <strong>{{ featureFlagLabel(selectedFlag.flag) }}</strong>。该变更立即生效并写入审计。
@@ -356,22 +360,24 @@ onMounted(reload)
             placeholder="至少 8 个字符，例如：季度发布窗口已批准"
           />
         </label>
-      </div>
-      <template #footer>
-        <el-button @click="selectedFlag = null">取消</el-button>
-        <el-button type="primary" :loading="flagSaving" data-testid="settings-flag-confirm" @click="confirmFlag">确认变更</el-button>
+      </BusinessForm>
+      <template #footer="{ cancel, loading: confirmBusy }">
+        <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmBusy" data-testid="settings-flag-confirm" @click="confirmFlag">确认变更</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog
+    <FormDialog
       :model-value="editing !== null"
       title="编辑系统参数"
-      width="520px"
-      :close-on-click-modal="false"
+      size="md"
+      :confirm-loading="parameterSaving"
+      :submit-error="editing !== null ? actionError : null"
       data-testid="parameter-dialog"
-      @close="editing = null"
+      @update:model-value="(open: boolean) => { if (!open) editing = null }"
+      @confirm="saveParameter"
     >
-      <div v-if="editing !== null" class="settings-dialog">
+      <BusinessForm v-if="editing !== null" :model="({ parameterDraft } as unknown as Record<string, unknown>)" :columns="1" @submit="saveParameter">
         <p class="muted small">{{ editing.key }} · {{ parameterScopeLabel(editing.scope) }}</p>
         <p class="settings-dialog__title">{{ parameterLabel(editing.key) }}</p>
         <label v-if="editingKind === 'boolean'" class="settings-field">
@@ -407,12 +413,12 @@ onMounted(reload)
           保存为敏感参数（读取时将遮罩）
         </el-checkbox>
         <p v-else class="muted small">敏感参数保存后只返回遮罩状态，原文不会回显。</p>
-      </div>
-      <template #footer>
-        <el-button @click="editing = null">取消</el-button>
-        <el-button type="primary" :loading="parameterSaving" data-testid="parameter-save" @click="saveParameter">保存参数</el-button>
+      </BusinessForm>
+      <template #footer="{ cancel, loading: confirmBusy }">
+        <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmBusy" data-testid="parameter-save" @click="saveParameter">保存参数</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

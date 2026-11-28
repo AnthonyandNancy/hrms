@@ -6,6 +6,10 @@ import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   businessDate,
   createSession,
@@ -37,6 +41,16 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingSession[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'session', label: '场次', width: '90px' },
+  { key: 'date', label: '日期', width: '130px' },
+  { key: 'time', label: '时间', minWidth: '140px' },
+  { key: 'location', label: '地点', minWidth: '150px' },
+  { key: 'capacity', label: '容量', width: '80px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'actions', label: '操作', minWidth: '260px' },
+]
 const courses = ref<TrainingCourse[]>([])
 
 const formOpen = ref(false)
@@ -54,6 +68,14 @@ const draft = ref({
   capacity: 10,
   location: '',
 })
+
+function utcInstant(date: string, time: string): string {
+  return `${date}T${time}:00Z`
+}
+
+function instantTime(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value.slice(11, 16) : ''
+}
 
 const isEmpty = computed(
   () => loaded.value && !loading.value && errorMessage.value === '' && rows.value.length === 0,
@@ -119,8 +141,8 @@ function openEdit(item: TrainingSession): void {
     courseId: item.courseId === null ? '' : String(item.courseId),
     startsOn: item.startsOn,
     endsOn: item.endsOn,
-    startsAt: item.startsAt ?? '',
-    endsAt: item.endsAt ?? '',
+    startsAt: item.startsAt === null ? '' : instantTime(item.startsAt),
+    endsAt: item.endsAt === null ? '' : instantTime(item.endsAt),
     capacity: item.capacity,
     location: item.location ?? '',
   }
@@ -141,7 +163,9 @@ async function submit(): Promise<void> {
     formError.value = '请填写场次开始与结束时间。'
     return
   }
-  if (draft.value.endsAt <= draft.value.startsAt) {
+  const startsAt = utcInstant(draft.value.startsOn, draft.value.startsAt)
+  const endsAt = utcInstant(draft.value.endsOn, draft.value.endsAt)
+  if (endsAt <= startsAt) {
     formError.value = '结束时间必须晚于开始时间。'
     return
   }
@@ -161,8 +185,8 @@ async function submit(): Promise<void> {
         courseId,
         startsOn: draft.value.startsOn,
         endsOn: draft.value.endsOn,
-        startsAt: draft.value.startsAt,
-        endsAt: draft.value.endsAt,
+        startsAt,
+        endsAt,
         capacity: draft.value.capacity,
         location: draft.value.location === '' ? null : draft.value.location,
       })
@@ -174,8 +198,8 @@ async function submit(): Promise<void> {
         courseId,
         startsOn: draft.value.startsOn,
         endsOn: draft.value.endsOn,
-        startsAt: draft.value.startsAt,
-        endsAt: draft.value.endsAt,
+        startsAt,
+        endsAt,
         capacity: draft.value.capacity,
         location: draft.value.location,
       })
@@ -210,16 +234,16 @@ onMounted(load)
         <h2>培训场次</h2>
         <p>场次必须有项目和容量；结束时间、日期与讲师重叠由服务端再次校验。</p>
       </div>
-      <button
+      <el-button
         v-if="canManage"
-        type="button"
+        type="primary"
         class="training-panel__primary"
         :disabled="programId === null"
         data-testid="training-session-create"
         @click="openCreate"
       >
         新建场次
-      </button>
+      </el-button>
     </header>
 
     <EmptyState
@@ -241,68 +265,60 @@ onMounted(load)
       title="该项目还没有培训场次"
       description="具备 training.session.manage 的账号可以新建第一个场次。"
     />
-    <div v-else class="training-panel__table-wrap">
-      <table class="training-panel__table">
-        <thead>
-          <tr>
-            <th>场次</th>
-            <th>日期</th>
-            <th>时间</th>
-            <th>地点</th>
-            <th>容量</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="item in rows"
-            :key="item.id"
-            :data-testid="`training-session-row-${item.id}`"
-            :class="{ 'is-selected': selectedSessionId === item.id }"
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="rows as unknown as Array<Record<string, unknown>>"
+      :total="rows.length"
+      :page="1"
+      :page-size="Math.max(1, rows.length)"
+      row-key="id"
+      :row-test-id="(row) => `training-session-row-${String(row.id)}`"
+      data-testid="training-sessions-table"
+      empty-title="该项目还没有培训场次"
+    >
+      <template #cell-session="{ row }"><span class="mono">#{{ row.id }}</span></template>
+      <template #cell-date="{ row }">{{ formatBusinessDate(String(row.startsOn)) }}</template>
+      <template #cell-time="{ row }">
+        {{ row.startsAt === null ? '—' : formatDateTimeInTimezone(String(row.startsAt)).slice(11) }}
+        <template v-if="row.endsAt !== null">–{{ formatDateTimeInTimezone(String(row.endsAt)).slice(11) }}</template>
+      </template>
+      <template #cell-location="{ row }">{{ row.location ?? '未设置地点' }}</template>
+      <template #cell-capacity="{ row }">{{ row.capacity }}</template>
+      <template #cell-status="{ row }">{{ sessionStatusLabel(String(row.status)) }}</template>
+      <template #cell-actions="{ row }">
+        <div v-if="row.id !== undefined" class="training-panel__actions">
+          <el-button link class="training-panel__secondary" :data-testid="`training-session-open-${String(row.id)}`" @click="emit('open-session', row as unknown as TrainingSession)">
+            操作中心
+          </el-button>
+          <el-button v-if="canManage" link class="training-panel__secondary" :data-testid="`training-session-edit-${String(row.id)}`" @click="openEdit(row as unknown as TrainingSession)">
+            编辑
+          </el-button>
+          <el-button
+            v-if="canManage && row.status === 'SCHEDULED'"
+            link
+            class="training-panel__secondary"
+            :data-testid="`training-session-complete-${String(row.id)}`"
+            @click="finish(row as unknown as TrainingSession, 'COMPLETED')"
           >
-            <td class="mono">#{{ item.id }}</td>
-            <td>{{ formatBusinessDate(item.startsOn) }}</td>
-            <td>
-              {{ item.startsAt === null ? '—' : formatDateTimeInTimezone(item.startsAt).slice(11) }}
-              <template v-if="item.endsAt !== null">–{{ formatDateTimeInTimezone(item.endsAt).slice(11) }}</template>
-            </td>
-            <td>{{ item.location ?? '未设置地点' }}</td>
-            <td>{{ item.capacity }}</td>
-            <td>{{ sessionStatusLabel(item.status) }}</td>
-            <td class="training-panel__actions">
-              <button type="button" class="training-panel__secondary" :data-testid="`training-session-open-${item.id}`" @click="emit('open-session', item)">
-                操作中心
-              </button>
-              <button v-if="canManage" type="button" class="training-panel__secondary" :data-testid="`training-session-edit-${item.id}`" @click="openEdit(item)">
-                编辑
-              </button>
-              <button
-                v-if="canManage && item.status === 'SCHEDULED'"
-                type="button"
-                class="training-panel__secondary"
-                :data-testid="`training-session-complete-${item.id}`"
-                @click="finish(item, 'COMPLETED')"
-              >
-                结束
-              </button>
-              <button
-                v-if="canManage && item.status === 'SCHEDULED'"
-                type="button"
-                class="training-panel__secondary is-danger"
-                :data-testid="`training-session-cancel-${item.id}`"
-                @click="finish(item, 'CANCELLED')"
-              >
-                取消
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+            结束
+          </el-button>
+          <el-button
+            v-if="canManage && row.status === 'SCHEDULED'"
+            link
+            type="danger"
+            class="training-panel__secondary is-danger"
+            :data-testid="`training-session-cancel-${String(row.id)}`"
+            @click="finish(row as unknown as TrainingSession, 'CANCELLED')"
+          >
+            取消
+          </el-button>
+        </div>
+      </template>
+    </DataTable>
 
-    <el-dialog v-model="formOpen" :title="formMode === 'create' ? '新建培训场次' : '编辑培训场次'" width="520px" data-testid="training-session-dialog">
-      <form class="training-panel__form" @submit.prevent="submit">
+    <FormDialog v-model="formOpen" :title="formMode === 'create' ? '新建培训场次' : '编辑培训场次'" size="sm" data-testid="training-session-dialog">
+      <BusinessForm :model="draft" :columns="1" @submit="submit">
         <p v-if="programId !== null" class="training-panel__meta">培训项目 #{{ programId }}</p>
         <label>关联课程
           <el-select v-model="draft.courseId" clearable data-testid="training-session-course">
@@ -310,19 +326,19 @@ onMounted(load)
             <el-option v-for="course in courses" :key="course.id" :value="String(course.id)" :label="`${course.code} · ${course.title}`" />
           </el-select>
         </label>
-        <label>开始日期<el-input v-model="draft.startsOn" type="date" data-testid="training-session-starts-on" /></label>
-        <label>结束日期<el-input v-model="draft.endsOn" type="date" data-testid="training-session-ends-on" /></label>
-        <label>开始时间<el-input v-model="draft.startsAt" type="datetime-local" data-testid="training-session-starts-at" /></label>
-        <label>结束时间<el-input v-model="draft.endsAt" type="datetime-local" data-testid="training-session-ends-at" /></label>
+        <label>开始日期<BusinessDatePicker v-model="draft.startsOn" data-testid="training-session-starts-on" /></label>
+        <label>结束日期<BusinessDatePicker v-model="draft.endsOn" data-testid="training-session-ends-on" /></label>
+        <label>开始时间<el-time-picker v-model="draft.startsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-starts-at" /></label>
+        <label>结束时间<el-time-picker v-model="draft.endsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-ends-at" /></label>
         <label>容量<el-input v-model.number="draft.capacity" type="number" data-testid="training-session-capacity" /></label>
         <label>地点<el-input v-model="draft.location" maxlength="160" data-testid="training-session-location" /></label>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-session-error">{{ formError }}</p>
-      </form>
+      </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-session-submit" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

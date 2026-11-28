@@ -5,14 +5,19 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   businessDate,
   createExam,
   examStatusLabel,
+  listEnrollments,
   listExams,
   publishExam,
   submitExamAttempt,
   trainingActionErrorCopy,
+  type TrainingEnrollment,
   type TrainingExam,
   type TrainingExamAttempt,
 } from '../api'
@@ -32,13 +37,24 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingExam[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'code', label: '编码', minWidth: '120px' },
+  { key: 'title', label: '名称', minWidth: '180px' },
+  { key: 'version', label: '版本', width: '80px' },
+  { key: 'scoreRange', label: '及格/满分', width: '110px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'actions', label: '操作', width: '110px' },
+]
 const success = ref('')
 const attemptOpen = ref(false)
 const attemptSubmitting = ref(false)
 const attemptError = ref('')
 const attemptExam = ref<TrainingExam | null>(null)
 const attemptResult = ref<TrainingExamAttempt | null>(null)
-const attemptDraft = ref({ enrollmentId: '', score: '' })
+const attemptDraft = ref<{ enrollmentId: number | null; score: string }>({ enrollmentId: null, score: '' })
+const attemptEnrollments = ref<TrainingEnrollment[]>([])
+const attemptEnrollmentsLoading = ref(false)
 
 const formOpen = ref(false)
 const submitting = ref(false)
@@ -127,23 +143,43 @@ async function submit(): Promise<void> {
   }
 }
 
+async function loadAttemptEnrollments(): Promise<void> {
+  if (props.sessionId === null) {
+    attemptEnrollments.value = []
+    return
+  }
+  attemptEnrollmentsLoading.value = true
+  try {
+    const enrollments = await listEnrollments(props.sessionId)
+    attemptEnrollments.value = enrollments.filter((row) =>
+      row.status === 'ENROLLED' || row.status === 'ATTENDED' || row.status === 'COMPLETED',
+    )
+  } catch (reason) {
+    attemptEnrollments.value = []
+    attemptError.value = trainingActionErrorCopy(reason) || '报名记录暂时无法加载，不能提交考试尝试。'
+  } finally {
+    attemptEnrollmentsLoading.value = false
+  }
+}
+
 function openAttempt(row: TrainingExam): void {
   if (!canManage.value || row.status !== 'PUBLISHED') return
   attemptExam.value = row
-  attemptDraft.value = { enrollmentId: '', score: '' }
+  attemptDraft.value = { enrollmentId: null, score: '' }
   attemptResult.value = null
   attemptError.value = ''
   attemptOpen.value = true
+  void loadAttemptEnrollments()
 }
 
 async function submitAttempt(): Promise<void> {
   const exam = attemptExam.value
   if (exam === null) return
-  const enrollmentId = Number(attemptDraft.value.enrollmentId)
+  const enrollmentId = attemptDraft.value.enrollmentId
   const score = Number(attemptDraft.value.score)
 
-  if (!Number.isSafeInteger(enrollmentId) || enrollmentId < 1) {
-    attemptError.value = '请输入有效的报名编号。'
+  if (enrollmentId === null || enrollmentId < 1) {
+    attemptError.value = '请选择有效的报名记录。'
     return
   }
   if (!Number.isSafeInteger(score) || score < 0 || score > exam.maxScore) {
@@ -185,16 +221,16 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
         <h2>场次考核</h2>
         <p>考试版本发布后冻结；同一编码再次保存会生成下一版本。场次关联的课程必须一致。</p>
       </div>
-      <button
+      <el-button
         v-if="canManage"
-        type="button"
+        type="primary"
         class="training-panel__primary"
         :disabled="sessionId === null"
         data-testid="training-exam-create"
         @click="openCreate"
       >
         新建考试
-      </button>
+      </el-button>
     </header>
 
     <section v-if="!canManage" class="training-panel__forbidden" role="alert" data-testid="training-exams-forbidden">
@@ -217,63 +253,81 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
         title="该场次还没有考试"
         description="考试可以只属于课程，也可以关联到具体场次；场次与课程不一致会被服务端拒绝。"
       />
-      <div v-else class="training-panel__table-wrap">
-        <table class="training-panel__table">
-          <thead>
-            <tr><th>编码</th><th>名称</th><th>版本</th><th>及格/满分</th><th>状态</th><th>操作</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.id" :data-testid="`training-exam-row-${row.id}`">
-              <td class="mono">{{ row.code }}</td>
-              <td>{{ row.title }}</td>
-              <td>v{{ row.version }}</td>
-              <td>{{ row.passingScore }} / {{ row.maxScore }}</td>
-              <td>{{ examStatusLabel(row.status) }}</td>
-              <td>
-                <button
-                  v-if="row.status === 'DRAFT'"
-                  type="button"
-                  class="training-panel__secondary"
-                  :data-testid="`training-exam-publish-${row.id}`"
-                  @click="publish(row)"
-                >
-                  发布
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="training-panel__secondary"
-                  :data-testid="`training-exam-attempt-${row.id}`"
-                  @click="openAttempt(row)"
-                >
-                  提交成绩
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="rows as unknown as Array<Record<string, unknown>>"
+        :total="rows.length"
+        :page="1"
+        :page-size="Math.max(1, rows.length)"
+        row-key="id"
+        :row-test-id="(row) => `training-exam-row-${String(row.id)}`"
+        data-testid="training-exams-table"
+        empty-title="该场次还没有考试"
+      >
+        <template #cell-code="{ row }"><span class="mono">{{ row.code }}</span></template>
+        <template #cell-version="{ row }">v{{ row.version }}</template>
+        <template #cell-scoreRange="{ row }">{{ row.passingScore }} / {{ row.maxScore }}</template>
+        <template #cell-status="{ row }">{{ examStatusLabel(String(row.status) as TrainingExam['status']) }}</template>
+        <template #cell-actions="{ row }">
+          <div v-if="row.id !== undefined">
+            <el-button
+              v-if="row.status === 'DRAFT'"
+              link
+              class="training-panel__secondary"
+              :data-testid="`training-exam-publish-${String(row.id)}`"
+              @click="publish(row as unknown as TrainingExam)"
+            >
+              发布
+            </el-button>
+            <el-button
+              v-else
+              link
+              class="training-panel__secondary"
+              :data-testid="`training-exam-attempt-${String(row.id)}`"
+              @click="openAttempt(row as unknown as TrainingExam)"
+            >
+              提交成绩
+            </el-button>
+          </div>
+        </template>
+      </DataTable>
     </template>
 
-    <el-dialog v-model="attemptOpen" title="提交考试尝试" width="500px" data-testid="training-attempt-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="attemptOpen" title="提交考试尝试" size="sm" data-testid="training-attempt-dialog">
+      <BusinessForm :model="attemptDraft" :columns="1" @submit="submitAttempt">
         <p class="training-panel__meta">考试 #{{ attemptExam?.id }} · {{ attemptExam?.title }} · 满分 {{ attemptExam?.maxScore }}</p>
-        <label>报名编号<el-input v-model="attemptDraft.enrollmentId" inputmode="numeric" data-testid="training-attempt-enrollment" /></label>
+        <label>报名记录
+          <el-select
+            v-model="attemptDraft.enrollmentId"
+            :loading="attemptEnrollmentsLoading"
+            filterable
+            placeholder="请选择本场次有效报名"
+            data-testid="training-attempt-enrollment"
+          >
+            <el-option
+              v-for="enrollment in attemptEnrollments"
+              :key="enrollment.id"
+              :value="enrollment.id"
+              :label="`报名 #${enrollment.id} · 任职 #${enrollment.employmentId} · ${enrollment.status}`"
+            />
+          </el-select>
+        </label>
         <label>得分<el-input v-model="attemptDraft.score" inputmode="numeric" data-testid="training-attempt-score" /></label>
         <p class="training-panel__meta">只有有效报名且已签到的学员可以提交；成绩来源固定为本次 attempt。</p>
         <p v-if="attemptError !== ''" class="training-panel__error" role="alert" data-testid="training-attempt-error">{{ attemptError }}</p>
         <p v-if="attemptResult !== null" class="training-panel__success" role="status" data-testid="training-attempt-result">
           尝试 #{{ attemptResult.attemptNo }} · {{ attemptResult.score }} 分 · {{ attemptResult.passed ? '通过' : '未通过' }} · 摘要 {{ attemptResult.sourceHash.slice(0, 12) }}
         </p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="attemptOpen = false">关闭</el-button>
         <el-button type="primary" :loading="attemptSubmitting" data-testid="training-attempt-submit" @click="submitAttempt">提交成绩</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="formOpen" title="新建考试" width="500px" data-testid="training-exam-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="formOpen" title="新建考试" size="sm" data-testid="training-exam-dialog">
+      <BusinessForm :model="draft" :columns="1" @submit="submit">
         <p class="training-panel__meta">场次 #{{ sessionId ?? '未选择' }} · 课程 #{{ courseId ?? '未设置' }}</p>
         <label>考试编码<el-input v-model="draft.code" maxlength="64" data-testid="training-exam-code" /></label>
         <label>考试名称<el-input v-model="draft.title" maxlength="200" data-testid="training-exam-title" /></label>
@@ -281,12 +335,12 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
         <label>满分<el-input v-model.number="draft.maxScore" type="number" data-testid="training-exam-max" /></label>
         <el-checkbox v-model="draft.publish" data-testid="training-exam-publish-on-save">保存后立即发布</el-checkbox>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-exam-error">{{ formError }}</p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-exam-submit" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

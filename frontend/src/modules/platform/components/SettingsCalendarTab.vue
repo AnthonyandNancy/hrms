@@ -2,6 +2,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
@@ -181,10 +183,6 @@ async function askPublish(): Promise<void> {
     return
   }
   confirmOpen.value = true
-}
-
-function cancelPublish(): void {
-  confirmOpen.value = false
 }
 
 async function publishCalendar(): Promise<void> {
@@ -385,18 +383,19 @@ onMounted(() => {
               <label class="calendar-field">
                 <span>时区</span>
                 <div class="calendar-chip-field" role="group" aria-label="公司时区">
-                  <button
+                  <el-button
                     v-for="zone in TIMEZONE_OPTIONS"
                     :key="zone.value"
-                    type="button"
+                    size="small"
                     class="calendar-chip"
                     :class="{ 'calendar-chip--active': form.timezone === zone.value }"
+                    :type="form.timezone === zone.value ? 'primary' : 'default'"
                     :aria-pressed="form.timezone === zone.value"
                     :data-testid="`calendar-timezone-${zone.value}`"
                     @click="form.timezone = zone.value"
                   >
                     {{ zone.label }}
-                  </button>
+                  </el-button>
                 </div>
               </label>
               <label class="calendar-field">
@@ -421,28 +420,27 @@ onMounted(() => {
             <div class="holiday-editor">
               <h3 class="panel__title">节假日</h3>
               <div class="holiday-editor__row">
-                <el-date-picker
+                <BusinessDatePicker
                   v-model="holidayDraft.date"
                   data-testid="calendar-holiday-date"
-                  type="date"
-                  value-format="YYYY-MM-DD"
                   aria-label="节假日日期"
                   placeholder="选择日期"
                 />
                 <el-input v-model="holidayDraft.name" data-testid="calendar-holiday-name" aria-label="节假日名称" placeholder="例如 国庆节" />
                 <div class="calendar-chip-field" role="group" aria-label="节假日类型" data-testid="calendar-holiday-type">
-                  <button
+                  <el-button
                     v-for="type in HOLIDAY_TYPE_OPTIONS"
                     :key="type.value"
-                    type="button"
+                    size="small"
                     class="calendar-chip"
                     :class="{ 'calendar-chip--active': holidayDraft.type === type.value }"
+                    :type="holidayDraft.type === type.value ? 'primary' : 'default'"
                     :aria-pressed="holidayDraft.type === type.value"
                     :data-testid="`calendar-holiday-type-${type.value}`"
                     @click="holidayDraft.type = type.value"
                   >
                     {{ type.label }}
-                  </button>
+                  </el-button>
                 </div>
                 <el-button plain data-testid="calendar-holiday-add" @click="addHoliday">添加</el-button>
               </div>
@@ -460,16 +458,23 @@ onMounted(() => {
           </div>
         </section>
 
-        <el-dialog v-model="confirmOpen" title="发布工作日历" width="480px" data-testid="settings-calendar-publish-confirm">
+        <FormDialog
+          v-model="confirmOpen"
+          title="发布工作日历"
+          size="sm"
+          :confirm-loading="publishing"
+          data-testid="settings-calendar-publish-confirm"
+          @confirm="publishCalendar"
+        >
           <p>将发布 {{ year }} 年工作日历第 {{ calendar.version + 1 }} 版；节假日快照会整体替换。</p>
           <p class="muted small">{{ workweekText(form.workweek) }} · 标准工作日 {{ form.standardDayMinutes }} 分钟 · {{ form.holidays.length }} 条节假日</p>
-          <template #footer>
-            <el-button @click="cancelPublish">取消</el-button>
-            <el-button type="primary" :loading="publishing" data-testid="settings-calendar-publish-confirm-ok" @click="publishCalendar">
+          <template #footer="{ cancel, loading: confirmBusy }">
+            <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+            <el-button type="primary" :loading="confirmBusy" data-testid="settings-calendar-publish-confirm-ok" @click="publishCalendar">
               确认发布
             </el-button>
           </template>
-        </el-dialog>
+        </FormDialog>
       </template>
     </template>
   </section>
@@ -516,13 +521,9 @@ onMounted(() => {
   gap: 5px;
 }
 .calendar-chip {
-  padding: 4px 9px;
-  color: var(--color-ink-secondary);
-  font: inherit;
+  height: 26px;
+  padding: 0 9px;
   font-size: 11px;
-  cursor: pointer;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-line);
   border-radius: 999px;
 }
 .calendar-chip--active {

@@ -24,6 +24,36 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+
+// Element Plus selects are rendered as native controls so detail-page tests
+// exercise the workspace without popper teleports in jsdom.
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number, Array], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const target = event.target as HTMLSelectElement
+        const value = target.multiple
+          ? Array.from(target.selectedOptions).map((option) => option.value)
+          : target.value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :multiple="Array.isArray(modelValue)" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
 const OverlayStub = defineComponent({
   props: { modelValue: Boolean, title: String },
   emits: ['update:modelValue', 'close'],
@@ -78,6 +108,8 @@ async function mountNotices(capabilities: string[], path = '/notices?notice=7&ta
       stubs: {
         'el-dialog': OverlayStub,
         'el-drawer': OverlayStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
         teleport: true,
       },
     },

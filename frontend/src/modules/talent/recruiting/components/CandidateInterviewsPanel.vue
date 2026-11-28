@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
   createInterview,
@@ -109,7 +110,16 @@ onMounted(load)
       </li>
     </ul>
 
-    <form v-if="canManage" class="panel-form" @submit.prevent="submit">
+    <BusinessForm
+      v-if="canManage"
+      :model="form as unknown as Record<string, unknown>"
+      :columns="1"
+      :loading="saving"
+      :submit-error="formError"
+      class="panel-form"
+      data-testid="interview-form"
+      @submit="submit"
+    >
       <h4>安排面试</h4>
       <p v-if="approvedApplications.length === 0" class="panel-muted">没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。</p>
       <label>
@@ -126,7 +136,13 @@ onMounted(load)
       </label>
       <label>
         <span>面试时间</span>
-        <el-input v-model="form.scheduledAt" data-testid="interview-scheduled-at" placeholder="2026-12-01 09:00:00" />
+        <el-date-picker
+          v-model="form.scheduledAt"
+          data-testid="interview-scheduled-at"
+          type="datetime"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          placeholder="选择面试时间"
+        />
       </label>
       <label>
         <span>面试官</span>
@@ -144,11 +160,16 @@ onMounted(load)
           <el-option value="PHONE" label="电话" />
         </el-select>
       </label>
-      <p v-if="formError !== ''" class="panel-error" role="alert">{{ formError }}</p>
-      <button type="submit" class="panel-primary" :disabled="saving || approvedApplications.length === 0" data-testid="interview-submit">
+      <el-button
+        type="primary"
+        native-type="submit"
+        :loading="saving"
+        :disabled="saving || approvedApplications.length === 0"
+        data-testid="interview-submit" @click.prevent="submit"
+      >
         {{ saving ? '提交中…' : '安排面试' }}
-      </button>
-    </form>
+      </el-button>
+    </BusinessForm>
   </section>
 </template>
 
@@ -157,9 +178,8 @@ onMounted(load)
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .panel-list li { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; }
-.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; margin-top: 16px; }
+.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }
 .panel-form h4 { margin: 0; font-size: 13px; }
 .panel-form label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
-.panel-primary { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #1d4ed8; border-radius: 7px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.panel-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.panel-form :deep(.el-date-editor) { width: 100%; }
 </style>

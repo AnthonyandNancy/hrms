@@ -149,7 +149,25 @@ test.describe('@real recruitment workspace', () => {
     await expect(page.getByTestId('candidate-requisition-filter')).toBeVisible()
   })
 
-  test('opens a candidate detail and, when an accepted offer is present, exposes the conversion contract without sent tenant fields', async ({ page }) => {
+  test('candidate import opens the versioned platform wizard and exposes candidate columns without writing on preview', async ({ page }) => {
+    await page.goto('/recruitment/candidates', { waitUntil: 'load' })
+
+    const open = page.getByTestId('candidate-import-open')
+    const visible = await open.isVisible().catch(() => false)
+    test.skip(!visible, 'demo.hr has no recruitment.candidate.import grant in this environment')
+
+    await open.click()
+    const drawer = page.getByTestId('candidate-import-drawer')
+    await expect(drawer).toBeVisible()
+    await expect(drawer).toContainText('导入候选人')
+    await expect(drawer).toContainText('姓名')
+    await expect(drawer).toContainText('邮箱')
+    await expect(drawer.getByTestId('import-download-template')).toBeVisible()
+    await expect(drawer.getByTestId('import-upload-validate')).toHaveAttribute('disabled')
+    await expect(drawer).not.toContainText('每行一名候选人')
+  })
+
+  test('opens a candidate detail and exposes the picker-based conversion contract without manual foreign keys', async ({ page }) => {
     const listResponse = await page.request.get('/v1/recruitment/candidates?page=1&page_size=100', {
       headers: { Accept: 'application/json' },
     })
@@ -166,17 +184,17 @@ test.describe('@real recruitment workspace', () => {
     await expect(page.getByTestId('candidate-interviews')).toBeVisible()
     await expect(page.locator('[data-testid="candidate-detail-forbidden"]')).toHaveCount(0)
 
-    const convert = page.getByTestId('candidate-convert')
-    const canConvert = await convert.isVisible().catch(() => false)
-    if (!canConvert) return
+    // The conversion surface is a real tab, not a modal invented by the E2E.
+    await page.getByRole('tab', { name: /转入职|录用转入职/ }).click()
+    const panel = page.getByTestId('candidate-tab-conversion')
+    await expect(panel).toBeVisible()
+    await expect(panel).toContainText('录用转入职')
+    await expect(panel.getByTestId('conversion-org-unit')).toBeVisible()
+    await expect(panel.getByTestId('conversion-employee-no')).toBeVisible()
+    await expect(panel.getByTestId('conversion-hire-date')).toBeVisible()
 
-    await convert.click()
-    const dialog = page.getByTestId('convert-dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog).toContainText('目标组织单元')
-    await expect(dialog).toContainText('员工编号')
-    await expect(dialog.getByTestId('convert-org-unit')).toBeVisible()
-    await expect(dialog.getByTestId('convert-employee-no')).toBeVisible()
+    const convert = panel.getByTestId('conversion-submit')
+    if (!(await convert.isEnabled().catch(() => false))) return
 
     const convertResponse = page.waitForResponse(
       (response) =>
@@ -185,9 +203,9 @@ test.describe('@real recruitment workspace', () => {
       { timeout: 5_000 },
     ).catch(() => null)
 
-    await dialog.getByTestId('convert-employee-no').fill('')
-    await dialog.getByTestId('convert-submit').click()
-    await expect(dialog).toContainText('请填写员工编号')
+    await panel.getByTestId('conversion-employee-no').fill('')
+    await convert.click()
+    await expect(panel).toContainText('请填写员工编号')
     expect(await convertResponse).toBeNull()
   })
 

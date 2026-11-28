@@ -5,6 +5,7 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   businessDate,
   COMPLETION_RESULT_LABELS,
@@ -37,6 +38,15 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingRecord[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'course', label: '课程', minWidth: '240px' },
+  { key: 'sessionStartsOn', label: '场次日期', width: '130px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'completionResult', label: '结果', width: '100px' },
+  { key: 'studyMinutes', label: '学时', width: '100px' },
+  { key: 'latestExamVersion', label: '考试版本', width: '100px' },
+]
 const exporting = ref(false)
 const exportStatus = ref('')
 const exportFields = ref<RecordExportField[]>([
@@ -119,16 +129,15 @@ void load()
         <h2>培训记录</h2>
         <p>只读投影：课程、学时、完成结果与最新考试版本来自培训模块实时聚合。员工档案不提供手工写入。</p>
       </div>
-      <button
+      <el-button
         v-if="canRead"
-        type="button"
         class="employee-training__secondary"
         :disabled="exporting"
         data-testid="employee-training-export"
         @click="exportRecords"
       >
         导出
-      </button>
+      </el-button>
     </header>
 
     <section v-if="!canRead" class="employee-training__forbidden" role="alert" data-testid="employee-training-forbidden">
@@ -151,36 +160,43 @@ void load()
         title="暂无培训记录"
         description="该员工尚无可展示的报名、完成或学时事实；不会生成占位证书或手工档案。"
       />
-      <div v-else class="employee-training__table-wrap">
-        <table class="employee-training__table">
-          <thead><tr><th>课程</th><th>场次日期</th><th>状态</th><th>结果</th><th>学时</th><th>考试版本</th></tr></thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.enrollmentId" :data-testid="`employee-training-row-${row.enrollmentId}`">
-              <td>{{ row.courseCode ?? '—' }} · {{ row.courseTitle ?? '未关联课程' }}</td>
-              <td>{{ row.sessionStartsOn ?? '—' }}</td>
-              <td>{{ enrollmentStatusLabel(row.status) }}</td>
-              <td>{{ row.completionResult === null ? '—' : COMPLETION_RESULT_LABELS[row.completionResult] }}</td>
-              <td>{{ row.studyMinutes }} 分钟</td>
-              <td>{{ row.latestExamVersion === null ? '—' : `v${row.latestExamVersion}` }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="rows as unknown as Array<Record<string, unknown>>"
+        :total="rows.length"
+        :page="1"
+        :page-size="Math.max(1, rows.length)"
+        row-key="enrollmentId"
+        :row-test-id="(row) => `employee-training-row-${String(row.enrollmentId)}`"
+        data-testid="employee-training-table"
+        empty-title="暂无培训记录"
+      >
+        <template #cell-course="{ row }">{{ row.courseCode ?? '—' }} · {{ row.courseTitle ?? '未关联课程' }}</template>
+        <template #cell-sessionStartsOn="{ row }">{{ row.sessionStartsOn ?? '—' }}</template>
+        <template #cell-status="{ row }">{{ enrollmentStatusLabel(String(row.status) as TrainingRecord['status']) }}</template>
+        <template #cell-completionResult="{ row }">
+          {{ row.completionResult === null ? '—' : COMPLETION_RESULT_LABELS[String(row.completionResult) as keyof typeof COMPLETION_RESULT_LABELS] }}
+        </template>
+        <template #cell-studyMinutes="{ row }">{{ row.studyMinutes }} 分钟</template>
+        <template #cell-latestExamVersion="{ row }">{{ row.latestExamVersion === null ? '—' : `v${row.latestExamVersion}` }}</template>
+      </DataTable>
 
-      <details v-if="canRead" class="employee-training__export">
-        <summary>导出字段白名单</summary>
-        <div class="employee-training__fields">
-          <el-checkbox
-            v-for="field in visibleFields"
-            :key="field"
-            :model-value="exportFields.includes(field)"
-            :data-testid="`employee-training-field-${field}`"
-            @update:model-value="(checked: boolean | string | number) => toggleField(field, checked === true)"
-          >
-            {{ field }}
-          </el-checkbox>
-        </div>
-      </details>
+      <el-collapse v-if="canRead" class="employee-training__export">
+        <el-collapse-item title="导出字段白名单" name="export-fields">
+          <div class="employee-training__fields">
+            <el-checkbox
+              v-for="field in visibleFields"
+              :key="field"
+              :model-value="exportFields.includes(field)"
+              :data-testid="`employee-training-field-${field}`"
+              @update:model-value="(checked: boolean | string | number) => toggleField(field, checked === true)"
+            >
+              {{ field }}
+            </el-checkbox>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
     </template>
   </section>
 </template>

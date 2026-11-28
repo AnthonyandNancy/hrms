@@ -1,0 +1,739 @@
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+··········stderr | tests/unit/NoticesAudience.spec.ts > notice role audience > publishes a role audience and previews the real count
+[Vue Router warn]: No match found for location with path ""
+
+·············stderr | tests/unit/PerformanceSnapshotWorkspace.spec.ts > performance snapshot workspace > links every cycle to the stable detail deep link instead of a query parameter
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/PerformanceSnapshotWorkspace.spec.ts > performance snapshot workspace > links every cycle to the stable detail deep link instead of a query parameter
+Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. {
+  _pStores: {
+    session: {
+      _hmrPayload: [Object],
+      _customProperties: Set(0) {},
+      _p: [Object],
+      '$id': 'session',
+      '$onAction': [Function: bound addSubscription],
+      '$patch': [Function: $patch],
+      '$reset': [Function (anonymous)],
+      '$subscribe': [Function: $subscribe],
+      '$dispose': [Function: $dispose],
+      status: [RefImpl],
+      principal: [RefImpl],
+      capabilities: [RefImpl],
+      pages: [RefImpl],
+      permissionsError: [RefImpl],
+      csrfToken: [RefImpl],
+      sessionExpiresAt: [RefImpl],
+      mfaEnrollmentRequired: [RefImpl],
+      mfaChallengeId: [RefImpl],
+      mfaMaskedDestination: [RefImpl],
+      unauthorizedMessage: [RefImpl],
+      isAuthenticated: [ComputedRefImpl],
+      navigation: [ComputedRefImpl],
+      can: [Function],
+      canPage: [Function],
+      caseActions: [Function],
+      loadPermissions: [Function],
+      bootstrap: [Function],
+      login: [Function],
+      verifyTotp: [Function],
+      logout: [Function],
+      expire: [Function],
+      handleApiError: [Function],
+      handoffMfaChallenge: [Function],
+      _getters: [Array],
+      _hotUpdate: [Function (anonymous)]
+    }
+  }
+} at <PerformanceWorkspacePage>
+at <VTUROOT> [
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: [Object],
+      key: null,
+      ref: [Object],
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: HTMLDivElement {},
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: null,
+      ctx: [Object]
+    },
+    recurseCount: 0
+  },
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: null,
+      key: null,
+      ref: null,
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: HTMLDivElement {},
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: [Object],
+      ctx: null
+    },
+    recurseCount: 0
+  }
+]
+Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. {
+  _pStores: {
+    session: {
+      _hmrPayload: [Object],
+      _customProperties: Set(0) {},
+      _p: [Object],
+      '$id': 'session',
+      '$onAction': [Function: bound addSubscription],
+      '$patch': [Function: $patch],
+      '$reset': [Function (anonymous)],
+      '$subscribe': [Function: $subscribe],
+      '$dispose': [Function: $dispose],
+      status: [RefImpl],
+      principal: [RefImpl],
+      capabilities: [RefImpl],
+      pages: [RefImpl],
+      permissionsError: [RefImpl],
+      csrfToken: [RefImpl],
+      sessionExpiresAt: [RefImpl],
+      mfaEnrollmentRequired: [RefImpl],
+      mfaChallengeId: [RefImpl],
+      mfaMaskedDestination: [RefImpl],
+      unauthorizedMessage: [RefImpl],
+      isAuthenticated: [ComputedRefImpl],
+      navigation: [ComputedRefImpl],
+      can: [Function],
+      canPage: [Function],
+      caseActions: [Function],
+      loadPermissions: [Function],
+      bootstrap: [Function],
+      login: [Function],
+      verifyTotp: [Function],
+      logout: [Function],
+      expire: [Function],
+      handleApiError: [Function],
+      handoffMfaChallenge: [Function],
+      _getters: [Array],
+      _hotUpdate: [Function (anonymous)]
+    }
+  }
+} at <PerformanceWorkspacePage>
+at <VTUROOT> [
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: [Object],
+      key: null,
+      ref: [Object],
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: HTMLDivElement {},
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: null,
+      ctx: [Object]
+    },
+    recurseCount: 0
+  },
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: null,
+      key: null,
+      ref: null,
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: HTMLDivElement {},
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: [Object],
+      ctx: null
+    },
+    recurseCount: 0
+  }
+]
+
+···stderr | tests/unit/PerformanceSnapshotWorkspace.spec.ts > performance snapshot workspace > links every cycle to the stable detail deep link instead of a query parameter
+Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. {
+  _pStores: {
+    session: {
+      _hmrPayload: [Object],
+      _customProperties: Set(0) {},
+      _p: [Object],
+      '$id': 'session',
+      '$onAction': [Function: bound addSubscription],
+      '$patch': [Function: $patch],
+      '$reset': [Function (anonymous)],
+      '$subscribe': [Function: $subscribe],
+      '$dispose': [Function: $dispose],
+      status: [RefImpl],
+      principal: [RefImpl],
+      capabilities: [RefImpl],
+      pages: [RefImpl],
+      permissionsError: [RefImpl],
+      csrfToken: [RefImpl],
+      sessionExpiresAt: [RefImpl],
+      mfaEnrollmentRequired: [RefImpl],
+      mfaChallengeId: [RefImpl],
+      mfaMaskedDestination: [RefImpl],
+      unauthorizedMessage: [RefImpl],
+      isAuthenticated: [ComputedRefImpl],
+      navigation: [ComputedRefImpl],
+      can: [Function],
+      canPage: [Function],
+      caseActions: [Function],
+      loadPermissions: [Function],
+      bootstrap: [Function],
+      login: [Function],
+      verifyTotp: [Function],
+      logout: [Function],
+      expire: [Function],
+      handleApiError: [Function],
+      handoffMfaChallenge: [Function],
+      _getters: [Array],
+      _hotUpdate: [Function (anonymous)]
+    }
+  }
+} at <PerformanceWorkspacePage>
+at <VTUROOT> [
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: [Object],
+      key: null,
+      ref: [Object],
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: [HTMLDivElement],
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: null,
+      ctx: [Object]
+    },
+    recurseCount: 0
+  },
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: null,
+      key: null,
+      ref: null,
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: [HTMLDivElement],
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: [Object],
+      ctx: null
+    },
+    recurseCount: 0
+  }
+]
+Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. {
+  _pStores: {
+    session: {
+      _hmrPayload: [Object],
+      _customProperties: Set(0) {},
+      _p: [Object],
+      '$id': 'session',
+      '$onAction': [Function: bound addSubscription],
+      '$patch': [Function: $patch],
+      '$reset': [Function (anonymous)],
+      '$subscribe': [Function: $subscribe],
+      '$dispose': [Function: $dispose],
+      status: [RefImpl],
+      principal: [RefImpl],
+      capabilities: [RefImpl],
+      pages: [RefImpl],
+      permissionsError: [RefImpl],
+      csrfToken: [RefImpl],
+      sessionExpiresAt: [RefImpl],
+      mfaEnrollmentRequired: [RefImpl],
+      mfaChallengeId: [RefImpl],
+      mfaMaskedDestination: [RefImpl],
+      unauthorizedMessage: [RefImpl],
+      isAuthenticated: [ComputedRefImpl],
+      navigation: [ComputedRefImpl],
+      can: [Function],
+      canPage: [Function],
+      caseActions: [Function],
+      loadPermissions: [Function],
+      bootstrap: [Function],
+      login: [Function],
+      verifyTotp: [Function],
+      logout: [Function],
+      expire: [Function],
+      handleApiError: [Function],
+      handoffMfaChallenge: [Function],
+      _getters: [Array],
+      _hotUpdate: [Function (anonymous)]
+    }
+  }
+} at <PerformanceWorkspacePage>
+at <VTUROOT> [
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: [Object],
+      key: null,
+      ref: [Object],
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: [HTMLDivElement],
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: null,
+      ctx: [Object]
+    },
+    recurseCount: 0
+  },
+  {
+    vnode: {
+      __v_isVNode: true,
+      __v_skip: true,
+      type: [Object],
+      props: null,
+      key: null,
+      ref: null,
+      scopeId: null,
+      slotScopeIds: null,
+      children: null,
+      component: [Object],
+      suspense: null,
+      ssContent: null,
+      ssFallback: null,
+      dirs: null,
+      transition: null,
+      el: [HTMLDivElement],
+      anchor: null,
+      target: null,
+      targetStart: null,
+      targetAnchor: null,
+      staticCount: 0,
+      shapeFlag: 4,
+      patchFlag: 0,
+      dynamicProps: null,
+      dynamicChildren: null,
+      appContext: [Object],
+      ctx: null
+    },
+    recurseCount: 0
+  }
+]
+
+····stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders real cycle rows with Chinese status, period, participants and progress
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders real cycle rows with Chinese status, period, participants and progress
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders real cycle rows with Chinese status, period, participants and progress
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders empty and forbidden states without inventing rows or issuing a request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders empty and forbidden states without inventing rows or issuing a request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders empty and forbidden states without inventing rows or issuing a request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders empty and forbidden states without inventing rows or issuing a request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > shows the loading state until the real cycle projection resolves
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > shows the loading state until the real cycle projection resolves
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > shows the loading state until the real cycle projection resolves
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+·······stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > marks a partial projection without fabricating a cycle count
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > marks a partial projection without fabricating a cycle count
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > marks a partial projection without fabricating a cycle count
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+···stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders the shared error state and retries the real request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders the shared error state and retries the real request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders the shared error state and retries the real request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders the shared error state and retries the real request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace cycle list > renders the shared error state and retries the real request
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace detail entry > links the cycle list to the stable detail deep link and never embeds a detail query shell
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+··stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace detail entry > links the cycle list to the stable detail deep link and never embeds a detail query shell
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+stderr | tests/unit/PerformanceWorkspace.spec.ts > performance workspace detail entry > links the cycle list to the stable detail deep link and never embeds a detail query shell
+[Vue warn]: Failed to resolve component: BusinessDatePicker
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: FormDialog
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PerformanceWorkspacePage ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+····································
+
+ Test Files  14 passed (14)
+      Tests  89 passed (89)
+   Start at  07:34:46
+   Duration  17.33s (transform 6.55s, setup 0ms, collect 97.68s, tests 19.62s, environment 34.05s, prepare 4.37s)
+

@@ -101,25 +101,25 @@ const grouped = computed(() =>
           <div v-if="canMove && candidate.stage !== 'HIRED'" class="pipeline-card__move">
             <label>
               <span class="visually-hidden">移动到阶段</span>
-              <select
-                :value="targetFor(candidate)"
+              <el-select
+                :model-value="targetFor(candidate)"
                 :data-testid="`candidate-target-${candidate.id}`"
-                @change="setTarget(candidate, ($event.target as HTMLSelectElement).value)"
+                size="small"
+                @update:model-value="(value: string) => setTarget(candidate, value)"
               >
-                <option v-for="option in MOVABLE_STAGES" :key="option.key" :value="option.key">
-                  {{ option.label }}
-                </option>
-              </select>
+                <el-option v-for="option in MOVABLE_STAGES" :key="option.key" :value="option.key" :label="option.label" />
+              </el-select>
             </label>
-            <button
-              type="button"
-              class="pipeline-card__button"
+            <el-button
+              type="primary"
+              size="small"
+              :loading="movingId === candidate.id"
               :disabled="movingId === candidate.id"
               :data-testid="`candidate-move-${candidate.id}`"
               @click="emit('move', candidate, targetFor(candidate))"
             >
               移动
-            </button>
+            </el-button>
           </div>
         </article>
       </section>
@@ -236,29 +236,7 @@ const grouped = computed(() =>
   flex: 1;
 }
 
-.pipeline-card__move select {
+.pipeline-card__move :deep(.el-select) {
   width: 100%;
-  height: 26px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #fff;
-  color: #334155;
-  font-size: 11px;
-}
-
-.pipeline-card__button {
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid #1d4ed8;
-  border-radius: 6px;
-  background: #1d4ed8;
-  color: #fff;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.pipeline-card__button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 </style>

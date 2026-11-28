@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { errorCopy } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatMoney, parseYuanToCents } from '@/utils/format'
 import {
@@ -144,11 +146,10 @@ watch(canApprove, (allowed) => {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="modelValue"
     title="绩效奖金映射"
-    width="960px"
-    :close-on-click-modal="false"
+    size="lg"
     data-testid="performance-bonus-mapping-dialog"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -156,31 +157,33 @@ watch(canApprove, (allowed) => {
       只有已发布绩效快照且状态为 APPROVED 的映射会进入对应计薪期间的工资快照；草稿和跨期映射不会计薪。
     </p>
 
-    <div v-if="canApprove" class="bonus-mapping__form">
-      <label>
+    <BusinessForm v-if="canApprove" :model="form" :columns="2" class="bonus-mapping__form" @submit="submit">
+      <label class="bonus-mapping__field">
         <span>绩效快照编号</span>
         <el-input v-model="form.snapshotId" inputmode="numeric" data-testid="bonus-mapping-snapshot" />
       </label>
-      <label>
+      <label class="bonus-mapping__field">
         <span>工资项编码</span>
         <el-input v-model="form.payrollItemCode" maxlength="64" data-testid="bonus-mapping-item" />
       </label>
-      <label>
+      <label class="bonus-mapping__field">
         <span>计薪期间</span>
         <el-input v-model="form.period" maxlength="7" placeholder="YYYY-MM" data-testid="bonus-mapping-period" />
       </label>
-      <label>
+      <label class="bonus-mapping__field">
         <span>奖金金额（元）</span>
         <el-input v-model="form.amountYuan" inputmode="decimal" data-testid="bonus-mapping-amount" />
       </label>
-      <label>
+      <label class="bonus-mapping__field">
         <span>映射版本</span>
         <el-input v-model="form.mappingVersion" maxlength="32" data-testid="bonus-mapping-version" />
       </label>
-      <el-button type="primary" :loading="saving" data-testid="bonus-mapping-submit" @click="submit">
-        创建草稿
-      </el-button>
-    </div>
+      <div class="bonus-mapping__actions">
+        <el-button type="primary" :loading="saving" data-testid="bonus-mapping-submit" @click="submit">
+          创建草稿
+        </el-button>
+      </div>
+    </BusinessForm>
     <p v-else class="bonus-mapping__note">当前账号没有 performance.result.publish 能力，只读显示。</p>
 
     <p v-if="errorMessage" class="bonus-mapping__error" role="alert" data-testid="bonus-mapping-error">{{ errorMessage }}</p>
@@ -212,35 +215,39 @@ watch(canApprove, (allowed) => {
     <template #footer>
       <el-button @click="close">关闭</el-button>
     </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <style scoped>
 .bonus-mapping__note {
-  margin: 0 0 12px;
-  color: var(--color-muted);
-  font-size: 12px;
+  margin: 0 0 var(--v25-space-3);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .bonus-mapping__form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-  margin-bottom: 14px;
+  display: block;
+  margin-bottom: var(--v25-space-3);
 }
 
-.bonus-mapping__form label {
+.bonus-mapping__form :deep(.business-form__grid) {
+  align-items: end;
+}
+
+.bonus-mapping__field {
   display: flex;
-  flex: 1 1 160px;
   flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
+  gap: var(--v25-space-1);
+  font-size: var(--v25-font-size-small);
   font-weight: 600;
 }
 
+.bonus-mapping__actions {
+  grid-column: 1 / -1;
+}
+
 .bonus-mapping__error {
-  color: var(--color-danger);
-  font-size: 12px;
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 </style>

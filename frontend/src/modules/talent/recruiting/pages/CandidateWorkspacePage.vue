@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -241,35 +243,32 @@ onBeforeUnmount(() => {
   >
     <template #actions>
       <div class="candidate-workspace__views" role="group" aria-label="候选人视图">
-        <button
-          type="button"
+        <el-button
           class="candidate-workspace__secondary"
           :class="{ 'candidate-workspace__secondary--active': viewMode === 'pipeline' }"
           data-testid="candidate-view-pipeline"
           @click="setViewMode('pipeline')"
         >
           流程看板
-        </button>
-        <button
-          type="button"
+        </el-button>
+        <el-button
           class="candidate-workspace__secondary"
           :class="{ 'candidate-workspace__secondary--active': viewMode === 'list' }"
           data-testid="candidate-view-list"
           @click="setViewMode('list')"
         >
           列表
-        </button>
+        </el-button>
       </div>
-      <button
+      <el-button
         v-if="canImport"
-        type="button"
-        class="candidate-workspace__primary"
+        type="primary"
         data-testid="candidate-import-open"
         @click="openImport"
       >
         导入简历
-      </button>
-      <button type="button" class="candidate-workspace__secondary" :disabled="loading" @click="load">刷新</button>
+      </el-button>
+      <el-button class="candidate-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
     </template>
 
     <section v-if="forbidden" class="candidate-workspace__forbidden" role="alert" data-testid="candidates-forbidden">
@@ -323,7 +322,7 @@ onBeforeUnmount(() => {
           <el-checkbox v-model="talentPoolOnly" data-testid="candidate-talent-pool-filter" @change="applyFilters">只看人才库</el-checkbox>
           <span>仅看人才库</span>
         </label>
-        <button type="button" class="candidate-workspace__secondary" @click="applyFilters">查询</button>
+        <el-button class="candidate-workspace__secondary" @click="applyFilters">查询</el-button>
       </section>
 
       <EmptyState
@@ -364,37 +363,39 @@ onBeforeUnmount(() => {
 
     <CandidateImportDrawer
       v-model="importOpen"
-      :requisitions="requisitions"
       :can-import="canImport"
       @imported="onImported"
     />
 
-    <div v-if="moveTarget !== null" class="candidate-workspace__modal" data-testid="candidate-stage-dialog">
-      <section role="dialog" aria-modal="true" aria-labelledby="candidate-stage-title">
-        <h2 id="candidate-stage-title">移动候选人阶段</h2>
-        <p>
-          将“{{ moveTarget.displayName }}”从“{{ moveTarget.statusLabel }}”移动到“{{ dialogStatusLabel }}”？
-          该动作会写入审计，并从服务端重新读取管道。
-        </p>
+    <FormDialog
+      v-if="moveTarget !== null"
+      :model-value="moveTarget !== null"
+      title="移动候选人阶段"
+      size="sm"
+      confirm-text="确认移动"
+      :confirm-loading="moving"
+      :submit-error="moveError !== '' ? moveError : null"
+      data-testid="candidate-stage-dialog"
+      @update:model-value="closeMoveDialog"
+      @confirm="confirmMove"
+    >
+      <p>
+        将“{{ moveTarget.displayName }}”从“{{ moveTarget.statusLabel }}”移动到“{{ dialogStatusLabel }}”？
+        该动作会写入审计，并从服务端重新读取管道。
+      </p>
+      <BusinessForm :model="({ moveReason } as unknown as Record<string, unknown>)" :columns="1">
         <label>
           <span>移动原因（可选）</span>
           <el-input v-model="moveReason" type="textarea" :rows="2" maxlength="500" placeholder="例如：初筛通过" />
         </label>
-        <p v-if="moveError !== ''" class="candidate-workspace__error" role="alert">{{ moveError }}</p>
-        <footer>
-          <button type="button" class="candidate-workspace__secondary" :disabled="moving" @click="closeMoveDialog">取消</button>
-          <button
-            type="button"
-            class="candidate-workspace__primary"
-            :disabled="moving"
-            data-testid="candidate-stage-confirm"
-            @click="confirmMove"
-          >
-            {{ moving ? '移动中…' : '确认移动' }}
-          </button>
-        </footer>
-      </section>
-    </div>
+      </BusinessForm>
+      <template #footer="{ cancel }">
+        <el-button :disabled="moving" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="moving" data-testid="candidate-stage-confirm" @click="confirmMove">
+          {{ moving ? '移动中…' : '确认移动' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </PageShell>
 </template>
 
@@ -458,80 +459,12 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.candidate-workspace__filters select,
-.candidate-workspace__filters input {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #fff;
-  font: inherit;
-}
-
 .candidate-workspace__note {
   margin: 0;
   color: #64748b;
   font-size: 12px;
 }
 
-.candidate-workspace__modal {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  background: rgb(15 23 42 / 42%);
-}
-
-.candidate-workspace__modal section {
-  width: min(440px, 92vw);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 24px 60px rgb(15 23 42 / 25%);
-}
-
-.candidate-workspace__modal h2 {
-  margin: 0;
-  font-size: 17px;
-}
-
-.candidate-workspace__modal p {
-  margin: 0;
-  color: #475569;
-  font-size: 12.5px;
-  line-height: 1.7;
-}
-
-.candidate-workspace__modal label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: #334155;
-  font-size: 12.5px;
-}
-
-.candidate-workspace__modal textarea {
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font: inherit;
-}
-
-.candidate-workspace__modal footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.candidate-workspace__error {
-  margin: 0;
-  color: #b91c1c;
-  font-size: 12.5px;
-}
 .candidate-workspace__views { display: inline-flex; gap: 6px; }
 .candidate-workspace__secondary--active { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; }
 .candidate-workspace__checkbox { flex-direction: row !important; align-items: center; gap: 6px !important; height: 32px; }

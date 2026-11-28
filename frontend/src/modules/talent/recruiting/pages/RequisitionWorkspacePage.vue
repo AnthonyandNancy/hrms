@@ -6,6 +6,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone, formatMoney } from '@/utils/format'
@@ -20,7 +22,6 @@ import {
   listOrgUnits,
   listRequisitions,
   updateRequisition,
-  type OrgUnitOption,
   type Requisition,
   type RequisitionInput,
   type RequisitionPatch,
@@ -37,7 +38,6 @@ const canManage = computed(() => session.can('recruitment.requisition.manage'))
 
 const state = ref<LoadState>('idle')
 const rows = ref<Requisition[]>([])
-const orgUnits = ref<OrgUnitOption[]>([])
 const orgLookupError = ref('')
 const pageError = ref<unknown>(null)
 const statusFilter = ref('')
@@ -101,10 +101,7 @@ async function load(): Promise<void> {
 
   if (sequence !== requestSequence) return
 
-  if (units.status === 'fulfilled') {
-    orgUnits.value = units.value
-  } else {
-    orgUnits.value = []
+  if (units.status === 'rejected') {
     orgLookupError.value = '部分数据：组织单元目录加载失败，组织名称以“组织单元 #编号”展示，创建前需恢复目录读取。'
   }
 
@@ -227,16 +224,15 @@ onBeforeUnmount(() => {
     description="按组织单元维护招聘需求、编制和预算。创建后进入服务端审批；审批通过前不能发布岗位或安排面试。"
   >
     <template #actions>
-      <button type="button" class="requisition-workspace__secondary" :disabled="loading" @click="load">刷新</button>
-      <button
+      <el-button class="requisition-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+      <el-button
         v-if="canManage && !forbidden"
-        type="button"
-        class="requisition-workspace__primary"
+        type="primary"
         data-testid="requisition-create"
         @click="openCreate"
       >
         新建招聘需求
-      </button>
+      </el-button>
     </template>
 
     <section v-if="forbidden" class="requisition-workspace__forbidden" role="alert" data-testid="requisitions-forbidden">
@@ -280,7 +276,7 @@ onBeforeUnmount(() => {
             @keyup.enter="applyFilters"
           />
         </label>
-        <button type="button" class="requisition-workspace__secondary" @click="applyFilters">查询</button>
+        <el-button class="requisition-workspace__secondary" @click="applyFilters">查询</el-button>
       </section>
 
       <EmptyState
@@ -325,34 +321,37 @@ onBeforeUnmount(() => {
         <template #cell-openedAt="{ row }">{{ openedLabel(String(row.openedAt ?? '')) }}</template>
         <template #cell-actions="{ row }">
           <div class="requisition-workspace__actions">
-            <button
-              type="button"
-              class="requisition-workspace__link"
+            <el-button
+              link
+              type="primary"
+              size="small"
               :data-testid="`requisition-detail-${String(row.id)}`"
               @click="openDetail(row as unknown as Requisition)"
             >
               详情
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-if="canManage"
-              type="button"
-              class="requisition-workspace__link"
+              link
+              type="primary"
+              size="small"
               :disabled="row.status === 'CLOSED'"
               :data-testid="`requisition-edit-${String(row.id)}`"
               @click="openEdit(row as unknown as Requisition)"
             >
               编辑
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-if="canManage"
-              type="button"
-              class="requisition-workspace__link requisition-workspace__link--danger"
+              link
+              type="danger"
+              size="small"
               :disabled="row.status === 'CLOSED'"
               :data-testid="`requisition-close-${String(row.id)}`"
               @click="askClose(row as unknown as Requisition)"
             >
               关闭
-            </button>
+            </el-button>
             <span v-if="!canManage" class="requisition-workspace__sub">只读</span>
           </div>
         </template>
@@ -373,7 +372,6 @@ onBeforeUnmount(() => {
       v-model="drawerOpen"
       :mode="drawerMode"
       :requisition="editing"
-      :org-units="orgUnits"
       :saving="saving"
       :server-error="saveError"
       :org-lookup-error="orgLookupError"
@@ -381,34 +379,35 @@ onBeforeUnmount(() => {
     />
 
 
-    <div v-if="closeTarget !== null" class="requisition-workspace__modal" data-testid="requisition-close-dialog">
-      <section role="dialog" aria-modal="true" aria-labelledby="requisition-close-title">
-        <h2 id="requisition-close-title">关闭招聘需求</h2>
-        <p>
-          即将关闭“{{ closeTarget.title }}”（{{ closeTarget.requisitionNo }}）。关闭后不能继续新增候选人，
-          历史审批与候选人记录会保留；此操作不可在原页面撤销。
-        </p>
+    <FormDialog
+      v-if="closeTarget !== null"
+      :model-value="closeTarget !== null"
+      title="关闭招聘需求"
+      size="sm"
+      confirm-text="确认关闭"
+      :confirm-loading="closing"
+      :submit-error="closeError !== '' ? closeError : null"
+      data-testid="requisition-close-dialog"
+      @update:model-value="closeTarget = null"
+      @confirm="confirmClose"
+    >
+      <p>
+        即将关闭“{{ closeTarget.title }}”（{{ closeTarget.requisitionNo }}）。关闭后不能继续新增候选人，
+        历史审批与候选人记录会保留；此操作不可在原页面撤销。
+      </p>
+      <BusinessForm :model="({ closeReason } as unknown as Record<string, unknown>)" :columns="1">
         <label>
           <span>关闭原因</span>
           <el-input v-model="closeReason" type="textarea" :rows="3" maxlength="500" placeholder="例如：编制取消、需求合并" />
         </label>
-        <p v-if="closeError !== ''" class="requisition-workspace__error" role="alert">{{ closeError }}</p>
-        <footer>
-          <button type="button" class="requisition-workspace__secondary" :disabled="closing" @click="closeTarget = null">
-            取消
-          </button>
-          <button
-            type="button"
-            class="requisition-workspace__danger"
-            :disabled="closing"
-            data-testid="requisition-close-confirm"
-            @click="confirmClose"
-          >
-            {{ closing ? '关闭中…' : '确认关闭' }}
-          </button>
-        </footer>
-      </section>
-    </div>
+      </BusinessForm>
+      <template #footer="{ cancel }">
+        <el-button :disabled="closing" @click="cancel">取消</el-button>
+        <el-button type="danger" :loading="closing" data-testid="requisition-close-confirm" @click="confirmClose">
+          {{ closing ? '关闭中…' : '确认关闭' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </PageShell>
 </template>
 
@@ -477,16 +476,6 @@ onBeforeUnmount(() => {
   gap: 4px;
   color: #475569;
   font-size: 12px;
-}
-
-.requisition-workspace__filters select,
-.requisition-workspace__filters input {
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #fff;
-  font: inherit;
 }
 
 .requisition-workspace__table-wrap {
@@ -575,62 +564,4 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.requisition-workspace__modal {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  background: rgb(15 23 42 / 42%);
-}
-
-.requisition-workspace__modal section {
-  width: min(440px, 92vw);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 24px 60px rgb(15 23 42 / 25%);
-}
-
-.requisition-workspace__modal h2 {
-  margin: 0;
-  font-size: 17px;
-}
-
-.requisition-workspace__modal p {
-  margin: 0;
-  color: #475569;
-  font-size: 12.5px;
-  line-height: 1.7;
-}
-
-.requisition-workspace__modal label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: #334155;
-  font-size: 12.5px;
-}
-
-.requisition-workspace__modal textarea {
-  padding: 8px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font: inherit;
-}
-
-.requisition-workspace__modal footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.requisition-workspace__error {
-  margin: 0;
-  color: #b91c1c;
-  font-size: 12.5px;
-}
 </style>

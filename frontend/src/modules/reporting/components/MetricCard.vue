@@ -46,8 +46,8 @@ const drillLabel = computed(() => {
 </script>
 
 <template>
-  <button
-    type="button"
+  <el-button
+    native-type="button"
     class="metric-card metric-card--reporting"
     :data-testid="`metric-card-${metric.code}`"
     :aria-label="`${label}，${formatted.value}${formatted.unit}，${formatBusinessDate(asOf)}，${drillLabel}`"
@@ -86,14 +86,35 @@ const drillLabel = computed(() => {
     <span class="metric-card__footer">
       <span class="metric-card__drill">{{ drillLabel }}</span>
     </span>
-  </button>
+  </el-button>
 </template>
 
 <style scoped>
 .metric-card--reporting {
   width: 100%;
+  height: auto;
   font: inherit;
-  color: inherit;
+  color: var(--color-ink);
+  white-space: normal;
+  background: var(--color-surface);
+  border-color: var(--color-line);
+}
+
+.metric-card--reporting:hover,
+.metric-card--reporting:focus-visible {
+  color: var(--color-ink);
+  background: var(--color-surface);
+}
+
+/* ElButton wraps its default slot in a single span; make that wrapper the
+   metric card's column layout so the footer still anchors to the bottom. */
+.metric-card--reporting :deep(> span) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  white-space: normal;
 }
 
 .metric-card__top {

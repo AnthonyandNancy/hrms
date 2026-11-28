@@ -439,17 +439,19 @@ function closeTemplatesView(): void {
 
       <div v-if="!templatesView" class="notice-toolbar">
         <div class="notice-filters" role="group" aria-label="公告筛选">
-          <button
+          <el-button
             v-for="item in filters"
             :key="item.key"
-            type="button"
+            size="small"
             class="notice-filter"
             :class="{ 'notice-filter--active': filter === item.key }"
+            :type="filter === item.key ? 'primary' : 'default'"
             :aria-pressed="filter === item.key"
+            :data-testid="`notice-filter-${item.key}`"
             @click="selectFilter(item.key)"
           >
             {{ item.label }}
-          </button>
+          </el-button>
         </div>
       </div>
 
@@ -505,7 +507,7 @@ function closeTemplatesView(): void {
               <div class="notice-card__footer">
                 <span class="small muted">{{ formatDateTimeInTimezone(notice.publishedAt) }}</span>
                 <span v-if="notice.requiresAck" class="small muted">
-                  已确认 {{ notice.acknowledgementCount }} / {{ notice.audienceCount }}
+                  已确认 {{ notice.acknowledgementCount }} / {{ notice.audienceCount }} 个可登录接收人
                 </span>
                 <el-button
                   size="small"
@@ -613,21 +615,11 @@ function closeTemplatesView(): void {
 }
 
 .notice-filter {
-  padding: 6px 12px;
-  font: inherit;
-  font-size: 11.5px;
-  color: var(--color-ink-secondary);
-  background: #fff;
-  border: 1px solid var(--color-line);
   border-radius: 999px;
-  cursor: pointer;
 }
 
 .notice-filter--active {
-  color: #fff;
   font-weight: 600;
-  background: var(--color-brand);
-  border-color: var(--color-brand);
 }
 
 .notice-layout {

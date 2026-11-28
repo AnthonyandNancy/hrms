@@ -20,6 +20,8 @@ import ExportPanel from '@/modules/reporting/components/ExportPanel.vue'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
 import DashboardPage from '@/modules/reporting/pages/DashboardPage.vue'
 import ReportsPage from '@/modules/reporting/pages/ReportsPage.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
 
 const resource = vi.hoisted(() => ({
@@ -306,8 +308,9 @@ describe('reporting workspace', () => {
     const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'])
     await flushPromises()
 
-    await wrapper.get('[data-testid="report-as-of"]').setValue('2026-10-31')
-    await wrapper.get('[data-testid="report-filter-org_unit_id"]').setValue('12')
+    wrapper.findComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-10-31')
+    wrapper.findComponent(DepartmentPicker).vm.$emit('update:modelValue', 12)
+    await flushPromises()
     await wrapper.get('[data-testid="report-run"]').trigger('click')
     await flushPromises()
 
@@ -495,9 +498,12 @@ describe('reporting workspace', () => {
 
     await wrapper.get('[data-testid="notice-title"]').setValue('新的合成公告')
     await wrapper.get('[data-testid="notice-body"]').setValue('这是一条至少十个字的合成公告正文。')
-    await wrapper.get('[data-testid="notice-audience"]').setValue('ORG')
-    await wrapper.get('[data-testid="notice-org-unit"]').setValue('12')
-    await wrapper.get('[data-testid="notice-requires-ack"]').setValue(true)
+    wrapper.getComponent('[data-testid="notice-audience"]').vm.$emit('update:modelValue', 'ORG')
+    wrapper.getComponent('[data-testid="notice-audience"]').vm.$emit('change', 'ORG')
+    await flushPromises()
+    wrapper.getComponent('[data-testid="notice-org-unit"]').vm.$emit('update:modelValue', 12)
+    wrapper.getComponent('[data-testid="notice-org-unit"]').vm.$emit('change', 12)
+    wrapper.getComponent('[data-testid="notice-requires-ack"]').vm.$emit('update:modelValue', true)
     await wrapper.get('[data-testid="notice-publish"]').trigger('click')
     await flushPromises()
 

@@ -21,6 +21,7 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import MetricCard from '../components/MetricCard.vue'
 import DashboardSections from '../components/DashboardSections.vue'
 
@@ -169,12 +170,11 @@ void load()
       <div class="page-header__actions dashboard-actions">
         <label class="dashboard-as-of">
           <span>业务日期</span>
-          <el-date-picker
+          <BusinessDatePicker
             v-model="asOf"
-            type="date"
-            value-format="YYYY-MM-DD"
             data-testid="dashboard-as-of"
             aria-label="业务日期"
+            placeholder="选择业务日期"
           />
         </label>
         <el-button :disabled="loading" @click="load">刷新快照</el-button>
@@ -312,8 +312,13 @@ void load()
   display: flex;
   flex-direction: column;
   gap: var(--v25-space-1);
+  min-width: 180px;
   color: var(--v25-text-secondary);
   font-size: var(--v25-font-size-small);
+}
+
+.dashboard-as-of :deep(.el-date-editor) {
+  width: 100%;
 }
 
 .dashboard-meta {

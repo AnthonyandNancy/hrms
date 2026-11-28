@@ -49,6 +49,9 @@ final class NoticeAudienceService
             };
         }
 
+        $employmentCount = 0;
+        $linkedEmployeeCount = 0;
+
         if ($type === 'ORG') {
             if ($orgUnitIds === []) {
                 throw new ValidationException(
@@ -69,6 +72,8 @@ final class NoticeAudienceService
             }
 
             $employmentIds = $this->peopleAudience->employmentIdsForOrgUnits($orgUnitIds, $date);
+            $employmentCount = count($employmentIds);
+            $linkedEmployeeCount = count($this->peopleAudience->userIdsForEmployments($employmentIds, $date));
             $recipients = $this->filterActive(
                 $this->peopleAudience->userIdsForEmployments($employmentIds, $date),
             );
@@ -86,6 +91,8 @@ final class NoticeAudienceService
             );
         } else {
             $recipients = $this->users->activeUserIds();
+            $employmentCount = count($recipients);
+            $linkedEmployeeCount = count($recipients);
         }
 
         return [
@@ -97,6 +104,8 @@ final class NoticeAudienceService
             ],
             'recipients' => array_values(array_unique($recipients)),
             'audience_count' => count(array_unique($recipients)),
+            'employment_count' => $employmentCount,
+            'linked_employee_count' => $linkedEmployeeCount,
         ];
     }
 

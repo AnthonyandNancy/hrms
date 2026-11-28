@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
   createEvaluation,
@@ -104,7 +105,16 @@ onMounted(load)
       </li>
     </ul>
 
-    <form v-if="canManage" class="panel-form" @submit.prevent="submit">
+    <BusinessForm
+      v-if="canManage"
+      :model="form as unknown as Record<string, unknown>"
+      :columns="1"
+      :loading="saving"
+      :submit-error="formError"
+      class="panel-form"
+      data-testid="evaluation-form"
+      @submit="submit"
+    >
       <h4>记录评价</h4>
       <label>
         <span>关联面试</span>
@@ -143,11 +153,16 @@ onMounted(load)
         <span>意见</span>
         <el-input v-model="form.comments" data-testid="evaluation-comments" type="textarea" :rows="2" maxlength="4000" />
       </label>
-      <p v-if="formError !== ''" class="panel-error" role="alert">{{ formError }}</p>
-      <button type="submit" class="panel-primary" :disabled="saving || interviews.length === 0" data-testid="evaluation-submit">
+      <el-button
+        type="primary"
+        native-type="submit"
+        :loading="saving"
+        :disabled="saving || interviews.length === 0"
+        data-testid="evaluation-submit" @click.prevent="submit"
+      >
         {{ saving ? '提交中…' : '记录评价' }}
-      </button>
-    </form>
+      </el-button>
+    </BusinessForm>
   </section>
 </template>
 
@@ -156,9 +171,7 @@ onMounted(load)
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .panel-list li { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; }
-.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; margin-top: 16px; }
+.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }
 .panel-form h4 { margin: 0; font-size: 13px; }
 .panel-form label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
-.panel-primary { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #1d4ed8; border-radius: 7px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.panel-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

@@ -62,10 +62,10 @@ function select(code: string): void {
     <nav class="report-catalog__list">
       <section v-for="group in groups" :key="group.domain" class="report-catalog__group" :data-testid="`report-domain-${group.domain}`">
         <h3 class="report-catalog__domain">{{ group.label }}</h3>
-        <button
+        <el-button
           v-for="definition in group.reports"
           :key="definition.code"
-          type="button"
+          native-type="button"
           class="report-catalog__item"
           :class="{ 'report-catalog__item--active': definition.code === selected }"
           :aria-current="definition.code === selected ? 'page' : undefined"
@@ -74,7 +74,7 @@ function select(code: string): void {
         >
           <span class="report-catalog__name">{{ definition.name }}</span>
           <span class="report-catalog__description">{{ definition.description }}</span>
-        </button>
+        </el-button>
       </section>
     </nav>
   </aside>
@@ -104,23 +104,39 @@ function select(code: string): void {
   flex-direction: column;
   gap: 3px;
   width: 100%;
+  height: auto;
   padding: 9px 16px;
   font: inherit;
   text-align: left;
   color: inherit;
+  white-space: normal;
   background: transparent;
   border: 0;
   border-bottom: 1px solid #edf1ef;
+  border-radius: 0;
   cursor: pointer;
 }
 
 .report-catalog__item:hover,
 .report-catalog__item--active {
+  color: inherit;
   background: #f4f8f7;
+  border-color: #edf1ef;
 }
 
 .report-catalog__item--active {
   box-shadow: inset 3px 0 0 var(--color-brand);
+}
+
+/* ElButton wraps its default slot in a single span; the catalog entry owns
+   the two-line left-aligned layout inside that wrapper. */
+.report-catalog__item :deep(> span) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  white-space: normal;
 }
 
 .report-catalog__name {

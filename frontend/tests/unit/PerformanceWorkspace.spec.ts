@@ -139,6 +139,8 @@ async function mountAt(
       stubs: {
         ElDrawer: OverlayStub,
         ElDialog: OverlayStub,
+        'el-select': true,
+        'el-option': true,
       },
     },
   })
@@ -296,7 +298,7 @@ describe('performance workspace cycle list', () => {
     const wrapper = await mountAt(PerformanceWorkspacePage, '/performance')
 
     const performanceStatus = wrapper.getComponent('[data-testid="performance-status-filter"]') as VueWrapper
-    await performanceStatus.setValue('PUBLISHED')
+    performanceStatus.vm.$emit('update:modelValue', 'PUBLISHED')
     performanceStatus.vm.$emit('change', 'PUBLISHED')
     await wrapper.get('[data-testid="performance-name-filter"]').setValue('2026')
     await flushPromises()
@@ -654,7 +656,7 @@ describe('performance score drawer component', () => {
       },
       global: {
         plugins: [ElementPlus],
-        stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub, teleport: true },
+        stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub, teleport: true, ElPagination: true },
       },
     })
     await flushPromises()

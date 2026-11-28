@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
-import { formatMoney } from '@/utils/format'
-import type { OrgUnitOption, Requisition, RequisitionInput, RequisitionPatch } from '../api'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { formatMoney, todayBusinessDate } from '@/utils/format'
+import type { Requisition, RequisitionInput, RequisitionPatch } from '../api'
 
 type Mode = 'create' | 'edit'
 
 type Draft = {
-  orgUnitId: string
+  orgUnitId: number | null
+  positionId: number | null
+  ownerEmploymentId: number | null
   requisitionNo: string
   title: string
   headcount: string
@@ -21,7 +29,6 @@ const props = withDefaults(
     modelValue: boolean
     mode?: Mode
     requisition?: Requisition | null
-    orgUnits?: readonly OrgUnitOption[]
     saving?: boolean
     serverError?: ApiError | null
     orgLookupError?: string
@@ -29,7 +36,6 @@ const props = withDefaults(
   {
     mode: 'create',
     requisition: null,
-    orgUnits: () => [],
     saving: false,
     serverError: null,
     orgLookupError: '',
@@ -43,21 +49,24 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'RequisitionFormDrawer' })
 
-function blankDraft(): Draft {
-  return {
-    orgUnitId: '',
-    requisitionNo: '',
-    title: '',
-    headcount: '1',
-    budgetMinor: '',
-    budgetCurrency: 'CNY',
-    targetStartDate: '',
-  }
-}
-
-const draft = reactive<Draft>(blankDraft())
+const draft = reactive<Draft>({
+  orgUnitId: null,
+  positionId: null,
+  ownerEmploymentId: null,
+  requisitionNo: '',
+  title: '',
+  headcount: '1',
+  budgetMinor: '',
+  budgetCurrency: 'CNY',
+  targetStartDate: '',
+})
 const localError = ref('')
 const summaryError = ref('')
+
+const open = computed({
+  get: () => props.modelValue,
+  set: (value: boolean) => emit('update:modelValue', value),
+})
 
 const title = computed(() => (props.mode === 'edit' ? '编辑招聘需求' : '新建招聘需求'))
 const description = computed(() =>
@@ -65,21 +74,21 @@ const description = computed(() =>
     ? '编辑只更新需求工单字段；已关闭需求不可再修改。'
     : '创建后自动进入审批流程；审批通过前不能发布岗位或安排面试。',
 )
-
+const pickerDate = computed(() => draft.targetStartDate === '' ? todayBusinessDate() : draft.targetStartDate)
 const fieldErrors = computed<Record<string, string[]>>(() => props.serverError?.fieldErrors ?? {})
 
 function firstFieldError(field: string): string {
-  const messages = fieldErrors.value[field]
-  return Array.isArray(messages) && messages.length > 0 ? messages[0] ?? '' : ''
+  return fieldErrors.value[field]?.[0] ?? ''
 }
 
 function hydrate(): void {
-  Object.assign(draft, blankDraft())
   localError.value = ''
   summaryError.value = ''
 
   if (props.mode === 'edit' && props.requisition !== null) {
-    draft.orgUnitId = String(props.requisition.orgUnitId)
+    draft.orgUnitId = props.requisition.orgUnitId
+    draft.positionId = null
+    draft.ownerEmploymentId = null
     draft.requisitionNo = props.requisition.requisitionNo
     draft.title = props.requisition.title
     draft.headcount = String(props.requisition.headcount)
@@ -89,15 +98,30 @@ function hydrate(): void {
     return
   }
 
-  draft.orgUnitId = props.orgUnits[0] === undefined ? '' : String(props.orgUnits[0].id)
+  draft.orgUnitId = null
+  draft.positionId = null
+  draft.ownerEmploymentId = null
+  draft.requisitionNo = ''
+  draft.title = ''
+  draft.headcount = '1'
+  draft.budgetMinor = ''
+  draft.budgetCurrency = 'CNY'
+  draft.targetStartDate = ''
 }
 
 watch(
   () => [props.modelValue, props.mode, props.requisition?.id] as const,
-  ([open]) => {
-    if (open) hydrate()
+  ([isOpen]) => {
+    if (isOpen) hydrate()
   },
   { immediate: true },
+)
+
+watch(
+  () => draft.orgUnitId,
+  (next, previous) => {
+    if (next !== previous) draft.positionId = null
+  },
 )
 
 watch(
@@ -130,12 +154,15 @@ function generatedRequisitionNo(): string {
 
 function validate(): boolean {
   localError.value = ''
-
-  if (!/^\d+$/.test(draft.orgUnitId) || Number(draft.orgUnitId) <= 0) {
+  if (draft.orgUnitId === null || draft.orgUnitId <= 0) {
     localError.value = '请选择招聘需求所属组织单元。'
     return false
   }
-  if (!/^\d+$/.test(String(draft.headcount).trim()) || Number(draft.headcount) < 1 || Number(draft.headcount) > 1000) {
+  if (draft.title.trim() === '') {
+    localError.value = '请填写岗位名称。'
+    return false
+  }
+  if (!/^\d+$/.test(draft.headcount.trim()) || Number(draft.headcount) < 1 || Number(draft.headcount) > 1000) {
     localError.value = '编制人数必须是 1 至 1000 的整数。'
     return false
   }
@@ -161,21 +188,20 @@ function submit(): void {
   const targetStartDate = draft.targetStartDate.trim() === '' ? null : draft.targetStartDate.trim()
 
   if (props.mode === 'edit' && props.requisition !== null) {
-    const patch: RequisitionPatch = {
-      org_unit_id: Number(draft.orgUnitId),
+    emit('save', {
+      org_unit_id: draft.orgUnitId,
       title: draft.title.trim(),
-      headcount: Number(String(draft.headcount).trim()),
+      headcount: Number(draft.headcount.trim()),
       budget_minor: budgetMinor,
       budget_currency: draft.budgetCurrency.trim() === '' ? null : draft.budgetCurrency.trim().toUpperCase(),
       target_start_date: targetStartDate,
-    }
-    emit('save', patch)
+    })
     return
   }
 
   emit('save', {
-    org_unit_id: Number(draft.orgUnitId),
-    requisition_no: (draft.requisitionNo.trim() === '' ? generatedRequisitionNo() : draft.requisitionNo.trim()),
+    org_unit_id: draft.orgUnitId,
+    requisition_no: draft.requisitionNo.trim() === '' ? generatedRequisitionNo() : draft.requisitionNo.trim(),
     title: draft.title.trim(),
     headcount: Number(draft.headcount),
     budget_minor: budgetMinor,
@@ -186,226 +212,135 @@ function submit(): void {
 </script>
 
 <template>
-  <div v-if="modelValue" class="requisition-drawer-backdrop" data-testid="requisition-drawer">
-    <section class="requisition-drawer" role="dialog" aria-modal="true" aria-labelledby="requisition-drawer-title">
-      <header class="requisition-drawer__header">
-        <div>
-          <h2 id="requisition-drawer-title">{{ title }}</h2>
-          <p>{{ description }}</p>
-        </div>
-        <button type="button" class="requisition-drawer__close" aria-label="关闭" @click="emit('update:modelValue', false)">
-          ×
-        </button>
-      </header>
+  <FormDrawer
+    v-model="open"
+    :title="title"
+    size="md"
+    :confirm-loading="saving"
+    :submit-error="summaryError !== '' ? summaryError : null"
+    :field-errors="Object.fromEntries(Object.entries(fieldErrors).map(([field, messages]) => [field, messages[0] ?? '']))"
+    data-testid="requisition-drawer"
+    @confirm="submit"
+  >
+    <template #footer="{ confirm, cancel, loading }">
+      <el-button :disabled="loading" @click="cancel">取消</el-button>
+      <el-button type="primary" :loading="loading" :disabled="loading" data-testid="requisition-save" @click="confirm">
+        {{ loading ? '保存中…' : '保存' }}
+      </el-button>
+    </template>
+    <p class="requisition-drawer__description">{{ description }}</p>
+    <p v-if="orgLookupError !== ''" class="requisition-drawer__warning" role="status">
+      {{ orgLookupError }}
+    </p>
 
-      <form class="requisition-drawer__form" @submit.prevent="submit">
-        <p v-if="orgLookupError !== ''" class="requisition-drawer__warning" role="status">
-          {{ orgLookupError }}
-        </p>
+    <BusinessForm
+      :model="draft as unknown as Record<string, unknown>"
+      :columns="2"
+      :loading="saving"
+      @submit="submit"
+    >
+      <label class="requisition-drawer__field">
+        <span>组织单元 *</span>
+        <DepartmentPicker
+          v-model="draft.orgUnitId"
+          :as-of="pickerDate"
+          data-testid="requisition-org-unit"
+          label="选择招聘需求所属组织单元"
+        />
+        <small v-if="firstFieldError('org_unit_id')" class="requisition-drawer__error">{{ firstFieldError('org_unit_id') }}</small>
+      </label>
 
-        <label>
-          <span>岗位</span>
-          <input
-            v-model="draft.title"
-            data-testid="requisition-title"
-            maxlength="160"
-            :required="mode === 'create'"
-            placeholder="例如：合成工程师"
-          />
-          <small v-if="firstFieldError('title')" class="requisition-drawer__error">{{ firstFieldError('title') }}</small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>岗位目录</span>
+        <PositionPicker
+          v-model="draft.positionId"
+          :department-id="draft.orgUnitId"
+          :as-of="pickerDate"
+          data-testid="requisition-position"
+          label="选择招聘岗位"
+        />
+        <small class="requisition-drawer__hint">岗位来自 M06 岗位目录，切换部门会清除失效岗位；招聘岗位名称仍以本需求工单为准。</small>
+        <small v-if="firstFieldError('position_id')" class="requisition-drawer__error">{{ firstFieldError('position_id') }}</small>
+      </label>
 
-        <label>
-          <span>组织单元</span>
-          <select v-model="draft.orgUnitId" data-testid="requisition-org-unit" required>
-            <option value="" disabled>请选择组织单元</option>
-            <option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)">
-              {{ unit.name }}（{{ unit.code }}）
-            </option>
-          </select>
-          <small v-if="firstFieldError('org_unit_id')" class="requisition-drawer__error">{{ firstFieldError('org_unit_id') }}</small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>招聘岗位名称 *</span>
+        <el-input
+          v-model="draft.title"
+          data-testid="requisition-title"
+          maxlength="160"
+          placeholder="例如：合成工程师"
+        />
+        <small v-if="firstFieldError('title')" class="requisition-drawer__error">{{ firstFieldError('title') }}</small>
+      </label>
 
-        <label>
-          <span>需求编号</span>
-          <input
-            v-model="draft.requisitionNo"
-            data-testid="requisition-no"
-            maxlength="64"
-            :disabled="mode === 'edit'"
-            :placeholder="mode === 'edit' ? '' : '留空自动生成'"
-          />
-          <small v-if="firstFieldError('requisition_no')" class="requisition-drawer__error">{{ firstFieldError('requisition_no') }}</small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>需求负责人</span>
+        <EmployeePicker
+          v-model="draft.ownerEmploymentId"
+          :as-of="pickerDate"
+          data-testid="requisition-owner"
+          label="选择招聘需求负责人"
+        />
+        <small class="requisition-drawer__hint">负责人来自授权员工目录；审批案件由服务端按权限创建。</small>
+        <small v-if="firstFieldError('owner_employment_id')" class="requisition-drawer__error">{{ firstFieldError('owner_employment_id') }}</small>
+      </label>
 
-        <label>
-          <span>编制人数</span>
-          <input v-model="draft.headcount" data-testid="requisition-headcount" type="number" min="1" max="1000" required />
-          <small v-if="firstFieldError('headcount')" class="requisition-drawer__error">{{ firstFieldError('headcount') }}</small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>需求编号</span>
+        <el-input
+          v-model="draft.requisitionNo"
+          data-testid="requisition-no"
+          maxlength="64"
+          :disabled="mode === 'edit'"
+          :placeholder="mode === 'edit' ? '' : '留空自动生成'"
+        />
+        <small v-if="firstFieldError('requisition_no')" class="requisition-drawer__error">{{ firstFieldError('requisition_no') }}</small>
+      </label>
 
-        <label>
-          <span>预算（分）</span>
-          <input
-            v-model="draft.budgetMinor"
-            data-testid="requisition-budget-minor"
-            inputmode="numeric"
-            placeholder="可选，例如 12000000"
-          />
-          <small>{{ budgetPreview }}</small>
-          <small v-if="firstFieldError('budget_minor')" class="requisition-drawer__error">{{ firstFieldError('budget_minor') }}</small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>编制人数 *</span>
+        <el-input v-model="draft.headcount" data-testid="requisition-headcount" type="number" min="1" max="1000" />
+        <small v-if="firstFieldError('headcount')" class="requisition-drawer__error">{{ firstFieldError('headcount') }}</small>
+      </label>
 
-        <label>
-          <span>币种</span>
-          <input v-model="draft.budgetCurrency" data-testid="requisition-budget-currency" maxlength="3" placeholder="CNY" />
-        </label>
+      <label class="requisition-drawer__field">
+        <span>预算（分）</span>
+        <el-input
+          v-model="draft.budgetMinor"
+          data-testid="requisition-budget-minor"
+          inputmode="numeric"
+          placeholder="可选，例如 12000000"
+        />
+        <small class="requisition-drawer__hint">{{ budgetPreview }}</small>
+        <small v-if="firstFieldError('budget_minor')" class="requisition-drawer__error">{{ firstFieldError('budget_minor') }}</small>
+      </label>
 
-        <label>
-          <span>目标到岗日期</span>
-          <input v-model="draft.targetStartDate" data-testid="requisition-target-start-date" type="date" />
-          <small v-if="firstFieldError('target_start_date')" class="requisition-drawer__error">
-            {{ firstFieldError('target_start_date') }}
-          </small>
-        </label>
+      <label class="requisition-drawer__field">
+        <span>币种</span>
+        <el-input v-model="draft.budgetCurrency" data-testid="requisition-budget-currency" maxlength="3" placeholder="CNY" />
+      </label>
 
-        <p v-if="localError !== ''" class="requisition-drawer__error" role="alert">{{ localError }}</p>
-        <p v-else-if="summaryError !== ''" class="requisition-drawer__error" role="alert">
-          {{ summaryError }}
-          <template v-if="serverError?.requestId">（请求编号：{{ serverError.requestId }}）</template>
-        </p>
+      <label class="requisition-drawer__field requisition-drawer__field--wide">
+        <span>目标到岗日期</span>
+        <BusinessDatePicker v-model="draft.targetStartDate" data-testid="requisition-target-start-date" />
+        <small v-if="firstFieldError('target_start_date')" class="requisition-drawer__error">
+          {{ firstFieldError('target_start_date') }}
+        </small>
+      </label>
 
-        <footer class="requisition-drawer__footer">
-          <button type="button" class="requisition-button" :disabled="saving" @click="emit('update:modelValue', false)">
-            取消
-          </button>
-          <button type="submit" class="requisition-button requisition-button--primary" :disabled="saving" data-testid="requisition-save">
-            {{ saving ? '保存中…' : '保存' }}
-          </button>
-        </footer>
-      </form>
-    </section>
-  </div>
+      <p v-if="localError !== ''" class="requisition-drawer__error requisition-drawer__field--wide" role="alert">
+        {{ localError }}
+      </p>
+    </BusinessForm>
+  </FormDrawer>
 </template>
 
 <style scoped>
-.requisition-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  justify-content: flex-end;
-  background: rgb(15 23 42 / 38%);
-}
-
-.requisition-drawer {
-  width: min(480px, 92vw);
-  height: 100%;
-  overflow-y: auto;
-  background: #fff;
-  box-shadow: -18px 0 42px rgb(15 23 42 / 18%);
-}
-
-.requisition-drawer__header {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 22px 24px 12px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.requisition-drawer__header h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.requisition-drawer__header p {
-  margin: 8px 0 0;
-  color: #64748b;
-  font-size: 12.5px;
-  line-height: 1.6;
-}
-
-.requisition-drawer__close {
-  height: 30px;
-  border: 0;
-  background: transparent;
-  font-size: 22px;
-  cursor: pointer;
-}
-
-.requisition-drawer__form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px 24px 28px;
-}
-
-.requisition-drawer__form label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: #334155;
-  font-size: 13px;
-}
-
-.requisition-drawer__form input,
-.requisition-drawer__form select {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #fff;
-  color: #0f172a;
-  font: inherit;
-}
-
-.requisition-drawer__form small {
-  color: #64748b;
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.requisition-drawer__error {
-  margin: 0;
-  color: #b91c1c;
-  font-size: 12.5px;
-}
-
-.requisition-drawer__warning {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #fff7ed;
-  color: #9a3412;
-  font-size: 12.5px;
-}
-
-.requisition-drawer__footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding-top: 8px;
-}
-
-.requisition-button {
-  height: 34px;
-  padding: 0 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #fff;
-  color: #334155;
-  cursor: pointer;
-}
-
-.requisition-button--primary {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
-  color: #fff;
-}
-
-.requisition-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
+.requisition-drawer__description { margin: 0; color: #64748b; font-size: 12.5px; line-height: 1.6; }
+.requisition-drawer__field { display: flex; flex-direction: column; gap: 6px; color: #334155; font-size: 13px; }
+.requisition-drawer__field--wide { grid-column: 1 / -1; }
+.requisition-drawer__hint { color: #64748b; font-size: 11.5px; line-height: 1.5; }
+.requisition-drawer__error { margin: 0; color: #b91c1c; font-size: 12.5px; }
+.requisition-drawer__warning { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 12.5px; }
 </style>

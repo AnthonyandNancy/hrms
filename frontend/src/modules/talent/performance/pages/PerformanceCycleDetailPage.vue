@@ -7,6 +7,9 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import { todayBusinessDate } from '@/utils/format'
 import PerformanceScoreDrawer from '../components/PerformanceScoreDrawer.vue'
 import {
   listPerformanceCalibrations,
@@ -126,6 +129,14 @@ const canPublish = computed(() => session.can('performance.result.publish'))
 const canCalibrate = computed(() => session.can('performance.calibration.manage'))
 const canAppeal = computed(() => session.can('performance.appeal.manage'))
 const canReport = computed(() => session.can('performance.report.read'))
+const participantAsOf = computed(() => {
+  // EmployeePicker uses the company business date; never infer an employment id.
+  return businessDate()
+})
+
+function businessDate(): string {
+  return todayBusinessDate()
+}
 
 type DetailTab = 'overview' | 'templates' | 'indicators' | 'goals' | 'reviews' | 'feedback' | 'calibration' | 'results' | 'appeals' | 'reports'
 
@@ -191,7 +202,7 @@ const actionSuccess = ref('')
 const participantOpen = ref(false)
 const participantSaving = ref(false)
 const participantError = ref('')
-const participantForm = ref({ employmentId: '', managerEmploymentId: '' })
+const participantForm = ref<{ employmentId: number | null; managerEmploymentId: number | null }>({ employmentId: null, managerEmploymentId: null })
 
 const publishConfirmOpen = ref(false)
 const publishing = ref(false)
@@ -323,15 +334,13 @@ async function load(): Promise<void> {
   }
 }
 
-function openScoreDrawer(review: PerformanceReviewRow): void {
+function openScoreDrawer(reviewId: number): void {
   if (!canManage.value) return
-  // Decided reviews still open in the drawer, but every control is read-only;
-  // this is how an allowed reviewer inspects the goals and stored scores.
-  if (!readOnlyCycle.value && canScoreReview(review.status)) {
-    selectedReview.value = review
-  } else {
-    selectedReview.value = review
-  }
+  // Element Plus table slots must stay serializable; resolve the normalized
+  // review from its id instead of trusting the display row proxy.
+  const normalized = reviews.value.find((review) => review.id === reviewId)
+  if (normalized === undefined) return
+  selectedReview.value = normalized
   drawerOpen.value = true
   actionError.value = ''
   actionSuccess.value = ''
@@ -543,24 +552,18 @@ watch(
 )
 
 function openParticipantDialog(): void {
-  participantForm.value = { employmentId: '', managerEmploymentId: '' }
+  participantForm.value = { employmentId: null, managerEmploymentId: null }
   participantError.value = ''
   participantOpen.value = true
 }
 
 async function createParticipantReview(): Promise<void> {
   participantError.value = ''
-  const employmentId = Number(participantForm.value.employmentId)
-  const managerEmploymentId = participantForm.value.managerEmploymentId === ''
-    ? null
-    : Number(participantForm.value.managerEmploymentId)
+  const employmentId = participantForm.value.employmentId
+  const managerEmploymentId = participantForm.value.managerEmploymentId
 
-  if (!Number.isSafeInteger(employmentId) || employmentId <= 0) {
-    participantError.value = '请输入有效的员工关系编号。'
-    return
-  }
-  if (managerEmploymentId !== null && (!Number.isSafeInteger(managerEmploymentId) || managerEmploymentId <= 0)) {
-    participantError.value = '主管关系编号必须为正整数，或留空。'
+  if (employmentId === null || !Number.isSafeInteger(employmentId) || employmentId <= 0) {
+    participantError.value = '请选择员工。'
     return
   }
   if (cycleId.value === null) {
@@ -599,7 +602,7 @@ onMounted(() => {
   <div class="performance-detail" data-page="performance-cycle-detail">
     <header class="performance-detail__header">
       <div>
-        <button type="button" class="performance-detail__back" @click="backToWorkspace">← 返回绩效考核工作台</button>
+        <el-button text class="performance-detail__back" @click="backToWorkspace">← 返回绩效考核工作台</el-button>
         <p class="performance-detail__breadcrumb">人才 · 绩效周期详情</p>
         <h1 class="performance-detail__title">
           <template v-if="cycle !== null">{{ cycle.name }}</template>
@@ -612,9 +615,9 @@ onMounted(() => {
       </div>
       <div v-if="cycle !== null" class="performance-detail__header-actions">
         <span class="performance-detail__stage">{{ cycleStage }}</span>
-        <button
+        <el-button
           v-if="activeTab === 'results' || activeTab === 'overview'"
-          type="button"
+          type="primary"
           class="performance-detail__primary"
           :disabled="publishDisabledReason !== '' || publishing"
           :title="publishDisabledReason"
@@ -622,7 +625,7 @@ onMounted(() => {
           @click="requestPublish"
         >
           发布结果
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -648,11 +651,11 @@ onMounted(() => {
       </p>
 
       <nav class="performance-detail__tabs" role="tablist" aria-label="绩效周期详情" data-testid="performance-tabs">
-        <button
+        <el-button
           v-for="tab in TABS"
           :key="tab.key"
-          type="button"
           role="tab"
+          text
           class="performance-detail__tab"
           :aria-selected="activeTab === tab.key"
           :data-active="activeTab === tab.key"
@@ -660,12 +663,12 @@ onMounted(() => {
           @click="selectTab(tab.key)"
         >
           {{ tab.label }}
-        </button>
+        </el-button>
       </nav>
 
       <p v-if="tabError !== ''" class="performance-detail__error" role="alert" data-testid="performance-tab-error">
         {{ tabError }}
-        <button type="button" class="performance-detail__link" @click="loadTab(activeTab)">重试</button>
+        <el-button link class="performance-detail__link" @click="loadTab(activeTab)">重试</el-button>
       </p>
       <p v-else-if="tabForbidden" class="performance-detail__warning" role="status" data-testid="performance-tab-forbidden">
         当前账号没有读取该详情分区的权限；页面不会请求或展示该分区数据。
@@ -717,15 +720,15 @@ onMounted(() => {
         <EmptyState v-else-if="resultPage.items.length === 0" title="还没有结果行" description="周期产生评估行后，这里会展示实时或发布后的结果。" />
         <DataTable v-else :columns="resultColumns" :rows="resultRowsForTable" :total="resultRowsForTable.length" :page="1" :page-size="Math.max(1, resultRowsForTable.length)" row-key="reviewId" :row-test-id="(row) => `performance-result-${String(row.reviewId)}`" data-testid="performance-result-table" empty-title="还没有结果行">
           <template #cell-actions="{ row }">
-            <button
-              v-if="canAppeal && row.snapshot"
-              type="button"
+            <el-button
+              v-if="row.reviewId !== undefined && canAppeal && row.snapshot"
+              link
               class="performance-detail__link"
               :data-testid="`performance-result-appeal-${row.reviewId}`"
               @click="openAppeal(row as unknown as PerformanceReviewRow)"
             >
               申诉
-            </button>
+            </el-button>
           </template>
         </DataTable>
       </section>
@@ -814,15 +817,15 @@ onMounted(() => {
                   : `共 ${reviewPageTotal} 条评估 · 每条评估显示目标与评分状态` }}
               </p>
             </div>
-            <button
+            <el-button
               v-if="activeTab === 'reviews' && canManage && !readOnlyCycle"
-              type="button"
+              type="primary"
               class="performance-detail__primary"
               data-testid="performance-participant-create"
               @click="openParticipantDialog"
             >
               添加参与者
-            </button>
+            </el-button>
           </header>
 
           <EmptyState
@@ -875,34 +878,34 @@ onMounted(() => {
                   </span>
                 </template>
                 <template #cell-actions="{ row }">
-                  <button
-                    v-if="activeTab === 'reviews'"
-                    type="button"
+                  <el-button
+                    v-if="activeTab === 'reviews' && row.id !== undefined"
+                    link
                     class="performance-detail__link"
                     :disabled="!canManage"
                     :data-testid="`performance-score-${String(row.id)}`"
-                    @click="openScoreDrawer(row as unknown as PerformanceReviewRow)"
+                    @click="openScoreDrawer(row.id as number)"
                   >
                     {{ !readOnlyCycle && canScoreReview(String(row.status)) ? '评分' : '查看' }}
-                  </button>
-                  <button
-                    v-if="activeTab === 'reviews' && canCalibrate && !readOnlyCycle && isDecidedReview(String(row.status))"
-                    type="button"
+                  </el-button>
+                  <el-button
+                    v-if="activeTab === 'reviews' && row.id !== undefined && canCalibrate && !readOnlyCycle && isDecidedReview(String(row.status))"
+                    link
                     class="performance-detail__link"
                     :data-testid="`performance-calibrate-${String(row.id)}`"
                     @click="openCalibration(row as unknown as PerformanceReviewRow)"
                   >
                     校准
-                  </button>
-                  <button
-                    v-if="canAppeal && readOnlyCycle && row.status === 'SUBMITTED'"
-                    type="button"
+                  </el-button>
+                  <el-button
+                    v-if="row.id !== undefined && canAppeal && readOnlyCycle && row.status === 'SUBMITTED'"
+                    link
                     class="performance-detail__link"
                     :data-testid="`performance-appeal-${String(row.id)}`"
                     @click="openAppeal(row as unknown as PerformanceReviewRow)"
                   >
                     申诉
-                  </button>
+                  </el-button>
                 </template>
               </DataTable>
             </div>
@@ -910,11 +913,10 @@ onMounted(() => {
         </section>
       </template>
 
-      <el-dialog
+      <FormDialog
         v-model="calibrationOpen"
         title="校准绩效等级"
-        width="480px"
-        :close-on-click-modal="false"
+        size="sm"
         data-testid="performance-calibration-dialog"
       >
         <p>校准只写入校准等级和原因，不覆盖自评或主管原始分数。</p>
@@ -933,13 +935,12 @@ onMounted(() => {
             确认校准
           </el-button>
         </template>
-      </el-dialog>
+      </FormDialog>
 
-      <el-dialog
+      <FormDialog
         v-model="appealOpen"
         title="发起绩效申诉"
-        width="480px"
-        :close-on-click-modal="false"
+        size="sm"
         data-testid="performance-appeal-dialog"
       >
         <p>申诉将创建审批案例，原评估保持只读。</p>
@@ -954,13 +955,12 @@ onMounted(() => {
             提交申诉
           </el-button>
         </template>
-      </el-dialog>
+      </FormDialog>
 
-      <el-dialog
+      <FormDialog
         v-model="publishConfirmOpen"
         title="发布绩效结果"
-        width="480px"
-        :close-on-click-modal="false"
+        size="sm"
         data-testid="performance-publish-confirm"
       >
         <p>将发布 {{ cycle.name }} 的绩效结果，写入不可变结果快照，并把全部评估转为只读。</p>
@@ -971,17 +971,27 @@ onMounted(() => {
             确认发布
           </el-button>
         </template>
-      </el-dialog>
+      </FormDialog>
 
-      <el-dialog v-model="participantOpen" title="添加绩效参与者" width="520px" data-testid="performance-participant-dialog">
+      <FormDialog v-model="participantOpen" title="添加绩效参与者" size="sm" data-testid="performance-participant-dialog">
         <div class="performance-create-form">
           <label>
-            <span>员工关系编号 *</span>
-            <el-input v-model="participantForm.employmentId" data-testid="performance-participant-employment" inputmode="numeric" />
+            <span>员工 *</span>
+            <EmployeePicker
+              v-model="participantForm.employmentId"
+              :as-of="participantAsOf"
+              data-testid="performance-participant-employment"
+              label="选择绩效员工"
+            />
           </label>
           <label>
-            <span>主管关系编号（可选）</span>
-            <el-input v-model="participantForm.managerEmploymentId" data-testid="performance-participant-manager" inputmode="numeric" />
+            <span>主管（可选）</span>
+            <EmployeePicker
+              v-model="participantForm.managerEmploymentId"
+              :as-of="participantAsOf"
+              data-testid="performance-participant-manager"
+              label="选择主管"
+            />
           </label>
           <p v-if="participantError" class="inline-error" role="alert" data-testid="performance-participant-error">{{ participantError }}</p>
         </div>
@@ -989,7 +999,7 @@ onMounted(() => {
           <el-button @click="participantOpen = false">取消</el-button>
           <el-button type="primary" :loading="participantSaving" data-testid="performance-participant-submit" @click="createParticipantReview">添加</el-button>
         </template>
-      </el-dialog>
+      </FormDialog>
 
       <PerformanceScoreDrawer
         v-model="drawerOpen"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Talent;
 
+use App\Modules\IAM\Models\User;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Payroll\Models\EmployeeCompensation;
 use App\Modules\People\Models\Employment;
@@ -98,6 +99,7 @@ final class OfferOnboardingSinglePathTest extends TalentTestCase
         $this->assertSame(1, CandidateConversion::query()->count());
         $this->assertSame(1, Employment::query()->count());
         $this->assertSame(1, Person::query()->count());
+        $this->assertSame(0, User::query()->count(), 'Candidate conversion must never create an IAM account.');
     }
 
     public function test_offer_salary_and_scheme_create_one_payroll_compensation_draft(): void

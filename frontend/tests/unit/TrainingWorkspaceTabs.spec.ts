@@ -297,19 +297,33 @@ describe('session operation center', () => {
 })
 
   it('submits an exam attempt with enrollment and score and shows the source result', async () => {
-    resource.get.mockResolvedValue(page([{
-      exam_id: 71,
-      course_id: 5,
-      session_id: 91,
-      code: 'EXAM-1',
-      title: '合成考试',
-      version: 1,
-      passing_score: 60,
-      max_score: 100,
-      status: 'PUBLISHED',
-      published_at: '2026-01-01T00:00:00Z',
-      recorded_at: null,
-    }]))
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/training/enrollments') {
+        return Promise.resolve(page([{
+          enrollment_id: 21,
+          session_id: 91,
+          employment_id: 101,
+          status: 'ATTENDED',
+          attended: true,
+          completion_result: null,
+          score: null,
+          completed_at: null,
+        }]))
+      }
+      return Promise.resolve(page([{
+        exam_id: 71,
+        course_id: 5,
+        session_id: 91,
+        code: 'EXAM-1',
+        title: '合成考试',
+        version: 1,
+        passing_score: 60,
+        max_score: 100,
+        status: 'PUBLISHED',
+        published_at: '2026-01-01T00:00:00Z',
+        recorded_at: null,
+      }]))
+    })
     resource.post.mockResolvedValue({
       attempt_id: 301,
       exam_id: 71,
@@ -336,7 +350,13 @@ describe('session operation center', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="training-exam-attempt-71"]').trigger('click')
-    await wrapper.get('[data-testid="training-attempt-enrollment"]').setValue('21')
+    await flushPromises()
+    const attemptEnrollment = wrapper.get('[data-testid="training-attempt-enrollment"]')
+    // Enrollment is an object picker backed by the real session enrollment list,
+    // never a free-text foreign-key field.
+    expect(attemptEnrollment.find('input').exists()).toBe(true)
+    attemptEnrollment.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 21)
+    await flushPromises()
     await wrapper.get('[data-testid="training-attempt-score"]').setValue('80')
     await wrapper.get('[data-testid="training-attempt-submit"]').trigger('click')
     await flushPromises()

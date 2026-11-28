@@ -332,16 +332,16 @@ onMounted(async () => {
     description="计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。"
   >
     <template #actions>
-      <button type="button" class="training-workspace__secondary" :disabled="loading" @click="load">刷新</button>
-      <button
+      <el-button class="training-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+      <el-button
         v-if="canManageProgram"
-        type="button"
+        type="primary"
         class="training-workspace__primary"
         data-testid="training-program-create"
         @click="openCreate"
       >
         新建培训项目
-      </button>
+      </el-button>
     </template>
 
     <section v-if="!canRead" class="training-workspace__state" role="alert" data-testid="training-forbidden">

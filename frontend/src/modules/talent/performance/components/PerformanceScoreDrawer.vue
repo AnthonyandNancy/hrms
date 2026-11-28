@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import PerformanceGoalTable from './PerformanceGoalTable.vue'
 import {
   ratingLabel,
@@ -70,6 +73,14 @@ watch(
     if (open) resetDraft(props.review)
   },
 )
+
+const formModel = computed<Record<string, unknown>>(() => ({
+  selfRating: selfRating.value,
+  selfAssessment: selfAssessment.value,
+  managerRating: managerRating.value,
+  managerAssessment: managerAssessment.value,
+  goals: goals.value,
+}))
 
 const weight = computed(() => validateGoalWeights(goals.value))
 const scoreErrors = computed(() => {
@@ -153,127 +164,137 @@ function confirmSubmit(): void {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     :model-value="modelValue"
     :title="review === null ? '绩效评分' : `绩效评分 · 员工 #${review.employmentId}`"
-    size="min(880px, 96vw)"
+    size="lg"
     data-testid="performance-score-drawer"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template v-if="review !== null">
-      <header class="score-drawer__head">
-        <div>
-          <p class="score-drawer__eyebrow">绩效评估</p>
-          <h2 class="score-drawer__title">{{ cycleName }}</h2>
-          <p class="score-drawer__meta">
-            员工 #{{ review.employmentId }}
-            <template v-if="review.managerEmploymentId !== null"> · 主管 #{{ review.managerEmploymentId }}</template>
+      <div class="score-drawer__content" tabindex="0" aria-label="绩效评分内容">
+        <header class="score-drawer__head">
+          <div>
+            <p class="score-drawer__eyebrow">绩效评估</p>
+            <h2 class="score-drawer__title">{{ cycleName }}</h2>
+            <p class="score-drawer__meta">
+              员工 #{{ review.employmentId }}
+              <template v-if="review.managerEmploymentId !== null"> · 主管 #{{ review.managerEmploymentId }}</template>
+            </p>
+          </div>
+          <div class="score-drawer__statuses">
+            <span class="score-drawer__status" data-testid="performance-review-status">{{ statusText }}</span>
+            <span v-if="readOnly" class="score-drawer__readonly-badge">只读</span>
+          </div>
+        </header>
+
+        <p v-if="readOnly" class="score-drawer__readonly" role="status">
+          该评估已提交或周期已发布，评分与目标为只读。最终等级只显示服务端结果，页面不会自行计算。
+        </p>
+
+        <section class="score-drawer__final" aria-label="服务端最终等级">
+          <div>
+            <dt>最终等级</dt>
+            <dd data-testid="performance-final-rating">{{ finalRatingText }}</dd>
+          </div>
+          <div>
+            <dt>自评分数</dt>
+            <dd>{{ review.selfRating === '' ? '—' : `${review.selfRating} 分` }}</dd>
+          </div>
+          <div>
+            <dt>主管分数</dt>
+            <dd>{{ review.managerRating === '' ? '—' : `${review.managerRating} 分` }}</dd>
+          </div>
+          <div>
+            <dt>校准等级</dt>
+            <dd>{{ review.calibratedRating === '' ? '—' : ratingLabel(review.calibratedRating) }}</dd>
+          </div>
+        </section>
+
+        <BusinessForm :model="formModel" :columns="2" @submit="requestSave">
+          <section class="score-drawer__section score-drawer__section--wide">
+            <h3>评分</h3>
+            <div class="score-drawer__score-grid">
+              <label>
+                <span>自评分数</span>
+                <el-input
+                  v-model="selfRating"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="0-100"
+                  :disabled="readOnly || !canManage"
+                  :aria-invalid="validateScoreInput(selfRating) !== null ? 'true' : undefined"
+                  data-testid="performance-self-rating"
+                />
+                <small v-if="validateScoreInput(selfRating)" class="score-drawer__error">
+                  {{ validateScoreInput(selfRating) }}
+                </small>
+              </label>
+              <label>
+                <span>主管分数</span>
+                <el-input
+                  v-model="managerRating"
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="0-100"
+                  :disabled="readOnly || !canManage"
+                  :aria-invalid="validateScoreInput(managerRating) !== null ? 'true' : undefined"
+                  data-testid="performance-manager-rating"
+                />
+                <small v-if="validateScoreInput(managerRating)" class="score-drawer__error">
+                  {{ validateScoreInput(managerRating) }}
+                </small>
+              </label>
+            </div>
+
+            <label class="score-drawer__assessment">
+              <span>自评说明</span>
+              <el-input
+                v-model="selfAssessment"
+                type="textarea"
+                :rows="2"
+                maxlength="10000"
+                :disabled="readOnly || !canManage"
+                data-testid="performance-self-assessment"
+              />
+            </label>
+            <label class="score-drawer__assessment">
+              <span>主管评语</span>
+              <el-input
+                v-model="managerAssessment"
+                type="textarea"
+                :rows="2"
+                maxlength="10000"
+                :disabled="readOnly || !canManage"
+                data-testid="performance-manager-assessment"
+              />
+            </label>
+          </section>
+
+          <section class="score-drawer__section score-drawer__section--wide">
+            <PerformanceGoalTable
+              :goals="goals"
+              :read-only="readOnly || !canManage"
+              mode="edit"
+              @update:goals="goals = $event"
+            />
+          </section>
+
+          <ul v-if="scoreErrors.length > 0" class="score-drawer__errors score-drawer__section--wide" role="alert">
+            <li v-for="error in scoreErrors" :key="error">{{ error }}</li>
+          </ul>
+
+          <p class="score-drawer__note score-drawer__section--wide">
+            分数以字符串原样提交，不使用浮点数；权重合计与最终等级由服务端再次校验。决定后的评估不可再评分。
           </p>
-        </div>
-        <div class="score-drawer__statuses">
-          <span class="score-drawer__status" data-testid="performance-review-status">{{ statusText }}</span>
-          <span v-if="readOnly" class="score-drawer__readonly-badge">只读</span>
-        </div>
-      </header>
+        </BusinessForm>
+      </div>
+    </template>
 
-      <p v-if="readOnly" class="score-drawer__readonly" role="status">
-        该评估已提交或周期已发布，评分与目标为只读。最终等级只显示服务端结果，页面不会自行计算。
-      </p>
+    <div v-else class="score-drawer__empty">请选择一名员工查看绩效评分。</div>
 
-      <section class="score-drawer__final" aria-label="服务端最终等级">
-        <div>
-          <dt>最终等级</dt>
-          <dd data-testid="performance-final-rating">{{ finalRatingText }}</dd>
-        </div>
-        <div>
-          <dt>自评分数</dt>
-          <dd>{{ review.selfRating === '' ? '—' : `${review.selfRating} 分` }}</dd>
-        </div>
-        <div>
-          <dt>主管分数</dt>
-          <dd>{{ review.managerRating === '' ? '—' : `${review.managerRating} 分` }}</dd>
-        </div>
-        <div>
-          <dt>校准等级</dt>
-          <dd>{{ review.calibratedRating === '' ? '—' : ratingLabel(review.calibratedRating) }}</dd>
-        </div>
-      </section>
-
-      <section class="score-drawer__section">
-        <h3>评分</h3>
-        <div class="score-drawer__score-grid">
-          <label>
-            <span>自评分数</span>
-            <input
-              v-model="selfRating"
-              type="text"
-              inputmode="decimal"
-              placeholder="0-100"
-              :disabled="readOnly || !canManage"
-              :aria-invalid="validateScoreInput(selfRating) !== null"
-              data-testid="performance-self-rating"
-            />
-            <small v-if="validateScoreInput(selfRating)" class="score-drawer__error">
-              {{ validateScoreInput(selfRating) }}
-            </small>
-          </label>
-          <label>
-            <span>主管分数</span>
-            <input
-              v-model="managerRating"
-              type="text"
-              inputmode="decimal"
-              placeholder="0-100"
-              :disabled="readOnly || !canManage"
-              :aria-invalid="validateScoreInput(managerRating) !== null"
-              data-testid="performance-manager-rating"
-            />
-            <small v-if="validateScoreInput(managerRating)" class="score-drawer__error">
-              {{ validateScoreInput(managerRating) }}
-            </small>
-          </label>
-        </div>
-
-        <label class="score-drawer__assessment">
-          <span>自评说明</span>
-          <textarea
-            v-model="selfAssessment"
-            rows="2"
-            maxlength="10000"
-            :disabled="readOnly || !canManage"
-            data-testid="performance-self-assessment"
-          />
-        </label>
-        <label class="score-drawer__assessment">
-          <span>主管评语</span>
-          <textarea
-            v-model="managerAssessment"
-            rows="2"
-            maxlength="10000"
-            :disabled="readOnly || !canManage"
-            data-testid="performance-manager-assessment"
-          />
-        </label>
-      </section>
-
-      <section class="score-drawer__section">
-        <PerformanceGoalTable
-          :goals="goals"
-          :read-only="readOnly || !canManage"
-          mode="edit"
-          @update:goals="goals = $event"
-        />
-      </section>
-
-      <ul v-if="scoreErrors.length > 0" class="score-drawer__errors" role="alert">
-        <li v-for="error in scoreErrors" :key="error">{{ error }}</li>
-      </ul>
-
-      <p class="score-drawer__note">
-        分数以字符串原样提交，不使用浮点数；权重合计与最终等级由服务端再次校验。决定后的评估不可再评分。
-      </p>
-
-      <footer class="score-drawer__footer">
+    <template #footer>
+      <footer v-if="review !== null" class="score-drawer__footer">
         <el-button @click="close">关闭</el-button>
         <el-button
           v-if="canManage"
@@ -295,44 +316,44 @@ function confirmSubmit(): void {
           提交主管复核
         </el-button>
       </footer>
-
-      <el-dialog
-        v-model="confirmSaveOpen"
-        title="保存评分与目标"
-        width="460px"
-        :close-on-click-modal="false"
-        data-testid="performance-save-confirm"
-      >
-        <p>将保存 {{ cycleName }} 中员工 #{{ review.employmentId }} 的自评、主管评分与 {{ goals.length }} 项目标。</p>
-        <p>权重合计：<strong>{{ weight.total }} / 100</strong>。分数将按字符串原样提交。</p>
-        <template #footer>
-          <el-button data-testid="performance-save-confirm-cancel" @click="confirmSaveOpen = false">取消</el-button>
-          <el-button type="primary" :loading="saving" data-testid="performance-save-confirm-submit" @click="confirmSave">
-            确认保存
-          </el-button>
-        </template>
-      </el-dialog>
-
-      <el-dialog
-        v-model="confirmSubmitOpen"
-        title="提交主管复核"
-        width="460px"
-        :close-on-click-modal="false"
-        data-testid="performance-submit-confirm"
-      >
-        <p>提交后该评估进入主管复核，不能再修改自评与目标。确认提交员工 #{{ review.employmentId }}？</p>
-        <p>最终等级由服务端计算，页面不会预先写入等级。</p>
-        <template #footer>
-          <el-button data-testid="performance-submit-confirm-cancel" @click="confirmSubmitOpen = false">取消</el-button>
-          <el-button type="primary" :loading="saving" data-testid="performance-submit-confirm-submit" @click="confirmSubmit">
-            确认提交
-          </el-button>
-        </template>
-      </el-dialog>
     </template>
+  </FormDrawer>
 
-    <div v-else class="score-drawer__empty">请选择一名员工查看绩效评分。</div>
-  </el-drawer>
+  <FormDialog
+    v-if="review !== null"
+    v-model="confirmSaveOpen"
+    title="保存评分与目标"
+    size="sm"
+    :confirm-loading="saving"
+    data-testid="performance-save-confirm"
+  >
+    <p>将保存 {{ cycleName }} 中员工 #{{ review.employmentId }} 的自评、主管评分与 {{ goals.length }} 项目标。</p>
+    <p>权重合计：<strong>{{ weight.total }} / 100</strong>。分数将按字符串原样提交。</p>
+    <template #footer>
+      <el-button data-testid="performance-save-confirm-cancel" @click="confirmSaveOpen = false">取消</el-button>
+      <el-button type="primary" :loading="saving" data-testid="performance-save-confirm-submit" @click="confirmSave">
+        确认保存
+      </el-button>
+    </template>
+  </FormDialog>
+
+  <FormDialog
+    v-if="review !== null"
+    v-model="confirmSubmitOpen"
+    title="提交主管复核"
+    size="sm"
+    :confirm-loading="saving"
+    data-testid="performance-submit-confirm"
+  >
+    <p>提交后该评估进入主管复核，不能再修改自评与目标。确认提交员工 #{{ review.employmentId }}？</p>
+    <p>最终等级由服务端计算，页面不会预先写入等级。</p>
+    <template #footer>
+      <el-button data-testid="performance-submit-confirm-cancel" @click="confirmSubmitOpen = false">取消</el-button>
+      <el-button type="primary" :loading="saving" data-testid="performance-submit-confirm-submit" @click="confirmSubmit">
+        确认提交
+      </el-button>
+    </template>
+  </FormDialog>
 </template>
 
 <style scoped>
@@ -340,161 +361,143 @@ function confirmSubmit(): void {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--v25-space-3);
 }
 
 .score-drawer__eyebrow {
   margin: 0;
-  color: #64748b;
-  font-size: 11px;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   letter-spacing: 0.08em;
 }
 
 .score-drawer__title {
-  margin: 4px 0 0;
-  font-size: 17px;
+  margin: var(--v25-space-1) 0 0;
+  font-size: var(--v25-font-size-title);
 }
 
 .score-drawer__meta {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 12px;
+  margin: var(--v25-space-1) 0 0;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .score-drawer__statuses {
   display: flex;
-  gap: 8px;
+  gap: var(--v25-space-2);
 }
 
 .score-drawer__status,
 .score-drawer__readonly-badge {
-  padding: 2px 10px;
+  padding: 2px var(--v25-space-3);
   border-radius: 999px;
-  background: #eef2f7;
-  color: #475569;
-  font-size: 11.5px;
+  background: var(--v25-surface-muted);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   font-weight: 600;
 }
 
 .score-drawer__readonly-badge {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--v25-warning-soft);
+  color: var(--v25-warning);
 }
 
 .score-drawer__readonly {
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border: 1px solid #fde68a;
-  border-radius: 8px;
-  background: #fffbeb;
-  color: #92400e;
-  font-size: 12px;
+  margin: var(--v25-space-3) 0 0;
+  padding: var(--v25-space-3);
+  border: 1px solid var(--v25-warning-soft);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-warning-soft);
+  color: var(--v25-warning);
+  font-size: var(--v25-font-size-small);
   line-height: 1.6;
 }
 
 .score-drawer__final {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-  margin: 14px 0 18px;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
+  gap: var(--v25-space-3);
+  margin: var(--v25-space-3) 0;
+  padding: var(--v25-space-3);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-surface-muted);
 }
 
 .score-drawer__final dt {
-  color: #64748b;
-  font-size: 11px;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .score-drawer__final dd {
-  margin: 3px 0 0;
-  font-size: 14px;
+  margin: var(--v25-space-1) 0 0;
+  font-size: var(--v25-font-size-body);
   font-weight: 600;
 }
 
 .score-drawer__section {
-  margin-top: 16px;
+  margin-top: var(--v25-space-4);
+}
+
+.score-drawer__section--wide {
+  grid-column: 1 / -1;
 }
 
 .score-drawer__section h3 {
-  margin: 0 0 8px;
-  font-size: 13px;
+  margin: 0 0 var(--v25-space-2);
+  font-size: var(--v25-font-size-body);
 }
 
 .score-drawer__score-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--v25-space-3);
 }
 
 .score-drawer__score-grid label,
 .score-drawer__assessment {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: #475569;
-  font-size: 12px;
-}
-
-.score-drawer__score-grid input,
-.score-drawer__assessment textarea {
-  padding: 7px 9px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  font: inherit;
-}
-
-.score-drawer__score-grid input:disabled,
-.score-drawer__assessment textarea:disabled {
-  background: #f8fafc;
-  color: #475569;
-}
-
-.score-drawer__score-grid input[aria-invalid='true'] {
-  border-color: #f87171;
-  background: #fff7f7;
+  gap: var(--v25-space-1);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .score-drawer__assessment {
-  margin-top: 10px;
+  margin-top: var(--v25-space-3);
 }
 
 .score-drawer__error {
-  color: #b91c1c;
-  font-size: 10.5px;
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 
 .score-drawer__errors {
-  margin: 10px 0 0;
-  padding: 8px 12px 8px 28px;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 11.5px;
+  margin: var(--v25-space-3) 0 0;
+  padding: var(--v25-space-2) var(--v25-space-3) var(--v25-space-2) var(--v25-space-5);
+  border: 1px solid var(--v25-danger-soft);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-danger-soft);
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 
 .score-drawer__note {
-  margin: 14px 0 0;
-  color: #64748b;
-  font-size: 11px;
+  margin: var(--v25-space-3) 0 0;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   line-height: 1.6;
 }
 
 .score-drawer__footer {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #e2e8f0;
+  gap: var(--v25-space-2);
 }
 
 .score-drawer__empty {
-  padding: 20px;
-  color: #475569;
-  font-size: 12.5px;
+  padding: var(--v25-space-5);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-body);
 }
 </style>

@@ -7,6 +7,9 @@ import { formatMoney } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   businessDate,
   createCourse,
@@ -32,6 +35,17 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const courses = ref<TrainingCourse[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'code', label: '课程编码', minWidth: '140px' },
+  { key: 'title', label: '课程名称', minWidth: '200px' },
+  { key: 'instructor', label: '讲师', minWidth: '120px' },
+  { key: 'deliveryMode', label: '形式', width: '90px' },
+  { key: 'durationMinutes', label: '时长', width: '100px' },
+  { key: 'costCents', label: '成本', minWidth: '120px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'actions', label: '操作', width: '150px' },
+]
 
 const drawerOpen = ref(false)
 const drawerMode = ref<'create' | 'edit'>('create')
@@ -182,9 +196,9 @@ onMounted(load)
         <h2>课程库</h2>
         <p>课程编码创建后不可改；编辑只允许标题、讲师、时长与资源，成本始终为整数分。</p>
       </div>
-      <button v-if="canManage" type="button" class="training-panel__primary" data-testid="training-course-create" @click="openCreate">
+      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-course-create" @click="openCreate">
         新建课程
-      </button>
+      </el-button>
     </header>
 
     <LoadingState v-if="loading" :rows="5" label="正在加载课程库" />
@@ -201,50 +215,51 @@ onMounted(load)
       title="还没有课程"
       description="当前数据范围内没有课程。具备 training.course.manage 的账号可以新建第一门课程。"
     />
-    <div v-else class="training-panel__table-wrap">
-      <table class="training-panel__table">
-        <thead>
-          <tr>
-            <th>课程编码</th>
-            <th>课程名称</th>
-            <th>讲师</th>
-            <th>形式</th>
-            <th>时长</th>
-            <th>成本</th>
-            <th>状态</th>
-            <th>操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="course in courses" :key="course.id" :data-testid="`training-course-row-${course.id}`">
-            <td class="mono">{{ course.code }}</td>
-            <td>{{ course.title }}</td>
-            <td>{{ course.instructor ?? '未设置' }}</td>
-            <td>{{ deliveryModeLabel(course.deliveryMode) }}</td>
-            <td>{{ course.durationMinutes }} 分钟</td>
-            <td>{{ formatMoney(course.costCents) }}</td>
-            <td>{{ programStatusLabel(course.status) }}</td>
-            <td class="training-panel__actions">
-              <button v-if="canManage" type="button" class="training-panel__secondary" :data-testid="`training-course-edit-${course.id}`" @click="openEdit(course)">
-                编辑
-              </button>
-              <button
-                v-if="canManage && course.status === DISPLAY_CODES.userStatus.active"
-                type="button"
-                class="training-panel__secondary is-danger"
-                :data-testid="`training-course-archive-${course.id}`"
-                @click="archive(course)"
-              >
-                停用
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="courses as unknown as Array<Record<string, unknown>>"
+      :total="courses.length"
+      :page="1"
+      :page-size="Math.max(1, courses.length)"
+      row-key="id"
+      :row-test-id="(row) => `training-course-row-${String(row.id)}`"
+      data-testid="training-courses-table"
+      empty-title="还没有课程"
+    >
+      <template #cell-code="{ row }"><span class="mono">{{ row.code }}</span></template>
+      <template #cell-instructor="{ row }">{{ row.instructor ?? '未设置' }}</template>
+      <template #cell-deliveryMode="{ row }">{{ deliveryModeLabel(String(row.deliveryMode) as TrainingCourse['deliveryMode']) }}</template>
+      <template #cell-durationMinutes="{ row }">{{ row.durationMinutes }} 分钟</template>
+      <template #cell-costCents="{ row }">{{ formatMoney(Number(row.costCents)) }}</template>
+      <template #cell-status="{ row }">{{ programStatusLabel(String(row.status) as TrainingCourse['status']) }}</template>
+      <template #cell-actions="{ row }">
+        <div v-if="row.id !== undefined" class="training-panel__actions">
+          <el-button
+            v-if="canManage"
+            link
+            class="training-panel__secondary"
+            :data-testid="`training-course-edit-${String(row.id)}`"
+            @click="openEdit(row as unknown as TrainingCourse)"
+          >
+            编辑
+          </el-button>
+          <el-button
+            v-if="canManage && row.status === DISPLAY_CODES.userStatus.active"
+            link
+            type="danger"
+            class="training-panel__secondary is-danger"
+            :data-testid="`training-course-archive-${String(row.id)}`"
+            @click="archive(row as unknown as TrainingCourse)"
+          >
+            停用
+          </el-button>
+        </div>
+      </template>
+    </DataTable>
 
-    <el-dialog v-model="drawerOpen" :title="drawerMode === 'create' ? '新建课程' : '编辑课程'" width="520px" data-testid="training-course-dialog">
-      <form class="training-panel__form" @submit.prevent="submit">
+    <FormDialog v-model="drawerOpen" :title="drawerMode === 'create' ? '新建课程' : '编辑课程'" size="sm" data-testid="training-course-dialog">
+      <BusinessForm :model="draft" :columns="1" @submit="submit">
         <label v-if="drawerMode === 'create'">课程编码<el-input v-model="draft.code" maxlength="64" data-testid="training-course-code" /></label>
         <label>课程名称<el-input v-model="draft.title" maxlength="160" data-testid="training-course-title" /></label>
         <label>讲师<el-input v-model="draft.instructor" maxlength="120" data-testid="training-course-instructor" /></label>
@@ -258,12 +273,12 @@ onMounted(load)
         <label v-if="drawerMode === 'create'">成本（整数分）<el-input v-model.number="draft.costCents" type="number" data-testid="training-course-cost" /></label>
         <label>资源说明<el-input v-model="draft.materials" type="textarea" data-testid="training-course-materials" /></label>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-course-error">{{ formError }}</p>
-      </form>
+      </BusinessForm>
       <template #footer>
         <el-button @click="drawerOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-course-submit" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

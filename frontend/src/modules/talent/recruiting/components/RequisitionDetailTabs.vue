@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { formatBusinessDate, formatDateTimeInTimezone, formatMoney } from '@/utils/format'
 import RequisitionBoardPanel from './RequisitionBoardPanel.vue'
 import RequisitionBudgetPanel from './RequisitionBudgetPanel.vue'
@@ -44,6 +46,10 @@ const tabs: ReadonlyArray<{ key: TabKey; label: string }> = [
   { key: 'board', label: '进度看板' },
   { key: 'reports', label: '招聘统计' },
 ]
+
+const drawerTitle = computed(() =>
+  props.requisition === null ? '招聘需求详情' : `${props.requisition.requisitionNo} · ${props.requisition.title}`,
+)
 
 const workflowHref = computed(() =>
   props.requisition?.caseId === null || props.requisition?.caseId === undefined
@@ -109,10 +115,10 @@ function channelLabel(value: string): string {
 </script>
 
 <template>
-  <el-drawer
+  <FormDrawer
     :model-value="modelValue"
-    size="760px"
-    :with-header="false"
+    :title="drawerTitle"
+    size="lg"
     data-testid="requisition-detail-drawer"
     @update:model-value="emit('update:modelValue', $event)"
   >
@@ -126,7 +132,6 @@ function channelLabel(value: string): string {
             {{ requisition.statusLabel }} · 编制 {{ requisition.headcount }} 人
           </p>
         </div>
-        <button type="button" class="requisition-detail__close" @click="emit('update:modelValue', false)">关闭</button>
       </header>
 
       <el-tabs v-model="activeTab">
@@ -164,17 +169,32 @@ function channelLabel(value: string): string {
         <p v-if="requisition.status !== 'APPROVED'" class="requisition-detail__muted">
           只有已批准需求可以发布岗位。当前状态：{{ requisition.statusLabel }}。
         </p>
-        <form v-if="canManage" class="requisition-detail__inline" @submit.prevent="publishOpening">
+        <BusinessForm
+          v-if="canManage"
+          :model="({ openingChannel } as unknown as Record<string, unknown>)"
+          :columns="1"
+          :loading="openingSaving"
+          :submit-error="openingsError"
+          class="requisition-detail__inline"
+          data-testid="opening-form"
+          @submit="publishOpening"
+        >
           <label>
             <span>渠道</span>
             <el-select v-model="openingChannel" data-testid="opening-channel">
               <el-option v-for="channel in OPENING_CHANNELS" :key="channel.value" :value="channel.value" :label="channel.label" />
             </el-select>
           </label>
-          <button type="submit" class="requisition-detail__primary" :disabled="openingSaving || requisition.status !== 'APPROVED'" data-testid="opening-submit">
+          <el-button
+            type="primary"
+            native-type="submit"
+            :loading="openingSaving"
+            :disabled="openingSaving || requisition.status !== 'APPROVED'"
+            data-testid="opening-submit" @click.prevent="publishOpening"
+          >
             {{ openingSaving ? '发布中…' : '发布岗位' }}
-          </button>
-        </form>
+          </el-button>
+        </BusinessForm>
         <p v-if="openingsError !== ''" class="requisition-detail__error" role="alert">{{ openingsError }}</p>
         <p v-if="openingsLoading" class="requisition-detail__muted">正在加载岗位开放记录。</p>
         <p v-else-if="openings.length === 0" class="requisition-detail__muted">还没有已发布的岗位渠道。</p>
@@ -191,7 +211,11 @@ function channelLabel(value: string): string {
       <RequisitionBoardPanel v-else-if="activeTab === 'board'" />
       <RequisitionReportsPanel v-else-if="activeTab === 'reports'" />
     </section>
-  </el-drawer>
+
+    <template #footer="{ cancel }">
+      <el-button @click="cancel">关闭</el-button>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>
@@ -200,14 +224,11 @@ function channelLabel(value: string): string {
 .requisition-detail__header h2 { margin: 2px 0; font-size: 18px; }
 .requisition-detail__eyebrow { margin: 0; color: #64748b; font-family: monospace; font-size: 12px; }
 .requisition-detail__muted { margin: 4px 0; color: #64748b; font-size: 12px; line-height: 1.6; }
-.requisition-detail__close { height: 30px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; cursor: pointer; }
 .requisition-detail__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0; }
 .requisition-detail__facts dt { color: #64748b; font-size: 11.5px; }
 .requisition-detail__facts dd { margin: 4px 0 0; color: #0f172a; font-size: 13px; }
 .requisition-detail__inline { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .requisition-detail__inline label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #475569; }
-.requisition-detail__primary { height: 32px; padding: 0 12px; border: 1px solid #1d4ed8; border-radius: 7px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.requisition-detail__primary:disabled { opacity: 0.55; cursor: not-allowed; }
 .requisition-detail__error { color: #b91c1c; font-size: 12px; }
 .requisition-detail__list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
 .requisition-detail__list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; }

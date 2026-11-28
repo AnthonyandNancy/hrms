@@ -19,6 +19,8 @@ import {
 } from './noticeApi'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { errorCopy } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -74,6 +76,43 @@ const templateCode = ref('')
 const templateName = ref('')
 const templateBody = ref('')
 const templateVariables = ref('')
+
+/**
+ * Export rows are keyed by the server allow-list. Keep the table definition
+ * stable and render the dynamic columns through `#cell-export`.
+ */
+const exportColumns: DataTableColumn[] = [{ key: 'export', label: '导出明细', minWidth: '240px' }]
+
+const templateFormModel = computed<Record<string, unknown>>(() => ({
+  templateCode: templateCode.value,
+  templateName: templateName.value,
+  templateBody: templateBody.value,
+  templateVariables: templateVariables.value,
+}))
+
+type ExportCell = { field: string; label: string; value: string }
+type ExportDisplayRow = { id: number; export: string; cells: ExportCell[] }
+
+function exportRowCells(row: Record<string, string | number | null>): ExportCell[] {
+  return exportResult.value === null
+    ? []
+    : exportResult.value.fields.map((field) => ({
+        field,
+        label: exportFieldLabel(field),
+        value: String(row[field] ?? '—'),
+      }))
+}
+
+const exportRows = computed<ExportDisplayRow[]>(() =>
+  (exportResult.value?.rows ?? []).map((row, index) => {
+    const cells = exportRowCells(row)
+    return {
+      id: index,
+      export: cells.map((cell) => `${cell.label}：${cell.value}`).join(' · '),
+      cells,
+    }
+  }),
+)
 
 const tabs: ReadonlyArray<{ key: NoticeDetailTab; label: string }> = [
   { key: 'content', label: '公告内容' },
@@ -184,7 +223,7 @@ async function sendReminder(): Promise<void> {
   remindResult.value = await remindNotice(props.notice.id)
     ElMessage.success(
       remindResult.value.remindedCount > 0
-        ? `已提醒 ${remindResult.value.remindedCount} 人。`
+        ? `已提醒 ${remindResult.value.remindedCount} 个可登录接收人。`
         : '没有需要提醒的未读受众。',
     )
   } catch (error) {
@@ -330,18 +369,24 @@ watch(
         <h2 class="panel__title">{{ notice ? notice.title : '公告模板设置' }}</h2>
         <p class="panel__subtitle">
           {{ notice
-            ? `${statusLabel(notice.status)} · ${audienceTypeLabel(notice.audience)} · ${notice.audienceCount} 人`
+            ? `${statusLabel(notice.status)} · ${audienceTypeLabel(notice.audience)} · 受众快照 ${notice.audienceCount} 个可登录接收人`
             : '模板按代码追加版本，历史版本不改写。' }}
         </p>
       </div>
       <el-button text data-testid="notice-detail-close" @click="emit('closed')">关闭</el-button>
     </div>
 
-    <nav v-if="!standaloneTemplates" class="notice-detail-tabs" role="tablist" data-testid="notice-detail-tabs" aria-label="公告详情标签页">
-      <button
+    <nav
+      v-if="!standaloneTemplates"
+      class="notice-detail-tabs"
+      role="tablist"
+      data-testid="notice-detail-tabs"
+      aria-label="公告详情标签页"
+    >
+      <el-button
         v-for="tab in tabs"
         :key="tab.key"
-        type="button"
+        text
         role="tab"
         class="notice-detail-tab"
         :class="{ 'notice-detail-tab--active': activeTab === tab.key }"
@@ -350,7 +395,7 @@ watch(
         @click="setTab(tab.key)"
       >
         {{ tab.label }}
-      </button>
+      </el-button>
     </nav>
 
     <div class="panel__body">
@@ -467,19 +512,21 @@ watch(
           {{ roleLabels(notice.roleCodes ?? []) || '未记录角色' }}
         </p>
         <p class="muted" data-testid="notice-audience-count">
-          当前受众快照 {{ recipientCount }} 人。人数由服务端按业务日期实时解析，不使用客户端估算。
+          当前受众快照 {{ recipientCount }} 个可登录接收人。人数由服务端按业务日期实时解析，不使用客户端估算。
+          公告范围可能包含未关联 IAM 账号的员工记录；这些员工不会收到站内通知，也不会产生阅读确认。
         </p>
       </section>
 
       <section v-else-if="!standaloneTemplates && activeTab === 'reads' && notice" data-testid="notice-panel-reads">
         <div class="notice-read-stats">
-          <span class="plain-chip" data-testid="notice-reads-read">已读 {{ readCount }} 人</span>
+          <span class="plain-chip" data-testid="notice-reads-read">已读 {{ readCount }} 个账号</span>
           <span class="plain-chip plain-chip--warning" data-testid="notice-reads-unread">
-            未读 {{ unreadCount }} 人
+            未读 {{ unreadCount }} 个账号
           </span>
         </div>
         <p class="small muted">
-          已读以公告确认回执为准；消息中心的“已读”不会改变公告阅读统计。
+          已读以已关联 IAM 账号的公告确认回执为准；消息中心的“已读”不会改变公告阅读统计。
+          没有 IAM 账号的员工记录不会出现在这里，也不会被虚构为已读或未读账号。
         </p>
 
         <div class="notice-detail-actions">
@@ -504,7 +551,7 @@ watch(
         </div>
 
         <p v-if="remindResult" class="notice-success" data-testid="notice-remind-result" role="status">
-          已提醒 {{ remindResult.remindedCount }} 人；未读受众 {{ unreadCount }} 人。
+          已提醒 {{ remindResult.remindedCount }} 个可登录接收人；未读账号 {{ unreadCount }} 个。
         </p>
         <p v-if="remindError" class="notice-error" data-testid="notice-remind-error" role="alert">{{ remindError }}</p>
         <p v-if="exportError" class="notice-error" data-testid="notice-export-error" role="alert">{{ exportError }}</p>
@@ -512,7 +559,7 @@ watch(
         <el-alert v-if="readsLoading" type="info" :closable="false" title="正在加载阅读记录" />
         <p v-else-if="readsError" class="notice-error" data-testid="notice-reads-error" role="alert">{{ readsError }}</p>
         <p v-else-if="reads?.items.length === 0" class="small muted" data-testid="notice-reads-empty">
-          {{ recipientCount === 0 ? '该公告没有受众，暂无阅读记录。' : '暂无受众确认阅读，未读人数以上方统计为准。' }}
+          {{ recipientCount === 0 ? '该公告没有可登录接收人，暂无阅读记录。' : '暂无可登录接收人确认阅读，未读人数以上方统计为准。' }}
         </p>
         <ul v-else class="notice-read-list" data-testid="notice-reads-list">
           <li v-for="receipt in reads?.items" :key="receipt.userId" data-testid="notice-read-row">
@@ -525,18 +572,26 @@ watch(
         <div v-if="exportResult" class="notice-export-result" data-testid="notice-export-result">
           <p>导出字段白名单：{{ exportResult.fields.join('、') }}</p>
           <p class="small muted">共 {{ exportResult.rowCount }} 行，数据日期 {{ exportResult.asOf }}。</p>
-          <table v-if="exportResult.rows.length > 0" class="notice-export-table">
-            <thead>
-              <tr>
-                <th v-for="field in exportResult.fields" :key="field">{{ exportFieldLabel(field) }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, index) in exportResult.rows" :key="index">
-                <td v-for="field in exportResult.fields" :key="field">{{ row[field] ?? '—' }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <DataTable
+            v-if="exportRows.length > 0"
+            class="notice-export-table"
+            :columns="exportColumns"
+            :rows="exportRows as unknown as Array<Record<string, unknown>>"
+            :total="exportRows.length"
+            :page="1"
+            :page-size="100"
+            row-key="id"
+            data-testid="notice-export-table"
+            empty-title="本次导出没有数据行"
+          >
+            <template #cell-export="{ row }">
+              <div class="notice-export-row">
+                <span v-for="cell in (row as ExportDisplayRow).cells" :key="cell.field">
+                  <strong>{{ cell.label }}</strong> {{ cell.value }}
+                </span>
+              </div>
+            </template>
+          </DataTable>
         </div>
       </section>
 
@@ -566,29 +621,42 @@ watch(
           </li>
         </ul>
 
-        <form v-if="canManage" class="notice-template-form" @submit.prevent="saveTemplate">
+        <BusinessForm
+          v-if="canManage"
+          :model="templateFormModel"
+          :columns="1"
+          class="notice-template-form"
+          :loading="templateSaving"
+          @submit="saveTemplate"
+        >
           <h3 class="notice-detail-section-title">追加新版本</h3>
           <label>
             <span>模板代码</span>
-            <input v-model="templateCode" maxlength="64" data-testid="notice-template-code" placeholder="PAYROLL_REMINDER" />
+            <el-input v-model="templateCode" maxlength="64" data-testid="notice-template-code" placeholder="PAYROLL_REMINDER" />
           </label>
           <label>
             <span>模板名称</span>
-            <input v-model="templateName" maxlength="160" data-testid="notice-template-name" />
+            <el-input v-model="templateName" maxlength="160" data-testid="notice-template-name" />
           </label>
           <label>
             <span>模板正文</span>
-            <textarea v-model="templateBody" rows="4" maxlength="20000" data-testid="notice-template-body" />
+            <el-input
+              v-model="templateBody"
+              type="textarea"
+              :rows="4"
+              maxlength="20000"
+              data-testid="notice-template-body"
+            />
           </label>
           <label>
             <span>变量（逗号分隔）</span>
-            <input v-model="templateVariables" data-testid="notice-template-variables" placeholder="period, amount" />
+            <el-input v-model="templateVariables" data-testid="notice-template-variables" placeholder="period, amount" />
           </label>
           <p v-if="templateError" class="notice-error" data-testid="notice-template-error" role="alert">{{ templateError }}</p>
           <el-button type="primary" native-type="submit" :loading="templateSaving" data-testid="notice-template-submit">
             发布新版本
           </el-button>
-        </form>
+        </BusinessForm>
       </section>
     </div>
   </section>
@@ -610,14 +678,9 @@ watch(
 }
 
 .notice-detail-tab {
-  padding: 9px 10px;
-  font: inherit;
-  font-size: 12px;
   color: var(--color-ink-secondary);
-  background: transparent;
-  border: 0;
   border-bottom: 2px solid transparent;
-  cursor: pointer;
+  border-radius: 0;
 }
 
 .notice-detail-tab--active {
@@ -720,13 +783,8 @@ watch(
   color: var(--color-ink-secondary);
 }
 
-.notice-template-form input,
-.notice-template-form textarea {
-  padding: 7px 9px;
-  font: inherit;
-  color: var(--color-ink);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
+.notice-template-form :deep(.el-input) {
+  width: 100%;
 }
 
 .notice-ack {
@@ -739,17 +797,14 @@ watch(
 }
 
 .notice-export-table {
-  width: 100%;
   margin-top: 8px;
-  font-size: 12px;
-  border-collapse: collapse;
 }
 
-.notice-export-table th,
-.notice-export-table td {
-  padding: 5px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--color-line);
+.notice-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
 }
 
 .notice-success,

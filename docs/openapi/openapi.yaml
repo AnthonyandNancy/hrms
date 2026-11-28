@@ -7244,6 +7244,9 @@ components:
         - roleCodes
         - recipientUserIds
         - recipientCount
+        - employmentCount
+        - linkedEmployeeCount
+        - hasAccountLinkedEmployees
         - resolvedOn
       properties:
         notice_id:

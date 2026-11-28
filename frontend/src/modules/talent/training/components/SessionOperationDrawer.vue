@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import type { TrainingSession } from '../api'
 import TrainingEnrollmentPanel from './TrainingEnrollmentPanel.vue'
 import TrainingCheckinPanel from './TrainingCheckinPanel.vue'
@@ -45,15 +46,23 @@ function close(): void {
   void router.replace({ path: '/training', query: { ...route.query, session: undefined } })
   drawer.value = false
 }
+
+function handleOpenChange(value: boolean): void {
+  if (value) {
+    drawer.value = true
+    return
+  }
+  close()
+}
 </script>
 
 <template>
-  <el-drawer
-    v-model="drawer"
+  <FormDrawer
+    :model-value="drawer"
     title="场次操作中心"
-    size="640px"
+    size="lg"
     data-testid="training-session-drawer"
-    @close="close"
+    @update:model-value="handleOpenChange"
   >
     <div class="session-drawer">
       <header class="session-drawer__summary">
@@ -94,7 +103,11 @@ function close(): void {
         </el-tab-pane>
       </el-tabs>
     </div>
-  </el-drawer>
+
+    <template #footer="{ cancel }">
+      <el-button @click="cancel">关闭</el-button>
+    </template>
+  </FormDrawer>
 </template>
 
 <style scoped>

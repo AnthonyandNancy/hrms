@@ -11,6 +11,7 @@ import {
 import { nextIdempotencyKey } from '../platformRead'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 
 const session = useSessionStore()
 const canManage = computed(() => session.can('system.settings.manage'))
@@ -126,7 +127,13 @@ onMounted(load)
       <el-button type="primary" plain @click="load">重试</el-button>
     </div>
 
-    <form v-else class="settings-tab__form" @submit.prevent="save">
+    <BusinessForm
+      v-else
+      :model="draft as unknown as Record<string, unknown>"
+      :columns="2"
+      class="settings-tab__form"
+      @submit="save"
+    >
       <p v-if="saveMessage" class="inline-success" data-testid="settings-company-success">{{ saveMessage }}</p>
       <p v-if="saveError" class="inline-error" role="alert" data-testid="settings-company-error-message">{{ saveError }}</p>
 
@@ -161,7 +168,7 @@ onMounted(load)
         </el-button>
         <span v-if="!canManage" class="muted small">当前账号只读。</span>
       </div>
-    </form>
+    </BusinessForm>
   </section>
 </template>
 
@@ -176,11 +183,6 @@ onMounted(load)
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-.settings-tab__form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
 }
 .settings-field {
   display: flex;

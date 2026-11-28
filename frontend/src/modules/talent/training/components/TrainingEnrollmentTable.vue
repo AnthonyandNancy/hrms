@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   COMPLETION_RESULT_LABELS,
   enrollmentActionReason,
@@ -21,6 +22,14 @@ const emit = defineEmits<{
 
 defineOptions({ name: 'TrainingEnrollmentTable' })
 
+const columns: DataTableColumn[] = [
+  { key: 'employee', label: '员工', minWidth: '180px' },
+  { key: 'session', label: '场次', minWidth: '140px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'completionResult', label: '完成结果', width: '100px' },
+  { key: 'score', label: '分数', width: '80px' },
+  { key: 'actions', label: '操作', minWidth: '190px' },
+]
 const canManage = computed(() => props.capabilities.includes('training.enrollment.manage'))
 const canComplete = computed(() => props.capabilities.includes('training.completion.manage'))
 
@@ -46,70 +55,65 @@ function resultLabel(row: EnrollmentDisplayRow): string {
       该培训项目还没有报名记录。
     </p>
 
-    <table v-else>
-      <caption class="visually-hidden">培训报名与完成情况</caption>
-      <thead>
-        <tr>
-          <th scope="col">员工</th>
-          <th scope="col">场次</th>
-          <th scope="col">状态</th>
-          <th scope="col">完成结果</th>
-          <th scope="col">分数</th>
-          <th scope="col">操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="row in enrollments"
-          :key="row.id"
-          :data-testid="`training-enrollment-row-${row.id}`"
-        >
-          <td>
-            <a class="training-enrollment-table__employee" :href="`/hr/employees/${row.employmentId}`">
-              {{ row.employeeName }}
-            </a>
-            <span v-if="row.employeeNo !== ''" class="training-enrollment-table__meta">{{ row.employeeNo }}</span>
-          </td>
-          <td>{{ row.sessionLabel }}</td>
-          <td>
-            <span class="training-enrollment-table__chip" :class="`is-${row.status.toLowerCase()}`">
-              {{ enrollmentStatusLabel(row.status) }}
-            </span>
-          </td>
-          <td>{{ resultLabel(row) }}</td>
-          <td>{{ row.score === null ? '—' : row.score }}</td>
-          <td class="training-enrollment-table__actions">
-            <button
-              type="button"
-              class="training-enrollment-table__button"
-              :disabled="completionReason(row) !== '' || busyEnrollmentId === row.id"
-              :data-testid="`training-enrollment-complete-${row.id}`"
-              @click="emit('complete', row)"
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="enrollments as unknown as Array<Record<string, unknown>>"
+      :total="enrollments.length"
+      :page="1"
+      :page-size="Math.max(1, enrollments.length)"
+      row-key="id"
+      :row-test-id="(row) => `training-enrollment-row-${String(row.id)}`"
+      class="training-enrollment-table__grid"
+      empty-title="该培训项目还没有报名记录"
+    >
+      <template #cell-employee="{ row }">
+        <a class="training-enrollment-table__employee" :href="`/hr/employees/${row.employmentId}`">
+          {{ row.employeeName }}
+        </a>
+        <span v-if="row.employeeNo !== ''" class="training-enrollment-table__meta">{{ row.employeeNo }}</span>
+      </template>
+      <template #cell-session="{ row }">{{ row.sessionLabel }}</template>
+      <template #cell-status="{ row }">
+        <span class="training-enrollment-table__chip" :class="`is-${String(row.status).toLowerCase()}`">
+          {{ enrollmentStatusLabel(String(row.status) as EnrollmentDisplayRow['status']) }}
+        </span>
+      </template>
+      <template #cell-completionResult="{ row }">{{ resultLabel(row as unknown as EnrollmentDisplayRow) }}</template>
+      <template #cell-score="{ row }">{{ row.score === null ? '—' : row.score }}</template>
+      <template #cell-actions="{ row }">
+        <div v-if="row.id !== undefined" class="training-enrollment-table__actions">
+          <el-button
+            link
+            class="training-enrollment-table__button"
+            :disabled="completionReason(row as unknown as EnrollmentDisplayRow) !== '' || busyEnrollmentId === row.id"
+            :data-testid="`training-enrollment-complete-${String(row.id)}`"
+            @click="emit('complete', row as unknown as EnrollmentDisplayRow)"
+          >
+            登记完成
+          </el-button>
+          <p
+            v-if="completionReason(row as unknown as EnrollmentDisplayRow) !== ''"
+            class="training-enrollment-table__reason"
+            :data-testid="`training-enrollment-reason-${String(row.id)}`"
+          >
+            {{ completionReason(row as unknown as EnrollmentDisplayRow) }}
+          </p>
+          <span data-testid="training-cancel-enrollment">
+            <el-button
+              link
+              type="danger"
+              class="training-enrollment-table__button is-danger"
+              :disabled="cancelReason(row as unknown as EnrollmentDisplayRow) !== ''"
+              :data-testid="`training-enrollment-cancel-${String(row.id)}`"
+              @click="emit('cancel', row as unknown as EnrollmentDisplayRow)"
             >
-              登记完成
-            </button>
-            <p
-              v-if="completionReason(row) !== ''"
-              class="training-enrollment-table__reason"
-              :data-testid="`training-enrollment-reason-${row.id}`"
-            >
-              {{ completionReason(row) }}
-            </p>
-            <span data-testid="training-cancel-enrollment">
-              <button
-                type="button"
-                class="training-enrollment-table__button is-danger"
-                :disabled="cancelReason(row) !== ''"
-                :data-testid="`training-enrollment-cancel-${row.id}`"
-                @click="emit('cancel', row)"
-              >
-                取消报名
-              </button>
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+              取消报名
+            </el-button>
+          </span>
+        </div>
+      </template>
+    </DataTable>
   </div>
 </template>
 

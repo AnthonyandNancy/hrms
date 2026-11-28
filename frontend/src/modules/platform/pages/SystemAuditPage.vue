@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { useSessionStore } from '@/stores/session'
 import { ApiError } from '@/api/errors'
 import { formatDateTimeInTimezone } from '@/utils/format'
@@ -300,11 +301,11 @@ onMounted(() => {
           </div>
           <label class="audit-field">
             <span>开始日期</span>
-            <el-date-picker v-model="filters.from" data-testid="audit-filter-from" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" />
+            <BusinessDatePicker v-model="filters.from" data-testid="audit-filter-from" placeholder="开始日期" />
           </label>
           <label class="audit-field">
             <span>结束日期</span>
-            <el-date-picker v-model="filters.to" data-testid="audit-filter-to" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" />
+            <BusinessDatePicker v-model="filters.to" data-testid="audit-filter-to" placeholder="结束日期" />
           </label>
           <div class="audit-field audit-field--action">
             <span>&nbsp;</span>

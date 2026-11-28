@@ -6,6 +6,9 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import PerformanceBonusMappingDialog from '../components/PerformanceBonusMappingDialog.vue'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 import {
@@ -66,6 +69,11 @@ const showEmpty = computed(
   () => loaded.value && !loading.value && errorMessage.value === '' && cycles.value.length === 0,
 )
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+const createFormModel = computed<Record<string, unknown>>(() => ({
+  name: cycleForm.value.name,
+  periodFrom: cycleForm.value.periodFrom,
+  periodTo: cycleForm.value.periodTo,
+}))
 
 function captureError(reason: unknown): void {
   errorCodeValue.value = errorCode(reason)
@@ -130,6 +138,12 @@ function clearFilters(): void {
 function changePage(next: number): void {
   if (next < 1 || next > totalPages.value) return
   page.value = next
+  void load()
+}
+
+function changePageSize(next: number): void {
+  pageSize.value = next
+  page.value = 1
   void load()
 }
 
@@ -201,27 +215,24 @@ onMounted(() => {
         </p>
       </div>
       <div class="performance-workspace__header-actions">
-        <button
+        <el-button
           v-if="canMapBonus"
-          type="button"
-          class="performance-workspace__secondary"
           data-testid="performance-bonus-mapping-open"
           @click="bonusDialogOpen = true"
         >
           绩效奖金映射
-        </button>
-        <button
+        </el-button>
+        <el-button
           v-if="canManage"
-          type="button"
-          class="performance-workspace__primary"
+          type="primary"
           data-testid="performance-cycle-create"
           @click="openCreateCycle"
         >
           创建周期
-        </button>
-        <button type="button" class="performance-workspace__secondary" :disabled="loading" @click="load">
+        </el-button>
+        <el-button :disabled="loading" @click="load">
           刷新
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -255,12 +266,12 @@ onMounted(() => {
           </el-select>
         </label>
         <div class="performance-filters__actions">
-          <button type="button" class="performance-workspace__primary" :disabled="loading" data-testid="performance-filter-submit" @click="applyFilters">
+          <el-button type="primary" :disabled="loading" data-testid="performance-filter-submit" @click="applyFilters">
             查询
-          </button>
-          <button type="button" class="performance-workspace__secondary" :disabled="loading || !filtersActive" @click="clearFilters">
+          </el-button>
+          <el-button :disabled="loading || !filtersActive" @click="clearFilters">
             清除筛选
-          </button>
+          </el-button>
         </div>
       </section>
 
@@ -299,113 +310,127 @@ onMounted(() => {
             </div>
           </header>
           <div class="panel__body panel__body--flush">
-            <div class="performance-table-wrap">
-              <DataTable
-                :columns="cycleColumns"
-                :rows="cycles as unknown as Array<Record<string, unknown>>"
-                :total="total"
-                :page="page"
-                :page-size="pageSize"
-                row-key="id"
-                :row-test-id="(row) => `performance-cycle-${String(row.id)}`"
-                data-testid="performance-cycle-table"
-                empty-title="还没有绩效周期"
-                @update:page="changePage"
-              >
-                <template #cell-name="{ row }">{{ row.name }}</template>
-                <template #cell-period="{ row }">
-                  <span data-testid="performance-cycle-period">{{ periodLabel(row as unknown as PerformanceCycleSummary) }}</span>
-                </template>
-                <template #cell-stage="{ row }">
-                  <span class="performance-stage" :data-tone="stageTone(row as unknown as PerformanceCycleSummary)">
-                    {{ performanceCycleStage(row as unknown as PerformanceCycleSummary) }}
-                  </span>
-                </template>
-                <template #cell-participants="{ row }">{{ row.participantCount }} 人</template>
-                <template #cell-submitted="{ row }">{{ row.submittedCount }} 人</template>
-                <template #cell-progress="{ row }">
-                  <div class="performance-progress" :aria-label="`完成进度 ${String(row.progress)}%`">
-                    <span class="performance-progress__bar" :style="{ width: `${Math.min(100, Math.max(0, Number(row.progress)))}%` }" />
-                    <span class="performance-progress__text">{{ row.progress }}%</span>
-                  </div>
-                </template>
-                <template #cell-actions="{ row }">
-                  <router-link
-                    class="performance-table__link"
-                    :to="`/performance/cycles/${(row as unknown as PerformanceCycleSummary).id}`"
-                    data-testid="performance-open-cycle"
-                  >
-                    查看详情
-                  </router-link>
-                </template>
-              </DataTable>
-            </div>
+            <DataTable
+              :columns="cycleColumns"
+              :rows="cycles as unknown as Array<Record<string, unknown>>"
+              :total="total"
+              :page="page"
+              :page-size="pageSize"
+              row-key="id"
+              :row-test-id="(row) => `performance-cycle-${String(row.id)}`"
+              data-testid="performance-cycle-table"
+              empty-title="还没有绩效周期"
+              @update:page="changePage"
+              @update:page-size="changePageSize"
+            >
+              <template #cell-name="{ row }">{{ row.name }}</template>
+              <template #cell-period="{ row }">
+                <span data-testid="performance-cycle-period">{{ periodLabel(row as unknown as PerformanceCycleSummary) }}</span>
+              </template>
+              <template #cell-stage="{ row }">
+                <span class="performance-stage" :data-tone="stageTone(row as unknown as PerformanceCycleSummary)">
+                  {{ performanceCycleStage(row as unknown as PerformanceCycleSummary) }}
+                </span>
+              </template>
+              <template #cell-participants="{ row }">{{ row.participantCount }} 人</template>
+              <template #cell-submitted="{ row }">{{ row.submittedCount }} 人</template>
+              <template #cell-progress="{ row }">
+                <div class="performance-progress" :aria-label="`完成进度 ${String(row.progress)}%`">
+                  <span class="performance-progress__bar" :style="{ width: `${Math.min(100, Math.max(0, Number(row.progress)))}%` }" />
+                  <span class="performance-progress__text">{{ row.progress }}%</span>
+                </div>
+              </template>
+              <template #cell-actions="{ row }">
+                <router-link
+                  class="performance-table__link"
+                  :to="`/performance/cycles/${(row as unknown as PerformanceCycleSummary).id}`"
+                  data-testid="performance-open-cycle"
+                >
+                  查看详情
+                </router-link>
+              </template>
+            </DataTable>
           </div>
           <footer class="panel__footer performance-pagination">
             <span>第 {{ page }} / {{ totalPages }} 页 · 每页 {{ pageSize }} 条</span>
             <div class="performance-pagination__actions">
-              <button type="button" :disabled="page <= 1 || loading" @click="changePage(page - 1)">上一页</button>
-              <button type="button" :disabled="page >= totalPages || loading" @click="changePage(page + 1)">下一页</button>
+              <el-button size="small" :disabled="page <= 1 || loading" @click="changePage(page - 1)">上一页</el-button>
+              <el-button size="small" :disabled="page >= totalPages || loading" @click="changePage(page + 1)">下一页</el-button>
             </div>
           </footer>
         </section>
       </template>
     </template>
 
-    <el-dialog v-model="createOpen" title="创建绩效周期" width="520px" data-testid="performance-cycle-create-dialog">
-      <div class="performance-create-form">
-        <label>
+    <FormDialog
+      v-model="createOpen"
+      title="创建绩效周期"
+      size="sm"
+      :confirm-loading="createSaving"
+      data-testid="performance-cycle-create-dialog"
+    >
+      <BusinessForm :model="createFormModel" :columns="1" @submit="submitCreateCycle">
+        <label class="performance-create-form">
           <span>周期名称 *</span>
           <el-input v-model="cycleForm.name" data-testid="performance-cycle-name" maxlength="120" placeholder="例如 2026 年度绩效" />
         </label>
-        <label>
+        <label class="performance-create-form">
           <span>开始日期 *</span>
-          <el-date-picker v-model="cycleForm.periodFrom" type="date" value-format="YYYY-MM-DD" data-testid="performance-cycle-from" aria-label="周期开始日期" />
+          <BusinessDatePicker v-model="cycleForm.periodFrom" data-testid="performance-cycle-from" aria-label="周期开始日期" placeholder="选择周期开始日期" />
         </label>
-        <label>
+        <label class="performance-create-form">
           <span>结束日期 *</span>
-          <el-date-picker v-model="cycleForm.periodTo" type="date" value-format="YYYY-MM-DD" data-testid="performance-cycle-to" aria-label="周期结束日期" />
+          <BusinessDatePicker v-model="cycleForm.periodTo" data-testid="performance-cycle-to" aria-label="周期结束日期" placeholder="选择周期结束日期" />
         </label>
-        <p v-if="createError" class="inline-error" role="alert" data-testid="performance-cycle-create-error">{{ createError }}</p>
-      </div>
+        <p v-if="createError" class="performance-create-form__error" role="alert" data-testid="performance-cycle-create-error">{{ createError }}</p>
+      </BusinessForm>
       <template #footer>
         <el-button @click="createOpen = false">取消</el-button>
         <el-button type="primary" :loading="createSaving" data-testid="performance-cycle-create-submit" @click="submitCreateCycle">创建</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
     <PerformanceBonusMappingDialog v-if="canMapBonus" v-model="bonusDialogOpen" />
   </div>
 </template>
 
 <style scoped>
-.performance-create-form { display: grid; gap: 14px; }
-.performance-create-form label { display: grid; gap: 6px; }
-.performance-create-form .inline-error { color: #b42318; margin: 0; }
+.performance-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-1);
+}
+
+.performance-create-form__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
+}
 
 .performance-workspace {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: var(--v25-space-4);
+  padding: var(--v25-space-5);
 }
 
 .performance-workspace__breadcrumb {
   margin: 0;
-  color: #64748b;
-  font-size: 11px;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   letter-spacing: 0.08em;
 }
 
 .performance-workspace__title {
-  margin: 4px 0 0;
-  font-size: 22px;
+  margin: var(--v25-space-1) 0 0;
+  font-size: var(--v25-font-size-title);
 }
 
 .performance-workspace__description {
   max-width: 760px;
-  margin: 8px 0 0;
-  color: #475569;
-  font-size: 12.5px;
+  margin: var(--v25-space-2) 0 0;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-body);
   line-height: 1.65;
 }
 
@@ -413,149 +438,95 @@ onMounted(() => {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--v25-space-4);
 }
 
-.performance-workspace__secondary,
-.performance-workspace__primary {
-  padding: 7px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #fff;
-  color: #334155;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.performance-workspace__primary {
-  border-color: #1d4ed8;
-  background: #1d4ed8;
-  color: #fff;
-}
-
-.performance-workspace__secondary:disabled,
-.performance-workspace__primary:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.performance-workspace__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
 }
 
 .performance-workspace__state {
-  padding: 18px;
-  border: 1px solid #fecaca;
-  border-radius: 10px;
-  background: #fef2f2;
-  color: #991b1b;
+  padding: var(--v25-space-4);
+  border: 1px solid var(--v25-danger-soft);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-danger-soft);
+  color: var(--v25-danger);
 }
 
 .performance-workspace__state h2 {
-  margin: 0 0 6px;
-  font-size: 15px;
+  margin: 0 0 var(--v25-space-1);
+  font-size: var(--v25-font-size-body);
 }
 
 .performance-workspace__state p {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--v25-font-size-small);
 }
 
 .performance-workspace__partial {
   margin: 0;
-  padding: 9px 12px;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #1e40af;
-  font-size: 12px;
+  padding: var(--v25-space-2) var(--v25-space-3);
+  border: 1px solid var(--v25-info-soft);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-info-soft);
+  color: var(--v25-info);
+  font-size: var(--v25-font-size-small);
 }
 
 .performance-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
+  gap: var(--v25-space-3);
+  padding: var(--v25-space-3) var(--v25-space-4);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-surface);
 }
 
 .performance-filters label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  color: #475569;
-  font-size: 11.5px;
+  gap: var(--v25-space-1);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
-.performance-filters input,
-.performance-filters select {
+.performance-filters :deep(.el-input),
+.performance-filters :deep(.el-select) {
   min-width: 160px;
-  padding: 7px 9px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  font: inherit;
 }
 
 .performance-filters__actions {
   display: flex;
-  gap: 8px;
-}
-
-.performance-table-wrap {
-  overflow-x: auto;
-}
-
-.performance-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.performance-table th,
-.performance-table td {
-  padding: 9px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.performance-table thead th {
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.performance-table tbody th {
-  font-weight: 600;
-}
-
-.performance-table .is-numeric {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  gap: var(--v25-space-2);
 }
 
 .performance-stage {
   display: inline-flex;
-  padding: 2px 9px;
+  padding: 2px var(--v25-space-2);
   border-radius: 999px;
-  background: #eef2f7;
-  color: #475569;
-  font-size: 11px;
+  background: var(--v25-surface-muted);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   font-weight: 600;
 }
 
 .performance-stage[data-tone='active'] {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--v25-info-soft);
+  color: var(--v25-info);
 }
 
 .performance-stage[data-tone='scoring'] {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--v25-warning-soft);
+  color: var(--v25-warning);
 }
 
 .performance-stage[data-tone='published'] {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--v25-success-soft);
+  color: var(--v25-success);
 }
 
 .performance-progress {
@@ -563,14 +534,14 @@ onMounted(() => {
   min-width: 110px;
   height: 16px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: var(--v25-surface-muted);
   overflow: hidden;
 }
 
 .performance-progress__bar {
   display: block;
   height: 100%;
-  background: #93c5fd;
+  background: var(--v25-info-soft);
 }
 
 .performance-progress__text {
@@ -579,16 +550,16 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: var(--v25-font-size-small);
   font-weight: 600;
-  color: #1e293b;
+  color: var(--v25-text);
 }
 
 .performance-table__link {
   border: 0;
   background: none;
-  color: #1d4ed8;
-  font-size: 12px;
+  color: var(--v25-info);
+  font-size: var(--v25-font-size-small);
   cursor: pointer;
 }
 
@@ -596,27 +567,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  color: #64748b;
-  font-size: 11.5px;
+  gap: var(--v25-space-3);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
 }
 
 .performance-pagination__actions {
   display: flex;
-  gap: 8px;
-}
-
-.performance-pagination__actions button {
-  padding: 5px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 7px;
-  background: #fff;
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.performance-pagination__actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  gap: var(--v25-space-2);
 }
 </style>

@@ -5,6 +5,10 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import TrainingEnrollmentTable from './TrainingEnrollmentTable.vue'
 import {
   cancelEnrollment,
@@ -47,7 +51,7 @@ const employees = ref<EmployeeOption[]>([])
 const sessionRow = ref<TrainingSession | null>(null)
 
 const enrollOpen = ref(false)
-const enrollEmployeeId = ref('')
+const enrollEmployeeId = ref<number | null>(null)
 const submitting = ref(false)
 const enrollError = ref('')
 
@@ -140,21 +144,21 @@ async function load(): Promise<void> {
 }
 
 function openEnroll(): void {
-  enrollEmployeeId.value = employees.value[0]?.employmentId.toString() ?? ''
+  enrollEmployeeId.value = employees.value[0]?.employmentId ?? null
   enrollError.value = ''
   enrollOpen.value = true
 }
 
 async function submitEnrollment(): Promise<void> {
   enrollError.value = ''
-  if (enrollEmployeeId.value === '') {
+  if (enrollEmployeeId.value === null || enrollEmployeeId.value <= 0) {
     enrollError.value = '请选择员工。'
     return
   }
 
   submitting.value = true
   try {
-    const created = await enroll(props.sessionId, Number(enrollEmployeeId.value))
+    const created = await enroll(props.sessionId, enrollEmployeeId.value)
     enrollments.value = [created, ...enrollments.value.filter((row) => row.id !== created.id)]
     enrollOpen.value = false
     success.value = '报名成功，容量与名单来自服务端最新事实。'
@@ -243,9 +247,9 @@ watch(() => props.selectedProgramId, () => void load())
       </div>
       <div class="training-panel__header-actions">
         <span v-if="remaining !== null" class="training-panel__meta">剩余 {{ remaining }} / 容量 {{ sessionRow?.capacity ?? '—' }}</span>
-        <button v-if="canRead" type="button" class="training-panel__primary" data-testid="training-enroll-open" @click="openEnroll">
+        <el-button v-if="canRead" type="primary" class="training-panel__primary" data-testid="training-enroll-open" @click="openEnroll">
           报名
-        </button>
+        </el-button>
       </div>
     </header>
 
@@ -287,30 +291,31 @@ watch(() => props.selectedProgramId, () => void load())
       />
     </template>
 
-    <el-dialog v-model="enrollOpen" title="报名培训" width="460px" data-testid="training-enroll-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="enrollOpen" title="报名培训" size="sm" data-testid="training-enroll-dialog">
+      <BusinessForm :model="{ enrollEmployeeId }" :columns="1" @submit="submitEnrollment">
         <label>员工
-          <el-select v-model="enrollEmployeeId" data-testid="training-enroll-employee">
-            <el-option value="" disabled label="请选择员工" />
-            <el-option
-              v-for="employee in employees"
-              :key="employee.employmentId"
-              :value="String(employee.employmentId)"
-              :label="employee.employeeNo !== '' ? `${employee.name}（${employee.employeeNo}）` : employee.name"
-            />
-          </el-select>
+          <EmployeePicker
+            v-model="enrollEmployeeId"
+            :as-of="todayBusinessDate()"
+            data-testid="training-enroll-employee"
+            label="选择报名员工"
+          />
         </label>
         <p class="training-panel__meta">{{ sessionLabel }}</p>
         <p v-if="enrollError !== ''" class="training-panel__error" role="alert" data-testid="training-enroll-error">{{ enrollError }}</p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="enrollOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-enroll-submit" @click="submitEnrollment">确认报名</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="completeOpen" title="登记培训完成" width="480px" data-testid="training-complete-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="completeOpen" title="登记培训完成" size="sm" data-testid="training-complete-dialog">
+      <BusinessForm
+        :model="{ completeResult, completeDate, completeScore, completeAttended }"
+        :columns="1"
+        @submit="submitCompletion"
+      >
         <p v-if="completeTarget !== null" class="training-panel__meta">
           员工：{{ completeTarget.employeeName }}（{{ completeTarget.employeeNo || `#${completeTarget.employmentId}` }}）
         </p>
@@ -321,30 +326,32 @@ watch(() => props.selectedProgramId, () => void load())
             <el-option value="ATTENDED" label="仅出席" />
           </el-select>
         </label>
-        <label>完成日期<el-input v-model="completeDate" type="date" data-testid="training-complete-date" /></label>
+        <label>完成日期
+          <BusinessDatePicker v-model="completeDate" data-testid="training-complete-date" placeholder="选择完成日期" />
+        </label>
         <label>考试分数（0–100，可留空）<el-input v-model="completeScore" type="number" min="0" max="100" data-testid="training-complete-score" /></label>
         <el-checkbox v-model="completeAttended" data-testid="training-complete-attended">本人实际出席</el-checkbox>
         <p v-if="completeError !== ''" class="training-panel__error" role="alert" data-testid="training-complete-error">{{ completeError }}</p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="completeOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-complete-submit" @click="submitCompletion">确认登记</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="cancelOpen" title="取消报名" width="460px" data-testid="training-cancel-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="cancelOpen" title="取消报名" size="sm" data-testid="training-cancel-dialog">
+      <BusinessForm :model="{ cancelReason }" :columns="1" @submit="submitCancel">
         <p v-if="cancelTarget !== null" class="training-panel__meta">
           确认取消 {{ cancelTarget.employeeName }}（{{ cancelTarget.employeeNo || `#${cancelTarget.employmentId}` }}）的报名？
         </p>
         <label>取消原因<el-input v-model="cancelReason" maxlength="500" data-testid="training-cancel-reason" /></label>
         <p v-if="cancelError !== ''" class="training-panel__error" role="alert" data-testid="training-cancel-error">{{ cancelError }}</p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="cancelOpen = false">返回</el-button>
         <el-button type="danger" :loading="submitting" data-testid="training-cancel-submit" @click="submitCancel">确认取消报名</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

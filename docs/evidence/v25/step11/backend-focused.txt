@@ -1,0 +1,18 @@
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+...............................................................  63 / 247 ( 25%)
+............................................................... 126 / 247 ( 51%)
+............................................................... 189 / 247 ( 76%)
+..........................................................      247 / 247 (100%)
+
+Time: 00:39.337, Memory: 338.00 MB
+
+There was 1 PHPUnit test runner warning:
+
+1) Option --colors cannot be used more than once
+
+OK, but there were issues!
+Tests: 247, Assertions: 2328, PHPUnit Warnings: 1.

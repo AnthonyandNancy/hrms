@@ -114,7 +114,7 @@ final class NoticeService
      * preview: it returns counts and labels, never the recipient user IDs.
      *
      * @param  array<string, mixed>  $input
-     * @return array{audienceType: string, audienceLabel: string, orgUnitIds: list<int>, roleCodes: list<string>, recipientCount: int, resolvedOn: string}
+     * @return array{audienceType: string, audienceLabel: string, orgUnitIds: list<int>, roleCodes: list<string>, recipientCount: int, employmentCount: int, linkedEmployeeCount: int, hasAccountLinkedEmployees: bool, resolvedOn: string}
      */
     public function previewAudience(Principal $principal, array $input, ?string $businessDate = null): array
     {
@@ -131,6 +131,9 @@ final class NoticeService
             'orgUnitIds' => array_values(array_map('intval', (array) $resolved['audience_json']['org_unit_ids'])),
             'roleCodes' => array_values(array_map('strval', (array) $resolved['audience_json']['role_codes'])),
             'recipientCount' => (int) $resolved['audience_count'],
+            'employmentCount' => (int) ($resolved['employment_count'] ?? $resolved['audience_count']),
+            'linkedEmployeeCount' => (int) ($resolved['linked_employee_count'] ?? $resolved['audience_count']),
+            'hasAccountLinkedEmployees' => (int) ($resolved['linked_employee_count'] ?? $resolved['audience_count']) > 0,
             'resolvedOn' => $today,
         ];
     }

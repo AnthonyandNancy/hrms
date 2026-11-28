@@ -300,47 +300,50 @@ onMounted(() => {
         <div class="panel__body notification-toolbar">
           <div class="notification-filter-group" role="group" aria-label="按阅读状态筛选">
             <span class="notification-filter-label">阅读状态</span>
-            <button
+            <el-button
               v-for="option in ([
                 { key: 'all', label: `全部 ${notifications.length}` },
                 { key: 'unread', label: `未读 ${unreadCount}` },
                 { key: 'read', label: '已读' },
               ] as const)"
               :key="option.key"
-              type="button"
+              size="small"
               class="notification-tab"
               :class="{ 'notification-tab--active': filter === option.key }"
+              :type="filter === option.key ? 'primary' : 'default'"
               :aria-pressed="filter === option.key"
               :data-testid="`notification-filter-${option.key}`"
               @click="changeFilter(option.key)"
             >
               {{ option.label }}
-            </button>
+            </el-button>
           </div>
           <div v-if="typeOptions.length > 0" class="notification-filter-group" role="group" aria-label="按业务类型筛选">
             <span class="notification-filter-label">业务类型</span>
-            <button
-              type="button"
+            <el-button
+              size="small"
               class="notification-tab"
               :class="{ 'notification-tab--active': selectedType === '' }"
+              :type="selectedType === '' ? 'primary' : 'default'"
               :aria-pressed="selectedType === ''"
               data-testid="notification-type-all"
               @click="selectType('')"
             >
               全部类型
-            </button>
-            <button
+            </el-button>
+            <el-button
               v-for="option in typeOptions"
               :key="option.type"
-              type="button"
+              size="small"
               class="notification-tab"
               :class="{ 'notification-tab--active': selectedType === option.type }"
+              :type="selectedType === option.type ? 'primary' : 'default'"
               :aria-pressed="selectedType === option.type"
               :data-testid="`notification-type-${option.type}`"
               @click="selectType(option.type)"
             >
               {{ option.label }} {{ option.count }}
-            </button>
+            </el-button>
           </div>
         </div>
         <div class="panel__body notification-preference">
@@ -422,17 +425,18 @@ onMounted(() => {
               <p class="notification-row__summary" :data-testid="`notification-summary-${item.id}`">{{ item.summary }}</p>
             </div>
             <div class="notification-row__actions">
-              <button
+              <el-button
                 v-if="item.isNotice"
-                type="button"
+                text
                 class="notification-link notification-link--button"
                 :data-notice-id="item.noticeId ?? ''"
                 :data-testid="`notification-open-notice-${item.id}`"
+                :loading="openingNoticeId === item.id"
                 :disabled="openingNoticeId === item.id"
                 @click="openNotice(item)"
               >
                 {{ openingNoticeId === item.id ? '正在读取公告…' : '查看公告' }}
-              </button>
+              </el-button>
               <RouterLink v-else-if="item.link !== null" :to="item.link" class="notification-link">查看关联对象</RouterLink>
               <el-button
                 v-if="item.valid && !item.read"
@@ -476,20 +480,10 @@ onMounted(() => {
   font-size: 11px;
 }
 .notification-tab {
-  padding: 6px 11px;
-  color: var(--color-ink-secondary);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
   border-radius: 6px;
 }
 .notification-tab--active {
-  color: var(--color-brand-deep, #0f4956);
   font-weight: 650;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(14 55 65 / 12%);
 }
 .notification-preference {
   padding-top: 0;
@@ -551,15 +545,8 @@ onMounted(() => {
   text-decoration: underline;
 }
 .notification-link--button {
+  height: auto;
   padding: 0;
-  font: inherit;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-.notification-link--button:disabled {
-  opacity: 0.6;
-  cursor: progress;
 }
 .plain-chip--warning {
   color: #8a5a00;

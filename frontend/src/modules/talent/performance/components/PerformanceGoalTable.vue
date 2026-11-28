@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   goalWeightTotal,
   validateGoalWeights,
@@ -33,6 +34,26 @@ watch(
 
 const total = computed(() => goalWeightTotal(localGoals.value))
 const validation = computed(() => validateGoalWeights(localGoals.value))
+
+const columns = computed<DataTableColumn[]>(() => {
+  const result: DataTableColumn[] = [
+    { key: 'title', label: '目标', minWidth: '150px' },
+    { key: 'weight', label: '权重（%）', width: '120px' },
+    { key: 'targetValue', label: '目标值', minWidth: '150px' },
+    { key: 'selfScore', label: '自评分数', minWidth: '130px' },
+    { key: 'managerScore', label: '主管分数', minWidth: '130px' },
+  ]
+  if (!props.readOnly) result.push({ key: 'actions', label: '操作', width: '90px' })
+  return result
+})
+
+const rows = computed<Array<Record<string, unknown>>>(() =>
+  localGoals.value.map((goal, index) => ({ ...goal, id: index, index })),
+)
+
+const emptyTitle = computed(() =>
+  props.readOnly ? '该评估还没有目标。' : '该评估还没有目标。请添加目标后再保存。',
+)
 
 function emitGoals(next: PerformanceGoalDraft[]): void {
   localGoals.value = next
@@ -91,120 +112,121 @@ function scoreError(value: string): string | null {
       {{ validation.errors.join(' ') }}
     </p>
 
-    <div class="performance-goals__wrap">
-      <table class="performance-goals__table">
-        <caption class="visually-hidden">绩效目标与评分</caption>
-        <thead>
-          <tr>
-            <th scope="col">目标</th>
-            <th scope="col">权重（%）</th>
-            <th scope="col">目标值</th>
-            <th scope="col">自评分数</th>
-            <th scope="col">主管分数</th>
-            <th v-if="!readOnly" scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(goal, index) in localGoals" :key="index" :data-testid="`goal-row-${index}`">
-            <td>
-              <span v-if="readOnly" :data-testid="`goal-title-${index}`">{{ goal.title }}</span>
-              <input
-                v-else
-                :value="goal.title"
-                type="text"
-                maxlength="200"
-                placeholder="目标标题"
-                :data-testid="`goal-title-${index}`"
-                @input="update(index, { title: ($event.target as HTMLInputElement).value })"
-              />
-            </td>
-            <td class="is-numeric">
-              <span v-if="readOnly" :data-testid="`goal-weight-${index}`">{{ goal.weight }}%</span>
-              <input
-                v-else
-                :value="goal.weight"
-                type="number"
-                min="1"
-                max="100"
-                step="1"
-                inputmode="numeric"
-                :class="{ 'is-invalid': goal.weight < 1 || goal.weight > 100 }"
-                :data-testid="`goal-weight-${index}`"
-                @input="updateWeight(index, ($event.target as HTMLInputElement).value)"
-              />
-            </td>
-            <td>
-              <span v-if="readOnly" :data-testid="`goal-target-${index}`">{{ goal.targetValue }}</span>
-              <input
-                v-else
-                :value="goal.targetValue"
-                type="text"
-                maxlength="120"
-                placeholder="目标值"
-                :data-testid="`goal-target-${index}`"
-                @input="update(index, { targetValue: ($event.target as HTMLInputElement).value })"
-              />
-            </td>
-            <td>
-              <span v-if="readOnly" :data-testid="`goal-self-score-${index}`">{{ goal.selfScore === '' ? '—' : goal.selfScore }}</span>
-              <template v-else>
-                <input
-                  :value="goal.selfScore"
-                  type="text"
-                  inputmode="decimal"
-                  placeholder="0-100"
-                  :disabled="mode === 'manager'"
-                  :aria-invalid="scoreError(goal.selfScore) !== null"
-                  :data-testid="`goal-self-score-${index}`"
-                  @input="update(index, { selfScore: ($event.target as HTMLInputElement).value })"
-                />
-                <small v-if="scoreError(goal.selfScore)" class="performance-goals__field-error">
-                  {{ scoreError(goal.selfScore) }}
-                </small>
-              </template>
-            </td>
-            <td>
-              <span v-if="readOnly" :data-testid="`goal-manager-score-${index}`">{{ goal.managerScore === '' ? '—' : goal.managerScore }}</span>
-              <template v-else>
-                <input
-                  :value="goal.managerScore"
-                  type="text"
-                  inputmode="decimal"
-                  placeholder="0-100"
-                  :disabled="mode === 'self'"
-                  :aria-invalid="scoreError(goal.managerScore) !== null"
-                  :data-testid="`goal-manager-score-${index}`"
-                  @input="update(index, { managerScore: ($event.target as HTMLInputElement).value })"
-                />
-                <small v-if="scoreError(goal.managerScore)" class="performance-goals__field-error">
-                  {{ scoreError(goal.managerScore) }}
-                </small>
-              </template>
-            </td>
-            <td v-if="!readOnly">
-              <button type="button" :data-testid="`goal-remove-${index}`" @click="removeGoal(index)">
-                移除
-              </button>
-            </td>
-          </tr>
-          <tr v-if="localGoals.length === 0">
-            <td :colspan="readOnly ? 5 : 6" class="performance-goals__empty">
-              该评估还没有目标。{{ readOnly ? '' : '请添加目标后再保存。' }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      :columns="columns"
+      :rows="rows"
+      :total="rows.length"
+      :page="1"
+      :page-size="Math.max(1, rows.length)"
+      row-key="id"
+      :row-test-id="(row) => `goal-row-${String(row.index)}`"
+      :empty-title="emptyTitle"
+    >
+      <template #cell-title="{ row }">
+        <span v-if="readOnly" :data-testid="`goal-title-${String(row.index)}`">{{ row.title }}</span>
+        <el-input
+          v-else
+          :model-value="String(row.title)"
+          type="text"
+          maxlength="200"
+          placeholder="目标标题"
+          :data-testid="`goal-title-${String(row.index)}`"
+          @update:model-value="(value: string) => update(Number(row.index), { title: value })"
+        />
+      </template>
 
-    <button
+      <template #cell-weight="{ row }">
+        <span v-if="readOnly" :data-testid="`goal-weight-${String(row.index)}`">{{ row.weight }}%</span>
+        <el-input
+          v-else
+          :model-value="String(row.weight)"
+          type="number"
+          min="1"
+          max="100"
+          step="1"
+          inputmode="numeric"
+          class="performance-goals__weight-input"
+          :aria-invalid="Number(row.weight) < 1 || Number(row.weight) > 100 ? 'true' : undefined"
+          :data-testid="`goal-weight-${String(row.index)}`"
+          @update:model-value="(value: string) => updateWeight(Number(row.index), value)"
+        />
+      </template>
+
+      <template #cell-targetValue="{ row }">
+        <span v-if="readOnly" :data-testid="`goal-target-${String(row.index)}`">{{ row.targetValue }}</span>
+        <el-input
+          v-else
+          :model-value="String(row.targetValue)"
+          type="text"
+          maxlength="120"
+          placeholder="目标值"
+          :data-testid="`goal-target-${String(row.index)}`"
+          @update:model-value="(value: string) => update(Number(row.index), { targetValue: value })"
+        />
+      </template>
+
+      <template #cell-selfScore="{ row }">
+        <span v-if="readOnly" :data-testid="`goal-self-score-${String(row.index)}`">
+          {{ row.selfScore === '' ? '—' : row.selfScore }}
+        </span>
+        <template v-else>
+          <el-input
+            :model-value="String(row.selfScore)"
+            type="text"
+            inputmode="decimal"
+            placeholder="0-100"
+            :disabled="mode === 'manager'"
+            :aria-invalid="scoreError(String(row.selfScore)) !== null ? 'true' : undefined"
+            :data-testid="`goal-self-score-${String(row.index)}`"
+            @update:model-value="(value: string) => update(Number(row.index), { selfScore: value })"
+          />
+          <small v-if="scoreError(String(row.selfScore))" class="performance-goals__field-error">
+            {{ scoreError(String(row.selfScore)) }}
+          </small>
+        </template>
+      </template>
+
+      <template #cell-managerScore="{ row }">
+        <span v-if="readOnly" :data-testid="`goal-manager-score-${String(row.index)}`">
+          {{ row.managerScore === '' ? '—' : row.managerScore }}
+        </span>
+        <template v-else>
+          <el-input
+            :model-value="String(row.managerScore)"
+            type="text"
+            inputmode="decimal"
+            placeholder="0-100"
+            :disabled="mode === 'self'"
+            :aria-invalid="scoreError(String(row.managerScore)) !== null ? 'true' : undefined"
+            :data-testid="`goal-manager-score-${String(row.index)}`"
+            @update:model-value="(value: string) => update(Number(row.index), { managerScore: value })"
+          />
+          <small v-if="scoreError(String(row.managerScore))" class="performance-goals__field-error">
+            {{ scoreError(String(row.managerScore)) }}
+          </small>
+        </template>
+      </template>
+
+      <template #cell-actions="{ row }">
+        <el-button
+          link
+          type="danger"
+          :data-testid="`goal-remove-${String(row.index)}`"
+          @click="removeGoal(Number(row.index))"
+        >
+          移除
+        </el-button>
+      </template>
+    </DataTable>
+
+    <el-button
       v-if="!readOnly"
-      type="button"
       class="performance-goals__add"
       data-testid="goal-add"
       @click="addGoal"
     >
       添加目标
-    </button>
+    </el-button>
   </section>
 </template>
 
@@ -212,7 +234,7 @@ function scoreError(value: string): string | null {
 .performance-goals {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--v25-space-3);
 }
 
 .performance-goals__header {
@@ -220,117 +242,58 @@ function scoreError(value: string): string | null {
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--v25-space-3);
 }
 
 .performance-goals__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--v25-font-size-body);
 }
 
 .performance-goals__hint {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 11.5px;
+  margin: var(--v25-space-1) 0 0;
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
   line-height: 1.5;
 }
 
 .performance-goals__total {
   margin: 0;
-  padding: 4px 10px;
+  padding: var(--v25-space-1) var(--v25-space-3);
   border-radius: 999px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 12px;
+  background: var(--v25-danger-soft);
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
   white-space: nowrap;
 }
 
 .performance-goals__total[data-valid='true'] {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--v25-success-soft);
+  color: var(--v25-success);
 }
 
 .performance-goals__error {
   margin: 0;
-  padding: 8px 12px;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  background: #fef2f2;
-  color: #b91c1c;
-  font-size: 12px;
-}
-
-.performance-goals__wrap {
-  overflow-x: auto;
-}
-
-.performance-goals__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-
-.performance-goals__table th,
-.performance-goals__table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: left;
-  vertical-align: top;
-}
-
-.performance-goals__table thead th {
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.performance-goals__table input {
-  width: 100%;
-  min-width: 72px;
-  padding: 6px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font: inherit;
-}
-
-.performance-goals__table input:disabled {
-  background: #f8fafc;
-  color: #475569;
-}
-
-.performance-goals__table input.is-invalid,
-.performance-goals__table input[aria-invalid='true'] {
-  border-color: #f87171;
-  background: #fff7f7;
-}
-
-.performance-goals__table .is-numeric input {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  padding: var(--v25-space-2) var(--v25-space-3);
+  border: 1px solid var(--v25-danger-soft);
+  border-radius: var(--v25-radius-card);
+  background: var(--v25-danger-soft);
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 
 .performance-goals__field-error {
   display: block;
-  margin-top: 3px;
-  color: #b91c1c;
-  font-size: 10.5px;
+  margin-top: var(--v25-space-1);
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 
-.performance-goals__empty {
-  padding: 16px 10px;
-  color: #64748b;
-  text-align: center;
+.performance-goals__weight-input {
+  text-align: right;
 }
 
 .performance-goals__add {
   align-self: flex-start;
-  padding: 6px 12px;
-  border: 1px dashed #94a3b8;
-  border-radius: 8px;
-  background: #fff;
-  color: #334155;
-  font-size: 12px;
-  cursor: pointer;
 }
 </style>

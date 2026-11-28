@@ -1,11 +1,30 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { ApiError } from '@/api/errors'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { listRecruitmentBoard, requisitionStatusLabel, type RecruitmentBoardRow } from '../api'
 
 const rows = ref<RecruitmentBoardRow[]>([])
 const loading = ref(false)
 const error = ref('')
+
+const columns: DataTableColumn[] = [
+  { key: 'requisition', label: '需求', minWidth: '220px' },
+  { key: 'statusLabel', label: '状态', width: '100px' },
+  { key: 'headcount', label: '编制', width: '80px' },
+  { key: 'candidateCount', label: '候选人', width: '90px' },
+  { key: 'interviewCount', label: '面试', width: '80px' },
+  { key: 'offerCount', label: 'Offer', width: '80px' },
+  { key: 'hiredCount', label: '已入职', width: '90px' },
+  { key: 'vacancyCount', label: '缺口', width: '80px' },
+]
+
+const tableRows = () => rows.value.map((row) => ({
+  ...row,
+  id: row.requisitionId,
+  requisition: `${row.requisitionNo} · ${row.title}`,
+  statusLabel: requisitionStatusLabel(row.status),
+}))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -29,31 +48,21 @@ onMounted(load)
     <p v-if="loading" class="panel-muted">正在加载招聘进度。</p>
     <p v-else-if="error !== ''" class="panel-error" role="alert">{{ error }}</p>
     <p v-else-if="rows.length === 0" class="panel-muted">还没有招聘需求，看板没有可展示的数据。</p>
-    <table v-else class="panel-table">
-      <thead>
-        <tr>
-          <th>需求</th><th>状态</th><th>编制</th><th>候选人</th><th>面试</th><th>Offer</th><th>已入职</th><th>缺口</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.requisitionId">
-          <td>{{ row.requisitionNo }} · {{ row.title }}</td>
-          <td>{{ requisitionStatusLabel(row.status) }}</td>
-          <td>{{ row.headcount }}</td>
-          <td>{{ row.candidateCount }}</td>
-          <td>{{ row.interviewCount }}</td>
-          <td>{{ row.offerCount }}</td>
-          <td>{{ row.hiredCount }}</td>
-          <td>{{ row.vacancyCount }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="tableRows() as unknown as Array<Record<string, unknown>>"
+      :total="rows.length"
+      :page="1"
+      :page-size="Math.max(1, rows.length)"
+      row-key="id"
+      data-testid="requisition-board-table"
+      empty-title="还没有招聘需求"
+    />
   </section>
 </template>
 
 <style scoped>
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
-.panel-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.panel-table th, .panel-table td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
 </style>

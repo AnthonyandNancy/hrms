@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
+import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
@@ -21,6 +22,35 @@ vi.mock('@/api/resourceClient', () => ({
   resourcePut: resource.put,
   resourceDelete: resource.delete,
 }))
+
+
+// Element Plus selects are rendered as labelled native controls so the
+// operator flow can be exercised without popper teleports in jsdom.
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number, Array], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const target = event.target as HTMLSelectElement
+        const value = target.multiple
+          ? Array.from(target.selectedOptions).map((option) => option.value)
+          : target.value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :multiple="Array.isArray(modelValue)" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
 
 const router = createRouter({
   history: createMemoryHistory(),
@@ -44,7 +74,7 @@ function mountComposer(capabilities: string[]) {
     },
     global: {
       plugins: [ElementPlus, pinia, router],
-      stubs: { teleport: true },
+      stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub, ElCheckbox: true },
     },
   })
 }
@@ -88,6 +118,9 @@ describe('notice role audience', () => {
         orgUnitIds: [],
         roleCodes: ['HR_ADMIN'],
         recipientCount: 3,
+        employmentCount: 5,
+        linkedEmployeeCount: 3,
+        hasAccountLinkedEmployees: true,
         resolvedOn: '2026-11-27',
       })
       .mockResolvedValueOnce(publishedNotice)
@@ -98,6 +131,7 @@ describe('notice role audience', () => {
     await wrapper.get('[data-testid="notice-audience"]').setValue('ROLE')
     const roleSelect = wrapper.get('[data-testid="notice-role-select"]')
     const select = roleSelect.element as HTMLSelectElement
+    expect(select.multiple).toBe(true)
     const option = Array.from(select.options).find((item) => item.value === 'HR_ADMIN')
     if (option === undefined) throw new Error('role option missing')
     option.selected = true
@@ -109,7 +143,9 @@ describe('notice role audience', () => {
       expect.objectContaining({ audience: 'ROLE', roleCodes: ['HR_ADMIN'] }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(wrapper.get('[data-testid="notice-audience-preview"]').text()).toContain('3 人')
+    expect(wrapper.get('[data-testid="notice-audience-preview"]').text()).toContain('3 个可登录接收人')
+    expect(wrapper.get('[data-testid="notice-audience-account-distinction"]').text()).toContain('员工记录 5 名')
+    expect(wrapper.get('[data-testid="notice-audience-account-distinction"]').text()).toContain('已关联账号 3 名')
 
     await wrapper.get('[data-testid="notice-publish"]').trigger('click')
     await flushPromises()
@@ -128,7 +164,7 @@ describe('notice role audience', () => {
       props: { rolesUnavailable: true, roles: [] },
       global: {
         plugins: [ElementPlus, createPinia(), router],
-        stubs: { teleport: true },
+        stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub, ElCheckbox: true },
       },
     })
 

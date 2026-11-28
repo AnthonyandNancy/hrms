@@ -208,10 +208,11 @@ describe('requisition workspace', () => {
     expect(wrapper.find('[data-testid="requisition-drawer"]').exists()).toBe(true)
     await wrapper.get('[data-testid="requisition-no"]').setValue('REQ-2026-0012')
     await wrapper.get('[data-testid="requisition-title"]').setValue('合成测试工程师')
-    await wrapper.get('[data-testid="requisition-org-unit"]').setValue('3')
+    wrapper.getComponent('[data-testid="requisition-org-unit"]').vm.$emit('update:modelValue', 3)
+    await flushPromises()
     await wrapper.get('[data-testid="requisition-headcount"]').setValue('3')
     await wrapper.get('[data-testid="requisition-budget-minor"]').setValue('2500050')
-    await wrapper.get('[data-testid="requisition-drawer"] form').trigger('submit')
+    await wrapper.get('[data-testid="requisition-save"]').trigger('click')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
@@ -249,7 +250,7 @@ describe('requisition workspace', () => {
 
     await wrapper.get('[data-testid="requisition-edit-11"]').trigger('click')
     await wrapper.get('[data-testid="requisition-title"]').setValue('高级合成工程师')
-    await wrapper.get('[data-testid="requisition-drawer"] form').trigger('submit')
+    await wrapper.get('[data-testid="requisition-save"]').trigger('click')
     await flushPromises()
 
     expect(resource.patch).toHaveBeenCalledWith(
@@ -375,7 +376,8 @@ describe('candidate pipeline', () => {
 
     const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
 
-    await wrapper.get('[data-testid="candidate-target-21"]').setValue('OFFER')
+    wrapper.getComponent('[data-testid="candidate-target-21"]').vm.$emit('update:modelValue', 'OFFER')
+    await flushPromises()
     await wrapper.get('[data-testid="candidate-move-21"]').trigger('click')
 
     const dialog = wrapper.get('[data-testid="candidate-stage-dialog"]')
@@ -429,6 +431,32 @@ describe('candidate pipeline', () => {
     resource.get.mockRejectedValue(new ApiError('INTERNAL', '候选人服务暂时不可用', { status: 500 }))
     const error = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
     expect(error.text()).toContain('候选人服务暂时不可用')
+  })
+})
+
+describe('candidate import platform', () => {
+  it('opens the shared ImportWizard restricted to the candidates type instead of a textarea API call', async () => {
+    const { default: CandidateImportDrawer } = await import('@/modules/talent/recruiting/components/CandidateImportDrawer.vue')
+    const wrapper = mount(CandidateImportDrawer as never, {
+      props: { modelValue: true, canImport: true } as never,
+      global: { plugins: [ElementPlus, createPinia()] },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="candidate-import-drawer"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('候选人行')
+    expect(wrapper.text()).not.toContain('每行一名候选人')
+  })
+
+  it('renders a forbidden state and never opens the wizard without recruitment.candidate.import', async () => {
+    const { default: CandidateImportDrawer } = await import('@/modules/talent/recruiting/components/CandidateImportDrawer.vue')
+    const wrapper = mount(CandidateImportDrawer as never, {
+      props: { modelValue: true, canImport: false } as never,
+      global: { plugins: [ElementPlus, createPinia()] },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="candidate-import-forbidden"]').text()).toContain('recruitment.candidate.import')
   })
 })
 

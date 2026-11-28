@@ -6,6 +6,7 @@ import { formatMoney } from '@/utils/format'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { businessDate, listReports, trainingActionErrorCopy, type TrainingReport } from '../api'
 
 defineOptions({ name: 'TrainingReportsPanel' })
@@ -18,6 +19,20 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingReport[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'plan', label: '计划', minWidth: '220px' },
+  { key: 'year', label: '年度', width: '80px' },
+  { key: 'budget', label: '预算', minWidth: '120px' },
+  { key: 'cost', label: '成本', minWidth: '120px' },
+  { key: 'courseSession', label: '课程/场次', width: '110px' },
+  { key: 'enrollmentCompletion', label: '报名/完成', width: '110px' },
+  { key: 'completionRate', label: '完成率', width: '100px' },
+  { key: 'examPass', label: '考试通过', minWidth: '140px' },
+  { key: 'studyMinutes', label: '学时', width: '110px' },
+  { key: 'feedback', label: '反馈', width: '80px' },
+  { key: 'averageRating', label: '平均评分', width: '100px' },
+]
 
 const empty = computed(
   () => loaded.value && !loading.value && errorMessage.value === '' && rows.value.length === 0,
@@ -88,40 +103,28 @@ onMounted(load)
         title="还没有培训计划报表"
         description="报表只统计真实计划、课程、场次与报名；没有数据时保持为空。"
       />
-      <div v-else class="training-panel__table-wrap">
-        <table class="training-panel__table">
-          <thead>
-            <tr>
-              <th>计划</th>
-              <th>年度</th>
-              <th>预算</th>
-              <th>成本</th>
-              <th>课程/场次</th>
-              <th>报名/完成</th>
-              <th>完成率</th>
-              <th>考试通过</th>
-              <th>学时</th>
-              <th>反馈</th>
-              <th>平均评分</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.planId" :data-testid="`training-report-row-${row.planId}`">
-              <td>{{ row.code }} · {{ row.title }}</td>
-              <td>{{ row.year }}</td>
-              <td>{{ formatMoney(row.budgetCents) }}</td>
-              <td>{{ formatMoney(row.trainingCostCents) }}</td>
-              <td>{{ row.courseCount }} / {{ row.sessionCount }}</td>
-              <td>{{ row.enrolledCount }} / {{ row.completedCount }}</td>
-              <td>{{ rate(row.completionRateBps) }}</td>
-              <td>{{ row.examPassCount }} · {{ rate(row.examPassRateBps) }}</td>
-              <td>{{ row.studyMinutesTotal }} 分钟</td>
-              <td>{{ row.feedbackCount }}</td>
-              <td>{{ rate(row.averageFeedbackRatingBps) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="rows as unknown as Array<Record<string, unknown>>"
+        :total="rows.length"
+        :page="1"
+        :page-size="Math.max(1, rows.length)"
+        row-key="planId"
+        :row-test-id="(row) => `training-report-row-${String(row.planId)}`"
+        data-testid="training-reports-table"
+        empty-title="还没有培训计划报表"
+      >
+        <template #cell-plan="{ row }">{{ row.code }} · {{ row.title }}</template>
+        <template #cell-budget="{ row }">{{ formatMoney(Number(row.budgetCents)) }}</template>
+        <template #cell-cost="{ row }">{{ formatMoney(Number(row.trainingCostCents)) }}</template>
+        <template #cell-courseSession="{ row }">{{ row.courseCount }} / {{ row.sessionCount }}</template>
+        <template #cell-enrollmentCompletion="{ row }">{{ row.enrolledCount }} / {{ row.completedCount }}</template>
+        <template #cell-completionRate="{ row }">{{ rate(Number(row.completionRateBps)) }}</template>
+        <template #cell-examPass="{ row }">{{ row.examPassCount }} · {{ rate(Number(row.examPassRateBps)) }}</template>
+        <template #cell-studyMinutes="{ row }">{{ row.studyMinutesTotal }} 分钟</template>
+        <template #cell-averageRating="{ row }">{{ rate(Number(row.averageFeedbackRatingBps)) }}</template>
+      </DataTable>
     </template>
   </section>
 </template>

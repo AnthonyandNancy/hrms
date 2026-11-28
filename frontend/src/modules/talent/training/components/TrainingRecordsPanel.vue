@@ -5,6 +5,8 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   businessDate,
   COMPLETION_RESULT_LABELS,
@@ -27,7 +29,18 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingRecord[]>([])
-const employmentId = ref('')
+
+const columns: DataTableColumn[] = [
+  { key: 'employmentId', label: '任职', width: '90px' },
+  { key: 'course', label: '课程', minWidth: '220px' },
+  { key: 'sessionStartsOn', label: '场次日期', width: '130px' },
+  { key: 'status', label: '状态', width: '100px' },
+  { key: 'completionResult', label: '结果', width: '100px' },
+  { key: 'score', label: '分数', width: '80px' },
+  { key: 'studyMinutes', label: '学时', width: '100px' },
+  { key: 'latestExamVersion', label: '考试版本', width: '100px' },
+]
+const employmentId = ref<number | null>(null)
 const exporting = ref(false)
 const exportError = ref('')
 const exportFields = ref<RecordExportField[]>([
@@ -67,13 +80,7 @@ async function load(): Promise<void> {
   errorMessage.value = ''
 
   try {
-    const id = employmentId.value.trim() === '' ? null : Number(employmentId.value)
-    if (id !== null && (!Number.isSafeInteger(id) || id < 1)) {
-      errorMessage.value = '任职编号必须为正整数。'
-      rows.value = []
-      return
-    }
-    rows.value = await listRecords(id, businessDate())
+    rows.value = await listRecords(employmentId.value, businessDate())
   } catch (reason) {
     rows.value = []
     captureError(reason)
@@ -89,11 +96,9 @@ async function exportRecords(): Promise<void> {
     exportError.value = '请至少选择一个导出字段。'
     return
   }
-  const id = employmentId.value.trim() === '' ? null : Number(employmentId.value)
-
   exporting.value = true
   try {
-    const exported = await exportTrainingRecords(exportFields.value, id, businessDate())
+    const exported = await exportTrainingRecords(exportFields.value, employmentId.value, businessDate())
     exportError.value = exported.length === 0 ? '当前筛选没有可导出的档案行。' : `已导出 ${exported.length} 行，导出动作已写入敏感访问审计。`
   } catch (reason) {
     exportError.value = trainingActionErrorCopy(reason)
@@ -112,16 +117,15 @@ onMounted(load)
         <h2>个人培训档案</h2>
         <p>档案由报名、完成、签到、考试版本与反馈实时聚合；学时只从签到/签退派生。</p>
       </div>
-      <button
+      <el-button
         v-if="canRead"
-        type="button"
         class="training-panel__secondary"
         :disabled="exporting"
         data-testid="training-record-export"
         @click="exportRecords"
       >
         导出
-      </button>
+      </el-button>
     </header>
 
     <section v-if="!canRead" class="training-panel__forbidden" role="alert" data-testid="training-records-forbidden">
@@ -130,8 +134,15 @@ onMounted(load)
     </section>
     <template v-else>
       <div class="training-panel__filters">
-        <label>任职编号<el-input v-model="employmentId" placeholder="留空查看全部" data-testid="training-record-employment" /></label>
-        <button type="button" class="training-panel__secondary" @click="load">查询</button>
+        <label>员工
+          <EmployeePicker
+            v-model="employmentId"
+            :as-of="businessDate()"
+            data-testid="training-record-employment"
+            label="筛选培训档案员工"
+          />
+        </label>
+        <el-button class="training-panel__secondary" @click="load">查询</el-button>
       </div>
       <p v-if="exportError !== ''" class="training-panel__warning" role="status" data-testid="training-record-export-status">{{ exportError }}</p>
       <LoadingState v-if="loading" :rows="5" label="正在加载培训档案" />
@@ -148,41 +159,48 @@ onMounted(load)
         title="还没有培训档案"
         description="档案只来自真实报名与培训生命周期事实；没有记录时不会生成占位行。"
       />
-      <div v-else class="training-panel__table-wrap">
-        <p class="training-panel__summary">档案 {{ rows.length }} 条 · 学时合计 {{ totalStudyMinutes }} 分钟</p>
-        <table class="training-panel__table">
-          <thead>
-            <tr><th>任职</th><th>课程</th><th>场次日期</th><th>状态</th><th>结果</th><th>分数</th><th>学时</th><th>考试版本</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.enrollmentId" :data-testid="`training-record-row-${row.enrollmentId}`">
-              <td>{{ row.employmentId }}</td>
-              <td>{{ row.courseCode ?? '—' }} · {{ row.courseTitle ?? '未关联课程' }}</td>
-              <td>{{ row.sessionStartsOn ?? '—' }}</td>
-              <td>{{ enrollmentStatusLabel(row.status) }}</td>
-              <td>{{ row.completionResult === null ? '—' : COMPLETION_RESULT_LABELS[row.completionResult] }}</td>
-              <td>{{ row.score ?? '—' }}</td>
-              <td>{{ row.studyMinutes }} 分钟</td>
-              <td>{{ row.latestExamVersion === null ? '—' : `v${row.latestExamVersion}` }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <template v-else>
+        <p class="training-panel__summary">
+          档案 {{ rows.length }} 条 · 学时合计 {{ totalStudyMinutes }} 分钟
+        </p>
+        <DataTable
+          :columns="columns"
+          :rows="rows as unknown as Array<Record<string, unknown>>"
+          :total="rows.length"
+          :page="1"
+          :page-size="Math.max(1, rows.length)"
+          row-key="enrollmentId"
+          :row-test-id="(row) => `training-record-row-${String(row.enrollmentId)}`"
+          data-testid="training-records-table"
+          empty-title="还没有培训档案"
+        >
+          <template #cell-course="{ row }">{{ row.courseCode ?? '—' }} · {{ row.courseTitle ?? '未关联课程' }}</template>
+          <template #cell-sessionStartsOn="{ row }">{{ row.sessionStartsOn ?? '—' }}</template>
+          <template #cell-status="{ row }">{{ enrollmentStatusLabel(String(row.status) as TrainingRecord['status']) }}</template>
+          <template #cell-completionResult="{ row }">
+            {{ row.completionResult === null ? '—' : COMPLETION_RESULT_LABELS[String(row.completionResult) as keyof typeof COMPLETION_RESULT_LABELS] }}
+          </template>
+          <template #cell-score="{ row }">{{ row.score ?? '—' }}</template>
+          <template #cell-studyMinutes="{ row }">{{ row.studyMinutes }} 分钟</template>
+          <template #cell-latestExamVersion="{ row }">{{ row.latestExamVersion === null ? '—' : `v${row.latestExamVersion}` }}</template>
+        </DataTable>
+      </template>
 
-      <details class="training-panel__export">
-        <summary>导出字段白名单</summary>
-        <div class="training-panel__field-grid">
-          <el-checkbox
-            v-for="field in RECORD_EXPORT_FIELDS"
-            :key="field"
-            :model-value="exportFields.includes(field)"
-            :data-testid="`training-record-field-${field}`"
-            @update:model-value="(checked: boolean | string | number) => { exportFields = Boolean(checked) ? [...exportFields, field] : exportFields.filter((item) => item !== field) }"
-          >
-            {{ field }}
-          </el-checkbox>
-        </div>
-      </details>
+      <el-collapse class="training-panel__export">
+        <el-collapse-item title="导出字段白名单" name="export-fields">
+          <div class="training-panel__field-grid">
+            <el-checkbox
+              v-for="field in RECORD_EXPORT_FIELDS"
+              :key="field"
+              :model-value="exportFields.includes(field)"
+              :data-testid="`training-record-field-${field}`"
+              @update:model-value="(checked: boolean | string | number) => { exportFields = Boolean(checked) ? [...exportFields, field] : exportFields.filter((item) => item !== field) }"
+            >
+              {{ field }}
+            </el-checkbox>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
     </template>
   </section>
 </template>

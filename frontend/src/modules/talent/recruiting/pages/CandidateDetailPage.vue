@@ -219,7 +219,7 @@ onBeforeUnmount(() => {
 <template>
   <PageShell title="候选人档案" description="查看候选人资料、应聘申请、面试、评价、Offer、沟通、人才库与录用转入职。">
     <template #actions>
-      <button type="button" class="candidate-detail__secondary" :disabled="loading" @click="load">刷新</button>
+      <el-button class="candidate-detail__secondary" :disabled="loading" @click="load">刷新</el-button>
     </template>
 
     <section v-if="forbidden" class="candidate-detail__forbidden" role="alert" data-testid="candidate-detail-forbidden">
@@ -381,11 +381,4 @@ onBeforeUnmount(() => {
 .candidate-detail__offer p,
 .candidate-detail__interview p { margin: 4px 0 0; color: #475569; font-size: 12px; }
 .candidate-detail__restricted { color: #b45309 !important; font-weight: 600; }
-.candidate-detail__modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgb(15 23 42 / 42%); }
-.candidate-detail__modal section { width: min(480px, 92vw); display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgb(15 23 42 / 25%); }
-.candidate-detail__modal h2 { margin: 0; font-size: 17px; }
-.candidate-detail__modal p { margin: 0; color: #475569; font-size: 12.5px; line-height: 1.7; }
-.candidate-detail__modal label { display: flex; flex-direction: column; gap: 6px; color: #334155; font-size: 12.5px; }
-.candidate-detail__modal footer { display: flex; justify-content: flex-end; gap: 8px; }
-.candidate-detail__error { margin: 0; color: #b91c1c; font-size: 12.5px; }
 </style>

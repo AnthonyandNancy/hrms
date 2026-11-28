@@ -5,7 +5,11 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
-import { checkIn, listCheckins, listEnrollments, trainingActionErrorCopy, type TrainingCheckin } from '../api'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { businessDate, checkIn, listCheckins, listEnrollments, trainingActionErrorCopy, type TrainingCheckin } from '../api'
 import { formatDateTimeInTimezone } from '@/utils/format'
 
 const props = defineProps<{ sessionId: number }>()
@@ -20,11 +24,19 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const rows = ref<TrainingCheckin[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'checkinId', label: '签到编号', width: '100px' },
+  { key: 'employmentId', label: '员工', width: '100px' },
+  { key: 'checkedInAt', label: '签到', minWidth: '170px' },
+  { key: 'checkedOutAt', label: '签退', minWidth: '170px' },
+  { key: 'studyMinutes', label: '学时', width: '100px' },
+]
 const enrolledIds = ref<number[]>([])
 const success = ref('')
 
 const formOpen = ref(false)
-const employmentId = ref('')
+const employmentId = ref<number | null>(null)
 const checkedInAt = ref('')
 const checkedOutAt = ref('')
 const submitting = ref(false)
@@ -75,7 +87,7 @@ async function load(): Promise<void> {
 
 function openCreate(): void {
   if (!canManage.value) return
-  employmentId.value = enrolledIds.value[0]?.toString() ?? ''
+  employmentId.value = enrolledIds.value[0] ?? null
   checkedInAt.value = ''
   checkedOutAt.value = ''
   formError.value = ''
@@ -84,11 +96,11 @@ function openCreate(): void {
 
 async function submit(): Promise<void> {
   formError.value = ''
-  if (employmentId.value === '') {
+  if (employmentId.value === null || employmentId.value <= 0) {
     formError.value = '请选择员工。'
     return
   }
-  if (!enrolledIds.value.includes(Number(employmentId.value))) {
+  if (!enrolledIds.value.includes(employmentId.value)) {
     formError.value = '该员工尚未报名此场次，不能登记签到。'
     return
   }
@@ -101,7 +113,7 @@ async function submit(): Promise<void> {
   try {
     const created = await checkIn(
       props.sessionId,
-      Number(employmentId.value),
+      employmentId.value,
       checkedInAt.value === '' ? null : checkedInAt.value,
       checkedOutAt.value === '' ? null : checkedOutAt.value,
     )
@@ -126,9 +138,9 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         <h2>场次签到</h2>
         <p>同一场次与同一任职只保留一条签到；学时只从服务端时间证据派生，页面不接受手工学时。</p>
       </div>
-      <button v-if="canManage" type="button" class="training-panel__primary" data-testid="training-checkin-create" @click="openCreate">
+      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-checkin-create" @click="openCreate">
         登记签到
-      </button>
+      </el-button>
     </header>
 
     <section v-if="!canManage" class="training-panel__forbidden" role="alert" data-testid="training-checkins-forbidden">
@@ -155,42 +167,58 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         <p class="training-panel__summary">
           签到 {{ rows.length }} 条 · 学时合计 {{ totalStudyMinutes }} 分钟（由签到/签退派生）
         </p>
-        <table class="training-panel__table">
-          <thead>
-            <tr><th>签到编号</th><th>员工</th><th>签到</th><th>签退</th><th>学时</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.id" :data-testid="`training-checkin-row-${row.id}`">
-              <td class="mono">#{{ row.id }}</td>
-              <td>#{{ row.employmentId }}</td>
-              <td>{{ formatDateTimeInTimezone(row.checkedInAt) }}</td>
-              <td>{{ row.checkedOutAt === null ? '未签退' : formatDateTimeInTimezone(row.checkedOutAt) }}</td>
-              <td :data-testid="row.id === lastInsertedId ? 'training-checkin-study-minutes' : undefined">{{ row.studyMinutes }} 分钟</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :columns="columns"
+          :rows="rows as unknown as Array<Record<string, unknown>>"
+          :total="rows.length"
+          :page="1"
+          :page-size="Math.max(1, rows.length)"
+          row-key="id"
+          :row-test-id="(row) => `training-checkin-row-${String(row.id)}`"
+          data-testid="training-checkins-table"
+          empty-title="该场次还没有签到"
+        >
+          <template #cell-checkinId="{ row }"><span class="mono">#{{ row.id }}</span></template>
+          <template #cell-employmentId="{ row }">#{{ row.employmentId }}</template>
+          <template #cell-checkedInAt="{ row }">
+            {{ row.checkedInAt === null ? '—' : formatDateTimeInTimezone(String(row.checkedInAt)) }}
+          </template>
+          <template #cell-checkedOutAt="{ row }">
+            {{ row.checkedOutAt === null ? '未签退' : formatDateTimeInTimezone(String(row.checkedOutAt)) }}
+          </template>
+          <template #cell-studyMinutes="{ row }">
+            <span :data-testid="row.id === lastInsertedId ? 'training-checkin-study-minutes' : undefined">{{ row.studyMinutes }} 分钟</span>
+          </template>
+        </DataTable>
       </div>
     </template>
 
-    <el-dialog v-model="formOpen" title="登记签到" width="500px" data-testid="training-checkin-dialog">
-      <div class="training-panel__form">
+    <FormDialog v-model="formOpen" title="登记签到" size="sm" data-testid="training-checkin-dialog">
+      <BusinessForm
+        :model="{ employmentId, checkedInAt, checkedOutAt }"
+        :columns="1"
+        @submit="submit"
+      >
         <p class="training-panel__meta">场次 #{{ sessionId }}</p>
         <label>已报名员工
-          <el-select v-model="employmentId" data-testid="training-checkin-employment">
-            <el-option value="" disabled label="请选择员工" />
-            <el-option v-for="id in enrolledIds" :key="id" :value="String(id)" :label="`任职 #${id}`" />
-          </el-select>
+          <EmployeePicker
+            v-model="employmentId"
+            :as-of="businessDate()"
+            data-testid="training-checkin-employment"
+            label="选择已报名员工"
+          />
         </label>
-        <label>签到时间<el-input v-model="checkedInAt" type="datetime-local" data-testid="training-checkin-in" /></label>
-        <label>签退时间<el-input v-model="checkedOutAt" type="datetime-local" data-testid="training-checkin-out" /></label>
+        <p class="training-panel__hint">员工来自授权目录；只有本场次有效报名的员工可以登记签到。</p>
+        <label>签到时间<el-date-picker v-model="checkedInAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-in" /></label>
+        <label>签退时间<el-date-picker v-model="checkedOutAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-out" /></label>
         <p class="training-panel__hint">保留空值时由服务端时钟记录；签退前学时为 0。</p>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-checkin-error">{{ formError }}</p>
-      </div>
+      </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-checkin-submit" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

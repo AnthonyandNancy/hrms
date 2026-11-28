@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
   candidateStatusLabel,
   createApplication,
   listApplications,
+  listRequisitionOpenings,
   listRequisitions,
   type CandidateApplication,
   type Requisition,
+  type RequisitionOpening,
 } from '../api'
 
 const props = defineProps<{
@@ -19,13 +23,30 @@ const emit = defineEmits<{
   changed: []
 }>()
 
+const columns: DataTableColumn[] = [
+  { key: 'applicationLabel', label: '申请', width: '90px' },
+  { key: 'requisitionLabel', label: '需求', minWidth: '220px' },
+  { key: 'stage', label: '阶段', width: '110px' },
+  { key: 'statusLabel', label: '状态', width: '100px' },
+  { key: 'sourceLabel', label: '来源', width: '120px' },
+]
+
 const applications = ref<CandidateApplication[]>([])
 const requisitions = ref<Requisition[]>([])
+const openings = ref<RequisitionOpening[]>([])
 const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
 const form = reactive({ requisitionId: '', openingId: '', source: '' })
+
+const applicationRows = () => applications.value.map((application) => ({
+  ...application,
+  applicationLabel: `#${application.id}`,
+  requisitionLabel: `${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`,
+  statusLabel: candidateStatusLabel(application.status),
+  sourceLabel: application.source ?? '—',
+}))
 
 async function load(): Promise<void> {
   loading.value = true
@@ -44,6 +65,23 @@ async function load(): Promise<void> {
     loading.value = false
   }
 }
+
+async function loadOpenings(): Promise<void> {
+  openings.value = []
+  if (form.requisitionId === '') return
+  const requisitionId = Number(form.requisitionId)
+  if (!Number.isSafeInteger(requisitionId) || requisitionId <= 0) return
+  try {
+    openings.value = await listRequisitionOpenings(requisitionId)
+  } catch {
+    openings.value = []
+  }
+}
+
+watch(() => form.requisitionId, () => {
+  form.openingId = ''
+  void loadOpenings()
+})
 
 async function submit(): Promise<void> {
   formError.value = ''
@@ -82,20 +120,29 @@ onMounted(load)
     <p v-if="loading" class="panel-muted">正在加载应聘申请。</p>
     <p v-else-if="error !== ''" class="panel-error" role="alert">{{ error }}</p>
     <p v-else-if="applications.length === 0" class="panel-muted">该候选人还没有应聘申请；每个候选人每个需求只能有一条申请。</p>
-    <table v-else class="panel-table">
-      <thead><tr><th>申请</th><th>需求</th><th>阶段</th><th>状态</th><th>来源</th></tr></thead>
-      <tbody>
-        <tr v-for="application in applications" :key="application.id" :data-testid="`application-row-${application.id}`">
-          <td>#{{ application.id }}</td>
-          <td>{{ application.requisitionNo ?? application.requisitionId }} · {{ application.requisitionTitle ?? '' }}</td>
-          <td>{{ application.stage }}</td>
-          <td>{{ candidateStatusLabel(application.status) }}</td>
-          <td>{{ application.source ?? '—' }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="applicationRows() as unknown as Array<Record<string, unknown>>"
+      :total="applications.length"
+      :page="1"
+      :page-size="Math.max(1, applications.length)"
+      row-key="id"
+      :row-test-id="(row) => `application-row-${String(row.id)}`"
+      data-testid="application-table"
+      empty-title="该候选人还没有应聘申请"
+    />
 
-    <form v-if="canManage" class="panel-form" @submit.prevent="submit">
+    <BusinessForm
+      v-if="canManage"
+      :model="form as unknown as Record<string, unknown>"
+      :columns="1"
+      :loading="saving"
+      :submit-error="formError"
+      class="panel-form"
+      data-testid="application-form"
+      @submit="submit"
+    >
       <h4>新增应聘申请</h4>
       <label>
         <span>招聘需求</span>
@@ -111,29 +158,31 @@ onMounted(load)
         </el-select>
       </label>
       <label>
-        <span>岗位开放编号（可选）</span>
-        <el-input v-model="form.openingId" data-testid="application-opening" inputmode="numeric" />
+        <span>岗位开放（可选）</span>
+        <el-select v-model="form.openingId" data-testid="application-opening" clearable placeholder="请选择该需求的岗位渠道">
+          <el-option
+            v-for="opening in openings"
+            :key="opening.id"
+            :value="String(opening.id)"
+            :label="`${opening.channel} · ${opening.status}`"
+          />
+        </el-select>
       </label>
       <label>
         <span>来源（可选）</span>
         <el-input v-model="form.source" data-testid="application-source" maxlength="32" />
       </label>
-      <p v-if="formError !== ''" class="panel-error" role="alert">{{ formError }}</p>
-      <button type="submit" class="panel-primary" :disabled="saving" data-testid="application-submit">
+      <el-button type="primary" native-type="submit" :loading="saving" data-testid="application-submit" @click.prevent="submit">
         {{ saving ? '提交中…' : '新增申请' }}
-      </button>
-    </form>
+      </el-button>
+    </BusinessForm>
   </section>
 </template>
 
 <style scoped>
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
-.panel-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.panel-table th, .panel-table td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; margin-top: 16px; }
+.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }
 .panel-form h4 { margin: 0; font-size: 13px; }
 .panel-form label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
-.panel-primary { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #1d4ed8; border-radius: 7px; background: #1d4ed8; color: #fff; cursor: pointer; }
-.panel-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>

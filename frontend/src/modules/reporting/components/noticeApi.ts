@@ -64,6 +64,9 @@ export type NoticeAudiencePreview = {
   orgUnitIds: number[]
   roleCodes?: string[]
   recipientCount: number
+  employmentCount: number
+  linkedEmployeeCount: number
+  hasAccountLinkedEmployees: boolean
   resolvedOn: string
 }
 
@@ -377,6 +380,9 @@ export async function previewNoticeAudience(input: {
     orgUnitIds: numberList(row.orgUnitIds),
     roleCodes: stringList(row.roleCodes),
     recipientCount: integer(row.recipientCount),
+    employmentCount: integer(row.employmentCount),
+    linkedEmployeeCount: integer(row.linkedEmployeeCount),
+    hasAccountLinkedEmployees: row.hasAccountLinkedEmployees === true,
     resolvedOn: text(row.resolvedOn),
   }
 }

@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
-import { formatBusinessDate, formatDateTimeInTimezone, formatMoney } from '@/utils/format'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import { formatBusinessDate, formatDateTimeInTimezone, formatMoney, todayBusinessDate } from '@/utils/format'
 import {
   acceptOffer,
   createOffer,
   listApplications,
   listOffers,
-  listOrgUnits,
   type CandidateApplication,
   type Offer,
-  type OrgUnitOption,
 } from '../api'
 
 const props = defineProps<{
@@ -25,14 +26,17 @@ const emit = defineEmits<{
 
 const offers = ref<Offer[]>([])
 const applications = ref<CandidateApplication[]>([])
-const orgUnits = ref<OrgUnitOption[]>([])
 const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
 const acceptError = ref('')
 const accepting = ref<Offer | null>(null)
-const acceptForm = reactive({ orgUnitId: '', employeeNo: '', hireDate: '' })
+const acceptForm = reactive<{ orgUnitId: number | null; employeeNo: string; hireDate: string }>({
+  orgUnitId: null,
+  employeeNo: '',
+  hireDate: '',
+})
 const form = reactive({
   requisitionId: '',
   baseSalaryMinor: '',
@@ -44,14 +48,12 @@ async function load(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
-    const [rows, appRows, units] = await Promise.all([
+    const [rows, appRows] = await Promise.all([
       listOffers(props.candidateId),
       listApplications(props.candidateId),
-      props.canAccept ? listOrgUnits() : Promise.resolve([] as OrgUnitOption[]),
     ])
     offers.value = rows
     applications.value = appRows
-    orgUnits.value = units
   } catch (failure) {
     offers.value = []
     error.value = failure instanceof ApiError && failure.message !== '' ? failure.message : 'Offer 信息加载失败。'
@@ -100,15 +102,25 @@ async function submit(): Promise<void> {
 function openAccept(offer: Offer): void {
   accepting.value = offer
   acceptError.value = ''
-  acceptForm.orgUnitId = String(orgUnits.value[0]?.id ?? '')
+  acceptForm.orgUnitId = null
   acceptForm.employeeNo = ''
   acceptForm.hireDate = offer.startDate
+}
+
+function closeAccept(): void {
+  if (saving.value) return
+  accepting.value = null
+  acceptError.value = ''
 }
 
 async function submitAccept(): Promise<void> {
   if (accepting.value === null) return
   acceptError.value = ''
 
+  if (acceptForm.orgUnitId === null) {
+    acceptError.value = '请选择目标组织单元。'
+    return
+  }
   if (acceptForm.employeeNo.trim() === '') {
     acceptError.value = '请填写员工编号。'
     return
@@ -117,7 +129,7 @@ async function submitAccept(): Promise<void> {
   saving.value = true
   try {
     await acceptOffer(accepting.value.id, {
-      orgUnitId: Number(acceptForm.orgUnitId),
+      orgUnitId: acceptForm.orgUnitId,
       employeeNo: acceptForm.employeeNo,
       hireDate: acceptForm.hireDate === '' ? null : acceptForm.hireDate,
     })
@@ -150,19 +162,27 @@ onMounted(load)
           入职案件 #{{ offer.onboardingCaseId }}
         </a>
         <span v-if="offer.acceptedAt !== null" class="panel-muted">接受时间 {{ formatDateTimeInTimezone(offer.acceptedAt) }}</span>
-        <button
+        <el-button
           v-if="canAccept && offer.status === 'APPROVED'"
-          type="button"
-          class="panel-primary"
+          type="primary"
           data-testid="offer-accept"
           @click="openAccept(offer)"
         >
           接受 Offer
-        </button>
+        </el-button>
       </li>
     </ul>
 
-    <form v-if="canManage" class="panel-form" @submit.prevent="submit">
+    <BusinessForm
+      v-if="canManage"
+      :model="form as unknown as Record<string, unknown>"
+      :columns="1"
+      :loading="saving"
+      :submit-error="formError"
+      class="panel-form"
+      data-testid="offer-form"
+      @submit="submit"
+    >
       <h4>创建 Offer</h4>
       <label>
         <span>应聘需求</span>
@@ -187,41 +207,63 @@ onMounted(load)
       </label>
       <label>
         <span>预计入职日期</span>
-        <el-input v-model="form.startDate" data-testid="offer-start-date" placeholder="2026-12-01" />
+        <span data-testid="offer-start-date">
+          <el-date-picker
+            v-model="form.startDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择预计入职日期"
+          />
+        </span>
       </label>
-      <p v-if="formError !== ''" class="panel-error" role="alert">{{ formError }}</p>
-      <button type="submit" class="panel-primary" :disabled="saving" data-testid="offer-submit">
+      <el-button type="primary" native-type="submit" :loading="saving" data-testid="offer-submit" @click.prevent="submit">
         {{ saving ? '提交中…' : '提交 Offer 审批' }}
-      </button>
-    </form>
+      </el-button>
+    </BusinessForm>
 
-    <div v-if="accepting !== null" class="panel-dialog" data-testid="offer-accept-dialog">
-      <section role="dialog" aria-modal="true" aria-labelledby="offer-accept-title">
-        <h4 id="offer-accept-title">接受第 {{ accepting.version }} 版 Offer</h4>
+    <FormDialog
+      :model-value="accepting !== null"
+      title="接受 Offer"
+      size="sm"
+      :confirm-loading="saving"
+      :submit-error="acceptError"
+      confirm-text="确认接受"
+      data-testid="offer-accept-dialog"
+      @update:model-value="closeAccept"
+      @confirm="submitAccept"
+    >
+      <template v-if="accepting !== null">
+        <h4>接受第 {{ accepting.version }} 版 Offer</h4>
         <p>接受后会创建唯一的入职草稿；员工由入职流程创建，招聘不会直接建档。</p>
-        <label>
-          <span>目标组织单元</span>
-          <el-select v-model="acceptForm.orgUnitId" data-testid="offer-accept-org-unit">
-            <el-option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)" :label="`${unit.name}（${unit.code}）`" />
-          </el-select>
-        </label>
-        <label>
-          <span>员工编号</span>
-          <el-input v-model="acceptForm.employeeNo" data-testid="offer-accept-employee-no" maxlength="64" />
-        </label>
-        <label>
-          <span>入职日期</span>
-          <el-input v-model="acceptForm.hireDate" data-testid="offer-accept-hire-date" />
-        </label>
-        <p v-if="acceptError !== ''" class="panel-error" role="alert">{{ acceptError }}</p>
-        <footer>
-          <button type="button" class="panel-secondary" :disabled="saving" @click="accepting = null">取消</button>
-          <button type="button" class="panel-primary" :disabled="saving" data-testid="offer-accept-submit" @click="submitAccept">
-            {{ saving ? '接受中…' : '确认接受' }}
-          </button>
-        </footer>
-      </section>
-    </div>
+        <BusinessForm :model="acceptForm as unknown as Record<string, unknown>" :columns="1" :loading="saving">
+          <label>
+            <span>目标组织单元</span>
+            <DepartmentPicker
+              v-model="acceptForm.orgUnitId"
+              :as-of="todayBusinessDate()"
+              data-testid="offer-accept-org-unit"
+              label="选择目标组织单元"
+            />
+          </label>
+          <label>
+            <span>员工编号</span>
+            <el-input v-model="acceptForm.employeeNo" data-testid="offer-accept-employee-no" maxlength="64" />
+          </label>
+          <label>
+            <span>入职日期</span>
+            <span data-testid="offer-accept-hire-date">
+              <el-date-picker v-model="acceptForm.hireDate" type="date" value-format="YYYY-MM-DD" />
+            </span>
+          </label>
+        </BusinessForm>
+      </template>
+      <template #footer="{ cancel }">
+        <el-button :disabled="saving" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="offer-accept-submit" @click="submitAccept">
+          {{ saving ? '接受中…' : '确认接受' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
@@ -231,14 +273,11 @@ onMounted(load)
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .panel-list li { display: flex; flex-direction: column; gap: 4px; padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; }
 .panel-list a { color: #1d4ed8; }
-.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; margin-top: 16px; }
+.panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }
 .panel-form h4 { margin: 0; font-size: 13px; }
-.panel-form label, .panel-dialog label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
-.panel-primary, .panel-secondary { align-self: flex-start; height: 32px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; cursor: pointer; }
-.panel-primary { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
-.panel-primary:disabled, .panel-secondary:disabled { opacity: 0.55; cursor: not-allowed; }
-.panel-dialog { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(15 23 42 / 42%); }
-.panel-dialog section { width: min(440px, 92vw); display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 12px; background: #fff; }
-.panel-dialog h4 { margin: 0; font-size: 15px; }
-.panel-dialog footer { display: flex; justify-content: flex-end; gap: 8px; }
+.panel-form label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
+.panel-form :deep(.el-date-editor) { width: 100%; }
+.panel-form label > span:has(> .el-date-editor) { display: block; width: 100%; }
+.form-dialog label { display: flex; flex-direction: column; gap: 4px; color: #475569; font-size: 12px; }
+.form-dialog :deep(.el-date-editor) { width: 100%; }
 </style>

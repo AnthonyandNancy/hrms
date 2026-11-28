@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { filterLabel, reportDomainLabel, type OrgUnitOption, type ReportDefinition } from '../api'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -21,21 +23,22 @@ const emit = defineEmits<{
 
 const filterRows = computed(() => props.definition.filters)
 
-function onAsOf(event: Event): void {
-  const value = (event.target as HTMLInputElement).value
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) emit('update:asOf', value)
+const asOfModel = computed({
+  get: () => props.asOf,
+  set: (value: string) => { if (/^\d{4}-\d{2}-\d{2}$/.test(value)) emit('update:asOf', value) },
+})
+
+function setFilter(key: string, value: string | number | null): void {
+  emit('update:filters', { ...props.filters, [key]: value === null ? '' : String(value) })
 }
 
-function onFilter(key: string, event: Event): void {
-  const target = event.target as HTMLInputElement | HTMLSelectElement
-  emit('update:filters', { ...props.filters, [key]: target.value })
-}
-
-function optionsFor(type: string, options: string[]): Array<{ value: string; label: string }> {
-  if (type === 'ORG') {
-    return props.orgUnits.map((unit) => ({ value: String(unit.id), label: unit.label }))
-  }
+function optionsFor(options: string[]): Array<{ value: string; label: string }> {
   return options.map((option) => ({ value: option, label: option }))
+}
+
+function orgUnitOf(key: string): number | null {
+  const raw = props.filters[key] ?? ''
+  return /^\d+$/.test(raw) ? Number(raw) : null
 }
 </script>
 
@@ -55,35 +58,42 @@ function optionsFor(type: string, options: string[]): Array<{ value: string; lab
     <div class="panel__body report-parameters">
       <label class="report-parameter">
         <span>业务日期</span>
-        <input
-          :value="asOf"
-          type="date"
+        <BusinessDatePicker
+          v-model="asOfModel"
           data-testid="report-as-of"
           aria-label="业务日期"
-          @input="onAsOf"
+          placeholder="选择业务日期"
         />
       </label>
 
       <label v-for="filter in filterRows" :key="filter.key" class="report-parameter">
         <span>{{ filterLabel(filter.key, filter.label) }}</span>
-        <select
-          v-if="filter.type === 'ORG' || filter.type === 'SELECT'"
-          :value="filters[filter.key] ?? ''"
+        <DepartmentPicker
+          v-if="filter.type === 'ORG'"
+          :model-value="orgUnitOf(filter.key)"
+          :as-of="asOf"
+          :data-testid="`report-filter-${filter.key}`"
+          :label="filterLabel(filter.key, filter.label)"
+          @update:model-value="setFilter(filter.key, $event)"
+        />
+        <el-select
+          v-else-if="filter.type === 'SELECT'"
+          :model-value="filters[filter.key] ?? ''"
           :data-testid="`report-filter-${filter.key}`"
           :aria-label="filterLabel(filter.key, filter.label)"
-          @change="onFilter(filter.key, $event)"
+          clearable
+          placeholder="全部"
+          @update:model-value="setFilter(filter.key, $event)"
         >
-          <option value="">全部</option>
-          <option v-for="option in optionsFor(filter.type, filter.options)" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-        <input
+          <el-option label="全部" value="" />
+          <el-option v-for="option in optionsFor(filter.options)" :key="option.value" :value="option.value" :label="option.label" />
+        </el-select>
+        <el-input
           v-else
-          :value="filters[filter.key] ?? ''"
+          :model-value="filters[filter.key] ?? ''"
           :data-testid="`report-filter-${filter.key}`"
           :aria-label="filterLabel(filter.key, filter.label)"
-          @input="onFilter(filter.key, $event)"
+          @update:model-value="setFilter(filter.key, $event)"
         />
       </label>
 

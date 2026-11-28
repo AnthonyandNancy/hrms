@@ -11,6 +11,8 @@ import {
 import { nextIdempotencyKey } from '../platformRead'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const session = useSessionStore()
 const canManage = computed(() => session.can('system.dictionary.manage'))
@@ -130,18 +132,26 @@ onMounted(load)
       </li>
     </ul>
 
-    <el-dialog :model-value="editing !== null" title="编辑字典项" width="480px" :close-on-click-modal="false" data-testid="dictionary-dialog" @close="editing = null">
-      <div v-if="editing !== null" class="settings-dialog">
+    <FormDialog
+      :model-value="editing !== null"
+      title="编辑字典项"
+      size="sm"
+      :confirm-loading="saving"
+      data-testid="dictionary-dialog"
+      @update:model-value="(open: boolean) => { if (!open) editing = null }"
+      @confirm="save"
+    >
+      <BusinessForm v-if="editing !== null" :model="draft" :columns="1" @submit="save">
         <p class="muted small">{{ editing.type }} · {{ editing.code }}</p>
         <label class="settings-field"><span>字典名称 *</span><el-input v-model="draft.label" data-testid="dictionary-label" maxlength="160" /></label>
         <label class="settings-field"><span>排序</span><el-input-number v-model="draft.sortOrder" :min="0" :max="100000" data-testid="dictionary-sort-order" /></label>
         <el-checkbox :model-value="draft.active" data-testid="dictionary-active" @change="draft.active = Boolean($event)">启用该字典项</el-checkbox>
-      </div>
-      <template #footer>
-        <el-button @click="editing = null">取消</el-button>
-        <el-button type="primary" :loading="saving" data-testid="dictionary-save" @click="save">保存字典项</el-button>
+      </BusinessForm>
+      <template #footer="{ cancel, loading: confirmBusy }">
+        <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmBusy" data-testid="dictionary-save" @click="save">保存字典项</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 

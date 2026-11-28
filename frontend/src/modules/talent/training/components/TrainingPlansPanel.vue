@@ -5,6 +5,9 @@ import { useSessionStore } from '@/stores/session'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   businessDate,
   createPlan,
@@ -26,6 +29,14 @@ const errorMessage = ref('')
 const errorCodeValue = ref('')
 const errorRequestId = ref<string | null>(null)
 const plans = ref<TrainingPlan[]>([])
+
+const columns: DataTableColumn[] = [
+  { key: 'code', label: '计划编码', minWidth: '140px' },
+  { key: 'title', label: '名称', minWidth: '200px' },
+  { key: 'year', label: '年度', width: '90px' },
+  { key: 'budget', label: '预算（整数分）', minWidth: '150px' },
+  { key: 'status', label: '状态', width: '100px' },
+]
 
 const formOpen = ref(false)
 const submitting = ref(false)
@@ -120,9 +131,9 @@ onMounted(load)
         <h2>年度培训计划</h2>
         <p>计划、课程与场次全部来自实时台账；预算以整数分保存和展示。</p>
       </div>
-      <button v-if="canManage" type="button" class="training-panel__primary" data-testid="training-plan-create" @click="openCreate">
+      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-plan-create" @click="openCreate">
         新建计划
-      </button>
+      </el-button>
     </header>
 
     <LoadingState v-if="loading" :rows="5" label="正在加载培训计划" />
@@ -139,43 +150,39 @@ onMounted(load)
       title="还没有培训计划"
       description="当前数据范围内没有计划。具备 training.plan.manage 的账号可以新建第一个计划。"
     />
-    <div v-else class="training-panel__table-wrap">
-      <table class="training-panel__table">
-        <thead>
-          <tr>
-            <th>计划编码</th>
-            <th>名称</th>
-            <th>年度</th>
-            <th>预算（整数分）</th>
-            <th>状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="plan in plans" :key="plan.id" :data-testid="`training-plan-row-${plan.id}`">
-            <td class="mono">{{ plan.code }}</td>
-            <td>{{ plan.title }}</td>
-            <td>{{ plan.year }}</td>
-            <td>{{ plan.budgetCents }}<span class="training-panel__hint">{{ plan.currency }}</span></td>
-            <td>{{ programStatusLabel(plan.status) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :columns="columns"
+      :rows="plans as unknown as Array<Record<string, unknown>>"
+      :total="plans.length"
+      :page="1"
+      :page-size="Math.max(1, plans.length)"
+      row-key="id"
+      :row-test-id="(row) => `training-plan-row-${String(row.id)}`"
+      data-testid="training-plans-table"
+      empty-title="还没有培训计划"
+    >
+      <template #cell-code="{ row }"><span class="mono">{{ row.code }}</span></template>
+      <template #cell-budget="{ row }">
+        {{ row.budgetCents }}<span class="training-panel__hint">{{ row.currency }}</span>
+      </template>
+      <template #cell-status="{ row }">{{ programStatusLabel(String(row.status)) }}</template>
+    </DataTable>
 
-    <el-dialog v-model="formOpen" title="新建培训计划" width="480px" data-testid="training-plan-dialog">
-      <form class="training-panel__form" @submit.prevent="submit">
+    <FormDialog v-model="formOpen" title="新建培训计划" size="sm" data-testid="training-plan-dialog">
+      <BusinessForm :model="draft" :columns="1" @submit="submit">
         <label>计划编码<el-input v-model="draft.code" maxlength="64" data-testid="training-plan-code" /></label>
         <label>计划名称<el-input v-model="draft.title" maxlength="160" data-testid="training-plan-title" /></label>
         <label>年度<el-input v-model.number="draft.year" type="number" data-testid="training-plan-year" /></label>
         <label>预算（整数分）<el-input v-model.number="draft.budgetCents" type="number" data-testid="training-plan-budget" /></label>
         <label>币种<el-input v-model="draft.currency" maxlength="3" data-testid="training-plan-currency" /></label>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-plan-error">{{ formError }}</p>
-      </form>
+      </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
         <el-button type="primary" :loading="submitting" data-testid="training-plan-submit" @click="submit">保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </section>
 </template>
 
