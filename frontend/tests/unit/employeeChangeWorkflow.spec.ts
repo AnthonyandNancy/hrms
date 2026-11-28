@@ -69,7 +69,7 @@ describe('employee change workflow deep link', () => {
       'workflow.case.read',
     ])
 
-    await wrapper.findAll('button').find((button) => button.text().trim() === '查看')!.trigger('click')
+    await wrapper.get('[aria-label="查看变更申请 #91"]').trigger('click')
     await flushPromises()
 
     const link = wrapper.get('[data-testid="change-case-link"]')
@@ -84,7 +84,7 @@ describe('employee change workflow deep link', () => {
   it('hides the case link for callers without workflow.case.read', async () => {
     const { wrapper } = await mountList(['people.employee.read', 'people.employee.manage'])
 
-    await wrapper.findAll('button').find((button) => button.text().trim() === '查看')!.trigger('click')
+    await wrapper.get('[aria-label="查看变更申请 #91"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="change-case-link"]').exists()).toBe(false)

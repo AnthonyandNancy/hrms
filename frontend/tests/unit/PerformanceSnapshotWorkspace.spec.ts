@@ -134,7 +134,7 @@ describe('performance snapshot workspace', () => {
     const wrapper = await mountWorkspace()
     await flushPromises()
 
-    const link = wrapper.get('[data-testid="performance-open-cycle"]')
+    const link = wrapper.get('.el-table__body [data-testid="performance-open-cycle"]')
     expect(link.attributes('href')).toBe('/performance/cycles/9')
     expect(link.text()).toContain('查看详情')
     expect(wrapper.find('[data-testid="performance-detail"]').exists()).toBe(false)

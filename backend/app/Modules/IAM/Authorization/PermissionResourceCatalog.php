@@ -242,7 +242,7 @@ final class PermissionResourceCatalog
                 'subject_mode' => 'none',
                 'path' => '/hr/employees',
                 'required_capability' => 'people.employee.read',
-                'actions' => ['people.contract.manage', 'people.employee.manage', 'people.employee.read', 'people.employee.export'],
+                'actions' => ['people.contract.manage', 'people.employee.manage', 'people.employee.read', 'people.employee.export', 'lifecycle.onboarding.manage', 'platform.import.job.manage'],
                 'menu_group' => '员工档案',
                 'menu_label' => '员工列表',
                 'order' => 16,
@@ -252,7 +252,7 @@ final class PermissionResourceCatalog
                 // live on the employee DETAIL page (ADR-0036); this list page
                 // only creates employment records. Contract creation now lives
                 // in the contract workspace drawer (ADR-0035).
-                'required_apis' => ['GET /v1/employees', 'GET /v1/employees/export', 'POST /v1/employments', 'POST /v1/employments/{employmentId}/contracts'],
+                'required_apis' => ['GET /v1/employees', 'GET /v1/employees/export', 'POST /v1/employments', 'POST /v1/employments/{employmentId}/contracts', 'GET /v1/imports/jobs', 'POST /v1/imports/jobs'],
                 'states' => ['loading', 'empty', 'error', 'forbidden', 'partial'],
                 'negative_tests' => ['unauthenticated', 'no_capability', 'cross_anchor', 'field_or_export'],
                 'layer' => 'business',
@@ -736,13 +736,13 @@ final class PermissionResourceCatalog
                 'subject_mode' => 'none',
                 'path' => '/system/audit',
                 'required_capability' => 'iam.audit.read',
-                'actions' => ['iam.audit.read'],
+                'actions' => ['iam.audit.read', 'platform.import.job.manage'],
                 'menu_group' => '系统管理',
                 'menu_label' => '日志审计与运维',
                 'order' => 114,
                 'icon' => 'Menu',
                 'component_key' => 'system/system-audit',
-                'required_apis' => ['GET /v1/audit/events', 'POST /v1/audit/events/export', 'GET /v1/health/ready'],
+                'required_apis' => ['GET /v1/audit/events', 'POST /v1/audit/events/export', 'GET /v1/health/ready', 'GET /v1/imports/jobs', 'POST /v1/imports/jobs', 'POST /v1/imports/jobs/{id}/validate', 'POST /v1/imports/jobs/{id}/commit', 'POST /v1/imports/jobs/{id}/retry-failed'],
                 'states' => ['loading', 'empty', 'error', 'forbidden', 'partial'],
                 'negative_tests' => ['unauthenticated', 'no_capability', 'cross_anchor', 'field_or_export'],
                 'layer' => 'platform',

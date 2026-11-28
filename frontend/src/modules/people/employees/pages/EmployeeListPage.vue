@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -25,8 +25,10 @@ import {
 import EmployeeFilter, { type EmployeeFilterValue } from '../components/EmployeeFilter.vue'
 import EmployeeTable from '../components/EmployeeTable.vue'
 import EmployeeCreateDrawer from '../components/EmployeeCreateDrawer.vue'
-import EmployeeImportDrawer from '../components/EmployeeImportDrawer.vue'
 import { exportEmployees, saveEmployeeExport } from '../listActionsApi'
+
+const EmployeeImportDrawer = defineAsyncComponent(() => import('../components/EmployeeImportDrawer.vue'))
+const ImportWizard = defineAsyncComponent(() => import('@/shared/ui/ImportWizard.vue'))
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error' | 'forbidden'
 
@@ -53,6 +55,7 @@ const pageError = ref<unknown>(null)
 const forbiddenRequestId = ref<string | null>(null)
 const createOpen = ref(false)
 const importsOpen = ref(false)
+const wizardOpen = ref(false)
 const exporting = ref(false)
 const orgUnits = ref<OrgUnitOption[]>([])
 const positions = ref<PositionOption[]>([])
@@ -90,6 +93,7 @@ const tableRows = computed(() =>
 const errorMessage = computed(() => (pageError.value === null ? '' : errorCopy(pageError.value)))
 const errorRequestId = computed(() => (pageError.value === null ? null : requestIdFromError(pageError.value)))
 const canManage = computed(() => session.can('people.employee.manage'))
+const canImport = computed(() => session.can('platform.import.job.manage') && session.can('people.employee.import'))
 const canOnboard = computed(() => canManage.value && session.can('lifecycle.onboarding.manage'))
 const canReadLifecycleCase = computed(() => session.can('lifecycle.case.read'))
 const canExport = computed(() => session.can('people.employee.export'))
@@ -247,6 +251,19 @@ function openImports(): void {
   importsOpen.value = true
 }
 
+function openWizard(): void {
+  if (!canImport.value) return
+  wizardOpen.value = true
+}
+
+function onImportCompleted(): void {
+  pendingCase.value = null
+  successMessage.value = '员工导入已提交，系统已按行记录真实执行结果。'
+  page.value = 1
+  void load()
+  importsOpen.value = true
+}
+
 /**
  * Export reuses the exact current list filters. The button is capability
  * guarded; the server still re-authorizes and applies its own row cap and
@@ -294,8 +311,11 @@ onBeforeUnmount(() => {
     <template #actions>
       <el-button :disabled="loading" @click="load">刷新</el-button>
       <ActionGate capability="people.employee.manage">
-        <el-button data-testid="employee-imports" @click="openImports">导入结果</el-button>
         <el-button v-if="canOnboard" type="primary" data-testid="employee-create" @click="openCreate">新建员工</el-button>
+      </ActionGate>
+      <ActionGate capability="people.employee.import">
+        <el-button v-if="canImport" data-testid="employee-import" @click="openWizard">导入员工</el-button>
+        <el-button v-if="canImport" data-testid="employee-imports" @click="openImports">导入历史</el-button>
       </ActionGate>
       <ActionGate capability="people.employee.export">
         <el-button
@@ -393,8 +413,16 @@ onBeforeUnmount(() => {
     />
 
     <EmployeeImportDrawer
-      v-if="canManage"
+      v-if="canImport"
       v-model="importsOpen"
+    />
+
+    <ImportWizard
+      v-if="canImport"
+      v-model="wizardOpen"
+      default-type="employees"
+      title="导入员工主数据"
+      @completed="onImportCompleted"
     />
   </PageShell>
 </template>

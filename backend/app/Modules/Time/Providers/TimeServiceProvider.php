@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Time\Providers;
 
 use App\Modules\People\Contracts\PeopleDirectory;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Time\Adapters\PeopleEmploymentDirectory;
 use App\Modules\Time\Adapters\WorkflowCaseAdapter;
 use App\Modules\Time\Console\SeedCalendarCommand;
@@ -18,6 +19,8 @@ use App\Modules\Time\Contracts\LegalEntityCalendarDirectory;
 use App\Modules\Time\Contracts\PayrollInputDirectory;
 use App\Modules\Time\Contracts\WorkflowCasePort;
 use App\Modules\Time\EffectHandlers\LeaveApprovalEffectHandler;
+use App\Modules\Time\Imports\LeaveOpeningImportHandler;
+use App\Modules\Time\Imports\PunchImportHandler;
 use App\Modules\Time\Services\AttendanceWorkspaceReaderService;
 use App\Modules\Time\Services\BusinessCalendar;
 use App\Modules\Time\Services\EloquentLeaveLiabilityDirectory;
@@ -92,5 +95,9 @@ final class TimeServiceProvider extends ServiceProvider
                 SeedCalendarCommand::class,
             ]);
         }
+
+        $registrar = $this->app->make(ImportHandlerRegistrar::class);
+        $registrar->registerLazy(PunchImportHandler::TYPE, fn (): PunchImportHandler => $this->app->make(PunchImportHandler::class));
+        $registrar->registerLazy(LeaveOpeningImportHandler::TYPE, fn (): LeaveOpeningImportHandler => $this->app->make(LeaveOpeningImportHandler::class));
     }
 }

@@ -1494,6 +1494,85 @@ Failures / blocked:
 - Live Playwright picker interaction is BLOCKED to the Step 13 real browser pass; only collection
   was executed.
 
+### Step 6 Completed
+
+Modified:
+- `backend/database/migrations/2026_11_29_000100_create_v25_import_platform.php` (Add)
+- `backend/app/Modules/Platform/Contracts/{ImportDomainHandler,ImportContext,ImportHandlerRegistrar,ImportAuthorization,ImportRowException}.php` (Add)
+- `backend/app/Modules/Platform/Contracts/Concerns/ValidatesImportRows.php` (Add)
+- `backend/app/Modules/Platform/Imports/**` (Add)
+- `backend/app/Modules/People/Imports/{EmployeeImportHandler,ContractImportHandler}.php` (Add)
+- `backend/app/Modules/Organization/Imports/{DepartmentImportHandler,PositionImportHandler}.php` (Add)
+- `backend/app/Modules/Time/Imports/{PunchImportHandler,LeaveOpeningImportHandler}.php` (Add)
+- `backend/app/Modules/Payroll/Imports/{CompensationImportHandler,BenefitImportHandler}.php` (Add)
+- `backend/app/Modules/Talent/Imports/CandidateImportHandler.php` (Add)
+- `backend/app/Modules/IAM/Services/ImportAuthorizationAdapter.php` (Add)
+- domain service providers, `PlatformServiceProvider`, `IamServiceProvider`, `ModuleBoundaryScanner`
+- `backend/app/Modules/Platform/Http/Middleware/IdempotentCommand.php`
+- `backend/routes/api.php`, `docs/openapi/openapi.yaml`, `backend/tests/Authorization/endpoint_matrix.php`
+- `backend/tests/Feature/Imports/**` (Add), `backend/tests/Support/PeopleTestCase.php`
+- `backend/tests/Contract/OpenApiSchemaContractTest.php`
+- `frontend/src/shared/ui/ImportWizard.vue` (Add)
+- `frontend/src/modules/platform/imports/**` (Add), `frontend/src/modules/platform/api/importHistory.ts` (Add)
+- `frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue`
+- `frontend/src/modules/people/employees/pages/EmployeeListPage.vue`
+- `frontend/src/modules/people/employees/listActionsApi.ts`
+- `frontend/src/modules/platform/pages/SystemAuditPage.vue`
+- `frontend/src/components/DataTable.vue`, `frontend/src/shared/ui/{FormDialog,FormDrawer}.vue`
+- `frontend/src/router/registry.ts`, `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php`
+- `docs/generated/{action-input.json,page-actions.json}`, `frontend/src/generated/{api.ts,pageActions.ts}`
+- `backend/app/Modules/IAM/Authorization/pageActions.generated.php`
+- `docs/audit/2026-11-25-v11-legacy-routes.md`
+- `frontend/tests/unit/{importWizard,employeeImportExportActions,NotificationAuditWorkspace,sharedUiPrimitives,...}.spec.ts`
+- `docs/evidence/v25/step6/**` (Add)
+
+Changes:
+- Added a Platform-owned import job/row spine with versioned schema metadata, a
+  `UPLOADED → VALIDATING → INVALID|READY → RUNNING → SUCCEEDED|PARTIAL|FAILED`
+  state machine, per-row outcomes, audit evidence and idempotent commands.
+- Added backend-owned Chinese template definitions and deterministic XLSX/CSV
+  generation, secure parsing limits, and rejection of formulas, macros,
+  external links, duplicate/blank/unknown headers.
+- Added zero-write previews bound to actor/file/schema/scope/expiry; commit and
+  retry require the preview hash, reauthorize, revalidate and execute each row
+  through the owning domain service.
+- Added nine domain handlers (employee, department, position, contract, punch,
+  leave opening, compensation, benefit enrolment, candidate) registered lazily
+  so Platform boot does not resolve domain singletons or write business tables.
+- Added the import API surface, capability guards, MFA/idempotency posture,
+  domain-scoped job history, formula-safe error CSVs and generated contracts.
+- Added the shared four-step `ImportWizard`, real employee-list import history
+  from `import_jobs`, and a SystemAuditPage import-history panel.
+- Retired the legacy employee import batch read path from the UI; no IAM account
+  or employment-user link is created by employee import.
+
+Reason:
+- Provide one auditable import foundation for first-time migration and daily
+  batch records without violating one-writer-per-table or bypassing lifecycle,
+  payroll and time commands.
+
+Verification:
+- Full backend suite: 1,728 tests / 61,854 assertions PASS.
+- Import feature suites: 75 tests PASS; contract suites: 70 tests / 14,106 assertions PASS.
+- Full frontend unit suite: 121 files / 731 tests PASS.
+- Focused import/wizard/audit UI: 37 tests PASS.
+- Typecheck, lint, production build, Pint, PHPStan, architecture and capability audit PASS.
+- OpenAPI lint/validate/check, action manifest/actions check and page model PASS.
+- Playwright collection: 53 tests / 17 files PASS.
+- `pnpm gate:all`: 15 gates PASS, then FAIL at `product:ui-primitives` on the pre-existing
+  1,718-failure page baseline. Remaining product gates were run directly: copy, page components,
+  route coverage, frontend modules, single-company and E2E collection all PASS.
+- Isolated live HTTP/DB run: real login, template, upload, validate, commit
+  (2/2 rows SUCCEEDED), history and job read; zero IAM accounts or links created.
+  See `docs/evidence/v25/step6/live-import-run.txt`.
+- Evidence: `docs/evidence/v25/step6/**`.
+
+Failures / blocked:
+- Full real-browser import journey is BLOCKED to the Step 13 browser/visual pass.
+  Only spec collection and the isolated live API/DB run were executed here.
+- Page-scoped UI primitive baseline remains non-zero from pre-existing screens
+  owned by Steps 7–12. The new import surfaces themselves report no violations.
+
 ## 4A. Actual Changed Files Tracking
 
 This table records the actual Step 1–2 changes, not planned future files. It is updated again
@@ -1518,6 +1597,21 @@ after each implementation step.
 | `backend/tests/Unit/Authorization/CapabilityCatalogTest.php` | Modify | Updated the frozen catalog count from 171 to 180 for the additive V2.5 import capabilities. |
 | `backend/tests/Contract/V25ManagementContractTest.php` | Add | Added Step 2 contract tests for import capabilities, role issuance, page actor/subject semantics and governance artifacts. |
 | `docs/superpowers/plans/2026-11-28-v2-5-remediation-implementation-plan.md` | Modify | Recorded the approved Step 2 contract-sequencing adjustment, completed Steps 1–2 and actual changed-file tracking. |
+| `backend/app/Modules/Platform/Imports/**` | Add | Platform import job/row spine, secure parser/template writer, state machine, preview and commit services. |
+| `backend/app/Modules/Platform/Contracts/Import*.php`, `Contracts/Concerns/ValidatesImportRows.php` | Add | Platform-owned handler/context/authorization/error contracts without importing a business or IAM principal type. |
+| `backend/app/Modules/{People,Organization,Time,Payroll,Talent}/Imports/**` | Add | Nine domain handlers that call owning services; no raw cross-domain writes. |
+| `backend/app/Modules/IAM/Services/ImportAuthorizationAdapter.php` | Add | IAM adapter enforcing both the generic job capability and the owning domain capability. |
+| `backend/database/migrations/2026_11_29_000100_create_v25_import_platform.php` | Add | Forward-only `import_jobs` and `import_rows` schema with row/status indexes. |
+| `backend/routes/api.php`, `docs/openapi/openapi.yaml`, endpoint matrix | Modify | Ten import operations with capability, MFA and idempotency contracts, negative-test entries and action labels. |
+| `backend/tests/Feature/Imports/**`, `backend/tests/Support/PeopleTestCase.php` | Add/Modify | Platform, security, authorization, history and all nine handler suites using real multipart uploads. |
+| `frontend/src/shared/ui/ImportWizard.vue` | Add | Shared template/upload/preview/commit/result/retry wizard with server-only state and dirty-close guard. |
+| `frontend/src/modules/platform/imports/**`, `frontend/src/modules/platform/api/importHistory.ts` | Add | Real import client and read-only job history projection. |
+| `frontend/src/modules/people/employees/components/EmployeeImportDrawer.vue`, `pages/EmployeeListPage.vue` | Modify | Employee import entry and real `import_jobs` history replace the legacy batch reader. |
+| `frontend/src/modules/platform/pages/SystemAuditPage.vue` | Modify | Authorized import-history panel with real counts/status/time and honest forbidden/error states. |
+| `frontend/src/components/DataTable.vue`, `frontend/src/shared/ui/{FormDialog,FormDrawer}.vue` | Modify | Restore `rowTestId` row semantics and forward overlay attributes; fixes shared primitive regressions. |
+| `frontend/tests/unit/{importWizard,employeeImportExportActions,sharedUiPrimitives}.spec.ts` | Add/Modify | Wizard, import-history, authorization and row-test-id coverage. |
+| `docs/evidence/v25/step6/**` | Add | Gate logs, UI audit, live isolated import run and Step 6 summary. |
+
 
 ## 5. Verification Checklist
 
@@ -1525,7 +1619,7 @@ after each implementation step.
 
 - [ ] No-employment HR logs in, loads management workspace, selects employee, creates leave, views attendance and payroll management.
 - [ ] HR selects self as managed subject and submits through the management command; self-approval policy remains enforced.
-- [ ] Employee import previews 10 synthetic rows, commits them, produces exact counts and creates no IAM accounts.
+- [x] Step 6 proves the employee import path with real HTTP/DB: upload+preview leaves business tables unchanged and commit reports exact per-row counts while creating no IAM accounts (2-row isolated run recorded; the 10-row browser variant remains Step 13).
 - [ ] Employee appears in downstream contract, attendance, leave, overtime, travel, payroll, training and performance flows.
 - [ ] Department/position import resolves parent/child and appears in downstream selectors.
 - [ ] Contract import/lifecycle links to the correct employment and version.

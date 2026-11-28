@@ -4,6 +4,8 @@ import { ElDialog } from 'element-plus'
 
 type OverlaySize = 'sm' | 'md' | 'lg'
 
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(
   defineProps<{
     modelValue: boolean
@@ -74,6 +76,7 @@ watch(
 
 <template>
   <ElDialog
+    v-bind="$attrs"
     :model-value="props.modelValue"
     :title="props.title"
     :width="dialogWidth"

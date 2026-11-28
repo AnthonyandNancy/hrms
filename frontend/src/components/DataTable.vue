@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onMounted, onUpdated, ref, watch } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 
 export type DataTableColumn = {
@@ -48,6 +48,7 @@ const emit = defineEmits<{
 }>()
 
 const localSearch = ref(props.searchValue)
+const tableRoot = ref<HTMLElement | null>(null)
 const searchModel = computed({
   get: () => localSearch.value,
   set: (value: string) => {
@@ -71,10 +72,39 @@ function display(row: Record<string, unknown>, key: string): string {
 }
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+
+/**
+ * Element Plus does not expose per-row DOM attributes. Preserve the Step 4
+ * DataTable contract by tagging rendered body rows from the same rowTestId
+ * callback that callers already declare. The index mapping is deterministic
+ * because non-virtualized tables render props.rows in order.
+ */
+function rowClassName({ rowIndex }: { rowIndex: number }): string {
+  return props.rowTestId === undefined ? 'data-table__row' : `data-table__row v25-row-${rowIndex}`
+}
+
+function syncRowAttributes(): void {
+  void nextTick(() => {
+    const table = tableRoot.value?.querySelector<HTMLElement>('.el-table')
+    if (!table || props.rowTestId === undefined) return
+    table.querySelectorAll<HTMLElement>('tbody > tr[class*="v25-row-"]').forEach((row) => {
+      const match = /v25-row-(\d+)/.exec(row.className)
+      const index = match === null ? -1 : Number(match[1])
+      const source = props.rows[index]
+      if (source !== undefined) {
+        row.setAttribute('data-testid', props.rowTestId?.(source) ?? '')
+      }
+    })
+  })
+}
+
+watch(() => props.rows, syncRowAttributes, { deep: false })
+onMounted(syncRowAttributes)
+onUpdated(syncRowAttributes)
 </script>
 
 <template>
-  <div class="data-table">
+  <div ref="tableRoot" class="data-table">
     <div v-if="showSearch" class="data-table__toolbar">
       <el-input
         v-model="searchModel"
@@ -102,6 +132,7 @@ const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageS
       <el-table
         :data="loading ? [] : rows"
         :row-key="rowKey"
+        :row-class-name="rowClassName"
         class="data-table__el"
         border
         stripe

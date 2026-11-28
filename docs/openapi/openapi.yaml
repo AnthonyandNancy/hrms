@@ -592,6 +592,108 @@ components:
         status: { type: string, enum: [ACTIVE, INACTIVE] }
         valid_from: { type: string, format: date }
         valid_to: { type: [string, "null"], format: date }
+    ImportColumn:
+      type: object
+      required: [key, header, required, type, description]
+      properties:
+        key: { type: string }
+        header: { type: string }
+        required: { type: boolean }
+        type: { type: string }
+        description: { type: string }
+        dictionary:
+          type: array
+          items: { type: string }
+    ImportType:
+      type: object
+      required: [type, label, schema_version, capability, columns]
+      properties:
+        type: { type: string }
+        label: { type: string }
+        schema_version: { type: string }
+        capability: { type: string }
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportColumn"
+    ImportPreview:
+      type: object
+      required: [total, new, update, skipped, error, rows]
+      properties:
+        total: { type: integer, minimum: 0 }
+        new: { type: integer, minimum: 0 }
+        update: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+        error: { type: integer, minimum: 0 }
+        rows:
+          type: array
+          items:
+            type: object
+    ImportRow:
+      type: object
+      required: [source_row, validation_status, action, error_code, error_field, error_message, entity_type, entity_id, result_status, retryable, preview]
+      properties:
+        source_row: { type: integer, minimum: 2 }
+        external_key: { type: [string, "null"] }
+        validation_status: { type: string, enum: [PENDING, VALID, INVALID, SKIPPED] }
+        action: { type: [string, "null"] }
+        error_code: { type: [string, "null"] }
+        error_field: { type: [string, "null"] }
+        error_message: { type: [string, "null"] }
+        entity_type: { type: [string, "null"] }
+        entity_id: { type: [integer, "null"] }
+        result_status: { type: [string, "null"], enum: [SUCCEEDED, FAILED, SKIPPED, null] }
+        retryable: { type: boolean }
+        preview: {}
+    ImportJobSummary:
+      type: object
+      required: [id, type, schema_version, format, status, original_name, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, validated_at, committed_at, created_at]
+      properties:
+        id: { type: integer, minimum: 1 }
+        type: { type: string }
+        schema_version: { type: string }
+        format: { type: string, enum: [xlsx, csv] }
+        status: { type: string, enum: [UPLOADED, VALIDATING, INVALID, READY, RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
+        original_name: { type: string }
+        total_rows: { type: integer, minimum: 0 }
+        valid_rows: { type: integer, minimum: 0 }
+        invalid_rows: { type: integer, minimum: 0 }
+        committed_rows: { type: integer, minimum: 0 }
+        failed_rows: { type: integer, minimum: 0 }
+        validated_at: { type: [string, "null"], format: date-time }
+        committed_at: { type: [string, "null"], format: date-time }
+        created_at: { type: [string, "null"], format: date-time }
+    ImportJob:
+      type: object
+      required: [id, type, schema_version, format, status, original_name, file_hash, file_size, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, preview_hash, preview, expires_at, validated_at, committed_at, created_at, updated_at]
+      properties:
+        id: { type: integer, minimum: 1 }
+        type: { type: string }
+        schema_version: { type: string }
+        format: { type: string, enum: [xlsx, csv] }
+        status: { type: string, enum: [UPLOADED, VALIDATING, INVALID, READY, RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
+        original_name: { type: string }
+        file_hash: { type: string, pattern: "^[a-f0-9]{64}$" }
+        file_size: { type: integer, minimum: 0 }
+        total_rows: { type: integer, minimum: 0 }
+        valid_rows: { type: integer, minimum: 0 }
+        invalid_rows: { type: integer, minimum: 0 }
+        committed_rows: { type: integer, minimum: 0 }
+        failed_rows: { type: integer, minimum: 0 }
+        preview_hash: { type: [string, "null"], pattern: "^[a-f0-9]{64}$" }
+        preview:
+          oneOf:
+            - $ref: "#/components/schemas/ImportPreview"
+            - type: "null"
+        expires_at: { type: [string, "null"], format: date-time }
+        validated_at: { type: [string, "null"], format: date-time }
+        committed_at: { type: [string, "null"], format: date-time }
+        created_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: [string, "null"], format: date-time }
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRow"
     Envelope:
       type: object
       required:
@@ -14078,6 +14180,453 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: notification.read
       x-action-label: 标记通知已读
+  /v1/imports/types:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importTypesIndex
+      summary: List import types available to the authenticated domain manager
+      description: Returns only types for which the caller currently holds both the job capability and the owning domain import capability. Template headers are backend-owned.
+      responses:
+        "200":
+          description: Available import types
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [items]
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/ImportType"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+  /v1/imports/types/{type}/template:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importTemplateShow
+      summary: Download a backend-owned XLSX or UTF-8 CSV import template
+      description: The template has 填写数据, 填写说明, 可选字典 and 模板信息 sheets. The owning domain import capability is rechecked; macros, formulas and external links are never emitted or accepted.
+      parameters:
+        - name: type
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+        - name: mode
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [create]
+            default: create
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [xlsx, csv]
+            default: xlsx
+      responses:
+        "200":
+          description: Template bytes; XLSX by default, UTF-8 CSV when requested
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+  /v1/imports/jobs:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importJobsIndex
+      summary: List import job history
+      description: Read-only history of real Platform import jobs. Counts are persisted job totals; no rows are synthesized.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: type
+          in: query
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: Import job page
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [items, page, page_size, total]
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/ImportJobSummary"
+                          page: { type: integer, minimum: 1 }
+                          page_size: { type: integer, minimum: 1, maximum: 100 }
+                          total: { type: integer, minimum: 0 }
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+    post:
+      tags:
+        - Platform Governance
+      operationId: importJobsStore
+      summary: Upload and bind a file to an import job
+      description: The file is parsed and header-validated before a job is created. Upload never writes business tables. The owning domain import capability is rechecked.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [type, file]
+              properties:
+                type:
+                  type: string
+                  maxLength: 64
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Import job accepted for validation
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ImportJob"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+      x-action-label: 上传导入文件
+  /v1/imports/jobs/{id}:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importJobsShow
+      summary: Read import job state, counts and row results
+      description: Uploaders can read their own jobs; a caller with the job capability may read another actor's job only when authorized. Unknown or out-of-scope jobs return 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Import job and rows
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ImportJob"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+  /v1/imports/jobs/{id}/validate:
+    post:
+      tags:
+        - Platform Governance
+      operationId: importJobsValidate
+      summary: Validate an uploaded file and persist a zero-business-write preview
+      description: Preview binds actor, file hash, schema version, scope and expiry. No target business table is written.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Validation preview
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ImportJob"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+      x-action-label: 校验导入文件
+  /v1/imports/jobs/{id}/commit:
+    post:
+      tags:
+        - Platform Governance
+      operationId: importJobsCommit
+      summary: Reauthorize and execute a validated import preview
+      description: Requires the preview hash and a fresh capability check. Rows execute through the owning domain command; per-row success and failure are recorded, and file-wide atomicity is never claimed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preview_hash]
+              properties:
+                preview_hash:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+      responses:
+        "200":
+          description: Per-row execution result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ImportJob"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+      x-action-label: 提交导入
+  /v1/imports/jobs/{id}/errors:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importJobsErrors
+      summary: List row-level validation and execution errors
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Error rows
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [items, total]
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: "#/components/schemas/ImportRow"
+                          total:
+                            type: integer
+                            minimum: 0
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+  /v1/imports/jobs/{id}/errors.csv:
+    get:
+      tags:
+        - Platform Governance
+      operationId: importJobsErrorsDownload
+      summary: Download row errors as an escaped UTF-8 CSV
+      description: Cells beginning with =, +, - or @ are prefixed with an apostrophe. The file is generated from authorized Platform rows only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Error CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+  /v1/imports/jobs/{id}/retry-failed:
+    post:
+      tags:
+        - Platform Governance
+      operationId: importJobsRetryFailed
+      summary: Retry only failed or skipped import rows
+      description: The original preview must still be current and unexpired. Capability and scope are rechecked before retrying.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [preview_hash]
+              properties:
+                preview_hash:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+      responses:
+        "200":
+          description: Retry result
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        $ref: "#/components/schemas/ImportJob"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: platform.import.job.manage
+      x-action-label: 重试失败行
   /v1/health:
     get:
       operationId: getHealth

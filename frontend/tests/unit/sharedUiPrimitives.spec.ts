@@ -152,6 +152,10 @@ describe('DataTable contract', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
     expect(wrapper.text()).toContain('0007')
     expect(wrapper.text()).toContain('查看')
+    // The rowTestId contract survives the Element Plus table conversion so
+    // page tests and browser automation can address real server rows.
+    expect(wrapper.get('[data-testid="table-row-1"]').text()).toContain('0007')
+    expect(wrapper.get('[data-testid="table-row-2"]').text()).toContain('0008')
 
     wrapper.findComponent({ name: 'ElPagination' }).vm.$emit('current-change', 3)
     wrapper.findComponent({ name: 'ElPagination' }).vm.$emit('size-change', 50)

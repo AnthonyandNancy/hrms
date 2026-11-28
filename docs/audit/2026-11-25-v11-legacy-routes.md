@@ -424,3 +424,13 @@
 | 374 | `POST` | `/v1/payroll/runs/{id}/corrections/void` | `payroll.run.correct` | `PAYROLL_RUN` | kernel | — |
 
 | 375 | `POST` | `/v1/time/overtime/requests/{id}/approve` | `time.overtime.manage` | `MANAGED` | kernel | — |
+| 376 | `GET` | `/v1/imports/jobs` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 377 | `GET` | `/v1/imports/types` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 378 | `GET` | `/v1/imports/types/{type}/template` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 379 | `POST` | `/v1/imports/jobs` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 380 | `POST` | `/v1/imports/jobs/{id}/validate` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 381 | `POST` | `/v1/imports/jobs/{id}/commit` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 382 | `GET` | `/v1/imports/jobs/{id}` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 383 | `GET` | `/v1/imports/jobs/{id}/errors` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 384 | `GET` | `/v1/imports/jobs/{id}/errors.csv` | `platform.import.job.manage` | `COMPANY` | kernel | — |
+| 385 | `POST` | `/v1/imports/jobs/{id}/retry-failed` | `platform.import.job.manage` | `COMPANY` | kernel | — |

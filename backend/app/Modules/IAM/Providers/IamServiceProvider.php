@@ -29,6 +29,8 @@ use App\Modules\IAM\Services\EloquentUserAudienceDirectory;
 use App\Modules\IAM\Services\EloquentUserDirectory;
 use App\Modules\IAM\Services\EmploymentSessionRevoker;
 use App\Modules\IAM\Services\IamAssigneeDirectory;
+use App\Modules\IAM\Services\ImportAuthorizationAdapter;
+use App\Modules\Platform\Contracts\ImportAuthorization;
 use App\Modules\Time\Contracts\TimeActorResolver;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
@@ -76,6 +78,7 @@ final class IamServiceProvider extends ServiceProvider
         $this->app->bind(PrincipalAuthorityReader::class, EloquentPrincipalAuthorityReader::class);
         $this->app->bind(SecurityAuditReader::class, EloquentSecurityAuditReader::class);
         $this->app->bind(WorkflowPrincipalResolver::class, WorkflowPrincipalBridge::class);
+        $this->app->bind(ImportAuthorization::class, ImportAuthorizationAdapter::class);
         $this->app->bind(TimeActorResolver::class, TimeActorBridge::class);
         $this->app->bind(SessionRevoker::class, EmploymentSessionRevoker::class);
         $this->app->bind(UserDirectory::class, EloquentUserDirectory::class);

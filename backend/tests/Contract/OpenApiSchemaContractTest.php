@@ -45,6 +45,8 @@ final class OpenApiSchemaContractTest extends TestCase
     private const RAW_DOWNLOAD_PATHS = [
         '/v1/reporting/exports/{jobId}/download',
         '/v1/employees/export',
+        '/v1/imports/types/{type}/template',
+        '/v1/imports/jobs/{id}/errors.csv',
     ];
 
     /**

@@ -50,6 +50,7 @@ use App\Modules\Platform\Http\Controllers\MetaController;
 use App\Modules\Platform\Http\Controllers\NotificationAdminController;
 use App\Modules\Platform\Http\Controllers\ReadinessController;
 use App\Modules\Platform\Http\Middleware\IdempotentCommand;
+use App\Modules\Platform\Imports\Http\Controllers\ImportController;
 use App\Modules\Reporting\Http\Controllers\DashboardController;
 use App\Modules\Reporting\Http\Controllers\ReportingController;
 use App\Modules\Reporting\Http\Controllers\ReportSubscriptionController;
@@ -111,6 +112,45 @@ Route::post('/auth/login', [AuthController::class, 'login'])->middleware('thrott
 Route::post('/auth/mfa/challenge', [MfaController::class, 'completeChallenge'])->middleware('throttle:5,1')->name('auth.mfa.challenge');
 
 Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
+    Route::prefix('imports')->group(function (): void {
+        Route::get('/jobs', [ImportController::class, 'index'])
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.index');
+        Route::get('/types', [ImportController::class, 'types'])
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.types.index');
+        Route::get('/types/{type}/template', [ImportController::class, 'template'])
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.templates.show');
+        Route::post('/jobs', [ImportController::class, 'upload'])
+            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.store');
+        Route::post('/jobs/{id}/validate', [ImportController::class, 'validate'])
+            ->whereNumber('id')
+            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.validate');
+        Route::post('/jobs/{id}/commit', [ImportController::class, 'commit'])
+            ->whereNumber('id')
+            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.commit');
+        Route::get('/jobs/{id}', [ImportController::class, 'show'])
+            ->whereNumber('id')
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.show');
+        Route::get('/jobs/{id}/errors', [ImportController::class, 'errors'])
+            ->whereNumber('id')
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.errors');
+        Route::get('/jobs/{id}/errors.csv', [ImportController::class, 'downloadErrors'])
+            ->whereNumber('id')
+            ->middleware(['mfa.enrolled', 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.errors.download');
+        Route::post('/jobs/{id}/retry-failed', [ImportController::class, 'retryFailed'])
+            ->whereNumber('id')
+            ->middleware(['mfa.step-up', IdempotentCommand::class, 'capability:platform.import.job.manage'])
+            ->name('imports.jobs.retry-failed');
+    });
+
     Route::get('/me/workspace', [WorkspaceController::class, 'show'])->middleware('capability:iam.session.manage,SELF')->name('me.workspace');
     Route::get('/me', [MeController::class, 'show'])->middleware('capability:iam.session.manage,SELF')->name('me.show');
     Route::get('/me/capabilities', [MeController::class, 'capabilities'])->middleware('capability:iam.session.manage,SELF')->name('me.capabilities');

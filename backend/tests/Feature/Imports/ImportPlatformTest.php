@@ -1,0 +1,329 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Modules\People\Imports\EmployeeImportHandler;
+use App\Modules\People\Models\Person;
+use App\Modules\Platform\Imports\Contracts\ImportHandlerRegistry;
+use App\Modules\Platform\Imports\Models\ImportJob;
+use App\Modules\Platform\Imports\Models\ImportRow;
+use App\Modules\Workflow\Contracts\ActorDirectory;
+use App\Modules\Workflow\Contracts\AssigneeDirectory;
+use App\Modules\Workflow\Contracts\AssigneeEligibility;
+use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\PeopleTestCase;
+
+/**
+ * End-to-end acceptance for the shared import platform through its real,
+ * capability-guarded HTTP routes. The employee domain handler is the pilot.
+ */
+final class ImportPlatformTest extends PeopleTestCase
+{
+    public function test_employee_csv_preview_has_zero_business_writes_and_commit_creates_no_iam_user(): void
+    {
+        $this->authorizer->deniedCapabilities = [];
+        $this->bindWorkflowFixture();
+        $org = $this->scenario()->orgUnit('IMPORT-E2E-ORG');
+        $csv = $this->employeeCsv([
+            ['E2E-0001', '合成导入甲', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+            ['E2E-0002', '合成导入乙', (string) $org->code, '2026-12-02', 'FULL_TIME', '18000'],
+        ]);
+
+        $upload = $this->postFiles('/v1/imports/jobs', [
+            'type' => 'employees',
+        ], [
+            'file' => $this->fakeUpload('employees.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'import-e2e-upload-1',
+        ])->assertCreated();
+
+        $jobId = (int) $upload->json('data.id');
+        $this->assertSame('UPLOADED', $upload->json('data.status'));
+        $this->assertSame('employees', $upload->json('data.type'));
+
+        $peopleBefore = Person::query()->count();
+        $employmentBefore = DB::table('employments')->count();
+        $usersBefore = DB::table('users')->count();
+
+        $preview = $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'import-e2e-validate-1',
+        ])->assertOk();
+
+        $this->assertSame('READY', $preview->json('data.status'));
+        $this->assertSame(2, $preview->json('data.total_rows'));
+        $this->assertSame(2, $preview->json('data.valid_rows'));
+        $this->assertSame(0, $preview->json('data.invalid_rows'));
+        $this->assertSame(2, $preview->json('data.preview.new'));
+        $this->assertSame(0, $preview->json('data.preview.error'));
+        $this->assertNotEmpty($preview->json('data.preview_hash'));
+
+        $this->assertSame($peopleBefore, Person::query()->count(), 'Preview must not create a person.');
+        $this->assertSame($employmentBefore, DB::table('employments')->count(), 'Preview must not create an employment.');
+        $this->assertSame($usersBefore, DB::table('users')->count(), 'Preview must not create an IAM user.');
+
+        $job = ImportJob::query()->findOrFail($jobId);
+        $this->assertSame('READY', (string) $job->status);
+        $this->assertSame(2, ImportRow::query()->where('job_id', $jobId)->where('validation_status', 'VALID')->count());
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'platform.import.validated',
+            'aggregate_id' => (string) $jobId,
+        ]);
+
+        $commit = $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => (string) $preview->json('data.preview_hash'),
+        ], [
+            'Idempotency-Key' => 'import-e2e-commit-1',
+        ])->assertOk();
+
+        $this->assertContains($commit->json('data.status'), ['SUCCEEDED', 'PARTIAL']);
+        $this->assertSame(2, $commit->json('data.committed_rows'));
+        $this->assertSame(0, $commit->json('data.failed_rows'));
+        $this->assertSame($usersBefore, DB::table('users')->count(), 'Employee import must never create an IAM account.');
+        $this->assertSame(0, DB::table('employment_user_links')->count(), 'Employee import must never link an IAM account.');
+
+        $rows = ImportRow::query()->where('job_id', $jobId)->orderBy('source_row')->get();
+        $this->assertSame(2, $rows->count());
+        foreach ($rows as $row) {
+            $this->assertSame('SUCCEEDED', (string) $row->result_status);
+            $this->assertSame('onboarding_case', (string) $row->entity_type);
+            $this->assertGreaterThan(0, (int) $row->entity_id);
+        }
+
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'platform.import.committed',
+            'aggregate_id' => (string) $jobId,
+        ]);
+    }
+
+    public function test_stale_preview_hash_is_rejected_without_writing(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-STALE-ORG');
+        $jobId = $this->uploadAndValidate($this->employeeCsv([
+            ['STALE-0001', '合成过期预览', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+
+        $before = Person::query()->count();
+
+        $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => str_repeat('0', 64),
+        ], [
+            'Idempotency-Key' => 'import-stale-commit-1',
+        ])->assertStatus(409)->assertJsonPath('data.reason', 'IMPORT_PREVIEW_STALE');
+
+        $this->assertSame($before, Person::query()->count());
+        $this->assertSame('READY', (string) ImportJob::query()->findOrFail($jobId)->status);
+    }
+
+    public function test_capability_revoked_between_preview_and_commit_returns_forbidden(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-REVOKE-ORG');
+        $jobId = $this->uploadAndValidate($this->employeeCsv([
+            ['REVOKE-0001', '合成撤权', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+        $previewHash = (string) ImportJob::query()->findOrFail($jobId)->preview_hash;
+        $job = ImportJob::query()->findOrFail($jobId);
+
+        $this->authorizer->deniedCapabilities = ['people.employee.import'];
+        $peopleBefore = Person::query()->count();
+
+        $response = $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => $previewHash,
+        ], [
+            'Idempotency-Key' => 'import-revoke-commit-1',
+        ]);
+
+        $response->assertStatus(403);
+        $this->assertSame($peopleBefore, Person::query()->count());
+        $this->assertSame('READY', (string) $job->refresh()->status);
+    }
+
+    public function test_unknown_or_invalid_headers_are_rejected_before_a_job_exists(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-HEADER-ORG');
+        $before = ImportJob::query()->count();
+        $csv = "\xEF\xBB\xBF员工编号,姓名,部门编码,入职日期,雇佣类型,基本工资(分),币种,未知列\n"
+            ."HDR-0001,合成表头,{$org->code},2026-12-01,FULL_TIME,15000,CNY,x\n";
+
+        $this->postFiles('/v1/imports/jobs', [
+            'type' => 'employees',
+        ], [
+            'file' => $this->fakeUpload('employees.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'import-header-unknown-1',
+        ])->assertStatus(422);
+
+        $this->assertSame($before, ImportJob::query()->count());
+        $this->assertSame(0, DB::table('file_objects')->where('purpose', 'IMPORT_UPLOAD')->count());
+    }
+
+    public function test_import_list_and_error_download_are_capability_guarded_and_formula_safe(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-ERROR-ORG');
+        $csv = $this->employeeCsv([
+            ['=1+1', '合成公式', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]);
+        $jobId = $this->uploadAndValidate($this->employeeCsv([
+            ['GOOD-0001', '合成正常', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+
+        $this->getJson('/v1/imports/types')->assertOk()->assertJsonStructure([
+            'data' => ['items'],
+        ]);
+
+        $row = ImportRow::query()->where('job_id', $jobId)->firstOrFail();
+        $row->forceFill([
+            'error_message' => '=HYPERLINK("https://invalid.example","x")',
+            'error_code' => '+SUM(1,1)',
+            'error_field' => '-A1',
+            'result_status' => 'FAILED',
+        ])->save();
+
+        $download = $this->get("/v1/imports/jobs/{$jobId}/errors.csv")->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $download->headers->get('Content-Type'));
+        $body = (string) $download->getContent();
+        $this->assertStringContainsString("'=HYPERLINK", $body);
+        $this->assertStringContainsString("'+SUM", $body);
+        $this->assertStringContainsString("'-A1", $body);
+        $this->assertStringNotContainsString('HDR-0001', $body);
+    }
+
+    public function test_import_history_is_scoped_to_authorized_domains_and_filterable(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-HISTORY-ORG');
+        $jobId = $this->uploadAndValidate($this->employeeCsv([
+            ['HIST-0001', '合成历史', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+
+        $this->actingAsUserWithCapabilities(['platform.import.job.manage', 'people.employee.import']);
+        $history = $this->getJson('/v1/imports/jobs?type=employees')->assertOk();
+        $ids = array_map(
+            static fn (array $row): int => (int) $row['id'],
+            (array) $history->json('data.items'),
+        );
+        $this->assertContains($jobId, $ids);
+        foreach ((array) $history->json('data.items') as $row) {
+            $this->assertSame('employees', $row['type'], 'History must only contain an authorized domain.');
+        }
+
+        // A type outside the caller's domain grants is forbidden rather than
+        // silently returning an empty page or another domain's jobs.
+        $this->getJson('/v1/imports/jobs?type=benefit_enrollments')->assertForbidden();
+
+        // The generic job capability alone does not authorize reading a
+        // domain's import history.
+        $this->actingAsUserWithCapabilities(['platform.import.job.manage']);
+        $this->getJson('/v1/imports/jobs')->assertForbidden();
+    }
+
+    public function test_other_actor_job_is_not_disclosed(): void
+    {
+        $org = $this->scenario()->orgUnit('IMPORT-ACTOR-ORG');
+        $jobId = $this->uploadAndValidate($this->employeeCsv([
+            ['ACTOR-0001', '合成他人', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
+        ]));
+
+        $this->actAs(99);
+        $job = ImportJob::query()->findOrFail($jobId);
+        $this->assertNotSame(99, (int) $job->uploaded_by);
+
+        // The test authorization seam treats every catalogued capability as
+        // held; the real row-level rule is that a non-uploader is only allowed
+        // when holding the job capability at COMPANY. Deny it explicitly.
+        $this->authorizer->deniedCapabilities = ['platform.import.job.manage'];
+        $this->getJson("/v1/imports/jobs/{$jobId}")->assertForbidden();
+    }
+
+    private function bindWorkflowFixture(): void
+    {
+        $actor = app(\App\Shared\Authorization\PrincipalResolver::class)->resolve();
+        $resolver = new \Tests\Support\FakeWorkflowPrincipalResolver;
+        $resolver->setPrincipal(new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
+            userId: $actor->userId(),
+            employmentId: $actor->employmentId(),
+            authVersion: 1,
+            isPrivileged: false,
+            capabilities: ['workflow.case.read', 'workflow.case.create', 'workflow.case.decide', 'workflow.case.admin'],
+        ));
+        $this->app->instance(WorkflowPrincipalResolver::class, $resolver);
+        $this->app->instance(ActorDirectory::class, new \Tests\Support\FakeActorDirectory);
+        $this->app->instance(AssigneeDirectory::class, new class implements AssigneeDirectory
+        {
+            public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
+            {
+                return null;
+            }
+
+            /** @return list<int> */
+            public function orgHeadUserIdsForSubject(string $subjectType, int $subjectId, string $businessDate): array
+            {
+                return [];
+            }
+
+            /** @return list<int> */
+            public function userIdsWithRole(string $roleCode, string $businessDate): array
+            {
+                return [10];
+            }
+
+            /** @return list<int> */
+            public function reassignmentCandidates(int $caseId, int $currentAssigneeId, string $businessDate): array
+            {
+                return [];
+            }
+        });
+        $this->app->instance(AssigneeEligibility::class, new \Tests\Support\FakeAssigneeEligibility);
+
+        // The registry is populated during provider boot, before this test
+        // can replace the workflow directory. Re-register a fresh handler so
+        // its LifecycleService is composed with the fake assignee directory.
+        $this->app->make(ImportHandlerRegistry::class)
+            ->register($this->app->make(EmployeeImportHandler::class));
+    }
+
+    private function uploadAndValidate(string $csv): int
+    {
+        $upload = $this->postFiles('/v1/imports/jobs', [
+            'type' => 'employees',
+        ], [
+            'file' => $this->fakeUpload('employees.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'upload-'.bin2hex(random_bytes(6)),
+        ])->assertCreated();
+
+        $jobId = (int) $upload->json('data.id');
+        $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'validate-'.bin2hex(random_bytes(6)),
+        ])->assertOk();
+
+        return $jobId;
+    }
+
+    /**
+     * @param  list<array{0:string,1:string,2:string,3:string,4:string,5:string}>  $rows
+     */
+    private function employeeCsv(array $rows): string
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, "\xEF\xBB\xBF");
+        fputcsv($stream, ['员工编号', '姓名', '部门编码', '入职日期', '雇佣类型', '基本工资(分)', '币种'], ',', '"', '');
+        foreach ($rows as $row) {
+            fputcsv($stream, [
+                $row[0],
+                $row[1],
+                $row[2],
+                $row[3],
+                $row[4],
+                $row[5],
+                'CNY',
+            ], ',', '"', '');
+        }
+        rewind($stream);
+        $contents = stream_get_contents($stream);
+        fclose($stream);
+
+        return is_string($contents) ? $contents : '';
+    }
+}

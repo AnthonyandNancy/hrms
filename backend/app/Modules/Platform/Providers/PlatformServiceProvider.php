@@ -7,6 +7,8 @@ namespace App\Modules\Platform\Providers;
 use App\Modules\Platform\Contracts\DictionaryReader;
 use App\Modules\Platform\Contracts\FileObjectReader;
 use App\Modules\Platform\Contracts\IdempotencyRunner;
+use App\Modules\Platform\Contracts\ImportAuthorization;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Platform\Contracts\InstallationStateStore;
 use App\Modules\Platform\Contracts\MenuOverrideReader;
 use App\Modules\Platform\Contracts\MenuOverrideWriter;
@@ -15,6 +17,12 @@ use App\Modules\Platform\Contracts\NotificationTransport;
 use App\Modules\Platform\Contracts\OutboxDispatcher;
 use App\Modules\Platform\Contracts\ParameterReader;
 use App\Modules\Platform\Contracts\PrivateFileStore;
+use App\Modules\Platform\Imports\Contracts\ImportHandlerRegistry;
+use App\Modules\Platform\Imports\Services\DenyImportAuthorization;
+use App\Modules\Platform\Imports\Services\ImportJobService;
+use App\Modules\Platform\Imports\Services\ImportValidationService;
+use App\Modules\Platform\Imports\Support\ImportFileParser;
+use App\Modules\Platform\Imports\Support\ImportTemplateWriter;
 use App\Modules\Platform\Migration\Adapters\DatabaseMigrationTarget;
 use App\Modules\Platform\Migration\Enums\MigrationDomain;
 use App\Modules\Platform\Migration\Services\MigrationTargetRegistry;
@@ -54,6 +62,14 @@ final class PlatformServiceProvider extends ServiceProvider
         $this->app->bind(MenuOverrideWriter::class, MenuOverrideService::class);
         $this->app->bind(NotificationDeliveryLedger::class, EloquentNotificationDeliveryLedger::class);
         $this->app->bind(NotificationTransport::class, UnavailableNotificationTransport::class);
+
+        $this->app->singleton(ImportHandlerRegistry::class);
+        $this->app->alias(ImportHandlerRegistry::class, ImportHandlerRegistrar::class);
+        $this->app->bindIf(ImportAuthorization::class, DenyImportAuthorization::class);
+        $this->app->singleton(ImportFileParser::class);
+        $this->app->singleton(ImportTemplateWriter::class);
+        $this->app->singleton(ImportJobService::class);
+        $this->app->singleton(ImportValidationService::class);
 
         $this->app->singleton(MigrationTargetRegistry::class, function (): MigrationTargetRegistry {
             $registry = new MigrationTargetRegistry;

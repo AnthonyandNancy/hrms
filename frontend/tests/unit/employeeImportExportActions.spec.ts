@@ -18,11 +18,20 @@ const api = vi.hoisted(() => ({
 const actionsApi = vi.hoisted(() => ({
   exportEmployees: vi.fn(),
   saveEmployeeExport: vi.fn(),
-  listEmployeeImportBatches: vi.fn(),
+}))
+
+const importHistoryApi = vi.hoisted(() => ({
+  listImportHistory: vi.fn(),
+  importStatusLabel: (status: string) => ({
+    READY: '可提交',
+    SUCCEEDED: '全部成功',
+    FAILED: '失败',
+  }[status] ?? '未知状态'),
 }))
 
 vi.mock('@/modules/people/employees/api', () => api)
 vi.mock('@/modules/people/employees/listActionsApi', () => actionsApi)
+vi.mock('@/modules/platform/api/importHistory', () => importHistoryApi)
 
 import EmployeeListPage from '@/modules/people/employees/pages/EmployeeListPage.vue'
 import EmployeeImportDrawer from '@/modules/people/employees/components/EmployeeImportDrawer.vue'
@@ -77,23 +86,27 @@ beforeEach(() => {
   })
   api.listOrgUnits.mockResolvedValue([])
   api.listPositions.mockResolvedValue([])
-  actionsApi.listEmployeeImportBatches.mockResolvedValue({
+  importHistoryApi.listImportHistory.mockResolvedValue({
     items: [
       {
         id: 5,
-        status: 'VALIDATED',
+        type: 'employees',
+        schemaVersion: 'v1',
+        format: 'xlsx',
+        status: 'READY',
         originalName: 'synthetic-import.xlsx',
         totalRows: 3,
         validRows: 2,
-        failedRows: 1,
-        errors: [],
+        invalidRows: 1,
+        committedRows: 0,
+        failedRows: 0,
         validatedAt: '2026-11-23T01:00:00Z',
         committedAt: null,
         createdAt: '2026-11-23T00:00:00Z',
       },
     ],
     page: 1,
-    page_size: 20,
+    pageSize: 20,
     total: 1,
   })
   actionsApi.exportEmployees.mockResolvedValue({
@@ -103,30 +116,46 @@ beforeEach(() => {
 })
 
 describe('employee list import/export actions', () => {
-  it('shows import results only with manage and export only with export capability', async () => {
+  it('shows import history only with both job and employee import capabilities', async () => {
     const reader = await mountPage(['people.employee.read'])
     expect(reader.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(false)
+    expect(reader.wrapper.find('[data-testid="employee-import"]').exists()).toBe(false)
     expect(reader.wrapper.find('[data-testid="employee-export"]').exists()).toBe(false)
 
     const manager = await mountPage(['people.employee.read', 'people.employee.manage'])
-    expect(manager.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(true)
+    expect(manager.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(false)
     expect(manager.wrapper.find('[data-testid="employee-export"]').exists()).toBe(false)
+
+    const importer = await mountPage([
+      'people.employee.read',
+      'people.employee.manage',
+      'platform.import.job.manage',
+      'people.employee.import',
+    ])
+    expect(importer.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(true)
+    expect(importer.wrapper.find('[data-testid="employee-import"]').exists()).toBe(true)
+    expect(importer.wrapper.find('[data-testid="employee-export"]').exists()).toBe(false)
 
     const exporter = await mountPage(['people.employee.read', 'people.employee.export'])
     expect(exporter.wrapper.find('[data-testid="employee-export"]').exists()).toBe(true)
     expect(exporter.wrapper.find('[data-testid="employee-imports"]').exists()).toBe(false)
   })
 
-  it('opens a drawer that renders only persisted import batches', async () => {
-    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage'])
+  it('opens a drawer that renders only real platform import jobs', async () => {
+    const { wrapper } = await mountPage([
+      'people.employee.read',
+      'people.employee.manage',
+      'platform.import.job.manage',
+      'people.employee.import',
+    ])
 
     await wrapper.get('[data-testid="employee-imports"]').trigger('click')
     await flushPromises()
 
-    expect(actionsApi.listEmployeeImportBatches).toHaveBeenCalledWith(1, 50)
+    expect(importHistoryApi.listImportHistory).toHaveBeenCalledWith(1, 20, 'employees')
     expect(wrapper.get('[data-testid="import-batch-5"]').text()).toContain('synthetic-import.xlsx')
-    expect(wrapper.get('[data-testid="import-batch-5"]').text()).toContain('校验完成')
-    expect(wrapper.get('[data-testid="import-batch-5"]').text()).toContain('1')
+    expect(wrapper.get('[data-testid="import-batch-5"]').text()).toContain('可提交')
+    expect(wrapper.get('[data-testid="import-batch-5"]').text()).toContain('0 / 0 / 3')
   })
 
   it('exports with the current list filters and triggers a real download', async () => {
@@ -161,7 +190,7 @@ describe('employee list import/export actions', () => {
 
 describe('EmployeeImportDrawer', () => {
   it('shows a forbidden state instead of invented rows', async () => {
-    actionsApi.listEmployeeImportBatches.mockRejectedValue(
+    importHistoryApi.listImportHistory.mockRejectedValue(
       new ApiError('FORBIDDEN', 'forbidden', { status: 403 }),
     )
 

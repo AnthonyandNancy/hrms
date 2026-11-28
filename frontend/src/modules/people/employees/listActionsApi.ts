@@ -1,86 +1,12 @@
 import axios from 'axios'
 import { ApiError } from '@/api/errors'
-import { resourceGet } from '@/api/resourceClient'
 
 /**
- * Employee-directory list actions that moved out of standalone pages:
- * import-batch results and the as-of CSV export. Reads never fabricate rows;
- * the export uses the same filter object as `listEmployees`.
+ * Employee-directory list actions that moved out of standalone pages: the
+ * as-of CSV export. Import history now reads the versioned Platform job table
+ * through `@/modules/platform/api/importHistory`; the legacy
+ * `employee_import_batches` reader is intentionally gone.
  */
-export type EmployeeImportBatch = {
-  id: number
-  status: string
-  originalName: string
-  totalRows: number
-  validRows: number
-  failedRows: number
-  errors: unknown[]
-  validatedAt: string | null
-  committedAt: string | null
-  createdAt: string | null
-}
-
-export type EmployeeImportBatchPage = {
-  items: EmployeeImportBatch[]
-  page: number
-  page_size: number
-  total: number
-}
-
-type RecordValue = Record<string, unknown>
-
-function isRecord(value: unknown): value is RecordValue {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function numberOrNull(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value)
-  return null
-}
-
-function stringOrNull(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null
-}
-
-function normaliseBatch(row: RecordValue): EmployeeImportBatch | null {
-  const id = numberOrNull(row.id)
-  if (id === null || id <= 0) return null
-
-  return {
-    id,
-    status: stringOrNull(row.status) ?? 'UNKNOWN',
-    originalName: stringOrNull(row.original_name) ?? `批次 #${id}`,
-    totalRows: numberOrNull(row.total_rows) ?? 0,
-    validRows: numberOrNull(row.valid_rows) ?? 0,
-    failedRows: numberOrNull(row.failed_rows) ?? 0,
-    errors: Array.isArray(row.errors) ? row.errors : [],
-    validatedAt: stringOrNull(row.validated_at),
-    committedAt: stringOrNull(row.committed_at),
-    createdAt: stringOrNull(row.created_at),
-  }
-}
-
-export async function listEmployeeImportBatches(page = 1, pageSize = 20): Promise<EmployeeImportBatchPage> {
-  const raw = await resourceGet<unknown>('/v1/employee-imports', { page, page_size: pageSize })
-
-  if (!isRecord(raw)) {
-    return { items: [], page, page_size: pageSize, total: 0 }
-  }
-
-  const items = Array.isArray(raw.items)
-    ? raw.items.filter(isRecord).map(normaliseBatch).filter((row): row is EmployeeImportBatch => row !== null)
-    : []
-  const total = numberOrNull(raw.total) ?? items.length
-
-  return {
-    items,
-    page: numberOrNull(raw.page) ?? page,
-    page_size: numberOrNull(raw.page_size) ?? pageSize,
-    total,
-  }
-}
-
 export type EmployeeExportFilter = {
   as_of: string
   org_unit_id?: number

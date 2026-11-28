@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Talent\Providers;
 
 use App\Modules\Payroll\Contracts\PerformanceBonusDirectory;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Talent\Contracts\OfferIntegrityReader;
 use App\Modules\Talent\Contracts\RecruitmentFunnelDirectory;
+use App\Modules\Talent\Imports\CandidateImportHandler;
 use App\Modules\Talent\Services\OfferIntegrityReaderService;
 use App\Modules\Talent\Services\PerformanceBonusDirectoryService;
 use App\Modules\Talent\Services\UnavailableRecruitmentFunnelDirectory;
@@ -49,5 +51,8 @@ final class TalentServiceProvider extends ServiceProvider
                 \App\Modules\Talent\Console\SeedTalentProgramsCommand::class,
             ]);
         }
+
+        $registrar = $this->app->make(ImportHandlerRegistrar::class);
+        $registrar->registerLazy(CandidateImportHandler::TYPE, fn (): CandidateImportHandler => $this->app->make(CandidateImportHandler::class));
     }
 }

@@ -20,6 +20,8 @@ use App\Modules\Payroll\Contracts\PayslipPublicationNotifier;
 use App\Modules\Payroll\Contracts\PayslipWorkspaceDirectory;
 use App\Modules\Payroll\Contracts\PerformanceBonusDirectory;
 use App\Modules\Payroll\Domain\PayrollCalculator;
+use App\Modules\Payroll\Imports\BenefitImportHandler;
+use App\Modules\Payroll\Imports\CompensationImportHandler;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\Payroll\Services\ApprovalService;
 use App\Modules\Payroll\Services\BenefitPayrollInputService;
@@ -44,6 +46,7 @@ use App\Modules\Payroll\Services\ReopenService;
 use App\Modules\Payroll\Services\SnapshotService;
 use App\Modules\Payroll\Services\TaxParameterResolver;
 use App\Modules\Payroll\Services\UnavailablePayrollCostDirectory;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Time\Contracts\PayrollPeriodLockReader;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use Illuminate\Support\ServiceProvider;
@@ -91,6 +94,10 @@ final class PayrollServiceProvider extends ServiceProvider
         PayrollRun::updated(function (PayrollRun $run): void {
             $this->app->make(PayrollPublicationEventBridge::class)->handle($run);
         });
+
+        $registrar = $this->app->make(ImportHandlerRegistrar::class);
+        $registrar->registerLazy(CompensationImportHandler::TYPE, fn (): CompensationImportHandler => $this->app->make(CompensationImportHandler::class));
+        $registrar->registerLazy(BenefitImportHandler::TYPE, fn (): BenefitImportHandler => $this->app->make(BenefitImportHandler::class));
 
         if ($this->app->runningInConsole()) {
             $this->commands([

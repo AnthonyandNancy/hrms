@@ -4,6 +4,8 @@ import { ElDrawer } from 'element-plus'
 
 type OverlaySize = 'sm' | 'md' | 'lg'
 
+defineOptions({ inheritAttrs: false })
+
 const props = withDefaults(
   defineProps<{
     modelValue: boolean
@@ -88,6 +90,7 @@ function focusField(field: string): void {
 
 <template>
   <ElDrawer
+    v-bind="$attrs"
     :model-value="props.modelValue"
     :title="props.title"
     :size="drawerSize"

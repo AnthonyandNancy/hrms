@@ -96,6 +96,21 @@ abstract class PeopleTestCase extends TestCase
     }
 
     /**
+     * Multipart command carrying a real uploaded-file object. The plain
+     * postMultipart() helper above only sends scalar fields; import/upload
+     * routes must receive an UploadedFile, not a string path.
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  array<string, \Illuminate\Http\UploadedFile>  $files
+     * @param  array<string, string>  $headers
+     * @return \Illuminate\Testing\TestResponse<\Illuminate\Http\Response>
+     */
+    protected function postFiles(string $uri, array $fields, array $files, array $headers = []): \Illuminate\Testing\TestResponse
+    {
+        return $this->call('POST', $uri, $fields, [], $files, $this->transformHeadersToServerVars($headers));
+    }
+
+    /**
      * Build a synthetic uploaded file; never real personal data.
      */
     protected function fakeUpload(string $name, string $contents): \Illuminate\Http\UploadedFile

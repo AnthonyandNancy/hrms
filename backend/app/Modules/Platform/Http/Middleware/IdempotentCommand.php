@@ -56,11 +56,32 @@ final class IdempotentCommand
             return $next($request);
         }
 
+        // Uploads are command input too. Hash the file bytes and identifying
+        // metadata instead of putting an UploadedFile object into JSON so the
+        // same file and fields replay deterministically.
+        $payload = $request->all();
+        foreach ($request->allFiles() as $field => $uploaded) {
+            $files = is_array($uploaded) ? $uploaded : [$uploaded];
+            $payload[$field] = array_map(static function ($file): array {
+                if (! $file instanceof \Illuminate\Http\UploadedFile) {
+                    return ['invalid' => true];
+                }
+
+                $path = (string) $file->getRealPath();
+
+                return [
+                    'name' => (string) $file->getClientOriginalName(),
+                    'size' => (int) $file->getSize(),
+                    'sha256' => is_file($path) ? (string) hash_file('sha256', $path) : '',
+                ];
+            }, $files);
+        }
+
         $result = $this->idempotency->run(
             principalId: $principal->userId(),
             scope: $request->method().':'.$request->path(),
             key: $key,
-            payload: $request->all(),
+            payload: $payload,
             operation: function () use ($request, $next): array {
                 $response = $next($request);
 

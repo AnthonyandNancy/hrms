@@ -1,0 +1,41 @@
+V2.5 Step 6 live import verification (isolated synthetic SQLite database)
+Executed: 2026-11-29 (Asia/Singapore); backend http://127.0.0.1:8001
+
+Setup
+- New database backend/database/v25-step6-live.sqlite created for this check.
+- 101 migrations applied; hrms:install created company V25-STEP6 and the sole
+  administrator v25.step6.admin; cross-check logs: live-migrate.log, live-install.log.
+- Synthetic demo users/roles were seeded only to provide a real HR_ADMIN approver
+  for the onboarding workflow. No real personal data.
+
+Executed flow (real HTTP, real DB, real capability checks)
+1. POST /v1/auth/login as v25.step6.admin -> 200 OK, CSRF token issued.
+2. GET /v1/org-units/tree -> 200 OK, real org units returned.
+3. POST /v1/imports/jobs (multipart CSV, type=employees, 2 synthetic rows)
+   -> 201 CREATED, job id=2, status=UPLOADED.
+4. POST /v1/imports/jobs/2/validate -> 200 OK, status=READY,
+   total_rows=2, valid_rows=2, preview_hash present.
+5. Repeated POST validate -> 200 OK, same READY preview (no duplicate rows).
+6. POST /v1/imports/jobs/2/commit (preview_hash + Idempotency-Key)
+   -> 200 OK, status=SUCCEEDED, committed_rows=2, failed_rows=0.
+7. GET /v1/imports/jobs?type=employees -> 200 OK, total=2 real jobs.
+8. GET /v1/imports/jobs/2 -> 200 OK, status=SUCCEEDED.
+
+Post-commit database assertions
+- import_jobs=2 (first attempt + successful run); import_rows=4.
+- Successful rows 2 and 3: entity_type=onboarding_case, entity_id=1 and 2,
+  result_status=SUCCEEDED.
+- CaseModel rows: 2 ONBOARDING cases (CASE-20261128-000001/2) created through
+  the Lifecycle command, not by writing People tables.
+- users=6 (seed baseline only; zero accounts created by import).
+- employment_user_links=0 (employee import created no IAM link).
+- persons=0 and employments=0 immediately after commit: employee rows are created
+  only when the onboarding approval effect executes, which is the intended
+  Step 6 boundary.
+
+First attempt note
+- An initial job (id=1) validated READY but every row failed with DOMAIN_REJECTED
+  "Approval node has no eligible assignee" because no HR_ADMIN user existed yet in
+  the brand-new isolated database. After seeding the synthetic HR_ADMIN approver,
+  a new upload (job id=2) succeeded end-to-end. This is proof of honest per-row
+  failure reporting, not a platform bypass.

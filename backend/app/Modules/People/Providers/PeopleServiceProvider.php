@@ -25,6 +25,8 @@ use App\Modules\People\Contracts\PeopleWorkspaceDirectory;
 use App\Modules\People\Contracts\PositionOccupancyDirectory;
 use App\Modules\People\Contracts\WorkforceIntegrityDirectory;
 use App\Modules\People\Contracts\WorkforceReportingDirectory;
+use App\Modules\People\Imports\ContractImportHandler;
+use App\Modules\People\Imports\EmployeeImportHandler;
 use App\Modules\People\Services\AssignmentDirectoryService;
 use App\Modules\People\Services\DepartmentMembershipService;
 use App\Modules\People\Services\DepartmentStaffingService;
@@ -42,6 +44,7 @@ use App\Modules\People\Services\OrgAssignmentImpactService;
 use App\Modules\People\Services\PeopleDirectoryService;
 use App\Modules\People\Services\PeopleEmploymentWriterService;
 use App\Modules\People\Services\PositionOccupancyService;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
 use App\Shared\Time\Clock;
@@ -92,5 +95,10 @@ final class PeopleServiceProvider extends ServiceProvider
                 PeopleAsOfCheckCommand::class,
             ]);
         }
+
+        $registrar = $this->app->make(ImportHandlerRegistrar::class);
+        $registrar->registerLazy(EmployeeImportHandler::TYPE, fn (): EmployeeImportHandler => $this->app->make(EmployeeImportHandler::class));
+        $registrar->registerLazy(ContractImportHandler::TYPE, fn (): ContractImportHandler => $this->app->make(ContractImportHandler::class));
+
     }
 }

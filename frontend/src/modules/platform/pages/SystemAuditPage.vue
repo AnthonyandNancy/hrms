@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { ApiError } from '@/api/errors'
 import { formatDateTimeInTimezone } from '@/utils/format'
@@ -21,9 +22,11 @@ import {
   metadataRows,
 } from '../labels'
 import AuditHealthPanel from '../components/AuditHealthPanel.vue'
+import { importStatusLabel, listImportHistory, type ImportHistoryRow } from '../api/importHistory'
 
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.audit.read'))
+const canImport = computed(() => session.can('platform.import.job.manage') && session.can('people.employee.import'))
 
 const loading = ref(true)
 const exporting = ref(false)
@@ -35,6 +38,12 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const selected = ref<AuthEvent | null>(null)
+const importRows = ref<ImportHistoryRow[]>([])
+const importTotal = ref(0)
+const importPage = ref(1)
+const importPageSize = ref(10)
+const importLoading = ref(false)
+const importError = ref<unknown>(null)
 
 const RESULT_FILTERS = [
   { value: '', label: '全部结果' },
@@ -94,6 +103,29 @@ const columns: DataTableColumn[] = [
 
 const selectedMetadata = computed(() => (selected.value === null ? [] : metadataRows(selected.value.metadata)))
 
+const importColumns: DataTableColumn[] = [
+  { key: 'id', label: '批次', width: '90px' },
+  { key: 'originalName', label: '文件名', minWidth: '190px' },
+  { key: 'type', label: '类型', width: '120px' },
+  { key: 'statusLabel', label: '状态', width: '110px' },
+  { key: 'counts', label: '成功 / 失败 / 总行', minWidth: '150px' },
+  { key: 'createdAt', label: '创建时间', width: '160px' },
+]
+
+const importDisplayRows = computed(() => importRows.value.map((row) => ({
+  ...row,
+  statusLabel: importStatusLabel(row.status),
+  counts: `${row.committedRows} / ${row.failedRows} / ${row.totalRows}`,
+  createdAt: formatDateTimeInTimezone(row.createdAt),
+})))
+
+function importStatusTone(status: string): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'SUCCEEDED') return 'success'
+  if (status === 'PARTIAL') return 'warning'
+  if (status === 'FAILED' || status === 'INVALID') return 'danger'
+  return 'info'
+}
+
 function resetFilters(): void {
   filters.actor = ''
   filters.action = ''
@@ -126,6 +158,36 @@ async function loadEvents(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+async function loadImportHistory(): Promise<void> {
+  if (!canImport.value) return
+  importLoading.value = true
+  importError.value = null
+  try {
+    const result = await listImportHistory(importPage.value, importPageSize.value)
+    importRows.value = result.items
+    importTotal.value = result.total
+    importPage.value = result.page
+    importPageSize.value = result.pageSize
+  } catch (error) {
+    importRows.value = []
+    importTotal.value = 0
+    importError.value = error
+  } finally {
+    importLoading.value = false
+  }
+}
+
+function changeImportPage(next: number): void {
+  importPage.value = next
+  void loadImportHistory()
+}
+
+function changeImportPageSize(next: number): void {
+  importPageSize.value = next
+  importPage.value = 1
+  void loadImportHistory()
 }
 
 async function exportEvents(): Promise<void> {
@@ -167,6 +229,7 @@ onMounted(() => {
     return
   }
   void loadEvents()
+  void loadImportHistory()
 })
 </script>
 
@@ -220,18 +283,19 @@ onMounted(() => {
           <div class="audit-field" role="group" aria-label="按结果筛选">
             <span>结果</span>
             <div class="audit-result-chips">
-              <button
+              <el-button
                 v-for="option in RESULT_FILTERS"
                 :key="option.value"
-                type="button"
+                size="small"
                 class="audit-result-chip"
                 :class="{ 'audit-result-chip--active': filters.result === option.value }"
+                :type="filters.result === option.value ? 'primary' : 'default'"
                 :aria-pressed="filters.result === option.value"
                 :data-testid="`audit-filter-result-${option.value || 'all'}`"
                 @click="filters.result = option.value"
               >
                 {{ option.label }}
-              </button>
+              </el-button>
             </div>
           </div>
           <label class="audit-field">
@@ -320,12 +384,50 @@ onMounted(() => {
         </DataTable>
       </section>
 
-      <el-dialog
+      <section v-if="canImport" class="panel" data-testid="import-history">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">导入批次历史</h2>
+            <p class="panel__subtitle">来自版本化导入平台的真实任务及逐行结果汇总；预览阶段不写业务数据。</p>
+          </div>
+          <el-button plain :disabled="importLoading" @click="loadImportHistory">刷新导入历史</el-button>
+        </div>
+
+        <p v-if="importError" class="muted" role="alert">{{ platformErrorCopy(importError) }}</p>
+        <DataTable
+          v-if="!importError"
+          :columns="importColumns"
+          :rows="importDisplayRows"
+          :total="importTotal"
+          :page="importPage"
+          :page-size="importPageSize"
+          :loading="importLoading"
+          row-key="id"
+          :row-test-id="(row) => `import-history-${row.id}`"
+          data-testid="import-history-table"
+          empty-title="暂无导入批次"
+          @update:page="changeImportPage"
+          @update:page-size="changeImportPageSize"
+        >
+          <template #cell-statusLabel="{ row }">
+            <el-tag size="small" :type="importStatusTone(String(row.status))">
+              {{ row.statusLabel }}
+            </el-tag>
+          </template>
+          <template #cell-id="{ row }">
+            <RouterLink :to="`/system/audit?import=${row.id}`" class="mono">#{{ row.id }}</RouterLink>
+          </template>
+        </DataTable>
+      </section>
+
+      <FormDialog
         :model-value="selected !== null"
         title="审计事件明细"
-        width="560px"
+        size="md"
         data-testid="audit-detail-dialog"
-        @close="selected = null"
+        confirm-text="关闭"
+        @update:model-value="selected = null"
+        @confirm="selected = null"
       >
         <div v-if="selected !== null" class="audit-detail">
           <el-descriptions :column="1" border>
@@ -352,10 +454,7 @@ onMounted(() => {
           </dl>
           <p v-else class="muted">该事件没有可展示的上下文字段。</p>
         </div>
-        <template #footer>
-          <el-button @click="selected = null">关闭</el-button>
-        </template>
-      </el-dialog>
+      </FormDialog>
     </template>
   </PageShell>
 </template>
@@ -373,20 +472,10 @@ onMounted(() => {
   gap: 4px;
 }
 .audit-result-chip {
-  padding: 3px 8px;
-  color: var(--color-ink-secondary);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-line);
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
   border-radius: 999px;
-}
-.audit-result-chip--active {
-  color: var(--color-brand-deep, #0f4956);
-  background: #eaf4f7;
-  border-color: #a8d2dc;
 }
 .audit-field {
   display: flex;

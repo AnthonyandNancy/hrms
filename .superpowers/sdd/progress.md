@@ -277,4 +277,9 @@ Baseline HEAD: `980c6de2054bae2a4d172ebb8f2fda3690362af3`
   lifecycle/schedule/contract/compensation reference validation added; 17 picker tests, 140
   focused frontend tests and 1,653 backend tests pass. Full frontend unit suite retains 17
   pre-existing failures (verified independent of Step 4 changes), recorded FAIL not PASS.
-- Step 6: next — versioned import platform with domain-owned handlers.
+- Step 6: complete — versioned import platform, nine lazy domain handlers, secure XLSX/CSV
+  parser/templates, zero-write preview, reauthorized per-row commit/retry, scoped history,
+  ImportWizard + employee/audit history UI. 75 import tests, 70 contract tests, 1,728 backend
+  tests and 121/731 frontend tests pass; isolated live upload→preview→commit succeeded with
+  zero IAM accounts created. Full real-browser import journey remains BLOCKED to Step 13.
+- Step 7: next — M01/M19 management workbench, account/employee separation, self-service retirement.

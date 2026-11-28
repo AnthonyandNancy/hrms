@@ -145,7 +145,7 @@ describe('system users permissions management', () => {
 
   it('assigns a selected role with a reason and idempotency key', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
@@ -162,7 +162,7 @@ describe('system users permissions management', () => {
 
   it('requires and submits binding anchors for org and payroll-run roles', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"]').setValue(true)
@@ -191,14 +191,14 @@ describe('system users permissions management', () => {
 
   it('revokes a role and shows immediate denial reasons in the preview', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="permission-preview"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="permission-preview"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="permission-preview-panel"]').text()).toContain('员工列表')
     expect(wrapper.find('[data-testid="denied-list"]').text()).toContain('角色未授予该页面')
 
-    await wrapper.find('[data-testid="permission-preview"]').trigger('click')
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="permission-preview"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic revocation')
     await wrapper.find('[data-testid="role-remove-HR_SPECIALIST"]').trigger('click')
@@ -279,7 +279,7 @@ describe('system users permissions management', () => {
 
   it('shows a clear role diff before saving additions and removals', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
@@ -310,7 +310,7 @@ describe('system users permissions management', () => {
 
   it('groups effective capabilities by module and summarises anchors and field profiles', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="permission-preview"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="permission-preview"]').trigger('click')
     await flushPromises()
 
     const panel = wrapper.find('[data-testid="permission-preview-panel"]')
@@ -358,7 +358,7 @@ describe('system users permissions management', () => {
       }),
     )
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
     await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
@@ -373,7 +373,7 @@ describe('system users permissions management', () => {
 
   it('confirms revoking every session by display name and uses the audited status command', async () => {
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="user-revoke-sessions"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="user-revoke-sessions"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="confirm-message"]').text()).toContain('爱丽丝（合成）')
@@ -423,7 +423,7 @@ describe('system users permissions management', () => {
       return Promise.resolve({})
     })
     const wrapper = await mountPage()
-    await wrapper.find('[data-testid="assign-roles"]').trigger('click')
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="user-role-drawer"]').text()).toContain('没有读取角色目录的权限')
@@ -433,10 +433,10 @@ describe('system users permissions management', () => {
     const wrapper = await mountPage(['iam.user.read'])
 
     expect(wrapper.find('[data-testid="user-create"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="assign-roles"]').exists()).toBe(false)
+    expect(wrapper.find('.el-table__body [data-testid="assign-roles"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="user-disable"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="user-revoke-sessions"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="permission-preview"]').exists()).toBe(true)
+    expect(wrapper.find('.el-table__body [data-testid="user-revoke-sessions"]').exists()).toBe(false)
+    expect(wrapper.find('.el-table__body [data-testid="permission-preview"]').exists()).toBe(true)
   })
 
   it('keeps tenant and legal-entity vocabulary out of the user workbench sources', () => {

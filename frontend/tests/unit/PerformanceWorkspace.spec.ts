@@ -373,7 +373,7 @@ describe('performance workspace detail entry', () => {
     })
 
     const wrapper = await mountAt(PerformanceWorkspacePage, '/performance')
-    const open = wrapper.get('[data-testid="performance-open-cycle"]')
+    const open = wrapper.get('.el-table__body [data-testid="performance-open-cycle"]')
 
     expect(open.attributes('href')).toBe('/performance/cycles/9')
     expect(wrapper.find('[data-testid="performance-detail"]').exists()).toBe(false)

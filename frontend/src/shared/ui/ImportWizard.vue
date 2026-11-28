@@ -1,0 +1,545 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { ElAlert, ElButton, ElOption, ElProgress, ElSelect, ElTable, ElTableColumn, ElTag, ElUpload } from 'element-plus'
+import type { UploadFile } from 'element-plus'
+import { ApiError, errorCopy } from '@/api/errors'
+import { requestIdFromError } from '@/utils/renderErrors'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import {
+  commitImportJob,
+  downloadImportTemplate,
+  importErrorsUrl,
+  listImportTypes,
+  refreshImportJob,
+  retryFailedImportRows,
+  uploadImportFile,
+  validateImportJob,
+  type ImportJob,
+  type ImportPreviewRow,
+  type ImportType,
+} from '@/modules/platform/imports/api'
+
+/**
+ * One reusable import experience: template selection, upload, zero-write
+ * preview, explicit confirm, per-row result, error download and failed-row
+ * retry. All state comes from the server import job; nothing is simulated.
+ */
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean
+    /** Restrict to one domain type when launched from a page action. */
+    defaultType?: string | null
+    title?: string
+  }>(),
+  {
+    defaultType: null,
+    title: '批量导入',
+  },
+)
+
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  completed: [job: ImportJob]
+}>()
+
+defineOptions({ name: 'ImportWizard' })
+
+type Step = 'template' | 'upload' | 'preview' | 'result'
+type LoadState = 'idle' | 'loading' | 'ready' | 'error' | 'forbidden'
+
+const step = ref<Step>('template')
+const types = ref<ImportType[]>([])
+const typeState = ref<LoadState>('idle')
+const typeError = ref<string | null>(null)
+const selectedType = ref<string>('')
+const format = ref<'xlsx' | 'csv'>('xlsx')
+const selectedFile = ref<File | null>(null)
+const fileError = ref<string | null>(null)
+const submitting = ref(false)
+const submitError = ref<string | null>(null)
+const requestId = ref<string | null>(null)
+const job = ref<ImportJob | null>(null)
+const templateLoading = ref(false)
+const dirty = computed(
+  () => !submitting.value && step.value !== 'result' && (selectedFile.value !== null || job.value !== null),
+)
+
+const selectedDefinition = computed(() => types.value.find((entry) => entry.type === selectedType.value) ?? null)
+
+const previewRows = computed<ImportPreviewRow[]>(() => job.value?.preview?.rows ?? [])
+
+const previewCounts = computed(() => ({
+  new: job.value?.preview?.new ?? 0,
+  skipped: job.value?.preview?.skipped ?? 0,
+  error: job.value?.preview?.error ?? 0,
+}))
+
+const resultRows = computed(() => job.value?.rows ?? [])
+
+const canCommit = computed(
+  () => job.value !== null
+    && job.value.status === 'READY'
+    && job.value.previewHash !== null
+    && job.value.invalidRows === 0,
+)
+
+const canRetry = computed(
+  () => job.value !== null
+    && ['PARTIAL', 'FAILED'].includes(job.value.status)
+    && job.value.rows.some((row) => row.resultStatus === 'FAILED' && row.retryable),
+)
+
+const statusLabels: Readonly<Record<string, string>> = {
+  UPLOADED: '已上传',
+  VALIDATING: '校验中',
+  INVALID: '校验未通过',
+  READY: '可提交',
+  RUNNING: '执行中',
+  SUCCEEDED: '全部成功',
+  PARTIAL: '部分成功',
+  FAILED: '失败',
+  CANCELLED: '已取消',
+}
+
+function statusLabel(status: string): string {
+  return statusLabels[status] ?? '未知状态'
+}
+
+function statusTag(status: string): 'success' | 'warning' | 'danger' | 'info' | 'primary' {
+  if (status === 'SUCCEEDED' || status === 'READY') return 'success'
+  if (status === 'PARTIAL' || status === 'RUNNING' || status === 'UPLOADED') return 'warning'
+  if (status === 'FAILED' || status === 'INVALID') return 'danger'
+  return 'info'
+}
+
+function newIdempotencyKey(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID()}`
+}
+
+function forbidden(reason: unknown): boolean {
+  return reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')
+}
+
+function surfaceError(reason: unknown): void {
+  submitError.value = errorCopy(reason)
+  requestId.value = requestIdFromError(reason)
+}
+
+async function loadTypes(): Promise<void> {
+  typeState.value = 'loading'
+  typeError.value = null
+  try {
+    const rows = await listImportTypes()
+    types.value = props.defaultType === null
+      ? rows
+      : rows.filter((entry) => entry.type === props.defaultType)
+    if (selectedType.value === '' && types.value.length > 0) {
+      selectedType.value = types.value[0]?.type ?? ''
+    }
+    typeState.value = types.value.length === 0 ? 'idle' : 'ready'
+  } catch (reason) {
+    types.value = []
+    if (forbidden(reason)) {
+      typeState.value = 'forbidden'
+    } else {
+      typeState.value = 'error'
+      typeError.value = errorCopy(reason)
+      requestId.value = requestIdFromError(reason)
+    }
+  }
+}
+
+async function downloadTemplate(): Promise<void> {
+  if (selectedType.value === '' || templateLoading.value) return
+  templateLoading.value = true
+  submitError.value = null
+  try {
+    await downloadImportTemplate(selectedType.value, format.value)
+  } catch (reason) {
+    surfaceError(reason)
+  } finally {
+    templateLoading.value = false
+  }
+}
+
+function onFileChange(file: UploadFile): void {
+  selectedFile.value = file.raw ?? null
+  fileError.value = null
+  submitError.value = null
+}
+
+function onFileRemove(): void {
+  selectedFile.value = null
+}
+
+async function uploadAndValidate(): Promise<void> {
+  if (selectedType.value === '' || selectedFile.value === null || submitting.value) return
+  submitting.value = true
+  submitError.value = null
+  requestId.value = null
+  fileError.value = null
+
+  try {
+    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, newIdempotencyKey('import-upload'))
+    job.value = uploaded
+    step.value = 'preview'
+    const validated = await validateImportJob(uploaded.id, newIdempotencyKey('import-validate'))
+    job.value = validated
+    step.value = ['SUCCEEDED', 'PARTIAL', 'FAILED'].includes(validated.status) ? 'result' : 'preview'
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.code === 'VALIDATION_FAILED') {
+      fileError.value = errorCopy(reason)
+    } else {
+      surfaceError(reason)
+    }
+    if (job.value === null) step.value = 'upload'
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function commit(): Promise<void> {
+  if (job.value === null || job.value.previewHash === null || submitting.value) return
+  submitting.value = true
+  submitError.value = null
+  try {
+    const committed = await commitImportJob(job.value.id, job.value.previewHash, newIdempotencyKey('import-commit'))
+    job.value = committed
+    step.value = 'result'
+    emit('completed', committed)
+  } catch (reason) {
+    surfaceError(reason)
+    await recover()
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function retryFailed(): Promise<void> {
+  if (job.value === null || job.value.previewHash === null || submitting.value) return
+  submitting.value = true
+  submitError.value = null
+  try {
+    const retried = await retryFailedImportRows(job.value.id, job.value.previewHash, newIdempotencyKey('import-retry'))
+    job.value = retried
+    step.value = 'result'
+    emit('completed', retried)
+  } catch (reason) {
+    surfaceError(reason)
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function recover(): Promise<void> {
+  if (job.value === null) return
+  try {
+    job.value = await refreshImportJob(job.value.id)
+    if (job.value.status === 'SUCCEEDED' || job.value.status === 'PARTIAL' || job.value.status === 'FAILED') {
+      step.value = 'result'
+    } else {
+      step.value = 'preview'
+    }
+  } catch {
+    // Preserve the original, actionable submit error instead of replacing it
+    // with a secondary refresh failure.
+  }
+}
+
+function downloadErrors(): void {
+  if (job.value === null) return
+  window.open(importErrorsUrl(job.value.id), '_blank', 'noopener')
+}
+
+function startOver(): void {
+  job.value = null
+  selectedFile.value = null
+  fileError.value = null
+  submitError.value = null
+  requestId.value = null
+  step.value = 'template'
+}
+
+function close(): void {
+  emit('update:modelValue', false)
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) {
+      if (types.value.length === 0) void loadTypes()
+      if (props.defaultType !== null) selectedType.value = props.defaultType
+      step.value = 'template'
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  job.value = null
+})
+</script>
+
+<template>
+  <FormDrawer
+    :model-value="modelValue"
+    :title="title"
+    size="lg"
+    :dirty="dirty"
+    :confirm-loading="submitting"
+    :submit-error="submitError"
+    :confirm-text="step === 'preview' ? '确认提交导入' : step === 'result' && canRetry ? '重试失败行' : '关闭'"
+    @update:model-value="close"
+    @confirm="step === 'preview' ? commit() : step === 'result' && canRetry ? retryFailed() : close()"
+  >
+    <ol class="import-wizard__steps" aria-label="导入步骤">
+      <li :class="{ active: step === 'template' }">1. 选择类型与模板</li>
+      <li :class="{ active: step === 'upload' }">2. 上传文件</li>
+      <li :class="{ active: step === 'preview' }">3. 预览校验</li>
+      <li :class="{ active: step === 'result' }">4. 执行结果</li>
+    </ol>
+
+    <section v-if="step === 'template'" class="import-wizard__section">
+      <div v-if="typeState === 'loading'" role="status">正在加载可用导入类型…</div>
+      <el-alert v-else-if="typeState === 'forbidden'" type="error" :closable="false" show-icon title="无权使用导入功能。" />
+      <el-alert v-else-if="typeState === 'error'" type="error" :closable="false" show-icon :title="typeError ?? '加载失败'" />
+      <el-alert v-else-if="types.length === 0" type="info" :closable="false" show-icon title="当前没有可用的导入类型。" />
+
+      <template v-else>
+        <label class="import-wizard__label" for="import-type">导入类型</label>
+        <ElSelect id="import-type" v-model="selectedType" class="import-wizard__control" placeholder="选择导入类型">
+          <ElOption v-for="entry in types" :key="entry.type" :label="`${entry.label}（${entry.schemaVersion}）`" :value="entry.type" />
+        </ElSelect>
+
+        <label class="import-wizard__label" for="import-format">模板格式</label>
+        <ElSelect id="import-format" v-model="format" class="import-wizard__control">
+          <ElOption label="Excel (.xlsx)" value="xlsx" />
+          <ElOption label="UTF-8 CSV" value="csv" />
+        </ElSelect>
+
+        <ElButton :loading="templateLoading" data-testid="import-download-template" @click="downloadTemplate">
+          下载导入模板
+        </ElButton>
+
+        <div v-if="selectedDefinition" class="import-wizard__columns">
+          <h3>模板字段</h3>
+          <ul>
+            <li v-for="column in selectedDefinition.columns" :key="column.key">
+              <strong>{{ column.header }}</strong>
+              <span v-if="column.required" class="import-wizard__required">必填</span>
+              <span>{{ column.description }}</span>
+              <span v-if="column.dictionary?.length">{{ column.dictionary.join(' / ') }}</span>
+            </li>
+          </ul>
+        </div>
+
+        <ElButton type="primary" data-testid="import-next-upload" @click="step = 'upload'">下一步：上传文件</ElButton>
+      </template>
+    </section>
+
+    <section v-else-if="step === 'upload'" class="import-wizard__section">
+      <p>支持 .xlsx 或 UTF-8 CSV；最大 10 MB、10,000 行、100 列。文件中的宏、外部链接和公式会被拒绝。</p>
+      <ElUpload
+        drag
+        :auto-upload="false"
+        :limit="1"
+        accept=".xlsx,.csv"
+        :on-change="onFileChange"
+        :on-remove="onFileRemove"
+        data-testid="import-file-upload"
+      >
+        <div class="import-wizard__drop">将文件拖到此处，或点击选择文件</div>
+      </ElUpload>
+      <p v-if="selectedFile" class="import-wizard__file">已选择：{{ selectedFile.name }}</p>
+      <p v-if="fileError" class="import-wizard__error" role="alert">{{ fileError }}</p>
+      <p v-if="requestId" class="import-wizard__request">请求编号：{{ requestId }}</p>
+      <ElProgress v-if="submitting" :percentage="60" :show-text="false" status="warning" />
+      <div class="import-wizard__actions">
+        <ElButton :disabled="submitting" @click="step = 'template'">上一步</ElButton>
+        <ElButton
+          type="primary"
+          :loading="submitting"
+          :disabled="selectedFile === null || submitting"
+          data-testid="import-upload-validate"
+          @click="uploadAndValidate"
+        >
+          上传并校验
+        </ElButton>
+      </div>
+    </section>
+
+    <section v-else-if="step === 'preview'" class="import-wizard__section">
+      <template v-if="job">
+        <div class="import-wizard__summary">
+          <ElTag type="info">批次 #{{ job.id }}</ElTag>
+          <ElTag :type="statusTag(job.status)">{{ statusLabel(job.status) }}</ElTag>
+          <span>总计 {{ job.totalRows }} 行</span>
+          <span>可导入 {{ job.validRows }} 行</span>
+          <span>错误 {{ job.invalidRows }} 行</span>
+          <span>新增 {{ previewCounts.new }}</span>
+          <span>跳过 {{ previewCounts.skipped }}</span>
+        </div>
+
+        <p class="import-wizard__note">
+          预览没有写入任何业务数据。确认提交后系统会重新校验权限和引用，并逐行执行。
+        </p>
+
+        <div class="import-wizard__table">
+          <ElTable :data="previewRows" max-height="360" stripe>
+            <ElTableColumn prop="sourceRow" label="源行" width="80" />
+            <ElTableColumn prop="status" label="状态" width="100" />
+            <ElTableColumn prop="action" label="动作" width="100" />
+            <ElTableColumn prop="message" label="错误/冲突" min-width="240" />
+          </ElTable>
+        </div>
+
+        <ElAlert v-if="job.invalidRows > 0" type="warning" :closable="false" show-icon>
+          存在校验失败行，修正文件后重新上传；当前批次不能提交。
+        </ElAlert>
+        <p v-if="requestId" class="import-wizard__request">请求编号：{{ requestId }}</p>
+
+        <div class="import-wizard__actions">
+          <ElButton :disabled="submitting" @click="startOver">重新上传</ElButton>
+          <ElButton
+            type="primary"
+            :loading="submitting"
+            :disabled="!canCommit || submitting"
+            data-testid="import-commit"
+            @click="commit"
+          >
+            确认提交导入
+          </ElButton>
+        </div>
+      </template>
+      <div v-else role="status">正在校验导入文件…</div>
+    </section>
+
+    <section v-else class="import-wizard__section">
+      <template v-if="job">
+        <ElAlert
+          :type="job.status === 'SUCCEEDED' ? 'success' : job.status === 'PARTIAL' ? 'warning' : 'error'"
+          :closable="false"
+          show-icon
+          :title="`导入${statusLabel(job.status)}：成功 ${job.committedRows} 行，失败 ${job.failedRows} 行。`"
+        />
+        <div class="import-wizard__table">
+          <ElTable :data="resultRows" max-height="360" stripe>
+            <ElTableColumn prop="sourceRow" label="源行" width="80" />
+            <ElTableColumn prop="resultStatus" label="结果" width="110" />
+            <ElTableColumn prop="entityType" label="对象" width="170" />
+            <ElTableColumn prop="entityId" label="对象 ID" width="110" />
+            <ElTableColumn prop="errorMessage" label="错误信息" min-width="240" />
+          </ElTable>
+        </div>
+        <div class="import-wizard__actions">
+          <ElButton v-if="job.failedRows > 0" data-testid="import-download-errors" @click="downloadErrors">下载错误行</ElButton>
+          <ElButton v-if="canRetry" type="warning" :loading="submitting" data-testid="import-retry" @click="retryFailed">仅重试失败行</ElButton>
+          <ElButton @click="startOver">继续导入</ElButton>
+        </div>
+      </template>
+      <div v-else role="status">正在读取导入结果…</div>
+    </section>
+  </FormDrawer>
+</template>
+
+<style scoped>
+.import-wizard__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
+  margin: 0 0 var(--v25-space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--v25-text-muted);
+}
+
+.import-wizard__steps li {
+  padding: var(--v25-space-1) var(--v25-space-2);
+  border: 1px solid var(--v25-border);
+  border-radius: 999px;
+}
+
+.import-wizard__steps li.active {
+  color: var(--v25-text);
+  background: var(--v25-primary-soft);
+  border-color: var(--v25-primary);
+}
+
+.import-wizard__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-3);
+}
+
+.import-wizard__label {
+  font-weight: 600;
+}
+
+.import-wizard__control {
+  width: 100%;
+}
+
+.import-wizard__columns ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-2);
+  margin: var(--v25-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-wizard__columns li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
+  font-size: var(--v25-font-size-label);
+}
+
+.import-wizard__required {
+  color: var(--v25-danger);
+}
+
+.import-wizard__drop {
+  padding: var(--v25-space-6);
+  color: var(--v25-text-muted);
+}
+
+.import-wizard__file {
+  font-weight: 600;
+}
+
+.import-wizard__error {
+  color: var(--v25-danger);
+}
+
+.import-wizard__request {
+  font-size: var(--v25-font-size-small);
+  color: var(--v25-text-muted);
+}
+
+.import-wizard__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v25-space-2);
+  font-size: var(--v25-font-size-label);
+}
+
+.import-wizard__note {
+  color: var(--v25-text-muted);
+}
+
+.import-wizard__table {
+  overflow: hidden;
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+}
+
+.import-wizard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--v25-space-2);
+}
+</style>

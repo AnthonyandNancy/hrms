@@ -1,0 +1,45 @@
+Verification commands executed for Step 6 (2026-11-29, Asia/Singapore)
+Repo: D:/code/ai/factoryHR
+Baseline HEAD: 980c6de2054bae2a4d172ebb8f2fda3690362af3
+
+Full fail-fast matrix (pnpm gate:all)
+PASS backend:phpunit          1728 tests / 61854 assertions
+PASS backend:pint             1481 files
+PASS backend:phpstan          no errors
+PASS backend:capability       capability audit OK
+PASS backend:arch             module boundaries OK (4 non-blocking warnings)
+PASS contract:openapi-lint    313 paths / 398 operations / 3.1.0
+PASS contract:openapi-validate
+PASS contract:actions-check
+PASS contract:action-manifest
+PASS contract:openapi-check   generated api.ts current
+PASS frontend:typecheck
+PASS frontend:lint
+PASS frontend:unit            121 files / 731 tests
+PASS frontend:build
+PASS product:page-model
+FAIL product:ui-primitives    1718 pre-existing page-scoped failures; 0 in new import surfaces
+(main gate invocation stops here by design; remaining product gates run manually below)
+
+Remaining product gates executed manually
+PASS product:user-copy
+PASS product:page-components
+PASS product:route-coverage
+PASS product:frontend-modules
+PASS product:single-company
+PASS e2e:collect              53 tests in 17 files
+PASS ui-primitives fixture tests
+
+Focused Step 6 backend suites
+PASS tests/Feature/Imports     75 tests
+PASS tests/Contract            70 tests / 14106 assertions (included in full suite)
+
+Focused Step 6 frontend suites
+PASS importWizard + employeeImportExportActions + NotificationAuditWorkspace
+     23 tests (plus shared primitives etc. in full suite)
+
+Live isolated HTTP/DB verification
+PASS login, org tree, XLSX template, upload, validate, repeat validate,
+     commit (2/2 rows SUCCEEDED), authorized history and job read.
+No IAM accounts, employments or employment-user links created by import.
+See live-import-run.txt.

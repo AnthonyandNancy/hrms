@@ -553,6 +553,21 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "hr-employees",
+      "key": "people.employee.import.upload",
+      "label": "导入员工主数据",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs",
+      "ui": "secondary",
+      "confirm": "none",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
   "hr-movements": [
@@ -1634,6 +1649,66 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     }
   ],
   "system-audit": [
+    {
+      "pageCode": "system-audit",
+      "key": "platform.imports.commit",
+      "label": "提交导入",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs/{id}/commit",
+      "ui": "primary",
+      "confirm": "none",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "system-audit",
+      "key": "platform.imports.retry",
+      "label": "重试失败行",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs/{id}/retry-failed",
+      "ui": "secondary",
+      "confirm": "none",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "system-audit",
+      "key": "platform.imports.upload",
+      "label": "上传导入文件",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs",
+      "ui": "secondary",
+      "confirm": "none",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "system-audit",
+      "key": "platform.imports.validate",
+      "label": "校验导入文件",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs/{id}/validate",
+      "ui": "secondary",
+      "confirm": "none",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
     {
       "pageCode": "system-audit",
       "key": "system.audit.export",

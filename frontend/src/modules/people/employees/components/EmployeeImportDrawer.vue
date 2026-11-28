@@ -1,38 +1,58 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ElButton, ElDrawer } from 'element-plus'
+import { ElButton, ElDrawer, ElTag } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
-import { listEmployeeImportBatches, type EmployeeImportBatch } from '../listActionsApi'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import { importStatusLabel, listImportHistory, type ImportHistoryRow } from '@/modules/platform/api/importHistory'
 
+/**
+ * Employee import history from the real Platform import_jobs table. This is a
+ * read-only projection; the legacy employee_import_batches list is no longer a
+ * UI source. Launching the wizard is owned by the employee list page.
+ */
 const props = defineProps<{ modelValue: boolean }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 defineOptions({ name: 'EmployeeImportDrawer' })
 
-const batches = ref<EmployeeImportBatch[]>([])
+const rows = ref<ImportHistoryRow[]>([])
 const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
 const loading = ref(false)
 const forbidden = ref(false)
 const error = ref<string | null>(null)
 const requestId = ref<string | null>(null)
 const loaded = ref(false)
 
-const statusLabels: Readonly<Record<string, string>> = {
-  VALIDATING: '校验中',
-  VALIDATED: '校验完成',
-  COMMITTED: '已提交',
-  PARTIAL: '部分成功',
-  FAILED: '失败',
-}
+const columns: DataTableColumn[] = [
+  { key: 'id', label: '批次', width: '90px' },
+  { key: 'originalName', label: '文件名', minWidth: '190px' },
+  { key: 'status', label: '状态', width: '120px' },
+  { key: 'counts', label: '成功 / 失败 / 总行', minWidth: '160px' },
+  { key: 'validatedAt', label: '校验时间', width: '170px' },
+  { key: 'committedAt', label: '提交时间', width: '170px' },
+]
+
+const displayRows = computed(() => rows.value.map((row) => ({
+  ...row,
+  counts: `${row.committedRows} / ${row.failedRows} / ${row.totalRows}`,
+  status: importStatusLabel(row.status),
+  validatedAt: dateTime(row.validatedAt),
+  committedAt: dateTime(row.committedAt),
+})))
 
 const isEmpty = computed(
-  () => loaded.value && !loading.value && !forbidden.value && error.value === null && batches.value.length === 0,
+  () => loaded.value && !loading.value && !forbidden.value && error.value === null && rows.value.length === 0,
 )
 
-function statusLabel(status: string): string {
-  return statusLabels[status] ?? '未知状态'
+function statusTone(value: unknown): 'success' | 'warning' | 'danger' | 'info' {
+  if (value === '全部成功') return 'success'
+  if (value === '部分成功') return 'warning'
+  if (value === '失败' || value === '校验未通过') return 'danger'
+  return 'info'
 }
 
 function dateTime(value: string | null): string {
@@ -52,11 +72,13 @@ async function load(): Promise<void> {
   requestId.value = null
 
   try {
-    const page = await listEmployeeImportBatches(1, 50)
-    batches.value = page.items
-    total.value = page.total
+    const result = await listImportHistory(page.value, pageSize.value, 'employees')
+    rows.value = result.items
+    total.value = result.total
+    page.value = result.page
+    pageSize.value = result.pageSize
   } catch (reason) {
-    batches.value = []
+    rows.value = []
     total.value = 0
     if (reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')) {
       forbidden.value = true
@@ -68,6 +90,17 @@ async function load(): Promise<void> {
     loaded.value = true
     loading.value = false
   }
+}
+
+function changePage(next: number): void {
+  page.value = next
+  void load()
+}
+
+function changePageSize(next: number): void {
+  pageSize.value = next
+  page.value = 1
+  void load()
 }
 
 function close(): void {
@@ -86,119 +119,63 @@ watch(
 <template>
   <ElDrawer
     :model-value="modelValue"
-    title="导入校验结果"
-    size="640px"
+    title="员工导入历史"
+    size="760px"
+    data-testid="employee-import-batches"
     @close="close"
   >
-    <section class="import-batches" data-testid="employee-import-batches">
+    <section class="import-history">
       <header>
         <h3>导入批次</h3>
-        <p>这里只展示服务端真实保存的导入批次及其校验汇总，不推测未返回的行级错误。</p>
+        <p>只展示版本化导入平台真实保存的任务、计数与时间；预览不写业务数据。</p>
       </header>
 
-      <div v-if="loading" class="import-batches__state" role="status" data-testid="import-batches-loading">
-        正在加载导入批次…
-      </div>
+      <div v-if="loading" role="status" data-testid="import-batches-loading">正在加载导入历史…</div>
 
-      <section v-else-if="forbidden" class="import-batches__state import-batches__state--forbidden" data-testid="import-batches-forbidden">
-        无权查看导入批次。
+      <section v-else-if="forbidden" data-testid="import-batches-forbidden">
+        无权查看导入历史。
       </section>
 
-      <section v-else-if="error" class="import-batches__state import-batches__state--error" role="alert">
+      <section v-else-if="error" role="alert">
         <p>{{ error }}</p>
         <p v-if="requestId">请求编号：{{ requestId }}</p>
         <ElButton size="small" @click="load">重试</ElButton>
       </section>
 
-      <p v-else-if="isEmpty" class="import-batches__state" data-testid="import-batches-empty">
-        暂无导入批次。
-      </p>
+      <p v-else-if="isEmpty" data-testid="import-batches-empty">暂无导入批次。</p>
 
-      <div v-else class="import-batches__table-wrap">
-        <table class="import-batches__table">
-          <caption class="import-batches__caption">共 {{ total }} 个导入批次</caption>
-          <thead>
-            <tr>
-              <th scope="col">文件名</th>
-              <th scope="col">状态</th>
-              <th scope="col">总行数</th>
-              <th scope="col">有效</th>
-              <th scope="col">失败</th>
-              <th scope="col">校验时间</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="batch in batches" :key="batch.id" :data-testid="`import-batch-${batch.id}`">
-              <td>{{ batch.originalName }}</td>
-              <td>{{ statusLabel(batch.status) }}</td>
-              <td>{{ batch.totalRows }}</td>
-              <td>{{ batch.validRows }}</td>
-              <td>{{ batch.failedRows }}</td>
-              <td>{{ dateTime(batch.validatedAt) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="displayRows"
+        :total="total"
+        :page="page"
+        :page-size="pageSize"
+        :loading="loading"
+        row-key="id"
+        :row-test-id="(row) => `import-batch-${row.id}`"
+        data-testid="import-batches-table"
+        empty-title="暂无导入批次"
+        @update:page="changePage"
+        @update:page-size="changePageSize"
+      >
+        <template #cell-status="{ row }">
+          <ElTag size="small" :type="statusTone(row.status)">{{ row.status }}</ElTag>
+        </template>
+      </DataTable>
     </section>
-
-    <template #footer>
-      <ElButton :loading="loading" @click="load">刷新</ElButton>
-      <ElButton type="primary" @click="close">关闭</ElButton>
-    </template>
   </ElDrawer>
 </template>
 
 <style scoped>
-.import-batches {
+.import-history {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--v25-space-4);
 }
-.import-batches h3 {
-  margin: 0;
-  font-size: 15px;
-}
-.import-batches p {
-  margin: 6px 0 0;
-  color: var(--color-ink-muted, #6b7280);
-  font-size: 12px;
-}
-.import-batches__state {
-  padding: 18px;
-  color: var(--color-ink-secondary, #4b5563);
-  font-size: 13px;
-  text-align: center;
-  background: var(--color-canvas, #f9fafb);
-  border-radius: 8px;
-}
-.import-batches__state--forbidden,
-.import-batches__state--error {
-  color: #991b1b;
-  background: #fef2f2;
-}
-.import-batches__table-wrap {
-  overflow-x: auto;
-}
-.import-batches__table {
-  width: 100%;
-  font-size: 12px;
-  border-collapse: collapse;
-}
-.import-batches__table th,
-.import-batches__table td {
-  padding: 8px 9px;
-  text-align: left;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--color-line, #e5e7eb);
-}
-.import-batches__table th {
-  color: var(--color-ink-muted, #6b7280);
-  background: var(--color-canvas, #f9fafb);
-}
-.import-batches__caption {
-  margin-bottom: 6px;
-  color: var(--color-ink-muted, #6b7280);
-  font-size: 11px;
-  text-align: left;
+
+.import-history header p {
+  margin: var(--v25-space-1) 0 0;
+  color: var(--v25-text-muted);
 }
 </style>

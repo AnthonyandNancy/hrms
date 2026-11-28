@@ -12,12 +12,15 @@ use App\Modules\Organization\Contracts\DemoOrganizationSeeder;
 use App\Modules\Organization\Contracts\OrganizationBootstrap;
 use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\Organization\Contracts\OrganizationFacts;
+use App\Modules\Organization\Imports\DepartmentImportHandler;
+use App\Modules\Organization\Imports\PositionImportHandler;
 use App\Modules\Organization\Services\CompanyProfileWriterService;
 use App\Modules\Organization\Services\DemoOrganizationSeederService;
 use App\Modules\Organization\Services\EloquentCompanyProfileReader;
 use App\Modules\Organization\Services\OrganizationBootstrapService;
 use App\Modules\Organization\Services\OrganizationDirectoryService;
 use App\Modules\Organization\Services\OrganizationFactsService;
+use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use Illuminate\Support\ServiceProvider;
 
@@ -47,5 +50,10 @@ final class OrganizationServiceProvider extends ServiceProvider
                 RebuildOrgClosureCommand::class,
             ]);
         }
+
+        $registrar = $this->app->make(ImportHandlerRegistrar::class);
+        $registrar->registerLazy(DepartmentImportHandler::TYPE, fn (): DepartmentImportHandler => $this->app->make(DepartmentImportHandler::class));
+        $registrar->registerLazy(PositionImportHandler::TYPE, fn (): PositionImportHandler => $this->app->make(PositionImportHandler::class));
+
     }
 }
