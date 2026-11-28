@@ -15,6 +15,8 @@ const base: PageSpec = {
   kind: 'workspace',
   menu: { group: '员工档案', label: '员工列表', order: 16, icon: 'User' },
   primaryObject: 'employee',
+  actorMode: 'management',
+  subjectMode: 'managed_subject',
   layer: 'business',
   wave: 'Wave 2',
   requiredApis: ['GET /v1/employees'],
@@ -97,6 +99,40 @@ describe('page model', () => {
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'detail').every((page) => page.menu === null)).toBe(true)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'base').every((page) => page.menu === null)).toBe(true)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'detail').every((page) => page.detailOf !== undefined)).toBe(true)
+  })
+
+  it('requires every page to declare an explicit actor and subject mode', () => {
+    const missingActor = validatePageModel([{ ...base, actorMode: undefined }])
+    const missingSubject = validatePageModel([{ ...base, subjectMode: undefined }])
+
+    expect(missingActor.ok).toBe(false)
+    expect(missingActor.errors.join(String.fromCharCode(10))).toContain('actorMode is required')
+    expect(missingSubject.ok).toBe(false)
+    expect(missingSubject.errors.join(String.fromCharCode(10))).toContain('subjectMode is required')
+  })
+
+  it('keeps public and protected actor modes mutually exclusive', () => {
+    const publicPage = validatePageModel([{ ...base, capability: 'public', actorMode: 'public' }])
+    const protectedPage = validatePageModel([{ ...base, capability: 'people.employee.read', actorMode: 'public' }])
+
+    expect(publicPage.ok).toBe(true)
+    expect(protectedPage.ok).toBe(false)
+    expect(protectedPage.errors.join(String.fromCharCode(10))).toContain('protected page cannot use actorMode public')
+  })
+
+  it('classifies every live route with management actors and explicit subjects', () => {
+    expect(PAGE_REGISTRY.every((page) => page.actorMode !== undefined)).toBe(true)
+    expect(PAGE_REGISTRY.every((page) => page.subjectMode !== undefined)).toBe(true)
+
+    for (const name of ['attendance', 'leave', 'overtime', 'travel']) {
+      const page = PAGE_REGISTRY.find((candidate) => candidate.name === name)
+      expect(page?.actorMode, name).toBe('management')
+      expect(page?.subjectMode, name).toBe('managed_subject')
+    }
+
+    for (const page of PAGE_REGISTRY.filter((candidate) => candidate.capability === 'public')) {
+      expect(page.actorMode, page.name).toBe('public')
+    }
   })
 
   it('keeps the frozen registry helper exports available', () => {

@@ -130,6 +130,8 @@ final class PermissionResourceCatalog
         return [
             [
                 'page_code' => 'login',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/login',
                 'required_capability' => 'public',
                 'actions' => [],
@@ -146,6 +148,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'workspace',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/workspace',
                 'required_capability' => 'iam.session.manage',
                 'actions' => ['iam.session.manage'],
@@ -162,6 +166,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'forbidden',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/forbidden',
                 'required_capability' => 'public',
                 'actions' => ['iam.session.manage'],
@@ -178,6 +184,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'not-found',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/not-found',
                 'required_capability' => 'public',
                 'actions' => ['iam.session.manage'],
@@ -194,6 +202,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'dashboard',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/dashboard',
                 'required_capability' => 'reporting.dashboard.read',
                 'actions' => ['reporting.dashboard.read'],
@@ -210,6 +220,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'reports',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/reports',
                 'required_capability' => 'reporting.export',
                 'actions' => ['reporting.export', 'reporting.report.read'],
@@ -226,6 +238,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-employees',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/employees',
                 'required_capability' => 'people.employee.read',
                 'actions' => ['people.contract.manage', 'people.employee.manage', 'people.employee.read', 'people.employee.export'],
@@ -246,6 +260,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'employee-detail',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/employees/:id',
                 'required_capability' => 'people.employee.read',
                 'actions' => ['people.assignment.manage', 'people.document.download', 'people.employee.archive', 'people.employee.manage', 'people.employee.read', 'people.employee.restore'],
@@ -262,6 +278,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-departments',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/departments',
                 'required_capability' => 'org.unit.read',
                 'actions' => ['org.tree.read', 'org.unit.manage', 'org.unit.read'],
@@ -278,6 +296,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-positions',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/positions',
                 'required_capability' => 'org.position.read',
                 'actions' => ['org.position.grade.manage', 'org.position.manage', 'org.position.qualification.manage', 'org.position.read'],
@@ -295,6 +315,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-movements',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/movements',
                 'required_capability' => 'lifecycle.case.read',
                 'actions' => ['lifecycle.case.read', 'lifecycle.checklist.manage', 'lifecycle.offboard.manage', 'lifecycle.onboarding.manage', 'lifecycle.probation.manage', 'lifecycle.secondment.manage', 'lifecycle.terms.manage', 'lifecycle.transfer.manage', 'workflow.case.read'],
@@ -311,6 +333,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-movements-by-id',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/movements/:id',
                 'required_capability' => 'lifecycle.case.read',
                 'actions' => ['lifecycle.case.read'],
@@ -327,6 +351,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-contracts',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/contracts',
                 'required_capability' => 'people.contract.read',
                 'actions' => ['people.contract.manage', 'people.contract.read'],
@@ -344,6 +370,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'hr-contracts-by-id',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/hr/contracts/:id',
                 'required_capability' => 'people.contract.read',
                 'actions' => ['people.contract.read', 'people.document.download', 'people.contract.amend', 'people.contract.terminate', 'people.contract.manage'],
@@ -360,11 +388,13 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'attendance',
+                'actor_mode' => 'management',
+                'subject_mode' => 'managed_subject',
                 'path' => '/attendance',
                 'required_capability' => 'time.attendance.read',
                 'actions' => ['time.attendance.correct.request', 'time.attendance.export', 'time.attendance.manage', 'time.attendance.read', 'time.attendance.reopen', 'time.attendance.rule.manage', 'time.punch.read', 'time.shift.manage', 'time.shift.schedule.manage'],
                 'menu_group' => '考勤打卡',
-                'menu_label' => '我的打卡',
+                'menu_label' => '员工考勤',
                 'order' => 55,
                 'icon' => 'Menu',
                 'component_key' => 'attendance/index',
@@ -376,11 +406,13 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'leave',
+                'actor_mode' => 'management',
+                'subject_mode' => 'managed_subject',
                 'path' => '/leave',
                 'required_capability' => 'time.leave.read',
                 'actions' => ['time.leave.admin', 'time.leave.policy.manage', 'time.leave.read', 'time.leave.request', 'time.leave.request.cancel', 'time.leave.request.on-behalf', 'time.leave.type.manage'],
                 'menu_group' => '请假管理',
-                'menu_label' => '请假申请',
+                'menu_label' => '请假管理',
                 'order' => 65,
                 'icon' => 'Menu',
                 'component_key' => 'leave/index',
@@ -392,11 +424,13 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'overtime',
+                'actor_mode' => 'management',
+                'subject_mode' => 'managed_subject',
                 'path' => '/overtime',
                 'required_capability' => 'time.overtime.read',
                 'actions' => ['time.overtime.confirm', 'time.overtime.manage', 'time.overtime.read', 'time.overtime.request', 'time.overtime.settle', 'time.timeoff.read'],
                 'menu_group' => '加班管理',
-                'menu_label' => '加班申请',
+                'menu_label' => '加班管理',
                 'order' => 73,
                 'icon' => 'Menu',
                 'component_key' => 'overtime/index',
@@ -408,11 +442,13 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'travel',
+                'actor_mode' => 'management',
+                'subject_mode' => 'managed_subject',
                 'path' => '/travel',
                 'required_capability' => 'time.travel.read',
                 'actions' => ['time.travel.approve', 'time.travel.expense', 'time.travel.expense.manage', 'time.travel.policy.manage', 'time.travel.policy.read', 'time.travel.read', 'time.travel.request'],
                 'menu_group' => '出差管理',
-                'menu_label' => '出差申请',
+                'menu_label' => '出差管理',
                 'order' => 79,
                 'icon' => 'Menu',
                 'component_key' => 'travel/index',
@@ -424,6 +460,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'payroll',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/payroll',
                 'required_capability' => 'payroll.run.read',
                 'actions' => ['payroll.compensation.manage', 'payroll.export', 'payroll.payslip.read.self', 'payroll.report.read', 'payroll.run.prepare', 'payroll.run.publish', 'payroll.run.read', 'payroll.run.review'],
@@ -440,6 +478,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'performance',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/performance',
                 'required_capability' => 'performance.cycle.read',
                 'actions' => ['performance.appeal.manage', 'performance.cycle.manage', 'performance.cycle.read', 'performance.result.publish'],
@@ -456,6 +496,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'recruitment-requests',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/recruitment/requests',
                 'required_capability' => 'recruitment.requisition.read',
                 'actions' => ['recruitment.requisition.manage', 'recruitment.requisition.read'],
@@ -473,6 +515,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'recruitment-candidates',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/recruitment/candidates',
                 'required_capability' => 'recruitment.candidate.read',
                 'actions' => ['recruitment.candidate.convert', 'recruitment.candidate.import', 'recruitment.candidate.manage', 'recruitment.candidate.read', 'recruitment.offer.accept', 'recruitment.offer.manage', 'recruitment.talent-pool.manage'],
@@ -489,6 +533,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'recruitment-candidates-by-id',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/recruitment/candidates/:id',
                 'required_capability' => 'recruitment.candidate.read',
                 'actions' => ['recruitment.candidate.read'],
@@ -505,6 +551,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'training',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/training',
                 'required_capability' => 'training.program.read',
                 'actions' => ['training.course.manage', 'training.enrollment.manage', 'training.exam.manage', 'training.program.manage', 'training.program.read', 'training.session.manage'],
@@ -521,6 +569,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'notices',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/notices',
                 'required_capability' => 'engagement.notice.read',
                 'actions' => ['engagement.notice.manage', 'engagement.notice.publish', 'engagement.notice.read'],
@@ -538,6 +588,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'account',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/account',
                 'required_capability' => 'iam.session.manage',
                 'actions' => ['iam.session.manage'],
@@ -554,6 +606,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'system-users',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/system/users',
                 'required_capability' => 'iam.user.read',
                 'actions' => ['iam.binding.manage', 'iam.role.manage', 'iam.user.manage', 'iam.user.read'],
@@ -570,6 +624,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'system-roles',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/system/roles',
                 'required_capability' => 'iam.role.manage',
                 'actions' => ['iam.permission.read', 'iam.role.manage'],
@@ -586,6 +642,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'system-pages',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/system/pages',
                 'required_capability' => 'iam.permission.read',
                 'actions' => ['iam.menu.manage', 'iam.permission.read', 'iam.role.manage'],
@@ -602,6 +660,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'workflow',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/workflow',
                 'required_capability' => 'workflow.case.read',
                 'actions' => ['workflow.case.admin', 'workflow.case.create', 'workflow.case.decide', 'workflow.case.read'],
@@ -618,6 +678,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'benefits',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/benefits',
                 'required_capability' => 'benefit.read',
                 'actions' => ['benefit.manage', 'benefit.read'],
@@ -634,6 +696,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'system-settings',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/system/settings',
                 'required_capability' => 'system.settings.manage',
                 'actions' => ['platform.feature.manage', 'system.dictionary.manage', 'system.parameter.manage', 'system.settings.manage', 'time.calendar.manage', 'time.calendar.read'],
@@ -650,6 +714,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'notifications',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/notifications',
                 'required_capability' => 'notification.read',
                 'actions' => ['notification.delivery.manage', 'notification.read'],
@@ -666,6 +732,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'system-audit',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/system/audit',
                 'required_capability' => 'iam.audit.read',
                 'actions' => ['iam.audit.read'],
@@ -682,6 +750,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'payroll-run-detail',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/payroll/runs/:id',
                 'required_capability' => 'payroll.run.read',
                 'actions' => ['payroll.run.read', 'payroll.run.prepare', 'payroll.run.review', 'payroll.run.approve', 'payroll.run.publish', 'payroll.run.close', 'payroll.run.reopen', 'payroll.run.correct'],
@@ -698,6 +768,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'performance-cycle-detail',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/performance/cycles/:id',
                 'required_capability' => 'performance.cycle.read',
                 'actions' => ['performance.cycle.read'],
@@ -714,6 +786,8 @@ final class PermissionResourceCatalog
             ],
             [
                 'page_code' => 'workflow-case-detail',
+                'actor_mode' => 'management',
+                'subject_mode' => 'none',
                 'path' => '/workflow/cases/:id',
                 'required_capability' => 'workflow.case.read',
                 'actions' => ['workflow.case.read'],

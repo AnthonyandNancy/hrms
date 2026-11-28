@@ -3,6 +3,61 @@
 Status: Task 3 reference implementation
 Sources: solution §5–§6, plan §4.3, decision register D-02/D-03/D-06; single-company override by ADR-0034.
 
+## V2.5 actor, subject and import ownership
+
+This section refines the ownership rules for V2.5; it does not change the V2.4 table ownership
+above.
+
+### Actor and subject
+
+- `users` and session/authority records are IAM data. They identify the authenticated management
+  **actor**.
+- `persons`, `employments` and `assignments` are People data. An employment is the managed
+  **subject** for employee-centric operations.
+- `employment_user_links` optionally links an account to an employment for account/self-security
+  purposes. The link does **not** make that employment the implicit subject of a management
+  request.
+- A domain record (leave case, travel request, payslip, payroll run, contract) may carry its own
+  subject. Commands that mutate an existing record derive the subject from that record and ignore a
+  contradictory client-supplied subject.
+- Employee creation, employee import and candidate conversion write People-owned data. They do not
+  write IAM users, password hashes, role bindings or sessions.
+
+### Import ownership
+
+- Platform owns `import_jobs`, `import_rows`, uploaded private files, preview hashes, idempotency
+  and import audit evidence. These tables describe the orchestration and never duplicate a domain
+  business record.
+- Each owning domain validates and executes its own rows through its own command/service:
+  - People: employee, contract and related master data;
+  - Organization: department, position and grade data;
+  - Time: punch, schedule, attendance, leave opening and historical leave;
+  - Payroll: execution compensation and benefit inputs, never a published payslip or payroll
+    snapshot;
+  - Talent: candidate rows through the recruitment service.
+- A domain handler may read a Platform import row projection, but it may not write Platform job
+  tables as a second owner. Platform may record the row result returned by the domain command.
+- Web import must not call `Platform/Migration/Adapters/DatabaseMigrationTarget`, raw cross-domain
+  `DB::table` writes, shell commands or arbitrary server paths. The offline migration adapter
+  remains a CLI-only compatibility tool.
+- `employee_import_batches` remains a historical/read projection for the earlier employee-import
+  surface. It is not a second generic import model and must not be written by new web handlers.
+- Preview produces no business rows. Commit executes each row under the current actor, capability,
+  scope and business date; a repeated commit/retry is idempotent per row.
+- Import never rewrites a published payroll, a closed time-fact version, an immutable contract/
+  compensation version or audit history. Corrections go through the owning domain's reversal or
+  amendment command.
+
+### Reference integrity
+
+- Employee references use `employment_id`; employee number is a display/search business key and is
+  never treated as an internal relation ID.
+- `employee_no` is text so leading zeros (for example `0007`) survive.
+- A client-supplied reference is validated server-side for existence, effective date, target scope,
+  same-employment relationship and applicable action capability.
+- Contract and compensation import must resolve the same employment and effective-date context;
+  a cross-employee relationship is rejected.
+
 ## Ownership
 
 | Table | Sole writer | Read via |

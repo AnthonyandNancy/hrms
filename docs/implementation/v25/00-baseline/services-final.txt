@@ -1,0 +1,16 @@
+NAME                                  IMAGE                                 COMMAND                   SERVICE         CREATED         STATUS                   PORTS
+factoryhr-v25-clean-minio-1           minio/minio:latest                    "/usr/bin/docker-ent…"   minio           3 minutes ago   Up 3 minutes (healthy)   9000/tcp
+factoryhr-v25-clean-mysql-1           mysql:8.4                             "docker-entrypoint.s…"   mysql           3 minutes ago   Up 3 minutes (healthy)   3306/tcp, 33060/tcp
+factoryhr-v25-clean-nginx-1           factoryhr/frontend:v25-head-980c6de   "/docker-entrypoint.…"   nginx           2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:5181->80/tcp, [::]:5181->80/tcp
+factoryhr-v25-clean-php-app-1         factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php-f…"   php-app         2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-clean-php-scheduler-1   factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php b…"   php-scheduler   2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-clean-php-worker-1      factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php b…"   php-worker      2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-clean-redis-1           redis:7-alpine                        "docker-entrypoint.s…"   redis           3 minutes ago   Up 3 minutes (healthy)   6379/tcp
+NAME                                    IMAGE                                 COMMAND                   SERVICE         CREATED         STATUS                   PORTS
+factoryhr-v25-upgrade-minio-1           minio/minio:latest                    "/usr/bin/docker-ent…"   minio           3 minutes ago   Up 3 minutes (healthy)   9000/tcp
+factoryhr-v25-upgrade-mysql-1           mysql:8.4                             "docker-entrypoint.s…"   mysql           3 minutes ago   Up 3 minutes (healthy)   3306/tcp, 33060/tcp
+factoryhr-v25-upgrade-nginx-1           factoryhr/frontend:v25-head-980c6de   "/docker-entrypoint.…"   nginx           2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:5182->80/tcp, [::]:5182->80/tcp
+factoryhr-v25-upgrade-php-app-1         factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php-f…"   php-app         2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-upgrade-php-scheduler-1   factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php b…"   php-scheduler   2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-upgrade-php-worker-1      factoryhr/php-app:v25-head-980c6de    "/sbin/tini -- php b…"   php-worker      2 minutes ago   Up 2 minutes (healthy)   9000/tcp
+factoryhr-v25-upgrade-redis-1           redis:7-alpine                        "docker-entrypoint.s…"   redis           3 minutes ago   Up 3 minutes (healthy)   6379/tcp

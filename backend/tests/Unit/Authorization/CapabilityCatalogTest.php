@@ -139,7 +139,9 @@ class CapabilityCatalogTest extends TestCase
     {
         $catalog = new CapabilityCatalog;
 
-        $this->assertCount(171, $catalog->codes(), 'The V2.4 baseline catalog includes the V2.3 closure capabilities plus the release-report capability.');
+        // V2.5 adds nine explicit import capabilities. The V2.4 baseline was
+        // 171; the contract must stay additive rather than replacing codes.
+        $this->assertCount(180, $catalog->codes(), 'The V2.5 catalog is the V2.4 baseline plus the nine import capabilities.');
     }
 
     public function test_no_template_grant_exceeds_its_capability_field_profile(): void
@@ -226,7 +228,7 @@ class CapabilityCatalogTest extends TestCase
             $codes = [...$codes, ...$template->capabilityCodes()];
         }
 
-        foreach (['time.punch.import', 'time.attendance.correct.request', 'time.calendar.read', 'time.shift.read', 'time.leave.request.cancel', 'time.leave.ledger.read'] as $code) {
+        foreach (['time.punch.import', 'time.attendance.correct.request', 'time.calendar.read', 'time.shift.read', 'time.leave.ledger.read'] as $code) {
             $this->assertContains($code, $codes, "No role template issues {$code}.");
         }
     }

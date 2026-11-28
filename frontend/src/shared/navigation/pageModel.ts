@@ -4,6 +4,15 @@
 export type PageKind = 'workspace' | 'detail' | 'governance' | 'base'
 export type PageMenu = { group: string; label: string; order: number; icon: string } | null
 export type PageState = 'loading' | 'empty' | 'error' | 'forbidden' | 'partial'
+
+/**
+ * V2.5 actor/subject contract. The authenticated session is always the acting
+ * management account; an employee is a business object selected explicitly or
+ * derived from an owning domain record. A page must never fall back to the
+ * caller's own employment.
+ */
+export type PageActorMode = 'management' | 'public' | 'integration'
+export type PageSubjectMode = 'managed_subject' | 'record' | 'none'
 export type PageActionSpec = {
   key: string
   label: string
@@ -26,6 +35,8 @@ export type PageSpec = {
   kind: PageKind
   primaryObject?: string
   detailOf?: string
+  actorMode?: PageActorMode
+  subjectMode?: PageSubjectMode
   layer: PageLayer
   wave: PageWave
   requiredApis: string[]
@@ -59,6 +70,18 @@ export function validatePageModel(pages: PageSpec[]): { ok: boolean; errors: str
     }
     if (page.kind === 'base' && page.menu !== null) {
       errors.push(`${page.name}: base page must have menu: null`)
+    }
+    if (page.actorMode === undefined) {
+      errors.push(`${page.name}: actorMode is required`)
+    }
+    if (page.subjectMode === undefined) {
+      errors.push(`${page.name}: subjectMode is required`)
+    }
+    if (page.capability === 'public' && page.actorMode !== 'public') {
+      errors.push(`${page.name}: public page requires actorMode public`)
+    }
+    if (page.capability !== 'public' && page.actorMode === 'public') {
+      errors.push(`${page.name}: protected page cannot use actorMode public`)
     }
   }
 

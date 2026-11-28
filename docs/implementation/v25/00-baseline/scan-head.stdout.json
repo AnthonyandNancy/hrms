@@ -1,0 +1,25 @@
+{
+  "vue_files": 212,
+  "routes": 37,
+  "mapped": 37,
+  "reachable": 176,
+  "counts": {
+    "self": 41,
+    "table": 54,
+    "overlay": 75,
+    "button": 363,
+    "date": 95,
+    "ref": 49,
+    "form": 53,
+    "input": 254,
+    "select": 66,
+    "textarea": 28,
+    "details": 3
+  },
+  "files_with_native": 140,
+  "reachable_native_files": 118,
+  "files_with_ref": 32,
+  "files_with_overlay": 56,
+  "files_with_self": 14,
+  "findings": 1081
+}

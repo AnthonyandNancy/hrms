@@ -1,0 +1,7 @@
+users	1
+persons	0
+employments	0
+payroll_runs	0
+payslips	0
+import_batches	0
+migrations	101

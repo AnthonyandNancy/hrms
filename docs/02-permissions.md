@@ -3,6 +3,31 @@
 Status: 生产基线（授权引擎已落地并通过门禁）。来源：solution §7 与 §7.11、
 plan §4.2/§5.2/§7、ADR-0016、ADR-0018；单公司边界见 ADR-0034。
 
+## V2.5 management actor and employee subject
+
+V2.5 restores the product to a single-company internal HR administration back office. The
+authenticated IAM account is always the management **actor**. An employee is a People business
+object and becomes the **subject** only by explicit selection or by derivation from an owning domain
+record.
+
+- Management commands never default the subject to the actor's own employment.
+- An actor who is also an employee may explicitly select themself; the action remains a management
+  action and anti-self-approval is enforced by the owning workflow.
+- Page metadata declares `actor_mode` and `subject_mode`:
+  - `actor_mode = management | public | integration`;
+  - `subject_mode = managed_subject | record | none`.
+- A protected route never accepts `actor_mode = public`. Hiding a button is not authorization.
+- Employee creation, import and candidate conversion do not create IAM accounts. Account
+  provisioning remains an explicit IAM action.
+- `iam.session.manage` remains the intrinsic SELF capability for password, session and MFA.
+- The currently deployed `EMPLOYEE` template still contains legacy SELF business grants so existing
+  accounts are not locked out before management routes land. The target account-only template and
+  its forward-only binding migration are executed in Step 7, after the management paths and
+  negative tests exist. The target template grants only `iam.session.manage` and page access to
+  `/workspace` and `/account`.
+
+This decision is recorded in ADR-0040.
+
 ## Model
 
 Authorization is **Capability × Anchor × Field profile**:
@@ -127,6 +152,22 @@ All codes are owned by `App\Modules\IAM\Authorization\CapabilityCatalog`.
 | `engagement.notice.manage` | notice | ORG_UNIT, ORG_SUBTREE, COMPANY | P1_INTERNAL | medium |
 | `reporting.dashboard.read` | dashboard | SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY | P1_INTERNAL | medium |
 | `reporting.export` | report | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+| `platform.import.job.manage` | import_job | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+| `people.employee.import` | employee | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+| `org.unit.import` | org_unit | ORG_UNIT, ORG_SUBTREE, COMPANY | P1_INTERNAL | high |
+| `org.position.import` | position | ORG_UNIT, ORG_SUBTREE, COMPANY | P1_INTERNAL | high |
+| `people.contract.import` | contract | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+| `time.attendance.import` | attendance_day | ORG_UNIT, ORG_SUBTREE, COMPANY | P1_INTERNAL | high |
+| `time.leave.import` | leave_request | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+| `payroll.compensation.import` | employee_compensation | COMPANY | P3_RESTRICTED | critical |
+| `benefit.import` | benefit_plan | ORG_UNIT, ORG_SUBTREE, COMPANY | P2_SENSITIVE | high |
+
+Import is a two-layer capability: the generic import-job capability owns upload/preview/commit and
+history, while the owning domain import capability is rechecked by the handler at execution. The
+candidate import path reuses the existing `recruitment.candidate.import`; the raw punch import path
+continues to use `time.punch.import`. No import capability accepts a SELF anchor, and no import
+creates IAM accounts or mutates published payroll.
+
 
 `iam.session.manage` is intrinsic self-service: middleware grants it only when
 the request has a live server-side session. It is not issued by any role and
@@ -145,7 +186,7 @@ cannot be delegated.
 | `PAYROLL_APPROVER` | review/approve payroll within assigned runs | PAYROLL_RUN, COMPANY |
 | `ATTENDANCE_SPECIALIST` | attendance correction and leave administration | ORG_UNIT |
 | `LINE_MANAGER` | team approvals and team visibility | MANAGED |
-| `EMPLOYEE` | own profile, leave, attendance, payslips, notices | SELF |
+| `EMPLOYEE` | account-only target; legacy SELF business grants remain only until the Step 7 migration | SELF (account security) |
 | `AUDITOR` | read-only audit evidence and organization context | COMPANY |
 | `TRAINING_ADMIN` | training plans, sessions and enrollment administration | ORG_UNIT, COMPANY |
 | `BENEFITS_ADMIN` | benefit plans and enrollment administration | ORG_UNIT, COMPANY |
