@@ -205,7 +205,7 @@ describe('notice detail five tabs', () => {
     await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith('/v1/engagement/notices/7/reads', { page: 1, page_size: 20 })
-    expect(wrapper.get('[data-testid="notice-reads-unread"]').text()).toContain('未读 1 人')
+    expect(wrapper.get('[data-testid="notice-reads-unread"]').text()).toContain('未读 1 个账号')
 
     await wrapper.get('[data-testid="notice-detail-tab-templates"]').trigger('click')
     await flushPromises()
