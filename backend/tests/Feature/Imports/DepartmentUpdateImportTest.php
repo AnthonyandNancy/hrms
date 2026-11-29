@@ -8,6 +8,8 @@ use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\Organization\Imports\DepartmentImportHandler;
 use App\Modules\Organization\Services\OrgUnitService;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Imports\Models\ImportJob;
+use App\Modules\Platform\Imports\Models\ImportRow;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
@@ -299,6 +301,66 @@ final class DepartmentUpdateImportTest extends PeopleTestCase
 
         $this->assertSame([], $handler->validateBatch($entries, $context));
         $this->assertSame([2, 3], array_column($handler->orderForCommit($entries), 'source_row'));
+    }
+
+    public function test_create_preview_persists_manager_presence_without_the_raw_employee_number(): void
+    {
+        $this->scenario()->employment(
+            $this->scenario()->person(['legal_name' => '合成创建负责人']),
+            'UP-CREATE-MGR-0001',
+        );
+
+        $csv = implode("\n", [
+            '"部门编码","部门名称","上级部门编码","部门类型","生效日期","失效日期","负责人员工编号"',
+            '"UP-DEPT-CREATE-PREVIEW","导入新建部门","","DEPARTMENT","2026-12-01","","UP-CREATE-MGR-0001"',
+        ])."\n";
+
+        $jobId = (int) $this->postFiles('/v1/imports/jobs', [
+            'type' => 'departments',
+        ], [
+            'file' => $this->fakeUpload('departments-create-preview.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'department-create-preview-upload',
+        ])->assertCreated()->json('data.id');
+
+        $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'department-create-preview-validate',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'READY')
+            ->assertJsonPath('data.preview.rows.0.new.has_manager', true);
+
+        $job = ImportJob::query()->findOrFail($jobId);
+        $row = ImportRow::query()->where('job_id', $jobId)->firstOrFail();
+        $jobPreview = $job->preview_json;
+        $rowPreview = $row->preview_json;
+
+        if (! is_array($jobPreview) || ! is_array($rowPreview)) {
+            $this->fail('Expected both persisted previews to be decoded arrays.');
+        }
+
+        $this->assertSame([
+            'code' => 'UP-DEPT-CREATE-PREVIEW',
+            'name' => '导入新建部门',
+            'parent_code' => null,
+            'type' => 'DEPARTMENT',
+            'valid_from' => '2026-12-01',
+            'valid_to' => null,
+            'has_manager' => true,
+        ], $jobPreview['rows'][0]['new']);
+        $this->assertSame(
+            $jobPreview['rows'][0]['new'],
+            $rowPreview['summary']['new'],
+        );
+
+        foreach ([$jobPreview, $rowPreview] as $payload) {
+            $serialized = json_encode($payload, JSON_THROW_ON_ERROR);
+            $this->assertStringNotContainsString('UP-CREATE-MGR-0001', $serialized);
+        }
+
+        $detail = $this->getJson("/v1/imports/jobs/{$jobId}")->assertOk()
+            ->assertJsonPath('data.preview.rows.0.new.has_manager', true)
+            ->assertJsonPath('data.rows.0.preview.summary.new.has_manager', true);
+        $this->assertStringNotContainsString('UP-CREATE-MGR-0001', (string) $detail->getContent());
     }
 
     public function test_create_mode_still_creates_a_department(): void

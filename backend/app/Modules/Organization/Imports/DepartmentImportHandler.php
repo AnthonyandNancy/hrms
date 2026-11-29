@@ -180,7 +180,7 @@ final class DepartmentImportHandler implements ImportDomainHandler
                     'type' => (string) $normalized['type'],
                     'valid_from' => (string) $normalized['valid_from'],
                     'valid_to' => $normalized['valid_to'],
-                    'manager_employee_no' => $normalized['manager_employee_no'],
+                    'has_manager' => $normalized['manager_employee_no'] !== null,
                 ],
             ],
             'conflicts' => [],
