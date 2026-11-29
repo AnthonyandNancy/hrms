@@ -7,6 +7,7 @@ namespace App\Modules\Talent\Services;
 use App\Modules\Talent\Domain\OfferStateMachine;
 use App\Modules\Talent\Models\Candidate;
 use App\Modules\Talent\Models\CandidateApplication;
+use App\Modules\Talent\Models\CandidateConversion;
 use App\Modules\Talent\Models\Interview;
 use App\Modules\Talent\Models\Offer;
 use App\Modules\Talent\Models\Requisition;
@@ -14,10 +15,12 @@ use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 final class RecruitmentService
@@ -137,6 +140,82 @@ final class RecruitmentService
             'display_name' => (string) $candidate->display_name,
             'status' => (string) $candidate->status,
         ];
+    }
+
+    /**
+     * Update the four import-allowlisted candidate profile fields through the
+     * owning Talent service. Converted candidates are historical facts and
+     * cannot be edited. This never provisions an IAM user or an employment.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    public function updateCandidate(int $actorUserId, int $candidateId, array $changes): array
+    {
+        return DB::transaction(function () use ($actorUserId, $candidateId, $changes): array {
+            $candidate = Candidate::query()
+                ->whereKey($candidateId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($candidate === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $this->assertCandidateNotConverted($candidate);
+            $allowed = array_intersect_key($changes, array_flip(['display_name', 'email', 'mobile', 'source']));
+            $before = [];
+            $after = [];
+            $changed = false;
+
+            foreach ($allowed as $field => $value) {
+                $column = $field === 'mobile' ? 'mobile_ciphertext' : $field;
+                $current = $candidate->getAttribute($column);
+
+                if ($current === $value) {
+                    continue;
+                }
+
+                if ($field === 'email' || $field === 'mobile') {
+                    // PII-free audit evidence: presence transition only.
+                    $before[$field.'_present'] = is_string($current) && $current !== '';
+                    $after[$field.'_present'] = is_string($value) && $value !== '';
+                    $candidate->setAttribute($column, $value);
+                    $candidate->setAttribute($field.'_hash', is_string($value) && $value !== ''
+                        ? hash_hmac('sha256', $value, (string) config('hrms.pii_hmac_key'))
+                        : null);
+                } else {
+                    $before[$field] = $current;
+                    $after[$field] = $value;
+                    $candidate->setAttribute($column, $value);
+                }
+
+                $changed = true;
+            }
+
+            if (! $changed) {
+                return $candidate->toArray();
+            }
+
+            try {
+                $candidate->save();
+            } catch (UniqueConstraintViolationException) {
+                throw new ConflictException('Another candidate already uses the same contact.', [
+                    'reason' => 'CANDIDATE_CONTACT_EXISTS',
+                ]);
+            }
+
+            $this->audit->record(
+                $actorUserId,
+                'recruitment.candidate.updated',
+                'candidate',
+                $candidateId,
+                $before,
+                $after,
+            );
+
+            return $candidate->refresh()->toArray();
+        });
     }
 
     /**
@@ -446,6 +525,25 @@ final class RecruitmentService
         $this->workflow->ensureTemplate('talent.requisition', 'Talent requisition approval', $definition);
         $definition['effects'][0]['type'] = 'talent.offer.approve';
         $this->workflow->ensureTemplate('talent.offer', 'Talent offer approval', $definition);
+    }
+
+    /**
+     * A candidate has converted when the funnel recorded a conversion link or
+     * the candidate carries the converted business status. Talent's schema
+     * stores the employment link on candidate_conversions, not as an
+     * employee_id column on candidates.
+     */
+    private function assertCandidateNotConverted(Candidate $candidate): void
+    {
+        $converted = (string) $candidate->status === 'CONVERTED'
+            || $candidate->linked_person_id !== null
+            || CandidateConversion::query()->where('candidate_id', (int) $candidate->id)->exists();
+
+        if ($converted) {
+            throw new ConflictException('A converted candidate cannot be updated.', [
+                'reason' => 'CANDIDATE_ALREADY_CONVERTED',
+            ]);
+        }
     }
 
     /**

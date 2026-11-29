@@ -4,30 +4,40 @@ declare(strict_types=1);
 
 namespace App\Modules\Talent\Imports;
 
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
+use App\Modules\Platform\Contracts\ImportPreviewKeySanitizer;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Modules\Talent\Models\Candidate;
+use App\Modules\Talent\Models\CandidateApplication;
 use App\Modules\Talent\Models\Requisition;
 use App\Modules\Talent\Services\RecruitmentFunnelService;
+use App\Modules\Talent\Services\RecruitmentService;
+use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 
 /**
  * Candidate import for the V2.5 import platform.
  *
  * Preview is owned by Platform and must be side-effect free. This handler only
- * resolves Talent references and delegates candidate creation to the owning
- * RecruitmentFunnelService, preserving its contact-hash dedupe and audit
- * behavior. It never creates an employee or an IAM account.
+ * resolves Talent references: create mode delegates to RecruitmentFunnelService
+ * (preserving its contact-hash dedupe and audit behavior), while update mode
+ * delegates the allowlisted profile changes to RecruitmentService. It never
+ * creates an employee or an IAM account.
  */
-final class CandidateImportHandler implements ImportDomainHandler
+final class CandidateImportHandler implements ImportDomainHandler, ImportPreviewKeySanitizer
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'candidates';
 
     public function __construct(
         private readonly RecruitmentFunnelService $funnel,
+        private readonly RecruitmentService $recruitment,
     ) {}
 
     public function type(): string
@@ -63,6 +73,10 @@ final class CandidateImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $displayName = $this->requiredString($row, 'display_name', '姓名', 120);
         $email = $this->optionalString($row, 'email', '邮箱', 254);
         $mobile = $this->optionalString($row, 'mobile', '手机号', 40);
@@ -117,8 +131,49 @@ final class CandidateImportHandler implements ImportDomainHandler
         return ($requisitionNo === '' ? '-' : $requisitionNo).'|'.($email !== '' ? $email : $mobile);
     }
 
+    /**
+     * Update previews are persisted platform evidence. The create-path
+     * external key contains the raw contact; replace it with an opaque row
+     * identity in update mode. Create-mode keys stay byte-for-byte stable.
+     *
+     * @param  array<string, string>  $row
+     */
+    public function previewExternalKey(array $row, ImportContext $context): ?string
+    {
+        if ($context->mode !== 'update') {
+            return $this->externalKey($row);
+        }
+
+        $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
+        $mobile = trim((string) ($row['mobile'] ?? ''));
+        $identity = $email !== '' ? $this->hash($email) : ($mobile !== '' ? $this->hash($mobile) : null);
+
+        return $identity === null ? null : 'candidate:'.substr($identity, 0, 24);
+    }
+
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = $this->candidateForUpdate($normalized);
+
+            if ($existing === null) {
+                throw new ImportRowException(
+                    'CANDIDATE_NOT_FOUND',
+                    (string) ($normalized['key_field'] ?? 'email'),
+                    '更新模式下候选人必须存在。',
+                );
+            }
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($existing),
+                    'new' => $this->intentSummary($normalized, $existing),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $existing = $this->existingCandidate($normalized);
 
         if ($existing !== null) {
@@ -151,6 +206,10 @@ final class CandidateImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         if ($this->existingCandidate($normalized) !== null) {
             throw new ImportRowException('CANDIDATE_CONTACT_EXISTS', 'email', '候选人邮箱或手机号已存在，已跳过重复创建。');
         }
@@ -193,8 +252,397 @@ final class CandidateImportHandler implements ImportDomainHandler
         ];
     }
 
+    /**
+     * Update mode uses the same contact identity as the create path: the
+     * candidate is the row's email or mobile HMAC contact hash. A row must
+     * carry one of those two identities so it can resolve an existing
+     * candidate.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $emailRaw = trim((string) ($row['email'] ?? ''));
+        $mobileRaw = trim((string) ($row['mobile'] ?? ''));
+
+        // Validate the supplied email before key resolution so an invalid
+        // address always returns the create path's stable row error.
+        if ($emailRaw !== '' && $emailRaw !== '__CLEAR__') {
+            $emailCandidate = mb_strtolower($emailRaw);
+
+            if (filter_var($emailCandidate, FILTER_VALIDATE_EMAIL) === false) {
+                throw new ImportRowException('INVALID_EMAIL', 'email', '邮箱格式不正确。');
+            }
+        }
+
+        $keyEmail = $emailRaw !== '' && $emailRaw !== '__CLEAR__' ? mb_strtolower($emailRaw) : null;
+        $keyMobile = $mobileRaw !== '' && $mobileRaw !== '__CLEAR__' ? $mobileRaw : null;
+        $keyField = $keyEmail !== null ? 'email' : ($keyMobile !== null ? 'mobile' : 'email');
+        $existing = $this->candidateByContactKey($keyEmail, $keyMobile);
+
+        if ($existing === null) {
+            throw new ImportRowException('CANDIDATE_NOT_FOUND', $keyField, '更新模式下候选人必须存在。');
+        }
+
+        // Record only the supplied contact(s) that actually resolved the
+        // existing candidate. A new email plus an unchanged mobile is a
+        // mobile-keyed row, not an email-keyed one.
+        $resolvedByEmail = $keyEmail !== null && $existing->email_hash === $this->hash($keyEmail);
+        $resolvedByMobile = $keyMobile !== null && $existing->mobile_hash === $this->hash($keyMobile);
+        $keyField = $resolvedByEmail ? 'email' : 'mobile';
+
+        $this->assertRequisitionUnchanged($row, $existing);
+
+        $nameIntent = $this->importIntent($row, 'display_name', true, $context->mode);
+
+        if ($nameIntent->kind === 'value' && mb_strlen((string) $nameIntent->value) > 120) {
+            throw new ImportRowException('FIELD_TOO_LONG', 'display_name', '姓名不能超过 120 个字符。');
+        }
+
+        $emailIntent = $this->importIntent($row, 'email', false, $context->mode);
+
+        if ($emailIntent->kind === 'value') {
+            $email = mb_strtolower((string) $emailIntent->value);
+
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                throw new ImportRowException('INVALID_EMAIL', 'email', '邮箱格式不正确。');
+            }
+
+            $emailIntent = ImportUpdateIntent::value($email);
+        }
+
+        $mobileIntent = $this->importIntent($row, 'mobile', false, $context->mode);
+
+        if ($mobileIntent->kind === 'value' && mb_strlen((string) $mobileIntent->value) > 40) {
+            throw new ImportRowException('FIELD_TOO_LONG', 'mobile', '手机号不能超过 40 个字符。');
+        }
+
+        $sourceIntent = $this->importIntent($row, 'source', false, $context->mode);
+
+        if ($sourceIntent->kind === 'value' && mb_strlen((string) $sourceIntent->value) > 64) {
+            throw new ImportRowException('FIELD_TOO_LONG', 'source', '来源不能超过 64 个字符。');
+        }
+
+        return [
+            'candidate_id' => (int) $existing->id,
+            'key_field' => $keyField,
+            'key_email_hash' => $resolvedByEmail ? (string) $existing->email_hash : null,
+            'key_mobile_hash' => $resolvedByMobile ? (string) $existing->mobile_hash : null,
+            'display_name_intent' => $nameIntent,
+            'email_intent' => $emailIntent,
+            'mobile_intent' => $mobileIntent,
+            'source_intent' => $sourceIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $existing = $this->candidateForUpdate($normalized);
+
+        if ($existing === null) {
+            throw new ImportRowException(
+                'CANDIDATE_NOT_FOUND',
+                (string) ($normalized['key_field'] ?? 'email'),
+                '更新模式下候选人必须存在。',
+            );
+        }
+
+        $changes = [];
+        $nameIntent = $this->intentFrom($normalized['display_name_intent'] ?? null);
+
+        if ($nameIntent->kind === 'value' && (string) $existing->display_name !== $nameIntent->value) {
+            $changes['display_name'] = $nameIntent->value;
+        }
+
+        $sourceIntent = $this->intentFrom($normalized['source_intent'] ?? null);
+
+        if ($sourceIntent->kind === 'value' && (string) $existing->source !== $sourceIntent->value) {
+            $changes['source'] = $sourceIntent->value;
+        } elseif ($sourceIntent->kind === 'clear' && $existing->source !== null) {
+            $changes['source'] = null;
+        }
+
+        $emailIntent = $this->intentFrom($normalized['email_intent'] ?? null);
+
+        if ($emailIntent->kind === 'value') {
+            $email = mb_strtolower((string) $emailIntent->value);
+
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                throw new ImportRowException('INVALID_EMAIL', 'email', '邮箱格式不正确。');
+            }
+
+            if ((string) $existing->email !== $email) {
+                $changes['email'] = $email;
+            }
+        } elseif ($emailIntent->kind === 'clear' && $existing->email !== null) {
+            $changes['email'] = null;
+        }
+
+        $mobileIntent = $this->intentFrom($normalized['mobile_intent'] ?? null);
+        $currentMobile = $existing->getAttribute('mobile_ciphertext');
+
+        if ($mobileIntent->kind === 'value' && $currentMobile !== $mobileIntent->value) {
+            $changes['mobile'] = $mobileIntent->value;
+        }
+
+        if ($mobileIntent->kind === 'clear' && $currentMobile !== null) {
+            $changes['mobile'] = null;
+        }
+
+        if ($changes === []) {
+            // A no-op row still re-checks existence and converted state under
+            // the owning service's lock before it is reported as skipped.
+            try {
+                $this->recruitment->updateCandidate(
+                    $context->principal->userId(),
+                    (int) $existing->id,
+                    [],
+                );
+            } catch (ConflictException $exception) {
+                throw $this->candidateUpdateConflict($exception, $normalized);
+            } catch (NotFoundOrForbiddenException) {
+                throw new ImportRowException(
+                    'CANDIDATE_NOT_FOUND',
+                    (string) ($normalized['key_field'] ?? 'email'),
+                    '更新模式下候选人必须存在。',
+                );
+            }
+
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'candidate',
+                'entity_id' => (int) $existing->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        try {
+            $updated = $this->recruitment->updateCandidate(
+                $context->principal->userId(),
+                (int) $existing->id,
+                $changes,
+            );
+        } catch (ConflictException $exception) {
+            throw $this->candidateUpdateConflict($exception, $normalized);
+        } catch (NotFoundOrForbiddenException) {
+            throw new ImportRowException(
+                'CANDIDATE_NOT_FOUND',
+                (string) ($normalized['key_field'] ?? 'email'),
+                '更新模式下候选人必须存在。',
+            );
+        }
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'candidate',
+            'entity_id' => (int) ($updated['id'] ?? $existing->id),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function candidateUpdateConflict(ConflictException $exception, array $normalized): ImportRowException
+    {
+        $reason = (string) ($exception->details()['reason'] ?? 'CANDIDATE_UPDATE_CONFLICT');
+
+        return new ImportRowException(
+            $reason,
+            $reason === 'CANDIDATE_ALREADY_CONVERTED'
+                ? (string) ($normalized['key_field'] ?? 'email')
+                : 'email',
+            $reason === 'CANDIDATE_ALREADY_CONVERTED'
+                ? '已转换的候选人不能更新。'
+                : '候选人联系方式与现有记录冲突。',
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function candidateForUpdate(array $normalized): ?Candidate
+    {
+        $candidateId = (int) ($normalized['candidate_id'] ?? 0);
+
+        if ($candidateId <= 0) {
+            return null;
+        }
+
+        $candidate = Candidate::query()->whereKey($candidateId)->first();
+
+        if (! $candidate instanceof Candidate) {
+            return null;
+        }
+
+        // The contact identity captured at preview must still resolve to the
+        // same candidate; a deleted or re-keyed candidate is never silently
+        // retargeted.
+        $emailHash = $normalized['key_email_hash'] ?? null;
+        $mobileHash = $normalized['key_mobile_hash'] ?? null;
+
+        if (is_string($emailHash) && $candidate->email_hash !== $emailHash) {
+            return null;
+        }
+
+        if (is_string($mobileHash) && $candidate->mobile_hash !== $mobileHash) {
+            return null;
+        }
+
+        return $candidate;
+    }
+
+    private function candidateByContactKey(?string $email, ?string $mobile): ?Candidate
+    {
+        $emailHash = $email !== null && $email !== '' ? $this->hash($email) : null;
+        $mobileHash = $mobile !== null && $mobile !== '' ? $this->hash($mobile) : null;
+
+        if ($emailHash === null && $mobileHash === null) {
+            return null;
+        }
+
+        return Candidate::query()
+            ->where(function ($query) use ($emailHash, $mobileHash): void {
+                if (is_string($emailHash)) {
+                    $query->where('email_hash', $emailHash);
+                }
+
+                if (is_string($mobileHash)) {
+                    if (is_string($emailHash)) {
+                        $query->orWhere('mobile_hash', $mobileHash);
+                    } else {
+                        $query->where('mobile_hash', $mobileHash);
+                    }
+                }
+            })
+            ->first();
+    }
+
+    /**
+     * A real requisition change is not updatable. A repeated current
+     * requisition number is accepted as identity evidence from the template.
+     *
+     * @param  array<string, string>  $row
+     */
+    private function assertRequisitionUnchanged(array $row, Candidate $candidate): void
+    {
+        $supplied = trim((string) ($row['requisition_no'] ?? ''));
+
+        if ($supplied === '') {
+            return;
+        }
+
+        if ($supplied === '__CLEAR__') {
+            throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'requisition_no', '候选人导入更新模式不能修改招聘需求编号。');
+        }
+
+        $current = $this->currentRequisitionNo($candidate);
+
+        if ($current !== null && $supplied === $current) {
+            return;
+        }
+
+        throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'requisition_no', '候选人导入更新模式不能修改招聘需求编号。');
+    }
+
+    private function currentRequisitionNo(Candidate $candidate): ?string
+    {
+        $requisitionId = CandidateApplication::query()
+            ->where('candidate_id', (int) $candidate->id)
+            ->orderByDesc('id')
+            ->value('requisition_id');
+
+        if ($requisitionId === null) {
+            return null;
+        }
+
+        $number = Requisition::query()->whereKey((int) $requisitionId)->value('requisition_no');
+
+        return is_string($number) ? $number : null;
+    }
+
+    /**
+     * Preview summaries are persisted and exposed by the job API. Contact
+     * fields therefore carry presence flags and intent descriptors only.
+     *
+     * @return array<string, mixed>
+     */
+    private function existingSummary(Candidate $candidate): array
+    {
+        return [
+            'candidate_id' => (int) $candidate->id,
+            'display_name' => (string) $candidate->display_name,
+            'source' => $candidate->source !== null ? (string) $candidate->source : null,
+            'has_email' => $candidate->email_hash !== null,
+            'has_mobile' => $candidate->mobile_hash !== null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized, Candidate $existing): array
+    {
+        $nameIntent = $this->intentFrom($normalized['display_name_intent'] ?? null);
+        $sourceIntent = $this->intentFrom($normalized['source_intent'] ?? null);
+
+        return [
+            'display_name' => $nameIntent->kind === 'value' && (string) $existing->display_name !== $nameIntent->value
+                ? $nameIntent->value
+                : 'unchanged',
+            'source' => match ($sourceIntent->kind) {
+                'value' => (string) $existing->source === $sourceIntent->value ? 'unchanged' : $sourceIntent->value,
+                'clear' => 'clear',
+                default => 'unchanged',
+            },
+            'email' => $this->intentDescriptor($this->intentFrom($normalized['email_intent'] ?? null)),
+            'mobile' => $this->intentDescriptor($this->intentFrom($normalized['mobile_intent'] ?? null)),
+        ];
+    }
+
+    private function intentDescriptor(ImportUpdateIntent $intent): string
+    {
+        return match ($intent->kind) {
+            'value' => 'set',
+            'clear' => 'clear',
+            default => 'unchanged',
+        };
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        // Platform persists normalized rows as JSON and commit hydrates them
+        // back as arrays. Resume the immutable value object from kind/value.
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
+    }
+
     public function validateBatch(array $entries, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->validateUpdateBatch($entries);
+        }
+
         $errors = [];
         $emails = [];
         $mobiles = [];
@@ -235,6 +683,48 @@ final class CandidateImportHandler implements ImportDomainHandler
 
                 $mobiles[$mobile] = $sourceRow;
             }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Update rows are keyed by the candidate resolved at preview time, not by
+     * the mutable contact cells. Clear markers are legitimate on contact
+     * fields and must not be treated as duplicate business values.
+     *
+     * @param  list<array{source_row:int, normalized:array<string, mixed>|null, error:string|null}>  $entries
+     * @return array<int, array{field:string, message:string}>
+     */
+    private function validateUpdateBatch(array $entries): array
+    {
+        $errors = [];
+        $seen = [];
+
+        foreach ($entries as $entry) {
+            $normalized = $entry['normalized'];
+
+            if (! is_array($normalized)) {
+                continue;
+            }
+
+            $candidateId = (int) ($normalized['candidate_id'] ?? 0);
+            $sourceRow = (int) $entry['source_row'];
+
+            if ($candidateId <= 0) {
+                continue;
+            }
+
+            if (isset($seen[$candidateId])) {
+                $errors[$sourceRow] = [
+                    'field' => (string) ($normalized['key_field'] ?? 'email'),
+                    'message' => '导入文件内候选人重复（首次出现在第 '.$seen[$candidateId].' 行）。',
+                ];
+
+                continue;
+            }
+
+            $seen[$candidateId] = $sourceRow;
         }
 
         return $errors;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Platform\Imports\Services;
 
 use App\Modules\Platform\Contracts\ImportDomainHandler;
+use App\Modules\Platform\Contracts\ImportPreviewKeySanitizer;
 use App\Modules\Platform\Contracts\ImportRowException;
 use App\Modules\Platform\Imports\Models\ImportJob;
 use App\Modules\Platform\Imports\Support\ImportFileParser;
@@ -53,9 +54,13 @@ final class ImportValidationService
                 }
             }
 
+            $externalKey = $handler instanceof ImportPreviewKeySanitizer
+                ? $handler->previewExternalKey($values, $context)
+                : $handler->externalKey($values);
+
             $base = [
                 'source_row' => (int) $source['source_row'],
-                'external_key' => $handler->externalKey($values),
+                'external_key' => $externalKey,
                 'raw' => $source['values'],
                 'normalized' => null,
                 'action' => null,
