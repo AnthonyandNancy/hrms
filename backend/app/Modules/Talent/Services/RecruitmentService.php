@@ -145,14 +145,21 @@ final class RecruitmentService
     /**
      * Update the four import-allowlisted candidate profile fields through the
      * owning Talent service. Converted candidates are historical facts and
-     * cannot be edited. This never provisions an IAM user or an employment.
+     * cannot be edited. Expected contact hashes are rechecked under the row
+     * lock so a concurrent contact re-key cannot be overwritten. This never
+     * provisions an IAM user or an employment.
      *
      * @param  array<string, mixed>  $changes
+     * @param  array{email:?string, mobile:?string}|null  $expectedContactHashes
      * @return array<string, mixed>
      */
-    public function updateCandidate(int $actorUserId, int $candidateId, array $changes): array
-    {
-        return DB::transaction(function () use ($actorUserId, $candidateId, $changes): array {
+    public function updateCandidate(
+        int $actorUserId,
+        int $candidateId,
+        array $changes,
+        ?array $expectedContactHashes = null,
+    ): array {
+        return DB::transaction(function () use ($actorUserId, $candidateId, $changes, $expectedContactHashes): array {
             $candidate = Candidate::query()
                 ->whereKey($candidateId)
                 ->lockForUpdate()
@@ -163,6 +170,7 @@ final class RecruitmentService
             }
 
             $this->assertCandidateNotConverted($candidate);
+            $this->assertCandidateContactUnchanged($candidate, $expectedContactHashes);
             $allowed = array_intersect_key($changes, array_flip(['display_name', 'email', 'mobile', 'source']));
             $before = [];
             $after = [];
@@ -207,7 +215,7 @@ final class RecruitmentService
 
             $this->audit->record(
                 $actorUserId,
-                'recruitment.candidate.updated',
+                'talent.candidate.updated',
                 'candidate',
                 $candidateId,
                 $before,
@@ -528,6 +536,25 @@ final class RecruitmentService
     }
 
     /**
+     * @param  array{email:?string, mobile:?string}|null  $expected
+     */
+    private function assertCandidateContactUnchanged(Candidate $candidate, ?array $expected): void
+    {
+        if ($expected === null) {
+            return;
+        }
+
+        $actualEmail = $candidate->email_hash !== null ? (string) $candidate->email_hash : null;
+        $actualMobile = $candidate->mobile_hash !== null ? (string) $candidate->mobile_hash : null;
+
+        if ($actualEmail !== ($expected['email'] ?? null) || $actualMobile !== ($expected['mobile'] ?? null)) {
+            throw new ConflictException('The candidate contact changed after preview.', [
+                'reason' => 'CANDIDATE_CONTACT_CHANGED',
+            ]);
+        }
+    }
+
+    /**
      * A candidate has converted when the funnel recorded a conversion link or
      * the candidate carries the converted business status. Talent's schema
      * stores the employment link on candidate_conversions, not as an
@@ -535,15 +562,23 @@ final class RecruitmentService
      */
     private function assertCandidateNotConverted(Candidate $candidate): void
     {
-        $converted = (string) $candidate->status === 'CONVERTED'
-            || $candidate->linked_person_id !== null
-            || CandidateConversion::query()->where('candidate_id', (int) $candidate->id)->exists();
-
-        if ($converted) {
+        if ($this->isCandidateConverted($candidate)) {
             throw new ConflictException('A converted candidate cannot be updated.', [
                 'reason' => 'CANDIDATE_ALREADY_CONVERTED',
             ]);
         }
+    }
+
+    /**
+     * Read-only converted predicate shared by preview classification and the
+     * locked update command. Talent's schema stores the employment link on
+     * candidate_conversions, not as an employee_id column on candidates.
+     */
+    public function isCandidateConverted(Candidate $candidate): bool
+    {
+        return (string) $candidate->status === 'CONVERTED'
+            || $candidate->linked_person_id !== null
+            || CandidateConversion::query()->where('candidate_id', (int) $candidate->id)->exists();
     }
 
     /**

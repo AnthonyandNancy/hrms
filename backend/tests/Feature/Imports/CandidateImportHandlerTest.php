@@ -41,6 +41,7 @@ final class CandidateImportHandlerTest extends TalentTestCase
 
         $this->assertSame(
             [
+                'candidate_key' => ['候选人编号', false],
                 'display_name' => ['姓名', true],
                 'email' => ['邮箱', false],
                 'mobile' => ['手机号', false],

@@ -9,6 +9,9 @@ use App\Modules\Platform\Imports\Models\ImportJob;
 use App\Modules\Platform\Imports\Models\ImportRow;
 use App\Modules\Talent\Imports\CandidateImportHandler;
 use App\Modules\Talent\Models\Candidate;
+use App\Modules\Talent\Models\CandidateApplication;
+use App\Modules\Talent\Models\CandidateConversion;
+use App\Modules\Talent\Models\Requisition;
 use App\Modules\Talent\Services\RecruitmentService;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
@@ -46,7 +49,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             'display_name' => '新候选人',
             'email' => 'candidate.profile@example.test',
             'source' => '内部推荐',
-        ]), $context);
+        ], $candidate), $context);
 
         $preview = $this->handler->classify($normalized, $context);
 
@@ -84,7 +87,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             'display_name' => '保留邮箱候选人更新',
             'email' => '   ',
             'mobile' => '+8613900000101',
-        ]), $context);
+        ], $candidate), $context);
 
         $this->handler->commit($normalized, $context);
 
@@ -106,7 +109,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         $normalized = $this->handler->normalize($this->updateRow([
             'email' => 'candidate.clear-mobile@example.test',
             'mobile' => '__CLEAR__',
-        ]), $context);
+        ], $candidate), $context);
 
         $preview = $this->handler->classify($normalized, $context);
         $this->assertSame('clear', $preview['summary']['new']['mobile']);
@@ -124,7 +127,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
 
     public function test_clear_marker_on_display_name_is_rejected(): void
     {
-        $this->candidate([
+        $candidate = $this->candidate([
             'display_name' => '不可清空姓名',
             'email' => 'candidate.clear-name@example.test',
         ]);
@@ -134,23 +137,38 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             fn (): array => $this->handler->normalize($this->updateRow([
                 'display_name' => '__CLEAR__',
                 'email' => 'candidate.clear-name@example.test',
-            ]), $context),
+            ], $candidate), $context),
             'IMPORT_CLEAR_NOT_ALLOWED',
             'display_name',
         );
     }
 
-    public function test_update_mode_rejects_an_unknown_candidate_contact(): void
+    public function test_update_mode_rejects_an_unknown_candidate_key(): void
     {
         $context = $this->contextWithMode('update');
 
         $this->assertRowError(
             fn (): array => $this->handler->normalize($this->updateRow([
+                'candidate_key' => '999999',
                 'display_name' => '不存在候选人',
                 'email' => 'candidate.missing@example.test',
             ]), $context),
             'CANDIDATE_NOT_FOUND',
-            'email',
+            'candidate_key',
+        );
+    }
+
+    public function test_update_mode_requires_a_candidate_key(): void
+    {
+        $context = $this->contextWithMode('update');
+
+        $this->assertRowError(
+            fn (): array => $this->handler->normalize($this->updateRow([
+                'display_name' => '缺少候选人编号',
+                'email' => 'candidate.missing-key@example.test',
+            ]), $context),
+            'CANDIDATE_KEY_REQUIRED',
+            'candidate_key',
         );
     }
 
@@ -164,7 +182,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         $normalized = $this->handler->normalize($this->updateRow([
             'display_name' => '转换后不可更新',
             'email' => 'candidate.converted@example.test',
-        ]), $context);
+        ], $candidate), $context);
 
         $this->assertSame('update', $this->handler->classify($normalized, $context)['action']);
 
@@ -176,7 +194,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         $this->assertRowError(
             fn (): array => $this->handler->commit($normalized, $context),
             'CANDIDATE_ALREADY_CONVERTED',
-            'email',
+            'candidate_key',
         );
 
         $this->assertSame(
@@ -185,11 +203,84 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         );
     }
 
-    public function test_a_real_requisition_change_is_rejected_as_not_updatable(): void
+    public function test_classify_rejects_an_already_converted_candidate(): void
     {
-        $this->candidate([
+        $candidate = $this->candidate([
+            'display_name' => '已转换预览候选人',
+            'email' => 'candidate.classify-converted@example.test',
+        ]);
+        $candidate->forceFill([
+            'status' => 'CONVERTED',
+            'linked_person_id' => 880011,
+        ])->save();
+        $context = $this->contextWithMode('update');
+
+        $normalized = $this->handler->normalize($this->updateRow([
+            'display_name' => '不可预览更新',
+            'email' => 'candidate.classify-converted@example.test',
+        ], $candidate), $context);
+
+        $this->assertRowError(
+            fn (): array => $this->handler->classify($normalized, $context),
+            'CANDIDATE_ALREADY_CONVERTED',
+            'candidate_key',
+        );
+
+        $this->assertSame(
+            '已转换预览候选人',
+            (string) DB::table('candidates')->where('id', $candidate->id)->value('display_name'),
+        );
+    }
+
+    public function test_classify_treats_a_candidate_conversion_row_as_converted_without_status_or_person_link(): void
+    {
+        $candidate = $this->candidate([
+            'display_name' => '仅转换记录候选人',
+            'email' => 'candidate.conversion-only@example.test',
+        ]);
+        $this->assertSame('NEW', (string) $candidate->status);
+        $this->assertNull($candidate->linked_person_id);
+
+        CandidateConversion::query()->create([
+            'candidate_id' => (int) $candidate->id,
+            'employment_id' => 880021,
+            'person_id' => 880022,
+            'offer_id' => 880023,
+            'org_unit_id' => 880024,
+            'employee_no' => 'SYN-CONVERSION-ONLY-01',
+            'onboarding_case_id' => 880025,
+            'status' => 'COMPLETED',
+            'recorded_at' => $this->clock->now(),
+        ]);
+
+        $context = $this->contextWithMode('update');
+        $normalized = $this->handler->normalize($this->updateRow([
+            'display_name' => '不应更新',
+            'email' => 'candidate.conversion-only@example.test',
+        ], $candidate), $context);
+
+        $this->assertRowError(
+            fn (): array => $this->handler->classify($normalized, $context),
+            'CANDIDATE_ALREADY_CONVERTED',
+            'candidate_key',
+        );
+    }
+
+    public function test_a_real_requisition_change_is_rejected_while_the_current_requisition_is_accepted(): void
+    {
+        $current = $this->requisition('REQ-CANDIDATE-CURRENT');
+        $replacement = $this->requisition('REQ-CANDIDATE-REPLACEMENT');
+        $candidate = $this->candidate([
             'display_name' => '需求不可变候选人',
             'email' => 'candidate.requisition@example.test',
+        ]);
+        CandidateApplication::query()->create([
+            'candidate_id' => (int) $candidate->id,
+            'requisition_id' => (int) $current->id,
+            'stage' => 'NEW',
+            'status' => 'ACTIVE',
+            'source' => 'TEST',
+            'recorded_at' => $this->clock->now(),
         ]);
         $context = $this->contextWithMode('update');
 
@@ -197,16 +288,183 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             fn (): array => $this->handler->normalize($this->updateRow([
                 'display_name' => '需求不可变候选人',
                 'email' => 'candidate.requisition@example.test',
-                'requisition_no' => 'REQ-CANDIDATE-CHANGE',
-            ]), $context),
+                'requisition_no' => (string) $replacement->requisition_no,
+            ], $candidate), $context),
             'IMPORT_FIELD_NOT_UPDATABLE',
             'requisition_no',
         );
+
+        $normalized = $this->handler->normalize($this->updateRow([
+            'display_name' => '需求不可变候选人',
+            'email' => 'candidate.requisition@example.test',
+            'requisition_no' => (string) $current->requisition_no,
+        ], $candidate), $context);
+
+        $this->assertSame((int) $candidate->id, (int) $normalized['candidate_id']);
+    }
+
+    public function test_commit_rejects_a_concurrent_contact_rekey_and_leaves_the_candidate_unchanged(): void
+    {
+        $originalEmail = 'candidate.concurrency.before@example.test';
+        $concurrentEmail = 'candidate.concurrency.after@example.test';
+        $candidate = $this->candidate([
+            'display_name' => '并发联系人候选人',
+            'email' => $originalEmail,
+            'mobile' => '+8613900000201',
+        ]);
+        $context = $this->contextWithMode('update');
+
+        $normalized = $this->handler->normalize($this->updateRow([
+            'display_name' => '并发更新不应落库',
+            'email' => $originalEmail,
+            'mobile' => '+8613900000201',
+        ], $candidate), $context);
+
+        // Simulate another writer re-keying the contact after preview but
+        // before this row acquires the owning service lock.
+        $candidate->forceFill([
+            'email' => $concurrentEmail,
+            'email_hash' => $this->contactHash($concurrentEmail),
+        ])->save();
+
+        $this->assertRowError(
+            fn (): array => $this->handler->commit($normalized, $context),
+            'CANDIDATE_CONTACT_CHANGED',
+            'candidate_key',
+        );
+
+        $stored = Candidate::query()->findOrFail((int) $candidate->id);
+        $this->assertSame('并发联系人候选人', (string) $stored->display_name);
+        $this->assertSame($concurrentEmail, (string) $stored->email);
+        $this->assertSame($this->contactHash($concurrentEmail), (string) $stored->email_hash);
+    }
+
+    public function test_candidate_key_can_rekey_email_and_mobile_in_one_row(): void
+    {
+        $candidate = $this->candidate([
+            'display_name' => '双联系方式更新候选人',
+            'email' => 'candidate.rekey.before@example.test',
+            'mobile' => '+8613900000202',
+        ]);
+        $context = $this->contextWithMode('update');
+
+        $normalized = $this->handler->normalize($this->updateRow([
+            'candidate_key' => (string) $candidate->id,
+            'email' => 'candidate.rekey.after@example.test',
+            'mobile' => '+8613900000203',
+        ]), $context);
+
+        $preview = $this->handler->classify($normalized, $context);
+        $this->assertSame('update', $preview['action']);
+        $this->assertSame('set', $preview['summary']['new']['email']);
+        $this->assertSame('set', $preview['summary']['new']['mobile']);
+
+        $result = $this->handler->commit($normalized, $context);
+        $this->assertSame('update', $result['action']);
+
+        $stored = Candidate::query()->findOrFail((int) $candidate->id);
+        $this->assertSame('candidate.rekey.after@example.test', (string) $stored->email);
+        $this->assertSame('+8613900000203', $stored->getAttribute('mobile_ciphertext'));
+        $this->assertSame($this->contactHash('candidate.rekey.after@example.test'), (string) $stored->email_hash);
+        $this->assertSame($this->contactHash('+8613900000203'), (string) $stored->mobile_hash);
+    }
+
+    public function test_candidate_key_can_clear_both_contacts_in_one_row(): void
+    {
+        $candidate = $this->candidate([
+            'display_name' => '清空双联系方式候选人',
+            'email' => 'candidate.clear-both@example.test',
+            'mobile' => '+8613900000204',
+        ]);
+        $context = $this->contextWithMode('update');
+
+        $normalized = $this->handler->normalize($this->updateRow([
+            'candidate_key' => (string) $candidate->id,
+            'email' => '__CLEAR__',
+            'mobile' => '__CLEAR__',
+        ]), $context);
+
+        $preview = $this->handler->classify($normalized, $context);
+        $this->assertSame('update', $preview['action']);
+        $this->assertSame('clear', $preview['summary']['new']['email']);
+        $this->assertSame('clear', $preview['summary']['new']['mobile']);
+
+        $result = $this->handler->commit($normalized, $context);
+        $this->assertSame('update', $result['action']);
+
+        $stored = Candidate::query()->findOrFail((int) $candidate->id);
+        $this->assertNull($stored->email);
+        $this->assertNull($stored->getAttribute('mobile_ciphertext'));
+        $this->assertNull($stored->email_hash);
+        $this->assertNull($stored->mobile_hash);
+    }
+
+    public function test_create_job_preview_is_sanitized_and_still_commits(): void
+    {
+        $email = 'create.preview.pii@example.test';
+        $mobile = '+8613900000205';
+        $csv = implode("\n", [
+            '"候选人编号","姓名","邮箱","手机号","来源","招聘需求编号"',
+            '"","创建预览候选人","'.$email.'","'.$mobile.'","招聘网站",""',
+        ])."\n";
+
+        $jobId = (int) $this->postFiles('/v1/imports/jobs', [
+            'type' => 'candidates',
+            'mode' => 'create',
+        ], [
+            'file' => $this->fakeUpload('candidates-create-preview.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'candidate-create-preview-pii-upload',
+        ])->assertCreated()->json('data.id');
+
+        $validated = $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'candidate-create-preview-pii-validate',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'READY')
+            ->assertJsonPath('data.preview.new', 1)
+            ->assertJsonPath('data.rows.0.external_key', fn (mixed $key): bool => is_string($key) && str_starts_with($key, 'candidate:'));
+
+        $job = ImportJob::query()->findOrFail($jobId);
+        $row = ImportRow::query()->where('job_id', $jobId)->firstOrFail();
+
+        $this->assertStringStartsWith('candidate:', (string) $row->external_key);
+        $this->assertStringNotContainsString($email, (string) $row->external_key);
+        $this->assertStringNotContainsString($mobile, (string) $row->external_key);
+
+        foreach ([$job->preview_json, $row->preview_json] as $payload) {
+            $serialized = json_encode($payload, JSON_THROW_ON_ERROR);
+            $this->assertStringNotContainsString($email, $serialized);
+            $this->assertStringNotContainsString($mobile, $serialized);
+        }
+
+        $validateBody = (string) $validated->getContent();
+        $this->assertStringNotContainsString($email, $validateBody);
+        $this->assertStringNotContainsString($mobile, $validateBody);
+
+        $detailBody = (string) $this->getJson("/v1/imports/jobs/{$jobId}")
+            ->assertOk()
+            ->assertJsonPath('data.preview.rows.0.external_key', fn (mixed $key): bool => is_string($key) && str_starts_with($key, 'candidate:'))
+            ->getContent();
+        $this->assertStringNotContainsString($email, $detailBody);
+        $this->assertStringNotContainsString($mobile, $detailBody);
+
+        $this->postJson("/v1/imports/jobs/{$jobId}/commit", [
+            'preview_hash' => (string) $validated->json('data.preview_hash'),
+        ], [
+            'Idempotency-Key' => 'candidate-create-preview-pii-commit',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'SUCCEEDED')
+            ->assertJsonPath('data.committed_rows', 1);
+
+        $this->assertDatabaseHas('candidates', [
+            'display_name' => '创建预览候选人',
+            'email' => $email,
+        ]);
     }
 
     public function test_invalid_email_uses_the_create_path_stable_row_error(): void
     {
-        $this->candidate([
+        $candidate = $this->candidate([
             'display_name' => '无效邮箱候选人',
             'email' => 'candidate.valid@example.test',
             'mobile' => '+8613900000103',
@@ -218,7 +476,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
                 'display_name' => '无效邮箱候选人',
                 'email' => 'not-an-email',
                 'mobile' => '+8613900000103',
-            ]), $context),
+            ], $candidate), $context),
             'INVALID_EMAIL',
             'email',
         );
@@ -228,14 +486,14 @@ final class CandidateUpdateImportTest extends PeopleTestCase
     {
         $email = 'preview.candidate.before@example.test';
         $mobile = '+8613900000104';
-        $this->candidate([
+        $candidate = $this->candidate([
             'display_name' => '预览候选人',
             'email' => $email,
             'mobile' => $mobile,
         ]);
         $csv = implode("\n", [
-            '"姓名","邮箱","手机号","来源","招聘需求编号"',
-            '"预览候选人更新","'.$email.'","__CLEAR__","内部推荐",""',
+            '"候选人编号","姓名","邮箱","手机号","来源","招聘需求编号"',
+            '"'.$candidate->id.'","预览候选人更新","'.$email.'","__CLEAR__","内部推荐",""',
         ])."\n";
 
         $jobId = (int) $this->postFiles('/v1/imports/jobs', [
@@ -285,7 +543,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             'display_name' => '无变化候选人',
             'email' => 'candidate.noop@example.test',
             'source' => '招聘网站',
-        ]), $context);
+        ], $candidate), $context);
 
         $result = $this->handler->commit($normalized, $context);
 
@@ -316,12 +574,12 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             'email' => $afterEmail,
             'mobile' => '+8613900000106',
             'source' => '内部推荐',
-        ]), $context);
+        ], $candidate), $context);
 
         $this->handler->commit($normalized, $context);
 
         $event = DB::table('audit_events')
-            ->where('action', 'recruitment.candidate.updated')
+            ->where('action', 'talent.candidate.updated')
             ->first();
 
         $this->assertNotNull($event);
@@ -363,11 +621,11 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         $normalizedFirst = $this->handler->normalize($this->updateRow([
             'email' => 'candidate.batch-a@example.test',
             'mobile' => '__CLEAR__',
-        ]), $context);
+        ], $first), $context);
         $normalizedSecond = $this->handler->normalize($this->updateRow([
             'email' => 'candidate.batch-b@example.test',
             'mobile' => '__CLEAR__',
-        ]), $context);
+        ], $second), $context);
 
         $errors = $this->handler->validateBatch([
             ['source_row' => 2, 'normalized' => $normalizedFirst, 'error' => null],
@@ -379,14 +637,14 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         $duplicate = $this->handler->normalize($this->updateRow([
             'email' => 'candidate.batch-a@example.test',
             'source' => '重复行',
-        ]), $context);
+        ], $first), $context);
 
         $errors = $this->handler->validateBatch([
             ['source_row' => 2, 'normalized' => $normalizedFirst, 'error' => null],
             ['source_row' => 3, 'normalized' => $duplicate, 'error' => null],
         ], $context);
 
-        $this->assertSame('email', $errors[3]['field'] ?? null);
+        $this->assertSame('candidate_key', $errors[3]['field'] ?? null);
         $this->assertMatchesRegularExpression('/第 2 行/u', (string) ($errors[3]['message'] ?? ''));
         $this->assertSame((int) $first->id, (int) $normalizedFirst['candidate_id']);
         $this->assertSame((int) $second->id, (int) $normalizedSecond['candidate_id']);
@@ -455,15 +713,37 @@ final class CandidateUpdateImportTest extends PeopleTestCase
      * @param  array<string, string>  $overrides
      * @return array<string, string>
      */
-    private function updateRow(array $overrides = []): array
+    private function updateRow(array $overrides = [], ?Candidate $candidate = null): array
     {
         return array_merge([
+            'candidate_key' => $candidate !== null ? (string) $candidate->id : '',
             'display_name' => '',
             'email' => '',
             'mobile' => '',
             'source' => '',
             'requisition_no' => '',
         ], $overrides);
+    }
+
+    private function requisition(string $number): Requisition
+    {
+        $org = $this->scenario()->orgUnit('ORG-'.$number);
+
+        return Requisition::query()->create([
+            'org_unit_id' => (int) $org->id,
+            'requisition_no' => $number,
+            'title' => 'Synthetic '.$number,
+            'status' => 'APPROVED',
+            'headcount' => 1,
+            'budget_minor' => 12000000,
+            'budget_currency' => 'CNY',
+            'recorded_at' => $this->clock->now(),
+        ]);
+    }
+
+    private function contactHash(string $value): string
+    {
+        return hash_hmac('sha256', $value, (string) config('hrms.pii_hmac_key'));
     }
 
     private function assertRowError(callable $callback, string $code, string $field): void

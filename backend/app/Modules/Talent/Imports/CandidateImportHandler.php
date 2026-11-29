@@ -63,6 +63,7 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
     public function columns(): array
     {
         return [
+            ['key' => 'candidate_key', 'header' => '候选人编号', 'required' => false, 'type' => 'string', 'description' => '更新模式必填：候选人列表中的候选人编号；新增模式可留空。'],
             ['key' => 'display_name', 'header' => '姓名', 'required' => true, 'type' => 'string', 'description' => '候选人显示姓名，最多 120 个字符。'],
             ['key' => 'email', 'header' => '邮箱', 'required' => false, 'type' => 'string', 'description' => '可选；填写时必须是有效邮箱，并作为重复联系人判断依据。'],
             ['key' => 'mobile', 'header' => '手机号', 'required' => false, 'type' => 'string', 'description' => '可选；填写时作为重复联系人判断依据。'],
@@ -132,23 +133,31 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
     }
 
     /**
-     * Update previews are persisted platform evidence. The create-path
-     * external key contains the raw contact; replace it with an opaque row
-     * identity in update mode. Create-mode keys stay byte-for-byte stable.
+     * The persisted preview is platform evidence and is returned by the job
+     * API. Candidate business keys contain contact data in create mode, so
+     * both modes persist an HMAC-derived opaque row identity instead. The raw
+     * key remains available internally through externalKey() for duplicate
+     * detection and commit.
      *
      * @param  array<string, string>  $row
      */
     public function previewExternalKey(array $row, ImportContext $context): ?string
     {
-        if ($context->mode !== 'update') {
-            return $this->externalKey($row);
-        }
-
+        $candidateKey = trim((string) ($row['candidate_key'] ?? ''));
         $email = mb_strtolower(trim((string) ($row['email'] ?? '')));
         $mobile = trim((string) ($row['mobile'] ?? ''));
-        $identity = $email !== '' ? $this->hash($email) : ($mobile !== '' ? $this->hash($mobile) : null);
 
-        return $identity === null ? null : 'candidate:'.substr($identity, 0, 24);
+        if ($context->mode === 'update' && $candidateKey !== '') {
+            $identity = 'candidate-key|'.$candidateKey;
+        } elseif ($email !== '') {
+            $identity = 'email|'.$email;
+        } elseif ($mobile !== '') {
+            $identity = 'mobile|'.$mobile;
+        } else {
+            return null;
+        }
+
+        return 'candidate:'.substr($this->hash($identity), 0, 24);
     }
 
     public function classify(array $normalized, ImportContext $context): array
@@ -159,10 +168,12 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
             if ($existing === null) {
                 throw new ImportRowException(
                     'CANDIDATE_NOT_FOUND',
-                    (string) ($normalized['key_field'] ?? 'email'),
+                    (string) ($normalized['key_field'] ?? 'candidate_key'),
                     '更新模式下候选人必须存在。',
                 );
             }
+
+            $this->assertCandidateNotConverted($existing, $normalized);
 
             return [
                 'action' => 'update',
@@ -253,10 +264,11 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
     }
 
     /**
-     * Update mode uses the same contact identity as the create path: the
-     * candidate is the row's email or mobile HMAC contact hash. A row must
-     * carry one of those two identities so it can resolve an existing
-     * candidate.
+     * Update mode uses the stable candidate number column, which lets one row
+     * re-key both contacts or clear both. The column is optional in the
+     * template so create-mode downloads remain usable; update rows must carry
+     * it. Preview and commit retain the candidate's current contact hashes so
+     * the owning service can reject a concurrent re-key under its lock.
      *
      * @param  array<string, string>  $row
      * @return array<string, mixed>
@@ -265,6 +277,7 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
     {
         $emailRaw = trim((string) ($row['email'] ?? ''));
         $mobileRaw = trim((string) ($row['mobile'] ?? ''));
+        $candidateKey = trim((string) ($row['candidate_key'] ?? ''));
 
         // Validate the supplied email before key resolution so an invalid
         // address always returns the create path's stable row error.
@@ -276,21 +289,20 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
             }
         }
 
-        $keyEmail = $emailRaw !== '' && $emailRaw !== '__CLEAR__' ? mb_strtolower($emailRaw) : null;
-        $keyMobile = $mobileRaw !== '' && $mobileRaw !== '__CLEAR__' ? $mobileRaw : null;
-        $keyField = $keyEmail !== null ? 'email' : ($keyMobile !== null ? 'mobile' : 'email');
-        $existing = $this->candidateByContactKey($keyEmail, $keyMobile);
-
-        if ($existing === null) {
-            throw new ImportRowException('CANDIDATE_NOT_FOUND', $keyField, '更新模式下候选人必须存在。');
+        if ($candidateKey === '') {
+            throw new ImportRowException('CANDIDATE_KEY_REQUIRED', 'candidate_key', '更新模式下候选人编号为必填项。');
         }
 
-        // Record only the supplied contact(s) that actually resolved the
-        // existing candidate. A new email plus an unchanged mobile is a
-        // mobile-keyed row, not an email-keyed one.
-        $resolvedByEmail = $keyEmail !== null && $existing->email_hash === $this->hash($keyEmail);
-        $resolvedByMobile = $keyMobile !== null && $existing->mobile_hash === $this->hash($keyMobile);
-        $keyField = $resolvedByEmail ? 'email' : 'mobile';
+        if (preg_match('/^[1-9]\d*$/', $candidateKey) !== 1) {
+            throw new ImportRowException('CANDIDATE_NOT_FOUND', 'candidate_key', '更新模式下候选人编号必须存在。');
+        }
+
+        $existing = Candidate::query()->whereKey((int) $candidateKey)->first();
+        $keyField = 'candidate_key';
+
+        if (! $existing instanceof Candidate) {
+            throw new ImportRowException('CANDIDATE_NOT_FOUND', $keyField, '更新模式下候选人编号必须存在。');
+        }
 
         $this->assertRequisitionUnchanged($row, $existing);
 
@@ -326,9 +338,10 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
 
         return [
             'candidate_id' => (int) $existing->id,
+            'candidate_key' => $candidateKey,
             'key_field' => $keyField,
-            'key_email_hash' => $resolvedByEmail ? (string) $existing->email_hash : null,
-            'key_mobile_hash' => $resolvedByMobile ? (string) $existing->mobile_hash : null,
+            'expected_email_hash' => $existing->email_hash !== null ? (string) $existing->email_hash : null,
+            'expected_mobile_hash' => $existing->mobile_hash !== null ? (string) $existing->mobile_hash : null,
             'display_name_intent' => $nameIntent,
             'email_intent' => $emailIntent,
             'mobile_intent' => $mobileIntent,
@@ -394,14 +407,18 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
             $changes['mobile'] = null;
         }
 
+        $expectedContactHashes = $this->expectedContactHashes($normalized);
+
         if ($changes === []) {
-            // A no-op row still re-checks existence and converted state under
-            // the owning service's lock before it is reported as skipped.
+            // A no-op row still re-checks existence, converted state and the
+            // captured contact identity under the owning service's lock
+            // before it is reported as skipped.
             try {
                 $this->recruitment->updateCandidate(
                     $context->principal->userId(),
                     (int) $existing->id,
                     [],
+                    $expectedContactHashes,
                 );
             } catch (ConflictException $exception) {
                 throw $this->candidateUpdateConflict($exception, $normalized);
@@ -426,6 +443,7 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
                 $context->principal->userId(),
                 (int) $existing->id,
                 $changes,
+                $expectedContactHashes,
             );
         } catch (ConflictException $exception) {
             throw $this->candidateUpdateConflict($exception, $normalized);
@@ -453,12 +471,45 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
 
         return new ImportRowException(
             $reason,
-            $reason === 'CANDIDATE_ALREADY_CONVERTED'
-                ? (string) ($normalized['key_field'] ?? 'email')
-                : 'email',
-            $reason === 'CANDIDATE_ALREADY_CONVERTED'
-                ? '已转换的候选人不能更新。'
-                : '候选人联系方式与现有记录冲突。',
+            $reason === 'CANDIDATE_CONTACT_CHANGED'
+                ? 'candidate_key'
+                : (string) ($normalized['key_field'] ?? 'candidate_key'),
+            match ($reason) {
+                'CANDIDATE_ALREADY_CONVERTED' => '已转换的候选人不能更新。',
+                'CANDIDATE_CONTACT_CHANGED' => '候选人的联系方式在预览后已变更，请重新预览。',
+                default => '候选人联系方式与现有记录冲突。',
+            },
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array{email:?string, mobile:?string}
+     */
+    private function expectedContactHashes(array $normalized): array
+    {
+        $email = $normalized['expected_email_hash'] ?? null;
+        $mobile = $normalized['expected_mobile_hash'] ?? null;
+
+        return [
+            'email' => is_string($email) ? $email : null,
+            'mobile' => is_string($mobile) ? $mobile : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function assertCandidateNotConverted(Candidate $candidate, array $normalized): void
+    {
+        if (! $this->recruitment->isCandidateConverted($candidate)) {
+            return;
+        }
+
+        throw new ImportRowException(
+            'CANDIDATE_ALREADY_CONVERTED',
+            (string) ($normalized['key_field'] ?? 'candidate_key'),
+            '已转换的候选人不能更新。',
         );
     }
 
@@ -479,47 +530,10 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
             return null;
         }
 
-        // The contact identity captured at preview must still resolve to the
-        // same candidate; a deleted or re-keyed candidate is never silently
-        // retargeted.
-        $emailHash = $normalized['key_email_hash'] ?? null;
-        $mobileHash = $normalized['key_mobile_hash'] ?? null;
-
-        if (is_string($emailHash) && $candidate->email_hash !== $emailHash) {
-            return null;
-        }
-
-        if (is_string($mobileHash) && $candidate->mobile_hash !== $mobileHash) {
-            return null;
-        }
-
+        // The candidate is resolved by its stable key. A concurrent contact
+        // re-key is rejected by the owning service under its row lock, not
+        // silently overwritten; a deleted candidate is never retargeted.
         return $candidate;
-    }
-
-    private function candidateByContactKey(?string $email, ?string $mobile): ?Candidate
-    {
-        $emailHash = $email !== null && $email !== '' ? $this->hash($email) : null;
-        $mobileHash = $mobile !== null && $mobile !== '' ? $this->hash($mobile) : null;
-
-        if ($emailHash === null && $mobileHash === null) {
-            return null;
-        }
-
-        return Candidate::query()
-            ->where(function ($query) use ($emailHash, $mobileHash): void {
-                if (is_string($emailHash)) {
-                    $query->where('email_hash', $emailHash);
-                }
-
-                if (is_string($mobileHash)) {
-                    if (is_string($emailHash)) {
-                        $query->orWhere('mobile_hash', $mobileHash);
-                    } else {
-                        $query->where('mobile_hash', $mobileHash);
-                    }
-                }
-            })
-            ->first();
     }
 
     /**
