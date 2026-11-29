@@ -172,6 +172,86 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         );
     }
 
+    public function test_tampered_candidate_id_cannot_retarget_a_contactless_update(): void
+    {
+        $service = app(RecruitmentService::class);
+        $actorUserId = $this->actAs()->userId();
+        $candidateA = $this->candidate([
+            'display_name' => '无联系方式候选人甲',
+            'email' => 'candidate.contactless.a@example.test',
+            'source' => '来源甲',
+        ]);
+        $candidateB = $this->candidate([
+            'display_name' => '无联系方式候选人乙',
+            'email' => 'candidate.contactless.b@example.test',
+            'source' => '来源乙',
+        ]);
+
+        // Build two candidates with null email/mobile hashes. Both writes go
+        // through the owning service; the second one cannot be created
+        // contactless directly because the legacy create dedupe treats an
+        // empty contact predicate as a duplicate.
+        foreach ([$candidateA, $candidateB] as $candidate) {
+            $service->updateCandidate($actorUserId, (int) $candidate->id, [
+                'email' => null,
+                'mobile' => null,
+            ]);
+        }
+
+        $candidateA->refresh();
+        $candidateB->refresh();
+        $this->assertNull($candidateA->email_hash);
+        $this->assertNull($candidateA->mobile_hash);
+        $this->assertNull($candidateB->email_hash);
+        $this->assertNull($candidateB->mobile_hash);
+
+        $context = $this->contextWithMode('update');
+        $normalized = $this->handler->normalize($this->updateRow([
+            'candidate_key' => (string) $candidateA->id,
+            'display_name' => '篡改标识不应更新',
+            'source' => '篡改来源',
+        ], $candidateA), $context);
+
+        $this->assertSame((int) $candidateA->id, (int) $normalized['candidate_id']);
+        $this->assertSame((string) $candidateA->id, (string) $normalized['candidate_key']);
+
+        // Simulate a forged persisted normalized_json: the stable key still
+        // names A, while the resolved id is retargeted to B.
+        $normalized['candidate_id'] = (int) $candidateB->id;
+
+        $before = DB::table('candidates')
+            ->whereIn('id', [(int) $candidateA->id, (int) $candidateB->id])
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (object $row): array => (array) $row)
+            ->all();
+
+        // Commit is asserted first so its locked guard is independently
+        // mutation-testable, not masked by the earlier classify check.
+        $this->assertRowError(
+            fn (): array => $this->handler->commit($normalized, $context),
+            'CANDIDATE_NOT_FOUND',
+            'candidate_key',
+            '更新模式下候选人标识与记录不一致。',
+        );
+
+        $this->assertRowError(
+            fn (): array => $this->handler->classify($normalized, $context),
+            'CANDIDATE_NOT_FOUND',
+            'candidate_key',
+            '更新模式下候选人标识与记录不一致。',
+        );
+
+        $after = DB::table('candidates')
+            ->whereIn('id', [(int) $candidateA->id, (int) $candidateB->id])
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (object $row): array => (array) $row)
+            ->all();
+
+        $this->assertSame($before, $after);
+    }
+
     public function test_commit_rechecks_converted_state_under_the_owning_service_lock(): void
     {
         $candidate = $this->candidate([
@@ -746,7 +826,7 @@ final class CandidateUpdateImportTest extends PeopleTestCase
         return hash_hmac('sha256', $value, (string) config('hrms.pii_hmac_key'));
     }
 
-    private function assertRowError(callable $callback, string $code, string $field): void
+    private function assertRowError(callable $callback, string $code, string $field, ?string $message = null): void
     {
         try {
             $callback();
@@ -755,6 +835,10 @@ final class CandidateUpdateImportTest extends PeopleTestCase
             $this->assertSame($code, $exception->errorCode);
             $this->assertSame($field, $exception->field);
             $this->assertNotSame('', $exception->getMessage());
+
+            if ($message !== null) {
+                $this->assertSame($message, $exception->getMessage());
+            }
         }
     }
 

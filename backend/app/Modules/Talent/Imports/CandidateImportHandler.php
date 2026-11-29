@@ -173,6 +173,7 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
                 );
             }
 
+            $this->assertCandidateKeyMatches($existing, $normalized);
             $this->assertCandidateNotConverted($existing, $normalized);
 
             return [
@@ -408,17 +409,19 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
         }
 
         $expectedContactHashes = $this->expectedContactHashes($normalized);
+        $expectedCandidateId = (int) ($normalized['candidate_key'] ?? 0);
 
         if ($changes === []) {
-            // A no-op row still re-checks existence, converted state and the
-            // captured contact identity under the owning service's lock
-            // before it is reported as skipped.
+            // A no-op row still re-checks existence, converted state, the
+            // captured contact identity and the stable candidate identity
+            // under the owning service's lock before it is reported as skipped.
             try {
                 $this->recruitment->updateCandidate(
                     $context->principal->userId(),
                     (int) $existing->id,
                     [],
                     $expectedContactHashes,
+                    $expectedCandidateId,
                 );
             } catch (ConflictException $exception) {
                 throw $this->candidateUpdateConflict($exception, $normalized);
@@ -444,6 +447,7 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
                 (int) $existing->id,
                 $changes,
                 $expectedContactHashes,
+                $expectedCandidateId,
             );
         } catch (ConflictException $exception) {
             throw $this->candidateUpdateConflict($exception, $normalized);
@@ -468,6 +472,14 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
     private function candidateUpdateConflict(ConflictException $exception, array $normalized): ImportRowException
     {
         $reason = (string) ($exception->details()['reason'] ?? 'CANDIDATE_UPDATE_CONFLICT');
+
+        if ($reason === 'CANDIDATE_IDENTITY_MISMATCH') {
+            return new ImportRowException(
+                'CANDIDATE_NOT_FOUND',
+                'candidate_key',
+                '更新模式下候选人标识与记录不一致。',
+            );
+        }
 
         return new ImportRowException(
             $reason,
@@ -530,10 +542,26 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
             return null;
         }
 
-        // The candidate is resolved by its stable key. A concurrent contact
-        // re-key is rejected by the owning service under its row lock, not
-        // silently overwritten; a deleted candidate is never retargeted.
+        // Commit re-checks the stable key against the row it locks in
+        // RecruitmentService before applying any change. This lookup only
+        // builds the preview/change candidate and is never trusted alone.
         return $candidate;
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function assertCandidateKeyMatches(Candidate $candidate, array $normalized): void
+    {
+        if ((int) $candidate->id === (int) ($normalized['candidate_key'] ?? 0)) {
+            return;
+        }
+
+        throw new ImportRowException(
+            'CANDIDATE_NOT_FOUND',
+            'candidate_key',
+            '更新模式下候选人标识与记录不一致。',
+        );
     }
 
     /**

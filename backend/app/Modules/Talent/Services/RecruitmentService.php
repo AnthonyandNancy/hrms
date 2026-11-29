@@ -145,9 +145,10 @@ final class RecruitmentService
     /**
      * Update the four import-allowlisted candidate profile fields through the
      * owning Talent service. Converted candidates are historical facts and
-     * cannot be edited. Expected contact hashes are rechecked under the row
-     * lock so a concurrent contact re-key cannot be overwritten. This never
-     * provisions an IAM user or an employment.
+     * cannot be edited. Expected contact hashes and the expected stable
+     * candidate id are rechecked under the row lock so neither a concurrent
+     * contact re-key nor a forged persisted import identity can retarget the
+     * write. This never provisions an IAM user or an employment.
      *
      * @param  array<string, mixed>  $changes
      * @param  array{email:?string, mobile:?string}|null  $expectedContactHashes
@@ -158,8 +159,9 @@ final class RecruitmentService
         int $candidateId,
         array $changes,
         ?array $expectedContactHashes = null,
+        ?int $expectedCandidateId = null,
     ): array {
-        return DB::transaction(function () use ($actorUserId, $candidateId, $changes, $expectedContactHashes): array {
+        return DB::transaction(function () use ($actorUserId, $candidateId, $changes, $expectedContactHashes, $expectedCandidateId): array {
             $candidate = Candidate::query()
                 ->whereKey($candidateId)
                 ->lockForUpdate()
@@ -167,6 +169,12 @@ final class RecruitmentService
 
             if ($candidate === null) {
                 throw new NotFoundOrForbiddenException;
+            }
+
+            if ($expectedCandidateId !== null && (int) $candidate->id !== $expectedCandidateId) {
+                throw new ConflictException('The locked candidate does not match the persisted stable key.', [
+                    'reason' => 'CANDIDATE_IDENTITY_MISMATCH',
+                ]);
             }
 
             $this->assertCandidateNotConverted($candidate);
