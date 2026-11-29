@@ -1,0 +1,9 @@
+# V2.5 real-browser gate 2026-11-29T06:18:47.085Z
+frontend=http://127.0.0.1:5182
+backend=http://127.0.0.1:5182
+total=58 passed=58 failed=0 skipped=0
+expected=58 unexpected=0 flaky=0
+PASS: 58 real browser tests executed.
+evidence: D:/code/ai/factoryHR/evidence/v25/release-browser-final-upgrade
+(node:16940) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)

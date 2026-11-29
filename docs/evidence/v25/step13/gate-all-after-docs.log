@@ -1,0 +1,2093 @@
+
+> factoryhr@1.0.0 gate:all D:\code\ai\factoryHR
+> node -e "const{spawnSync}=require('node:child_process');const{join,resolve}=require('node:path');const root=resolve('.');const php=join(root,'.tools','php','php.exe');const win=process.platform==='win32';const gates=[['backend:phpunit','backend',php,['-d','memory_limit=1G','vendor/bin/phpunit','--colors=never']],['backend:pint','backend',php,['vendor/bin/pint','--test']],['backend:phpstan','backend',php,['-d','memory_limit=1G','vendor/bin/phpstan','analyse','--no-progress']],['backend:capability','backend',php,['artisan','capability:audit']],['backend:arch','backend',php,['artisan','arch:test']],['contract:openapi-lint','.','node',['deploy/scripts/openapi-lint.mjs']],['contract:openapi-validate','.','pnpm',['openapi:validate']],['contract:actions-check','.','pnpm',['actions:check']],['contract:action-manifest','.','node',['scripts/audit_action_manifest.mjs']],['contract:openapi-check','.','pnpm',['openapi:check']],['frontend:typecheck','.','pnpm',['typecheck']],['frontend:lint','.','pnpm',['lint']],['frontend:unit','.','pnpm',['test:unit']],['frontend:build','frontend','pnpm',['run','build'],{VITE_API_MODE:'http'}],['product:page-model','.','node',['scripts/audit_page_model.mjs']],['product:ui-primitives','.','node',['scripts/audit_ui_primitives.mjs']],['product:user-copy','.','node',['scripts/audit_user_copy.mjs']],['product:page-components','.','node',['scripts/audit_page_components.mjs']],['product:route-coverage','.','node',['scripts/audit_route_coverage.mjs']],['product:frontend-modules','.','node',['scripts/audit_frontend_modules.mjs']],['product:single-company','.','node',['scripts/audit_single_company.mjs']],['e2e:real-evidence','.','node',['scripts/verify_v25_real_gate_evidence.mjs']]];const all=Date.now();for(const[id,cwd,cmd,args,extra={}]of gates){console.log('=== GATE '+id+' ===');const t=Date.now();const r=spawnSync(cmd,args,{cwd:join(root,cwd),stdio:'inherit',shell:win&&cmd==='pnpm',env:{...process.env,...extra}});const secs=((Date.now()-t)/1000).toFixed(1);if(r.error||r.status!==0){console.error('GATE FAIL '+id+' ('+secs+'s, exit='+(r.status??'spawn-error')+')');process.exit(r.status??1)}console.log('GATE PASS '+id+' ('+secs+'s)')}console.log('GATE:ALL PASS ('+gates.length+' gates, '+((Date.now()-all)/1000).toFixed(1)+'s)')"
+
+=== GATE backend:phpunit ===
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.28
+Configuration: D:\code\ai\factoryHR\backend\phpunit.xml
+
+.............................................................   61 / 1773 (  3%)
+.............................................................  122 / 1773 (  6%)
+.............................................................  183 / 1773 ( 10%)
+.............................................................  244 / 1773 ( 13%)
+.............................................................  305 / 1773 ( 17%)
+.............................................................  366 / 1773 ( 20%)
+.............................................................  427 / 1773 ( 24%)
+.............................................................  488 / 1773 ( 27%)
+.............................................................  549 / 1773 ( 30%)
+.............................................................  610 / 1773 ( 34%)
+.............................................................  671 / 1773 ( 37%)
+.............................................................  732 / 1773 ( 41%)
+.............................................................  793 / 1773 ( 44%)
+.............................................................  854 / 1773 ( 48%)
+.............................................................  915 / 1773 ( 51%)
+.............................................................  976 / 1773 ( 55%)
+............................................................. 1037 / 1773 ( 58%)
+............................................................. 1098 / 1773 ( 61%)
+............................................................. 1159 / 1773 ( 65%)
+............................................................. 1220 / 1773 ( 68%)
+............................................................. 1281 / 1773 ( 72%)
+............................................................. 1342 / 1773 ( 75%)
+............................................................. 1403 / 1773 ( 79%)
+............................................................. 1464 / 1773 ( 82%)
+............................................................. 1525 / 1773 ( 86%)
+............................................................. 1586 / 1773 ( 89%)
+............................................................. 1647 / 1773 ( 92%)
+.........................................
+OpenApiSchemaContractTest: 0 success-schema violations across 403 operations
+.
+OpenApiSchemaContractTest: 0 error-set violations across 403 operations
+.
+OpenApiSchemaContractTest: 0 capability violations across 403 operations
+.................. 1708 / 1773 ( 96%)
+............................................................. 1769 / 1773 ( 99%)
+....                                                          1773 / 1773 (100%)
+
+Time: 02:30.949, Memory: 420.00 MB
+
+OK (1773 tests, 61700 assertions)
+GATE PASS backend:phpunit (152.1s)
+=== GATE backend:pint ===
+
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ....................................................................................................................
+  ........................................................................................................
+
+  ──────────────────────────────────────────────────────────────────────────────────────────────────────────── Laravel  
+    PASS   ................................................................................................ 1496 files  
+
+GATE PASS backend:pint (2.5s)
+=== GATE backend:phpstan ===
+Note: Using configuration file D:\code\ai\factoryHR\backend\phpstan.neon.
+
+ [OK] No errors                                                                                                        
+
+GATE PASS backend:phpstan (2.4s)
+=== GATE backend:capability ===
++--------------------------------------------------------------+-----------------------------------+---------+
+| Route                                                        | Capability                        | Status  |
++--------------------------------------------------------------+-----------------------------------+---------+
+| GET v1/access-review                                         | iam.audit.read                    | GUARDED |
+| GET v1/audit/events                                          | iam.audit.read                    | GUARDED |
+| POST v1/audit/events/export                                  | iam.audit.read                    | GUARDED |
+| POST v1/auth/break-glass                                     | iam.session.manage                | GUARDED |
+| POST v1/auth/break-glass/{id}/revoke                         | iam.session.manage                | GUARDED |
+| GET v1/auth/csrf                                             | iam.session.manage                | GUARDED |
+| GET v1/auth/events                                           | iam.audit.read                    | GUARDED |
+| POST v1/auth/login                                           | -                                 | PUBLIC  |
+| POST v1/auth/logout                                          | iam.session.manage                | GUARDED |
+| POST v1/auth/logout-all                                      | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/challenge                                   | -                                 | PUBLIC  |
+| GET v1/auth/mfa/status                                       | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/step-up                                     | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/confirm                                | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/disable                                | iam.session.manage                | GUARDED |
+| POST v1/auth/mfa/totp/enroll                                 | iam.session.manage                | GUARDED |
+| POST v1/auth/password                                        | iam.session.manage                | GUARDED |
+| GET v1/auth/sessions                                         | iam.session.manage                | GUARDED |
+| DELETE v1/auth/sessions/{id}                                 | iam.session.manage                | GUARDED |
+| POST v1/auth/webauthn/assert/options                         | iam.session.manage                | GUARDED |
+| POST v1/auth/webauthn/register/options                       | iam.session.manage                | GUARDED |
+| GET v1/benefits/enrollments                                  | benefit.read                      | GUARDED |
+| POST v1/benefits/enrollments                                 | benefit.manage                    | GUARDED |
+| GET v1/benefits/plans                                        | benefit.read                      | GUARDED |
+| POST v1/benefits/plans                                       | benefit.manage                    | GUARDED |
+| GET v1/benefits/references/enrollments/{id}                  | benefit.read                      | GUARDED |
+| GET v1/benefits/references/plans                             | benefit.read                      | GUARDED |
+| GET v1/benefits/transactions                                 | benefit.read                      | GUARDED |
+| POST v1/benefits/transactions                                | benefit.manage                    | GUARDED |
+| POST v1/benefits/transactions/{id}/reverse                   | benefit.manage                    | GUARDED |
+| DELETE v1/bindings/{id}                                      | iam.binding.manage                | GUARDED |
+| GET v1/capabilities                                          | iam.permission.read               | GUARDED |
+| GET v1/cases                                                 | workflow.case.read                | GUARDED |
+| POST v1/cases                                                | workflow.case.create              | GUARDED |
+| POST v1/cases/{caseId}/decisions                             | workflow.case.decide              | GUARDED |
+| GET v1/cases/{id}                                            | workflow.case.read                | GUARDED |
+| POST v1/cases/{id}/submit                                    | workflow.case.create              | GUARDED |
+| GET v1/cases/{id}/timeline                                   | workflow.case.read                | GUARDED |
+| POST v1/cases/{id}/withdraw                                  | workflow.case.create              | GUARDED |
+| GET v1/contract-templates                                    | people.contract.read              | GUARDED |
+| POST v1/contract-templates                                   | people.contract.template.manage   | GUARDED |
+| POST v1/contract-templates/{id}/publish                      | people.contract.template.manage   | GUARDED |
+| POST v1/delegations                                          | workflow.case.decide              | GUARDED |
+| DELETE v1/delegations/{id}                                   | workflow.case.decide              | GUARDED |
+| POST v1/departments                                          | org.unit.manage                   | GUARDED |
+| GET v1/departments                                           | org.unit.read                     | GUARDED |
+| GET v1/departments/staffing                                  | org.unit.read                     | GUARDED |
+| PATCH v1/departments/{id}                                    | org.unit.manage                   | GUARDED |
+| GET v1/departments/{id}/members                              | org.unit.read                     | GUARDED |
+| POST v1/departments/{id}/members                             | org.unit.manage                   | GUARDED |
+| DELETE v1/departments/{id}/members/{employmentId}            | org.unit.manage                   | GUARDED |
+| DELETE v1/documents/{document_id}                            | people.employee.manage            | GUARDED |
+| GET v1/documents/{document_id}/content                       | people.document.download          | GUARDED |
+| GET v1/documents/{document_id}/download                      | people.document.download          | GUARDED |
+| GET v1/documents/{document_id}/signed-download               | people.document.download          | GUARDED |
+| POST v1/effects/{id}/retry                                   | workflow.case.admin               | GUARDED |
+| GET v1/employee-imports                                      | people.employee.manage            | GUARDED |
+| GET v1/employees                                             | people.employee.read              | GUARDED |
+| GET v1/employees/export                                      | people.employee.export            | GUARDED |
+| POST v1/employees/onboard                                    | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/certificates                 | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/certificates                | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/certificates/{id}          | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/certificates/{id}         | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/change_requests              | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/change_requests             | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/change_requests/{id}       | people.employee.manage            | GUARDED |
+| POST v1/employees/{employmentId}/change_requests/{id}/submit | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/contacts                     | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/contacts                    | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/contacts/{id}              | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/contacts/{id}             | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/education                    | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/education                   | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/education/{id}             | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/education/{id}            | people.employee.manage            | GUARDED |
+| GET v1/employees/{employmentId}/experiences                  | people.employee.read              | GUARDED |
+| POST v1/employees/{employmentId}/experiences                 | people.employee.manage            | GUARDED |
+| PATCH v1/employees/{employmentId}/experiences/{id}           | people.employee.manage            | GUARDED |
+| DELETE v1/employees/{employmentId}/experiences/{id}          | people.employee.manage            | GUARDED |
+| GET v1/employees/{employment_id}                             | people.employee.read              | GUARDED |
+| DELETE v1/employees/{employment_id}                          | people.employee.archive           | GUARDED |
+| GET v1/employees/{employment_id}/onboarding-checklist        | lifecycle.case.read               | GUARDED |
+| POST v1/employees/{employment_id}/restore                    | people.employee.restore           | GUARDED |
+| DELETE v1/employment-contracts/{id}                          | people.contract.delete            | GUARDED |
+| POST v1/employment-contracts/{id}/activate                   | people.contract.manage            | GUARDED |
+| GET v1/employment-contracts/{id}/amendments                  | people.contract.read              | GUARDED |
+| POST v1/employment-contracts/{id}/amendments                 | people.contract.amend             | GUARDED |
+| POST v1/employment-contracts/{id}/restore                    | people.contract.restore           | GUARDED |
+| POST v1/employment-contracts/{id}/terminate                  | people.contract.terminate         | GUARDED |
+| POST v1/employments                                          | people.employee.manage            | GUARDED |
+| GET v1/employments/contracts                                 | people.contract.read              | GUARDED |
+| GET v1/employments/contracts/expiring                        | people.contract.read              | GUARDED |
+| GET v1/employments/{employmentId}/contract-versions          | people.contract.read              | GUARDED |
+| GET v1/employments/{employmentId}/contracts                  | people.contract.read              | GUARDED |
+| POST v1/employments/{employmentId}/contracts                 | people.contract.manage            | GUARDED |
+| GET v1/employments/{employmentId}/contracts/{id}             | people.contract.read              | GUARDED |
+| POST v1/employments/{employment_id}/assignments              | people.assignment.manage          | GUARDED |
+| GET v1/employments/{employment_id}/document-files            | people.document.read              | GUARDED |
+| POST v1/employments/{employment_id}/document-files           | people.document.read              | GUARDED |
+| POST v1/employments/{employment_id}/documents                | people.contract.manage            | GUARDED |
+| POST v1/employments/{employment_id}/terms                    | people.contract.manage            | GUARDED |
+| GET v1/employments/{employment_id}/timeline                  | people.employee.read              | GUARDED |
+| POST v1/employments/{employment_id}/transfer                 | people.employee.manage            | GUARDED |
+| GET v1/engagement/notice-templates                           | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notice-templates                          | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices                                    | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices                                   | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/archive                            | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/audience-preview                  | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/{notice}                           | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices/{notice}/acknowledge              | engagement.notice.read            | GUARDED |
+| POST v1/engagement/notices/{notice}/archive                  | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notices/{notice}/audience                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/decision                 | engagement.notice.publish         | GUARDED |
+| POST v1/engagement/notices/{notice}/publish                  | engagement.notice.publish         | GUARDED |
+| GET v1/engagement/notices/{notice}/reads                     | engagement.notice.read            | GUARDED |
+| GET v1/engagement/notices/{notice}/reads/export              | engagement.notice.export          | GUARDED |
+| POST v1/engagement/notices/{notice}/remind                   | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/restore                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/retract                  | engagement.notice.manage          | GUARDED |
+| POST v1/engagement/notices/{notice}/submit                   | engagement.notice.manage          | GUARDED |
+| GET v1/engagement/notifications                              | notification.read                 | GUARDED |
+| POST v1/engagement/notifications/{notification}/read         | notification.read                 | GUARDED |
+| GET v1/health                                                | -                                 | PUBLIC  |
+| GET v1/health/live                                           | -                                 | PUBLIC  |
+| GET v1/health/ready                                          | -                                 | PUBLIC  |
+| GET v1/imports/jobs                                          | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs                                         | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}                                     | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/commit                             | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}/errors                              | platform.import.job.manage        | GUARDED |
+| GET v1/imports/jobs/{id}/errors.csv                          | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/retry-failed                       | platform.import.job.manage        | GUARDED |
+| POST v1/imports/jobs/{id}/validate                           | platform.import.job.manage        | GUARDED |
+| GET v1/imports/types                                         | platform.import.job.manage        | GUARDED |
+| GET v1/imports/types/{type}/template                         | platform.import.job.manage        | GUARDED |
+| GET v1/leave/balances/{employment_id}                        | time.leave.read                   | GUARDED |
+| GET v1/leave/ledger/{employment_id}                          | time.leave.ledger.read            | GUARDED |
+| POST v1/leave/requests                                       | time.leave.request                | GUARDED |
+| POST v1/leave/requests/{caseId}/cancel                       | time.leave.request.cancel         | GUARDED |
+| GET v1/lifecycle/cases                                       | lifecycle.case.read               | GUARDED |
+| GET v1/lifecycle/cases/{caseId}                              | lifecycle.case.read               | GUARDED |
+| POST v1/lifecycle/contract-renewals                          | lifecycle.contract.manage         | GUARDED |
+| POST v1/lifecycle/offboardings                               | lifecycle.offboard.manage         | GUARDED |
+| POST v1/lifecycle/onboarding                                 | lifecycle.onboarding.manage       | GUARDED |
+| POST v1/lifecycle/probation-confirmations                    | lifecycle.probation.manage        | GUARDED |
+| POST v1/lifecycle/rehires                                    | lifecycle.rehire.manage           | GUARDED |
+| POST v1/lifecycle/salary-changes                             | lifecycle.terms.manage            | GUARDED |
+| GET v1/lifecycle/secondments                                 | lifecycle.secondment.manage       | GUARDED |
+| POST v1/lifecycle/secondments                                | lifecycle.secondment.manage       | GUARDED |
+| POST v1/lifecycle/transfers                                  | lifecycle.transfer.manage         | GUARDED |
+| GET v1/me                                                    | iam.session.manage                | GUARDED |
+| GET v1/me/capabilities                                       | iam.session.manage                | GUARDED |
+| GET v1/me/permissions                                        | iam.session.manage                | GUARDED |
+| GET v1/me/workspace                                          | iam.session.manage                | GUARDED |
+| GET v1/meta                                                  | -                                 | PUBLIC  |
+| GET v1/notification-templates                                | notification.template.manage      | GUARDED |
+| POST v1/notification-templates                               | notification.template.manage      | GUARDED |
+| GET v1/notifications/deliveries                              | notification.delivery.manage      | GUARDED |
+| POST v1/notifications/deliveries/{id}/retry                  | notification.delivery.manage      | GUARDED |
+| POST v1/notifications/dispatch                               | notification.delivery.manage      | GUARDED |
+| PATCH v1/onboarding-tasks/{id}                               | lifecycle.checklist.manage        | GUARDED |
+| POST v1/org-units                                            | org.unit.manage                   | GUARDED |
+| GET v1/org-units/tree                                        | org.tree.read                     | GUARDED |
+| GET v1/org-units/{id}/impact                                 | org.unit.manage                   | GUARDED |
+| POST v1/org-units/{id}/move                                  | org.unit.manage                   | GUARDED |
+| POST v1/overtime/records/{recordId}/settlements              | time.overtime.settle              | GUARDED |
+| GET v1/pages/catalog                                         | iam.role.manage                   | GUARDED |
+| GET v1/payroll/adjustments                                   | payroll.compensation.read         | GUARDED |
+| POST v1/payroll/adjustments                                  | payroll.salary-adjustment.manage  | GUARDED |
+| GET v1/payroll/employee-plans                                | payroll.compensation.read         | GUARDED |
+| POST v1/payroll/employee-plans                               | payroll.compensation.manage       | GUARDED |
+| GET v1/payroll/items                                         | payroll.run.read                  | GUARDED |
+| POST v1/payroll/items                                        | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/items/{id}/retire                            | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/items/{id}/versions                          | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/management/payslips                           | payroll.payslip.read              | GUARDED |
+| GET v1/payroll/management/payslips/export                    | payroll.export                    | GUARDED |
+| GET v1/payroll/management/payslips/{id}                      | payroll.payslip.read              | GUARDED |
+| GET v1/payroll/payslips                                      | payroll.payslip.read.self         | GUARDED |
+| GET v1/payroll/payslips/{id}                                 | payroll.payslip.read.self         | GUARDED |
+| GET v1/payroll/reports/summary                               | payroll.report.read               | GUARDED |
+| GET v1/payroll/rules                                         | payroll.run.read                  | GUARDED |
+| POST v1/payroll/rules/{id}/publish                           | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/rules/{id}/retire                            | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/runs                                          | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs                                         | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/runs/{id}                                     | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/approve                            | payroll.run.approve               | GUARDED |
+| POST v1/payroll/runs/{id}/calculate                          | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/cancel                             | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/close                              | payroll.run.close                 | GUARDED |
+| POST v1/payroll/runs/{id}/corrections                        | payroll.run.correct               | GUARDED |
+| POST v1/payroll/runs/{id}/corrections/void                   | payroll.run.correct               | GUARDED |
+| GET v1/payroll/runs/{id}/employees                           | payroll.run.read                  | GUARDED |
+| GET v1/payroll/runs/{id}/exports/bank                        | payroll.export                    | GUARDED |
+| GET v1/payroll/runs/{id}/exports/tax                         | payroll.export                    | GUARDED |
+| GET v1/payroll/runs/{id}/inputs                              | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/lock-inputs                        | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/mark-paid                          | payroll.run.close                 | GUARDED |
+| POST v1/payroll/runs/{id}/members                            | payroll.run.prepare               | GUARDED |
+| POST v1/payroll/runs/{id}/publish                            | payroll.run.publish               | GUARDED |
+| GET v1/payroll/runs/{id}/reconciliation                      | payroll.run.read                  | GUARDED |
+| POST v1/payroll/runs/{id}/reopen                             | payroll.run.reopen                | GUARDED |
+| POST v1/payroll/runs/{id}/review                             | payroll.run.review                | GUARDED |
+| POST v1/payroll/scheme-items/{id}/rules                      | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/schemes                                       | payroll.run.read                  | GUARDED |
+| POST v1/payroll/schemes                                      | payroll.run.prepare               | GUARDED |
+| GET v1/payroll/statutory-parameters                          | payroll.parameters.read           | GUARDED |
+| POST v1/payroll/statutory-parameters                         | payroll.parameters.manage         | GUARDED |
+| GET v1/performance/bonus-mappings                            | performance.report.read           | GUARDED |
+| POST v1/performance/bonus-mappings                           | performance.result.publish        | GUARDED |
+| POST v1/performance/bonus-mappings/{id}/approve              | performance.result.publish        | GUARDED |
+| GET v1/performance/calibration                               | performance.calibration.manage    | GUARDED |
+| GET v1/performance/cycles                                    | performance.cycle.read            | GUARDED |
+| POST v1/performance/cycles                                   | performance.cycle.manage          | GUARDED |
+| POST v1/performance/cycles/{id}/publish                      | performance.result.publish        | GUARDED |
+| GET v1/performance/feedback                                  | performance.feedback.manage       | GUARDED |
+| POST v1/performance/feedback                                 | performance.feedback.manage       | GUARDED |
+| GET v1/performance/goals                                     | performance.goal.manage           | GUARDED |
+| POST v1/performance/goals                                    | performance.goal.manage           | GUARDED |
+| GET v1/performance/indicators                                | performance.indicator.manage      | GUARDED |
+| POST v1/performance/indicators                               | performance.indicator.manage      | GUARDED |
+| GET v1/performance/reports                                   | performance.report.read           | GUARDED |
+| GET v1/performance/results                                   | performance.result.publish        | GUARDED |
+| GET v1/performance/reviews                                   | performance.review.manage         | GUARDED |
+| POST v1/performance/reviews                                  | performance.review.manage         | GUARDED |
+| POST v1/performance/reviews/{id}/appeals                     | performance.appeal.manage         | GUARDED |
+| POST v1/performance/reviews/{id}/calibration                 | performance.calibration.manage    | GUARDED |
+| POST v1/performance/reviews/{id}/submit                      | performance.review.submit         | GUARDED |
+| GET v1/performance/templates                                 | performance.cycle.read            | GUARDED |
+| POST v1/performance/templates                                | performance.cycle.manage          | GUARDED |
+| POST v1/persons                                              | people.employee.manage            | GUARDED |
+| GET v1/platform/features                                     | platform.feature.manage           | GUARDED |
+| PUT v1/platform/features/{flag}                              | platform.feature.manage           | GUARDED |
+| GET v1/positions                                             | org.position.read                 | GUARDED |
+| POST v1/positions                                            | org.position.manage               | GUARDED |
+| GET v1/positions/grades                                      | org.position.grade.manage         | GUARDED |
+| POST v1/positions/grades                                     | org.position.grade.manage         | GUARDED |
+| GET v1/positions/{id}                                        | org.position.read                 | GUARDED |
+| PATCH v1/positions/{id}                                      | org.position.manage               | GUARDED |
+| GET v1/positions/{id}/requirements                           | org.position.qualification.manage | GUARDED |
+| POST v1/positions/{id}/requirements                          | org.position.qualification.manage | GUARDED |
+| GET v1/positions/{id}/staff                                  | org.position.staff.read           | GUARDED |
+| GET v1/recruitment/board                                     | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/budget                                    | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/candidates                                | recruitment.candidate.read        | GUARDED |
+| POST v1/recruitment/candidates                               | recruitment.candidate.manage      | GUARDED |
+| POST v1/recruitment/candidates/imports                       | recruitment.candidate.import      | GUARDED |
+| POST v1/recruitment/candidates/{id}/applications             | recruitment.candidate.manage      | GUARDED |
+| GET v1/recruitment/candidates/{id}/communications            | recruitment.communication.manage  | GUARDED |
+| POST v1/recruitment/candidates/{id}/communications           | recruitment.communication.manage  | GUARDED |
+| POST v1/recruitment/candidates/{id}/convert                  | recruitment.candidate.convert     | GUARDED |
+| GET v1/recruitment/candidates/{id}/evaluations               | recruitment.evaluation.manage     | GUARDED |
+| POST v1/recruitment/candidates/{id}/evaluations              | recruitment.evaluation.manage     | GUARDED |
+| GET v1/recruitment/candidates/{id}/interviews                | recruitment.interview.manage      | GUARDED |
+| POST v1/recruitment/candidates/{id}/interviews               | recruitment.interview.manage      | GUARDED |
+| PATCH v1/recruitment/candidates/{id}/stage                   | recruitment.candidate.manage      | GUARDED |
+| GET v1/recruitment/candidates/{id}/talent-pool               | recruitment.talent-pool.manage    | GUARDED |
+| POST v1/recruitment/candidates/{id}/talent-pool              | recruitment.talent-pool.manage    | GUARDED |
+| GET v1/recruitment/offers                                    | recruitment.offer.manage          | GUARDED |
+| POST v1/recruitment/offers                                   | recruitment.offer.manage          | GUARDED |
+| POST v1/recruitment/offers/{id}/accept                       | recruitment.offer.accept          | GUARDED |
+| GET v1/recruitment/reports                                   | recruitment.requisition.read      | GUARDED |
+| GET v1/recruitment/requisitions                              | recruitment.requisition.read      | GUARDED |
+| POST v1/recruitment/requisitions                             | recruitment.requisition.manage    | GUARDED |
+| PATCH v1/recruitment/requisitions/{id}                       | recruitment.requisition.manage    | GUARDED |
+| POST v1/recruitment/requisitions/{id}/close                  | recruitment.requisition.manage    | GUARDED |
+| GET v1/recruitment/requisitions/{id}/openings                | recruitment.requisition.read      | GUARDED |
+| POST v1/recruitment/requisitions/{id}/openings               | recruitment.requisition.manage    | GUARDED |
+| GET v1/reporting/dashboard                                   | reporting.dashboard.read          | GUARDED |
+| GET v1/reporting/dashboard/metrics/{metric}                  | reporting.dashboard.read          | GUARDED |
+| GET v1/reporting/definitions                                 | reporting.report.read             | GUARDED |
+| POST v1/reporting/definitions                                | reporting.definition.manage       | GUARDED |
+| GET v1/reporting/exports                                     | reporting.export.read             | GUARDED |
+| POST v1/reporting/exports                                    | reporting.export                  | GUARDED |
+| GET v1/reporting/exports/{jobId}/download                    | reporting.export                  | GUARDED |
+| POST v1/reporting/run                                        | reporting.report.read             | GUARDED |
+| GET v1/reporting/subscriptions                               | reporting.subscription.manage     | GUARDED |
+| POST v1/reporting/subscriptions                              | reporting.subscription.manage     | GUARDED |
+| PATCH v1/reporting/subscriptions/{subscriptionId}            | reporting.subscription.manage     | GUARDED |
+| DELETE v1/reporting/subscriptions/{subscriptionId}           | reporting.subscription.manage     | GUARDED |
+| GET v1/roles                                                 | iam.role.manage                   | GUARDED |
+| POST v1/roles                                                | iam.role.manage                   | GUARDED |
+| PATCH v1/roles/{id}                                          | iam.role.manage                   | GUARDED |
+| DELETE v1/roles/{id}                                         | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/authorization                              | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/capabilities                               | iam.role.manage                   | GUARDED |
+| POST v1/roles/{id}/copy                                      | iam.role.manage                   | GUARDED |
+| GET v1/roles/{id}/pages                                      | iam.role.manage                   | GUARDED |
+| PUT v1/roles/{id}/pages                                      | iam.role.manage                   | GUARDED |
+| POST v1/system/calendars/publish                             | time.calendar.manage              | GUARDED |
+| GET v1/system/company-profile                                | system.settings.manage            | GUARDED |
+| PATCH v1/system/company-profile                              | system.settings.manage            | GUARDED |
+| GET v1/system/data-scopes                                    | iam.scope.manage                  | GUARDED |
+| PUT v1/system/data-scopes/{id}                               | iam.scope.manage                  | GUARDED |
+| GET v1/system/dictionaries                                   | system.dictionary.manage          | GUARDED |
+| POST v1/system/dictionaries                                  | system.dictionary.manage          | GUARDED |
+| PATCH v1/system/dictionaries/{id}                            | system.dictionary.manage          | GUARDED |
+| GET v1/system/field-policies                                 | iam.field.manage                  | GUARDED |
+| PUT v1/system/field-policies/{field_key}                     | iam.field.manage                  | GUARDED |
+| GET v1/system/menus                                          | iam.menu.manage                   | GUARDED |
+| POST v1/system/menus                                         | iam.menu.manage                   | GUARDED |
+| PATCH v1/system/menus/{page_code}                            | iam.menu.manage                   | GUARDED |
+| DELETE v1/system/menus/{page_code}                           | iam.menu.manage                   | GUARDED |
+| GET v1/system/parameters                                     | system.parameter.manage           | GUARDED |
+| PUT v1/system/parameters                                     | system.parameter.manage           | GUARDED |
+| GET v1/tasks/my                                              | workflow.case.read                | GUARDED |
+| GET v1/time/attendance                                       | time.attendance.read              | GUARDED |
+| POST v1/time/attendance/closings                             | time.attendance.manage            | GUARDED |
+| GET v1/time/attendance/closings                              | time.attendance.read              | GUARDED |
+| POST v1/time/attendance/closings/{id}/reopen                 | time.attendance.reopen            | GUARDED |
+| POST v1/time/attendance/corrections                          | time.attendance.correct.request   | GUARDED |
+| GET v1/time/attendance/devices                               | time.attendance.device.read       | GUARDED |
+| POST v1/time/attendance/recalculate                          | time.attendance.manage            | GUARDED |
+| GET v1/time/attendance/records                               | time.attendance.read              | GUARDED |
+| GET v1/time/attendance/records/export                        | time.attendance.export            | GUARDED |
+| GET v1/time/attendance/rules                                 | time.attendance.rule.read         | GUARDED |
+| POST v1/time/attendance/rules                                | time.attendance.rule.manage       | GUARDED |
+| GET v1/time/attendance/{employment_id}                       | time.attendance.read              | GUARDED |
+| GET v1/time/calendars                                        | time.calendar.read                | GUARDED |
+| GET v1/time/leave/balances                                   | time.leave.read                   | GUARDED |
+| GET v1/time/leave/ledger                                     | time.leave.ledger.read            | GUARDED |
+| POST v1/time/leave/policies                                  | time.leave.policy.manage          | GUARDED |
+| GET v1/time/leave/policies                                   | time.leave.read                   | GUARDED |
+| POST v1/time/leave/policies/{id}/retire                      | time.leave.policy.manage          | GUARDED |
+| POST v1/time/leave/preview                                   | time.leave.read                   | GUARDED |
+| GET v1/time/leave/reports/summary                            | time.leave.read                   | GUARDED |
+| GET v1/time/leave/requests                                   | time.leave.read                   | GUARDED |
+| POST v1/time/leave/requests                                  | time.leave.request                | GUARDED |
+| POST v1/time/leave/requests/on-behalf                        | time.leave.request.on-behalf      | GUARDED |
+| POST v1/time/leave/requests/{caseId}/cancel                  | time.leave.request.cancel         | GUARDED |
+| POST v1/time/leave/requests/{caseId}/revoke                  | time.leave.admin                  | GUARDED |
+| GET v1/time/leave/types                                      | time.leave.read                   | GUARDED |
+| POST v1/time/leave/types                                     | time.leave.type.manage            | GUARDED |
+| PATCH v1/time/leave/types/{id}                               | time.leave.type.manage            | GUARDED |
+| GET v1/time/overtime/policies                                | time.overtime.read                | GUARDED |
+| POST v1/time/overtime/policies                               | time.overtime.manage              | GUARDED |
+| POST v1/time/overtime/policies/{id}/retire                   | time.overtime.manage              | GUARDED |
+| GET v1/time/overtime/records                                 | time.overtime.read                | GUARDED |
+| GET v1/time/overtime/requests                                | time.overtime.read                | GUARDED |
+| POST v1/time/overtime/requests                               | time.overtime.request             | GUARDED |
+| POST v1/time/overtime/requests/{id}/approve                  | time.overtime.manage              | GUARDED |
+| POST v1/time/overtime/requests/{id}/confirm                  | time.overtime.confirm             | GUARDED |
+| GET v1/time/overtime/settlements                             | time.overtime.read                | GUARDED |
+| GET v1/time/overtime/timeoff-balances                        | time.timeoff.read                 | GUARDED |
+| GET v1/time/punches                                          | time.punch.read                   | GUARDED |
+| POST v1/time/punches/import                                  | time.punch.import                 | GUARDED |
+| GET v1/time/shift-schedules                                  | time.shift.schedule.read          | GUARDED |
+| POST v1/time/shift-schedules                                 | time.shift.schedule.manage        | GUARDED |
+| POST v1/time/shifts                                          | time.shift.manage                 | GUARDED |
+| GET v1/time/shifts                                           | time.shift.read                   | GUARDED |
+| PATCH v1/time/shifts/{id}                                    | time.shift.manage                 | GUARDED |
+| POST v1/time/shifts/{id}/disable                             | time.shift.manage                 | GUARDED |
+| GET v1/training/checkins                                     | training.checkin.manage           | GUARDED |
+| GET v1/training/courses                                      | training.course.manage            | GUARDED |
+| POST v1/training/courses                                     | training.course.manage            | GUARDED |
+| PATCH v1/training/courses/{id}                               | training.course.manage            | GUARDED |
+| GET v1/training/enrollments                                  | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments                                 | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments/{id}/cancel                     | training.enrollment.manage        | GUARDED |
+| POST v1/training/enrollments/{id}/complete                   | training.completion.manage        | GUARDED |
+| GET v1/training/exams                                        | training.exam.manage              | GUARDED |
+| POST v1/training/exams                                       | training.exam.manage              | GUARDED |
+| POST v1/training/exams/{id}/attempts                         | training.exam.manage              | GUARDED |
+| POST v1/training/exams/{id}/publish                          | training.exam.manage              | GUARDED |
+| GET v1/training/feedback                                     | training.feedback.manage          | GUARDED |
+| POST v1/training/feedback                                    | training.feedback.manage          | GUARDED |
+| GET v1/training/plans                                        | training.plan.manage              | GUARDED |
+| POST v1/training/plans                                       | training.plan.manage              | GUARDED |
+| GET v1/training/programs                                     | training.program.read             | GUARDED |
+| POST v1/training/programs                                    | training.program.manage           | GUARDED |
+| PATCH v1/training/programs/{id}                              | training.program.manage           | GUARDED |
+| GET v1/training/records                                      | training.record.read              | GUARDED |
+| GET v1/training/records/export                               | training.record.read              | GUARDED |
+| GET v1/training/report                                       | training.report.read              | GUARDED |
+| GET v1/training/reports                                      | training.report.read              | GUARDED |
+| GET v1/training/sessions                                     | training.session.manage           | GUARDED |
+| POST v1/training/sessions                                    | training.session.manage           | GUARDED |
+| PATCH v1/training/sessions/{id}                              | training.session.manage           | GUARDED |
+| GET v1/training/sessions/{id}/checkins                       | training.checkin.manage           | GUARDED |
+| POST v1/training/sessions/{id}/checkins                      | training.checkin.manage           | GUARDED |
+| GET v1/travel/expenses                                       | time.travel.expense               | GUARDED |
+| POST v1/travel/expenses                                      | time.travel.expense.manage        | GUARDED |
+| GET v1/travel/policies                                       | time.travel.policy.read           | GUARDED |
+| POST v1/travel/policies                                      | time.travel.policy.manage         | GUARDED |
+| GET v1/travel/reports/summary                                | time.travel.read                  | GUARDED |
+| GET v1/travel/requests                                       | time.travel.read                  | GUARDED |
+| POST v1/travel/requests                                      | time.travel.request               | GUARDED |
+| POST v1/travel/requests/{id}/approve                         | time.travel.approve               | GUARDED |
+| POST v1/travel/requests/{id}/cancel                          | time.travel.request               | GUARDED |
+| POST v1/travel/requests/{id}/change                          | time.travel.request               | GUARDED |
+| GET v1/users                                                 | iam.user.read                     | GUARDED |
+| POST v1/users                                                | iam.user.manage                   | GUARDED |
+| PATCH v1/users/{id}                                          | iam.user.manage                   | GUARDED |
+| GET v1/users/{id}/bindings                                   | iam.binding.manage                | GUARDED |
+| POST v1/users/{id}/bindings                                  | iam.binding.manage                | GUARDED |
+| GET v1/users/{id}/permissions-preview                        | iam.user.read                     | GUARDED |
+| POST v1/users/{id}/roles                                     | iam.role.manage                   | GUARDED |
+| DELETE v1/users/{id}/roles/{roleCode}                        | iam.role.manage                   | GUARDED |
+| GET v1/workflow/templates                                    | workflow.case.read                | GUARDED |
+| POST v1/workflow/templates                                   | workflow.case.admin               | GUARDED |
++--------------------------------------------------------------+-----------------------------------+---------+
+GUARDED GET v1/access-review iam.audit.read
+GUARDED GET v1/audit/events iam.audit.read
+GUARDED POST v1/audit/events/export iam.audit.read
+GUARDED POST v1/auth/break-glass iam.session.manage
+GUARDED POST v1/auth/break-glass/{id}/revoke iam.session.manage
+GUARDED GET v1/auth/csrf iam.session.manage
+GUARDED GET v1/auth/events iam.audit.read
+PUBLIC POST v1/auth/login -
+GUARDED POST v1/auth/logout iam.session.manage
+GUARDED POST v1/auth/logout-all iam.session.manage
+PUBLIC POST v1/auth/mfa/challenge -
+GUARDED GET v1/auth/mfa/status iam.session.manage
+GUARDED POST v1/auth/mfa/step-up iam.session.manage
+GUARDED POST v1/auth/mfa/totp/confirm iam.session.manage
+GUARDED POST v1/auth/mfa/totp/disable iam.session.manage
+GUARDED POST v1/auth/mfa/totp/enroll iam.session.manage
+GUARDED POST v1/auth/password iam.session.manage
+GUARDED GET v1/auth/sessions iam.session.manage
+GUARDED DELETE v1/auth/sessions/{id} iam.session.manage
+GUARDED POST v1/auth/webauthn/assert/options iam.session.manage
+GUARDED POST v1/auth/webauthn/register/options iam.session.manage
+GUARDED GET v1/benefits/enrollments benefit.read
+GUARDED POST v1/benefits/enrollments benefit.manage
+GUARDED GET v1/benefits/plans benefit.read
+GUARDED POST v1/benefits/plans benefit.manage
+GUARDED GET v1/benefits/references/enrollments/{id} benefit.read
+GUARDED GET v1/benefits/references/plans benefit.read
+GUARDED GET v1/benefits/transactions benefit.read
+GUARDED POST v1/benefits/transactions benefit.manage
+GUARDED POST v1/benefits/transactions/{id}/reverse benefit.manage
+GUARDED DELETE v1/bindings/{id} iam.binding.manage
+GUARDED GET v1/capabilities iam.permission.read
+GUARDED GET v1/cases workflow.case.read
+GUARDED POST v1/cases workflow.case.create
+GUARDED POST v1/cases/{caseId}/decisions workflow.case.decide
+GUARDED GET v1/cases/{id} workflow.case.read
+GUARDED POST v1/cases/{id}/submit workflow.case.create
+GUARDED GET v1/cases/{id}/timeline workflow.case.read
+GUARDED POST v1/cases/{id}/withdraw workflow.case.create
+GUARDED GET v1/contract-templates people.contract.read
+GUARDED POST v1/contract-templates people.contract.template.manage
+GUARDED POST v1/contract-templates/{id}/publish people.contract.template.manage
+GUARDED POST v1/delegations workflow.case.decide
+GUARDED DELETE v1/delegations/{id} workflow.case.decide
+GUARDED POST v1/departments org.unit.manage
+GUARDED GET v1/departments org.unit.read
+GUARDED GET v1/departments/staffing org.unit.read
+GUARDED PATCH v1/departments/{id} org.unit.manage
+GUARDED GET v1/departments/{id}/members org.unit.read
+GUARDED POST v1/departments/{id}/members org.unit.manage
+GUARDED DELETE v1/departments/{id}/members/{employmentId} org.unit.manage
+GUARDED DELETE v1/documents/{document_id} people.employee.manage
+GUARDED GET v1/documents/{document_id}/content people.document.download
+GUARDED GET v1/documents/{document_id}/download people.document.download
+GUARDED GET v1/documents/{document_id}/signed-download people.document.download
+GUARDED POST v1/effects/{id}/retry workflow.case.admin
+GUARDED GET v1/employee-imports people.employee.manage
+GUARDED GET v1/employees people.employee.read
+GUARDED GET v1/employees/export people.employee.export
+GUARDED POST v1/employees/onboard people.employee.manage
+GUARDED GET v1/employees/{employmentId}/certificates people.employee.read
+GUARDED POST v1/employees/{employmentId}/certificates people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/certificates/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/certificates/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/change_requests people.employee.read
+GUARDED POST v1/employees/{employmentId}/change_requests people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/change_requests/{id} people.employee.manage
+GUARDED POST v1/employees/{employmentId}/change_requests/{id}/submit people.employee.manage
+GUARDED GET v1/employees/{employmentId}/contacts people.employee.read
+GUARDED POST v1/employees/{employmentId}/contacts people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/contacts/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/contacts/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/education people.employee.read
+GUARDED POST v1/employees/{employmentId}/education people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/education/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/education/{id} people.employee.manage
+GUARDED GET v1/employees/{employmentId}/experiences people.employee.read
+GUARDED POST v1/employees/{employmentId}/experiences people.employee.manage
+GUARDED PATCH v1/employees/{employmentId}/experiences/{id} people.employee.manage
+GUARDED DELETE v1/employees/{employmentId}/experiences/{id} people.employee.manage
+GUARDED GET v1/employees/{employment_id} people.employee.read
+GUARDED DELETE v1/employees/{employment_id} people.employee.archive
+GUARDED GET v1/employees/{employment_id}/onboarding-checklist lifecycle.case.read
+GUARDED POST v1/employees/{employment_id}/restore people.employee.restore
+GUARDED DELETE v1/employment-contracts/{id} people.contract.delete
+GUARDED POST v1/employment-contracts/{id}/activate people.contract.manage
+GUARDED GET v1/employment-contracts/{id}/amendments people.contract.read
+GUARDED POST v1/employment-contracts/{id}/amendments people.contract.amend
+GUARDED POST v1/employment-contracts/{id}/restore people.contract.restore
+GUARDED POST v1/employment-contracts/{id}/terminate people.contract.terminate
+GUARDED POST v1/employments people.employee.manage
+GUARDED GET v1/employments/contracts people.contract.read
+GUARDED GET v1/employments/contracts/expiring people.contract.read
+GUARDED GET v1/employments/{employmentId}/contract-versions people.contract.read
+GUARDED GET v1/employments/{employmentId}/contracts people.contract.read
+GUARDED POST v1/employments/{employmentId}/contracts people.contract.manage
+GUARDED GET v1/employments/{employmentId}/contracts/{id} people.contract.read
+GUARDED POST v1/employments/{employment_id}/assignments people.assignment.manage
+GUARDED GET v1/employments/{employment_id}/document-files people.document.read
+GUARDED POST v1/employments/{employment_id}/document-files people.document.read
+GUARDED POST v1/employments/{employment_id}/documents people.contract.manage
+GUARDED POST v1/employments/{employment_id}/terms people.contract.manage
+GUARDED GET v1/employments/{employment_id}/timeline people.employee.read
+GUARDED POST v1/employments/{employment_id}/transfer people.employee.manage
+GUARDED GET v1/engagement/notice-templates engagement.notice.read
+GUARDED POST v1/engagement/notice-templates engagement.notice.manage
+GUARDED GET v1/engagement/notices engagement.notice.read
+GUARDED POST v1/engagement/notices engagement.notice.manage
+GUARDED GET v1/engagement/notices/archive engagement.notice.manage
+GUARDED POST v1/engagement/notices/audience-preview engagement.notice.manage
+GUARDED GET v1/engagement/notices/{notice} engagement.notice.read
+GUARDED POST v1/engagement/notices/{notice}/acknowledge engagement.notice.read
+GUARDED POST v1/engagement/notices/{notice}/archive engagement.notice.manage
+GUARDED GET v1/engagement/notices/{notice}/audience engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/decision engagement.notice.publish
+GUARDED POST v1/engagement/notices/{notice}/publish engagement.notice.publish
+GUARDED GET v1/engagement/notices/{notice}/reads engagement.notice.read
+GUARDED GET v1/engagement/notices/{notice}/reads/export engagement.notice.export
+GUARDED POST v1/engagement/notices/{notice}/remind engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/restore engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/retract engagement.notice.manage
+GUARDED POST v1/engagement/notices/{notice}/submit engagement.notice.manage
+GUARDED GET v1/engagement/notifications notification.read
+GUARDED POST v1/engagement/notifications/{notification}/read notification.read
+PUBLIC GET v1/health -
+PUBLIC GET v1/health/live -
+PUBLIC GET v1/health/ready -
+GUARDED GET v1/imports/jobs platform.import.job.manage
+GUARDED POST v1/imports/jobs platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id} platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/commit platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id}/errors platform.import.job.manage
+GUARDED GET v1/imports/jobs/{id}/errors.csv platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/retry-failed platform.import.job.manage
+GUARDED POST v1/imports/jobs/{id}/validate platform.import.job.manage
+GUARDED GET v1/imports/types platform.import.job.manage
+GUARDED GET v1/imports/types/{type}/template platform.import.job.manage
+GUARDED GET v1/leave/balances/{employment_id} time.leave.read
+GUARDED GET v1/leave/ledger/{employment_id} time.leave.ledger.read
+GUARDED POST v1/leave/requests time.leave.request
+GUARDED POST v1/leave/requests/{caseId}/cancel time.leave.request.cancel
+GUARDED GET v1/lifecycle/cases lifecycle.case.read
+GUARDED GET v1/lifecycle/cases/{caseId} lifecycle.case.read
+GUARDED POST v1/lifecycle/contract-renewals lifecycle.contract.manage
+GUARDED POST v1/lifecycle/offboardings lifecycle.offboard.manage
+GUARDED POST v1/lifecycle/onboarding lifecycle.onboarding.manage
+GUARDED POST v1/lifecycle/probation-confirmations lifecycle.probation.manage
+GUARDED POST v1/lifecycle/rehires lifecycle.rehire.manage
+GUARDED POST v1/lifecycle/salary-changes lifecycle.terms.manage
+GUARDED GET v1/lifecycle/secondments lifecycle.secondment.manage
+GUARDED POST v1/lifecycle/secondments lifecycle.secondment.manage
+GUARDED POST v1/lifecycle/transfers lifecycle.transfer.manage
+GUARDED GET v1/me iam.session.manage
+GUARDED GET v1/me/capabilities iam.session.manage
+GUARDED GET v1/me/permissions iam.session.manage
+GUARDED GET v1/me/workspace iam.session.manage
+PUBLIC GET v1/meta -
+GUARDED GET v1/notification-templates notification.template.manage
+GUARDED POST v1/notification-templates notification.template.manage
+GUARDED GET v1/notifications/deliveries notification.delivery.manage
+GUARDED POST v1/notifications/deliveries/{id}/retry notification.delivery.manage
+GUARDED POST v1/notifications/dispatch notification.delivery.manage
+GUARDED PATCH v1/onboarding-tasks/{id} lifecycle.checklist.manage
+GUARDED POST v1/org-units org.unit.manage
+GUARDED GET v1/org-units/tree org.tree.read
+GUARDED GET v1/org-units/{id}/impact org.unit.manage
+GUARDED POST v1/org-units/{id}/move org.unit.manage
+GUARDED POST v1/overtime/records/{recordId}/settlements time.overtime.settle
+GUARDED GET v1/pages/catalog iam.role.manage
+GUARDED GET v1/payroll/adjustments payroll.compensation.read
+GUARDED POST v1/payroll/adjustments payroll.salary-adjustment.manage
+GUARDED GET v1/payroll/employee-plans payroll.compensation.read
+GUARDED POST v1/payroll/employee-plans payroll.compensation.manage
+GUARDED GET v1/payroll/items payroll.run.read
+GUARDED POST v1/payroll/items payroll.run.prepare
+GUARDED POST v1/payroll/items/{id}/retire payroll.run.prepare
+GUARDED POST v1/payroll/items/{id}/versions payroll.run.prepare
+GUARDED GET v1/payroll/management/payslips payroll.payslip.read
+GUARDED GET v1/payroll/management/payslips/export payroll.export
+GUARDED GET v1/payroll/management/payslips/{id} payroll.payslip.read
+GUARDED GET v1/payroll/payslips payroll.payslip.read.self
+GUARDED GET v1/payroll/payslips/{id} payroll.payslip.read.self
+GUARDED GET v1/payroll/reports/summary payroll.report.read
+GUARDED GET v1/payroll/rules payroll.run.read
+GUARDED POST v1/payroll/rules/{id}/publish payroll.run.prepare
+GUARDED POST v1/payroll/rules/{id}/retire payroll.run.prepare
+GUARDED GET v1/payroll/runs payroll.run.read
+GUARDED POST v1/payroll/runs payroll.run.prepare
+GUARDED GET v1/payroll/runs/{id} payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/approve payroll.run.approve
+GUARDED POST v1/payroll/runs/{id}/calculate payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/cancel payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/close payroll.run.close
+GUARDED POST v1/payroll/runs/{id}/corrections payroll.run.correct
+GUARDED POST v1/payroll/runs/{id}/corrections/void payroll.run.correct
+GUARDED GET v1/payroll/runs/{id}/employees payroll.run.read
+GUARDED GET v1/payroll/runs/{id}/exports/bank payroll.export
+GUARDED GET v1/payroll/runs/{id}/exports/tax payroll.export
+GUARDED GET v1/payroll/runs/{id}/inputs payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/lock-inputs payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/mark-paid payroll.run.close
+GUARDED POST v1/payroll/runs/{id}/members payroll.run.prepare
+GUARDED POST v1/payroll/runs/{id}/publish payroll.run.publish
+GUARDED GET v1/payroll/runs/{id}/reconciliation payroll.run.read
+GUARDED POST v1/payroll/runs/{id}/reopen payroll.run.reopen
+GUARDED POST v1/payroll/runs/{id}/review payroll.run.review
+GUARDED POST v1/payroll/scheme-items/{id}/rules payroll.run.prepare
+GUARDED GET v1/payroll/schemes payroll.run.read
+GUARDED POST v1/payroll/schemes payroll.run.prepare
+GUARDED GET v1/payroll/statutory-parameters payroll.parameters.read
+GUARDED POST v1/payroll/statutory-parameters payroll.parameters.manage
+GUARDED GET v1/performance/bonus-mappings performance.report.read
+GUARDED POST v1/performance/bonus-mappings performance.result.publish
+GUARDED POST v1/performance/bonus-mappings/{id}/approve performance.result.publish
+GUARDED GET v1/performance/calibration performance.calibration.manage
+GUARDED GET v1/performance/cycles performance.cycle.read
+GUARDED POST v1/performance/cycles performance.cycle.manage
+GUARDED POST v1/performance/cycles/{id}/publish performance.result.publish
+GUARDED GET v1/performance/feedback performance.feedback.manage
+GUARDED POST v1/performance/feedback performance.feedback.manage
+GUARDED GET v1/performance/goals performance.goal.manage
+GUARDED POST v1/performance/goals performance.goal.manage
+GUARDED GET v1/performance/indicators performance.indicator.manage
+GUARDED POST v1/performance/indicators performance.indicator.manage
+GUARDED GET v1/performance/reports performance.report.read
+GUARDED GET v1/performance/results performance.result.publish
+GUARDED GET v1/performance/reviews performance.review.manage
+GUARDED POST v1/performance/reviews performance.review.manage
+GUARDED POST v1/performance/reviews/{id}/appeals performance.appeal.manage
+GUARDED POST v1/performance/reviews/{id}/calibration performance.calibration.manage
+GUARDED POST v1/performance/reviews/{id}/submit performance.review.submit
+GUARDED GET v1/performance/templates performance.cycle.read
+GUARDED POST v1/performance/templates performance.cycle.manage
+GUARDED POST v1/persons people.employee.manage
+GUARDED GET v1/platform/features platform.feature.manage
+GUARDED PUT v1/platform/features/{flag} platform.feature.manage
+GUARDED GET v1/positions org.position.read
+GUARDED POST v1/positions org.position.manage
+GUARDED GET v1/positions/grades org.position.grade.manage
+GUARDED POST v1/positions/grades org.position.grade.manage
+GUARDED GET v1/positions/{id} org.position.read
+GUARDED PATCH v1/positions/{id} org.position.manage
+GUARDED GET v1/positions/{id}/requirements org.position.qualification.manage
+GUARDED POST v1/positions/{id}/requirements org.position.qualification.manage
+GUARDED GET v1/positions/{id}/staff org.position.staff.read
+GUARDED GET v1/recruitment/board recruitment.requisition.read
+GUARDED GET v1/recruitment/budget recruitment.requisition.read
+GUARDED GET v1/recruitment/candidates recruitment.candidate.read
+GUARDED POST v1/recruitment/candidates recruitment.candidate.manage
+GUARDED POST v1/recruitment/candidates/imports recruitment.candidate.import
+GUARDED POST v1/recruitment/candidates/{id}/applications recruitment.candidate.manage
+GUARDED GET v1/recruitment/candidates/{id}/communications recruitment.communication.manage
+GUARDED POST v1/recruitment/candidates/{id}/communications recruitment.communication.manage
+GUARDED POST v1/recruitment/candidates/{id}/convert recruitment.candidate.convert
+GUARDED GET v1/recruitment/candidates/{id}/evaluations recruitment.evaluation.manage
+GUARDED POST v1/recruitment/candidates/{id}/evaluations recruitment.evaluation.manage
+GUARDED GET v1/recruitment/candidates/{id}/interviews recruitment.interview.manage
+GUARDED POST v1/recruitment/candidates/{id}/interviews recruitment.interview.manage
+GUARDED PATCH v1/recruitment/candidates/{id}/stage recruitment.candidate.manage
+GUARDED GET v1/recruitment/candidates/{id}/talent-pool recruitment.talent-pool.manage
+GUARDED POST v1/recruitment/candidates/{id}/talent-pool recruitment.talent-pool.manage
+GUARDED GET v1/recruitment/offers recruitment.offer.manage
+GUARDED POST v1/recruitment/offers recruitment.offer.manage
+GUARDED POST v1/recruitment/offers/{id}/accept recruitment.offer.accept
+GUARDED GET v1/recruitment/reports recruitment.requisition.read
+GUARDED GET v1/recruitment/requisitions recruitment.requisition.read
+GUARDED POST v1/recruitment/requisitions recruitment.requisition.manage
+GUARDED PATCH v1/recruitment/requisitions/{id} recruitment.requisition.manage
+GUARDED POST v1/recruitment/requisitions/{id}/close recruitment.requisition.manage
+GUARDED GET v1/recruitment/requisitions/{id}/openings recruitment.requisition.read
+GUARDED POST v1/recruitment/requisitions/{id}/openings recruitment.requisition.manage
+GUARDED GET v1/reporting/dashboard reporting.dashboard.read
+GUARDED GET v1/reporting/dashboard/metrics/{metric} reporting.dashboard.read
+GUARDED GET v1/reporting/definitions reporting.report.read
+GUARDED POST v1/reporting/definitions reporting.definition.manage
+GUARDED GET v1/reporting/exports reporting.export.read
+GUARDED POST v1/reporting/exports reporting.export
+GUARDED GET v1/reporting/exports/{jobId}/download reporting.export
+GUARDED POST v1/reporting/run reporting.report.read
+GUARDED GET v1/reporting/subscriptions reporting.subscription.manage
+GUARDED POST v1/reporting/subscriptions reporting.subscription.manage
+GUARDED PATCH v1/reporting/subscriptions/{subscriptionId} reporting.subscription.manage
+GUARDED DELETE v1/reporting/subscriptions/{subscriptionId} reporting.subscription.manage
+GUARDED GET v1/roles iam.role.manage
+GUARDED POST v1/roles iam.role.manage
+GUARDED PATCH v1/roles/{id} iam.role.manage
+GUARDED DELETE v1/roles/{id} iam.role.manage
+GUARDED PUT v1/roles/{id}/authorization iam.role.manage
+GUARDED PUT v1/roles/{id}/capabilities iam.role.manage
+GUARDED POST v1/roles/{id}/copy iam.role.manage
+GUARDED GET v1/roles/{id}/pages iam.role.manage
+GUARDED PUT v1/roles/{id}/pages iam.role.manage
+GUARDED POST v1/system/calendars/publish time.calendar.manage
+GUARDED GET v1/system/company-profile system.settings.manage
+GUARDED PATCH v1/system/company-profile system.settings.manage
+GUARDED GET v1/system/data-scopes iam.scope.manage
+GUARDED PUT v1/system/data-scopes/{id} iam.scope.manage
+GUARDED GET v1/system/dictionaries system.dictionary.manage
+GUARDED POST v1/system/dictionaries system.dictionary.manage
+GUARDED PATCH v1/system/dictionaries/{id} system.dictionary.manage
+GUARDED GET v1/system/field-policies iam.field.manage
+GUARDED PUT v1/system/field-policies/{field_key} iam.field.manage
+GUARDED GET v1/system/menus iam.menu.manage
+GUARDED POST v1/system/menus iam.menu.manage
+GUARDED PATCH v1/system/menus/{page_code} iam.menu.manage
+GUARDED DELETE v1/system/menus/{page_code} iam.menu.manage
+GUARDED GET v1/system/parameters system.parameter.manage
+GUARDED PUT v1/system/parameters system.parameter.manage
+GUARDED GET v1/tasks/my workflow.case.read
+GUARDED GET v1/time/attendance time.attendance.read
+GUARDED POST v1/time/attendance/closings time.attendance.manage
+GUARDED GET v1/time/attendance/closings time.attendance.read
+GUARDED POST v1/time/attendance/closings/{id}/reopen time.attendance.reopen
+GUARDED POST v1/time/attendance/corrections time.attendance.correct.request
+GUARDED GET v1/time/attendance/devices time.attendance.device.read
+GUARDED POST v1/time/attendance/recalculate time.attendance.manage
+GUARDED GET v1/time/attendance/records time.attendance.read
+GUARDED GET v1/time/attendance/records/export time.attendance.export
+GUARDED GET v1/time/attendance/rules time.attendance.rule.read
+GUARDED POST v1/time/attendance/rules time.attendance.rule.manage
+GUARDED GET v1/time/attendance/{employment_id} time.attendance.read
+GUARDED GET v1/time/calendars time.calendar.read
+GUARDED GET v1/time/leave/balances time.leave.read
+GUARDED GET v1/time/leave/ledger time.leave.ledger.read
+GUARDED POST v1/time/leave/policies time.leave.policy.manage
+GUARDED GET v1/time/leave/policies time.leave.read
+GUARDED POST v1/time/leave/policies/{id}/retire time.leave.policy.manage
+GUARDED POST v1/time/leave/preview time.leave.read
+GUARDED GET v1/time/leave/reports/summary time.leave.read
+GUARDED GET v1/time/leave/requests time.leave.read
+GUARDED POST v1/time/leave/requests time.leave.request
+GUARDED POST v1/time/leave/requests/on-behalf time.leave.request.on-behalf
+GUARDED POST v1/time/leave/requests/{caseId}/cancel time.leave.request.cancel
+GUARDED POST v1/time/leave/requests/{caseId}/revoke time.leave.admin
+GUARDED GET v1/time/leave/types time.leave.read
+GUARDED POST v1/time/leave/types time.leave.type.manage
+GUARDED PATCH v1/time/leave/types/{id} time.leave.type.manage
+GUARDED GET v1/time/overtime/policies time.overtime.read
+GUARDED POST v1/time/overtime/policies time.overtime.manage
+GUARDED POST v1/time/overtime/policies/{id}/retire time.overtime.manage
+GUARDED GET v1/time/overtime/records time.overtime.read
+GUARDED GET v1/time/overtime/requests time.overtime.read
+GUARDED POST v1/time/overtime/requests time.overtime.request
+GUARDED POST v1/time/overtime/requests/{id}/approve time.overtime.manage
+GUARDED POST v1/time/overtime/requests/{id}/confirm time.overtime.confirm
+GUARDED GET v1/time/overtime/settlements time.overtime.read
+GUARDED GET v1/time/overtime/timeoff-balances time.timeoff.read
+GUARDED GET v1/time/punches time.punch.read
+GUARDED POST v1/time/punches/import time.punch.import
+GUARDED GET v1/time/shift-schedules time.shift.schedule.read
+GUARDED POST v1/time/shift-schedules time.shift.schedule.manage
+GUARDED POST v1/time/shifts time.shift.manage
+GUARDED GET v1/time/shifts time.shift.read
+GUARDED PATCH v1/time/shifts/{id} time.shift.manage
+GUARDED POST v1/time/shifts/{id}/disable time.shift.manage
+GUARDED GET v1/training/checkins training.checkin.manage
+GUARDED GET v1/training/courses training.course.manage
+GUARDED POST v1/training/courses training.course.manage
+GUARDED PATCH v1/training/courses/{id} training.course.manage
+GUARDED GET v1/training/enrollments training.enrollment.manage
+GUARDED POST v1/training/enrollments training.enrollment.manage
+GUARDED POST v1/training/enrollments/{id}/cancel training.enrollment.manage
+GUARDED POST v1/training/enrollments/{id}/complete training.completion.manage
+GUARDED GET v1/training/exams training.exam.manage
+GUARDED POST v1/training/exams training.exam.manage
+GUARDED POST v1/training/exams/{id}/attempts training.exam.manage
+GUARDED POST v1/training/exams/{id}/publish training.exam.manage
+GUARDED GET v1/training/feedback training.feedback.manage
+GUARDED POST v1/training/feedback training.feedback.manage
+GUARDED GET v1/training/plans training.plan.manage
+GUARDED POST v1/training/plans training.plan.manage
+GUARDED GET v1/training/programs training.program.read
+GUARDED POST v1/training/programs training.program.manage
+GUARDED PATCH v1/training/programs/{id} training.program.manage
+GUARDED GET v1/training/records training.record.read
+GUARDED GET v1/training/records/export training.record.read
+GUARDED GET v1/training/report training.report.read
+GUARDED GET v1/training/reports training.report.read
+GUARDED GET v1/training/sessions training.session.manage
+GUARDED POST v1/training/sessions training.session.manage
+GUARDED PATCH v1/training/sessions/{id} training.session.manage
+GUARDED GET v1/training/sessions/{id}/checkins training.checkin.manage
+GUARDED POST v1/training/sessions/{id}/checkins training.checkin.manage
+GUARDED GET v1/travel/expenses time.travel.expense
+GUARDED POST v1/travel/expenses time.travel.expense.manage
+GUARDED GET v1/travel/policies time.travel.policy.read
+GUARDED POST v1/travel/policies time.travel.policy.manage
+GUARDED GET v1/travel/reports/summary time.travel.read
+GUARDED GET v1/travel/requests time.travel.read
+GUARDED POST v1/travel/requests time.travel.request
+GUARDED POST v1/travel/requests/{id}/approve time.travel.approve
+GUARDED POST v1/travel/requests/{id}/cancel time.travel.request
+GUARDED POST v1/travel/requests/{id}/change time.travel.request
+GUARDED GET v1/users iam.user.read
+GUARDED POST v1/users iam.user.manage
+GUARDED PATCH v1/users/{id} iam.user.manage
+GUARDED GET v1/users/{id}/bindings iam.binding.manage
+GUARDED POST v1/users/{id}/bindings iam.binding.manage
+GUARDED GET v1/users/{id}/permissions-preview iam.user.read
+GUARDED POST v1/users/{id}/roles iam.role.manage
+GUARDED DELETE v1/users/{id}/roles/{roleCode} iam.role.manage
+GUARDED GET v1/workflow/templates workflow.case.read
+GUARDED POST v1/workflow/templates workflow.case.admin
+Public routes (explicit allowlist): 6
+Warnings: no negative-test manifest entry for 47 route(s).
+  - No negative-test manifest entry: GET /v1/auth/csrf
+  - No negative-test manifest entry: POST /v1/benefits/transactions/{id}/reverse
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/certificates/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/contacts/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/education/{id}
+  - No negative-test manifest entry: DELETE /v1/employees/{employmentId}/experiences/{id}
+  - No negative-test manifest entry: POST /v1/employment-contracts/{id}/activate
+  - No negative-test manifest entry: GET /v1/employments/{employmentId}/contract-versions
+  - No negative-test manifest entry: POST /v1/engagement/notices/audience-preview
+  - No negative-test manifest entry: POST /v1/engagement/notices/{notice}/remind
+  - No negative-test manifest entry: POST /v1/payroll/items/{id}/retire
+  - No negative-test manifest entry: POST /v1/payroll/items/{id}/versions
+  - No negative-test manifest entry: GET /v1/payroll/reports/summary
+  - No negative-test manifest entry: GET /v1/payroll/rules
+  - No negative-test manifest entry: POST /v1/payroll/rules/{id}/publish
+  - No negative-test manifest entry: POST /v1/payroll/rules/{id}/retire
+  - No negative-test manifest entry: POST /v1/payroll/runs/{id}/corrections/void
+  - No negative-test manifest entry: POST /v1/payroll/runs/{id}/members
+  - No negative-test manifest entry: POST /v1/payroll/scheme-items/{id}/rules
+  - No negative-test manifest entry: GET /v1/performance/bonus-mappings
+  - No negative-test manifest entry: POST /v1/performance/bonus-mappings
+  - No negative-test manifest entry: POST /v1/performance/bonus-mappings/{id}/approve
+  - No negative-test manifest entry: POST /v1/recruitment/candidates/{id}/applications
+  - No negative-test manifest entry: GET /v1/time/attendance/records
+  - No negative-test manifest entry: GET /v1/time/attendance/records/export
+  - No negative-test manifest entry: POST /v1/time/leave/policies
+  - No negative-test manifest entry: POST /v1/time/leave/policies/{id}/retire
+  - No negative-test manifest entry: GET /v1/time/leave/reports/summary
+  - No negative-test manifest entry: POST /v1/time/leave/requests/on-behalf
+  - No negative-test manifest entry: POST /v1/time/leave/requests/{caseId}/revoke
+  - No negative-test manifest entry: POST /v1/time/leave/types
+  - No negative-test manifest entry: PATCH /v1/time/leave/types/{id}
+  - No negative-test manifest entry: POST /v1/time/overtime/policies
+  - No negative-test manifest entry: POST /v1/time/overtime/policies/{id}/retire
+  - No negative-test manifest entry: POST /v1/time/overtime/requests/{id}/approve
+  - No negative-test manifest entry: GET /v1/time/overtime/settlements
+  - No negative-test manifest entry: GET /v1/time/punches
+  - No negative-test manifest entry: POST /v1/time/shifts
+  - No negative-test manifest entry: PATCH /v1/time/shifts/{id}
+  - No negative-test manifest entry: POST /v1/time/shifts/{id}/disable
+  - No negative-test manifest entry: PATCH /v1/training/courses/{id}
+  - No negative-test manifest entry: POST /v1/training/enrollments/{id}/cancel
+  - No negative-test manifest entry: POST /v1/training/exams/{id}/attempts
+  - No negative-test manifest entry: PATCH /v1/training/programs/{id}
+  - No negative-test manifest entry: PATCH /v1/training/sessions/{id}
+  - No negative-test manifest entry: GET /v1/travel/reports/summary
+  - No negative-test manifest entry: POST /v1/travel/requests/{id}/change
+Capability audit OK.
+GATE PASS backend:capability (0.9s)
+=== GATE backend:arch ===
+Scanned 838 module PHP files.
+WARN Platform/Migration/Adapters/DatabaseMigrationTarget.php:114 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:65 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:120 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+WARN Platform/Retention/RetentionService.php:134 [Platform] Cannot resolve dynamic table name to an owning module; review manually.
+Warnings (non-blocking): 4
+Module boundaries OK.
+GATE PASS backend:arch (1.4s)
+=== GATE contract:openapi-lint ===
+openapi-lint: OK (318 paths, 403 operations, 3.1.0)
+GATE PASS contract:openapi-lint (0.5s)
+=== GATE contract:openapi-validate ===
+
+> factoryhr@1.0.0 openapi:validate D:\code\ai\factoryHR
+> redocly lint --config .redocly.yaml docs/openapi/openapi.yaml
+
+validating docs\openapi\openapi.yaml...
+[1] docs\openapi\openapi.yaml:7247:11 at #/components/schemas/NoticeAudiencePreview/required/7
+
+Required property 'employmentCount' is not defined.
+
+7245 | - recipientUserIds
+7246 | - recipientCount
+7247 | - employmentCount
+     |   ^^^^^^^^^^^^^^^
+7248 | - linkedEmployeeCount
+7249 | - hasAccountLinkedEmployees
+
+Warning was generated by the no-required-schema-properties-undefined rule.
+
+Reference: https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined
+
+
+[2] docs\openapi\openapi.yaml:7248:11 at #/components/schemas/NoticeAudiencePreview/required/8
+
+Required property 'linkedEmployeeCount' is not defined.
+
+7246 | - recipientCount
+7247 | - employmentCount
+7248 | - linkedEmployeeCount
+     |   ^^^^^^^^^^^^^^^^^^^
+7249 | - hasAccountLinkedEmployees
+7250 | - resolvedOn
+
+Warning was generated by the no-required-schema-properties-undefined rule.
+
+Reference: https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined
+
+
+[3] docs\openapi\openapi.yaml:7249:11 at #/components/schemas/NoticeAudiencePreview/required/9
+
+Required property 'hasAccountLinkedEmployees' is not defined.
+
+7247 |   - employmentCount
+7248 |   - linkedEmployeeCount
+7249 |   - hasAccountLinkedEmployees
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+7250 |   - resolvedOn
+7251 | properties:
+
+Warning was generated by the no-required-schema-properties-undefined rule.
+
+Reference: https://redocly.com/docs/cli/rules/common/no-required-schema-properties-undefined
+
+
+[4] docs\openapi\openapi.yaml:14741:7 at #/paths/~1v1~1health~1live/get/responses
+
+Operation must have at least one `4XX` response.
+
+14739 |   - System
+14740 | security: []
+14741 | responses:
+      | ^^^^^^^^^
+14742 |   "200":
+14743 |     description: Process is alive; no dependency is checked.
+
+Warning was generated by the operation-4xx-response rule.
+
+Reference: https://redocly.com/docs/cli/rules/oas/operation-4xx-response
+
+
+[5] docs\openapi\openapi.yaml:14757:7 at #/paths/~1v1~1health~1ready/get/responses
+
+Operation must have at least one `4XX` response.
+
+14755 |   - System
+14756 | security: []
+14757 | responses:
+      | ^^^^^^^^^
+14758 |   "200":
+14759 |     description: Database, cache, storage, migrations, installation state and administrator are ready.
+
+Warning was generated by the operation-4xx-response rule.
+
+Reference: https://redocly.com/docs/cli/rules/oas/operation-4xx-response
+
+
+docs\openapi\openapi.yaml: validated in 276ms
+
+Woohoo! Your API description is valid. 🎉
+You have 5 warnings.
+
+GATE PASS contract:openapi-validate (3.1s)
+=== GATE contract:actions-check ===
+
+> factoryhr@1.0.0 actions:check D:\code\ai\factoryHR
+> node scripts/audit_action_manifest.mjs
+
+actions:check OK (37 pages, 28 write pages, 27 pages with actions, 147 actions, 82 explicit write gaps, 8 owned capability gaps, 1 public write exceptions)
+GATE PASS contract:actions-check (1.3s)
+=== GATE contract:action-manifest ===
+actions:check OK (37 pages, 28 write pages, 27 pages with actions, 147 actions, 82 explicit write gaps, 8 owned capability gaps, 1 public write exceptions)
+GATE PASS contract:action-manifest (0.8s)
+=== GATE contract:openapi-check ===
+
+> factoryhr@1.0.0 openapi:check D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs openapi:check
+
+
+> @hrms/frontend@0.1.0 openapi:check D:\code\ai\factoryHR\frontend
+> node scripts/generate-api.mjs --check
+
+[openapi:generate] D:\code\ai\factoryHR\frontend\src\generated\api.ts is current
+(node:1504) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+GATE PASS contract:openapi-check (3.3s)
+=== GATE frontend:typecheck ===
+
+> factoryhr@1.0.0 typecheck D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs typecheck
+
+
+> @hrms/frontend@0.1.0 typecheck D:\code\ai\factoryHR\frontend
+> vue-tsc -b
+
+GATE PASS frontend:typecheck (17.2s)
+=== GATE frontend:lint ===
+
+> factoryhr@1.0.0 lint D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs lint
+
+
+> @hrms/frontend@0.1.0 lint D:\code\ai\factoryHR\frontend
+> eslint . --max-warnings=0
+
+GATE PASS frontend:lint (11.0s)
+=== GATE frontend:unit ===
+
+> factoryhr@1.0.0 test:unit D:\code\ai\factoryHR
+> node scripts/frontend-workspace.mjs test:unit
+
+
+> @hrms/frontend@0.1.0 test:unit D:\code\ai\factoryHR\frontend
+> vitest run
+
+
+ RUN  v3.2.7 D:/code/ai/factoryHR/frontend
+
+stderr | tests/unit/AttendanceWorkspace.spec.ts > AttendanceWorkspace calendar > renders present, late, early, absent and leave markers with a legend
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <AttendanceCalendar month="2026-11" timezone="Asia/Shanghai" days= [
+  {
+    businessDate: '2026-11-02',
+    status: 'PRESENT',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 480,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  },
+  {
+    businessDate: '2026-11-03',
+    status: 'LATE',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 480,
+    overtimeMinutes: 0,
+    lateMinutes: 12,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  },
+  {
+    businessDate: '2026-11-04',
+    status: 'EARLY',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 480,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 20,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  },
+  {
+    businessDate: '2026-11-05',
+    status: 'ABSENT',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 0,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 480,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  },
+  {
+    businessDate: '2026-11-06',
+    status: 'LEAVE',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: null,
+    lastOut: null,
+    scheduledMinutes: 480,
+    workedMinutes: 0,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  }
+]  ... > 
+  at <VTUROOT>
+
+stderr | tests/unit/AttendanceWorkspace.spec.ts > AttendanceWorkspace calendar > opens a day detail popover with clock-in, clock-out and server-computed minutes
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <AttendanceCalendar month="2026-11" timezone="Asia/Shanghai" days= [
+  {
+    businessDate: '2026-11-02',
+    status: 'PRESENT',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 507,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  }
+]  ... > 
+  at <VTUROOT>
+
+stderr | tests/unit/AttendanceWorkspace.spec.ts > AttendanceWorkspace calendar > opens a day detail popover with clock-in, clock-out and server-computed minutes
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <AttendanceCalendar month="2026-11" timezone="Asia/Shanghai" days= [
+  {
+    businessDate: '2026-11-02',
+    status: 'PRESENT',
+    employeeId: 1,
+    employeeName: '合成员工',
+    firstIn: '2026-11-02T01:00:00Z',
+    lastOut: '2026-11-02T10:00:00Z',
+    scheduledMinutes: 480,
+    workedMinutes: 507,
+    overtimeMinutes: 0,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    absenceMinutes: 0,
+    exceptionLabel: null,
+    ruleVersion: 'TIME-RULES-2026.1'
+  }
+]  ... > 
+  at <VTUROOT>
+
+ ✓ tests/unit/openapiGeneration.spec.ts (3 tests) 10700ms
+   ✓ OpenAPI TypeScript generation > committed types are current and contain real paths and component schemas  3299ms
+   ✓ OpenAPI TypeScript generation > generates actual openapi-typescript output and detects stale files  7080ms
+   ✓ OpenAPI TypeScript generation > fails loudly when the source contract is missing  319ms
+ ✓ tests/unit/platformPages.spec.ts (4 tests) 11733ms
+   ✓ V2.3 platform module pages > resolves every loader to a real component module  11726ms
+ ✓ tests/unit/peoplePages.spec.ts (4 tests) 11870ms
+   ✓ V2.3 people module pages > resolves every loader to a real component module  11861ms
+ ✓ tests/unit/talentPages.spec.ts (4 tests) 12057ms
+   ✓ V2.3 talent module pages > resolves every loader to a real component module  12051ms
+ ✓ tests/unit/timePayrollPages.spec.ts (4 tests) 13070ms
+   ✓ V2.3 time and payroll module pages > resolves every loader to a real component module  13064ms
+ ✓ tests/unit/BenefitsWorkspace.spec.ts (15 tests) 5363ms
+   ✓ benefits workspace > renders four tabs and hides statutory write without parameters manage  452ms
+   ✓ benefits workspace > creates a statutory insurance version with integer cents and decimal rate strings  813ms
+   ✓ benefits workspace > keeps tax brackets as integer cents and basis points  756ms
+   ✓ benefits workspace > posts a benefit plan with decimal rates and an enrollment in integer cents  1544ms
+   ✓ benefits workspace > rejects an invalid benefit percentage before the API is called  428ms
+ ✓ tests/unit/EmployeeProfileSection.spec.ts (13 tests) 6032ms
+   ✓ EmployeeProfileSection > lists sub-profile rows and renders hidden or masked fields as 无权查看  515ms
+   ✓ EmployeeProfileSection > creates a new education row with effective dates and reloads the real projection  914ms
+   ✓ EmployeeProfileSection > edits an existing row through PATCH and keeps the list on a field validation error  791ms
+   ✓ EmployeeFileList > shows filename, size, uploader and uploaded time, and marks omitted metadata as 无权查看  425ms
+   ✓ EmployeeFileList > rejects an oversized file client-side with Chinese copy and never calls the server  376ms
+   ✓ EmployeeFileList > rejects an unsupported file type client-side with Chinese copy  315ms
+   ✓ EmployeeFileList > downloads only through the URL returned by the signed-download API  368ms
+   ✓ EmployeeFileList > asks for confirmation before deleting and reports capability-restricted controls  815ms
+   ✓ EmployeeChangeList > creates a draft, then submits it and never offers edit after submit  877ms
+ ✓ tests/unit/PerformanceWorkspace.spec.ts (21 tests) 6172ms
+   ✓ performance goal table > shows the running weight total and blocks an invalid table  536ms
+   ✓ performance workspace cycle list > renders real cycle rows with Chinese status, period, participants and progress  452ms
+   ✓ performance workspace cycle list > sends status and name filters to the API and keeps pagination server-driven  677ms
+   ✓ performance workspace cycle list > shows the loading state until the real cycle projection resolves  333ms
+   ✓ performance workspace cycle list > marks a partial projection without fabricating a cycle count  333ms
+   ✓ performance workspace cycle list > renders the shared error state and retries the real request  312ms
+   ✓ performance cycle detail and score drawer > raises an appeal as a separate workflow Case and never edits the review  433ms
+   ✓ performance cycle detail and score drawer > opens the score drawer with goal rows and enforces the 100 percent total before saving  542ms
+   ✓ performance cycle detail and score drawer > confirms manager submission and posts the real submit endpoint with manager rating  494ms
+   ✓ performance cycle detail and score drawer > shows a server final rating and never recomputes it when manager input changes  528ms
+   ✓ performance cycle detail and score drawer > renders a submitted review as read-only and offers no save or submit request  397ms
+ ✓ tests/unit/leaveWorkspaceTabs.spec.ts (7 tests) 5651ms
+   ✓ Leave workspace seven-tab closure > renders the permitted tabs and falls back to mine for an invalid tab  1193ms
+   ✓ Leave workspace seven-tab closure > hides management tabs without their capabilities  793ms
+   ✓ Leave workspace seven-tab closure > renders real leave types and policy versions without raw JSON or technical codes  650ms
+   ✓ Leave workspace seven-tab closure > requires an explicit subject before opening the on-behalf drawer  951ms
+   ✓ Leave workspace seven-tab closure > clears the previous employee balances and requests when the managed subject changes  1336ms
+   ✓ Leave workspace seven-tab closure > routes HTML never renders the seven folded leave URLs as menu points  581ms
+ ✓ tests/unit/AttendanceWorkspace.spec.ts (11 tests) 6089ms
+   ✓ AttendanceWorkspace correction and exceptions > uses the API business month, timezone and timezone-aware punch times instead of local time  656ms
+   ✓ AttendanceWorkspace correction and exceptions > blocks a correction whose reason is shorter than the server minimum  967ms
+   ✓ AttendanceWorkspace correction and exceptions > shows a server 422 inline without closing the correction drawer  1817ms
+   ✓ AttendanceWorkspace correction and exceptions > submits the correction payload and refetches attendance days after success  818ms
+   ✓ AttendanceWorkspace correction and exceptions > requires an explicit employee subject, then a note and confirmation before submitting an exception correction  342ms
+   ✓ AttendanceWorkspace states and capability guards > hides correction and rule tabs when their capabilities are absent  515ms
+   ✓ AttendanceWorkspace states and capability guards > renders loading, empty, error and partial states from real API outcomes  662ms
+ ✓ tests/unit/systemRolesPage.spec.ts (9 tests) 9281ms
+   ✓ role authorization workbench > auto-selects a page when an action is chosen and clears actions after page removal confirmation  5138ms
+   ✓ role authorization workbench > sends one atomic save request carrying the visible diff and disables save while in flight  3271ms
+ ✓ tests/unit/PositionWorkspace.spec.ts (10 tests) 7825ms
+   ✓ PositionWorkspacePage > renders Chinese status and grade labels, org unit and approved/filled/vacancy headcount with a variance warning  1040ms
+   ✓ PositionWorkspacePage > sends q, as-of, status, org-unit and sort to the server instead of filtering locally  651ms
+   ✓ PositionWorkspacePage > requests the next server page instead of slicing the rows already returned  668ms
+   ✓ PositionWorkspacePage > validates the half-open effective range locally and maps create 422 field errors inline  1050ms
+   ✓ PositionWorkspacePage > surfaces duplicate code in Chinese, both before transport and from the server conflict reason  995ms
+   ✓ PositionWorkspacePage > patches only server-supported edit fields and explains the unsupported catalogue changes  979ms
+   ✓ PositionWorkspacePage > submits only changed requirement rows and refetches the requirement versions  775ms
+   ✓ PositionWorkspacePage > warns about over-limit headcount in detail and does not block saving a lower limit  744ms
+   ✓ PositionWorkspacePage > renders a forbidden state without data requests and hides mutating controls from read-only users  353ms
+   ✓ PositionWorkspacePage > shows loading, a Chinese retryable error with request id, and then the empty state  566ms
+ ✓ tests/unit/EmployeeListPage.spec.ts (14 tests) 9149ms
+   ✓ EmployeeListPage > shows a loading skeleton, Chinese labels, archived rows and a working detail navigation  774ms
+   ✓ EmployeeListPage > debounces filter changes, coalesces keystrokes and resets the request to page 1  1153ms
+   ✓ EmployeeListPage > shows the empty state and its create call to action  920ms
+   ✓ EmployeeListPage > shows a retryable Chinese error state with the request id and recovers  546ms
+   ✓ EmployeeListPage > renders a forbidden state without leaking rows or raw codes  342ms
+   ✓ EmployeeListPage > shows a partial-data banner when the API reports partial results  389ms
+   ✓ EmployeeListPage > does not request department or position lookups without their capabilities  383ms
+   ✓ EmployeeListPage > shows archive and restore only for their own capabilities  1228ms
+   ✓ EmployeeListPage > hides the create entry point when the canonical lifecycle capability is absent  403ms
+   ✓ EmployeeListPage > submits onboarding as a pending case, closes the drawer and shows the case link  1030ms
+   ✓ EmployeeCreateDrawer > sends no salary key at all when compensation is explicitly pending  536ms
+   ✓ EmployeeCreateDrawer > maps 422 field errors onto inputs and never renders the raw code  448ms
+   ✓ EmployeeCreateDrawer > keeps one idempotency key for the same failed submission and disables submit while in flight  550ms
+   ✓ EmployeeCreateDrawer > shows a duplicate employee number in Chinese for a 422 validation reason  444ms
+ ✓ tests/unit/TrainingWorkspaceTabs.spec.ts (9 tests) 7416ms
+   ✓ training nine-tab workspace > renders one workspace with every required training tab and the sessions query read  1304ms
+   ✓ training nine-tab workspace > opens the session operation drawer from program/session query parameters without a new route  1531ms
+   ✓ training nine-tab workspace > shows unconfigured before a session is selected and never renders an empty enrollment table  362ms
+   ✓ session operation center > cancels an enrollment through the real command and exposes the success evidence  1538ms
+   ✓ session operation center > maps a non-cancellable state to Chinese without inventing a local status change  1249ms
+   ✓ session operation center > creates a session-scoped exam only when a real session is selected  1143ms
+ ✓ tests/unit/LeaveWorkspace.spec.ts (12 tests) 9991ms
+   ✓ LeaveWorkspace balances and request submission > renders per-type entitled, used, pending and available balances with the API as-of date and units  1291ms
+   ✓ LeaveWorkspace balances and request submission > previews before submitting and reuses the idempotency key for a retry of the same submission  2780ms
+   ✓ LeaveWorkspace balances and request submission > shows the computed deduction and blocking conflicts from the preview before submit  1389ms
+   ✓ LeaveWorkspace balances and request submission > blocks submission while a changed date range has no fresh preview  1131ms
+   ✓ LeaveWorkspace balances and request submission > shows a server 422 inline, keeps the drawer open and exposes the request id  950ms
+   ✓ LeaveWorkspace request cancellation and ledger > asks for confirmation before cancelling and shows a Chinese failure reason  543ms
+   ✓ LeaveWorkspace states and capability guards > renders loading and then the empty state from real API outcomes  825ms
+   ✓ LeaveWorkspace states and capability guards > renders a partial state when one section fails but balances remain available  416ms
+   ✓ LeaveWorkspace no-employment gating > does not request self balances or requests when the principal has no employment  396ms
+ ✓ tests/unit/DepartmentWorkspace.spec.ts (9 tests) 5357ms
+   ✓ department workspace > renders per-node headcount, expands children lazily and searches the whole tree  586ms
+   ✓ department workspace > shows the selected node in Chinese with headcount, member count and the manager gap  459ms
+   ✓ department workspace > validates a half-open date range locally and maps create 422 field errors inline  524ms
+   ✓ department workspace > edits a department without offering itself or descendants as the parent  831ms
+   ✓ department workspace > never offers the current department or its descendants as a move target  534ms
+   ✓ department workspace > names both departments in the move confirmation and posts only after final confirmation  880ms
+   ✓ department workspace > adds a member with an effective date, reloads members, and confirms before a blocked removal  718ms
+   ✓ department workspace > renders a forbidden state and hides every mutating control from read-only callers  353ms
+   ✓ department workspace > covers loading, empty, partial and error states without inventing rows  467ms
+ ✓ tests/unit/employeeImportExportActions.spec.ts (5 tests) 4464ms
+   ✓ employee list import/export actions > shows import history only with both job and employee import capabilities  2624ms
+   ✓ employee list import/export actions > opens a drawer that renders only real platform import jobs  722ms
+   ✓ employee list import/export actions > exports with the current list filters and triggers a real download  578ms
+   ✓ employee list import/export actions > does not download a file when the server rejects the export  480ms
+ ✓ tests/unit/importWizard.spec.ts (9 tests) 3774ms
+   ✓ ImportWizard > shows backend-owned template metadata and only the requested domain type  748ms
+   ✓ ImportWizard > rejects upload without a file and never invents a job  386ms
+   ✓ ImportWizard > uploads, validates and shows a zero-write preview with explicit confirm  451ms
+   ✓ ImportWizard > disables commit when any preview row is invalid  344ms
+   ✓ ImportWizard > commits only once per explicit click and handles duplicate submit locks  372ms
+   ✓ ImportWizard > surfaces stale-preview conflict and recovers by refreshing the server job  340ms
+   ✓ ImportWizard > offers retry only for retryable failed rows and reuses the preview hash  376ms
+   ✓ ImportWizard > downloads errors only from a real job id and opens no fabricated URL  733ms
+ ✓ tests/unit/PayrollWorkspaceTabs.spec.ts (10 tests) 3627ms
+   ✓ payroll workspace tabs > renders the four workspace tabs and falls back from an invalid ?tab value  1192ms
+   ✓ payroll workspace tabs > routes the legacy plans and employee-plans query aliases into configuration sections  615ms
+   ✓ payroll workspace tabs > creates a payroll item with an idempotency key and no client amount field  486ms
+   ✓ payroll workspace tabs > appends a new item version through the version command instead of editing in place  429ms
+   ✓ payroll workspace tabs > renders a payroll report summary with integer-cent totals only  329ms
+ ✓ tests/unit/positionWorkspaceTabs.spec.ts (7 tests) 4121ms
+   ✓ position workspace tabs and detail sections > restores tab, position and detail from the URL query and opens that exact section  1547ms
+   ✓ position workspace tabs and detail sections > writes tab/position/detail back to the URL when navigating the workspace  921ms
+   ✓ position workspace tabs and detail sections > loads incumbents for the selected position only when the staff section is opened  746ms
+   ✓ position workspace tabs and detail sections > hides grade maintenance and staff details when their capabilities are absent  895ms
+ ✓ tests/unit/RecruitmentWorkspace.spec.ts (14 tests) 5204ms
+   ✓ requisition workspace > renders live requisition rows with Chinese status, org unit, headcount, opened date and render-only money  757ms
+   ✓ requisition workspace > creates a requisition through the drawer using integer minor units and an idempotency key  759ms
+   ✓ requisition workspace > edits an existing requisition and requires confirmation before closing it  776ms
+   ✓ requisition workspace > shows forbidden without fetching, an honest empty state, an error state and a partial org lookup state  471ms
+   ✓ candidate pipeline > renders the six real stages, filters by requisition and never invents empty rows  1318ms
+   ✓ candidate pipeline > confirms an explicit stage move before calling the API and keeps a failed move open in Chinese  462ms
+   ✓ candidate pipeline > shows loading, forbidden, empty, error and partial states  455ms
+ ✓ tests/unit/systemUsersPage.spec.ts (17 tests) 5396ms
+   ✓ system users permissions management > shows real roles from the user list instead of the privileged flag  732ms
+   ✓ system users permissions management > assigns a selected role with a reason and idempotency key  364ms
+   ✓ system users permissions management > requires and submits binding anchors for org and payroll-run roles  413ms
+   ✓ system users permissions management > revokes a role and shows immediate denial reasons in the preview  370ms
+   ✓ system users permissions management > opens the create dialog and refetches the list after a successful create  371ms
+   ✓ system users permissions management > shows a clear role diff before saving additions and removals  334ms
+   ✓ system users permissions management > groups effective capabilities by module and summarises anchors and field profiles  317ms
+   ✓ system users permissions management > confirms disabling a user by display name and surfaces last-admin protection  310ms
+   ✓ system users permissions management > shows a Chinese role conflict and refreshes the list after a conflict  331ms
+   ✓ system users permissions management > confirms revoking every session by display name and uses the audited status command  314ms
+   ✓ system users permissions management > sends active filters and renders a dedicated empty state  311ms
+ ✓ tests/unit/NotificationAuditWorkspace.spec.ts (9 tests) 4121ms
+   ✓ audit log workspace > requests the server-filtered audit page and renders readable actor, action, result and request id  1103ms
+   ✓ audit log workspace > applies actor, action, result and date filters on the server and exports the allow-listed fields  949ms
+   ✓ audit log workspace > shows real readiness and explicitly discloses that backup status has no API  324ms
+   ✓ audit log workspace > keeps the raw event code inside the operator detail only  436ms
+   ✓ audit log workspace > renders loading, empty, error and forbidden states without fabricating events  881ms
+ ✓ tests/unit/SettingsWorkspace.spec.ts (9 tests) 3319ms
+   ✓ settings workspace > lists plans with percentage rates and real enrolment counts, then posts decimal strings  1345ms
+   ✓ settings workspace > rejects an invalid percentage before the API is called  556ms
+   ✓ settings workspace > loads the single-company calendar for a chosen year and publishes after confirmation  706ms
+   ✓ settings workspace > edits only existing dictionary entries and typed parameters in their own tabs  373ms
+stderr | tests/unit/PayrollWorkspace.spec.ts > payroll run detail and action bar > keeps exports available on a published run and downloads the real API response
+Not implemented: navigation to another Document
+
+ ✓ tests/unit/PayrollWorkspace.spec.ts (17 tests) 4462ms
+   ✓ payroll workspace list > renders real run rows with Chinese stage labels, headcount and integer-cent money  1200ms
+   ✓ payroll workspace list > sends the period and status filters to the API and keeps pagination server-driven  807ms
+   ✓ payroll workspace list > renders the shared error state with the server message and retries  407ms
+   ✓ payroll workspace list > marks amount columns as permission-hidden when the API omits money keys  400ms
+   ✓ payroll run detail and action bar > names the period in the confirmation and posts only the real lifecycle endpoint  398ms
+stderr | tests/unit/attendanceWorkspaceTabs.spec.ts > M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint
+Not implemented: navigation to another Document
+
+ ✓ tests/unit/reportErrorState.spec.ts (7 tests) 2319ms
+   ✓ report query states > shows an error state, not zero rows, when the run fails  798ms
+   ✓ report query states > renders only the columns the backend projected and never fabricates unauthorized money  477ms
+   ✓ report query states > formats integer cents as yuan and never exposes a minor-unit label  303ms
+ ✓ tests/unit/MovementWorkspace.spec.ts (13 tests) 4611ms
+   ✓ MovementWorkspacePage > lists real movement cases with type, status, employee, effective date, initiator and filters  1613ms
+   ✓ MovementWorkspacePage > requests server pages and shows a partial note when a source is incomplete  737ms
+   ✓ MovementWorkspacePage > toggles a calendar from the same ledger endpoint without a second data source  675ms
+   ✓ MovementWorkspacePage > renders loading, empty and retryable error states without inventing rows  442ms
+   ✓ MovementWorkspacePage > guards create controls per movement capability and hides salary without lifecycle.terms.manage  542ms
+ ✓ tests/unit/attendanceWorkspaceTabs.spec.ts (9 tests) 3823ms
+   ✓ M09 attendance role-aware workspace tabs > shows only self-service tabs for an actor without management capabilities  898ms
+   ✓ M09 attendance role-aware workspace tabs > restores an authorised active tab from the query string  548ms
+   ✓ M09 attendance role-aware workspace tabs > requests both scoped records and raw punches for the punches tab  535ms
+   ✓ M09 attendance role-aware workspace tabs > downloads the server CSV through the audited export endpoint  520ms
+   ✓ M09 attendance role-aware workspace tabs > does not call the punch endpoint without time.punch.read  310ms
+   ✓ M09 attendance role-aware workspace tabs > renders the explicit unconfigured message rather than fabricating shift data  541ms
+ ✓ tests/unit/ReportingWorkspace.spec.ts (12 tests) 2509ms
+   ✓ reporting workspace > loads the dashboard snapshot and navigates with the server drilldown target  644ms
+   ✓ reporting workspace > runs a report with as-of and filters and renders projection metadata  656ms
+ ✓ tests/unit/payrollReferencePickers.spec.ts (2 tests) 1935ms
+   ✓ payroll compensation reference pickers > submits only a selected employee and active payroll scheme ID  1407ms
+   ✓ payroll compensation reference pickers > does not submit without an explicit employee and scheme selection  525ms
+stderr | tests/unit/dashboardSections.spec.ts > DashboardSections > renders unavailable departments with the server reason, not an empty zero table
+[Vue warn]: Failed to resolve component: RouterLink
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <DashboardSections sections= {
+  departments: [],
+  workforce: [
+    { key: 'ACTIVE', label: '在职', count: 3 },
+    { key: 'PROBATION', label: '试用期', count: 1 }
+  ],
+  recruitment: []
+} metrics= [
+  {
+    code: 'headcount',
+    label: '在职人数',
+    value: 4,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'FORBIDDEN',
+    reason: '当前账号无权查看该指标。',
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/employees', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'probation',
+    label: '试用期人数',
+    value: 1,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/employees', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'contract_expiring',
+    label: '即将到期合同',
+    value: 2,
+    unit: 'CONTRACT',
+    unitLabel: '份',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/hr/contracts', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'pending_approvals',
+    label: '待审批事项',
+    value: 1,
+    unit: 'ITEM',
+    unitLabel: '项',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/workflow', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'leave_liability',
+    label: '假期负债',
+    value: 840,
+    unit: 'MINUTE',
+    unitLabel: '分钟',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/leave', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'payroll_cost_by_entity',
+    label: '薪酬成本',
+    value: 123456,
+    unit: 'CNY_CENT',
+    unitLabel: '元',
+    status: 'AVAILABLE',
+    reason: null,
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/payroll', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  },
+  {
+    code: 'recruitment_funnel',
+    label: '招聘漏斗',
+    value: 0,
+    unit: 'PERSON',
+    unitLabel: '人',
+    status: 'UNCONFIGURED',
+    reason: '招聘漏斗投影尚未配置：需由招聘模块发布真实候选人阶段数量，当前不提供推断值。',
+    scope: 'AUTHORIZED',
+    scopeLabel: '按当前授权范围',
+    period: 'AS_OF',
+    predicate: '统计日有效任职且在当前授权组织范围内',
+    asOf: '2026-11-25',
+    drilldown: { route: '/recruitment/candidates', query: [Object] },
+    trend: null,
+    sourceHash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    computedAt: '2026-11-25T06:00:00Z',
+    preview: []
+  }
+] pendingApprovals= [
+  {
+    id: 8204,
+    caseNo: 'CASE-8204',
+    title: '合成请假审批',
+    status: 'PENDING',
+    statusLabel: '待处理',
+    ageDays: 2,
+    dueAt: '2026-11-26T09:00:00Z'
+  }
+]  ... > 
+  at <VTUROOT>
+
+ ✓ tests/unit/dashboardSections.spec.ts (9 tests) 2270ms
+   ✓ dashboard sections > folds the five old dashboard pages into five inline sections  663ms
+   ✓ dashboard sections > keeps loading, empty, forbidden and error states distinct  351ms
+ ✓ tests/unit/EmployeeFilter.spec.ts (2 tests) 2068ms
+   ✓ EmployeeFilter > keeps leading-zero search text and emits Element Plus date and department values together  1105ms
+   ✓ EmployeeFilter > uses an Element Plus checkbox and resets every filter without changing the business date  961ms
+ ✓ tests/unit/platformWorkspaces.spec.ts (8 tests) 2243ms
+   ✓ platform workspaces > renders the workflow list with Chinese labels, filters and a detail link  762ms
+   ✓ platform workspaces > renders the five states on the workflow list  816ms
+ ✓ tests/unit/managementPayslips.spec.ts (4 tests) 2008ms
+   ✓ management payslip panel > requires an explicit filter and does not read self payslips  675ms
+   ✓ management payslip panel > loads management rows only after a run is selected and masks missing amounts  525ms
+   ✓ management payslip panel > exports through the management endpoint only with payroll.export  556ms
+ ✓ tests/unit/attendancePunchesTab.spec.ts (3 tests) 1893ms
+   ✓ M09 attendance records/punches table > renders scoped record fields and real punch evidence without a hash column  852ms
+   ✓ M09 attendance records/punches table > gates export and correction buttons by rendered capability  872ms
+ ✓ tests/unit/WorkflowCenter.spec.ts (11 tests) 2021ms
+   ✓ workflow center four views > defaults to my pending work and exposes only the final business views  852ms
+   ✓ workflow center four views > does not request /v1/tasks/my for the decided or requested views  409ms
+   ✓ workflow center four views > renders template versions for readers without an admin create button  319ms
+ ✓ tests/unit/dataTableContract.spec.ts (5 tests) 1920ms
+   ✓ DataTable frozen contract > renders one semantic row per input row without dropping leading zeros  698ms
+   ✓ DataTable frozen contract > uses distinct loading, error and empty states  510ms
+ ✓ tests/unit/attendanceShiftAdmin.spec.ts (3 tests) 2314ms
+   ✓ M09 shift administration UI > posts a new shift through the real shift endpoint with an idempotency key  1389ms
+   ✓ M09 shift administration UI > requires a real disable reason and sends it to the audited endpoint  659ms
+ ✓ tests/unit/PerformanceSnapshotWorkspace.spec.ts (5 tests) 1754ms
+   ✓ performance snapshot workspace > links every cycle to the stable detail deep link instead of a query parameter  1011ms
+ ✓ tests/unit/TravelWorkspace.spec.ts (13 tests) 1491ms
+   ✓ Travel workspace tabs and capability guards > renders the five authorized tabs and hides approval without capability  381ms
+ ✓ tests/unit/resourcePage.spec.ts (11 tests) 1482ms
+   ✓ ResourcePage > calls the first GET operation declared in the registry and renders a readable table  644ms
+   ✓ ResourcePage > pages through the canonical projection without slicing rows client-side  400ms
+ ✓ tests/unit/systemPagesPage.spec.ts (5 tests) 1856ms
+   ✓ page catalogue and menu override workspace > loads the code-owned catalogue and updates an existing override only once  996ms
+   ✓ page catalogue and menu override workspace > creates a missing override and resets it to the code-owned default  502ms
+   ✓ page catalogue and menu override workspace > answers a missing menu permission with a read-only catalogue and no write controls  343ms
+ ✓ tests/unit/employeeProfileRetire.spec.ts (4 tests) 1728ms
+   ✓ employee profile retire > shows the retire action only when people.employee.manage is granted  1006ms
+   ✓ employee profile retire > sends DELETE with a reason, effective date and idempotency key, then reloads the live list  308ms
+ ✓ tests/unit/sharedUiPrimitives.spec.ts (14 tests) 1512ms
+   ✓ FormDrawer lifecycle > emits close only through the public contract and keeps the confirm event compatible  308ms
+   ✓ DataTable contract > renders a semantic table with caption, headers, cell slots and pagination events  392ms
+ ✓ tests/unit/contractLedgerFilter.spec.ts (5 tests) 1431ms
+   ✓ contract ledger filtering and workspace tabs > sends keyword and employment id to the server ledger instead of filtering the first page  457ms
+   ✓ contract ledger filtering and workspace tabs > creates and publishes templates only through idempotent real API calls  527ms
+ ✓ tests/unit/payrollRuleEditor.spec.ts (2 tests) 1345ms
+   ✓ payroll restricted rule editor > loads versions and creates a draft with JSON AST and dependency ids  912ms
+   ✓ payroll restricted rule editor > publishes and retires a rule version through the real commands  431ms
+stderr | tests/unit/V25ImportHistoryAndExport.spec.ts > V2.5 import history and audit evidence > shows real import status and counts only for authorized import monitors
+[Vue Router warn]: No match found for location with path ""
+
+ ✓ tests/unit/objectPickers.spec.ts (17 tests) 1552ms
+   ✓ EmployeePicker > searches by employee number, keeps leading zeros and returns employmentId  466ms
+   ✓ EmployeePicker > retains cross-page multi-selection and never falls back to manual entry  446ms
+   ✓ EmployeePicker > discards a stale employee response after a newer search wins the race  360ms
+ ✓ tests/unit/positionRequirementsPanel.spec.ts (4 tests) 1187ms
+   ✓ PositionRequirementsPanel append-only versions > submits only changed rows, keeping the displayed history append-only  794ms
+ ✓ tests/unit/AccountSecurityPage.spec.ts (10 tests) 1090ms
+   ✓ account security workspace > validates password length, difference and confirmation before calling the API  488ms
+ ✓ tests/unit/WorkflowEffectRetry.spec.ts (6 tests) 1516ms
+   ✓ workflow failed effect retry > retries by effect id and never posts another decision  700ms
+ ✓ tests/unit/ContractWorkspace.spec.ts (9 tests) 1469ms
+   ✓ contract workspace > renders the live ledger with Chinese types, statuses, dates, renewal count and a server-side expiry tab  455ms
+ ✓ tests/unit/V25ImportHistoryAndExport.spec.ts (2 tests) 1424ms
+   ✓ V2.5 import history and audit evidence > shows real import status and counts only for authorized import monitors  1037ms
+   ✓ V2.5 import history and audit evidence > never requests or renders import history without both management capabilities  384ms
+ ✓ tests/unit/employeeChangeWorkflow.spec.ts (3 tests) 1338ms
+   ✓ employee change workflow deep link > links a submitted change to the real workflow case route  782ms
+ ✓ tests/unit/OvertimeWorkspaceTabs.spec.ts (9 tests) 1165ms
+   ✓ Overtime workspace tabs and states > initialises a legal query tab, hides policy write without manage and issues no unauthorized team read  624ms
+ ✓ tests/unit/recruitmentCandidateDetailTabs.spec.ts (4 tests) 1323ms
+   ✓ M16 candidate detail eight tabs > renders capability-gated tabs for applications, interviews, evaluations, offer, communication, talent pool and conversion  440ms
+   ✓ M16 candidate detail eight tabs > shows the pending onboarding case instead of inventing an employee after conversion  561ms
+ ✓ tests/unit/positionGradesPanel.spec.ts (3 tests) 728ms
+   ✓ PositionGradesPanel Element Plus controls > creates a grade through Element Plus inputs inside the shared FormDialog  379ms
+ ✓ tests/unit/performanceBonusMapping.spec.ts (2 tests) 1150ms
+   ✓ performance bonus mapping dialog > lists real mappings and creates an integer-cent draft through the API  794ms
+   ✓ performance bonus mapping dialog > approves an existing draft and renders the approved state  355ms
+ ✓ tests/unit/EmployeeDetailPage.spec.ts (13 tests) 850ms
+ ✓ tests/unit/EmployeeTrainingRecords.spec.ts (4 tests) 874ms
+   ✓ employee training records read-only entry > renders the real projection and offers no manual training write  793ms
+ ✓ tests/unit/OvertimeTravelWorkspace.spec.ts (7 tests) 806ms
+   ✓ Overtime request drawer > shows the applicable policy and submits planned time as integer declared minutes  316ms
+ ✓ tests/unit/moduleBoundaries.spec.ts (2 tests) 833ms
+   ✓ frontend module boundary gate > runs against the real repository and emits a stable JSON report  588ms
+ ✓ tests/unit/pageComponentUniqueness.spec.ts (12 tests) 314ms
+ ✓ tests/unit/noticeFoldDeletion.spec.ts (3 tests) 224ms
+ ✓ tests/unit/movementDetail.spec.ts (3 tests) 288ms
+ ✓ tests/unit/masking.spec.ts (5 tests) 87ms
+ ✓ tests/unit/moneyText.spec.ts (5 tests) 74ms
+ ✓ tests/unit/canComponent.spec.ts (5 tests) 103ms
+ ✓ tests/unit/WorkflowTemplatePanel.spec.ts (3 tests) 613ms
+   ✓ WorkflowTemplatePanel > creates a new version with an idempotency key for admins  441ms
+ ✓ tests/unit/chunkFailure.spec.ts (2 tests) 51ms
+ ✓ tests/unit/trainingFoldDeletion.spec.ts (7 tests) 789ms
+   ✓ training command surfaces > rejects a reversed session timeline before any command is sent  769ms
+stdout | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+<Suspense> is an experimental feature and its API will likely change.
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders a chevron on every parent and flips aria-expanded/aria-controls when toggled
+[Vue Router warn]: No match found for location with path "/account"
+[Vue Router warn]: No match found for location with path "/system/users"
+[Vue Router warn]: No match found for location with path "/system/pages"
+[Vue Router warn]: No match found for location with path "/workflow"
+[Vue Router warn]: No match found for location with path "/benefits"
+[Vue Router warn]: No match found for location with path "/system/settings"
+[Vue Router warn]: No match found for location with path "/notifications"
+[Vue Router warn]: No match found for location with path "/system/audit"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > renders the chevron and an explicit child icon for every expandable group
+[Vue Router warn]: No match found for location with path "/dashboard"
+[Vue Router warn]: No match found for location with path "/reports"
+[Vue Router warn]: No match found for location with path "/hr/departments"
+[Vue Router warn]: No match found for location with path "/hr/positions"
+[Vue Router warn]: No match found for location with path "/hr/movements"
+[Vue Router warn]: No match found for location with path "/hr/contracts"
+[Vue Router warn]: No match found for location with path "/attendance"
+[Vue Router warn]: No match found for location with path "/leave"
+[Vue Router warn]: No match found for location with path "/overtime"
+[Vue Router warn]: No match found for location with path "/travel"
+[Vue Router warn]: No match found for location with path "/performance"
+[Vue Router warn]: No match found for location with path "/account"
+[Vue Router warn]: No match found for location with path "/system/users"
+[Vue Router warn]: No match found for location with path "/system/pages"
+[Vue Router warn]: No match found for location with path "/workflow"
+[Vue Router warn]: No match found for location with path "/benefits"
+[Vue Router warn]: No match found for location with path "/system/settings"
+[Vue Router warn]: No match found for location with path "/notifications"
+[Vue Router warn]: No match found for location with path "/system/audit"
+[Vue Router warn]: No match found for location with path "/recruitment/requests"
+[Vue Router warn]: No match found for location with path "/recruitment/candidates"
+[Vue Router warn]: No match found for location with path "/training"
+[Vue Router warn]: No match found for location with path "/notices"
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > opens the group containing the active route without persisting permission state
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > marks the active workspace link with aria-current="page"
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/NoticesAudience.spec.ts > notice role audience > publishes a role audience and previews the real count
+[Vue Router warn]: No match found for location with path ""
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > restores and persists the expanded-group preference under hrms.nav.expanded
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > never writes capability decisions to storage when a group is toggled
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > ignores malformed or non-string persisted expansion values
+[Vue Router warn]: No match found for location with path "/notices"
+
+stderr | tests/unit/shellMenu.spec.ts > V1.1 expandable shell menu > ignores malformed or non-string persisted expansion values
+[Vue Router warn]: No match found for location with path "/notices"
+
+ ✓ tests/unit/LoginView.spec.ts (4 tests) 271ms
+ ✓ tests/unit/shellMenu.spec.ts (7 tests) 565ms
+ ✓ tests/unit/NoticesAudience.spec.ts (2 tests) 451ms
+   ✓ notice role audience > publishes a role audience and previews the real count  403ms
+ ✓ tests/unit/NoticeDetailTabs.spec.ts (2 tests) 591ms
+   ✓ notice detail five tabs > submits a draft and links its workflow case  479ms
+ ✓ tests/unit/status.spec.ts (5 tests) 54ms
+stderr | tests/unit/PageShell.spec.ts > PageShell > renders title, primary action slot and body
+[Vue warn]: Failed to resolve component: el-alert
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-skeleton
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+[Vue warn]: Failed to resolve component: el-button
+If this is a native custom element, make sure to exclude it from component resolution via compilerOptions.isCustomElement. 
+  at <PageShell title="员工列表" ref="VTU_COMPONENT" > 
+  at <VTUROOT>
+
+ ✓ tests/unit/PageShell.spec.ts (1 test) 51ms
+ ✓ tests/unit/WorkspaceHome.spec.ts (6 tests) 320ms
+stdout | tests/unit/errorBoundary.spec.ts > PageErrorBoundary > keeps the shell navigation when a child page throws
+<Suspense> is an experimental feature and its API will likely change.
+
+ ✓ tests/unit/errorBoundary.spec.ts (11 tests) 295ms
+ ✓ tests/unit/NotificationFactsBoundary.spec.ts (2 tests) 173ms
+ ✓ tests/unit/payrollAllowedActions.spec.ts (1 test) 93ms
+ ✓ tests/unit/accountSecurity.spec.ts (2 tests) 191ms
+ ✓ tests/unit/format.spec.ts (10 tests) 40ms
+ ✓ tests/unit/actionManifest.spec.ts (5 tests) 45ms
+ ✓ tests/unit/viewDefaults.spec.ts (3 tests) 28ms
+ ✓ tests/unit/metricFormat.spec.ts (5 tests) 32ms
+ ✓ tests/unit/orgMove.spec.ts (2 tests) 28ms
+ ✓ tests/unit/mfaChallenge.spec.ts (1 test) 22ms
+ ✓ tests/unit/adminSnapshot.spec.ts (1 test) 76ms
+ ✓ tests/unit/routeRegistry.spec.ts (5 tests) 25ms
+ ✓ tests/unit/navigation.spec.ts (11 tests) 57ms
+ ✓ tests/unit/reportCatalog.spec.ts (2 tests) 104ms
+ ✓ tests/unit/sessionPageGuard.spec.ts (4 tests) 15ms
+ ✓ tests/unit/positionServerQuery.spec.ts (5 tests) 12ms
+ ✓ tests/unit/routerPageGrant.spec.ts (6 tests) 18ms
+ ✓ tests/unit/validation.spec.ts (6 tests) 11ms
+ ✓ tests/unit/gapMarkers.spec.ts (6 tests) 17ms
+ ✓ tests/unit/onboardingCaseResponse.spec.ts (2 tests) 9ms
+ ✓ tests/unit/pageModel.spec.ts (9 tests) 12ms
+ ✓ tests/unit/reportWorkspace.spec.ts (4 tests) 11ms
+ ✓ tests/unit/payrollDetail.spec.ts (9 tests) 13ms
+ ✓ tests/unit/coverageCluster.spec.ts (5 tests) 10ms
+ ✓ tests/unit/resourceClientPath.spec.ts (3 tests) 10ms
+ ✓ tests/unit/payrollItemVersion.spec.ts (3 tests) 7ms
+ ✓ tests/unit/employeeTabsContract.spec.ts (3 tests) 9ms
+stderr | tests/unit/dictionary.spec.ts > dictionary > returns a safe placeholder and records unknown codes
+[dictionary] unknown code people.employeeStatus=UNKNOWN_CODE
+
+ ✓ tests/unit/dictionary.spec.ts (6 tests) 8ms
+ ✓ tests/unit/recruitmentApplications.spec.ts (5 tests) 11ms
+ ✓ tests/unit/internalRoutes.spec.ts (3 tests) 8ms
+ ✓ tests/unit/caseList.spec.ts (4 tests) 11ms
+ ✓ tests/unit/routerRegistry.spec.ts (3 tests) 8ms
+ ✓ tests/unit/selfServiceMerge.spec.ts (3 tests) 6ms
+ ✓ tests/unit/movementLedgerQuery.spec.ts (4 tests) 11ms
+ ✓ tests/unit/themeTokens.spec.ts (4 tests) 5ms
+ ✓ tests/unit/departmentMove.spec.ts (2 tests) 4ms
+ ✓ tests/unit/workspaceCopy.spec.ts (3 tests) 4ms
+ ✓ tests/unit/departmentWorkspaceTabs.spec.ts (3 tests) 4ms
+ ✓ tests/unit/workspaceLinks.spec.ts (3 tests) 4ms
+ ✓ tests/unit/productionGateScript.spec.ts (5 tests) 4ms
+ ✓ tests/unit/departmentSingleWriter.spec.ts (2 tests) 4ms
+ ✓ tests/unit/rolePermissionMatrix.spec.ts (1 test) 3ms
+ ✓ tests/unit/safeLinks.spec.ts (1 test) 5ms
+ ✓ tests/unit/departmentApiContract.spec.ts (3 tests) 3ms
+ ✓ tests/unit/dashboard.spec.ts (2 tests) 3ms
+ ✓ tests/unit/departmentHeadcount.spec.ts (3 tests) 3ms
+
+ Test Files  123 passed (123)
+      Tests  746 passed (746)
+   Start at  14:23:00
+   Duration  76.10s (transform 24.50s, setup 0ms, collect 494.72s, tests 244.40s, environment 279.22s, prepare 37.74s)
+
+GATE PASS frontend:unit (78.4s)
+=== GATE frontend:build ===
+
+> @hrms/frontend@0.1.0 build D:\code\ai\factoryHR\frontend
+> vue-tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2286 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                               0.67 kB │ gzip:   0.46 kB
+dist/assets/ActionGate-CJ6ZQKXI.css                                           0.08 kB │ gzip:   0.10 kB
+dist/assets/NoActiveEmploymentState-CHP5bZuj.css                              0.09 kB │ gzip:   0.10 kB
+dist/assets/BusinessDatePicker-D1fu1iGK.css                                   0.11 kB │ gzip:   0.09 kB
+dist/assets/EmployeeImportDrawer-Ka5SHyIY.css                                 0.19 kB │ gzip:   0.15 kB
+dist/assets/SystemPagesPage-CyyzNqbr.css                                      0.23 kB │ gzip:   0.17 kB
+dist/assets/ResourcePage-CkoqnF49.css                                         0.30 kB │ gzip:   0.17 kB
+dist/assets/NotFoundView-KWHvMnJ9.css                                         0.55 kB │ gzip:   0.30 kB
+dist/assets/PositionPicker-Dzg4IYRd.css                                       0.71 kB │ gzip:   0.31 kB
+dist/assets/DepartmentPicker-CwULgRcI.css                                     0.71 kB │ gzip:   0.31 kB
+dist/assets/EmployeePicker-BXXXmuW6.css                                       0.76 kB │ gzip:   0.31 kB
+dist/assets/BusinessForm-Cs7XUwIg.css                                         1.03 kB │ gzip:   0.40 kB
+dist/assets/FormDialog-DYTe2v8e.css                                           1.26 kB │ gzip:   0.45 kB
+dist/assets/FormDrawer-CHPfcGWP.css                                           1.64 kB │ gzip:   0.49 kB
+dist/assets/ImportWizard-CaeipB_w.css                                         1.79 kB │ gzip:   0.47 kB
+dist/assets/SystemAuditPage-DR8iUS2n.css                                      1.95 kB │ gzip:   0.56 kB
+dist/assets/NotificationsPage-Brl7zaIm.css                                    2.01 kB │ gzip:   0.63 kB
+dist/assets/PageShell-eDm3-sJE.css                                            2.02 kB │ gzip:   0.57 kB
+dist/assets/SystemUsersPage-B-fkQXbB.css                                      2.10 kB │ gzip:   0.64 kB
+dist/assets/BenefitsPage-BXDyUfyv.css                                         2.17 kB │ gzip:   0.66 kB
+dist/assets/ContractFormDrawer-nKIMdet4.css                                   2.22 kB │ gzip:   0.59 kB
+dist/assets/SystemRolesPage-BR3QR-Mc.css                                      2.55 kB │ gzip:   0.73 kB
+dist/assets/ContractLedgerPage-DlCN9XUi.css                                   2.63 kB │ gzip:   0.63 kB
+dist/assets/WorkspaceView-nNpR7zW0.css                                        2.87 kB │ gzip:   0.77 kB
+dist/assets/WorkflowCaseDetailPage-DT3mE8qy.css                               3.33 kB │ gzip:   0.89 kB
+dist/assets/CandidateListPage-CQ4GlRHJ.css                                    3.61 kB │ gzip:   0.96 kB
+dist/assets/ReportsPage-B2P_ziuL.css                                          3.90 kB │ gzip:   1.03 kB
+dist/assets/EmployeeListPage-5ZURlTcU.css                                     3.96 kB │ gzip:   0.96 kB
+dist/assets/ContractDetailPage-CppkabmN.css                                   4.10 kB │ gzip:   1.00 kB
+dist/assets/WorkflowCenterPage-CzHvVzpT.css                                   4.37 kB │ gzip:   0.96 kB
+dist/assets/AccountSecurityPage-Cwc_VlS0.css                                  4.39 kB │ gzip:   1.05 kB
+dist/assets/PerformanceWorkspacePage-BSOuJ5nZ.css                             4.41 kB │ gzip:   0.90 kB
+dist/assets/DashboardPage-wDCI4YIc.css                                        4.84 kB │ gzip:   1.24 kB
+dist/assets/RequisitionListPage-BlDfIggj.css                                  5.03 kB │ gzip:   1.16 kB
+dist/assets/LoginView-DIQJxcys.css                                            6.29 kB │ gzip:   1.27 kB
+dist/assets/NoticesPage-Ts-Y3PBC.css                                          6.31 kB │ gzip:   1.38 kB
+dist/assets/CandidateDetailPage-SUO2lKVG.css                                  7.19 kB │ gzip:   1.16 kB
+dist/assets/SystemSettingsPage-Ch66_q7w.css                                   7.20 kB │ gzip:   1.23 kB
+dist/assets/MovementListPage-CW75x_OE.css                                     7.41 kB │ gzip:   1.61 kB
+dist/assets/DepartmentTreePage-DxKf4AeI.css                                   7.58 kB │ gzip:   1.41 kB
+dist/assets/MovementDetailPage-D2zZ-upy.css                                   7.64 kB │ gzip:   1.48 kB
+dist/assets/PayrollRunDetailPage-BNJ3Nfl8.css                                 8.44 kB │ gzip:   1.78 kB
+dist/assets/PerformanceCycleDetailPage-CHv89WRD.css                           9.53 kB │ gzip:   1.75 kB
+dist/assets/PayrollWorkspacePage-bId8VN76.css                                 9.96 kB │ gzip:   1.86 kB
+dist/assets/PositionCatalogPage-D9QpYVbv.css                                 10.30 kB │ gzip:   1.73 kB
+dist/assets/OvertimeWorkspacePage-dbtvclNN.css                               10.61 kB │ gzip:   1.82 kB
+dist/assets/EmployeeDetailPage-B2iGL34I.css                                  11.19 kB │ gzip:   2.05 kB
+dist/assets/TravelWorkspacePage-YLClwHU4.css                                 15.82 kB │ gzip:   2.48 kB
+dist/assets/AttendanceWorkspacePage--A1AUHb3.css                             17.49 kB │ gzip:   2.58 kB
+dist/assets/TrainingWorkspacePage-DPtnUu47.css                               19.71 kB │ gzip:   2.25 kB
+dist/assets/LeaveWorkspacePage-CjrQHw5t.css                                  23.00 kB │ gzip:   3.47 kB
+dist/assets/index-BcN1csP6.css                                              389.65 kB │ gzip:  53.63 kB
+dist/assets/_plugin-vue_export-helper-DlAUqK2U.js                             0.09 kB │ gzip:   0.10 kB
+dist/assets/peopleRead-CQ9B1WIQ.js                                            0.16 kB │ gzip:   0.16 kB
+dist/assets/index-DGC6_1X6.js                                                 0.17 kB │ gzip:   0.16 kB
+dist/assets/LoadingState.vue_vue_type_script_setup_true_lang-D_D5LGpL.js      0.58 kB │ gzip:   0.40 kB
+dist/assets/NotFoundView-CqtEogvh.js                                          0.74 kB │ gzip:   0.57 kB
+dist/assets/EmptyState.vue_vue_type_script_setup_true_lang-B5phRIVN.js        0.80 kB │ gzip:   0.53 kB
+dist/assets/ActionGate-5fD__qsq.js                                            0.81 kB │ gzip:   0.49 kB
+dist/assets/BusinessDatePicker-UAmdiVyh.js                                    0.96 kB │ gzip:   0.59 kB
+dist/assets/ErrorState.vue_vue_type_script_setup_true_lang-BmDHIiSN.js        1.23 kB │ gzip:   0.75 kB
+dist/assets/platformRead-CP8wjwcy.js                                          1.25 kB │ gzip:   0.64 kB
+dist/assets/NoActiveEmploymentState-DV53jQvI.js                               1.44 kB │ gzip:   0.91 kB
+dist/assets/ForbiddenView-DE001p5W.js                                         1.51 kB │ gzip:   0.99 kB
+dist/assets/importHistory-Brh_Oirk.js                                         1.82 kB │ gzip:   0.95 kB
+dist/assets/resourceClient-BM9oWsU_.js                                        1.87 kB │ gzip:   0.85 kB
+dist/assets/format-CbxjAHew.js                                                1.98 kB │ gzip:   1.04 kB
+dist/assets/BusinessForm-CLB7bEk4.js                                          2.04 kB │ gzip:   1.08 kB
+dist/assets/usePageError-s3TNptxN.js                                          2.27 kB │ gzip:   1.05 kB
+dist/assets/PositionPicker-cyFoZjx6.js                                        2.38 kB │ gzip:   1.28 kB
+dist/assets/DepartmentPicker-Dl6erGHk.js                                      2.51 kB │ gzip:   1.36 kB
+dist/assets/FormDialog-CJeWhVuj.js                                            3.29 kB │ gzip:   1.60 kB
+dist/assets/FormDrawer-CzFvLAkM.js                                            3.36 kB │ gzip:   1.66 kB
+dist/assets/lookups-DO259Vnc.js                                               3.48 kB │ gzip:   1.43 kB
+dist/assets/EmployeeImportDrawer-Br_Uvw1-.js                                  3.59 kB │ gzip:   1.93 kB
+dist/assets/DataTable.vue_vue_type_script_setup_true_lang-Bl_P7sBW.js         3.93 kB │ gzip:   1.97 kB
+dist/assets/PageShell-DrKyoBsB.js                                             3.94 kB │ gzip:   1.73 kB
+dist/assets/EmployeePicker-C7_iSlXm.js                                        4.19 kB │ gzip:   2.03 kB
+dist/assets/dictionary-BlAZLC0J.js                                            4.89 kB │ gzip:   1.69 kB
+dist/assets/ResourcePage-DaWInwfS.js                                          6.06 kB │ gzip:   2.87 kB
+dist/assets/api-B3qB72b7.js                                                   6.43 kB │ gzip:   2.36 kB
+dist/assets/labels-BqExMhIE.js                                                8.18 kB │ gzip:   3.99 kB
+dist/assets/settings-CreW-_-c.js                                             10.31 kB │ gzip:   3.68 kB
+dist/assets/AppShell-DaBkDNKU.js                                             10.95 kB │ gzip:   4.48 kB
+dist/assets/WorkspaceView-BHHhk2F_.js                                        11.01 kB │ gzip:   4.55 kB
+dist/assets/api-BVBqv0Q8.js                                                  12.80 kB │ gzip:   4.75 kB
+dist/assets/SystemPagesPage-CaWxRMEQ.js                                      12.90 kB │ gzip:   5.12 kB
+dist/assets/NotificationsPage-BoTeLWgp.js                                    13.11 kB │ gzip:   4.90 kB
+dist/assets/api-Dv0L9AS0.js                                                  14.02 kB │ gzip:   4.59 kB
+dist/assets/CandidateListPage-Dh1Ttn-A.js                                    14.25 kB │ gzip:   5.58 kB
+dist/assets/api-CgA_V7PP.js                                                  14.33 kB │ gzip:   5.45 kB
+dist/assets/api-CA5QxMPl.js                                                  15.63 kB │ gzip:   4.29 kB
+dist/assets/ImportWizard-DDj-XJXE.js                                         16.16 kB │ gzip:   5.87 kB
+dist/assets/ReportsPage-BNajaTAC.js                                          16.33 kB │ gzip:   6.20 kB
+dist/assets/PerformanceWorkspacePage-CZ21KjMI.js                             17.14 kB │ gzip:   6.02 kB
+dist/assets/SystemAuditPage-DWyHu2Hu.js                                      17.91 kB │ gzip:   6.54 kB
+dist/assets/ContractLedgerPage-BMvhb0Gp.js                                   18.68 kB │ gzip:   6.33 kB
+dist/assets/ContractDetailPage-NlL4k58e.js                                   18.87 kB │ gzip:   6.41 kB
+dist/assets/api-r_Es04tu.js                                                  19.12 kB │ gzip:   6.27 kB
+dist/assets/WorkflowCenterPage-BjRZKfh7.js                                   19.89 kB │ gzip:   7.15 kB
+dist/assets/DashboardPage-Q0Ba01qT.js                                        21.13 kB │ gzip:   6.87 kB
+dist/assets/WorkflowCaseDetailPage-7fW3YS09.js                               21.51 kB │ gzip:   7.51 kB
+dist/assets/MovementDetailPage-vSl1UzS9.js                                   21.92 kB │ gzip:   7.73 kB
+dist/assets/ContractFormDrawer-DKvtPgDz.js                                   23.68 kB │ gzip:   7.76 kB
+dist/assets/AccountSecurityPage-C95jCepb.js                                  25.56 kB │ gzip:   8.90 kB
+dist/assets/RequisitionListPage-J8NSPE-A.js                                  31.21 kB │ gzip:   9.48 kB
+dist/assets/SystemUsersPage-BcNTPqMr.js                                      35.08 kB │ gzip:  12.34 kB
+dist/assets/EmployeeListPage-C-610ZDQ.js                                     36.43 kB │ gzip:  11.82 kB
+dist/assets/MovementListPage-DRQ5emdI.js                                     38.13 kB │ gzip:  11.46 kB
+dist/assets/PayrollRunDetailPage-DBGFJL2Q.js                                 41.01 kB │ gzip:  12.64 kB
+dist/assets/SystemSettingsPage-Df-rYVyT.js                                   41.76 kB │ gzip:  12.57 kB
+dist/assets/SystemRolesPage-CxXLOzgu.js                                      42.52 kB │ gzip:  12.98 kB
+dist/assets/CandidateDetailPage-C5cIiqP6.js                                  42.69 kB │ gzip:  11.74 kB
+dist/assets/PerformanceCycleDetailPage-CuLHC8ca.js                           45.35 kB │ gzip:  12.55 kB
+dist/assets/NoticesPage-jGBdsuIL.js                                          46.83 kB │ gzip:  14.27 kB
+dist/assets/BenefitsPage-CeuWcHwA.js                                         49.99 kB │ gzip:  13.96 kB
+dist/assets/DepartmentTreePage-CNnPclWJ.js                                   51.30 kB │ gzip:  15.54 kB
+dist/assets/PositionCatalogPage-DJKZBJ-f.js                                  53.45 kB │ gzip:  15.48 kB
+dist/assets/OvertimeWorkspacePage-Dcshtpfr.js                                56.64 kB │ gzip:  16.11 kB
+dist/assets/TravelWorkspacePage-DbRQGSfj.js                                  61.21 kB │ gzip:  16.98 kB
+dist/assets/LoginView-CEdvLwwC.js                                            63.31 kB │ gzip:  16.67 kB
+dist/assets/EmployeeDetailPage-BJzkkiI2.js                                   63.57 kB │ gzip:  18.90 kB
+dist/assets/PayrollWorkspacePage-BYGzID8e.js                                 63.60 kB │ gzip:  18.29 kB
+dist/assets/AttendanceWorkspacePage-Dg2yjCLN.js                              81.51 kB │ gzip:  23.66 kB
+dist/assets/LeaveWorkspacePage-DQHj2plZ.js                                   86.49 kB │ gzip:  25.56 kB
+dist/assets/TrainingWorkspacePage-PhmwkLZ3.js                                98.36 kB │ gzip:  25.59 kB
+dist/assets/index-Cc5pv7lc.js                                             1,223.74 kB │ gzip: 396.68 kB
+
+(!) Some chunks are larger than 1200 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 12.01s
+GATE PASS frontend:build (29.6s)
+=== GATE product:page-model ===
+{
+  "ok": true,
+  "failures": []
+}
+GATE PASS product:page-model (0.2s)
+=== GATE product:ui-primitives ===
+{
+  "ok": true,
+  "failures": [],
+  "scannedVueFiles": 198
+}
+GATE PASS product:ui-primitives (0.7s)
+=== GATE product:user-copy ===
+{
+  "ok": true,
+  "failures": []
+}
+GATE PASS product:user-copy (0.2s)
+=== GATE product:page-components ===
+{
+  "ok": true,
+  "total": 37,
+  "expected": 37,
+  "mapped": 33,
+  "moduleMapped": 33,
+  "baseMapped": 4,
+  "mappedIncludingBase": 37,
+  "missingMappings": [],
+  "missingFiles": [],
+  "staleManifestKeys": [],
+  "allowedSharedGroups": [],
+  "failures": []
+}
+GATE PASS product:page-components (0.1s)
+=== GATE product:route-coverage ===
+{
+  "ok": true,
+  "inventory": {
+    "business": 133,
+    "platform": 14,
+    "total": 151
+  },
+  "registry": {
+    "entries": 37,
+    "layers": {
+      "business": 134,
+      "platform": 10,
+      "base": 4
+    },
+    "missingRenderers": 0,
+    "matureViews": 37,
+    "fallbackViews": 0
+  },
+  "coverage": {
+    "business": "22/134",
+    "platform": "14/14",
+    "base": "4/4"
+  },
+  "clusters": {
+    "total": 9,
+    "counts": {
+      "K5": 1,
+      "K8": 1,
+      "K10": 1,
+      "K11": 6
+    },
+    "expected": {
+      "K1": 4,
+      "K2": 2,
+      "K3": 1,
+      "K4": 4,
+      "K5": 4,
+      "K6": 3,
+      "K7": 2,
+      "K8": 6,
+      "K9": 10,
+      "K10": 7,
+      "K11": 10,
+      "K12": 5
+    },
+    "gapMarkers": 0,
+    "membershipDrift": 51,
+    "unparsedFiles": 0,
+    "hardcodedPanels": 0,
+    "gapByDomain": {}
+  },
+  "mode": "scaffold",
+  "failures": []
+}
+GATE PASS product:route-coverage (0.3s)
+=== GATE product:frontend-modules ===
+{
+  "ok": true,
+  "scanned": 205,
+  "pagesScanned": 30,
+  "moduleComponentsScanned": 32,
+  "moduleApiScanned": 6,
+  "moduleOtherScanned": 137,
+  "sharedComponentsScanned": 30,
+  "allowlistEntries": 1,
+  "failures": []
+}
+GATE PASS product:frontend-modules (0.2s)
+=== GATE product:single-company ===
+{
+  "ok": true,
+  "failures": []
+}
+GATE PASS product:single-company (0.4s)
+=== GATE e2e:real-evidence ===
+PASS: clean real-browser evidence executed 58/58 with 0 failed, 0 skipped.
+PASS: upgrade real-browser evidence executed 58/58 with 0 failed, 0 skipped.
+GATE PASS e2e:real-evidence (0.1s)
+GATE:ALL PASS (22 gates, 306.8s)
+(node:35116) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
