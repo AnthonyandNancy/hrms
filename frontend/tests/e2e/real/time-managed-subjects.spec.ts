@@ -87,7 +87,6 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
     reason: 'Synthetic V2.5 management registration for another employee.',
   }
   const leaveCreate = await api('POST', '/v1/time/leave/requests/on-behalf', leavePayload, idempotencyKey)
-  const leaveBody = leaveCreate.body as { data?: { case_id?: number }; case_id?: number }
   expect([200, 201], JSON.stringify(leaveCreate.body)).toContain(leaveCreate.status)
   const leaveCaseId = Number((leaveCreate.body as { data?: { case_id?: number }; case_id?: number }).data?.case_id ?? (leaveCreate.body as { case_id?: number }).case_id)
   expect(leaveCaseId).toBeGreaterThan(0)
