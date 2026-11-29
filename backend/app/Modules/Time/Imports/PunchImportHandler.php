@@ -370,15 +370,7 @@ final class PunchImportHandler implements ImportDomainHandler, ImportPreviewKeyS
             throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '员工编号不存在，请核对后重新导入。');
         }
 
-        $existing = $this->punchBySourceKey($sourceKey);
-
-        if ($existing === null) {
-            throw new ImportRowException('PUNCH_NOT_FOUND', 'punched_at', '更新模式下原始打卡记录必须存在。');
-        }
-
-        if ((int) $existing->employment_id !== $employmentId) {
-            throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '打卡导入更新模式不能修改员工编号。');
-        }
+        $existing = $this->punchForSource($sourceKey, $employmentId);
 
         if ($deviceId !== null && $deviceId !== (string) $existing->device_id) {
             throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'device_id', '打卡导入更新模式不能修改设备编号。');
@@ -424,6 +416,11 @@ final class PunchImportHandler implements ImportDomainHandler, ImportPreviewKeyS
     private function commitUpdate(array $normalized, ImportContext $context): array
     {
         $existing = $this->punchForUpdate($normalized);
+        $this->assertEmploymentStillActive(
+            (int) $existing->employment_id,
+            (string) $normalized['punched_at_local'],
+            (string) $normalized['employee_no'],
+        );
         $marker = (string) $normalized['correction_marker'];
 
         $replayed = AttendanceCorrection::query()
@@ -481,33 +478,45 @@ final class PunchImportHandler implements ImportDomainHandler, ImportPreviewKeyS
     private function punchForUpdate(array $normalized): PunchRecord
     {
         $sourceKey = (string) ($normalized['source_key'] ?? '');
-        $existing = $this->punchBySourceKey($sourceKey);
+        $employmentId = (int) ($normalized['employment_id'] ?? 0);
+        $existing = $this->punchForSource($sourceKey, $employmentId);
 
-        if ($existing === null || (int) ($normalized['punch_record_id'] ?? 0) !== (int) $existing->id) {
+        if ((int) ($normalized['punch_record_id'] ?? 0) !== (int) $existing->id) {
             throw new ImportRowException('PUNCH_NOT_FOUND', 'punched_at', '更新模式下原始打卡记录必须存在。');
-        }
-
-        if ((int) ($normalized['employment_id'] ?? 0) !== (int) $existing->employment_id) {
-            throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '打卡导入更新模式不能修改员工编号。');
         }
 
         return $existing;
     }
 
-    private function punchBySourceKey(string $sourceKey): ?PunchRecord
+    /**
+     * Resolve the immutable punch for the supplied employee. The source key is
+     * globally derived but the table uniqueness is per employment, so the same
+     * opaque key may exist for two employments. A key that exists only on a
+     * different employment is an attempted employee change, not a missing row.
+     */
+    private function punchForSource(string $sourceKey, int $employmentId): PunchRecord
     {
         if ($sourceKey === '') {
-            return null;
+            throw new ImportRowException('PUNCH_NOT_FOUND', 'punched_at', '更新模式下原始打卡记录必须存在。');
         }
 
         $records = PunchRecord::query()
             ->where('raw_payload_hash', $sourceKey)
-            ->limit(2)
+            ->limit(3)
             ->get();
 
-        return $records->count() === 1 && $records->first() instanceof PunchRecord
-            ? $records->first()
-            : null;
+        if ($records->isEmpty()) {
+            throw new ImportRowException('PUNCH_NOT_FOUND', 'punched_at', '更新模式下原始打卡记录必须存在。');
+        }
+
+        $existing = $records
+            ->first(static fn (PunchRecord $record): bool => (int) $record->employment_id === $employmentId);
+
+        if (! $existing instanceof PunchRecord) {
+            throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '打卡导入更新模式不能修改员工编号。');
+        }
+
+        return $existing;
     }
 
     /**

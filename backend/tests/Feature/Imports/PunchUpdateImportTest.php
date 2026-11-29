@@ -152,6 +152,71 @@ final class PunchUpdateImportTest extends PeopleTestCase
         ]);
     }
 
+    public function test_source_key_is_resolved_within_the_supplied_employee(): void
+    {
+        $owner = $this->employee('UP-P-SCOPE-A', 'Synthetic Punch Scope A');
+        $other = $this->employee('UP-P-SCOPE-B', 'Synthetic Punch Scope B');
+        $created = $this->createPunch('UP-P-SCOPE-A', '2026-12-01 09:00:00');
+        $ownerPunch = PunchRecord::query()->whereKey((int) $created['entity_id'])->firstOrFail();
+
+        app(\App\Modules\Time\Services\PunchService::class)->record(
+            (int) $other->id,
+            '2026-12-01T01:00:00Z',
+            'IMPORT',
+            (string) $ownerPunch->raw_payload_hash,
+            'D-07',
+            '+08:00',
+        );
+
+        $ownerCorrection = $this->handler->commit(
+            $this->handler->normalize($this->updateRow(
+                'UP-P-SCOPE-A',
+                (string) $ownerPunch->raw_payload_hash,
+                '2026-12-01 09:05:00',
+            ), $this->context),
+            $this->context,
+        );
+        $otherCorrection = $this->handler->commit(
+            $this->handler->normalize($this->updateRow(
+                'UP-P-SCOPE-B',
+                (string) $ownerPunch->raw_payload_hash,
+                '2026-12-01 09:10:00',
+            ), $this->context),
+            $this->context,
+        );
+
+        $this->assertSame(
+            (int) $owner->id,
+            AttendanceCorrection::query()->findOrFail((int) $ownerCorrection['entity_id'])->employment_id,
+        );
+        $this->assertSame(
+            (int) $other->id,
+            AttendanceCorrection::query()->findOrFail((int) $otherCorrection['entity_id'])->employment_id,
+        );
+        $this->assertSame(2, AttendanceCorrection::query()->count());
+    }
+
+    public function test_commit_rejects_an_archived_employment_without_creating_a_correction(): void
+    {
+        $employment = $this->employee('UP-P-ARCHIVE', 'Synthetic Punch Archive');
+        $created = $this->createPunch('UP-P-ARCHIVE', '2026-12-01 09:00:00');
+        $punch = PunchRecord::query()->whereKey((int) $created['entity_id'])->firstOrFail();
+        $normalized = $this->handler->normalize($this->updateRow(
+            'UP-P-ARCHIVE',
+            (string) $punch->raw_payload_hash,
+            '2026-12-01 09:05:00',
+        ), $this->context);
+
+        $employment->forceFill(['archived_at' => $this->clock->now()])->save();
+
+        $this->assertRowError(
+            fn (): array => $this->handler->commit($normalized, $this->context),
+            'EMPLOYMENT_NOT_ACTIVE',
+            'employee_no',
+        );
+        $this->assertSame(0, AttendanceCorrection::query()->count());
+    }
+
     public function test_update_requires_the_original_source_key(): void
     {
         $this->employee('UP-P-KEY', 'Synthetic Punch Key');

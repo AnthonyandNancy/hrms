@@ -103,6 +103,187 @@ final class LeaveOpeningUpdateImportTest extends PeopleTestCase
         $this->assertSame(1, LeaveLedgerEntry::query()->where('account', 'ADJUST')->count());
     }
 
+    public function test_blank_minutes_and_date_leave_the_opening_unchanged(): void
+    {
+        $this->employee('0007', 'Synthetic Leave Opening Blank');
+        $this->leaveType();
+        $grant = $this->createOpening($this->context('create', jobId: 83));
+        $grantBefore = (array) DB::table('leave_ledger_entries')->where('id', $grant->id)->first();
+        $updateContext = $this->context('update', jobId: 9008);
+
+        $normalized = $this->handler->normalize($this->updateRow(), $updateContext);
+        $preview = $this->handler->classify($normalized, $updateContext);
+
+        $this->assertSame('update', $preview['action']);
+        $this->assertSame(2400, $preview['summary']['old']['opening_minutes']);
+        $this->assertSame(2400, $preview['summary']['new']['opening_minutes']);
+        $this->assertSame('2026-10-01', $preview['summary']['new']['effective_on']);
+
+        $result = $this->handler->commit($normalized, $updateContext);
+
+        $this->assertSame('skipped', $result['action']);
+        $this->assertSame((int) $grant->id, (int) $result['entity_id']);
+        $this->assertSame(1, LeaveLedgerEntry::query()->count());
+        $this->assertSame(
+            $grantBefore,
+            (array) DB::table('leave_ledger_entries')->where('id', $grant->id)->first(),
+        );
+    }
+
+    public function test_a_later_update_job_adjusts_from_the_current_opening_not_the_original_grant(): void
+    {
+        $employment = $this->employee('0007', 'Synthetic Leave Opening Sequential');
+        $type = $this->leaveType();
+        $this->createOpening($this->context('create', jobId: 84));
+
+        $firstContext = $this->context('update', jobId: 9009);
+        $firstNormalized = $this->handler->normalize($this->updateRow(['opening_minutes' => '4800']), $firstContext);
+        $first = $this->handler->commit($firstNormalized, $firstContext);
+
+        $this->assertDatabaseHas('leave_ledger_entries', [
+            'account' => 'ADJUST',
+            'quantity_minutes' => 2400,
+        ]);
+
+        $secondContext = $this->context('update', jobId: 9010);
+        $secondNormalized = $this->handler->normalize(
+            $this->updateRow(['opening_minutes' => '6000']),
+            $secondContext,
+        );
+        $preview = $this->handler->classify($secondNormalized, $secondContext);
+
+        $this->assertSame(4800, $preview['summary']['old']['opening_minutes']);
+        $this->assertSame(6000, $preview['summary']['new']['opening_minutes']);
+
+        $second = $this->handler->commit($secondNormalized, $secondContext);
+        $adjustment = LeaveLedgerEntry::query()->findOrFail((int) $second['entity_id']);
+
+        $this->assertSame('ADJUST', (string) $adjustment->account);
+        $this->assertSame(1200, (int) $adjustment->quantity_minutes);
+        $this->assertSame(3, LeaveLedgerEntry::query()->count());
+        $this->assertNotSame((int) $first['entity_id'], (int) $second['entity_id']);
+
+        $balance = app(LeaveBalanceService::class)->forType(
+            (int) $employment->id,
+            (int) $type->id,
+            '2026-11-30',
+        );
+        $this->assertSame(2400, $balance['granted']);
+        $this->assertSame(3600, $balance['adjusted']);
+        $this->assertSame(6000, $balance['balance']);
+    }
+
+    public function test_a_later_date_move_reverses_the_current_opening_not_the_original_grant(): void
+    {
+        $employment = $this->employee('0007', 'Synthetic Leave Opening Re-date Twice');
+        $type = $this->leaveType();
+        $this->createOpening($this->context('create', jobId: 85));
+
+        $amountContext = $this->context('update', jobId: 9011);
+        $this->handler->commit(
+            $this->handler->normalize($this->updateRow(['opening_minutes' => '4800']), $amountContext),
+            $amountContext,
+        );
+
+        $moveContext = $this->context('update', jobId: 9012);
+        $normalized = $this->handler->normalize($this->updateRow([
+            'opening_minutes' => '6000',
+            'effective_on' => '2026-10-15',
+        ]), $moveContext);
+        $preview = $this->handler->classify($normalized, $moveContext);
+
+        $this->assertSame(4800, $preview['summary']['old']['opening_minutes']);
+        $this->assertSame('2026-10-01', $preview['summary']['old']['effective_on']);
+
+        $result = $this->handler->commit($normalized, $moveContext);
+
+        $this->assertDatabaseHas('leave_ledger_entries', [
+            'account' => 'REVERSE',
+            'quantity_minutes' => -4800,
+            'effective_on' => '2026-10-01',
+        ]);
+        $replacement = LeaveLedgerEntry::query()->findOrFail((int) $result['entity_id']);
+        $this->assertSame('GRANT', (string) $replacement->account);
+        $this->assertSame(6000, (int) $replacement->quantity_minutes);
+        $this->assertSame('2026-10-15', \Carbon\CarbonImmutable::parse((string) $replacement->effective_on)->format('Y-m-d'));
+
+        $balance = app(LeaveBalanceService::class)->forType(
+            (int) $employment->id,
+            (int) $type->id,
+            '2026-11-30',
+        );
+        $this->assertSame(8400, $balance['granted']);
+        $this->assertSame(2400, $balance['adjusted']);
+        $this->assertSame(-4800, $balance['reversed']);
+        $this->assertSame(6000, $balance['balance']);
+    }
+
+    public function test_a_second_date_move_uses_the_current_replacement_as_the_baseline(): void
+    {
+        $this->employee('0007', 'Synthetic Leave Opening Re-date Three');
+        $this->leaveType();
+        $this->createOpening($this->context('create', jobId: 86));
+
+        $firstMove = $this->context('update', jobId: 9013);
+        $this->handler->commit(
+            $this->handler->normalize($this->updateRow([
+                'opening_minutes' => '4800',
+                'effective_on' => '2026-10-15',
+            ]), $firstMove),
+            $firstMove,
+        );
+
+        $secondMove = $this->context('update', jobId: 9014);
+        $normalized = $this->handler->normalize($this->updateRow([
+            'opening_minutes' => '6000',
+            'effective_on' => '2026-11-01',
+        ]), $secondMove);
+        $preview = $this->handler->classify($normalized, $secondMove);
+
+        $this->assertSame(4800, $preview['summary']['old']['opening_minutes']);
+        $this->assertSame('2026-10-15', $preview['summary']['old']['effective_on']);
+
+        $result = $this->handler->commit($normalized, $secondMove);
+
+        $this->assertDatabaseHas('leave_ledger_entries', [
+            'account' => 'REVERSE',
+            'quantity_minutes' => -4800,
+            'effective_on' => '2026-10-15',
+        ]);
+        $this->assertSame(
+            '2026-11-01',
+            \Carbon\CarbonImmutable::parse((string) LeaveLedgerEntry::query()
+                ->findOrFail((int) $result['entity_id'])->effective_on)->format('Y-m-d'),
+        );
+        $this->assertSame(5, LeaveLedgerEntry::query()->count());
+    }
+
+    public function test_update_keeps_the_create_mode_minute_validation_codes(): void
+    {
+        $this->employee('0007', 'Synthetic Leave Opening Invalid');
+        $this->leaveType();
+        $this->createOpening($this->context('create', jobId: 87));
+        $updateContext = $this->context('update', jobId: 9015);
+
+        foreach ([
+            '0' => 'OUT_OF_RANGE',
+            '-30' => 'INVALID_INTEGER',
+            '1.5' => 'INVALID_INTEGER',
+            'abc' => 'INVALID_INTEGER',
+        ] as $value => $code) {
+            $this->assertRowError(
+                fn (): array => $this->handler->normalize(
+                    $this->updateRow(['opening_minutes' => $value]),
+                    $updateContext,
+                ),
+                $code,
+                'opening_minutes',
+            );
+        }
+
+        $this->assertSame(1, LeaveLedgerEntry::query()->count());
+    }
+
     public function test_clear_marker_on_opening_minutes_is_rejected(): void
     {
         $this->employee('0007', 'Synthetic Leave Opening Clear');

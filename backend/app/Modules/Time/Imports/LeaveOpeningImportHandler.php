@@ -10,11 +10,13 @@ use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Services\LeaveAccountService;
 use App\Modules\Time\Services\LeaveLedgerService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Historical leave opening balances. The handler resolves the employee and
@@ -169,32 +171,35 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
     public function classify(array $normalized, ImportContext $context): array
     {
         if ($context->mode === 'update') {
-            $existing = LeaveLedgerEntry::query()
-                ->whereKey((int) $normalized['ledger_entry_id'])
-                ->first();
+            $original = $this->openingGrant(
+                (int) ($normalized['employment_id'] ?? 0),
+                (int) ($normalized['leave_type_id'] ?? 0),
+            );
+            $current = $original !== null
+                ? $this->currentOpening($original)
+                : null;
+            $minutesIntent = $normalized['minutes_intent'] ?? null;
+            $effectiveIntent = $normalized['effective_intent'] ?? null;
 
-            if ($existing === null) {
+            if ($current === null) {
                 throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
             }
-
-            $minutesIntent = $normalized['minutes_intent'];
-            $effectiveIntent = $normalized['effective_intent'];
 
             return [
                 'action' => 'update',
                 'summary' => [
                     'old' => [
-                        'leave_ledger_entry_id' => (int) $existing->id,
-                        'opening_minutes' => (int) $existing->quantity_minutes,
-                        'effective_on' => CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
+                        'leave_ledger_entry_id' => $current['latest_entry_id'],
+                        'opening_minutes' => $current['minutes'],
+                        'effective_on' => $current['effective_on'],
                     ],
                     'new' => [
-                        'opening_minutes' => $minutesIntent->kind === 'value'
-                            ? (int) $minutesIntent->value
-                            : (int) $existing->quantity_minutes,
-                        'effective_on' => $effectiveIntent->kind === 'value'
-                            ? (string) $effectiveIntent->value
-                            : CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
+                        'opening_minutes' => $this->intentKind($minutesIntent) === 'value'
+                            ? (int) $normalized['minutes']
+                            : $current['minutes'],
+                        'effective_on' => $this->intentKind($effectiveIntent) === 'value'
+                            ? (string) $normalized['effective_on']
+                            : $current['effective_on'],
                     ],
                 ],
                 'conflicts' => [],
@@ -307,44 +312,36 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
             throw new ImportRowException('LEAVE_TYPE_NOT_FOUND', 'leave_type_code', '假期类型编码不存在，请核对后重新导入。');
         }
 
-        $existing = LeaveLedgerEntry::query()
-            ->where('employment_id', (int) $employmentId)
-            ->where('leave_type_id', (int) $type->id)
-            ->where('source_type', 'IMPORT')
-            ->where('source_id', 'import:'.$context->jobId.':'.$employeeNo.':'.$typeCode)
-            ->where('account', 'GRANT')
-            ->first();
+        $original = $this->openingGrant((int) $employmentId, (int) $type->id);
+        $current = $original !== null ? $this->currentOpening($original) : null;
 
-        if ($existing === null) {
-            $existing = LeaveLedgerEntry::query()
-                ->where('employment_id', (int) $employmentId)
-                ->where('leave_type_id', (int) $type->id)
-                ->where('source_type', 'IMPORT')
-                ->where('account', 'GRANT')
-                ->orderBy('id')
-                ->first();
-        }
-
-        if ($existing === null) {
+        if ($original === null || $current === null) {
             throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
         }
 
-        $minutesIntent = $this->importIntent($row, 'opening_minutes', true, $context->mode);
+        // Later jobs append to the same immutable opening chain. The original
+        // source prefix is the business key; the request hash differentiates
+        // retries from genuinely later corrections.
+        $sourceId = $original['source_prefix'];
         $effectiveIntent = $this->importIntent($row, 'effective_on', true, $context->mode);
+        $minutesIntent = $this->importIntent($row, 'opening_minutes', true, $context->mode);
 
-        if ($minutesIntent->kind === 'absent' && $effectiveIntent->kind === 'absent') {
-            throw new ImportRowException('REQUIRED_FIELD', 'opening_minutes', '更新模式至少需要填写期初分钟数或生效日期。');
-        }
-
-        $minutes = $existing->quantity_minutes;
+        $minutes = $current['minutes'];
         if ($minutesIntent->kind === 'value') {
-            if (! preg_match('/^\d+$/', (string) $minutesIntent->value) || (int) $minutesIntent->value <= 0) {
+            $rawMinutes = (string) $minutesIntent->value;
+
+            if (! preg_match('/^\d+$/', $rawMinutes)) {
+                throw new ImportRowException('INVALID_INTEGER', 'opening_minutes', '期初分钟数必须是非负整数。');
+            }
+
+            if ((int) $rawMinutes <= 0) {
                 throw new ImportRowException('OUT_OF_RANGE', 'opening_minutes', '期初分钟数必须是正整数。');
             }
-            $minutes = (int) $minutesIntent->value;
+
+            $minutes = (int) $rawMinutes;
         }
 
-        $effectiveOn = CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d');
+        $effectiveOn = $current['effective_on'];
         if ($effectiveIntent->kind === 'value') {
             $value = (string) $effectiveIntent->value;
             if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
@@ -353,20 +350,40 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
             $effectiveOn = $value;
         }
 
+        if ($minutes === $current['minutes'] && $effectiveOn === $current['effective_on']) {
+            return [
+                'employee_no' => $employeeNo,
+                'employment_id' => (int) $employmentId,
+                'leave_type_code' => (string) $type->code,
+                'leave_type_id' => (int) $type->id,
+                'latest_entry_id' => $current['latest_entry_id'],
+                'base_minutes' => $current['minutes'],
+                'base_effective_on' => $current['effective_on'],
+                'minutes' => $minutes,
+                'effective_on' => $effectiveOn,
+                'minutes_intent' => $minutesIntent,
+                'effective_intent' => $effectiveIntent,
+                'batch_key' => $employeeNo.'|'.$typeCode,
+                'source_id' => $sourceId,
+                'request_hash' => $this->requestHash($current, $minutes, $effectiveOn, $context->jobId),
+            ];
+        }
+
         return [
             'employee_no' => $employeeNo,
             'employment_id' => (int) $employmentId,
             'leave_type_code' => (string) $type->code,
             'leave_type_id' => (int) $type->id,
-            'ledger_entry_id' => (int) $existing->id,
-            'original_minutes' => (int) $existing->quantity_minutes,
-            'original_effective_on' => CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
-            'minutes' => (int) $minutes,
-            'effective_on' => (string) $effectiveOn,
+            'latest_entry_id' => $current['latest_entry_id'],
+            'base_minutes' => $current['minutes'],
+            'base_effective_on' => $current['effective_on'],
+            'minutes' => $minutes,
+            'effective_on' => $effectiveOn,
             'minutes_intent' => $minutesIntent,
             'effective_intent' => $effectiveIntent,
             'batch_key' => $employeeNo.'|'.$typeCode,
-            'source_id' => 'import:'.$context->jobId.':'.$employeeNo.':'.$typeCode,
+            'source_id' => $sourceId,
+            'request_hash' => $this->requestHash($current, $minutes, $effectiveOn, $context->jobId),
         ];
     }
 
@@ -376,66 +393,243 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
      */
     private function commitUpdate(array $normalized, ImportContext $context): array
     {
-        $employmentId = (int) $normalized['employment_id'];
-        $leaveTypeId = (int) $normalized['leave_type_id'];
-        $existing = LeaveLedgerEntry::query()->whereKey((int) $normalized['ledger_entry_id'])->first();
+        return DB::transaction(function () use ($normalized, $context): array {
+            $employmentId = (int) $normalized['employment_id'];
+            $leaveTypeId = (int) $normalized['leave_type_id'];
+            $original = $this->openingGrant($employmentId, $leaveTypeId);
 
-        if ($existing === null) {
-            throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+            if ($original === null) {
+                throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+            }
+
+            $current = $this->currentOpening($original, lockForUpdate: true);
+
+            if ($current === null) {
+                throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+            }
+
+            if ($current['request_hash'] !== null
+                && $current['request_hash'] === (string) $normalized['request_hash']) {
+                return [
+                    'action' => 'update',
+                    'entity_type' => 'leave_ledger_entry',
+                    'entity_id' => (int) $current['latest_entry_id'],
+                ];
+            }
+
+            if ((int) $normalized['latest_entry_id'] !== (int) $current['latest_entry_id']
+                || (int) $normalized['base_minutes'] !== (int) $current['minutes']
+                || (string) $normalized['base_effective_on'] !== (string) $current['effective_on']) {
+                throw new ImportRowException('LEAVE_OPENING_CHANGED', 'opening_minutes', '期初余额已被其他更新修改，请重新预检后再导入。');
+            }
+
+            if ($current['minutes'] === (int) $normalized['minutes']
+                && $current['effective_on'] === (string) $normalized['effective_on']) {
+                return [
+                    'action' => 'skipped',
+                    'entity_type' => 'leave_ledger_entry',
+                    'entity_id' => (int) $current['latest_entry_id'],
+                ];
+            }
+
+            $this->accounts->ensureAccount($employmentId, $leaveTypeId, $context->businessDate);
+
+            $sourceId = (string) $normalized['source_id'];
+            $requestHash = (string) $normalized['request_hash'];
+
+            if ($current['effective_on'] !== (string) $normalized['effective_on']) {
+                $this->ledger->reverse(
+                    employmentId: $employmentId,
+                    leaveTypeId: $leaveTypeId,
+                    minutes: -$current['minutes'],
+                    businessDate: $context->businessDate,
+                    sourceType: 'IMPORT',
+                    sourceId: $sourceId.':reverse:'.$requestHash,
+                    reason: '期初余额更正：原生效日 '.$current['effective_on'],
+                    effectiveOn: $current['effective_on'],
+                );
+
+                $entry = $this->ledger->grant(
+                    employmentId: $employmentId,
+                    leaveTypeId: $leaveTypeId,
+                    minutes: (int) $normalized['minutes'],
+                    businessDate: $context->businessDate,
+                    sourceType: 'IMPORT',
+                    sourceId: $sourceId.':replace:'.$requestHash,
+                    reason: '期初余额更正',
+                    effectiveOn: (string) $normalized['effective_on'],
+                );
+            } else {
+                $entry = $this->ledger->adjust(
+                    employmentId: $employmentId,
+                    leaveTypeId: $leaveTypeId,
+                    minutes: (int) $normalized['minutes'] - $current['minutes'],
+                    businessDate: $context->businessDate,
+                    sourceType: 'IMPORT',
+                    sourceId: $sourceId.':adjust:'.$requestHash,
+                    reason: '期初余额更正',
+                    effectiveOn: (string) $normalized['effective_on'],
+                );
+            }
+
+            return [
+                'action' => 'update',
+                'entity_type' => 'leave_ledger_entry',
+                'entity_id' => (int) $entry->id,
+            ];
+        });
+    }
+
+    /**
+     * The immutable opening GRANT for this employee and leave type. All later
+     * changes are append-only ADJUST/REVERSE/GRANT rows carrying the same
+     * import source prefix.
+     *
+     * @return array{entry: LeaveLedgerEntry, source_prefix: string}|null
+     */
+    private function openingGrant(int $employmentId, int $leaveTypeId): ?array
+    {
+        $entry = LeaveLedgerEntry::query()
+            ->where('employment_id', $employmentId)
+            ->where('leave_type_id', $leaveTypeId)
+            ->where('source_type', 'IMPORT')
+            ->where('source_id', 'like', 'import:%')
+            ->where('account', 'GRANT')
+            ->where('source_id', 'not like', 'import:%:replace:%')
+            ->orderBy('id')
+            ->first();
+
+        if (! $entry instanceof LeaveLedgerEntry) {
+            return null;
         }
 
-        $this->accounts->ensureAccount($employmentId, $leaveTypeId, $context->businessDate);
+        $sourceId = (string) $entry->source_id;
+        $parts = explode(':', $sourceId);
 
-        $delta = (int) $normalized['minutes'] - (int) $normalized['original_minutes'];
-        $dateMoved = (string) $normalized['effective_on'] !== (string) $normalized['original_effective_on'];
-
-        if ($dateMoved) {
-            $this->ledger->reverse(
-                employmentId: $employmentId,
-                leaveTypeId: $leaveTypeId,
-                minutes: -((int) $normalized['original_minutes']),
-                businessDate: $context->businessDate,
-                sourceType: 'IMPORT',
-                sourceId: (string) $normalized['source_id'].':reverse',
-                reason: '期初余额更正：原生效日 '.$normalized['original_effective_on'],
-                reversedEntryId: (int) $existing->id,
-                effectiveOn: (string) $normalized['original_effective_on'],
-            );
-
-            $entry = $this->ledger->grant(
-                employmentId: $employmentId,
-                leaveTypeId: $leaveTypeId,
-                minutes: (int) $normalized['minutes'],
-                businessDate: $context->businessDate,
-                sourceType: 'IMPORT',
-                sourceId: (string) $normalized['source_id'].':replace',
-                reason: '期初余额更正',
-                effectiveOn: (string) $normalized['effective_on'],
-            );
-        } elseif ($delta !== 0) {
-            $entry = $this->ledger->adjust(
-                employmentId: $employmentId,
-                leaveTypeId: $leaveTypeId,
-                minutes: $delta,
-                businessDate: $context->businessDate,
-                sourceType: 'IMPORT',
-                sourceId: (string) $normalized['source_id'].':adjust',
-                reason: '期初余额更正',
-                effectiveOn: (string) $normalized['effective_on'],
-            );
-        } else {
-            return [
-                'action' => 'skipped',
-                'entity_type' => 'leave_ledger_entry',
-                'entity_id' => (int) $existing->id,
-            ];
+        if (count($parts) < 4 || $parts[0] !== 'import') {
+            return null;
         }
 
         return [
-            'action' => 'update',
-            'entity_type' => 'leave_ledger_entry',
-            'entity_id' => (int) $entry->id,
+            'entry' => $entry,
+            'source_prefix' => implode(':', array_slice($parts, 0, 4)),
         ];
+    }
+
+    /**
+     * Resolve the current logical opening from the append-only chain. The
+     * latest REPLACE GRANT wins; adjustments since the last replacement are
+     * folded into its amount.
+     *
+     * @param  array{entry: LeaveLedgerEntry, source_prefix: string}  $original
+     * @return array{minutes: int, effective_on: string, latest_entry_id: int, request_hash: string|null, request_source_id: string|null}|null
+     */
+    private function currentOpening(array $original, bool $lockForUpdate = false): ?array
+    {
+        $query = LeaveLedgerEntry::query()
+            ->where('employment_id', (int) $original['entry']->employment_id)
+            ->where('leave_type_id', (int) $original['entry']->leave_type_id)
+            ->where('source_type', 'IMPORT')
+            ->where(function ($query) use ($original): void {
+                $query->where('source_id', $original['source_prefix'])
+                    ->orWhere('source_id', 'like', $original['source_prefix'].':%');
+            })
+            ->orderBy('id');
+
+        if ($lockForUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $entries = $query->get();
+
+        if ($entries->isEmpty()) {
+            return null;
+        }
+
+        $latestGrant = null;
+        $reversesAfterGrant = 0;
+        $adjustmentsAfterGrant = 0;
+        $latestEntryId = 0;
+
+        foreach ($entries as $entry) {
+            $sourceId = (string) $entry->source_id;
+
+            if ($entry->account === 'REVERSE') {
+                $reversesAfterGrant += (int) $entry->quantity_minutes;
+
+                continue;
+            }
+
+            if ($entry->account === 'GRANT'
+                && (str_contains($sourceId, ':replace:') || (int) $entry->id === (int) $original['entry']->id)) {
+                $latestGrant = $entry;
+                $reversesAfterGrant = 0;
+                $adjustmentsAfterGrant = 0;
+            } elseif ($entry->account === 'ADJUST') {
+                $adjustmentsAfterGrant += (int) $entry->quantity_minutes;
+            }
+
+            $latestEntryId = max($latestEntryId, (int) $entry->id);
+        }
+
+        if (! $latestGrant instanceof LeaveLedgerEntry) {
+            return null;
+        }
+
+        $minutes = (int) $latestGrant->quantity_minutes
+            + $adjustmentsAfterGrant
+            + $reversesAfterGrant;
+
+        if ($minutes <= 0) {
+            return null;
+        }
+
+        $requestEntry = $entries->last();
+        $requestSourceId = null;
+        $requestHash = null;
+
+        if (str_contains((string) $requestEntry->source_id, ':reverse:')
+            || str_contains((string) $requestEntry->source_id, ':adjust:')
+            || str_contains((string) $requestEntry->source_id, ':replace:')) {
+            $requestSourceId = preg_replace('/:(reverse|adjust|replace):.*$/', '', (string) $requestEntry->source_id);
+            $requestHash = substr((string) $requestEntry->source_id, strrpos((string) $requestEntry->source_id, ':') + 1);
+        }
+
+        return [
+            'minutes' => $minutes,
+            'effective_on' => CarbonImmutable::parse((string) $latestGrant->effective_on)->format('Y-m-d'),
+            'latest_entry_id' => $latestEntryId > 0 ? $latestEntryId : (int) $latestGrant->id,
+            'request_hash' => $requestHash,
+            'request_source_id' => $requestSourceId,
+        ];
+    }
+
+    /**
+     * @param  array{minutes: int, effective_on: string, latest_entry_id: int, request_hash: string|null, request_source_id: string|null}  $current
+     */
+    private function requestHash(array $current, int $minutes, string $effectiveOn, int $jobId): string
+    {
+        return substr(hash('sha256', implode('|', [
+            $jobId,
+            $current['latest_entry_id'],
+            $current['minutes'],
+            $current['effective_on'],
+            $minutes,
+            $effectiveOn,
+        ])), 0, 32);
+    }
+
+    /**
+     * Intent objects are value objects in memory but arrays after the platform
+     * persists the normalized row; one reader handles both.
+     */
+    private function intentKind(mixed $intent): string
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent->kind;
+        }
+
+        return is_array($intent) ? (string) ($intent['kind'] ?? 'absent') : 'absent';
     }
 
     public function validateBatch(array $entries, ImportContext $context): array
