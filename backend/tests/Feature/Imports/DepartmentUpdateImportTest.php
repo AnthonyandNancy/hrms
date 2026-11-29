@@ -29,7 +29,10 @@ final class DepartmentUpdateImportTest extends PeopleTestCase
 
         $this->assertSame('update', $preview['action']);
         $this->assertSame('旧部门名', $preview['summary']['old']['name']);
+        $this->assertFalse($preview['summary']['old']['has_manager']);
+        $this->assertArrayNotHasKey('manager_employment_id', $preview['summary']['old']);
         $this->assertSame('新部门名', $preview['summary']['new']['name']);
+        $this->assertSame('unchanged', $preview['summary']['new']['manager_employee_no']);
         $this->assertSame($before, $this->businessCounts(), 'Update preview must not write business tables.');
 
         $result = $handler->commit($normalized, $context);
@@ -94,7 +97,13 @@ final class DepartmentUpdateImportTest extends PeopleTestCase
             'manager_employee_no' => 'UP-MGR-SET-0001',
         ]), $context);
 
-        $this->assertSame('update', $handler->classify($normalized, $context)['action']);
+        $preview = $handler->classify($normalized, $context);
+        $this->assertSame('update', $preview['action']);
+        $this->assertFalse($preview['summary']['old']['has_manager']);
+        $this->assertArrayNotHasKey('manager_employment_id', $preview['summary']['old']);
+        $this->assertSame('set', $preview['summary']['new']['manager_employee_no']);
+        $this->assertStringNotContainsString('UP-MGR-SET-0001', json_encode($preview['summary'], JSON_THROW_ON_ERROR));
+
         $result = $handler->commit($normalized, $context);
 
         $this->assertSame('update', $result['action']);
@@ -136,6 +145,9 @@ final class DepartmentUpdateImportTest extends PeopleTestCase
 
         $preview = $handler->classify($normalized, $context);
         $this->assertSame('update', $preview['action']);
+        $this->assertTrue($preview['summary']['old']['has_manager']);
+        $this->assertArrayNotHasKey('manager_employment_id', $preview['summary']['old']);
+        $this->assertSame('clear', $preview['summary']['new']['manager_employee_no']);
 
         $result = $handler->commit($normalized, $context);
 

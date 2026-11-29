@@ -121,6 +121,11 @@ final class ImportValidationService
                 }
             }
 
+            // Classification above updates the entries array, not this
+            // foreach value copy. Re-read the row so the persisted job-level
+            // preview carries the same sanitized summary as the row record.
+            $entry = $entries[$index];
+
             /** @var array<string, mixed>|null $rowPreview */
             $rowPreview = $entry['preview'];
             $summary = is_array($rowPreview['summary'] ?? null) ? $rowPreview['summary'] : [];

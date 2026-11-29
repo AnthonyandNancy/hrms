@@ -516,6 +516,8 @@ final class DepartmentImportHandler implements ImportDomainHandler
      */
     private function existingSummary(array $state): array
     {
+        // These summaries are persisted and returned by the import job API;
+        // never echo a manager employment id, only its presence.
         return [
             'id' => $state['id'],
             'code' => $state['code'],
@@ -524,7 +526,7 @@ final class DepartmentImportHandler implements ImportDomainHandler
             'type' => $state['type'],
             'valid_from' => $state['valid_from'],
             'valid_to' => $state['valid_to'],
-            'manager_employment_id' => $state['manager_employment_id'],
+            'has_manager' => $state['manager_employment_id'] !== null,
         ];
     }
 
@@ -541,17 +543,20 @@ final class DepartmentImportHandler implements ImportDomainHandler
             $summary['name'] = $nameIntent->value;
         }
 
-        $managerIntent = $this->intentFrom($normalized['manager_intent'] ?? null);
-
-        if ($managerIntent->kind === 'clear') {
-            $summary['manager_employment_id'] = null;
-        }
-
-        if ($managerIntent->kind === 'value') {
-            $summary['manager_employee_no'] = $managerIntent->value;
-        }
+        $summary['manager_employee_no'] = $this->intentDescriptor(
+            $this->intentFrom($normalized['manager_intent'] ?? null),
+        );
 
         return $summary;
+    }
+
+    private function intentDescriptor(ImportUpdateIntent $intent): string
+    {
+        return match ($intent->kind) {
+            'value' => 'set',
+            'clear' => 'clear',
+            default => 'unchanged',
+        };
     }
 
     private function intentFrom(mixed $intent): ImportUpdateIntent

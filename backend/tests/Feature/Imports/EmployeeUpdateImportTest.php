@@ -10,6 +10,8 @@ use App\Modules\People\Imports\EmployeeImportHandler;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\Person;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Imports\Models\ImportJob;
+use App\Modules\Platform\Imports\Models\ImportRow;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
@@ -32,10 +34,13 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
         $preview = $handler->classify($normalized, $context);
         $this->assertSame('update', $preview['action']);
         $this->assertSame('Synthetic Before', $preview['summary']['old']['legal_name']);
+        $this->assertTrue($preview['summary']['old']['has_email']);
+        $this->assertTrue($preview['summary']['old']['has_mobile']);
+        $this->assertArrayNotHasKey('email', $preview['summary']['old']);
+        $this->assertArrayNotHasKey('mobile', $preview['summary']['old']);
         $this->assertSame('Synthetic After', $preview['summary']['new']['legal_name']);
-        $this->assertArrayNotHasKey('email', $preview['summary']['new']);
-        $this->assertArrayHasKey('mobile', $preview['summary']['new']);
-        $this->assertNull($preview['summary']['new']['mobile']);
+        $this->assertSame('unchanged', $preview['summary']['new']['email']);
+        $this->assertSame('clear', $preview['summary']['new']['mobile']);
 
         $result = $handler->commit($normalized, $context);
 
@@ -49,6 +54,132 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
         $this->assertNull($person->getAttribute('mobile_ciphertext'));
         $this->assertNull(DB::table('persons')->where('id', $person->id)->value('mobile_ciphertext'));
         $this->assertNoIamUserWasCreated($usersBefore);
+    }
+
+    public function test_update_preview_exposes_contact_presence_and_intent_descriptors_only(): void
+    {
+        $this->employee(
+            'UP-PREVIEW',
+            'Synthetic Preview',
+            'preview-before@example.test',
+            '13800000011',
+        );
+        $context = $this->contextWithMode('update');
+        $handler = $this->employeeHandler();
+
+        $normalized = $handler->normalize($this->updateRow([
+            'employee_no' => 'UP-PREVIEW',
+            'legal_name' => 'Synthetic Preview After',
+            'email' => 'preview-after@example.test',
+            'mobile' => '13900000012',
+        ]), $context);
+
+        $preview = $handler->classify($normalized, $context);
+        $summary = $preview['summary'];
+
+        $this->assertSame('Synthetic Preview', $summary['old']['legal_name']);
+        $this->assertTrue($summary['old']['has_email']);
+        $this->assertTrue($summary['old']['has_mobile']);
+        $this->assertArrayNotHasKey('email', $summary['old']);
+        $this->assertArrayNotHasKey('mobile', $summary['old']);
+        $this->assertSame('Synthetic Preview After', $summary['new']['legal_name']);
+        $this->assertSame('set', $summary['new']['email']);
+        $this->assertSame('set', $summary['new']['mobile']);
+
+        $serialized = json_encode($summary, JSON_THROW_ON_ERROR);
+        $this->assertStringNotContainsString('preview-before@example.test', $serialized);
+        $this->assertStringNotContainsString('preview-after@example.test', $serialized);
+        $this->assertStringNotContainsString('13800000011', $serialized);
+        $this->assertStringNotContainsString('13900000012', $serialized);
+    }
+
+    public function test_contact_previews_are_persisted_and_returned_without_plaintext_values(): void
+    {
+        $this->employee(
+            'UP-PREVIEW-HTTP',
+            'Synthetic Preview HTTP',
+            'persist-before@example.test',
+            '13800000013',
+        );
+        $csv = implode("\n", [
+            '"员工编号","姓名","部门编码","入职日期","雇佣类型","邮箱","手机号"',
+            '"UP-PREVIEW-HTTP","Synthetic Preview HTTP After","","","","persist-after@example.test","__CLEAR__"',
+        ])."\n";
+
+        $jobId = (int) $this->postFiles('/v1/imports/jobs', [
+            'type' => 'employees',
+            'mode' => 'update',
+        ], [
+            'file' => $this->fakeUpload('employees-update-preview.csv', $csv),
+        ], [
+            'Idempotency-Key' => 'employee-update-preview-upload',
+        ])->assertCreated()->json('data.id');
+
+        $this->postJson("/v1/imports/jobs/{$jobId}/validate", [], [
+            'Idempotency-Key' => 'employee-update-preview-validate',
+        ])->assertOk()
+            ->assertJsonPath('data.status', 'READY')
+            ->assertJsonPath('data.rows.0.preview.summary.old.has_email', true)
+            ->assertJsonPath('data.rows.0.preview.summary.old.has_mobile', true)
+            ->assertJsonPath('data.rows.0.preview.summary.new.email', 'set')
+            ->assertJsonPath('data.rows.0.preview.summary.new.mobile', 'clear');
+
+        $job = ImportJob::query()->findOrFail($jobId);
+        $row = ImportRow::query()->where('job_id', $jobId)->firstOrFail();
+
+        foreach ([$job->preview_json, $row->preview_json] as $payload) {
+            $serialized = json_encode($payload, JSON_THROW_ON_ERROR);
+            $this->assertStringNotContainsString('persist-before@example.test', $serialized);
+            $this->assertStringNotContainsString('persist-after@example.test', $serialized);
+            $this->assertStringNotContainsString('13800000013', $serialized);
+        }
+
+        $detail = $this->getJson("/v1/imports/jobs/{$jobId}")->assertOk()
+            ->assertJsonPath('data.preview.rows.0.old.has_email', true)
+            ->assertJsonPath('data.preview.rows.0.old.has_mobile', true)
+            ->assertJsonPath('data.preview.rows.0.new.email', 'set')
+            ->assertJsonPath('data.preview.rows.0.new.mobile', 'clear')
+            ->assertJsonPath('data.rows.0.preview.summary.new.email', 'set');
+
+        $body = (string) $detail->getContent();
+        $this->assertStringNotContainsString('persist-before@example.test', $body);
+        $this->assertStringNotContainsString('persist-after@example.test', $body);
+        $this->assertStringNotContainsString('13800000013', $body);
+    }
+
+    public function test_legal_name_clear_marker_is_rejected_in_update_mode(): void
+    {
+        $this->employee('UP-NAME-CLEAR', 'Synthetic Name Clear', 'name-clear@example.test', '13800000014');
+        $context = $this->contextWithMode('update');
+        $handler = $this->employeeHandler();
+
+        $this->assertRowError(
+            fn (): array => $handler->normalize($this->updateRow([
+                'employee_no' => 'UP-NAME-CLEAR',
+                'legal_name' => '__CLEAR__',
+            ]), $context),
+            'IMPORT_CLEAR_NOT_ALLOWED',
+            'legal_name',
+        );
+    }
+
+    public function test_update_mode_rejects_an_invalid_email(): void
+    {
+        $this->employee('UP-BAD-EMAIL', 'Synthetic Bad Email', 'valid@example.test', '13800000015');
+        $context = $this->contextWithMode('update');
+        $handler = $this->employeeHandler();
+
+        try {
+            $handler->normalize($this->updateRow([
+                'employee_no' => 'UP-BAD-EMAIL',
+                'email' => 'not-an-email',
+            ]), $context);
+            $this->fail('Expected an ImportRowException.');
+        } catch (ImportRowException $exception) {
+            $this->assertSame('INVALID_EMAIL', $exception->errorCode);
+            $this->assertSame('email', $exception->field);
+            $this->assertSame('邮箱格式不正确。', $exception->getMessage());
+        }
     }
 
     public function test_blank_email_in_update_mode_leaves_the_existing_email_unchanged(): void
@@ -269,6 +400,43 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
 
         $person = Person::query()->findOrFail((int) $employment->person_id);
         $this->assertSame('UP-SECRET-IDENTITY-1', $person->getAttribute('id_number_ciphertext'));
+    }
+
+    public function test_contact_revision_audit_contains_only_presence_flags(): void
+    {
+        $beforeEmail = 'contact-audit-before@example.test';
+        $beforeMobile = '13800000021';
+        $afterEmail = 'contact-audit-after@example.test';
+        $afterMobile = '13900000022';
+        $this->employee('UP-CONTACT-AUDIT', 'Synthetic Contact Audit', $beforeEmail, $beforeMobile);
+        $context = $this->contextWithMode('update');
+        $handler = $this->employeeHandler();
+
+        $handler->commit($handler->normalize($this->updateRow([
+            'employee_no' => 'UP-CONTACT-AUDIT',
+            'email' => $afterEmail,
+            'mobile' => $afterMobile,
+        ]), $context), $context);
+
+        $event = DB::table('audit_events')->where('action', 'people.person.revised')->first();
+        $this->assertNotNull($event);
+        $before = json_decode((string) $event->before_json, true, flags: JSON_THROW_ON_ERROR);
+        $after = json_decode((string) $event->after_json, true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['email_present' => true, 'mobile_present' => true], $before);
+        $this->assertSame(['email_present' => true, 'mobile_present' => true], $after);
+        $this->assertArrayNotHasKey('email', $before);
+        $this->assertArrayNotHasKey('mobile', $before);
+        $this->assertArrayNotHasKey('email', $after);
+        $this->assertArrayNotHasKey('mobile', $after);
+
+        $serializedAudit = (string) $event->before_json
+            .(string) $event->after_json
+            .(string) $event->metadata_json;
+
+        foreach ([$beforeEmail, $beforeMobile, $afterEmail, $afterMobile] as $plaintext) {
+            $this->assertStringNotContainsString($plaintext, $serializedAudit);
+        }
     }
 
     public function test_create_mode_still_submits_the_onboarding_case(): void

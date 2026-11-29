@@ -161,7 +161,7 @@ final class EmployeeImportHandler implements ImportDomainHandler
 
             return [
                 'action' => 'update',
-                'summary' => ['old' => $old, 'new' => $this->intentSummary($normalized)],
+                'summary' => ['old' => $this->existingSummary($old), 'new' => $this->intentSummary($normalized)],
                 'conflicts' => [],
             ];
         }
@@ -323,12 +323,18 @@ final class EmployeeImportHandler implements ImportDomainHandler
             throw new ImportRowException('IMPORT_CLEAR_NOT_ALLOWED', 'legal_name', '姓名不能清空。');
         }
 
+        $emailIntent = $this->importIntent($row, 'email', false, $context->mode);
+
+        if ($emailIntent->kind === 'value' && filter_var($emailIntent->value, FILTER_VALIDATE_EMAIL) === false) {
+            throw new ImportRowException('INVALID_EMAIL', 'email', '邮箱格式不正确。');
+        }
+
         return [
             'employee_no' => $employeeNo,
             'employment_id' => $employmentId,
             'person_id' => (int) $person['person_id'],
             'name_intent' => $nameIntent,
-            'email_intent' => $this->importIntent($row, 'email', false, $context->mode),
+            'email_intent' => $emailIntent,
             'mobile_intent' => $this->importIntent($row, 'mobile', false, $context->mode),
         ];
     }
@@ -383,24 +389,49 @@ final class EmployeeImportHandler implements ImportDomainHandler
     }
 
     /**
+     * Preview summaries are persisted in import_rows/import_jobs and exposed
+     * by the job API, so the current person side carries presence flags only;
+     * contact values never appear here.
+     *
+     * @param  array{person_id:int, legal_name:string, email:?string, mobile:?string}  $person
+     * @return array<string, mixed>
+     */
+    private function existingSummary(array $person): array
+    {
+        return [
+            'person_id' => (int) $person['person_id'],
+            'legal_name' => (string) $person['legal_name'],
+            'has_email' => is_string($person['email'] ?? null) && $person['email'] !== '',
+            'has_mobile' => is_string($person['mobile'] ?? null) && $person['mobile'] !== '',
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $normalized
-     * @return array<string, string|null>
+     * @return array<string, mixed>
      */
     private function intentSummary(array $normalized): array
     {
         $summary = [];
+        $nameIntent = $this->intentFrom($normalized['name_intent'] ?? null);
 
-        foreach (['name_intent' => 'legal_name', 'email_intent' => 'email', 'mobile_intent' => 'mobile'] as $intentKey => $column) {
-            $intent = $this->intentFrom($normalized[$intentKey] ?? null);
-
-            if ($intent->kind === 'absent') {
-                continue;
-            }
-
-            $summary[$column] = $intent->kind === 'clear' ? null : $intent->value;
+        if ($nameIntent->kind === 'value') {
+            $summary['legal_name'] = $nameIntent->value;
         }
 
+        $summary['email'] = $this->intentDescriptor($this->intentFrom($normalized['email_intent'] ?? null));
+        $summary['mobile'] = $this->intentDescriptor($this->intentFrom($normalized['mobile_intent'] ?? null));
+
         return $summary;
+    }
+
+    private function intentDescriptor(ImportUpdateIntent $intent): string
+    {
+        return match ($intent->kind) {
+            'value' => 'set',
+            'clear' => 'clear',
+            default => 'unchanged',
+        };
     }
 
     private function intentFrom(mixed $intent): ImportUpdateIntent
