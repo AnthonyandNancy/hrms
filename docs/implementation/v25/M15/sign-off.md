@@ -1,12 +1,12 @@
 # V2.5 M15 — 绩效 sign-off
 
 - **Status:** PASS (with the global plan conflict noted in `docs/implementation/v25/21-final-acceptance.md`)
-- **HEAD:** `e18b1da4`
+- **HEAD:** `2fe5963d`
 - **Executed:** 2026-11-29
 - **Step owner:** Step 11
 - **Clean stack:** `node scripts/run_v25_real_gate.mjs` against `http://127.0.0.1:5181` — PASS 58/58
 - **Upgrade stack:** `node scripts/run_v25_real_gate.mjs` against `http://127.0.0.1:5182` — PASS 58/58
-- **Full gate:** `pnpm gate:all` — PASS 22/22 on `e18b1da4`
+- **Full gate:** `pnpm gate:all` — PASS 22/22 on `2fe5963d`
 - **Real browser evidence:** `evidence/v25/release-browser-final-clean/`, `evidence/v25/release-browser-final-upgrade/`
 - **Route evidence:** 37/37 routes have screenshots at 1024/1280/1440/1920; zoom evidence for `/hr/employees`, `/system/users`, `/payroll`; overlay evidence for requisition drawer and user create dialog.
 - **Scope proved:** manager scoring, published readonly

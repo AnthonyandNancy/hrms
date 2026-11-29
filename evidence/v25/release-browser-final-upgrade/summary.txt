@@ -1,4 +1,4 @@
-# V2.5 real-browser gate 2026-11-29T05:43:14.234Z
+# V2.5 real-browser gate 2026-11-29T06:18:47.085Z
 frontend=http://127.0.0.1:5182
 backend=http://127.0.0.1:5182
 total=58 passed=58 failed=0 skipped=0

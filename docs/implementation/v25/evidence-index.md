@@ -1,18 +1,18 @@
 # FactoryHR V2.5 — Evidence Index
 
-- **HEAD:** `e18b1da4`
+- **HEAD:** `2fe5963d`
 - **Date:** 2026-11-29 (Asia/Singapore)
 - **Clean gate:** `evidence/v25/release-browser-final-clean/summary.txt` — PASS 58/58, 0 skipped
 - **Upgrade gate:** `evidence/v25/release-browser-final-upgrade/summary.txt` — PASS 58/58, 0 skipped
-- **Full matrix:** `gate-all-e18.log` — PASS 22/22
+- **Full matrix:** `gate-all-final.log` — PASS 22/22
 - **Disposition ledger:** `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.csv`
 
 ## 1. Environment provenance
 
 | Environment | URL | Commit | SPA build | DB | Migrations | Health |
 |---|---|---|---|---|---|---|
-| Clean | http://127.0.0.1:5181 | e18b1da4 | e18b1da4 | factoryhr_v25_clean_final | 103 | PASS |
-| Upgrade | http://127.0.0.1:5182 | e18b1da4 | e18b1da4 | factoryhr_v25_upgrade | 103 (99 baseline + 4 forward) | PASS |
+| Clean | http://127.0.0.1:5181 | 2fe5963d | 2fe5963d | factoryhr_v25_clean_final | 103 | PASS |
+| Upgrade | http://127.0.0.1:5182 | 2fe5963d | 2fe5963d | factoryhr_v25_upgrade | 103 (99 baseline + 4 forward) | PASS |
 
 ## 2. Browser evidence inventory
 
@@ -110,11 +110,11 @@
 
 ## 6. Gate logs
 
-- `gate-all-e18.log`
-- `evidence-v25-real-gate-e18-clean.log`
-- `evidence-v25-real-gate-e18-upgrade.log`
+- `gate-all-final.log`
+- `evidence-v25-real-gate-2fe-clean.log`
+- `evidence-v25-real-gate-2fe-upgrade.log`
 
 ## 7. Limitations / BLOCKED
 
 - Plan `E01–E28 from V2.5 05`: authoritative definitions are absent from the repository. Available sources provide V2.3 `E2E-01–E2E-12` and V1 `E01–E10`; mapping was not invented. **BLOCKED** at the plan-reference level; all available module and cross-module flows were executed through the 58-test real gate.
-- Clean/upgrade images were packaged from the proven exact source tree using locally cached dependencies due Docker registry TLS failure; source content is identical to `e18b1da4`, and `/v1/meta` plus SPA build SHA match.
+- Clean/upgrade images were packaged from the proven exact source tree using locally cached dependencies due Docker registry TLS failure; source content is identical to `2fe5963d`, and `/v1/meta` plus SPA build SHA match.

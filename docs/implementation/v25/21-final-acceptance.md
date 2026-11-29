@@ -1,7 +1,7 @@
 # FactoryHR V2.5 — Final Requirement Acceptance
 
 - **Date:** 2026-11-29 (Asia/Singapore)
-- **HEAD:** `e18b1da4`
+- **HEAD:** `2fe5963d`
 - **Plan:** `docs/superpowers/plans/2026-11-28-v2-5-remediation-implementation-plan.md`
 - **Clean environment:** `http://127.0.0.1:5181`, database `factoryhr_v25_clean_final`
 - **Upgrade environment:** `http://127.0.0.1:5182`, database `factoryhr_v25_upgrade`
@@ -15,7 +15,7 @@
 The management actor / employee subject separation, employee-as-business-object rule, removal
 of the business employee self-service portal, single versioned import platform, Element Plus UI
 migration, real contract/permission enforcement and V2.4 payroll preservation are implemented and
-verified against both a clean install and an upgraded V2.4 database. The same `e18b1da4` images
+verified against both a clean install and an upgraded V2.4 database. The same `2fe5963d` images
 served both environments. All 58 real Playwright tests executed with zero skips on each environment.
 
 ## 2. Completed plan steps
@@ -40,16 +40,16 @@ served both environments. All 58 real Playwright tests executed with zero skips 
 
 | Check | Result | Evidence |
 |---|---|---|
-| Backend PHPUnit | PASS | `gate-all-e18.log` |
-| Pint | PASS | `gate-all-e18.log` |
-| PHPStan | PASS | `gate-all-e18.log` |
-| capability:audit | PASS | `gate-all-e18.log` |
-| arch:test | PASS | `gate-all-e18.log` |
-| OpenAPI lint/validate/check | PASS | `gate-all-e18.log` |
-| Actions / page model | PASS | `gate-all-e18.log` |
-| Frontend typecheck / lint / build | PASS | `gate-all-e18.log` |
-| Frontend unit suite | PASS | `gate-all-e18.log` |
-| Product UI/route/module audits | PASS | `gate-all-e18.log` |
+| Backend PHPUnit | PASS | `gate-all-final.log` |
+| Pint | PASS | `gate-all-final.log` |
+| PHPStan | PASS | `gate-all-final.log` |
+| capability:audit | PASS | `gate-all-final.log` |
+| arch:test | PASS | `gate-all-final.log` |
+| OpenAPI lint/validate/check | PASS | `gate-all-final.log` |
+| Actions / page model | PASS | `gate-all-final.log` |
+| Frontend typecheck / lint / build | PASS | `gate-all-final.log` |
+| Frontend unit suite | PASS | `gate-all-final.log` |
+| Product UI/route/module audits | PASS | `gate-all-final.log` |
 | Real browser clean | PASS 58/58 | `evidence/v25/release-browser-final-clean/` |
 | Real browser upgrade | PASS 58/58 | `evidence/v25/release-browser-final-upgrade/` |
 | 37-route responsive matrix | PASS 37/37 × four widths | screenshot files |
@@ -83,7 +83,7 @@ and scoped-theme exceptions are visible rather than misrepresented as a zero-fin
 - Fresh database `factoryhr_v25_clean_final` with 103 applied migrations.
 - `hrms:install` created the single administrator, 180 capabilities, 14 role templates and 205 page grants.
 - Synthetic demo identities and real API-seeded payroll/performance/recruitment/contract/training rows used only.
-- `GET /v1/meta` reported commit `e18b1da4` and `spa_build_sha=e18b1da4`.
+- `GET /v1/meta` reported commit `2fe5963d` and `spa_build_sha=2fe5963d`.
 - `/v1/health` reported database/cache/storage healthy.
 
 ### Upgraded V2.4 database
@@ -91,7 +91,7 @@ and scoped-theme exceptions are visible rather than misrepresented as a zero-fin
 - 99 baseline migrations became 103; no migration was edited.
 - Preserved data before/after: users, 12 persons/employments, 2 contracts, 1 original payroll run, 12 payroll employee rows, 46 audit events.
 - The original run remained `CALCULATED`; a separate synthetic run was advanced through REVIEWED → APPROVED → PUBLISHED by four distinct actors, preserving SOD.
-- `GET /v1/meta` reported the same commit `e18b1da4` and SPA build.
+- `GET /v1/meta` reported the same commit `2fe5963d` and SPA build.
 
 ## 6. Module sign-offs
 
@@ -131,7 +131,7 @@ and scoped-theme exceptions are visible rather than misrepresented as a zero-fin
 2. **Docker registry network failure during exact-HEAD image packaging.**
    - `docker compose build` failed at `pnpm install` and Alpine mirror fetches with TLS/connection resets.
    - The images were packaged from the exact proven source tree and host-installed frozen dependencies;
-     `frontend/dist` was built at `e18b1da4` and `/v1/meta`/SPA build SHA both report `e18b1da4`.
+     `frontend/dist` was built at `2fe5963d` and `/v1/meta`/SPA build SHA both report `2fe5963d`.
    - No dependency was added or changed; the lockfile hash is unchanged.
 
 3. **`gate:all` still contains a collection-only `e2e:collect` stage.**

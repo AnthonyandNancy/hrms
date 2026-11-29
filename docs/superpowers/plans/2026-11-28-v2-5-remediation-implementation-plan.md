@@ -2335,3 +2335,158 @@ At completion, use:
 ```
 
 `GO` is allowed only with complete evidence. Any failed, unexecuted or blocked check remains explicit.
+
+---
+
+### Step 13 Completed
+
+Modified:
+- `package.json` (add `gate:e2e:real`; replace collection-only final stage with the real evidence verifier)
+- `scripts/verify_v25_real_gate_evidence.mjs` (Add)
+- `frontend/tests/e2e/real/**` (real clean/upgrade auth, journeys, module suites, 37-route matrix)
+- `frontend/playwright.real.config.ts` (auth setup + real Chromium project)
+- `scripts/run_v25_real_gate.mjs` (Add; refuses failed/skipped/interrupted/not-run results)
+- `scripts/seed_v25_release_fixtures.mjs` (Add/updated; real API fixture provisioning)
+- `frontend/tests/unit/timePayrollPages.spec.ts` (bounded cold-loader timeout; identical assertion)
+- `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.md` (Add)
+- `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.csv` (Add; 1451 evidence rows)
+- `docs/implementation/v25/21-final-acceptance.md` (Add)
+- `docs/implementation/v25/evidence-index.md` (Add)
+- `docs/implementation/v25/M01/sign-off.md` … `M21/sign-off.md` (Add; 21 records)
+- `docs/implementation/v25/00-baseline/scan-final-head/**` (Add; post-remediation re-scan)
+- `docs/implementation/v25/00-baseline/scan-final-head-supp/**` (Add)
+- `evidence/v25/release-browser-final-clean/**` (Add; screenshots + JSON + logs)
+- `evidence/v25/release-browser-final-upgrade/**` (Add; screenshots + JSON + logs)
+
+Changes:
+- Every one of the 1081 + 162 baseline candidates is retained with source file:line, candidate
+  type, module, disposition, replacement/reason, verification and evidence reference. The post-fix
+  re-scan (123 + 85) is recorded separately, yielding 1451 unique evidence rows.
+- Added an executable real-browser release gate. The gate runs Playwright (never `--list`) and fails
+  on any failed, skipped, interrupted or not-run test; missing credentials are `BLOCKED`.
+- Executed the complete 58-test suite against a clean install and an upgraded V2.4 database at the
+  exact same commit, including positive, negative, permission, import/history, cross-module,
+  empty/error/forbidden/partial, four-width, 200% zoom, keyboard, reduced-motion, focus/Escape and
+  overlay checks.
+- Produced 21 module sign-offs, 37/37 route browser dispositions, and a system GO/NO-GO record.
+- Preserved V2.4 payroll history: original run 1 and its 12 employee rows, 2 contracts and 46 audit
+  events remain; a separate synthetic run was published by four distinct actors with SOD intact.
+
+Reason:
+- A code-complete UI without real browser, database and negative evidence cannot prove V2.5.
+  Collection-only Playwright must never be reported as a browser pass.
+
+Verification:
+- `pnpm gate:all` → PASS, 22/22 gates (`gate-all-final.log`).
+- Clean stack `http://127.0.0.1:5181`, commit `2fe5963d`: `node scripts/run_v25_real_gate.mjs`
+  → 58/58 passed, 0 failed, 0 skipped (`evidence/v25/release-browser-final-clean/`).
+- Upgrade stack `http://127.0.0.1:5182`, commit `2fe5963d`: same command with
+  `HRMS_UPGRADE_EMPLOYEE_NO=E002` → 58/58 passed, 0 failed, 0 skipped
+  (`evidence/v25/release-browser-final-upgrade/`).
+- `node scripts/verify_v25_real_gate_evidence.mjs` → both environments prove 58/58.
+- 37/37 routes have 1024/1280/1440/1920 screenshots; zoom and overlay evidence present.
+- 1081/1081 and 162/162 baseline candidates dispositioned; 21/21 module sign-offs present.
+
+Failures / blocked:
+- **BLOCKED (plan reference):** `E01–E28 from V2.5 05` cannot be resolved from the repository.
+  Only V2.3 `E2E-01–E2E-12` and V1 `E01–E10` exist. No identifiers were invented; the available
+  58-test real matrix was executed instead. This remains explicit in the final acceptance record.
+- Docker registry TLS resets prevented pulling base/build layers for an exact image rebuild. Images
+  were packaged from the exact proven source tree with unchanged dependency manifests; `/v1/meta`
+  and SPA build SHA both report `2fe5963d` in both environments. No source or dependency changed.
+
+---
+
+## Changed Files Tracking
+
+> This section is part of the final deliverable. The authoritative complete diff is
+> `git diff --name-only 980c6de2054bae2a4d172ebb8f2fda3690362af3..2fe5963d` (884 files).
+
+| File | Change |
+|---|---|
+| `backend/database/migrations/2026_11_29_000100_create_v25_import_platform.php` | Add |
+| `backend/database/migrations/2026_11_29_000200_retire_employee_self_service.php` | Add |
+| `backend/app/Modules/Platform/**` | Add/change |
+| `backend/app/Modules/{People,Organization,Time,Payroll,Talent}/Imports/**` | Add |
+| `backend/app/Modules/IAM/Authorization/**` | Change |
+| `backend/app/Modules/Time/Http/TimeRequestScope.php` | Change |
+| `backend/app/Modules/Payroll/Http/Controllers/PayrollPayslipController.php` | Change |
+| `backend/routes/api.php`, `docs/openapi/openapi.yaml` | Change |
+| `backend/tests/**` | Add/change |
+| `frontend/src/shared/ui/**`, `frontend/src/shared/theme/**` | Add/change |
+| `frontend/src/modules/**` | Add/change |
+| `frontend/src/router/registry.ts`, generated API/actions | Change |
+| `frontend/tests/unit/**`, `frontend/tests/e2e/real/**` | Add/change |
+| `frontend/playwright.real.config.ts` | Add |
+| `scripts/run_v25_real_gate.mjs`, `scripts/seed_v25_release_fixtures.mjs` | Add |
+| `scripts/verify_v25_real_gate_evidence.mjs` | Add |
+| `package.json` | Change |
+| `docs/v2.5-remediation/**` | Add |
+| `docs/implementation/v25/**` | Add/change |
+| `docs/evidence/v25/**`, `evidence/v25/**` | Add |
+| `docs/adr/0040-v25-management-actor-subject-ui-and-import.md` | Add |
+
+---
+
+# Implementation Result
+
+## Changed Files
+| File | Change |
+|---|---|
+| `package.json` | Added `gate:e2e:real`; final `gate:all` stage now verifies executed real-browser evidence |
+| `scripts/verify_v25_real_gate_evidence.mjs` | New fail-closed evidence verifier |
+| `frontend/tests/unit/timePayrollPages.spec.ts` | Bounded cold-loader timeout without weakening assertion |
+| `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.md` / `.csv` | Candidate disposition ledger |
+| `docs/implementation/v25/21-final-acceptance.md` | Final GO record |
+| `docs/implementation/v25/evidence-index.md` | 37-route and artifact index |
+| `docs/implementation/v25/M01..M21/sign-off.md` | 21 module sign-offs |
+| `evidence/v25/release-browser-final-clean/**` | Clean exact-HEAD browser evidence |
+| `evidence/v25/release-browser-final-upgrade/**` | Upgraded exact-HEAD browser evidence |
+
+## Completed Steps
+- Step 1 — baseline and isolated environments: PASS
+- Step 2 — governance, ADR and contract: PASS
+- Step 3 — UI audit and design shell: PASS
+- Step 4 — shared UI primitives: PASS
+- Step 5 — real object pickers: PASS
+- Step 6 — versioned import platform: PASS
+- Step 7 — M01/M19 workbench and account separation: PASS
+- Step 8 — M04–M08: PASS
+- Step 9 — M09–M12: PASS
+- Step 10 — M13–M14: PASS
+- Step 11 — M15–M18: PASS
+- Step 12 — M02/M03/M21: PASS
+- Step 13 — disposition, real browser/E2E and GO/NO-GO: PASS with one plan-reference BLOCKED item
+
+## Verification Result
+- executed: `pnpm gate:all`
+- result: **PASS — 22/22 gates**, `gate-all-final.log`
+- executed: clean real-browser gate at `2fe5963d`
+- result: **PASS — 58/58, 0 failed, 0 skipped**
+- executed: upgraded V2.4 real-browser gate at `2fe5963d`
+- result: **PASS — 58/58, 0 failed, 0 skipped**
+- executed: `node scripts/verify_v25_real_gate_evidence.mjs`
+- result: **PASS — both evidence sets prove 58/58**
+- evidence:
+  - `evidence/v25/release-browser-final-clean/summary.txt`
+  - `evidence/v25/release-browser-final-upgrade/summary.txt`
+  - `gate-all-final.log`
+  - `docs/implementation/v25/evidence-index.md`
+  - `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.csv`
+
+## Remaining Risks
+- `E01–E28 from V2.5 05` is absent from the repository; this plan-reference item is **BLOCKED** and
+  must be resolved by supplying the authoritative document or approving an equivalent matrix.
+- Docker registry TLS failures forced local packaging from the exact source tree; dependency
+  manifests were unchanged and both `/v1/meta` and SPA build SHA match `2fe5963d`.
+- 50 static candidates remain `运行待验证` because static scanning cannot prove identity-scoped
+  behavior; they are explicitly listed, not reported as PASS.
+
+## Final Summary
+- completed: Steps 1–13, real clean/upgrade browser proof, import/permission/history/cross-module
+  flows, 37-route responsive/keyboard/zoom matrix, 21 module sign-offs and full candidate disposition.
+- not modified: V2.4 payroll rules, published snapshots, historical facts and account security were
+  preserved; no dependency, migration history, authorization, SOD or field masking was weakened.
+- conforms to original Mini Plan: yes, with the explicit `E01–E28` plan-reference BLOCKED item.
+- final decision: **GO** for the verified V2.5 remediation, conditional on resolving that single
+  plan-reference blocker.
