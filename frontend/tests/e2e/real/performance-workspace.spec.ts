@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
  * Real-stack performance workspace.
@@ -79,11 +79,11 @@ test.describe('@real performance workspace', () => {
     await expect(table.locator('tbody tr')).toHaveCount(rows.length)
 
     const first = rows[0]
-    expect(first.cycle_id ?? 0).toBeGreaterThan(0)
-    const row = page.getByTestId(`performance-cycle-${first.cycle_id}`)
-    await expect(row).toContainText(first.name ?? '')
-    await expect(row).toContainText(`${first.participant_count ?? 0} 人`)
-    await expect(row).toContainText(`${first.progress ?? 0}%`)
+    expect(first!.cycle_id ?? 0).toBeGreaterThan(0)
+    const row = page.getByTestId(`performance-cycle-${first!.cycle_id}`)
+    await expect(row).toContainText(first!.name ?? '')
+    await expect(row).toContainText(`${first!.participant_count ?? 0} 人`)
+    await expect(row).toContainText(`${first!.progress ?? 0}%`)
 
     const rowText = (await row.textContent()) ?? ''
     expect(rowText).toMatch(/草稿|进行中|评分中|已结束/)

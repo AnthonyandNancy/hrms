@@ -59,8 +59,9 @@ test.describe('@real recruitment workspace', () => {
 
     await expect(page.getByTestId('requisition-table')).toBeVisible()
     const first = rows[0]
-    await expect(page.getByTestId(`requisition-row-${first.requisition_id ?? 0}`)).toContainText(first.title ?? '')
-    const text = await page.getByTestId(`requisition-row-${first.requisition_id ?? 0}`).textContent()
+    expect(first).toBeDefined()
+    await expect(page.getByTestId(`requisition-row-${first!.requisition_id ?? 0}`)).toContainText(first!.title ?? '')
+    const text = await page.getByTestId(`requisition-row-${first!.requisition_id ?? 0}`).textContent()
     expect(text ?? '').toMatch(/草稿|招聘中|已暂停|已关闭/)
     expect(text ?? '').not.toContain('¥NaN')
   })
@@ -134,7 +135,8 @@ test.describe('@real recruitment workspace', () => {
     }
 
     const first = rows[0]
-    await expect(page.getByTestId(`pipeline-card-${first.candidate_id ?? 0}`)).toContainText(first.display_name ?? '')
+    expect(first).toBeDefined()
+    await expect(page.getByTestId(`pipeline-card-${first!.candidate_id ?? 0}`)).toContainText(first!.display_name ?? '')
     await expect(page.getByTestId('candidate-requisition-filter')).toBeVisible()
   })
 

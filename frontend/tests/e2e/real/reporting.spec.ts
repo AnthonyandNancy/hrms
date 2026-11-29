@@ -24,6 +24,7 @@ test('@real M03 report catalog, run, export and download reauthorization', async
   const definitions = definitionsPayload.data?.items ?? []
   expect(definitions.length).toBeGreaterThan(0)
   const definition = definitions[0]
+  expect(definition).toBeDefined()
 
   // `/reports` shows only the surviving single workspace, not eight sub-routes.
   await page.goto('/reports', { waitUntil: 'load' })
@@ -31,7 +32,7 @@ test('@real M03 report catalog, run, export and download reauthorization', async
   await expect(page.getByTestId('reports-forbidden')).toHaveCount(0)
   await expect(page.getByTestId('report-catalog')).toBeVisible()
 
-  const definitionButton = page.getByTestId(`report-definition-${definition.code}`)
+  const definitionButton = page.getByTestId(`report-definition-${definition!.code}`)
   await expect(definitionButton).toBeVisible()
   await definitionButton.click()
 
@@ -60,7 +61,7 @@ test('@real M03 report catalog, run, export and download reauthorization', async
   if ((await exportPanel.count()) === 0) return
   await expect(exportPanel).toBeVisible()
 
-  const exportFields = definition.exportableFields ?? []
+  const exportFields = definition!.exportableFields ?? []
   if (exportFields.length === 0) return
 
   await page.getByTestId('export-submit').click()

@@ -57,9 +57,10 @@ test.describe('@real payroll workspace', () => {
     await expect(table.locator('tbody tr')).toHaveCount(rows.length)
 
     const first = rows[0]
-    expect(first.period ?? '').toMatch(/^\d{4}-\d{2}$/)
-    await expect(page.getByTestId(`payroll-run-${first.id}`)).toContainText(first.period ?? '')
-    await expect(page.getByTestId(`payroll-run-${first.id}`)).toContainText('人')
+    expect(first).toBeDefined()
+    expect(first!.period ?? '').toMatch(/^\d{4}-\d{2}$/)
+    await expect(page.getByTestId(`payroll-run-${first!.id}`)).toContainText(first!.period ?? '')
+    await expect(page.getByTestId(`payroll-run-${first!.id}`)).toContainText('人')
 
     // The list must show only the four brief stages, never a fabricated one.
     const stageText = await table.locator('tbody tr').first().textContent()
