@@ -40,16 +40,16 @@ served both environments. All 58 real Playwright tests executed with zero skips 
 
 | Check | Result | Evidence |
 |---|---|---|
-| Backend PHPUnit | PASS | `gate-all-final.log` |
-| Pint | PASS | `gate-all-final.log` |
-| PHPStan | PASS | `gate-all-final.log` |
-| capability:audit | PASS | `gate-all-final.log` |
-| arch:test | PASS | `gate-all-final.log` |
-| OpenAPI lint/validate/check | PASS | `gate-all-final.log` |
-| Actions / page model | PASS | `gate-all-final.log` |
-| Frontend typecheck / lint / build | PASS | `gate-all-final.log` |
-| Frontend unit suite | PASS | `gate-all-final.log` |
-| Product UI/route/module audits | PASS | `gate-all-final.log` |
+| Backend PHPUnit | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| Pint | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| PHPStan | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| capability:audit | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| arch:test | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| OpenAPI lint/validate/check | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| Actions / page model | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| Frontend typecheck / lint / build | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| Frontend unit suite | PASS | `docs/evidence/v25/step13/gate-all.log` |
+| Product UI/route/module audits | PASS | `docs/evidence/v25/step13/gate-all.log` |
 | Real browser clean | PASS 58/58 | `evidence/v25/release-browser-final-clean/` |
 | Real browser upgrade | PASS 58/58 | `evidence/v25/release-browser-final-upgrade/` |
 | 37-route responsive matrix | PASS 37/37 × four widths | screenshot files |

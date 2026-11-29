@@ -2377,7 +2377,7 @@ Reason:
   Collection-only Playwright must never be reported as a browser pass.
 
 Verification:
-- `pnpm gate:all` → PASS, 22/22 gates (`gate-all-final.log`).
+- `pnpm gate:all` → PASS, 22/22 gates (`docs/evidence/v25/step13/gate-all.log`).
 - Clean stack `http://127.0.0.1:5181`, commit `2fe5963d`: `node scripts/run_v25_real_gate.mjs`
   → 58/58 passed, 0 failed, 0 skipped (`evidence/v25/release-browser-final-clean/`).
 - Upgrade stack `http://127.0.0.1:5182`, commit `2fe5963d`: same command with
@@ -2460,7 +2460,7 @@ Failures / blocked:
 
 ## Verification Result
 - executed: `pnpm gate:all`
-- result: **PASS — 22/22 gates**, `gate-all-final.log`
+- result: **PASS — 22/22 gates**, `docs/evidence/v25/step13/gate-all.log`
 - executed: clean real-browser gate at `2fe5963d`
 - result: **PASS — 58/58, 0 failed, 0 skipped**
 - executed: upgraded V2.4 real-browser gate at `2fe5963d`
@@ -2470,7 +2470,7 @@ Failures / blocked:
 - evidence:
   - `evidence/v25/release-browser-final-clean/summary.txt`
   - `evidence/v25/release-browser-final-upgrade/summary.txt`
-  - `gate-all-final.log`
+  - `docs/evidence/v25/step13/gate-all.log`
   - `docs/implementation/v25/evidence-index.md`
   - `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.csv`
 

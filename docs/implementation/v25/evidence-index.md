@@ -4,7 +4,7 @@
 - **Date:** 2026-11-29 (Asia/Singapore)
 - **Clean gate:** `evidence/v25/release-browser-final-clean/summary.txt` — PASS 58/58, 0 skipped
 - **Upgrade gate:** `evidence/v25/release-browser-final-upgrade/summary.txt` — PASS 58/58, 0 skipped
-- **Full matrix:** `gate-all-final.log` — PASS 22/22
+- **Full matrix:** `docs/evidence/v25/step13/gate-all.log` — PASS 22/22
 - **Disposition ledger:** `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.csv`
 
 ## 1. Environment provenance
@@ -110,9 +110,9 @@
 
 ## 6. Gate logs
 
-- `gate-all-final.log`
-- `evidence-v25-real-gate-2fe-clean.log`
-- `evidence-v25-real-gate-2fe-upgrade.log`
+- `docs/evidence/v25/step13/gate-all.log`
+- `docs/evidence/v25/step13/real-gate-clean.log`
+- `docs/evidence/v25/step13/real-gate-upgrade.log`
 
 ## 7. Limitations / BLOCKED
 
