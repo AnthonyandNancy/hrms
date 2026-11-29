@@ -126,6 +126,36 @@ final class OrganizationImportHandlersTest extends PeopleTestCase
         $this->assertSame($before, $this->businessCounts(), 'Successful grade validation must not write business tables.');
     }
 
+    public function test_position_commit_rejects_a_grade_deactivated_after_preview_without_partial_write(): void
+    {
+        $this->createGrade('P-TOCTOU');
+        $context = $this->context();
+
+        $normalized = $this->normalizePosition([
+            'code' => 'IMPORT-TOCTOU-POSITION',
+            'grade' => 'P-TOCTOU',
+        ]);
+
+        $grade = PositionGrade::query()->where('code', 'P-TOCTOU')->firstOrFail();
+        $grade->forceFill(['active' => false])->save();
+
+        $before = $this->businessCounts();
+        $exception = null;
+
+        try {
+            $this->positionHandler()->commit($normalized, $context);
+        } catch (ImportRowException $exception) {
+            // Expected once commit revalidates the grade reference.
+        }
+
+        $this->assertSame($before, $this->businessCounts(), 'A rejected commit must not write a partial position.');
+        $this->assertNotNull($exception, 'Commit must revalidate a grade deactivated after preview.');
+        $this->assertSame('POSITION_GRADE_NOT_FOUND', $exception->errorCode);
+        $this->assertSame('grade', $exception->field);
+        $this->assertSame('职级不存在或已停用。', $exception->getMessage());
+        $this->assertDatabaseMissing('positions', ['code' => 'IMPORT-TOCTOU-POSITION']);
+    }
+
     public function test_normalize_and_classify_perform_zero_business_writes(): void
     {
         $this->createGrade('P5');

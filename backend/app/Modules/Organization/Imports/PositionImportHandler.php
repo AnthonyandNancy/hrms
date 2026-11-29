@@ -178,6 +178,18 @@ final class PositionImportHandler implements ImportDomainHandler
             }
         }
 
+        // Revalidate the grade reference at execution time as well; the
+        // preview may be up to 24 hours old and the grade may be deactivated.
+        $grade = $normalized['grade'] !== null ? trim((string) $normalized['grade']) : null;
+
+        if ($grade !== null && $grade !== '') {
+            try {
+                $this->catalog->assertActiveGrade($grade);
+            } catch (ValidationException $exception) {
+                throw new ImportRowException('POSITION_GRADE_NOT_FOUND', 'grade', '职级不存在或已停用。');
+            }
+        }
+
         try {
             $position = $this->positions->open([
                 'code' => $code,
