@@ -74,6 +74,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->bind(OnboardingContractDraftWriter::class, OnboardingContractDraftService::class);
         $this->app->bind(EmployeeImportHandler::class, fn ($app): EmployeeImportHandler => new EmployeeImportHandler(
             $app->make(PeopleDirectory::class),
+            $app->make(EmploymentLifecycleDirectory::class),
             $app->make(OrganizationDirectory::class),
             $app->make(OnboardingDraftStore::class),
             $app->make(OnboardingCaseCommand::class),

@@ -6,6 +6,7 @@ namespace App\Modules\People\Imports;
 
 use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
 use App\Modules\Organization\Contracts\OrganizationDirectory;
+use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
 use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\Person;
@@ -46,6 +47,7 @@ final class EmployeeImportHandler implements ImportDomainHandler
 
     public function __construct(
         private readonly PeopleDirectory $people,
+        private readonly EmploymentLifecycleDirectory $employments,
         private readonly OrganizationDirectory $organization,
         private readonly OnboardingDraftStore $drafts,
         private readonly OnboardingCaseCommand $onboarding,
@@ -321,14 +323,27 @@ final class EmployeeImportHandler implements ImportDomainHandler
             throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '更新模式下员工编号必须存在。');
         }
 
+        $current = $this->currentCreateOnlyValues($employmentId, $context->businessDate);
+
         foreach (self::CREATE_ONLY_FIELDS as $field) {
-            if (trim((string) ($row[$field] ?? '')) !== '') {
-                throw new ImportRowException(
-                    'IMPORT_FIELD_NOT_UPDATABLE',
-                    $field,
-                    '员工导入更新模式不能修改部门、岗位、入职日期、雇佣类型、工作地点、薪酬或币种。',
-                );
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
             }
+
+            // A generated update template may repeat the current immutable
+            // facts. Only a real difference is rejected; blank still means
+            // "leave unchanged".
+            if (($current[$field] ?? null) !== null && $supplied === $current[$field]) {
+                continue;
+            }
+
+            throw new ImportRowException(
+                'IMPORT_FIELD_NOT_UPDATABLE',
+                $field,
+                '员工导入更新模式不能修改部门、岗位、入职日期、雇佣类型、工作地点、薪酬或币种。',
+            );
         }
 
         $nameIntent = $this->importIntent($row, 'legal_name', false, $context->mode);
@@ -350,6 +365,45 @@ final class EmployeeImportHandler implements ImportDomainHandler
             'name_intent' => $nameIntent,
             'email_intent' => $emailIntent,
             'mobile_intent' => $this->importIntent($row, 'mobile', false, $context->mode),
+        ];
+    }
+
+    /**
+     * Current values for create-template columns that update files may repeat
+     * but never change. Missing current values (for example an unassigned
+     * employee) mean any supplied value is a real change and is rejected.
+     *
+     * @return array<string, string|null>
+     */
+    private function currentCreateOnlyValues(int $employmentId, string $businessDate): array
+    {
+        $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
+        $orgUnitCode = null;
+        $positionCode = null;
+
+        if ($snapshot !== null) {
+            foreach ($this->organization->tree($businessDate) as $unit) {
+                if ((int) $unit['id'] === $snapshot->orgUnitId) {
+                    $orgUnitCode = (string) $unit['code'];
+                    break;
+                }
+            }
+
+            foreach ($this->organization->positions($businessDate) as $position) {
+                if ($snapshot->positionId !== null && (int) $position['id'] === $snapshot->positionId) {
+                    $positionCode = (string) $position['code'];
+                    break;
+                }
+            }
+        }
+
+        $employment = $this->employments->employment($employmentId);
+
+        return [
+            'org_unit_code' => $orgUnitCode,
+            'position_code' => $positionCode,
+            'hire_date' => $employment?->hireDate,
+            'employment_type' => $employment?->employmentType,
         ];
     }
 

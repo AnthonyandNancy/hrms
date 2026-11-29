@@ -344,7 +344,7 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
             'org_unit_code' => 'UP-ANY-ORG',
             'position_code' => 'UP-ANY-POSITION',
             'hire_date' => '2026-12-01',
-            'employment_type' => 'FULL_TIME',
+            'employment_type' => 'CONTRACTOR',
             'work_location' => 'Shanghai',
             'salary_minor' => '10000',
             'currency' => 'CNY',
@@ -516,6 +516,30 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
         $this->assertCount(1, $onboarding->submissions);
         $this->assertSame('UP-CREATE-0001', $onboarding->submissions[0]['employee_no'] ?? null);
         $this->assertNoIamUserWasCreated($usersBefore);
+    }
+
+    public function test_update_mode_accepts_create_template_values_that_match_the_existing_employee(): void
+    {
+        $scenario = $this->scenario();
+        $org = $scenario->orgUnit('UP-CURRENT-ORG', null, 'Synthetic Current Org');
+        $employment = $scenario->employment(
+            $scenario->person(['legal_name' => 'Synthetic Repeating']),
+            'UP-REPEAT',
+        );
+        $scenario->assignment($employment, $org);
+        $context = $this->contextWithMode('update');
+        $handler = $this->employeeHandler();
+
+        $normalized = $handler->normalize($this->updateRow([
+            'employee_no' => 'UP-REPEAT',
+            'legal_name' => 'Synthetic Repeating After',
+            'org_unit_code' => 'UP-CURRENT-ORG',
+            'hire_date' => '2026-01-01',
+            'employment_type' => 'FULL_TIME',
+        ]), $context);
+
+        $this->assertSame('update', $handler->classify($normalized, $context)['action']);
+        $this->assertArrayNotHasKey('org_unit_code', $normalized);
     }
 
     private function employeeHandler(): EmployeeImportHandler
