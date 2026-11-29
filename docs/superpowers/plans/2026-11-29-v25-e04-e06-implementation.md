@@ -46,7 +46,7 @@
 - Consumes: existing `ImportJobService::upload()` callers, `ImportContext` constructor.
 - Produces:
   - `ImportJob::MODE_CREATE = 'create'`, `ImportJob::MODE_UPDATE = 'update'`
-  - `ImportContext::__construct(AuthenticatedPrincipal $principal, int $jobId, string $businessDate, string $scopeHash, string $mode)`
+  - `ImportContext::__construct(AuthenticatedPrincipal $principal, int $jobId, string $businessDate, string $scopeHash, string $mode = 'create')` using a plain string so the contract layer does not depend on the Platform Imports model
   - `ImportJobService::upload(AuthenticatedPrincipal $principal, string $type, string $originalName, string $contents, string $businessDate, string $mode = ImportJob::MODE_CREATE): ImportJob`
   - `ImportJobService::template(string $type, string $format, string $mode = ImportJob::MODE_CREATE): array`
   - OpenAPI `ImportJob.mode: create|update`
@@ -138,7 +138,7 @@ public function __construct(
     public int $jobId,
     public string $businessDate,
     public string $scopeHash,
-    public string $mode = ImportJob::MODE_CREATE,
+    public string $mode = 'create',
 ) {}
 ```
 
@@ -1100,6 +1100,7 @@ $preview['clear_rows'] = array_map(static fn (array $row): int => (int) $row['so
 
 ```ts
 const clearConfirmed = ref(false)
+const clearRowNumbers = computed(() => (job.value?.preview?.clearRows ?? []).join(', '))
 const needsClearConfirmation = computed(() => job.value?.preview?.requiresClearConfirmation === true)
 const canCommit = computed(
   () => job.value !== null
@@ -1135,7 +1136,6 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/app/Modules back/tests 2>/dev/null || true
 git add backend/app/Modules backend/tests/Feature/Imports/ImportUpdateSafetyTest.php \
   frontend/src/shared/ui/ImportWizard.vue frontend/tests/unit/importWizard.spec.ts
 git commit -m "feat(import): reject duplicate update keys and require clear confirmation"
