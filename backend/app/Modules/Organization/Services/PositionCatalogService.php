@@ -10,6 +10,7 @@ use App\Modules\Organization\Models\PositionQualification;
 use App\Modules\People\Contracts\AssignmentDirectory;
 use App\Modules\People\Contracts\AssignmentOccupant;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\Clock;
@@ -112,6 +113,29 @@ final class PositionCatalogService
             'resource' => 'position_qualifications',
             'filters' => ['position_id' => $positionId],
         ]);
+    }
+
+    public function assertActiveGrade(?string $code): ?PositionGrade
+    {
+        if ($code === null || trim($code) === '') {
+            return null;
+        }
+
+        /** @var PositionGrade|null $grade */
+        $grade = PositionGrade::query()
+            ->where('code', trim($code))
+            ->where('active', true)
+            ->first();
+
+        if ($grade === null) {
+            throw new ValidationException(
+                ['grade' => ['职级不存在或已停用。']],
+                '职级不存在或已停用。',
+                ['reason' => 'POSITION_GRADE_NOT_FOUND'],
+            );
+        }
+
+        return $grade;
     }
 
     /**

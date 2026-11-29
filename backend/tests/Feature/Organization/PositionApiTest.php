@@ -15,6 +15,12 @@ final class PositionApiTest extends PeopleTestCase
         $scenario = $this->scenario();
         $org = $scenario->orgUnit('POS-ORG');
 
+        $this->postJson('/v1/positions/grades', [
+            'code' => 'P5',
+            'name' => 'Professional 5',
+            'level' => 5,
+        ], ['Idempotency-Key' => 'position-api-grade-p5'])->assertCreated();
+
         $created = $this->postJson('/v1/positions', [
             'org_unit_id' => $org->id,
             'code' => 'ENG-001',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Http\Controllers;
 
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Organization\Services\PositionCatalogService;
 use App\Modules\Organization\Services\PositionService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\Authorizer;
@@ -25,6 +26,7 @@ final class PositionController
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
         private readonly PositionService $positions,
+        private readonly PositionCatalogService $catalog,
         private readonly CommandRunner $commands,
     ) {}
 
@@ -85,6 +87,8 @@ final class PositionController
             $this->assertManagesOrgUnit($principal, (int) $data['org_unit_id']);
         }
 
+        $this->catalog->assertActiveGrade(isset($data['grade']) ? (string) $data['grade'] : null);
+
         $payload = [
             'org_unit_id' => isset($data['org_unit_id']) ? (int) $data['org_unit_id'] : null,
             'code' => trim((string) $data['code']),
@@ -131,6 +135,8 @@ final class PositionController
             'headcount_limit' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'status' => ['sometimes', 'string', 'in:ACTIVE,DISABLED'],
         ]);
+
+        $this->catalog->assertActiveGrade(isset($data['grade']) ? (string) $data['grade'] : null);
 
         $payload = ['position_id' => $id];
 
