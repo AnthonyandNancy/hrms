@@ -6322,8 +6322,6 @@ export interface components {
         ImportJobSummary: {
             id: number;
             type: string;
-            /** @enum {string} */
-            mode: "create" | "update";
             schema_version: string;
             /** @enum {string} */
             format: "xlsx" | "csv";
@@ -14509,6 +14507,8 @@ export interface operations {
             /** @description Template bytes; XLSX by default, UTF-8 CSV when requested */
             200: {
                 headers: {
+                    /** @description Effective import mode used to build the template. */
+                    "X-Import-Mode"?: "create" | "update";
                     [name: string]: unknown;
                 };
                 content: {

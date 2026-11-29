@@ -9,6 +9,7 @@ use App\Modules\Platform\Imports\Services\ImportJobService;
 use App\Shared\Auth\AuthenticatedPrincipal;
 use App\Shared\Exceptions\ValidationException;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\ImportFileFixtures;
 use Tests\Support\PeopleTestCase;
 
 final class ImportModeTest extends PeopleTestCase
@@ -32,7 +33,7 @@ final class ImportModeTest extends PeopleTestCase
     public function test_upload_persists_the_requested_mode_and_defaults_to_create(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-MODE-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['MODE-0001', '合成模式导入', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]);
 
@@ -59,7 +60,7 @@ final class ImportModeTest extends PeopleTestCase
     public function test_upload_rejects_an_unknown_mode_before_a_job_exists(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-MODE-INVALID-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['MODE-0002', '合成非法模式', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]);
         $before = ImportJob::query()->count();
@@ -71,15 +72,44 @@ final class ImportModeTest extends PeopleTestCase
             'file' => $this->fakeUpload('employees-invalid-mode.csv', $csv),
         ], [
             'Idempotency-Key' => 'mode-invalid',
-        ])->assertStatus(422);
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'IMPORT_MODE_INVALID')
+            ->assertJsonPath('data.fields.mode.0', '导入模式必须是 create 或 update。')
+            // The controller guard owns this localized presentation message;
+            // the service fallback uses a different message, so removing the
+            // controller guard makes this test fail instead of silently
+            // succeeding through defence in depth.
+            ->assertJsonPath('message', '请选择有效的导入模式（create 或 update）。');
 
         $this->assertSame($before, ImportJob::query()->count());
+    }
+
+    public function test_template_rejects_an_unknown_mode_with_a_stable_reason(): void
+    {
+        $this->get('/v1/imports/types/employees/template?mode=replace-all&format=csv')
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('data.reason', 'IMPORT_MODE_INVALID')
+            ->assertJsonPath('data.fields.mode.0', '导入模式必须是 create 或 update。')
+            ->assertJsonPath('message', '请选择有效的导入模式（create 或 update）。');
+    }
+
+    public function test_template_service_rejects_an_unknown_mode_with_a_stable_reason(): void
+    {
+        try {
+            $this->app->make(ImportJobService::class)->template('employees', 'csv', 'replace-all');
+            $this->fail('The import service must reject an unknown template mode.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('IMPORT_MODE_INVALID', (string) ($exception->details()['reason'] ?? ''));
+            $this->assertSame(['mode' => ['导入模式必须是 create 或 update。']], (array) ($exception->details()['fields'] ?? []));
+        }
     }
 
     public function test_import_service_rejects_an_unknown_mode_with_a_stable_reason(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-MODE-SERVICE-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['MODE-0003', '合成服务模式', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]);
 
@@ -113,7 +143,7 @@ final class ImportModeTest extends PeopleTestCase
     public function test_preview_hash_and_payload_are_bound_to_the_job_mode(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-MODE-HASH-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['MODE-0004', '合成模式哈希', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]);
 
@@ -150,36 +180,5 @@ final class ImportModeTest extends PeopleTestCase
         $this->assertSame($mode, (string) $preview->json('data.preview.mode'));
 
         return $jobId;
-    }
-
-    /**
-     * @param  list<array{0:string,1:string,2:string,3:string,4:string,5:string}>  $rows
-     */
-    private function employeeCsv(array $rows): string
-    {
-        $csv = $this->csvLine(['员工编号', '姓名', '部门编码', '入职日期', '雇佣类型', '基本工资(分)', '币种'])."\n";
-
-        foreach ($rows as $row) {
-            $csv .= $this->csvLine([
-                (string) $row[0],
-                (string) $row[1],
-                (string) $row[2],
-                (string) $row[3],
-                (string) $row[4],
-                (string) $row[5],
-                $row[5] === '' ? ' ' : 'CNY',
-            ])."\n";
-        }
-
-        return $csv;
-    }
-
-    /** @param list<string> $fields */
-    private function csvLine(array $fields): string
-    {
-        return implode(',', array_map(
-            static fn (string $value): string => '"'.str_replace('"', '""', $value).'"',
-            $fields,
-        ));
     }
 }

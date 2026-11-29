@@ -657,11 +657,10 @@ components:
         preview: {}
     ImportJobSummary:
       type: object
-      required: [id, type, mode, schema_version, format, status, original_name, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, validated_at, committed_at, created_at]
+      required: [id, type, schema_version, format, status, original_name, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, validated_at, committed_at, created_at]
       properties:
         id: { type: integer, minimum: 1 }
         type: { type: string }
-        mode: { type: string, enum: [create, update] }
         schema_version: { type: string }
         format: { type: string, enum: [xlsx, csv] }
         status: { type: string, enum: [UPLOADED, VALIDATING, INVALID, READY, RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
@@ -14313,6 +14312,12 @@ paths:
       responses:
         "200":
           description: Template bytes; XLSX by default, UTF-8 CSV when requested
+          headers:
+            X-Import-Mode:
+              description: Effective import mode used to build the template.
+              schema:
+                type: string
+                enum: [create, update]
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:

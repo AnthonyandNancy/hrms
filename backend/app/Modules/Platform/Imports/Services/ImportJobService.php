@@ -56,6 +56,8 @@ final class ImportJobService
      */
     public function template(string $type, string $format, string $mode = ImportJob::MODE_CREATE): array
     {
+        $this->assertMode($mode);
+
         $handler = $this->handlers->get($type);
         $definition = $this->definition($handler);
         $normalized = strtolower($format);
@@ -87,13 +89,7 @@ final class ImportJobService
         string $businessDate,
         string $mode = ImportJob::MODE_CREATE,
     ): ImportJob {
-        if (! in_array($mode, [ImportJob::MODE_CREATE, ImportJob::MODE_UPDATE], true)) {
-            throw new ValidationException(
-                ['mode' => ['导入模式必须是 create 或 update。']],
-                'The import mode is invalid.',
-                ['reason' => 'IMPORT_MODE_INVALID'],
-            );
-        }
+        $this->assertMode($mode);
 
         $handler = $this->handlers->get($type);
         $this->authorization->assertDomainManager($principal, $handler->capability(), $businessDate);
@@ -439,6 +435,17 @@ final class ImportJobService
             capability: $handler->capability(),
             columns: $handler->columns(),
         );
+    }
+
+    private function assertMode(string $mode): void
+    {
+        if (! in_array($mode, [ImportJob::MODE_CREATE, ImportJob::MODE_UPDATE], true)) {
+            throw new ValidationException(
+                ['mode' => ['导入模式必须是 create 或 update。']],
+                'The import mode is invalid.',
+                ['reason' => 'IMPORT_MODE_INVALID'],
+            );
+        }
     }
 
     private function context(AuthenticatedPrincipal $principal, ImportJob $job, string $businessDate): ImportContext

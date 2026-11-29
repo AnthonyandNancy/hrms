@@ -14,6 +14,7 @@ use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Contracts\AssigneeEligibility;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\ImportFileFixtures;
 use Tests\Support\PeopleTestCase;
 
 /**
@@ -27,7 +28,7 @@ final class ImportPlatformTest extends PeopleTestCase
         $this->authorizer->deniedCapabilities = [];
         $this->bindWorkflowFixture();
         $org = $this->scenario()->orgUnit('IMPORT-E2E-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['E2E-0001', '合成导入甲', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
             ['E2E-0002', '合成导入乙', (string) $org->code, '2026-12-02', 'FULL_TIME', '18000'],
         ]);
@@ -103,7 +104,7 @@ final class ImportPlatformTest extends PeopleTestCase
         $this->authorizer->deniedCapabilities = [];
         $this->bindWorkflowFixture();
         $org = $this->scenario()->orgUnit('IMPORT-PENDING-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['0007', '合成待补薪酬', (string) $org->code, '2026-12-01', 'FULL_TIME', ''],
         ]);
 
@@ -141,7 +142,7 @@ final class ImportPlatformTest extends PeopleTestCase
         $home = $this->scenario()->orgUnit('IMPORT-POS-HOME');
         $other = $this->scenario()->orgUnit('IMPORT-POS-OTHER');
         $position = $this->scenario()->position($other, 'IMPORT-POS-MISMATCH');
-        $csv = $this->employeeCsvWithPosition([
+        $csv = ImportFileFixtures::employeeCsvWithPosition([
             ['IMP-POS-1', '合成错部门岗位', (string) $home->code, (string) $position->code, '2026-12-01', 'FULL_TIME', '100000'],
         ]);
 
@@ -163,7 +164,7 @@ final class ImportPlatformTest extends PeopleTestCase
     public function test_stale_preview_hash_is_rejected_without_writing(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-STALE-ORG');
-        $jobId = $this->uploadAndValidate($this->employeeCsv([
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
             ['STALE-0001', '合成过期预览', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]));
 
@@ -182,7 +183,7 @@ final class ImportPlatformTest extends PeopleTestCase
     public function test_capability_revoked_between_preview_and_commit_returns_forbidden(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-REVOKE-ORG');
-        $jobId = $this->uploadAndValidate($this->employeeCsv([
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
             ['REVOKE-0001', '合成撤权', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]));
         $previewHash = (string) ImportJob::query()->findOrFail($jobId)->preview_hash;
@@ -224,10 +225,10 @@ final class ImportPlatformTest extends PeopleTestCase
     public function test_import_list_and_error_download_are_capability_guarded_and_formula_safe(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-ERROR-ORG');
-        $csv = $this->employeeCsv([
+        $csv = ImportFileFixtures::employeeCsv([
             ['=1+1', '合成公式', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]);
-        $jobId = $this->uploadAndValidate($this->employeeCsv([
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
             ['GOOD-0001', '合成正常', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]));
 
@@ -255,7 +256,7 @@ final class ImportPlatformTest extends PeopleTestCase
     public function test_import_history_is_scoped_to_authorized_domains_and_filterable(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-HISTORY-ORG');
-        $jobId = $this->uploadAndValidate($this->employeeCsv([
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
             ['HIST-0001', '合成历史', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]));
 
@@ -268,6 +269,7 @@ final class ImportPlatformTest extends PeopleTestCase
         $this->assertContains($jobId, $ids);
         foreach ((array) $history->json('data.items') as $row) {
             $this->assertSame('employees', $row['type'], 'History must only contain an authorized domain.');
+            $this->assertArrayNotHasKey('mode', $row, 'The history summary intentionally omits per-job mode.');
         }
 
         // A type outside the caller's domain grants is forbidden rather than
@@ -283,7 +285,7 @@ final class ImportPlatformTest extends PeopleTestCase
     public function test_other_actor_job_is_not_disclosed(): void
     {
         $org = $this->scenario()->orgUnit('IMPORT-ACTOR-ORG');
-        $jobId = $this->uploadAndValidate($this->employeeCsv([
+        $jobId = $this->uploadAndValidate(ImportFileFixtures::employeeCsv([
             ['ACTOR-0001', '合成他人', (string) $org->code, '2026-12-01', 'FULL_TIME', '15000'],
         ]));
 
@@ -361,52 +363,5 @@ final class ImportPlatformTest extends PeopleTestCase
         ])->assertOk();
 
         return $jobId;
-    }
-
-    /**
-     * @param  list<array{0:string,1:string,2:string,3:string,4:string,5:string}>  $rows
-     */
-    private function employeeCsv(array $rows): string
-    {
-        $csv = $this->csvLine(['员工编号', '姓名', '部门编码', '入职日期', '雇佣类型', '基本工资(分)', '币种']).'
-';
-
-        foreach ($rows as $row) {
-            $csv .= $this->csvLine([
-                (string) $row[0],
-                (string) $row[1],
-                (string) $row[2],
-                (string) $row[3],
-                (string) $row[4],
-                (string) $row[5],
-                $row[5] === '' ? ' ' : 'CNY',
-            ]).'
-';
-        }
-
-        return $csv;
-    }
-
-    /** @param list<array<int, string>> $rows */
-    private function employeeCsvWithPosition(array $rows): string
-    {
-        $csv = $this->csvLine(['员工编号', '姓名', '部门编码', '岗位编码', '入职日期', '雇佣类型', '基本工资(分)', '币种']).'
-';
-
-        foreach ($rows as $row) {
-            $csv .= $this->csvLine([...$row, 'CNY']).'
-';
-        }
-
-        return $csv;
-    }
-
-    /** @param list<string> $fields */
-    private function csvLine(array $fields): string
-    {
-        return implode(',', array_map(
-            static fn (string $value): string => '"'.str_replace('"', '""', $value).'"',
-            $fields,
-        ));
     }
 }

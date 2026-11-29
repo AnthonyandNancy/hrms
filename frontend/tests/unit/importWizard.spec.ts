@@ -4,6 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ImportWizard from '@/shared/ui/ImportWizard.vue'
 import { ApiError } from '@/api/errors'
 
+const axiosMock = vi.hoisted(() => ({
+  post: vi.fn(),
+  get: vi.fn(),
+}))
+
+vi.mock('axios', () => ({
+  default: {
+    post: axiosMock.post,
+    get: axiosMock.get,
+  },
+}))
+
 const api = vi.hoisted(() => ({
   listTypes: vi.fn(),
   upload: vi.fn(),
@@ -83,6 +95,8 @@ function mountWizard(props: Record<string, unknown> = {}): ReturnType<typeof mou
 
 beforeEach(() => {
   vi.clearAllMocks()
+  axiosMock.post.mockReset()
+  axiosMock.get.mockReset()
   api.listTypes.mockResolvedValue([type])
   api.downloadTemplate.mockResolvedValue(undefined)
   api.errorsUrl.mockReturnValue('/v1/imports/jobs/41/errors.csv')
@@ -140,6 +154,56 @@ describe('ImportWizard', () => {
     expect(api.upload).toHaveBeenCalledTimes(1)
     expect(api.upload.mock.calls[0]?.[0]).toBe('employees')
     expect(api.upload.mock.calls[0]?.[2]).toBe('update')
+  })
+
+  it('resets the selected mode to create when starting over', async () => {
+    api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
+    api.validate.mockResolvedValue(job({ status: 'INVALID', invalidRows: 1 }))
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await flushPromises()
+
+    const select = wrapper.get('[data-testid="import-mode"]')
+    select.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 'update')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="import-next-upload"]').trigger('click')
+    const input = wrapper.find('input[type="file"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'employees.csv', { type: 'text/csv' })],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+    await wrapper.get('[data-testid="import-upload-validate"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="import-mode"]').exists()).toBe(false)
+    await wrapper.findAll('button').find((button) => button.text() === '重新上传')?.trigger('click')
+    await flushPromises()
+
+    const resetSelect = wrapper.get('[data-testid="import-mode"]').findComponent({ name: 'ElSelect' })
+    expect(resetSelect.props('modelValue')).toBe('create')
+  })
+
+  it('puts the selected mode into the multipart upload FormData', async () => {
+    axiosMock.post.mockImplementation((_url: string, _body: FormData) => Promise.resolve({
+      data: {
+        data: job({ status: 'UPLOADED', previewHash: null, preview: null, mode: 'update' }),
+      },
+    }))
+    api.listTypes.mockResolvedValue([type])
+    const actual = await vi.importActual<typeof import('@/modules/platform/imports/api')>('@/modules/platform/imports/api')
+    const file = new File(['x'], 'employees.csv', { type: 'text/csv' })
+
+    await actual.uploadImportFile('employees', file, 'update', 'idem-mode-update')
+
+    expect(axiosMock.post).toHaveBeenCalledTimes(1)
+    const [url, body] = axiosMock.post.mock.calls[0] as [string, FormData]
+    expect(url).toBe('/v1/imports/jobs')
+    expect(body).toBeInstanceOf(FormData)
+    expect(body.get('type')).toBe('employees')
+    expect(body.get('mode')).toBe('update')
+    expect(body.get('file')).toBeInstanceOf(File)
   })
 
   it('builds template URLs with the selected mode', async () => {

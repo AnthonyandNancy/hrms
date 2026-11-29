@@ -93,7 +93,6 @@ final class ImportController
         $items = $query->forPage($page, $pageSize)->get()->map(fn (ImportJob $job): array => [
             'id' => (int) $job->id,
             'type' => (string) $job->type,
-            'mode' => (string) $job->mode,
             'schema_version' => (string) $job->schema_version,
             'format' => (string) $job->format,
             'status' => (string) $job->status,
@@ -122,10 +121,10 @@ final class ImportController
         $businessDate = $this->businessDates->today()->value();
         $data = $request->validate([
             'format' => ['nullable', 'string', 'in:xlsx,csv'],
-            'mode' => ['nullable', 'string', 'in:create,update'],
+            'mode' => ['nullable', 'string'],
         ]);
         $format = strtolower((string) ($data['format'] ?? 'xlsx'));
-        $mode = (string) ($data['mode'] ?? ImportJob::MODE_CREATE);
+        $mode = $this->requestedMode($data['mode'] ?? null);
         $template = $this->imports->template($type, $format, $mode);
         $this->authorization->assertDomainManager(
             $principal,
@@ -147,9 +146,10 @@ final class ImportController
         $principal = $this->principals->resolve();
         $data = $request->validate([
             'type' => ['required', 'string', 'max:64'],
-            'mode' => ['nullable', 'string', 'in:create,update'],
+            'mode' => ['nullable', 'string'],
             'file' => ['required', 'file', 'max:10240'],
         ]);
+        $mode = $this->requestedMode($data['mode'] ?? null);
         $file = $request->file('file');
 
         if ($file === null) {
@@ -163,7 +163,7 @@ final class ImportController
             (string) $file->getClientOriginalName(),
             is_string($contents) ? $contents : '',
             $this->businessDates->today()->value(),
-            (string) ($data['mode'] ?? ImportJob::MODE_CREATE),
+            $mode,
         );
 
         return ApiResponse::created($this->jobPayload($job));
@@ -331,6 +331,21 @@ final class ImportController
         return is_string($value) && $value !== ''
             ? \Carbon\CarbonImmutable::parse($value)->toIso8601ZuluString()
             : null;
+    }
+
+    private function requestedMode(mixed $value): string
+    {
+        $mode = $value === null || $value === '' ? ImportJob::MODE_CREATE : (string) $value;
+
+        if (! in_array($mode, [ImportJob::MODE_CREATE, ImportJob::MODE_UPDATE], true)) {
+            throw new ValidationException(
+                ['mode' => ['导入模式必须是 create 或 update。']],
+                '请选择有效的导入模式（create 或 update）。',
+                ['reason' => 'IMPORT_MODE_INVALID'],
+            );
+        }
+
+        return $mode;
     }
 
     private function handlerCapability(string $type): string
