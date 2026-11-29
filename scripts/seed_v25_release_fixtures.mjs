@@ -46,6 +46,7 @@ function fail(step, result) {
 
 const admin = await login('demo.admin')
 const hr = await login('demo.hr')
+const payroll = await login('demo.payroll')
 
 // A published cycle and a submitted review for the manager's direct report.
 let cycles = await call(admin, 'GET', '/v1/performance/cycles?page=1&page_size=100')
@@ -88,7 +89,7 @@ if (published.status !== 'PUBLISHED') {
 }
 
 // A published payroll run with real employee rows and real export endpoints.
-let runs = await call(hr, 'GET', '/v1/payroll/runs?page=1&page_size=100')
+let runs = await call(payroll, 'GET', '/v1/payroll/runs?page=1&page_size=100')
 if (runs.status !== 200) fail('payroll run list', runs)
 let publishedRun = (runs.body?.data?.items ?? []).find((row) => row.status === 'PUBLISHED')
 if (publishedRun === undefined) {
