@@ -293,6 +293,87 @@ final class ContractLifecycleService
     }
 
     /**
+     * Amend a draft contract before activation. Drafts have no effective
+     * period yet, so this command requires no effective-date/reason payload;
+     * it still locks the row, rechecks DRAFT inside the transaction, appends
+     * one AMENDMENT version and leaves every prior version untouched.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return array<string, mixed>
+     */
+    public function amendDraft(int $contractId, array $changes, string $reason, int $actorUserId): array
+    {
+        return DB::transaction(function () use ($contractId, $changes, $reason, $actorUserId): array {
+            /** @var EmploymentContract $contract */
+            $contract = EmploymentContract::query()
+                ->whereKey($contractId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($contract === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ((string) $contract->status !== 'DRAFT') {
+                throw new ConflictException('Only a draft contract can be amended through import.', [
+                    'reason' => 'CONTRACT_NOT_DRAFT',
+                    'status' => (string) $contract->status,
+                ]);
+            }
+
+            $unknown = array_values(array_diff(array_keys($changes), self::AMENDABLE_FIELDS));
+
+            if ($unknown !== []) {
+                throw new ValidationException(['changes' => ['Unsupported contract amendment field(s): '.implode(', ', $unknown).'.']]);
+            }
+
+            if ($changes === []) {
+                throw new ValidationException(['changes' => ['At least one supported contract field must change.']]);
+            }
+
+            if (array_key_exists('end_date', $changes) && $changes['end_date'] !== null) {
+                $end = BusinessDate::from((string) $changes['end_date']);
+
+                if (! $end->isAfter(BusinessDate::from((string) $contract->start_date))) {
+                    throw new ValidationException(['end_date' => ['The end date must be after the contract start date.']]);
+                }
+            }
+
+            if (array_key_exists('contract_type', $changes) && ! in_array((string) $changes['contract_type'], EmploymentContract::TYPES, true)) {
+                throw new ValidationException(['changes.contract_type' => ['The contract type is not supported.']]);
+            }
+
+            $effectiveFrom = (string) $contract->start_date;
+            $before = $this->contractPayload($contract, $effectiveFrom);
+            $contract->forceFill($changes)->save();
+            $after = $this->contractPayload($contract, $effectiveFrom);
+            $effectiveTo = $contract->end_date !== null ? (string) $contract->end_date : BusinessDate::OPEN_END;
+            $version = $this->versions->append(
+                contractId: (int) $contract->id,
+                employmentId: (int) $contract->employment_id,
+                changeType: 'AMENDMENT',
+                effectiveFrom: $effectiveFrom,
+                effectiveTo: $effectiveTo,
+                reason: $reason,
+                snapshot: ['before' => $before, 'after' => $after, 'changes' => $changes, ...$this->agreedTerms($contractId)],
+                actorUserId: $actorUserId,
+            );
+
+            $this->audit->record(
+                actorUserId: $actorUserId,
+                action: 'people.contract.amended',
+                aggregateType: 'employment_contract',
+                aggregateId: (int) $contract->id,
+                before: $before,
+                after: $after,
+                metadata: ['version_id' => $version['id'], 'draft' => true],
+            );
+
+            return ['contract' => $after, 'version' => $version];
+        });
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

@@ -7,11 +7,16 @@ namespace App\Modules\People\Imports;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentContract;
+use App\Modules\People\Services\ContractLifecycleService;
 use App\Modules\People\Services\EmploymentContractService;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
+use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 
 /**
@@ -21,15 +26,23 @@ use App\Shared\Exceptions\ValidationException;
  */
 final class ContractImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'contracts';
 
     private const TYPES = ['FIXED_TERM', 'OPEN_ENDED', 'INTERNSHIP', 'CONSULTANT'];
 
+    /**
+     * Create-template columns that remain facts of the existing contract in
+     * update mode. Blank means unchanged; a repeated current value is allowed.
+     */
+    private const NON_UPDATABLE_FIELDS = ['employee_no', 'contract_type', 'start_date'];
+
     public function __construct(
         private readonly PeopleDirectory $people,
         private readonly EmploymentContractService $contracts,
+        private readonly ContractLifecycleService $lifecycle,
     ) {}
 
     public function type(): string
@@ -69,6 +82,10 @@ final class ContractImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
         $contractNo = $this->requiredString($row, 'contract_no', '合同编号', 80);
         $contractType = $this->requiredEnum($row, 'contract_type', '合同类型', self::TYPES);
@@ -112,6 +129,23 @@ final class ContractImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = $this->contractForUpdate($normalized);
+
+            if ((string) $existing->status !== 'DRAFT') {
+                throw new ImportRowException('CONTRACT_NOT_DRAFT', 'contract_no', '只有草稿合同可以通过导入更新。');
+            }
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($existing),
+                    'new' => $this->intentSummary($normalized, $existing),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $contractNo = (string) $normalized['contract_no'];
 
         $existing = EmploymentContract::withTrashed()
@@ -143,6 +177,10 @@ final class ContractImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $employmentId = (int) $normalized['employment_id'];
         $employeeNo = (string) $normalized['employee_no'];
 
@@ -202,6 +240,8 @@ final class ContractImportHandler implements ImportDomainHandler
         $errors = [];
         $seen = [];
 
+        // The generic duplicate-key check is also valid for update rows.
+
         foreach ($entries as $entry) {
             $normalized = $entry['normalized'];
 
@@ -230,6 +270,318 @@ final class ContractImportHandler implements ImportDomainHandler
         usort($entries, static fn (array $left, array $right): int => (int) $left['source_row'] <=> (int) $right['source_row']);
 
         return $entries;
+    }
+
+    /**
+     * Update mode resolves the business key, compares the identity columns
+     * carried by the create template, then resolves only the nullable
+     * allowlisted facts. It never writes.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $contractNo = $this->requiredString($row, 'contract_no', '合同编号', 80);
+        $existing = $this->contractByNo($contractNo);
+
+        if ($existing === null) {
+            throw new ImportRowException('CONTRACT_NOT_FOUND', 'contract_no', '更新模式下合同编号必须存在。');
+        }
+
+        $this->assertNonUpdatableColumnsUnchanged($row, $existing);
+        $this->assertOtherCreateTemplateFactsUnchanged($row, $existing);
+
+        $endDateIntent = $this->importIntent($row, 'end_date', false, $context->mode);
+
+        if ($endDateIntent->kind === 'value') {
+            $endDate = $this->requiredDate(['end_date' => (string) $endDateIntent->value], 'end_date', '结束日期');
+
+            if ($endDate <= (string) $existing->start_date) {
+                throw new ImportRowException('CONTRACT_DATE_RANGE', 'end_date', '结束日期必须晚于开始日期。');
+            }
+
+            $endDateIntent = ImportUpdateIntent::value($endDate);
+        }
+
+        $termsIntent = $this->importIntent($row, 'terms_summary', false, $context->mode);
+
+        if ($termsIntent->kind === 'value' && mb_strlen((string) $termsIntent->value) > 2000) {
+            throw new ImportRowException('FIELD_TOO_LONG', 'terms_summary', '条款摘要不能超过 2000 个字符。');
+        }
+
+        return [
+            'contract_no' => $contractNo,
+            'contract_id' => (int) $existing->id,
+            'end_date_intent' => $endDateIntent,
+            'terms_intent' => $termsIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $existing = $this->contractForUpdate($normalized);
+
+        // Any actual write rechecks this again under amendDraft()'s row lock.
+        // The early check also keeps a no-op row from reporting success after
+        // the contract has left DRAFT between preview and commit.
+        if ((string) $existing->status !== 'DRAFT') {
+            throw new ImportRowException('CONTRACT_NOT_DRAFT', 'contract_no', '只有草稿合同可以通过导入更新。');
+        }
+
+        $changes = [];
+
+        $endDateIntent = $this->intentFrom($normalized['end_date_intent'] ?? null);
+
+        if ($endDateIntent->kind === 'value' && (string) $existing->end_date !== $endDateIntent->value) {
+            $changes['end_date'] = $endDateIntent->value;
+        }
+
+        if ($endDateIntent->kind === 'clear' && $existing->end_date !== null) {
+            $changes['end_date'] = null;
+        }
+
+        $termsIntent = $this->intentFrom($normalized['terms_intent'] ?? null);
+
+        if ($termsIntent->kind === 'value' && (string) $existing->terms_summary !== $termsIntent->value) {
+            $changes['terms_summary'] = $termsIntent->value;
+        }
+
+        if ($termsIntent->kind === 'clear' && $existing->terms_summary !== null) {
+            $changes['terms_summary'] = null;
+        }
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'employment_contract',
+                'entity_id' => (int) $existing->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        try {
+            $result = $this->lifecycle->amendDraft(
+                (int) $existing->id,
+                $changes,
+                '合同导入更新（导入任务 '.$context->jobId.'）',
+                $context->principal->userId(),
+            );
+        } catch (ConflictException $exception) {
+            $reason = (string) ($exception->details()['reason'] ?? 'CONTRACT_UPDATE_CONFLICT');
+            $message = $reason === 'CONTRACT_NOT_DRAFT'
+                ? '只有草稿合同可以通过导入更新。'
+                : $exception->getMessage();
+
+            throw new ImportRowException($reason, 'contract_no', $message);
+        } catch (NotFoundOrForbiddenException) {
+            throw new ImportRowException('CONTRACT_NOT_FOUND', 'contract_no', '更新模式下合同编号必须存在。');
+        } catch (ValidationException $exception) {
+            $fields = (array) ($exception->details()['fields'] ?? []);
+            $field = (string) (array_key_first($fields) ?? 'end_date');
+            $message = (string) (($fields[$field][0] ?? null) ?? $exception->getMessage());
+
+            throw new ImportRowException((string) ($exception->details()['reason'] ?? 'CONTRACT_UPDATE_INVALID'), $field, $message);
+        }
+
+        $contract = (array) ($result['contract'] ?? []);
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'employment_contract',
+            'entity_id' => (int) ($contract['id'] ?? $existing->id),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function contractForUpdate(array $normalized): EmploymentContract
+    {
+        $contractNo = (string) ($normalized['contract_no'] ?? '');
+        $contract = $this->contractByNo($contractNo);
+
+        if ($contract === null || (int) ($normalized['contract_id'] ?? 0) !== (int) $contract->id) {
+            throw new ImportRowException('CONTRACT_NOT_FOUND', 'contract_no', '更新模式下合同编号必须存在。');
+        }
+
+        return $contract;
+    }
+
+    private function contractByNo(string $contractNo): ?EmploymentContract
+    {
+        $contract = EmploymentContract::query()
+            ->where('contract_no', $contractNo)
+            ->first();
+
+        return $contract instanceof EmploymentContract ? $contract : null;
+    }
+
+    /**
+     * A template may repeat the current employee, type and start date. Only a
+     * real difference is rejected; blank always means "leave unchanged".
+     *
+     * @param  array<string, string>  $row
+     */
+    private function assertNonUpdatableColumnsUnchanged(array $row, EmploymentContract $contract): void
+    {
+        $employmentNo = Employment::query()
+            ->whereKey((int) $contract->employment_id)
+            ->value('employee_no');
+        $current = [
+            'employee_no' => is_string($employmentNo) ? $employmentNo : '',
+            'contract_type' => (string) $contract->contract_type,
+            'start_date' => (string) $contract->start_date,
+        ];
+
+        foreach (self::NON_UPDATABLE_FIELDS as $field) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
+            }
+
+            if ($supplied === '__CLEAR__') {
+                // Resolve through the shared marker contract so a clear on a
+                // required identity field fails with IMPORT_CLEAR_NOT_ALLOWED
+                // rather than leaking into the comparison below.
+                $this->importIntent($row, $field, true, 'update');
+            }
+
+            if ($field === 'contract_type') {
+                $supplied = strtoupper($supplied);
+            }
+
+            if ($supplied === $current[$field]) {
+                continue;
+            }
+
+            throw new ImportRowException(
+                'IMPORT_FIELD_NOT_UPDATABLE',
+                $field,
+                '合同导入更新模式不能修改员工编号、合同类型或开始日期。',
+            );
+        }
+    }
+
+    /**
+     * The create template also carries signed_on, work_location and
+     * probation_end_date. Update mode is deliberately limited to end_date and
+     * terms_summary, so a real difference in any of those facts is rejected;
+     * a repeated current value is accepted as template evidence.
+     *
+     * @param  array<string, string>  $row
+     */
+    private function assertOtherCreateTemplateFactsUnchanged(array $row, EmploymentContract $contract): void
+    {
+        $current = [
+            'signed_on' => $contract->signed_on !== null ? (string) $contract->signed_on : null,
+            'work_location' => $contract->work_location !== null ? (string) $contract->work_location : null,
+            'probation_end_date' => $contract->probation_end_date !== null ? (string) $contract->probation_end_date : null,
+        ];
+
+        foreach ($current as $field => $stored) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
+            }
+
+            if ($supplied === '__CLEAR__') {
+                throw new ImportRowException(
+                    'IMPORT_FIELD_NOT_UPDATABLE',
+                    $field,
+                    '合同导入更新模式不能修改签署日期、工作地点或试用期结束日期。',
+                );
+            }
+
+            if ($stored !== null && $supplied === $stored) {
+                continue;
+            }
+
+            throw new ImportRowException(
+                'IMPORT_FIELD_NOT_UPDATABLE',
+                $field,
+                '合同导入更新模式不能修改签署日期、工作地点或试用期结束日期。',
+            );
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function existingSummary(EmploymentContract $contract): array
+    {
+        return [
+            'id' => (int) $contract->id,
+            'contract_no' => (string) $contract->contract_no,
+            'contract_type' => (string) $contract->contract_type,
+            'start_date' => (string) $contract->start_date,
+            'end_date' => $contract->end_date !== null ? (string) $contract->end_date : null,
+            'terms_summary' => $contract->terms_summary !== null ? (string) $contract->terms_summary : null,
+            'status' => (string) $contract->status,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized, EmploymentContract $contract): array
+    {
+        $summary = [];
+        $endDateIntent = $this->intentFrom($normalized['end_date_intent'] ?? null);
+
+        if ($endDateIntent->kind === 'value') {
+            $summary['end_date'] = (string) $contract->end_date === $endDateIntent->value
+                ? 'unchanged'
+                : $endDateIntent->value;
+        } elseif ($endDateIntent->kind === 'clear') {
+            $summary['end_date'] = 'clear';
+        } else {
+            $summary['end_date'] = 'unchanged';
+        }
+
+        $termsIntent = $this->intentFrom($normalized['terms_intent'] ?? null);
+
+        if ($termsIntent->kind === 'value') {
+            $summary['terms_summary'] = (string) $contract->terms_summary === $termsIntent->value
+                ? 'unchanged'
+                : $termsIntent->value;
+        } elseif ($termsIntent->kind === 'clear') {
+            $summary['terms_summary'] = 'clear';
+        } else {
+            $summary['terms_summary'] = 'unchanged';
+        }
+
+        return $summary;
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        // Platform persists normalized rows as JSON and commit hydrates them
+        // back as arrays; resume the immutable value object from kind/value.
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
     }
 
     /**

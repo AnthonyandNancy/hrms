@@ -30,6 +30,7 @@ use App\Modules\People\Contracts\WorkforceReportingDirectory;
 use App\Modules\People\Imports\ContractImportHandler;
 use App\Modules\People\Imports\EmployeeImportHandler;
 use App\Modules\People\Services\AssignmentDirectoryService;
+use App\Modules\People\Services\ContractLifecycleService;
 use App\Modules\People\Services\DepartmentMembershipService;
 use App\Modules\People\Services\DepartmentStaffingService;
 use App\Modules\People\Services\EloquentNoticeAudienceDirectory;
@@ -38,6 +39,7 @@ use App\Modules\People\Services\EloquentWorkforceIntegrityDirectory;
 use App\Modules\People\Services\EloquentWorkforceReportingDirectory;
 use App\Modules\People\Services\EmployeeChangeWorkflowService;
 use App\Modules\People\Services\EmployeeProfileService;
+use App\Modules\People\Services\EmploymentContractService;
 use App\Modules\People\Services\EmploymentLifecycleDirectoryService;
 use App\Modules\People\Services\EmploymentTermsDirectoryService;
 use App\Modules\People\Services\OnboardingContractDraftService;
@@ -76,6 +78,11 @@ final class PeopleServiceProvider extends ServiceProvider
             $app->make(OnboardingDraftStore::class),
             $app->make(OnboardingCaseCommand::class),
             $app->make(PersonService::class),
+        ));
+        $this->app->bind(ContractImportHandler::class, fn ($app): ContractImportHandler => new ContractImportHandler(
+            $app->make(PeopleDirectory::class),
+            $app->make(EmploymentContractService::class),
+            $app->make(ContractLifecycleService::class),
         ));
         $this->app->bind(EmploymentTermsDirectory::class, EmploymentTermsDirectoryService::class);
         $this->app->bind(PeopleWorkspaceDirectory::class, EloquentPeopleWorkspaceDirectory::class);
