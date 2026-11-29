@@ -10,25 +10,34 @@ use App\Modules\Payroll\Models\BenefitPlan;
 use App\Modules\Payroll\Services\BenefitService;
 use App\Modules\People\Contracts\EmploymentSnapshot;
 use App\Modules\People\Contracts\PeopleDirectory;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use RuntimeException;
 
 /**
  * Import effective-dated benefit enrollments. The plan is resolved by its
  * exact uppercase code within its effective range, and every row executes
- * through BenefitService::createEnrollment. This handler never writes Payroll
- * tables directly or targets a payroll run or payslip.
+ * through BenefitService. This handler never writes Payroll tables directly
+ * or targets a payroll run or payslip.
+ *
+ * Update mode resolves the existing (employee, plan, effective_from) key and
+ * appends a new enrollment version through the owning service; historical
+ * enrollment rows are never rewritten.
  */
 final class BenefitImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'benefit_enrollments';
 
     private const EMPLOYMENT_UNAVAILABLE = ['TERMINATED', 'SUSPENDED'];
+
+    private const NON_UPDATABLE_FIELDS = ['employee_no', 'plan_code', 'effective_from'];
 
     public function __construct(
         private readonly PeopleDirectory $people,
@@ -68,6 +77,10 @@ final class BenefitImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
         $planCode = strtoupper($this->requiredString($row, 'plan_code', '福利方案编码', 64));
         $baseAmountCents = $this->requiredMoneyMinor($row, 'base_amount', '缴费基数');
@@ -79,25 +92,7 @@ final class BenefitImportHandler implements ImportDomainHandler
         }
 
         $employment = $this->resolveEmployment($employeeNo, $effectiveFrom);
-        $plan = BenefitPlan::query()
-            ->where('code', $planCode)
-            ->where('effective_from', '<=', $effectiveFrom)
-            ->where(function ($query) use ($effectiveFrom): void {
-                $query->whereNull('effective_to')
-                    ->orWhere('effective_to', '>=', $effectiveFrom);
-            })
-            ->orderByDesc('version')
-            ->first();
-
-        if ($plan === null) {
-            $exists = BenefitPlan::query()->where('code', $planCode)->exists();
-
-            throw new ImportRowException(
-                $exists ? 'BENEFIT_PLAN_NOT_EFFECTIVE' : 'BENEFIT_PLAN_NOT_FOUND',
-                'plan_code',
-                $exists ? '福利方案编码在生效日期不在有效期内。' : '福利方案编码不存在。',
-            );
-        }
+        $plan = $this->planFor($planCode, $effectiveFrom);
 
         return [
             'employee_no' => $employeeNo,
@@ -125,6 +120,19 @@ final class BenefitImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = $this->enrollmentForUpdate($normalized);
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($existing),
+                    'new' => $this->intentSummary($normalized, $existing),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $employmentId = (int) $normalized['employment_id'];
         $planId = (int) $normalized['plan_id'];
         $effectiveFrom = (string) $normalized['effective_from'];
@@ -190,6 +198,10 @@ final class BenefitImportHandler implements ImportDomainHandler
             throw new RuntimeException('Benefit import requires an App\\Modules\\IAM\\Contracts\\Principal; the supplied import principal is not an IAM Principal.');
         }
 
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $principal);
+        }
+
         $payload = [
             'employment_id' => (int) $normalized['employment_id'],
             'plan_id' => (int) $normalized['plan_id'],
@@ -244,6 +256,283 @@ final class BenefitImportHandler implements ImportDomainHandler
         return $entries;
     }
 
+    /**
+     * Resolve the business key and capture only import-addressable intents.
+     * Identity changes are rejected deterministically; unknown keys are row
+     * errors and every write waits for commit.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
+        $planCode = strtoupper($this->requiredString($row, 'plan_code', '福利方案编码', 64));
+        $effectiveFrom = $this->requiredDate($row, 'effective_from', '生效日期');
+        $employment = $this->resolveEmployment($employeeNo, $effectiveFrom);
+        $plan = $this->planFor($planCode, $effectiveFrom);
+        $employmentId = $employment->employmentId;
+
+        $existing = $this->latestEnrollment((int) $employmentId, (int) $plan->id, $effectiveFrom);
+
+        if ($existing === null) {
+            // A changed employee_no or plan_code still resolves to the
+            // original business date's movement, so report the immutable
+            // identity field rather than pretending the enrollment is absent.
+            $sameMovement = $this->latestEnrollmentForMovement((int) $plan->id, $effectiveFrom, (int) $employmentId);
+
+            if ($sameMovement !== null) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '参保导入更新模式不能修改员工编号。');
+            }
+
+            $sameEmployee = $this->latestEnrollmentForEmployee($employmentId, $effectiveFrom, (int) $plan->id);
+
+            if ($sameEmployee !== null) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'plan_code', '参保导入更新模式不能修改福利方案编码。');
+            }
+
+            throw new ImportRowException('BENEFIT_ENROLLMENT_NOT_FOUND', 'plan_code', '更新模式下参保记录必须存在。');
+        }
+
+        foreach (self::NON_UPDATABLE_FIELDS as $field) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
+            }
+
+            if ($supplied === '__CLEAR__') {
+                $this->importIntent($row, $field, true, 'update');
+            }
+
+            $current = match ($field) {
+                'employee_no' => (string) $employment->employeeNo,
+                'plan_code' => strtoupper((string) $plan->code),
+                default => (string) $existing->effective_from,
+            };
+            $normalizedField = $field === 'plan_code' ? strtoupper($supplied) : $supplied;
+
+            if ($normalizedField !== $current) {
+                throw new ImportRowException(
+                    'IMPORT_FIELD_NOT_UPDATABLE',
+                    $field,
+                    match ($field) {
+                        'employee_no' => '参保导入更新模式不能修改员工编号。',
+                        'plan_code' => '参保导入更新模式不能修改福利方案编码。',
+                        default => '参保导入更新模式不能修改生效日期。',
+                    },
+                );
+            }
+        }
+
+        $baseIntent = $this->importIntent($row, 'base_amount', true, $context->mode);
+
+        if ($baseIntent->kind === 'value') {
+            $minor = $this->optionalMoneyMinor(['base_amount' => (string) $baseIntent->value], 'base_amount', '缴费基数');
+
+            if ($minor === null) {
+                throw new ImportRowException('REQUIRED_FIELD', 'base_amount', '缴费基数为必填项。');
+            }
+
+            $baseIntent = ImportUpdateIntent::value((string) $minor);
+        }
+
+        $effectiveToIntent = $this->importIntent($row, 'effective_to', false, $context->mode);
+
+        if ($effectiveToIntent->kind === 'value') {
+            $effectiveTo = $this->requiredDate(
+                ['effective_to' => (string) $effectiveToIntent->value],
+                'effective_to',
+                '失效日期',
+            );
+
+            if ($effectiveTo <= $effectiveFrom) {
+                throw new ImportRowException('INVALID_EFFECTIVE_RANGE', 'effective_to', '失效日期必须晚于生效日期。');
+            }
+
+            $effectiveToIntent = ImportUpdateIntent::value($effectiveTo);
+        }
+
+        return [
+            'employee_no' => $employeeNo,
+            'employment_id' => (int) $employmentId,
+            'plan_code' => strtoupper((string) $plan->code),
+            'plan_id' => (int) $plan->id,
+            'enrollment_id' => (int) $existing->id,
+            'effective_from' => $effectiveFrom,
+            'base_amount_intent' => $baseIntent,
+            'effective_to_intent' => $effectiveToIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, Principal $principal): array
+    {
+        $existing = $this->enrollmentForUpdate($normalized);
+        $changes = [];
+
+        $baseIntent = $this->intentFrom($normalized['base_amount_intent'] ?? null);
+
+        if ($baseIntent->kind === 'value' && (int) $existing->base_amount_cents !== (int) $baseIntent->value) {
+            $changes['base_amount_cents'] = (int) $baseIntent->value;
+        }
+
+        $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+
+        if ($effectiveToIntent->kind === 'value' && (string) ($existing->effective_to ?? '') !== $effectiveToIntent->value) {
+            $changes['effective_to'] = $effectiveToIntent->value;
+        } elseif ($effectiveToIntent->kind === 'clear' && $existing->effective_to !== null) {
+            $changes['effective_to'] = null;
+        }
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'benefit_enrollment',
+                'entity_id' => (int) $existing->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        $revised = $this->benefits->reviseEnrollment($principal, (int) $existing->id, $changes);
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'benefit_enrollment',
+            'entity_id' => (int) $revised->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function enrollmentForUpdate(array $normalized): BenefitEnrollment
+    {
+        $id = (int) ($normalized['enrollment_id'] ?? 0);
+        $existing = $id > 0 ? BenefitEnrollment::query()->whereKey($id)->first() : null;
+
+        if ($existing === null
+            || (string) $existing->effective_from !== (string) ($normalized['effective_from'] ?? '')
+            || (int) $existing->employment_id !== (int) ($normalized['employment_id'] ?? 0)
+            || (int) $existing->plan_id !== (int) ($normalized['plan_id'] ?? 0)) {
+            throw new ImportRowException('BENEFIT_ENROLLMENT_NOT_FOUND', 'plan_code', '更新模式下参保记录必须存在。');
+        }
+
+        return $existing;
+    }
+
+    private function latestEnrollment(int $employmentId, int $planId, string $effectiveFrom): ?BenefitEnrollment
+    {
+        $row = BenefitEnrollment::query()
+            ->where('employment_id', $employmentId)
+            ->where('plan_id', $planId)
+            ->where('effective_from', $effectiveFrom)
+            ->orderByDesc('version')
+            ->orderByDesc('id')
+            ->first();
+
+        return $row instanceof BenefitEnrollment ? $row : null;
+    }
+
+    private function latestEnrollmentForMovement(int $planId, string $effectiveFrom, int $exceptEmploymentId): ?BenefitEnrollment
+    {
+        $row = BenefitEnrollment::query()
+            ->where('plan_id', $planId)
+            ->where('effective_from', $effectiveFrom)
+            ->where('employment_id', '!=', $exceptEmploymentId)
+            ->orderByDesc('version')
+            ->orderByDesc('id')
+            ->first();
+
+        return $row instanceof BenefitEnrollment ? $row : null;
+    }
+
+    private function latestEnrollmentForEmployee(int $employmentId, string $effectiveFrom, int $exceptPlanId): ?BenefitEnrollment
+    {
+        $row = BenefitEnrollment::query()
+            ->where('employment_id', $employmentId)
+            ->where('effective_from', $effectiveFrom)
+            ->where('plan_id', '!=', $exceptPlanId)
+            ->orderByDesc('version')
+            ->orderByDesc('id')
+            ->first();
+
+        return $row instanceof BenefitEnrollment ? $row : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function existingSummary(BenefitEnrollment $existing): array
+    {
+        return [
+            'employee_no' => (string) ($this->people->employmentSnapshot(
+                (int) $existing->employment_id,
+                (string) $existing->effective_from,
+            )?->employeeNo),
+            'plan_id' => (int) $existing->plan_id,
+            'effective_from' => (string) $existing->effective_from,
+            'base_amount_cents' => (int) $existing->base_amount_cents,
+            'effective_to' => $existing->effective_to !== null ? (string) $existing->effective_to : null,
+            'version' => (int) $existing->version,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized, BenefitEnrollment $existing): array
+    {
+        $summary = [
+            'employee_no' => (string) $normalized['employee_no'],
+            'plan_code' => (string) $normalized['plan_code'],
+            'effective_from' => (string) $existing->effective_from,
+            'base_amount_cents' => (int) $existing->base_amount_cents,
+            'effective_to' => $existing->effective_to !== null ? (string) $existing->effective_to : null,
+        ];
+
+        $baseIntent = $this->intentFrom($normalized['base_amount_intent'] ?? null);
+
+        if ($baseIntent->kind === 'value') {
+            $summary['base_amount_cents'] = (int) $baseIntent->value;
+        }
+
+        $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+
+        if ($effectiveToIntent->kind === 'value') {
+            $summary['effective_to'] = $effectiveToIntent->value;
+        } elseif ($effectiveToIntent->kind === 'clear') {
+            $summary['effective_to'] = 'clear';
+        }
+
+        return $summary;
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
+    }
+
     private function resolveEmployment(string $employeeNo, string $effectiveFrom): EmploymentSnapshot
     {
         $employmentId = $this->people->employmentIdByEmployeeNo($employeeNo);
@@ -263,6 +552,31 @@ final class BenefitImportHandler implements ImportDomainHandler
         }
 
         return $employment;
+    }
+
+    private function planFor(string $planCode, string $effectiveFrom): BenefitPlan
+    {
+        $plan = BenefitPlan::query()
+            ->where('code', $planCode)
+            ->where('effective_from', '<=', $effectiveFrom)
+            ->where(function ($query) use ($effectiveFrom): void {
+                $query->whereNull('effective_to')
+                    ->orWhere('effective_to', '>=', $effectiveFrom);
+            })
+            ->orderByDesc('version')
+            ->first();
+
+        if ($plan === null) {
+            $exists = BenefitPlan::query()->where('code', $planCode)->exists();
+
+            throw new ImportRowException(
+                $exists ? 'BENEFIT_PLAN_NOT_EFFECTIVE' : 'BENEFIT_PLAN_NOT_FOUND',
+                'plan_code',
+                $exists ? '福利方案编码在生效日期不在有效期内。' : '福利方案编码不存在。',
+            );
+        }
+
+        return $plan;
     }
 
     /**

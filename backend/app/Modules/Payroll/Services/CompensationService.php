@@ -7,6 +7,7 @@ namespace App\Modules\Payroll\Services;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Payroll\Models\EmployeeCompensation;
+use App\Modules\Payroll\Models\PayrollInputSnapshot;
 use App\Modules\Payroll\Models\PayrollScheme;
 use App\Modules\Payroll\Models\SalaryAdjustment;
 use App\Modules\People\Contracts\EmploymentTermsDirectory;
@@ -309,6 +310,173 @@ final class CompensationService
 
             return $compensation->refresh();
         });
+    }
+
+    /**
+     * Revise import-addressable facts of an existing compensation version.
+     * The row and its snapshot references are checked under a transaction
+     * lock; identity and all non-allowlisted facts stay untouched.
+     *
+     * @param  array<string, mixed>  $expected
+     * @param  array<string, mixed>  $changes
+     */
+    public function reviseCompensation(int $actorUserId, int $compensationId, array $expected, array $changes): EmployeeCompensation
+    {
+        $allowed = ['base_salary_cents', 'currency', 'salary_scheme_code', 'effective_to'];
+
+        if (array_diff(array_keys($changes), $allowed) !== []) {
+            throw new ValidationException(['fields' => ['The import update contains fields outside the allowed set.']]);
+        }
+
+        return DB::transaction(function () use ($actorUserId, $compensationId, $expected, $changes): EmployeeCompensation {
+            $existing = EmployeeCompensation::query()
+                ->whereKey($compensationId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ((string) $existing->effective_from !== (string) ($expected['effective_from'] ?? '')
+                || (int) $existing->employment_id !== (int) ($expected['employment_id'] ?? 0)) {
+                throw new ConflictException('The compensation version identity changed before commit.', [
+                    'reason' => 'COMPENSATION_NOT_FOUND',
+                ]);
+            }
+
+            if ($this->compensationIsFrozen($compensationId)) {
+                throw new ConflictException('The compensation version is frozen by a payroll input snapshot.', [
+                    'reason' => 'COMPENSATION_LOCKED',
+                ]);
+            }
+
+            $payload = [];
+
+            if (array_key_exists('base_salary_cents', $changes)) {
+                $payload['base_salary_cents'] = (int) $changes['base_salary_cents'];
+            }
+
+            if (array_key_exists('currency', $changes)) {
+                $payload['currency'] = (string) $changes['currency'];
+            }
+
+            if (array_key_exists('salary_scheme_code', $changes)) {
+                $payload['salary_scheme_code'] = $changes['salary_scheme_code'] !== null
+                    ? (string) $changes['salary_scheme_code']
+                    : null;
+            }
+
+            if (array_key_exists('effective_to', $changes)) {
+                $payload['effective_to'] = $changes['effective_to'] !== null ? (string) $changes['effective_to'] : null;
+            }
+
+            $effectiveFrom = BusinessDate::from((string) $existing->effective_from);
+            $effectiveTo = array_key_exists('effective_to', $payload)
+                ? $payload['effective_to']
+                : ($existing->effective_to !== null ? (string) $existing->effective_to : null);
+
+            if ($effectiveTo !== null && $effectiveTo <= $effectiveFrom->value()) {
+                throw new ValidationException(['effective_to' => ['The end date must be after the effective date.']]);
+            }
+
+            $baseSalary = Money::fromMinor(
+                (int) ($payload['base_salary_cents'] ?? $existing->base_salary_cents),
+                (string) ($payload['currency'] ?? $existing->currency),
+            );
+            $salarySchemeCode = array_key_exists('salary_scheme_code', $payload)
+                ? $payload['salary_scheme_code']
+                : $existing->salary_scheme_code;
+
+            $payload['base_salary_cents'] = $baseSalary->minor();
+            $payload['currency'] = $baseSalary->currency();
+            $payload['content_hash'] = hash('sha256', json_encode([
+                'employment_id' => (int) $existing->employment_id,
+                'contract_version_id' => $existing->contract_version_id,
+                'effective_from' => (string) $existing->effective_from,
+                'effective_to' => $effectiveTo,
+                'status' => (string) $existing->status,
+                'currency' => $baseSalary->currency(),
+                'base_salary_cents' => $baseSalary->minor(),
+                'salary_scheme_code' => $salarySchemeCode,
+                'payroll_scheme_id' => $existing->payroll_scheme_id,
+                'payroll_scheme_version' => $existing->payroll_scheme_version,
+                'parameter_overrides' => (array) ($existing->parameter_overrides_json ?? []),
+                'approved_case_id' => $existing->approved_case_id,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+
+            $before = [
+                'employment_id' => (int) $existing->employment_id,
+                'effective_from' => (string) $existing->effective_from,
+                'effective_to' => $existing->effective_to !== null ? (string) $existing->effective_to : null,
+                'currency' => (string) $existing->currency,
+                'base_salary_cents' => (int) $existing->base_salary_cents,
+                'salary_scheme_code' => $existing->salary_scheme_code,
+            ];
+
+            // The model blocks ordinary updates to preserve append-only
+            // versions. This import revision is a lock-guarded correction of
+            // a pre-snapshot row; the allowlist excludes identity/provenance.
+            EmployeeCompensation::query()->whereKey($compensationId)->toBase()->update($payload);
+
+            $revised = EmployeeCompensation::query()->whereKey($compensationId)->firstOrFail();
+
+            $this->audit->record(
+                actorUserId: $actorUserId,
+                action: 'payroll.compensation.revised',
+                aggregateType: 'employee_compensation',
+                aggregateId: (int) $revised->id,
+                before: $before,
+                after: [
+                    'employment_id' => (int) $revised->employment_id,
+                    'effective_from' => (string) $revised->effective_from,
+                    'effective_to' => $revised->effective_to !== null ? (string) $revised->effective_to : null,
+                    'currency' => (string) $revised->currency,
+                    'base_salary_cents' => (int) $revised->base_salary_cents,
+                    'salary_scheme_code' => $revised->salary_scheme_code,
+                    'content_hash' => (string) $revised->content_hash,
+                ],
+            );
+
+            $this->sensitiveAuditor->record(
+                userId: $actorUserId,
+                capabilityCode: 'payroll.compensation.import',
+                resourceType: 'employee_compensation',
+                resourceId: (int) $revised->id,
+                fields: ['base_salary_cents'],
+                context: [
+                    'access' => 'WRITE',
+                    'employment_id' => (int) $revised->employment_id,
+                    'effective_from' => (string) $revised->effective_from,
+                ],
+            );
+
+            return $revised;
+        });
+    }
+
+    /**
+     * Snapshots reference the exact execution-compensation row through
+     * compensation.compensation_id or compensation_segments[].compensation_id.
+     */
+    public function compensationIsFrozen(int $compensationId): bool
+    {
+        foreach (PayrollInputSnapshot::query()->select(['id', 'payload_json'])->cursor() as $row) {
+            $payload = (array) $row->payload_json;
+            $compensation = is_array($payload['compensation'] ?? null) ? $payload['compensation'] : [];
+
+            if ((int) ($compensation['compensation_id'] ?? 0) === $compensationId) {
+                return true;
+            }
+
+            foreach ((array) ($payload['compensation_segments'] ?? []) as $segment) {
+                if (is_array($segment) && (int) ($segment['compensation_id'] ?? 0) === $compensationId) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

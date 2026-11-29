@@ -8,23 +8,39 @@ use App\Modules\Payroll\Models\EmployeeCompensation;
 use App\Modules\Payroll\Services\CompensationService;
 use App\Modules\People\Contracts\EmploymentSnapshot;
 use App\Modules\People\Contracts\PeopleDirectory;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 
 /**
  * Import effective-dated employee compensation versions. Every row goes
  * through CompensationService; this handler never writes Payroll tables
  * directly and never targets a payroll run or payslip.
+ *
+ * Update mode resolves the existing (employee, effective_from) business key
+ * and allows only the facts carried by the update template to change. A row
+ * referenced by any payroll input snapshot is frozen financial evidence and
+ * cannot be revised through import.
  */
 final class CompensationImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'compensations';
 
     private const EMPLOYMENT_UNAVAILABLE = ['TERMINATED', 'SUSPENDED'];
+
+    /**
+     * Create-template columns that remain facts of the existing version in
+     * update mode. A repeated current value is accepted; a real change is
+     * rejected because only base_salary, currency, salary_scheme_code and
+     * effective_to are import-addressable facts.
+     */
+    private const NON_UPDATABLE_FIELDS = ['employee_no', 'effective_from'];
 
     public function __construct(
         private readonly PeopleDirectory $people,
@@ -65,6 +81,10 @@ final class CompensationImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
         $effectiveFrom = $this->requiredDate($row, 'effective_from', '生效日期');
         $baseSalaryCents = $this->requiredMoneyMinor($row, 'base_salary', '基本工资');
@@ -107,6 +127,19 @@ final class CompensationImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = $this->compensationForUpdate($normalized);
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($existing),
+                    'new' => $this->intentSummary($normalized, $existing),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $employmentId = (int) $normalized['employment_id'];
         $effectiveFrom = (string) $normalized['effective_from'];
 
@@ -162,6 +195,10 @@ final class CompensationImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $payload = [
             'employment_id' => (int) $normalized['employment_id'],
             'effective_from' => (string) $normalized['effective_from'],
@@ -223,6 +260,285 @@ final class CompensationImportHandler implements ImportDomainHandler
         usort($entries, static fn (array $left, array $right): int => (int) $left['source_row'] <=> (int) $right['source_row']);
 
         return $entries;
+    }
+
+    /**
+     * Update mode resolves the business key, compares identity columns and
+     * captures only import-addressable intents. The lock rule is checked here
+     * for a truthful preview and again under the service's row lock.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
+        $effectiveFrom = $this->requiredDate($row, 'effective_from', '生效日期');
+        $employmentId = $this->people->employmentIdByEmployeeNo($employeeNo);
+
+        if ($employmentId === null) {
+            throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '员工编号不存在。');
+        }
+
+        $existing = EmployeeCompensation::query()
+            ->where('employment_id', $employmentId)
+            ->where('effective_from', $effectiveFrom)
+            ->first();
+
+        if ($existing === null) {
+            // The employee number is part of the business key. When the date
+            // still matches another employee's version, the caller attempted
+            // an identity change; report that immutable fact deterministically
+            // instead of a misleading missing-record error.
+            $otherEmployeeVersion = EmployeeCompensation::query()
+                ->where('effective_from', $effectiveFrom)
+                ->where('employment_id', '!=', $employmentId)
+                ->exists();
+
+            if ($otherEmployeeVersion) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '薪酬导入更新模式不能修改员工编号。');
+            }
+
+            throw new ImportRowException('COMPENSATION_NOT_FOUND', 'effective_from', '更新模式下薪酬记录必须存在。');
+        }
+
+        foreach (self::NON_UPDATABLE_FIELDS as $field) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
+            }
+
+            if ($supplied === '__CLEAR__') {
+                $this->importIntent($row, $field, true, 'update');
+            }
+
+            $current = $field === 'employee_no' ? $employeeNo : (string) $existing->effective_from;
+
+            if ($field === 'employee_no' && $supplied !== $employeeNo) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'employee_no', '薪酬导入更新模式不能修改员工编号。');
+            }
+
+            if ($field !== 'employee_no' && $supplied !== $current) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'effective_from', '薪酬导入更新模式不能修改生效日期。');
+            }
+        }
+
+        if ($this->compensations->compensationIsFrozen((int) $existing->id)) {
+            throw new ImportRowException('COMPENSATION_LOCKED', 'effective_from', '该薪酬记录已被工资批次冻结，不能通过导入修改。');
+        }
+
+        $baseIntent = $this->importIntent($row, 'base_salary', true, $context->mode);
+        $currencyIntent = $this->importIntent($row, 'currency', true, $context->mode);
+        $schemeIntent = $this->importIntent($row, 'salary_scheme_code', false, $context->mode);
+        $effectiveToIntent = $this->importIntent($row, 'effective_to', false, $context->mode);
+
+        if ($baseIntent->kind === 'value') {
+            $minor = $this->optionalMoneyMinor(['base_salary' => (string) $baseIntent->value], 'base_salary', '基本工资');
+
+            if ($minor === null) {
+                throw new ImportRowException('REQUIRED_FIELD', 'base_salary', '基本工资为必填项。');
+            }
+
+            $baseIntent = ImportUpdateIntent::value((string) $minor);
+        }
+
+        if ($currencyIntent->kind === 'value') {
+            $currency = strtoupper((string) $currencyIntent->value);
+
+            if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
+                throw new ImportRowException('INVALID_CURRENCY', 'currency', '币种必须是三位 ISO 代码。');
+            }
+
+            $currencyIntent = ImportUpdateIntent::value($currency);
+        }
+
+        $effectiveTo = $effectiveToIntent->kind === 'value'
+            ? $this->requiredDate(['effective_to' => (string) $effectiveToIntent->value], 'effective_to', '失效日期')
+            : null;
+        $resolvedEffectiveTo = $effectiveToIntent->kind === 'value' ? $effectiveTo : null;
+
+        if ($resolvedEffectiveTo !== null && $resolvedEffectiveTo <= $effectiveFrom) {
+            throw new ImportRowException('INVALID_EFFECTIVE_RANGE', 'effective_to', '失效日期必须晚于生效日期。');
+        }
+
+        if ($effectiveToIntent->kind === 'value') {
+            $effectiveToIntent = ImportUpdateIntent::value((string) $resolvedEffectiveTo);
+        }
+
+        return [
+            'employee_no' => $employeeNo,
+            'employment_id' => $employmentId,
+            'compensation_id' => (int) $existing->id,
+            'effective_from' => $effectiveFrom,
+            'base_salary_intent' => $baseIntent,
+            'currency_intent' => $currencyIntent,
+            'salary_scheme_code_intent' => $schemeIntent,
+            'effective_to_intent' => $effectiveToIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $existing = $this->compensationForUpdate($normalized);
+        $changes = [];
+
+        $baseIntent = $this->intentFrom($normalized['base_salary_intent'] ?? null);
+
+        if ($baseIntent->kind === 'value' && (int) $existing->base_salary_cents !== (int) $baseIntent->value) {
+            $changes['base_salary_cents'] = (int) $baseIntent->value;
+        }
+
+        $currencyIntent = $this->intentFrom($normalized['currency_intent'] ?? null);
+
+        if ($currencyIntent->kind === 'value' && (string) $existing->currency !== $currencyIntent->value) {
+            $changes['currency'] = $currencyIntent->value;
+        }
+
+        $schemeIntent = $this->intentFrom($normalized['salary_scheme_code_intent'] ?? null);
+
+        if ($schemeIntent->kind === 'value' && (string) ($existing->salary_scheme_code ?? '') !== $schemeIntent->value) {
+            $changes['salary_scheme_code'] = $schemeIntent->value;
+        } elseif ($schemeIntent->kind === 'clear' && $existing->salary_scheme_code !== null) {
+            $changes['salary_scheme_code'] = null;
+        }
+
+        $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+
+        if ($effectiveToIntent->kind === 'value' && (string) ($existing->effective_to ?? '') !== $effectiveToIntent->value) {
+            $changes['effective_to'] = $effectiveToIntent->value;
+        } elseif ($effectiveToIntent->kind === 'clear' && $existing->effective_to !== null) {
+            $changes['effective_to'] = null;
+        }
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'employee_compensation',
+                'entity_id' => (int) $existing->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        $revised = $this->compensations->reviseCompensation(
+            $context->principal->userId(),
+            (int) $existing->id,
+            $normalized,
+            $changes,
+        );
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'employee_compensation',
+            'entity_id' => (int) $revised->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function compensationForUpdate(array $normalized): EmployeeCompensation
+    {
+        $id = (int) ($normalized['compensation_id'] ?? 0);
+        $existing = $id > 0 ? EmployeeCompensation::query()->whereKey($id)->first() : null;
+
+        if ($existing === null
+            || (string) $existing->effective_from !== (string) ($normalized['effective_from'] ?? '')
+            || (int) $existing->employment_id !== (int) ($normalized['employment_id'] ?? 0)) {
+            throw new ImportRowException('COMPENSATION_NOT_FOUND', 'effective_from', '更新模式下薪酬记录必须存在。');
+        }
+
+        if ($this->compensations->compensationIsFrozen($id)) {
+            throw new ImportRowException('COMPENSATION_LOCKED', 'effective_from', '该薪酬记录已被工资批次冻结，不能通过导入修改。');
+        }
+
+        return $existing;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function existingSummary(EmployeeCompensation $existing): array
+    {
+        return [
+            'employee_no' => (string) $this->people->employmentSnapshot((int) $existing->employment_id, (string) $existing->effective_from)?->employeeNo,
+            'effective_from' => (string) $existing->effective_from,
+            'base_salary_cents' => (int) $existing->base_salary_cents,
+            'currency' => (string) $existing->currency,
+            'salary_scheme_code' => $existing->salary_scheme_code !== null ? (string) $existing->salary_scheme_code : null,
+            'effective_to' => $existing->effective_to !== null ? (string) $existing->effective_to : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized, EmployeeCompensation $existing): array
+    {
+        $summary = [
+            'employee_no' => (string) $normalized['employee_no'],
+            'effective_from' => (string) $existing->effective_from,
+            'base_salary_cents' => (int) $existing->base_salary_cents,
+            'currency' => (string) $existing->currency,
+            'salary_scheme_code' => $existing->salary_scheme_code !== null ? (string) $existing->salary_scheme_code : null,
+            'effective_to' => $existing->effective_to !== null ? (string) $existing->effective_to : null,
+        ];
+
+        $baseIntent = $this->intentFrom($normalized['base_salary_intent'] ?? null);
+
+        if ($baseIntent->kind === 'value') {
+            $summary['base_salary_cents'] = (int) $baseIntent->value;
+        }
+
+        $currencyIntent = $this->intentFrom($normalized['currency_intent'] ?? null);
+
+        if ($currencyIntent->kind === 'value') {
+            $summary['currency'] = $currencyIntent->value;
+        }
+
+        $schemeIntent = $this->intentFrom($normalized['salary_scheme_code_intent'] ?? null);
+
+        if ($schemeIntent->kind === 'value') {
+            $summary['salary_scheme_code'] = $schemeIntent->value;
+        } elseif ($schemeIntent->kind === 'clear') {
+            $summary['salary_scheme_code'] = null;
+        }
+
+        $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+
+        if ($effectiveToIntent->kind === 'value') {
+            $summary['effective_to'] = $effectiveToIntent->value;
+        } elseif ($effectiveToIntent->kind === 'clear') {
+            $summary['effective_to'] = 'clear';
+        }
+
+        return $summary;
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
     }
 
     private function resolveEmployment(string $employeeNo, string $effectiveFrom): EmploymentSnapshot

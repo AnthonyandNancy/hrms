@@ -251,6 +251,113 @@ final class BenefitService
     }
 
     /**
+     * Append a revised enrollment version while preserving the prior row as
+     * immutable evidence. The business key (employment, plan, effective_from)
+     * stays fixed and version increments under the enrollment row lock.
+     *
+     * @param  array{base_amount_cents?: int, effective_to?: string|null}  $changes
+     */
+    public function reviseEnrollment(Principal $principal, int $enrollmentId, array $changes): BenefitEnrollment
+    {
+        $allowed = ['base_amount_cents', 'effective_to'];
+
+        if (array_diff(array_keys($changes), $allowed) !== []) {
+            throw new ValidationException(['fields' => ['The enrollment update contains fields outside the allowed set.']]);
+        }
+
+        $businessDate = $this->businessDates->today()->value();
+
+        if (! $this->authorizer->allows($principal, 'benefit.manage', \App\Shared\Authorization\AnchorRef::company(), $businessDate)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return DB::transaction(function () use ($principal, $enrollmentId, $changes): BenefitEnrollment {
+            $existing = BenefitEnrollment::query()
+                ->whereKey($enrollmentId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $latest = BenefitEnrollment::query()
+                ->where('employment_id', (int) $existing->employment_id)
+                ->where('plan_id', (int) $existing->plan_id)
+                ->where('effective_from', (string) $existing->effective_from)
+                ->lockForUpdate()
+                ->orderByDesc('version')
+                ->orderByDesc('id')
+                ->first();
+
+            if ($latest === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $baseAmount = array_key_exists('base_amount_cents', $changes)
+                ? (int) $changes['base_amount_cents']
+                : (int) $latest->base_amount_cents;
+
+            if ($baseAmount < 0) {
+                throw new ValidationException(
+                    ['base_amount_cents' => ['The statutory base must be a non-negative integer minor amount.']],
+                    'The given data was invalid.',
+                    ['reason' => 'BENEFIT_BASE_INVALID'],
+                );
+            }
+
+            $effectiveTo = array_key_exists('effective_to', $changes)
+                ? ($changes['effective_to'] !== null ? (string) $changes['effective_to'] : null)
+                : ($latest->effective_to !== null ? (string) $latest->effective_to : null);
+
+            if ($effectiveTo !== null && $effectiveTo <= (string) $latest->effective_from) {
+                throw new ValidationException(
+                    ['effective_to' => ['The effective_to date must be after effective_from.']],
+                    'The given data was invalid.',
+                    ['reason' => 'BENEFIT_EFFECTIVE_RANGE_INVALID'],
+                );
+            }
+
+            $version = (int) $latest->version + 1;
+
+            $enrollment = BenefitEnrollment::query()->create([
+                'employment_id' => (int) $latest->employment_id,
+                'plan_id' => (int) $latest->plan_id,
+                'base_amount_cents' => $baseAmount,
+                'effective_from' => (string) $latest->effective_from,
+                'effective_to' => $effectiveTo,
+                'version' => $version,
+                'created_by' => $principal->userId(),
+                'created_at' => $this->clock->now(),
+            ]);
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'benefit.enrollment.revised',
+                aggregateType: 'benefit_enrollment',
+                aggregateId: (int) $enrollment->id,
+                before: [
+                    'enrollment_id' => (int) $latest->id,
+                    'base_amount_cents' => (int) $latest->base_amount_cents,
+                    'effective_from' => (string) $latest->effective_from,
+                    'effective_to' => $latest->effective_to !== null ? (string) $latest->effective_to : null,
+                    'version' => (int) $latest->version,
+                ],
+                after: [
+                    'employment_id' => (int) $enrollment->employment_id,
+                    'plan_id' => (int) $enrollment->plan_id,
+                    'base_amount_cents' => (int) $enrollment->base_amount_cents,
+                    'effective_from' => (string) $enrollment->effective_from,
+                    'effective_to' => $effectiveTo,
+                    'version' => $version,
+                ],
+            );
+
+            return $enrollment;
+        });
+    }
+
+    /**
      * @param  array{enrollment_id: int, period: string, payroll_run_id?: int|null}  $data
      */
     public function createTransaction(int $actorUserId, array $data): BenefitTransaction
