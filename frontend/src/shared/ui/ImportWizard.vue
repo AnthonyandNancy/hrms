@@ -391,6 +391,7 @@ onBeforeUnmount(() => {
       <template v-if="job">
         <div class="import-wizard__summary">
           <ElTag type="info">批次 #{{ job.id }}</ElTag>
+          <ElTag type="info" data-testid="import-preview-mode">{{ job.mode === 'update' ? '更新' : '新增' }}</ElTag>
           <ElTag :type="statusTag(job.status)">{{ statusLabel(job.status) }}</ElTag>
           <span>总计 {{ job.totalRows }} 行</span>
           <span>可导入 {{ job.validRows }} 行</span>
