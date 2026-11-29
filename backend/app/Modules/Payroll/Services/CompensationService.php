@@ -414,19 +414,41 @@ final class CompensationService
                 'salary_scheme_code' => $existing->salary_scheme_code,
             ];
 
-            // The model blocks ordinary updates to preserve append-only
-            // versions. This import revision is a lock-guarded correction of
-            // a pre-snapshot row; the allowlist excludes identity/provenance.
-            EmployeeCompensation::query()->whereKey($compensationId)->toBase()->update($payload);
-
             // SnapshotService locks the PayrollRun, not this compensation row,
-            // so a writer can race the first check. Re-check before commit and
-            // rely on this transaction to roll back any provisional update.
-            if ($this->compensationIsFrozen($compensationId)) {
+            // so re-check inside this row-locked transaction immediately
+            // before the write. A snapshot that appears concurrently either
+            // sees the pre-write state and blocks this revision here, or
+            // references the row and is rejected by this same check.
+            $frozenAfterLock = (bool) PayrollInputSnapshot::query()
+                ->select(['id', 'payload_json'])
+                ->get()
+                ->contains(function (PayrollInputSnapshot $row) use ($compensationId): bool {
+                    $payload = (array) $row->payload_json;
+                    $compensation = is_array($payload['compensation'] ?? null) ? $payload['compensation'] : [];
+
+                    if ((int) ($compensation['compensation_id'] ?? 0) === $compensationId) {
+                        return true;
+                    }
+
+                    foreach ((array) ($payload['compensation_segments'] ?? []) as $segment) {
+                        if (is_array($segment) && (int) ($segment['compensation_id'] ?? 0) === $compensationId) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                });
+
+            if ($frozenAfterLock) {
                 throw new ConflictException('The compensation version became frozen by a payroll input snapshot during revision.', [
                     'reason' => 'COMPENSATION_LOCKED',
                 ]);
             }
+
+            // The model blocks ordinary updates to preserve append-only
+            // versions. This import revision is a lock-guarded correction of
+            // a pre-snapshot row; the allowlist excludes identity/provenance.
+            EmployeeCompensation::query()->whereKey($compensationId)->toBase()->update($payload);
 
             $revised = EmployeeCompensation::query()->whereKey($compensationId)->firstOrFail();
 
@@ -470,7 +492,7 @@ final class CompensationService
      */
     public function compensationIsFrozen(int $compensationId): bool
     {
-        foreach (PayrollInputSnapshot::query()->select(['id', 'payload_json'])->cursor() as $row) {
+        foreach (PayrollInputSnapshot::query()->select(['id', 'payload_json'])->get() as $row) {
             $payload = (array) $row->payload_json;
             $compensation = is_array($payload['compensation'] ?? null) ? $payload['compensation'] : [];
 
