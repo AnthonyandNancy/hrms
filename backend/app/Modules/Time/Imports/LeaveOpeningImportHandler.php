@@ -10,7 +10,6 @@ use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
-use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Services\LeaveAccountService;
@@ -288,7 +287,6 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
             'entity_id' => (int) $entry->id,
         ];
     }
-
 
     /**
      * @param  array<string, string>  $row
