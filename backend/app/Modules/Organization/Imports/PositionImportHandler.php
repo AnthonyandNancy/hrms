@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Imports;
 
 use App\Modules\Organization\Contracts\OrganizationDirectory;
+use App\Modules\Organization\Models\OrgUnit;
+use App\Modules\Organization\Models\Position;
 use App\Modules\Organization\Services\PositionCatalogService;
 use App\Modules\Organization\Services\PositionService;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
 
@@ -21,9 +25,20 @@ use App\Shared\Exceptions\ValidationException;
  */
 final class PositionImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'positions';
+
+    /**
+     * Create-template columns that remain facts of the existing position in
+     * update mode. Blank means unchanged; a repeated current value is accepted.
+     */
+    private const NON_UPDATABLE_FIELDS = [
+        'org_unit_code',
+        'valid_from',
+        'valid_to',
+    ];
 
     public function __construct(
         private readonly OrganizationDirectory $organization,
@@ -66,6 +81,10 @@ final class PositionImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $code = $this->requiredString($row, 'code', '岗位编码', 64);
         $title = $this->requiredString($row, 'title', '岗位名称', 160);
         $orgUnitCode = $this->optionalString($row, 'org_unit_code', '部门编码', 64);
@@ -117,6 +136,23 @@ final class PositionImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = $this->positionForUpdate($normalized);
+
+            if ($existing === null) {
+                throw new ImportRowException('POSITION_NOT_FOUND', 'code', '更新模式下岗位编码必须存在。');
+            }
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($existing),
+                    'new' => $this->intentSummary($normalized, $existing),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $code = (string) $normalized['code'];
         $existing = $this->positionByCode($code, $context->businessDate);
 
@@ -159,6 +195,10 @@ final class PositionImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $code = (string) $normalized['code'];
 
         if ($this->positionByCode($code, $context->businessDate) !== null) {
@@ -263,12 +303,275 @@ final class PositionImportHandler implements ImportDomainHandler
         return null;
     }
 
-    private function positionByCode(string $code, string $on): ?\App\Modules\Organization\Models\Position
+    private function positionByCode(string $code, string $on): ?Position
     {
-        return \App\Modules\Organization\Models\Position::query()
+        return Position::query()
             ->where('code', $code)
             ->where('valid_from', '<=', $on)
             ->where('valid_to', '>', $on)
             ->first();
+    }
+
+    /**
+     * Update mode resolves the business key and compares template columns with
+     * the existing row before resolving the three mutable intents. Reads only.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $code = $this->requiredString($row, 'code', '岗位编码', 64);
+        $existing = $this->positionByCode($code, $context->businessDate);
+
+        if ($existing === null) {
+            throw new ImportRowException('POSITION_NOT_FOUND', 'code', '更新模式下岗位编码必须存在。');
+        }
+
+        $this->assertNonUpdatableColumnsUnchanged($row, $existing);
+
+        $titleIntent = $this->importIntent($row, 'title', true, $context->mode);
+
+        if ($titleIntent->kind === 'value' && mb_strlen((string) $titleIntent->value) > 160) {
+            throw new ImportRowException('FIELD_TOO_LONG', 'title', '岗位名称不能超过 160 个字符。');
+        }
+
+        $gradeIntent = $this->importIntent($row, 'grade', false, $context->mode);
+
+        if ($gradeIntent->kind === 'value') {
+            $this->assertGradeExists((string) $gradeIntent->value);
+        }
+
+        $headcountIntent = $this->importIntent($row, 'headcount_limit', false, $context->mode);
+
+        if ($headcountIntent->kind === 'value') {
+            $headcount = $this->optionalInteger(
+                ['headcount_limit' => (string) $headcountIntent->value],
+                'headcount_limit',
+                '编制上限',
+                0,
+            );
+            $headcountIntent = ImportUpdateIntent::value((string) $headcount);
+        }
+
+        return [
+            'code' => $code,
+            'position_id' => (int) $existing->id,
+            'title_intent' => $titleIntent,
+            'grade_intent' => $gradeIntent,
+            'headcount_limit_intent' => $headcountIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $existing = $this->positionForUpdate($normalized);
+
+        if ($existing === null) {
+            throw new ImportRowException('POSITION_NOT_FOUND', 'code', '更新模式下岗位编码必须存在。');
+        }
+
+        $gradeIntent = $this->intentFrom($normalized['grade_intent'] ?? null);
+
+        // Revalidate at execution time; an active grade from preview may have
+        // been deactivated in the meantime. A clear resolves to null and is
+        // always catalogue-valid.
+        if ($gradeIntent->kind !== 'absent') {
+            $this->assertGradeExists($gradeIntent->kind === 'value' ? (string) $gradeIntent->value : null);
+        }
+
+        $changes = [];
+        $titleIntent = $this->intentFrom($normalized['title_intent'] ?? null);
+
+        if ($titleIntent->kind === 'value' && (string) $existing->title !== $titleIntent->value) {
+            $changes['title'] = $titleIntent->value;
+        }
+
+        if ($gradeIntent->kind === 'value' && (string) $existing->grade !== $gradeIntent->value) {
+            $changes['grade'] = $gradeIntent->value;
+        }
+
+        if ($gradeIntent->kind === 'clear' && $existing->grade !== null) {
+            $changes['grade'] = null;
+        }
+
+        $headcountIntent = $this->intentFrom($normalized['headcount_limit_intent'] ?? null);
+
+        if ($headcountIntent->kind === 'value' && $existing->headcount_limit !== (int) $headcountIntent->value) {
+            $changes['headcount_limit'] = (int) $headcountIntent->value;
+        }
+
+        if ($headcountIntent->kind === 'clear' && $existing->headcount_limit !== null) {
+            $changes['headcount_limit'] = null;
+        }
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'position',
+                'entity_id' => (int) $existing->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        $updated = $this->positions->revise((int) $existing->id, $changes, $context->principal->userId());
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'position',
+            'entity_id' => (int) $updated->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     */
+    private function positionForUpdate(array $normalized): ?Position
+    {
+        $positionId = (int) ($normalized['position_id'] ?? 0);
+
+        if ($positionId <= 0) {
+            return null;
+        }
+
+        return Position::query()->whereKey($positionId)->first();
+    }
+
+    /**
+     * A template may carry the current department and validity values. Only a
+     * real difference is rejected; blank always means "leave unchanged".
+     *
+     * @param  array<string, string>  $row
+     */
+    private function assertNonUpdatableColumnsUnchanged(array $row, Position $existing): void
+    {
+        $current = [
+            'org_unit_code' => $this->orgUnitCode($existing),
+            'valid_from' => (string) $existing->valid_from,
+            'valid_to' => (string) $existing->valid_to,
+        ];
+
+        foreach (self::NON_UPDATABLE_FIELDS as $field) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '' || $supplied === $current[$field]) {
+                continue;
+            }
+
+            throw new ImportRowException(
+                'IMPORT_FIELD_NOT_UPDATABLE',
+                $field,
+                '岗位导入更新模式不能修改所属部门、生效日期或失效日期。',
+            );
+        }
+    }
+
+    private function orgUnitCode(Position $position): ?string
+    {
+        if ($position->org_unit_id === null) {
+            return null;
+        }
+
+        $code = OrgUnit::query()->whereKey((int) $position->org_unit_id)->value('code');
+
+        return is_string($code) ? $code : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function existingSummary(Position $position): array
+    {
+        return [
+            'id' => (int) $position->id,
+            'code' => (string) $position->code,
+            'title' => (string) $position->title,
+            'org_unit_id' => $position->org_unit_id !== null ? (int) $position->org_unit_id : null,
+            'org_unit_code' => $this->orgUnitCode($position),
+            'grade' => $position->grade !== null ? (string) $position->grade : null,
+            'headcount_limit' => $position->headcount_limit !== null ? (int) $position->headcount_limit : null,
+            'valid_from' => (string) $position->valid_from,
+            'valid_to' => (string) $position->valid_to,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized, Position $existing): array
+    {
+        $titleIntent = $this->intentFrom($normalized['title_intent'] ?? null);
+        $gradeIntent = $this->intentFrom($normalized['grade_intent'] ?? null);
+        $headcountIntent = $this->intentFrom($normalized['headcount_limit_intent'] ?? null);
+
+        $title = 'unchanged';
+
+        if ($titleIntent->kind === 'value') {
+            $title = (string) $existing->title === $titleIntent->value ? 'unchanged' : $titleIntent->value;
+        }
+
+        $grade = 'unchanged';
+
+        if ($gradeIntent->kind === 'value') {
+            $grade = $existing->grade !== null && (string) $existing->grade === $gradeIntent->value
+                ? 'unchanged'
+                : $gradeIntent->value;
+        } elseif ($gradeIntent->kind === 'clear') {
+            $grade = 'clear';
+        }
+
+        $headcount = 'unchanged';
+
+        if ($headcountIntent->kind === 'value') {
+            $headcount = $existing->headcount_limit !== null
+                && (int) $existing->headcount_limit === (int) $headcountIntent->value
+                    ? 'unchanged'
+                    : (int) $headcountIntent->value;
+        } elseif ($headcountIntent->kind === 'clear') {
+            $headcount = 'clear';
+        }
+
+        return [
+            'title' => $title,
+            'grade' => $grade,
+            'headcount_limit' => $headcount,
+        ];
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        // Platform persists normalized rows as JSON and commit hydrates them
+        // back as arrays. Resume the immutable value object from kind/value.
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
+    }
+
+    private function assertGradeExists(?string $code): void
+    {
+        try {
+            $this->catalog->assertActiveGrade($code);
+        } catch (ValidationException $exception) {
+            throw new ImportRowException('POSITION_GRADE_NOT_FOUND', 'grade', '职级不存在或已停用。');
+        }
     }
 }
