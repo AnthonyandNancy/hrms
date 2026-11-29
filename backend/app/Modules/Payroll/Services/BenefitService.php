@@ -259,6 +259,18 @@ final class BenefitService
      */
     public function reviseEnrollment(Principal $principal, int $enrollmentId, array $changes): BenefitEnrollment
     {
+        return $this->reviseEnrollmentIfChanged($principal, $enrollmentId, $changes)['enrollment'];
+    }
+
+    /**
+     * Return the current latest version without appending when the locked
+     * enrollment already carries the requested target state.
+     *
+     * @param  array{base_amount_cents?: int, effective_to?: string|null}  $changes
+     * @return array{enrollment: BenefitEnrollment, changed: bool}
+     */
+    public function reviseEnrollmentIfChanged(Principal $principal, int $enrollmentId, array $changes): array
+    {
         $allowed = ['base_amount_cents', 'effective_to'];
 
         if (array_diff(array_keys($changes), $allowed) !== []) {
@@ -271,7 +283,7 @@ final class BenefitService
             throw new NotFoundOrForbiddenException;
         }
 
-        return DB::transaction(function () use ($principal, $enrollmentId, $changes): BenefitEnrollment {
+        return DB::transaction(function () use ($principal, $enrollmentId, $changes): array {
             $existing = BenefitEnrollment::query()
                 ->whereKey($enrollmentId)
                 ->lockForUpdate()
@@ -318,6 +330,14 @@ final class BenefitService
                 );
             }
 
+            $latestEffectiveTo = $latest->effective_to !== null ? (string) $latest->effective_to : null;
+
+            if ((string) $latest->effective_from === (string) $existing->effective_from
+                && (int) $latest->base_amount_cents === $baseAmount
+                && $latestEffectiveTo === $effectiveTo) {
+                return ['enrollment' => $latest, 'changed' => false];
+            }
+
             $version = (int) $latest->version + 1;
 
             $enrollment = BenefitEnrollment::query()->create([
@@ -353,7 +373,7 @@ final class BenefitService
                 ],
             );
 
-            return $enrollment;
+            return ['enrollment' => $enrollment, 'changed' => true];
         });
     }
 

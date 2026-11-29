@@ -419,6 +419,15 @@ final class CompensationService
             // a pre-snapshot row; the allowlist excludes identity/provenance.
             EmployeeCompensation::query()->whereKey($compensationId)->toBase()->update($payload);
 
+            // SnapshotService locks the PayrollRun, not this compensation row,
+            // so a writer can race the first check. Re-check before commit and
+            // rely on this transaction to roll back any provisional update.
+            if ($this->compensationIsFrozen($compensationId)) {
+                throw new ConflictException('The compensation version became frozen by a payroll input snapshot during revision.', [
+                    'reason' => 'COMPENSATION_LOCKED',
+                ]);
+            }
+
             $revised = EmployeeCompensation::query()->whereKey($compensationId)->firstOrFail();
 
             $this->audit->record(

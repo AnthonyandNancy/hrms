@@ -67,6 +67,72 @@ final class BenefitUpdateImportTest extends PayrollTestCase
         $this->assertSame(2, BenefitEnrollment::query()->count());
     }
 
+    public function test_replay_of_the_same_normalized_update_does_not_append_another_version(): void
+    {
+        $this->plan('MEDICAL', '2026-01-01', null);
+        $created = $this->createEnrollment('MEDICAL', '2026-02-01');
+        $context = $this->context('update');
+        $handler = app(BenefitImportHandler::class);
+
+        $normalized = $handler->normalize($this->updateRow('MEDICAL', [
+            'base_amount' => '9876.54',
+        ]), $context);
+
+        $first = $handler->commit($normalized, $context);
+        $this->assertSame('update', $first['action']);
+        $this->assertNotSame((int) $created['entity_id'], (int) $first['entity_id']);
+        $this->assertSame(2, BenefitEnrollment::query()->count());
+
+        $second = $handler->commit($normalized, $context);
+
+        $this->assertSame('replay', $second['action']);
+        $this->assertSame((int) $first['entity_id'], (int) $second['entity_id']);
+        $this->assertSame(2, BenefitEnrollment::query()->count(), 'A replay must not append another version.');
+        $this->assertSame(
+            [1, 2],
+            BenefitEnrollment::query()->orderBy('version')->pluck('version')->map(static fn (mixed $version): int => (int) $version)->all(),
+        );
+        $this->assertSame(987_654, (int) BenefitEnrollment::query()->findOrFail((int) $first['entity_id'])->base_amount_cents);
+    }
+
+    public function test_reversed_benefit_transaction_blocks_an_enrollment_update_without_writing(): void
+    {
+        $this->plan('MEDICAL', '2026-01-01', null);
+        $created = $this->createEnrollment('MEDICAL', '2026-02-01');
+        $context = $this->context('update');
+        $handler = app(BenefitImportHandler::class);
+        $normalized = $handler->normalize($this->updateRow('MEDICAL', [
+            'base_amount' => '9876.54',
+        ]), $context);
+
+        $benefits = app(\App\Modules\Payroll\Services\BenefitService::class);
+        $transaction = $benefits->createTransaction(10, [
+            'enrollment_id' => (int) $created['entity_id'],
+            'period' => '2026-02',
+        ]);
+        $benefits->reverseTransaction(11, (int) $transaction->id, 'Synthetic reversed enrollment update guard.');
+
+        $this->assertRowError(
+            fn (): array => $handler->normalize($this->updateRow('MEDICAL', [
+                'base_amount' => '9876.54',
+            ]), $context),
+            'BENEFIT_NOT_UPDATABLE',
+            'plan_code',
+        );
+        $this->assertRowError(
+            fn (): array => $handler->commit($normalized, $context),
+            'BENEFIT_NOT_UPDATABLE',
+            'plan_code',
+        );
+
+        $this->assertSame(1, BenefitEnrollment::query()->count());
+        $this->assertSame(
+            234_567,
+            (int) DB::table('benefit_enrollments')->where('id', (int) $created['entity_id'])->value('base_amount_cents'),
+        );
+        $this->assertSame(2, DB::table('benefit_transactions')->count());
+    }
+
     public function test_blank_base_amount_leaves_the_existing_amount_unchanged(): void
     {
         $this->plan('MEDICAL', '2026-01-01', null);
@@ -129,11 +195,34 @@ final class BenefitUpdateImportTest extends PayrollTestCase
             fn (): array => $handler->normalize($this->updateRow('MEDICAL', [
                 'effective_from' => '2026-03-01',
             ]), $context),
-            'BENEFIT_ENROLLMENT_NOT_FOUND',
-            'plan_code',
+            'IMPORT_FIELD_NOT_UPDATABLE',
+            'effective_from',
         );
 
         $this->assertSame(1, BenefitEnrollment::query()->count());
+    }
+
+    public function test_changing_the_effective_date_is_rejected_as_non_updatable(): void
+    {
+        $this->plan('MEDICAL', '2026-01-01', null);
+        $created = $this->createEnrollment('MEDICAL', '2026-02-01');
+        $context = $this->context('update');
+        $handler = app(BenefitImportHandler::class);
+
+        $this->assertRowError(
+            fn (): array => $handler->normalize($this->updateRow('MEDICAL', [
+                'effective_from' => '2026-03-01',
+                'base_amount' => '9876.54',
+            ]), $context),
+            'IMPORT_FIELD_NOT_UPDATABLE',
+            'effective_from',
+        );
+
+        $this->assertSame(1, BenefitEnrollment::query()->count());
+        $this->assertSame(
+            234_567,
+            (int) DB::table('benefit_enrollments')->where('id', (int) $created['entity_id'])->value('base_amount_cents'),
+        );
     }
 
     public function test_changing_the_employee_identity_is_rejected(): void

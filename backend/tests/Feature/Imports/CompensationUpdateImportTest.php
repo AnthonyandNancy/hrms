@@ -125,11 +125,33 @@ final class CompensationUpdateImportTest extends PayrollTestCase
             fn (): array => $handler->normalize($this->updateRow([
                 'effective_from' => '2026-03-01',
             ]), $context),
-            'COMPENSATION_NOT_FOUND',
+            'IMPORT_FIELD_NOT_UPDATABLE',
             'effective_from',
         );
 
         $this->assertSame(1, EmployeeCompensation::query()->count());
+    }
+
+    public function test_changing_the_effective_date_is_rejected_as_non_updatable(): void
+    {
+        $created = $this->createCompensation();
+        $context = $this->context('update');
+        $handler = app(CompensationImportHandler::class);
+
+        $this->assertRowError(
+            fn (): array => $handler->normalize($this->updateRow([
+                'effective_from' => '2026-02-01',
+                'base_salary' => '9999.99',
+            ]), $context),
+            'IMPORT_FIELD_NOT_UPDATABLE',
+            'effective_from',
+        );
+
+        $this->assertSame(1, EmployeeCompensation::query()->count());
+        $this->assertSame(
+            123_456,
+            (int) DB::table('employee_compensations')->where('id', (int) $created['entity_id'])->value('base_salary_cents'),
+        );
     }
 
     public function test_changing_the_employee_identity_is_rejected(): void

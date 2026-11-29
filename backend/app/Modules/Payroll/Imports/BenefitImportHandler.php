@@ -7,6 +7,7 @@ namespace App\Modules\Payroll\Imports;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Payroll\Models\BenefitEnrollment;
 use App\Modules\Payroll\Models\BenefitPlan;
+use App\Modules\Payroll\Models\BenefitTransaction;
 use App\Modules\Payroll\Services\BenefitService;
 use App\Modules\People\Contracts\EmploymentSnapshot;
 use App\Modules\People\Contracts\PeopleDirectory;
@@ -16,6 +17,7 @@ use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
 use App\Modules\Platform\Contracts\ImportUpdateIntent;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -289,11 +291,38 @@ final class BenefitImportHandler implements ImportDomainHandler
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
         $planCode = strtoupper($this->requiredString($row, 'plan_code', '福利方案编码', 64));
         $effectiveFrom = $this->requiredDate($row, 'effective_from', '生效日期');
+        $employmentId = $this->people->employmentIdByEmployeeNo($employeeNo);
+
+        if ($employmentId === null) {
+            throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '员工编号不存在。');
+        }
+
+        $planIds = BenefitPlan::query()
+            ->where('code', $planCode)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $existing = $this->latestEnrollmentForStableKey((int) $employmentId, $planIds, $effectiveFrom);
+
+        if ($existing === null) {
+            $sameEmployeePlan = $this->latestEnrollmentForStableKey((int) $employmentId, $planIds);
+
+            if ($sameEmployeePlan !== null) {
+                throw new ImportRowException(
+                    'IMPORT_FIELD_NOT_UPDATABLE',
+                    'effective_from',
+                    '参保导入更新模式不能修改生效日期。',
+                );
+            }
+        }
+
         $employment = $this->resolveEmployment($employeeNo, $effectiveFrom);
         $plan = $this->planFor($planCode, $effectiveFrom);
-        $employmentId = $employment->employmentId;
 
-        $existing = $this->latestEnrollment((int) $employmentId, (int) $plan->id, $effectiveFrom);
+        if ($existing === null) {
+            $existing = $this->latestEnrollment((int) $employmentId, (int) $plan->id, $effectiveFrom);
+        }
 
         if ($existing === null) {
             // A changed employee_no or plan_code still resolves to the
@@ -313,6 +342,8 @@ final class BenefitImportHandler implements ImportDomainHandler
 
             throw new ImportRowException('BENEFIT_ENROLLMENT_NOT_FOUND', 'plan_code', '更新模式下参保记录必须存在。');
         }
+
+        $this->assertEnrollmentNotReversed($existing);
 
         foreach (self::NON_UPDATABLE_FIELDS as $field) {
             $supplied = trim((string) ($row[$field] ?? ''));
@@ -377,7 +408,7 @@ final class BenefitImportHandler implements ImportDomainHandler
             'employee_no' => $employeeNo,
             'employment_id' => (int) $employmentId,
             'plan_code' => strtoupper((string) $plan->code),
-            'plan_id' => (int) $plan->id,
+            'plan_id' => (int) $existing->plan_id,
             'enrollment_id' => (int) $existing->id,
             'effective_from' => $effectiveFrom,
             'base_amount_intent' => $baseIntent,
@@ -391,39 +422,62 @@ final class BenefitImportHandler implements ImportDomainHandler
      */
     private function commitUpdate(array $normalized, Principal $principal): array
     {
-        $existing = $this->enrollmentForUpdate($normalized);
-        $changes = [];
+        return DB::transaction(function () use ($normalized, $principal): array {
+            $existing = $this->enrollmentForUpdate($normalized);
+            $latest = BenefitEnrollment::query()
+                ->where('employment_id', (int) $existing->employment_id)
+                ->where('plan_id', (int) $existing->plan_id)
+                ->where('effective_from', (string) $existing->effective_from)
+                ->lockForUpdate()
+                ->orderByDesc('version')
+                ->orderByDesc('id')
+                ->firstOrFail();
 
-        $baseIntent = $this->intentFrom($normalized['base_amount_intent'] ?? null);
+            $this->assertEnrollmentNotReversed($latest);
 
-        if ($baseIntent->kind === 'value' && (int) $existing->base_amount_cents !== (int) $baseIntent->value) {
-            $changes['base_amount_cents'] = (int) $baseIntent->value;
-        }
+            $baseIntent = $this->intentFrom($normalized['base_amount_intent'] ?? null);
+            $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+            $hasIntent = $baseIntent->kind !== 'absent' || $effectiveToIntent->kind !== 'absent';
+            $changes = [];
 
-        $effectiveToIntent = $this->intentFrom($normalized['effective_to_intent'] ?? null);
+            if ($baseIntent->kind === 'value' && (int) $latest->base_amount_cents !== (int) $baseIntent->value) {
+                $changes['base_amount_cents'] = (int) $baseIntent->value;
+            }
 
-        if ($effectiveToIntent->kind === 'value' && (string) ($existing->effective_to ?? '') !== $effectiveToIntent->value) {
-            $changes['effective_to'] = $effectiveToIntent->value;
-        } elseif ($effectiveToIntent->kind === 'clear' && $existing->effective_to !== null) {
-            $changes['effective_to'] = null;
-        }
+            if ($effectiveToIntent->kind === 'value' && (string) ($latest->effective_to ?? '') !== $effectiveToIntent->value) {
+                $changes['effective_to'] = $effectiveToIntent->value;
+            } elseif ($effectiveToIntent->kind === 'clear' && $latest->effective_to !== null) {
+                $changes['effective_to'] = null;
+            }
 
-        if ($changes === []) {
+            if (! $hasIntent) {
+                return [
+                    'action' => 'skipped',
+                    'entity_type' => 'benefit_enrollment',
+                    'entity_id' => (int) $latest->id,
+                    'warnings' => ['没有需要更新的字段。'],
+                ];
+            }
+
+            if ($changes === []) {
+                return [
+                    'action' => 'replay',
+                    'entity_type' => 'benefit_enrollment',
+                    'entity_id' => (int) $latest->id,
+                    'warnings' => ['该参保版本已处于目标状态，未追加重复版本。'],
+                ];
+            }
+
+            $result = $this->benefits->reviseEnrollmentIfChanged($principal, (int) $existing->id, $changes);
+            $revised = $result['enrollment'];
+
             return [
-                'action' => 'skipped',
+                'action' => $result['changed'] ? 'update' : 'replay',
                 'entity_type' => 'benefit_enrollment',
-                'entity_id' => (int) $existing->id,
-                'warnings' => ['没有需要更新的字段。'],
+                'entity_id' => (int) $revised->id,
+                ...($result['changed'] ? [] : ['warnings' => ['该参保版本已处于目标状态，未追加重复版本。']]),
             ];
-        }
-
-        $revised = $this->benefits->reviseEnrollment($principal, (int) $existing->id, $changes);
-
-        return [
-            'action' => 'update',
-            'entity_type' => 'benefit_enrollment',
-            'entity_id' => (int) $revised->id,
-        ];
+        });
     }
 
     /**
@@ -444,12 +498,66 @@ final class BenefitImportHandler implements ImportDomainHandler
         return $existing;
     }
 
+    /**
+     * Any reversal in this enrollment movement freezes the whole movement.
+     * Reversals live on a version row with their own reversal_of_id, so every
+     * version under the stable employee/plan/effective-date key is checked.
+     */
+    private function assertEnrollmentNotReversed(BenefitEnrollment $enrollment): void
+    {
+        $enrollmentIds = BenefitEnrollment::query()
+            ->where('employment_id', (int) $enrollment->employment_id)
+            ->where('plan_id', (int) $enrollment->plan_id)
+            ->where('effective_from', (string) $enrollment->effective_from)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $hasReversal = BenefitTransaction::query()
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->whereNotNull('reversal_of_id')
+            ->exists();
+
+        if ($hasReversal) {
+            throw new ImportRowException(
+                'BENEFIT_NOT_UPDATABLE',
+                'plan_code',
+                '该参保记录已发生冲销，不能通过导入更新。',
+            );
+        }
+    }
+
     private function latestEnrollment(int $employmentId, int $planId, string $effectiveFrom): ?BenefitEnrollment
     {
         $row = BenefitEnrollment::query()
             ->where('employment_id', $employmentId)
             ->where('plan_id', $planId)
             ->where('effective_from', $effectiveFrom)
+            ->orderByDesc('version')
+            ->orderByDesc('id')
+            ->first();
+
+        return $row instanceof BenefitEnrollment ? $row : null;
+    }
+
+    /**
+     * Resolve by the stable employee + plan identity. The mutable effective
+     * date is an optional filter so a changed date can be reported as an
+     * identity change rather than a missing enrollment.
+     *
+     * @param  list<int>  $planIds
+     */
+    private function latestEnrollmentForStableKey(int $employmentId, array $planIds, ?string $effectiveFrom = null): ?BenefitEnrollment
+    {
+        if ($planIds === []) {
+            return null;
+        }
+
+        $row = BenefitEnrollment::query()
+            ->where('employment_id', $employmentId)
+            ->whereIn('plan_id', $planIds)
+            ->when($effectiveFrom !== null, static fn ($query) => $query->where('effective_from', $effectiveFrom))
+            ->orderByDesc('effective_from')
             ->orderByDesc('version')
             ->orderByDesc('id')
             ->first();

@@ -305,6 +305,17 @@ final class CompensationImportHandler implements ImportDomainHandler
             ->first();
 
         if ($existing === null) {
+            // A date change is an identity change, not a missing record: the
+            // employee still has exactly one current compensation version.
+            $existingDates = EmployeeCompensation::query()
+                ->where('employment_id', $employmentId)
+                ->pluck('effective_from')
+                ->map(static fn (mixed $date): string => substr((string) $date, 0, 10))
+                ->all();
+
+            if ($existingDates !== [] && ! in_array($effectiveFrom, $existingDates, true)) {
+                throw new ImportRowException('IMPORT_FIELD_NOT_UPDATABLE', 'effective_from', '薪酬导入更新模式不能修改生效日期。');
+            }
             // The employee number is part of the business key. When the date
             // still matches another employee's version, the caller attempted
             // an identity change; report that immutable fact deterministically
