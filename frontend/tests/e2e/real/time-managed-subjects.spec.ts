@@ -77,7 +77,7 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
   const leaveDay = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)
   const idempotencyKey = `v25-step9-leave-${leaveDay}`
   const leavePayload = {
-    employment_id: 2,
+    employment_id: process.env.HRMS_UPGRADE_EMPLOYEE_NO === undefined ? 2 : 1002,
     leaveTypeCode: 'PERSONAL',
     startDate: leaveDay,
     endDate: leaveDay,
