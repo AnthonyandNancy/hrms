@@ -246,6 +246,14 @@ function translateUploadError(error: unknown): never {
   )
 }
 
+async function csrfToken(): Promise<string> {
+  const response = await axios.get<{ data: { csrf_token: string } }>(
+    `${apiBase().replace(/\/$/, '')}/auth/csrf`,
+    { withCredentials: true, headers: { Accept: 'application/json' } },
+  )
+  return response.data.data.csrf_token
+}
+
 export async function uploadImportFile(
   type: string,
   file: File,
@@ -258,12 +266,14 @@ export async function uploadImportFile(
   body.append('file', file, file.name)
 
   try {
+    const token = await csrfToken()
     const response = await axios.post<{ data: unknown }>(`${apiBase().replace(/\/$/, '')}/imports/jobs`, body, {
       withCredentials: true,
       timeout: 60_000,
       headers: {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': token,
         'Idempotency-Key': idempotencyKey,
       },
     })

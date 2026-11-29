@@ -222,6 +222,7 @@ describe('ImportWizard', () => {
   })
 
   it('puts the selected mode into the multipart upload FormData', async () => {
+    axiosMock.get.mockResolvedValue({ data: { data: { csrf_token: 'csrf-test' } } })
     axiosMock.post.mockImplementation((_url: string, _body: FormData) => Promise.resolve({
       data: {
         data: job({ status: 'UPLOADED', previewHash: null, preview: null, mode: 'update' }),
@@ -235,6 +236,7 @@ describe('ImportWizard', () => {
 
     expect(axiosMock.post).toHaveBeenCalledTimes(1)
     const [url, body] = axiosMock.post.mock.calls[0] as [string, FormData]
+    expect(axiosMock.get).toHaveBeenCalledWith('/v1/auth/csrf', expect.objectContaining({ withCredentials: true }))
     expect(url).toBe('/v1/imports/jobs')
     expect(body).toBeInstanceOf(FormData)
     expect(body.get('type')).toBe('employees')

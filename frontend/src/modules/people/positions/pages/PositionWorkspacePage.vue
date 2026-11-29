@@ -35,6 +35,7 @@ import PositionFormDrawer from '../components/PositionFormDrawer.vue'
 import PositionRequirementsPanel from '../components/PositionRequirementsPanel.vue'
 import PositionStaffPanel from '../components/PositionStaffPanel.vue'
 import PositionGradesPanel from '../components/PositionGradesPanel.vue'
+import ImportWizard from '@/shared/ui/ImportWizard.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 
 defineOptions({ name: 'PositionWorkspacePage' })
@@ -80,6 +81,7 @@ const session = useSessionStore()
 
 const canRead = computed(() => session.can('org.position.read'))
 const canManage = computed(() => session.can('org.position.manage'))
+const importOpen = ref(false)
 const canManageQualifications = computed(() =>
   session.can('org.position.qualification.manage'),
 )
@@ -479,6 +481,13 @@ onBeforeUnmount(() => {
         </el-button>
         <el-button
           v-if="canManage && state !== 'forbidden'"
+          data-testid="position-import"
+          @click="importOpen = true"
+        >
+          导入岗位
+        </el-button>
+        <el-button
+          v-if="canManage && state !== 'forbidden'"
           type="primary"
           data-testid="position-create"
           @click="openCreate"
@@ -808,6 +817,13 @@ onBeforeUnmount(() => {
       @save="savePosition"
     />
   </div>
+
+  <ImportWizard
+    v-model="importOpen"
+    default-type="positions"
+    title="导入岗位目录"
+    @completed="loadWorkspace"
+  />
 </template>
 
 <style scoped>
