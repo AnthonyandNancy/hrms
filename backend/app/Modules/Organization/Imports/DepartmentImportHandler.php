@@ -8,10 +8,12 @@ use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Services\OrgUnitService;
 use App\Modules\People\Contracts\PeopleDirectory;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Shared\Exceptions\ConflictException;
 
 /**
@@ -21,9 +23,22 @@ use App\Shared\Exceptions\ConflictException;
  */
 final class DepartmentImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'departments';
+
+    /**
+     * Create-template columns that remain facts of the existing department in
+     * update mode. A template may repeat their current values; any real change
+     * must use the dedicated department command instead of the import file.
+     */
+    private const CREATE_ONLY_FIELDS = [
+        'parent_code',
+        'type',
+        'valid_from',
+        'valid_to',
+    ];
 
     public function __construct(
         private readonly OrganizationDirectory $organization,
@@ -66,6 +81,10 @@ final class DepartmentImportHandler implements ImportDomainHandler
 
     public function normalize(array $row, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context);
+        }
+
         $code = $this->requiredString($row, 'code', '部门编码', 64);
         $name = $this->requiredString($row, 'name', '部门名称', 160);
         $parentCode = $this->optionalString($row, 'parent_code', '上级部门编码', 64);
@@ -117,6 +136,19 @@ final class DepartmentImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $state = $this->updateState($normalized);
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => $this->existingSummary($state['existing']),
+                    'new' => $this->intentSummary($normalized),
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $code = (string) $normalized['code'];
         $existing = $this->unitByCode($code, $context->businessDate);
 
@@ -157,6 +189,10 @@ final class DepartmentImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $code = (string) $normalized['code'];
 
         if ($this->unitByCode($code, $context->businessDate) !== null) {
@@ -221,6 +257,13 @@ final class DepartmentImportHandler implements ImportDomainHandler
 
             $firstRowByCode[$code] = $sourceRow;
             $codes[$code] = true;
+        }
+
+        // Update rows do not carry hierarchy cells: parent/type/validity are
+        // immutable and were already compared with the existing row during
+        // normalize(). Only create rows participate in same-file tree checks.
+        if ($context->mode === 'update') {
+            return $errors;
         }
 
         foreach ($normalizedByRow as $sourceRow => $normalized) {
@@ -330,6 +373,240 @@ final class DepartmentImportHandler implements ImportDomainHandler
         }
 
         return [...$ordered, ...$remainder];
+    }
+
+    /**
+     * Update mode resolves the business key and compares create-template
+     * columns with the existing row before allowing the two mutable intents.
+     * It performs reads only.
+     *
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context): array
+    {
+        $code = $this->requiredString($row, 'code', '部门编码', 64);
+        $existingUnit = OrgUnit::query()->where('code', $code)->first();
+
+        if ($existingUnit === null) {
+            throw new ImportRowException('ORG_UNIT_NOT_FOUND', 'code', '更新模式下部门编码必须存在。');
+        }
+
+        $state = $this->stateForUnit((int) $existingUnit->id);
+        $this->assertNonUpdatableColumnsUnchanged($row, $state['existing']);
+
+        $nameIntent = $this->importIntent($row, 'name', true, $context->mode);
+        $managerIntent = $this->importIntent($row, 'manager_employee_no', false, $context->mode);
+
+        if ($managerIntent->kind === 'value') {
+            $this->managerEmploymentId($managerIntent->value, (string) $state['unit']->valid_from);
+        }
+
+        return [
+            'code' => $code,
+            'org_unit_id' => (int) $state['unit']->id,
+            'name_intent' => $nameIntent,
+            'manager_intent' => $managerIntent,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $state = $this->updateState($normalized);
+        $unit = $state['unit'];
+        $changes = [];
+
+        $nameIntent = $this->intentFrom($normalized['name_intent'] ?? null);
+
+        if ($nameIntent->kind === 'value' && (string) $unit->name !== $nameIntent->value) {
+            $changes['name'] = $nameIntent->value;
+        }
+
+        $managerIntent = $this->intentFrom($normalized['manager_intent'] ?? null);
+
+        if ($managerIntent->kind === 'clear' && $unit->getAttribute('manager_employment_id') !== null) {
+            $changes['manager_employment_id'] = null;
+        }
+
+        if ($managerIntent->kind === 'value') {
+            $managerEmploymentId = $this->managerEmploymentId($managerIntent->value, (string) $unit->valid_from);
+
+            if ($unit->getAttribute('manager_employment_id') === null
+                || (int) $unit->getAttribute('manager_employment_id') !== $managerEmploymentId) {
+                $changes['manager_employment_id'] = $managerEmploymentId;
+            }
+        }
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'org_unit',
+                'entity_id' => (int) $unit->id,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        $updated = $this->units->revise((int) $unit->id, $changes, $context->principal->userId());
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'org_unit',
+            'entity_id' => (int) $updated->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array{unit: OrgUnit, existing: array{id:int, code:string, name:string, parent_id:int|null, parent_code:string|null, type:string, valid_from:string, valid_to:string, manager_employment_id:int|null}}
+     */
+    private function updateState(array $normalized): array
+    {
+        $orgUnitId = (int) ($normalized['org_unit_id'] ?? 0);
+
+        if ($orgUnitId <= 0) {
+            throw new ImportRowException('ORG_UNIT_NOT_FOUND', 'code', '更新模式下部门编码必须存在。');
+        }
+
+        return $this->stateForUnit($orgUnitId);
+    }
+
+    /**
+     * @return array{unit: OrgUnit, existing: array{id:int, code:string, name:string, parent_id:int|null, parent_code:string|null, type:string, valid_from:string, valid_to:string, manager_employment_id:int|null}}
+     */
+    private function stateForUnit(int $orgUnitId): array
+    {
+        $unit = OrgUnit::query()->whereKey($orgUnitId)->first();
+
+        if ($unit === null) {
+            throw new ImportRowException('ORG_UNIT_NOT_FOUND', 'code', '更新模式下部门编码必须存在。');
+        }
+
+        $parentCode = null;
+
+        if ($unit->parent_id !== null) {
+            $parentCode = OrgUnit::query()->whereKey((int) $unit->parent_id)->value('code');
+            $parentCode = is_string($parentCode) ? $parentCode : null;
+        }
+
+        return [
+            'unit' => $unit,
+            'existing' => [
+                'id' => (int) $unit->id,
+                'code' => (string) $unit->code,
+                'name' => (string) $unit->name,
+                'parent_id' => $unit->parent_id !== null ? (int) $unit->parent_id : null,
+                'parent_code' => $parentCode,
+                'type' => (string) $unit->type,
+                'valid_from' => (string) $unit->valid_from,
+                'valid_to' => (string) $unit->valid_to,
+                'manager_employment_id' => $unit->getAttribute('manager_employment_id') !== null
+                    ? (int) $unit->getAttribute('manager_employment_id')
+                    : null,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array{id:int, code:string, name:string, parent_id:int|null, parent_code:string|null, type:string, valid_from:string, valid_to:string, manager_employment_id:int|null}  $state
+     * @return array<string, mixed>
+     */
+    private function existingSummary(array $state): array
+    {
+        return [
+            'id' => $state['id'],
+            'code' => $state['code'],
+            'name' => $state['name'],
+            'parent_id' => $state['parent_id'],
+            'type' => $state['type'],
+            'valid_from' => $state['valid_from'],
+            'valid_to' => $state['valid_to'],
+            'manager_employment_id' => $state['manager_employment_id'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function intentSummary(array $normalized): array
+    {
+        $summary = [];
+        $nameIntent = $this->intentFrom($normalized['name_intent'] ?? null);
+
+        if ($nameIntent->kind === 'value') {
+            $summary['name'] = $nameIntent->value;
+        }
+
+        $managerIntent = $this->intentFrom($normalized['manager_intent'] ?? null);
+
+        if ($managerIntent->kind === 'clear') {
+            $summary['manager_employment_id'] = null;
+        }
+
+        if ($managerIntent->kind === 'value') {
+            $summary['manager_employee_no'] = $managerIntent->value;
+        }
+
+        return $summary;
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        // Platform persists normalized rows as JSON and commit hydrates them
+        // back as arrays. Resume the immutable value object from kind/value.
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
+    }
+
+    /**
+     * A template may carry the current parent, type and validity values. Only
+     * a real difference is rejected; blank always means "leave unchanged".
+     *
+     * @param  array<string, string>  $row
+     * @param  array{id:int, code:string, name:string, parent_id:int|null, parent_code:string|null, type:string, valid_from:string, valid_to:string, manager_employment_id:int|null}  $existing
+     */
+    private function assertNonUpdatableColumnsUnchanged(array $row, array $existing): void
+    {
+        foreach (self::CREATE_ONLY_FIELDS as $field) {
+            $supplied = trim((string) ($row[$field] ?? ''));
+
+            if ($supplied === '') {
+                continue;
+            }
+
+            // Type values are case-insensitive in the create template, so a
+            // repeated lower-case value is still an unchanged current value.
+            $comparable = $field === 'type' ? strtoupper($supplied) : $supplied;
+
+            if ($comparable === $existing[$field]) {
+                continue;
+            }
+
+            throw new ImportRowException(
+                'IMPORT_FIELD_NOT_UPDATABLE',
+                $field,
+                '部门导入更新模式不能修改上级部门、部门类型或生效/失效日期。',
+            );
+        }
     }
 
     private function managerEmploymentId(string $employeeNo, string $validFrom): int
