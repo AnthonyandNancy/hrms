@@ -12,7 +12,10 @@ describe('V2.3 time and payroll module pages', () => {
     expect(Object.keys(PAYROLL_PAGES).sort()).toEqual([...PAYROLL_KEYS].sort())
   })
 
-  it('resolves every loader to a real component module', async () => {
+  // Vite resolves six lazy page chunks; the cold transform can exceed the
+  // default 15s when the full 746-test suite runs in parallel. Keep the
+  // assertion identical and give only this cold-loader proof a bounded budget.
+  it('resolves every loader to a real component module', { timeout: 30_000 }, async () => {
     for (const loader of [...Object.values(TIME_PAGES), ...Object.values(PAYROLL_PAGES)]) {
       const module = await loader()
       expect(module.default).toBeTruthy()
