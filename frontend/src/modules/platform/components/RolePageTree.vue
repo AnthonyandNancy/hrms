@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 export type RolePageOption = {
   page_code: string
@@ -98,18 +98,14 @@ function toggleAll(checked: boolean): void {
   emitSelection(checked ? [...allCodes.value] : [])
 }
 
-/**
- * Vue cannot bind `indeterminate` declaratively, so a small local directive
- * keeps the tri-state group checkbox in sync with the derived group state.
- */
-const vIndeterminate = {
-  mounted(element: HTMLInputElement, binding: { value: boolean }) {
-    element.indeterminate = binding.value
+const openGroups = ref<string[]>([])
+watch(
+  pageGroups,
+  (groups) => {
+    openGroups.value = groups.map((group) => group.key)
   },
-  updated(element: HTMLInputElement, binding: { value: boolean }) {
-    element.indeterminate = binding.value
-  },
-}
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -121,50 +117,59 @@ const vIndeterminate = {
     <p v-if="props.pages.length === 0" class="empty-inline">页面目录为空。</p>
 
     <template v-else>
-      <label class="role-page-tree__all">
-        <input
-          type="checkbox"
-          data-testid="page-tree-toggle-all"
-          :checked="allSelected"
-          :disabled="props.disabled"
-          @change="toggleAll(($event.target as HTMLInputElement).checked)"
-        />
+      <el-checkbox
+        :model-value="allSelected"
+        data-testid="page-tree-toggle-all"
+        :disabled="props.disabled"
+        @change="(checked: boolean | string | number) => toggleAll(Boolean(checked))"
+      >
         全选页面（{{ allCodes.length }}）
-      </label>
+      </el-checkbox>
 
-      <details v-for="group in pageGroups" :key="group.key" open class="role-page-tree__group" :data-testid="`page-group-${group.key}`">
-        <summary>
-          <label class="role-page-tree__group-label">
-            <input
-              v-indeterminate="group.state === 'partial'"
-              type="checkbox"
-              :data-group-toggle="group.label"
-              :data-tristate="group.state"
-              :checked="group.state === 'checked'"
-              :disabled="props.disabled"
-              @change="toggleGroup(group, ($event.target as HTMLInputElement).checked)"
-            />
-            {{ group.label }}
-            <span class="muted small">{{ group.selectedCount }} / {{ group.pages.length }}</span>
-          </label>
-        </summary>
-        <div class="role-page-tree__pages">
-          <label v-for="page in group.pages" :key="page.page_code" class="platform-check">
-            <input
-              type="checkbox"
-              :data-page-code="page.page_code"
-              :checked="props.modelValue.includes(page.page_code)"
-              :disabled="props.disabled"
-              @change="togglePage(page.page_code, ($event.target as HTMLInputElement).checked)"
-            />
-            <span>
-              {{ page.menu_label ?? page.page_code }}
-              <span class="mono">{{ page.page_code }}</span>
-              <span class="mono muted">{{ page.path }}</span>
+      <el-collapse v-model="openGroups">
+        <el-collapse-item
+          v-for="group in pageGroups"
+          :key="group.key"
+          :name="group.key"
+          class="role-page-tree__group"
+          :data-testid="`page-group-${group.key}`"
+        >
+          <template #title>
+            <span class="role-page-tree__group-label" @click.stop>
+              <el-checkbox
+                :model-value="group.state === 'checked'"
+                :indeterminate="group.state === 'partial'"
+                :data-group-toggle="group.label"
+                :data-testid="`page-group-toggle-${group.key}`"
+                :data-tristate="group.state"
+                :disabled="props.disabled"
+                @change="(checked: boolean | string | number) => toggleGroup(group, Boolean(checked))"
+              >
+                {{ group.label }}
+                <span class="muted small">{{ group.selectedCount }} / {{ group.pages.length }}</span>
+              </el-checkbox>
             </span>
-          </label>
-        </div>
-      </details>
+          </template>
+          <div class="role-page-tree__pages">
+            <el-checkbox
+              v-for="page in group.pages"
+              :key="page.page_code"
+              :model-value="props.modelValue.includes(page.page_code)"
+              :data-page-code="page.page_code"
+              :data-testid="`page-tree-page-${page.page_code}`"
+              :disabled="props.disabled"
+              class="platform-check"
+              @change="(checked: boolean | string | number) => togglePage(page.page_code, Boolean(checked))"
+            >
+              <span>
+                {{ page.menu_label ?? page.page_code }}
+                <span class="mono">{{ page.page_code }}</span>
+                <span class="mono muted">{{ page.path }}</span>
+              </span>
+            </el-checkbox>
+          </div>
+        </el-collapse-item>
+      </el-collapse>
     </template>
   </section>
 </template>
@@ -181,7 +186,6 @@ const vIndeterminate = {
   padding: 8px 12px;
   margin: 0;
 }
-.role-page-tree__all,
 .role-page-tree__group-label {
   display: inline-flex;
   align-items: center;
@@ -198,6 +202,8 @@ const vIndeterminate = {
   display: flex;
   align-items: flex-start;
   gap: 8px;
+  height: auto;
+  margin-right: 0;
 }
 .role-page-tree__pages .mono {
   margin-left: 6px;

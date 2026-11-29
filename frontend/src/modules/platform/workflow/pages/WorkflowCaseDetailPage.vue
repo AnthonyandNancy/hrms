@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { RouterLink, useRoute } from 'vue-router'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
@@ -745,12 +746,13 @@ onMounted(() => {
         </div>
       </section>
 
-      <el-drawer
+      <FormDrawer
         v-model="withdrawOpen"
         title="撤回审批申请"
-        size="460px"
-        :close-on-click-modal="false"
+        size="sm"
+        :confirm-loading="withdrawing"
         data-testid="workflow-withdraw-drawer"
+        @confirm="submitWithdraw"
       >
         <label class="decision-comment">
           <span>撤回原因 *</span>
@@ -774,15 +776,16 @@ onMounted(() => {
             确认撤回
           </el-button>
         </template>
-      </el-drawer>
+      </FormDrawer>
 
-      <el-drawer
+      <FormDrawer
         :model-value="retryEffectId !== null"
         title="重试失败的业务效果"
-        size="480px"
-        :close-on-click-modal="false"
+        size="sm"
+        :confirm-loading="retryingEffectId !== null"
         data-testid="workflow-effect-retry-drawer"
-        @close="retryEffectId = null"
+        @update:model-value="(open: boolean) => { if (!open) retryEffectId = null }"
+        @confirm="submitRetry"
       >
         <div class="decision-body">
           <p class="muted small">
@@ -813,7 +816,7 @@ onMounted(() => {
             提交重试
           </el-button>
         </template>
-      </el-drawer>
+      </FormDrawer>
     </template>
   </PageShell>
 </template>

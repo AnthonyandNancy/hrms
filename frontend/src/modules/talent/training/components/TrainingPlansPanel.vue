@@ -12,7 +12,7 @@ import {
   businessDate,
   createPlan,
   listPlans,
-  programStatusLabel,
+  planStatusLabel,
   trainingActionErrorCopy,
   type PlanDraft,
   type TrainingPlan,
@@ -166,7 +166,7 @@ onMounted(load)
       <template #cell-budget="{ row }">
         {{ row.budgetCents }}<span class="training-panel__hint">{{ row.currency }}</span>
       </template>
-      <template #cell-status="{ row }">{{ programStatusLabel(String(row.status)) }}</template>
+      <template #cell-status="{ row }">{{ planStatusLabel(row.status as TrainingPlan['status']) }}</template>
     </DataTable>
 
     <FormDialog v-model="formOpen" title="新建培训计划" size="sm" data-testid="training-plan-dialog">

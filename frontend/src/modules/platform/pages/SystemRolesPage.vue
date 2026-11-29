@@ -715,8 +715,8 @@ onMounted(load)
       </div>
       <div class="platform-inline-actions">
         <span v-if="roles.length > 0" class="plain-chip">{{ roles.length }} 个角色</span>
-        <button type="button" class="plain-chip" :disabled="loading || !canManage" @click="load">刷新</button>
-        <button v-if="canManage" type="button" data-testid="role-create" @click="openCreateForm">新增角色</button>
+        <el-button text native-type="button" class="plain-chip" :disabled="loading || !canManage" @click="load">刷新</el-button>
+        <el-button v-if="canManage" native-type="button" data-testid="role-create" @click="openCreateForm">新增角色</el-button>
       </div>
     </header>
 
@@ -738,46 +738,50 @@ onMounted(load)
           <div class="panel__header"><h2 class="panel__title">角色列表</h2></div>
           <ul class="role-list panel__body">
             <li v-for="role in roles" :key="rowText(role, 'code')" :data-testid="`role-item-${rowText(role, 'code')}`">
-              <button
-                type="button"
+              <el-button
+                text
+                native-type="button"
                 class="plain-chip role-list__select"
                 :class="{ 'plain-chip--active': rowText(role, 'code') === selectedRoleCode }"
                 @click="selectRole(role)"
               >
                 <span>{{ rowText(role, 'name') }}</span>
                 <span class="mono small">{{ rowText(role, 'code') }}</span>
-              </button>
+              </el-button>
               <span v-if="role.is_template === true" class="plain-chip">内置</span>
               <div class="role-list__actions">
-                <button
+                <el-button
                   v-if="role.is_template !== true"
-                  type="button"
+                  text
+                  native-type="button"
                   class="plain-chip"
                   :data-testid="`role-rename-${rowText(role, 'code')}`"
                   :disabled="!canManage"
                   @click="openRenameForm(role)"
                 >
                   重命名
-                </button>
-                <button
-                  type="button"
+                </el-button>
+                <el-button
+                  text
+                  native-type="button"
                   class="plain-chip"
                   :data-testid="`role-copy-${rowText(role, 'code')}`"
                   :disabled="!canManage"
                   @click="openCopyForm(role)"
                 >
                   复制
-                </button>
-                <button
+                </el-button>
+                <el-button
                   v-if="role.is_template !== true"
-                  type="button"
+                  text
+                  native-type="button"
                   class="plain-chip"
                   :data-testid="`role-delete-${rowText(role, 'code')}`"
                   :disabled="!canManage"
                   @click="openDeleteForm(role)"
                 >
                   删除
-                </button>
+                </el-button>
               </div>
               <p
                 v-if="role.is_template === true"
@@ -808,10 +812,10 @@ onMounted(load)
           </el-collapse>
 
           <nav class="platform-tabs" role="tablist">
-            <button type="button" role="tab" data-testid="role-tab-pages" :aria-selected="activeTab === 'pages'" @click="activeTab = 'pages'">页面权限</button>
-            <button type="button" role="tab" data-testid="role-tab-actions" :aria-selected="activeTab === 'actions'" @click="activeTab = 'actions'">按钮动作</button>
-            <button type="button" role="tab" data-testid="role-tab-scopes" :aria-selected="activeTab === 'scopes'" @click="activeTab = 'scopes'">数据范围</button>
-            <button type="button" role="tab" data-testid="role-tab-fields" :aria-selected="activeTab === 'fields'" @click="activeTab = 'fields'">字段权限</button>
+            <el-button native-type="button" role="tab" data-testid="role-tab-pages" :aria-selected="activeTab === 'pages'" @click="activeTab = 'pages'">页面权限</el-button>
+            <el-button native-type="button" role="tab" data-testid="role-tab-actions" :aria-selected="activeTab === 'actions'" @click="activeTab = 'actions'">按钮动作</el-button>
+            <el-button native-type="button" role="tab" data-testid="role-tab-scopes" :aria-selected="activeTab === 'scopes'" @click="activeTab = 'scopes'">数据范围</el-button>
+            <el-button native-type="button" role="tab" data-testid="role-tab-fields" :aria-selected="activeTab === 'fields'" @click="activeTab = 'fields'">字段权限</el-button>
           </nav>
 
           <div class="role-workbench__body">
@@ -832,9 +836,9 @@ onMounted(load)
                   {{ pendingPageRemoval.affectedActions.length }} 个已选动作。是否同时清除这些动作授权？
                 </p>
                 <div class="platform-inline-actions">
-                  <button type="button" data-testid="confirm-clear-page-actions" @click="confirmClearPageActions">清除动作并移除页面</button>
-                  <button type="button" class="plain-chip" @click="removePageKeepingActions">仅移除页面，保留动作</button>
-                  <button type="button" class="plain-chip" @click="dismissPageRemoval">取消</button>
+                  <el-button native-type="button" data-testid="confirm-clear-page-actions" @click="confirmClearPageActions">清除动作并移除页面</el-button>
+                  <el-button text native-type="button" class="plain-chip" @click="removePageKeepingActions">仅移除页面，保留动作</el-button>
+                  <el-button text native-type="button" class="plain-chip" @click="dismissPageRemoval">取消</el-button>
                 </div>
               </div>
             </template>
@@ -854,6 +858,7 @@ onMounted(load)
               </label>
               <p v-if="actionPageOptions.length === 0" class="empty-inline">请先授予至少一个页面，再配置按钮动作。</p>
               <RoleActionMatrix
+                :key="pageForActions"
                 :page-code="pageForActions"
                 :selected-capabilities="selectedCapabilities"
                 :grants="selectedActionGrants"
@@ -890,15 +895,15 @@ onMounted(load)
           </div>
 
           <div class="panel__body role-workbench__save">
-            <button
+            <el-button
               v-if="canManage && !selectedRoleIsTemplate"
-              type="button"
+              native-type="button"
               data-testid="save-role"
               :disabled="saving"
               @click="requestSave"
             >
               {{ saving ? '保存中…' : '保存授权' }}
-            </button>
+            </el-button>
             <span v-if="!selectedRoleIsTemplate" class="small muted">保存将在一个事务内提交四类变更。</span>
             <span v-else class="small muted">内置角色只读；复制后可编辑四类授权。</span>
           </div>
@@ -932,15 +937,15 @@ onMounted(load)
             {{ selectedCapabilities.filter((code) => hasOriginalCapability(code) && (originalFieldProfileByCapability[code] ?? DISPLAY_CODES.fieldProfile.p0Public) !== (fieldProfileByCapability[code] ?? DISPLAY_CODES.fieldProfile.p0Public)).map((code) => `${actionOfCapability(code)}：${profileLabel(originalFieldProfileByCapability[code] ?? DISPLAY_CODES.fieldProfile.p0Public)} → ${profileLabel(fieldProfileByCapability[code] ?? DISPLAY_CODES.fieldProfile.p0Public)}`).join('、') }}
           </p>
           <div class="platform-inline-actions">
-            <button
-              type="button"
+            <el-button
+              native-type="button"
               data-testid="confirm-save-role"
               :disabled="saving || selectedRoleIsTemplate"
               @click="confirmSave"
             >
               {{ saving ? '保存中…' : '确认保存' }}
-            </button>
-            <button type="button" class="plain-chip" :disabled="saving" @click="diffOpen = false">取消</button>
+            </el-button>
+            <el-button text native-type="button" class="plain-chip" :disabled="saving" @click="diffOpen = false">取消</el-button>
           </div>
         </div>
       </section>
@@ -979,8 +984,8 @@ onMounted(load)
           </label>
           <p class="small muted">新角色页面授权默认留空，请在创建后进入页面权限配置；动作授权从所选来源角色复制。</p>
           <div class="platform-inline-actions">
-            <button type="button" :disabled="formSubmitting" :data-testid="formMode === 'copy' ? 'role-copy-submit' : 'role-form-submit'" @click="submitForm">{{ formSubmitting ? '提交中…' : '提交' }}</button>
-            <button type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</button>
+            <el-button native-type="button" :disabled="formSubmitting" :data-testid="formMode === 'copy' ? 'role-copy-submit' : 'role-form-submit'" @click="submitForm">{{ formSubmitting ? '提交中…' : '提交' }}</el-button>
+            <el-button text native-type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
           </div>
         </div>
       </section>
@@ -995,8 +1000,8 @@ onMounted(load)
             删除后现有成员将失去该角色授予的页面与动作。
           </p>
           <div class="platform-inline-actions">
-            <button type="button" :disabled="formSubmitting" @click="confirmDelete">{{ formSubmitting ? '删除中…' : '确认删除' }}</button>
-            <button type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</button>
+            <el-button native-type="button" :disabled="formSubmitting" @click="confirmDelete">{{ formSubmitting ? '删除中…' : '确认删除' }}</el-button>
+            <el-button text native-type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
           </div>
         </div>
       </section>

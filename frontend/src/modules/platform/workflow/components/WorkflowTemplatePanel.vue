@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { useSessionStore } from '@/stores/session'
 import {
   createWorkflowTemplate,
@@ -248,12 +249,13 @@ onMounted(load)
       </li>
     </ul>
 
-    <el-drawer
+    <FormDrawer
       v-model="drawerOpen"
       title="新建模板版本"
-      size="520px"
-      :close-on-click-modal="false"
+      size="md"
+      :confirm-loading="saving"
       data-testid="workflow-template-drawer"
+      @confirm="submit"
     >
       <div class="workflow-template-form">
         <label class="workflow-template-field">
@@ -300,7 +302,7 @@ onMounted(load)
           保存版本
         </el-button>
       </template>
-    </el-drawer>
+    </FormDrawer>
   </section>
 </template>
 

@@ -187,6 +187,11 @@ function submit(): void {
   const budgetMinor = draft.budgetMinor.trim() === '' ? null : Number(draft.budgetMinor.trim())
   const targetStartDate = draft.targetStartDate.trim() === '' ? null : draft.targetStartDate.trim()
 
+  if (draft.orgUnitId === null) {
+    localError.value = '请选择招聘需求所属组织单元。'
+    return
+  }
+
   if (props.mode === 'edit' && props.requisition !== null) {
     emit('save', {
       org_unit_id: draft.orgUnitId,

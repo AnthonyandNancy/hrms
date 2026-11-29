@@ -117,9 +117,8 @@ function unitLabel(unit: OrgUnitOption): string {
     : `${name} · ${unit.type}`
 }
 
-function onAnchor(grant: ScopeGrant, event: Event): void {
+function onAnchor(grant: ScopeGrant, anchorType: string): void {
   if (props.disabled === true) return
-  const anchorType = (event.target as HTMLSelectElement).value
   emit('update-anchor', {
     capability: grant.capability,
     anchor_type: anchorType,
@@ -127,10 +126,10 @@ function onAnchor(grant: ScopeGrant, event: Event): void {
   })
 }
 
-function onAnchorId(grant: ScopeGrant, event: Event): void {
+function onAnchorId(grant: ScopeGrant, raw: string | number): void {
   if (props.disabled === true) return
-  const raw = (event.target as HTMLInputElement).value.trim()
-  const parsed = raw === '' ? null : Number(raw)
+  const text = String(raw).trim()
+  const parsed = text === '' ? null : Number(text)
   emit('update-anchor', {
     capability: grant.capability,
     anchor_type: grant.anchor_type,
@@ -138,10 +137,9 @@ function onAnchorId(grant: ScopeGrant, event: Event): void {
   })
 }
 
-function onOrgUnit(grant: ScopeGrant, event: Event): void {
+function onOrgUnit(grant: ScopeGrant, raw: string | number | null): void {
   if (props.disabled === true) return
-  const raw = (event.target as HTMLSelectElement).value
-  const parsed = raw === '' ? null : Number(raw)
+  const parsed = raw === null || raw === '' ? null : Number(raw)
   emit('update-anchor', {
     capability: grant.capability,
     anchor_type: grant.anchor_type,
@@ -162,44 +160,42 @@ function onOrgUnit(grant: ScopeGrant, event: Event): void {
       <div class="role-scope-editor__capability">{{ capabilityLabel(grant.capability) }}</div>
       <label class="platform-field">
         <span>数据锚点</span>
-        <select
+        <el-select
           :data-testid="`scope-anchor-${grant.capability}`"
-          :value="grant.anchor_type"
+          class="role-scope-editor__select"
+          :model-value="grant.anchor_type"
           :disabled="props.disabled"
-          @change="onAnchor(grant, $event)"
+          @update:model-value="(value: string) => onAnchor(grant, value)"
         >
-          <option v-for="anchor in anchorsFor(grant.capability)" :key="anchor" :value="anchor">
-            {{ ANCHOR_LABELS[anchor] ?? anchor }}
-          </option>
-        </select>
+          <el-option v-for="anchor in anchorsFor(grant.capability)" :key="anchor" :value="anchor" :label="ANCHOR_LABELS[anchor] ?? anchor" />
+        </el-select>
       </label>
 
       <label v-if="showsPicker(grant.anchor_type)" class="platform-field">
         <span>组织单元</span>
-        <select
+        <el-select
           :data-testid="`org-unit-picker-${grant.capability}`"
-          :value="grant.anchor_id ?? ''"
+          :model-value="grant.anchor_id ?? null"
           :disabled="props.disabled || props.orgUnitsUnavailable === true"
-          @change="onOrgUnit(grant, $event)"
+          clearable
+          placeholder="请选择组织单元"
+          @update:model-value="(value: string | number | null) => onOrgUnit(grant, value)"
         >
-          <option value="">请选择组织单元</option>
-          <option v-for="entry in flatOrgUnits" :key="entry.unit.id" :value="entry.unit.id">
-            {{ '· '.repeat(entry.depth) }}{{ unitLabel(entry.unit) }}
-          </option>
-        </select>
+          <el-option v-for="entry in flatOrgUnits" :key="entry.unit.id" :value="entry.unit.id" :label="`${'· '.repeat(entry.depth)}${unitLabel(entry.unit)}`" />
+        </el-select>
         <span v-if="props.orgUnitsUnavailable === true" class="inline-warning">组织树暂时不可用，请稍后重试。</span>
         <span v-else-if="flatOrgUnits.length === 0" class="muted small">组织树没有返回组织单元。</span>
       </label>
 
-      <label v-if="showsIdInput(grant.anchor_type)" class="platform-field">
+      <label v-if="showsIdInput(grant.anchor_type)" class="platform-field" :data-testid="`anchor-id-${grant.capability}`">
         <span>{{ grant.anchor_type === 'CASE' ? '案例编号' : '工资批次编号' }}</span>
-        <input
+        <el-input
           type="number"
           min="1"
-          :data-testid="`anchor-id-${grant.capability}`"
-          :value="grant.anchor_id ?? ''"
+          class="role-scope-editor__input"
+          :model-value="grant.anchor_id ?? ''"
           :disabled="props.disabled"
-          @input="onAnchorId(grant, $event)"
+          @update:model-value="(value: string | number) => onAnchorId(grant, value)"
         />
       </label>
 

@@ -24,6 +24,13 @@ import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
 
+type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
+
+function emitFrom(host: unknown, event: string, ...args: unknown[]): void {
+  ;const vm = (host as { vm?: unknown }).vm ?? host
+  ;(vm as EmitHost).$emit(event, ...args)
+}
+
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -498,12 +505,15 @@ describe('reporting workspace', () => {
 
     await wrapper.get('[data-testid="notice-title"]').setValue('新的合成公告')
     await wrapper.get('[data-testid="notice-body"]').setValue('这是一条至少十个字的合成公告正文。')
-    wrapper.getComponent('[data-testid="notice-audience"]').vm.$emit('update:modelValue', 'ORG')
-    wrapper.getComponent('[data-testid="notice-audience"]').vm.$emit('change', 'ORG')
+    const audienceSelect = wrapper.findComponent('[data-testid="notice-audience"]')
+    emitFrom(audienceSelect, 'update:modelValue', 'ORG')
+    emitFrom(audienceSelect, 'change', 'ORG')
     await flushPromises()
-    wrapper.getComponent('[data-testid="notice-org-unit"]').vm.$emit('update:modelValue', 12)
-    wrapper.getComponent('[data-testid="notice-org-unit"]').vm.$emit('change', 12)
-    wrapper.getComponent('[data-testid="notice-requires-ack"]').vm.$emit('update:modelValue', true)
+    const orgSelect = wrapper.findComponent('[data-testid="notice-org-unit"]')
+    emitFrom(orgSelect, 'update:modelValue', 12)
+    emitFrom(orgSelect, 'change', 12)
+    const ackCheckbox = wrapper.findComponent('[data-testid="notice-requires-ack"]')
+    emitFrom(ackCheckbox, 'update:modelValue', true)
     await wrapper.get('[data-testid="notice-publish"]').trigger('click')
     await flushPromises()
 

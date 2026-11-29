@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -20,6 +20,13 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 import CandidateDetailPage from '@/modules/talent/recruiting/pages/CandidateDetailPage.vue'
+
+type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
+
+function emitFrom(host: unknown, event: string, ...args: unknown[]): void {
+  ;const vm = (host as { vm?: unknown }).vm ?? host
+  ;(vm as EmitHost).$emit(event, ...args)
+}
 
 function envelope(items: unknown[] = []) {
   return { items, page: 1, page_size: Math.max(1, items.length), total: items.length }
@@ -109,7 +116,7 @@ async function mountDetail(capabilities: string[] = ALL_CAPABILITIES, path = '/r
 
   return mount(CandidateDetailPage as Component, {
     global: { plugins: [pinia, router, ElementPlus] },
-  })
+  }) as VueWrapper
 }
 
 
@@ -167,7 +174,8 @@ describe('M16 candidate detail eight tabs', () => {
     const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=conversion')
     await flushPromises()
 
-    wrapper.getComponent('[data-testid="conversion-org-unit"]').vm.$emit('update:modelValue', 3)
+    const conversionOrg = wrapper.findComponent('[data-testid="conversion-org-unit"]')
+    emitFrom(conversionOrg, 'update:modelValue', 3)
     await wrapper.get('[data-testid="conversion-employee-no"]').setValue('CONV-2026-0001')
     const hireDate = wrapper.get('[data-testid="conversion-hire-date"]')
     if (hireDate.element.tagName === 'INPUT') await hireDate.setValue('2026-12-01')
@@ -197,7 +205,8 @@ describe('M16 candidate detail eight tabs', () => {
     const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=conversion')
     await flushPromises()
 
-    wrapper.getComponent('[data-testid="conversion-org-unit"]').vm.$emit('update:modelValue', 3)
+    const conversionOrg = wrapper.findComponent('[data-testid="conversion-org-unit"]')
+    emitFrom(conversionOrg, 'update:modelValue', 3)
     await wrapper.get('[data-testid="conversion-employee-no"]').setValue('CONV-2026-0001')
     await flushPromises()
     await wrapper.get('[data-testid="conversion-submit"]').trigger('click')

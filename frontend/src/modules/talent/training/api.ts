@@ -980,6 +980,11 @@ export const PROGRAM_STATUS_LABELS: Record<ProgramStatus, string> = {
   ARCHIVED: '已归档',
 }
 
+export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
+  ACTIVE: '启用中',
+  ARCHIVED: '已归档',
+}
+
 export const ENROLLMENT_STATUS_LABELS: Record<EnrollmentStatus, string> = {
   ENROLLED: '已报名',
   ATTENDED: '已签到',
@@ -1006,6 +1011,10 @@ export const EXAM_STATUS_LABELS: Record<ExamStatus, string> = {
 
 export function deliveryModeLabel(mode: DeliveryMode | null): string {
   return mode === null ? '未设置' : DELIVERY_MODE_LABELS[mode]
+}
+
+export function planStatusLabel(status: PlanStatus): string {
+  return PLAN_STATUS_LABELS[status]
 }
 
 export function programStatusLabel(status: ProgramStatus): string {

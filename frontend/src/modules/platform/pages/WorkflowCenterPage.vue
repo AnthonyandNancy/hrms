@@ -294,10 +294,11 @@ onMounted(() => {
         </div>
         <div class="workspace-filters">
           <div class="workspace-filter-tabs" role="group" aria-label="案例范围">
-            <button
+            <el-button
               v-for="view in VIEWS"
               :key="view.key"
-              type="button"
+              native-type="button"
+              text
               class="workspace-filter-tab"
               :class="{ 'workspace-filter-tab--active': filters.view === view.key }"
               :aria-pressed="filters.view === view.key"
@@ -305,15 +306,16 @@ onMounted(() => {
               @click="changeView(view.key)"
             >
               {{ view.label }}
-            </button>
+            </el-button>
           </div>
           <template v-if="!templatesView">
             <div class="workspace-filter-group" data-testid="workflow-status-filter" role="group" aria-label="按申请状态筛选">
               <span class="workspace-filter-label">状态</span>
-              <button
+              <el-button
                 v-for="option in STATUS_FILTERS"
                 :key="option.value"
-                type="button"
+                native-type="button"
+                text
                 class="workspace-filter-chip"
                 :class="{ 'workspace-filter-chip--active': filters.status === option.value }"
                 :aria-pressed="filters.status === option.value"
@@ -321,12 +323,13 @@ onMounted(() => {
                 @click="setStatus(option.value)"
               >
                 {{ option.label }}
-              </button>
+              </el-button>
             </div>
             <div class="workspace-filter-group" data-testid="workflow-type-filter" role="group" aria-label="按事项类型筛选">
               <span class="workspace-filter-label">类型</span>
-              <button
-                type="button"
+              <el-button
+                native-type="button"
+                text
                 class="workspace-filter-chip"
                 :class="{ 'workspace-filter-chip--active': filters.type === '' }"
                 :aria-pressed="filters.type === ''"
@@ -334,11 +337,12 @@ onMounted(() => {
                 @click="setType('')"
               >
                 全部
-              </button>
-              <button
+              </el-button>
+              <el-button
                 v-for="type in CASE_TYPES"
                 :key="type.value"
-                type="button"
+                native-type="button"
+                text
                 class="workspace-filter-chip"
                 :class="{ 'workspace-filter-chip--active': filters.type === type.value }"
                 :aria-pressed="filters.type === type.value"
@@ -346,7 +350,7 @@ onMounted(() => {
                 @click="setType(type.value)"
               >
                 {{ type.label }}
-              </button>
+              </el-button>
             </div>
             <label class="workspace-filter-date">
               <span class="workspace-filter-label">业务日期</span>
@@ -491,7 +495,9 @@ onMounted(() => {
   border-radius: 8px;
 }
 .workspace-filter-tab {
+  height: auto;
   padding: 6px 12px;
+  margin-left: 0;
   color: var(--color-ink-secondary);
   font: inherit;
   font-size: 12px;
@@ -519,7 +525,9 @@ onMounted(() => {
   font-weight: 600;
 }
 .workspace-filter-chip {
+  height: auto;
   padding: 4px 9px;
+  margin-left: 0;
   color: var(--color-ink-secondary);
   font: inherit;
   font-size: 11px;

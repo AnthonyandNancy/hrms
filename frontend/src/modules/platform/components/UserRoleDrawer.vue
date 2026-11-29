@@ -268,24 +268,23 @@ async function save(): Promise<void> {
         <p v-else-if="props.roleChoices.length === 0" class="muted">没有可分配的角色。</p>
         <ul v-else class="role-list">
           <li v-for="role in props.roleChoices" :key="role.code" class="role-list__item">
-            <label class="platform-check">
-              <input
-                type="checkbox"
-                :checked="isSelected(role.code)"
-                :data-testid="`role-add-${role.code}`"
-                @change="toggle(role.code)"
-              />
+            <el-checkbox
+              :model-value="isSelected(role.code)"
+              :data-testid="`role-add-${role.code}`"
+              @update:model-value="toggle(role.code)"
+            >
               {{ role.name }}（{{ role.code }}）
-            </label>
-            <button
+            </el-checkbox>
+            <el-button
               v-if="isSelected(role.code)"
-              type="button"
+              link
+              type="danger"
               class="role-remove"
               :data-testid="props.currentRoles.some((current) => current.role_code === role.code) ? `role-remove-${role.code}` : `role-undo-${role.code}`"
               @click="toggle(role.code)"
             >
               {{ props.currentRoles.some((current) => current.role_code === role.code) ? '移除' : '撤销新增' }}
-            </button>
+            </el-button>
           </li>
         </ul>
       </section>
@@ -297,7 +296,7 @@ async function save(): Promise<void> {
           <h4>{{ input.role.name }}（{{ input.role.code }}）</h4>
           <label v-for="anchor in input.anchors" :key="anchor" class="platform-field">
             <span>{{ ANCHOR_LABELS[anchor] ?? anchor }}</span>
-            <input
+            <el-input
               v-model="anchorValues[anchorKey(input.role.code, anchor)]"
               type="number"
               min="1"
@@ -332,7 +331,7 @@ async function save(): Promise<void> {
 
       <label class="platform-field">
         <span>变更原因 *</span>
-        <input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符，例如：岗位调整" />
+        <el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符，例如：岗位调整" />
       </label>
     </div>
   </FormDrawer>

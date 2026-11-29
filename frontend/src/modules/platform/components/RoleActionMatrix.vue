@@ -77,19 +77,19 @@ function onToggle(action: PageActionSpec, checked: boolean): void {
   emit('toggle', action, checked, props.pageCode)
 }
 
-function onAnchor(action: PageActionSpec, event: Event): void {
+function onAnchor(action: PageActionSpec, anchorType: string): void {
   if (props.disabled === true) return
   emit('update-anchor', {
     capability: action.capability,
-    anchor_type: (event.target as HTMLSelectElement).value,
+    anchor_type: anchorType,
   })
 }
 
-function onFieldProfile(action: PageActionSpec, event: Event): void {
+function onFieldProfile(action: PageActionSpec, fieldProfile: string): void {
   if (props.disabled === true) return
   emit('update-field-profile', {
     capability: action.capability,
-    field_profile: (event.target as HTMLSelectElement).value,
+    field_profile: fieldProfile,
   })
 }
 </script>
@@ -105,61 +105,62 @@ function onFieldProfile(action: PageActionSpec, event: Event): void {
     <p v-else-if="rows.length === 0" class="empty-inline">该页面没有声明可独立授权的按钮动作。</p>
 
     <div v-else class="platform-table-wrap">
-      <table class="platform-table">
-        <caption class="visually-hidden">页面 {{ props.pageCode }} 的动作授权矩阵</caption>
-        <thead>
-          <tr>
-            <th scope="col">动作</th>
-            <th scope="col">适用数据范围</th>
-            <th scope="col">字段档位</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="action in rows" :key="action.key" :data-action-key="action.key">
-            <td>
-              <label class="platform-check">
-                <input
-                  type="checkbox"
-                  :data-testid="`action-toggle-${action.key}`"
-                  :checked="props.selectedCapabilities.includes(action.capability)"
-                  :disabled="props.disabled"
-                  @change="onToggle(action, ($event.target as HTMLInputElement).checked)"
-                />
-                {{ action.label }}
-              </label>
+      <p class="visually-hidden">页面 {{ props.pageCode }} 的动作授权矩阵</p>
+      <el-table :data="rows" row-key="key" table-layout="auto" class="role-action-matrix__table">
+        <el-table-column label="动作" min-width="260">
+          <template #default="{ row }">
+            <div :data-action-key="row.key" :data-testid="`action-row-${row.key}`">
+              <el-checkbox
+                :model-value="props.selectedCapabilities.includes(row.capability)"
+                :data-testid="`action-toggle-${row.key}`"
+                :disabled="props.disabled"
+                @change="(checked: boolean | string | number) => onToggle(row, Boolean(checked))"
+              >
+                {{ row.label }}
+              </el-checkbox>
               <el-collapse class="small muted">
                 <el-collapse-item title="管理员技术明细">
-                  <span class="mono">{{ action.capability }}</span>
+                  <span class="mono">{{ row.capability }}</span>
                 </el-collapse-item>
               </el-collapse>
-            </td>
-            <td>
-              <select
-                :value="anchorOf(action.capability)"
-                :disabled="props.disabled"
-                :aria-label="`${action.label} 的数据锚点`"
-                @change="onAnchor(action, $event)"
-              >
-                <option v-for="anchor in anchorsFor(action.capability)" :key="anchor" :value="anchor">
-                  {{ ANCHOR_LABELS[anchor] ?? anchor }}
-                </option>
-              </select>
-            </td>
-            <td>
-              <select
-                :value="fieldProfileOf(action.capability)"
-                :disabled="props.disabled"
-                :aria-label="`${action.label} 的字段档位`"
-                @change="onFieldProfile(action, $event)"
-              >
-                <option v-for="profile in profilesFor(action.capability)" :key="profile" :value="profile">
-                  {{ translate('platform', 'fieldProfile', profile, '未知字段档位').label }}
-                </option>
-              </select>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="适用数据范围" min-width="190">
+          <template #default="{ row }">
+            <el-select
+              :model-value="anchorOf(row.capability)"
+              :disabled="props.disabled"
+              :aria-label="`${row.label} 的数据锚点`"
+              @update:model-value="(value: string) => onAnchor(row, value)"
+            >
+              <el-option
+                v-for="anchor in anchorsFor(row.capability)"
+                :key="anchor"
+                :value="anchor"
+                :label="ANCHOR_LABELS[anchor] ?? anchor"
+              />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="字段档位" min-width="190">
+          <template #default="{ row }">
+            <el-select
+              :model-value="fieldProfileOf(row.capability)"
+              :disabled="props.disabled"
+              :aria-label="`${row.label} 的字段档位`"
+              @update:model-value="(value: string) => onFieldProfile(row, value)"
+            >
+              <el-option
+                v-for="profile in profilesFor(row.capability)"
+                :key="profile"
+                :value="profile"
+                :label="translate('platform', 'fieldProfile', profile, '未知字段档位').label"
+              />
+            </el-select>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
   </section>
 </template>
@@ -170,9 +171,7 @@ function onFieldProfile(action: PageActionSpec, event: Event): void {
   flex-direction: column;
   gap: 12px;
 }
-.platform-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.role-action-matrix__table {
+  width: 100%;
 }
 </style>

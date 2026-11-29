@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { changePassword } from '../api/account'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -137,13 +139,11 @@ watch(open, (value) => {
 </script>
 
 <template>
-  <el-dialog
+  <FormDialog
     :model-value="open"
     title="修改密码"
-    width="520px"
-    :close-on-click-modal="false"
-    :close-on-press-escape="step !== 'done'"
-    :show-close="step !== 'done'"
+    size="sm"
+    :confirm-loading="submitting"
     data-testid="change-password-dialog"
     @update:model-value="(value: boolean) => { if (!value) close() }"
   >
@@ -162,7 +162,7 @@ watch(open, (value) => {
       </p>
     </div>
 
-    <form v-else class="password-dialog__form" novalidate @submit.prevent="submit">
+    <BusinessForm v-else :model="form" class="password-dialog__form" novalidate @submit="submit">
       <p class="password-dialog__copy">
         修改密码后，所有已登录设备都会退出。请使用至少 {{ MIN_LENGTH }} 位、且与当前密码不同的新密码。
       </p>
@@ -221,7 +221,7 @@ watch(open, (value) => {
           保存新密码
         </el-button>
       </div>
-    </form>
+    </BusinessForm>
 
     <template #footer>
       <el-button v-if="step === 'done'" type="primary" data-testid="password-reauth" @click="emit('reauth')">
@@ -229,7 +229,7 @@ watch(open, (value) => {
       </el-button>
       <el-button v-else :disabled="submitting" @click="close">取消</el-button>
     </template>
-  </el-dialog>
+  </FormDialog>
 </template>
 
 <style scoped>

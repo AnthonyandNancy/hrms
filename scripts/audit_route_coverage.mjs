@@ -57,20 +57,26 @@ function matureViewExists(componentKey) {
   // loader target must exist on disk; merely naming a key is not enough.
   const modules = [
     { prefixes: ['hr/'], manifest: 'frontend/src/modules/people/pages/index.ts', pages: 'frontend/src/modules/people/pages' },
-    { prefixes: ['attendance/', 'leave/', 'overtime/', 'travel/', 'payroll/'], manifest: 'frontend/src/modules/timepay/pages/index.ts', pages: 'frontend/src/modules/timepay/pages' },
+    { prefixes: ['attendance/', 'leave/', 'overtime/', 'travel/'], manifest: 'frontend/src/modules/time/workspaces/index.ts', pages: 'frontend/src/modules/time/workspaces' },
+    { prefixes: ['payroll/'], manifest: 'frontend/src/modules/payroll/pages/index.ts', pages: 'frontend/src/modules/payroll/pages' },
     { prefixes: ['performance/', 'recruitment/', 'training/'], manifest: 'frontend/src/modules/talent/pages/index.ts', pages: 'frontend/src/modules/talent/pages' },
-    { prefixes: ['dashboard/', 'reports/', 'notices/', 'account', 'system/', 'workflow', 'benefits', 'notifications'], manifest: 'frontend/src/modules/platform/pages/index.ts', pages: 'frontend/src/modules/platform/pages' },
+    { prefixes: ['dashboard/', 'reports/', 'notices/'], manifest: 'frontend/src/modules/reporting/pages/index.ts', pages: 'frontend/src/modules/reporting/pages' },
+    { prefixes: ['account', 'system/', 'workflow', 'benefits', 'notifications'], manifest: 'frontend/src/modules/platform/pages/index.ts', pages: 'frontend/src/modules/platform/pages' },
   ]
   const moduleEntry = modules.find((candidate) => candidate.prefixes.some((prefix) => componentKey === prefix || componentKey.startsWith(prefix)))
   if (moduleEntry !== undefined && existsSync(join(root, moduleEntry.manifest))) {
     const manifest = readFileSync(join(root, moduleEntry.manifest), 'utf8')
-    const marker = `'${componentKey}': () => import('./`
+    const marker = `'${componentKey}': () => import('`
     const line = manifest.split(String.fromCharCode(10)).find((candidate) => candidate.trim().startsWith(marker))
     if (line === undefined) return false
     const rest = line.trim().slice(marker.length)
     const closing = rest.indexOf(".vue')")
     if (closing < 0) return false
-    return existsSync(join(root, moduleEntry.pages, rest.slice(0, closing + 4)))
+    const imported = rest.slice(0, closing + 4)
+    const isRelative = imported.startsWith('./') || imported.startsWith('../')
+    return [moduleEntry.pages, dirname(moduleEntry.manifest)].some(
+      (base) => existsSync(join(root, base, imported)),
+    ) || (!isRelative && existsSync(join(root, 'frontend/src', imported)))
   }
 
   // Legacy barrels remain supported for domains that have not moved yet.

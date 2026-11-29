@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
-import { defineComponent } from 'vue'
+import { defineComponent, h } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { ApiError } from '@/api/errors'
@@ -76,16 +76,38 @@ const preview = {
 
 const ALL_CAPABILITIES = ['iam.user.read', 'iam.user.manage', 'iam.role.manage', 'people.employee.read']
 
-// The two Element Plus overlays need a teleport-free DOM in jsdom. A single
-// stub component handles both because their slot contract is identical.
+// Overlays need a teleport-free DOM in jsdom. These stubs expose the same
+// slot contract as the real components so user-visible behavior stays testable.
+// eslint-disable-next-line vue/one-component-per-file -- jsdom overlay harness, not an SFC.
+const FormDrawerStub = defineComponent({
+  props: { modelValue: Boolean, title: String },
+  emits: ['update:modelValue', 'confirm'],
+  setup(props, { emit, slots }) {
+    return () =>
+      props.modelValue
+        ? h('div', { 'data-testid': 'form-drawer-stub' }, [
+            h('h2', props.title),
+            slots.default?.(),
+            h('button', { type: 'button', onClick: () => emit('confirm') }, '保存'),
+          ])
+        : null
+  },
+})
+
+// eslint-disable-next-line vue/one-component-per-file -- jsdom overlay harness, not an SFC.
 const OverlayStub = defineComponent({
   props: { modelValue: Boolean, title: String },
   emits: ['update:modelValue', 'close'],
-  template: `<div v-if="modelValue" class="el-overlay-stub" role="dialog">
-    <h2>{{ title }}</h2>
-    <slot />
-    <slot name="footer" />
-  </div>`,
+  setup(props, { slots }) {
+    return () =>
+      props.modelValue
+        ? h('div', { class: 'el-overlay-stub', role: 'dialog' }, [
+            h('h2', props.title),
+            slots.default?.(),
+            slots.footer?.(),
+          ])
+        : null
+  },
 })
 
 function sessionWith(capabilities: string[]): void {
@@ -120,8 +142,8 @@ async function mountPage(capabilities = ALL_CAPABILITIES) {
       plugins: [ElementPlus],
       stubs: {
         ElDialog: OverlayStub,
-        ElDrawer: OverlayStub,
         ElPagination: true,
+        FormDrawer: FormDrawerStub,
       },
     },
   })
@@ -148,7 +170,7 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
+    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic acceptance assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -165,7 +187,7 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"]').setValue(true)
+    await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"] .el-checkbox__original').setValue(true)
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic scoped role assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -283,7 +305,7 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
+    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
     await wrapper.find('[data-testid="role-remove-HR_SPECIALIST"]').trigger('click')
     await flushPromises()
 
@@ -362,7 +384,7 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').setValue(true)
+    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic conflict')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()

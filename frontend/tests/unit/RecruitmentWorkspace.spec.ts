@@ -23,6 +23,13 @@ import RequisitionWorkspacePage from '@/modules/talent/recruiting/pages/Requisit
 import CandidateWorkspacePage from '@/modules/talent/recruiting/pages/CandidateWorkspacePage.vue'
 import CandidateDetailPage from '@/modules/talent/recruiting/pages/CandidateDetailPage.vue'
 
+type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
+
+function emitFrom(host: unknown, event: string, ...args: unknown[]): void {
+  ;const vm = (host as { vm?: unknown }).vm ?? host
+  ;(vm as EmitHost).$emit(event, ...args)
+}
+
 const ORG_UNITS = [
   { id: 3, parent_id: null, code: 'RD', name: '研发部', type: 'DEPARTMENT' },
   { id: 4, parent_id: null, code: 'HR', name: '人力资源部', type: 'DEPARTMENT' },
@@ -208,7 +215,8 @@ describe('requisition workspace', () => {
     expect(wrapper.find('[data-testid="requisition-drawer"]').exists()).toBe(true)
     await wrapper.get('[data-testid="requisition-no"]').setValue('REQ-2026-0012')
     await wrapper.get('[data-testid="requisition-title"]').setValue('合成测试工程师')
-    wrapper.getComponent('[data-testid="requisition-org-unit"]').vm.$emit('update:modelValue', 3)
+    const orgPicker = wrapper.findComponent('[data-testid="requisition-org-unit"]')
+    emitFrom(orgPicker, 'update:modelValue', 3)
     await flushPromises()
     await wrapper.get('[data-testid="requisition-headcount"]').setValue('3')
     await wrapper.get('[data-testid="requisition-budget-minor"]').setValue('2500050')
@@ -350,9 +358,9 @@ describe('candidate pipeline', () => {
     expect(wrapper.get('[data-testid="pipeline-column-HIRED"]').text()).toContain('CONV-0077')
     expect(wrapper.find('[data-testid="candidate-requisition-filter"]').exists()).toBe(true)
 
-    const requisitionFilter = wrapper.getComponent('[data-testid="candidate-requisition-filter"]') as VueWrapper
+    const requisitionFilter = wrapper.findComponent('[data-testid="candidate-requisition-filter"]') as VueWrapper
     await requisitionFilter.setValue('11')
-    requisitionFilter.vm.$emit('change', '11')
+    emitFrom(requisitionFilter, 'change', '11')
     await flushPromises()
     await flushPromises()
     await flushPromises()
@@ -376,7 +384,8 @@ describe('candidate pipeline', () => {
 
     const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
 
-    wrapper.getComponent('[data-testid="candidate-target-21"]').vm.$emit('update:modelValue', 'OFFER')
+    const targetStage = wrapper.findComponent('[data-testid="candidate-target-21"]')
+    emitFrom(targetStage, 'update:modelValue', 'OFFER')
     await flushPromises()
     await wrapper.get('[data-testid="candidate-move-21"]').trigger('click')
 

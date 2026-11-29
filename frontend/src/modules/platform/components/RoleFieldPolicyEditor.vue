@@ -78,9 +78,8 @@ function exceedsCeiling(grant: FieldPolicyGrant): boolean {
   return PROFILES.indexOf(profileOf(grant)) > PROFILES.indexOf(ceilingOf(grant.capability))
 }
 
-function change(grant: FieldPolicyGrant, event: Event): void {
+function change(grant: FieldPolicyGrant, value: string): void {
   if (props.disabled === true) return
-  const value = (event.target as HTMLSelectElement).value
   if (!(PROFILES as readonly string[]).includes(value)) return
   drafts.value[grant.capability] = value as FieldProfile
   // Emit on every valid change, including reverting to the original profile;
@@ -103,44 +102,47 @@ function change(grant: FieldPolicyGrant, event: Event): void {
     <p v-if="props.grants.length === 0" class="empty-inline">尚未选择动作，暂无字段权限可配置。</p>
 
     <div v-else class="platform-table-wrap">
-      <table class="platform-table">
-        <caption class="visually-hidden">角色字段档位</caption>
-        <thead>
-          <tr>
-            <th scope="col">字段键 / 能力</th>
-            <th scope="col">能力上限</th>
-            <th scope="col">字段档位</th>
-            <th scope="col">校验</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="grant in props.grants" :key="grant.capability" :data-field-capability="grant.capability">
-            <td>
-              <div class="mono">{{ grant.field_key ?? grant.capability }}</div>
-              <div v-if="grant.field_key !== undefined && grant.field_key !== null" class="small muted">{{ grant.capability }}</div>
-            </td>
-            <td>{{ translate('platform', 'fieldProfile', ceilingOf(grant.capability), '未知字段档位').label }}</td>
-            <td>
-              <select
-                :data-testid="`field-profile-${grant.capability}`"
-                :value="profileOf(grant)"
-                :disabled="props.disabled"
-                @change="change(grant, $event)"
-              >
-                <option v-for="profile in PROFILES" :key="profile" :value="profile">
-                  {{ translate('platform', 'fieldProfile', profile, '未知字段档位').label }}
-                </option>
-              </select>
-            </td>
-            <td>
-              <span v-if="exceedsCeiling(grant)" class="inline-warning" :data-testid="`field-ceiling-warning-${grant.capability}`">
-                所选 {{ translate('platform', 'fieldProfile', profileOf(grant), '未知字段档位').label }} 超过能力上限 {{ translate('platform', 'fieldProfile', ceilingOf(grant.capability), '未知字段档位').label }}，保存会被服务端拒绝。
-              </span>
-              <span v-else class="muted small">未超过能力上限</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p class="visually-hidden">角色字段档位</p>
+      <el-table :data="props.grants" row-key="capability" table-layout="auto" class="role-field-policy-editor__table">
+        <el-table-column label="字段键 / 能力" min-width="230">
+          <template #default="{ row }">
+            <div :data-field-capability="row.capability">
+              <div class="mono">{{ row.field_key ?? row.capability }}</div>
+              <div v-if="row.field_key !== undefined && row.field_key !== null" class="small muted">{{ row.capability }}</div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="能力上限" min-width="130">
+          <template #default="{ row }">
+            {{ translate('platform', 'fieldProfile', ceilingOf(row.capability), '未知字段档位').label }}
+          </template>
+        </el-table-column>
+        <el-table-column label="字段档位" min-width="160">
+          <template #default="{ row }">
+            <el-select
+              :data-testid="`field-profile-${row.capability}`"
+              :model-value="profileOf(row)"
+              :disabled="props.disabled"
+              @update:model-value="(value: string) => change(row, value)"
+            >
+              <el-option
+                v-for="profile in PROFILES"
+                :key="profile"
+                :value="profile"
+                :label="translate('platform', 'fieldProfile', profile, '未知字段档位').label"
+              />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="校验" min-width="280">
+          <template #default="{ row }">
+            <span v-if="exceedsCeiling(row)" class="inline-warning" :data-testid="`field-ceiling-warning-${row.capability}`">
+              所选 {{ translate('platform', 'fieldProfile', profileOf(row), '未知字段档位').label }} 超过能力上限 {{ translate('platform', 'fieldProfile', ceilingOf(row.capability), '未知字段档位').label }}，保存会被服务端拒绝。
+            </span>
+            <span v-else class="muted small">未超过能力上限</span>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
 
     <p v-if="changedRows.length > 0" class="small muted" data-testid="field-changed-count">
@@ -154,5 +156,8 @@ function change(grant: FieldPolicyGrant, event: Event): void {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.role-field-policy-editor__table {
+  width: 100%;
 }
 </style>
