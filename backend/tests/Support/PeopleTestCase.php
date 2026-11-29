@@ -62,6 +62,17 @@ abstract class PeopleTestCase extends TestCase
         return new PeopleScenario($this->clock);
     }
 
+    protected function contextWithMode(string $mode): \App\Modules\Platform\Contracts\ImportContext
+    {
+        return new \App\Modules\Platform\Contracts\ImportContext(
+            principal: $this->actAs(),
+            jobId: 9001,
+            businessDate: '2026-11-23',
+            scopeHash: hash('sha256', 'people-import-test'),
+            mode: $mode,
+        );
+    }
+
     /**
      * Restrict the test authorizer to an explicit capability allowlist. Every
      * other capability is denied, which is how a route-level capability gate is

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\People\Providers;
 
+use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
+use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\People\Authorization\EloquentEmploymentManagerDirectory;
 use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
 use App\Modules\People\Commands\PeopleAsOfCheckCommand;
@@ -43,6 +45,7 @@ use App\Modules\People\Services\OnboardingDraftService;
 use App\Modules\People\Services\OrgAssignmentImpactService;
 use App\Modules\People\Services\PeopleDirectoryService;
 use App\Modules\People\Services\PeopleEmploymentWriterService;
+use App\Modules\People\Services\PersonService;
 use App\Modules\People\Services\PositionOccupancyService;
 use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
@@ -67,6 +70,13 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->bind(PeopleEmploymentWriter::class, PeopleEmploymentWriterService::class);
         $this->app->bind(OnboardingDraftStore::class, OnboardingDraftService::class);
         $this->app->bind(OnboardingContractDraftWriter::class, OnboardingContractDraftService::class);
+        $this->app->bind(EmployeeImportHandler::class, fn ($app): EmployeeImportHandler => new EmployeeImportHandler(
+            $app->make(PeopleDirectory::class),
+            $app->make(OrganizationDirectory::class),
+            $app->make(OnboardingDraftStore::class),
+            $app->make(OnboardingCaseCommand::class),
+            $app->make(PersonService::class),
+        ));
         $this->app->bind(EmploymentTermsDirectory::class, EmploymentTermsDirectoryService::class);
         $this->app->bind(PeopleWorkspaceDirectory::class, EloquentPeopleWorkspaceDirectory::class);
         $this->app->bind(OrgAssignmentImpactDirectory::class, OrgAssignmentImpactService::class);

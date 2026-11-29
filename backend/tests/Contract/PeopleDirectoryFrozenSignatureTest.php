@@ -21,6 +21,7 @@ final class PeopleDirectoryFrozenSignatureTest extends TestCase
             'employmentIdsAsOf' => [['string'], 'array'],
             'employmentSnapshot' => [['int', 'string'], '?'.EmploymentSnapshot::class],
             'employmentExistsInTenant' => [['int'], 'bool'],
+            'personForEmployment' => [['int'], '?array'],
         ];
 
         $this->assertFrozenSignatures(PeopleDirectory::class, $expected);

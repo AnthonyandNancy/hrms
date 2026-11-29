@@ -9,27 +9,47 @@ use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\Person;
+use App\Modules\People\Services\PersonService;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 
 /**
- * Employee master-data import. It resolves real organization/position IDs and
- * submits the canonical Lifecycle onboarding case; it never creates an IAM
- * user, password, role or session.
+ * Employee master-data import. Create mode submits the canonical Lifecycle
+ * onboarding case; update mode revises only employee profile fields through
+ * PersonService. It never creates an IAM user, password, role or session.
  */
 final class EmployeeImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'employees';
+
+    /**
+     * Fields accepted by the create template but not changeable through the
+     * update file. Blank cells mean "no change"; a supplied value is a hard
+     * row error rather than a silently ignored value.
+     */
+    private const CREATE_ONLY_FIELDS = [
+        'org_unit_code',
+        'position_code',
+        'hire_date',
+        'employment_type',
+        'work_location',
+        'salary_minor',
+        'currency',
+    ];
 
     public function __construct(
         private readonly PeopleDirectory $people,
         private readonly OrganizationDirectory $organization,
         private readonly OnboardingDraftStore $drafts,
         private readonly OnboardingCaseCommand $onboarding,
+        private readonly PersonService $peopleWriter,
     ) {}
 
     public function type(): string
@@ -72,6 +92,11 @@ final class EmployeeImportHandler implements ImportDomainHandler
     public function normalize(array $row, ImportContext $context): array
     {
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
+
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $employeeNo, $context);
+        }
+
         $legalName = $this->requiredString($row, 'legal_name', '姓名', 120);
         $orgCode = $this->requiredString($row, 'org_unit_code', '部门编码', 64);
         $positionCode = $this->optionalString($row, 'position_code', '岗位编码', 64);
@@ -127,6 +152,20 @@ final class EmployeeImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $old = $this->people->personForEmployment((int) $normalized['employment_id']);
+
+            if ($old === null) {
+                throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '更新模式下员工编号必须存在。');
+            }
+
+            return [
+                'action' => 'update',
+                'summary' => ['old' => $old, 'new' => $this->intentSummary($normalized)],
+                'conflicts' => [],
+            ];
+        }
+
         $employeeNo = (string) $normalized['employee_no'];
         $existing = $this->people->employmentIdByEmployeeNo($employeeNo);
 
@@ -152,6 +191,10 @@ final class EmployeeImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $employeeNo = (string) $normalized['employee_no'];
 
         if ($this->people->employmentIdByEmployeeNo($employeeNo) !== null) {
@@ -244,6 +287,143 @@ final class EmployeeImportHandler implements ImportDomainHandler
         usort($entries, static fn (array $left, array $right): int => (int) $left['source_row'] <=> (int) $right['source_row']);
 
         return $entries;
+    }
+
+    /**
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, string $employeeNo, ImportContext $context): array
+    {
+        $employmentId = $this->people->employmentIdByEmployeeNo($employeeNo);
+
+        if ($employmentId === null) {
+            throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '更新模式下员工编号必须存在。');
+        }
+
+        $person = $this->people->personForEmployment($employmentId);
+
+        if ($person === null) {
+            throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '更新模式下员工编号必须存在。');
+        }
+
+        foreach (self::CREATE_ONLY_FIELDS as $field) {
+            if (trim((string) ($row[$field] ?? '')) !== '') {
+                throw new ImportRowException(
+                    'IMPORT_FIELD_NOT_UPDATABLE',
+                    $field,
+                    '员工导入更新模式不能修改部门、岗位、入职日期、雇佣类型、工作地点、薪酬或币种。',
+                );
+            }
+        }
+
+        $nameIntent = $this->importIntent($row, 'legal_name', false, $context->mode);
+
+        if ($nameIntent->kind === 'clear') {
+            throw new ImportRowException('IMPORT_CLEAR_NOT_ALLOWED', 'legal_name', '姓名不能清空。');
+        }
+
+        return [
+            'employee_no' => $employeeNo,
+            'employment_id' => $employmentId,
+            'person_id' => (int) $person['person_id'],
+            'name_intent' => $nameIntent,
+            'email_intent' => $this->importIntent($row, 'email', false, $context->mode),
+            'mobile_intent' => $this->importIntent($row, 'mobile', false, $context->mode),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, mixed>
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $personId = (int) $normalized['person_id'];
+        $old = $this->people->personForEmployment((int) $normalized['employment_id']);
+        $changes = [];
+
+        foreach (['name_intent' => 'legal_name', 'email_intent' => 'email', 'mobile_intent' => 'mobile'] as $intentKey => $column) {
+            $intent = $this->intentFrom($normalized[$intentKey] ?? null);
+
+            if ($intent->kind === 'value') {
+                $changes[$column] = $intent->value;
+            }
+
+            if ($intent->kind === 'clear') {
+                $changes[$column] = null;
+            }
+        }
+
+        // A value equal to the stored value is not a change. Keeping this
+        // decision here makes update-with-no-op rows skipped rather than
+        // producing a misleading audit event.
+        $changes = array_filter(
+            $changes,
+            static fn (mixed $value, string $column): bool => $old === null || $old[$column] !== $value,
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ($changes === []) {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'person',
+                'entity_id' => $personId,
+                'warnings' => ['没有需要更新的字段。'],
+            ];
+        }
+
+        $person = $this->peopleWriter->revise($personId, $changes, $context->principal->userId());
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'person',
+            'entity_id' => (int) $person->id,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array<string, string|null>
+     */
+    private function intentSummary(array $normalized): array
+    {
+        $summary = [];
+
+        foreach (['name_intent' => 'legal_name', 'email_intent' => 'email', 'mobile_intent' => 'mobile'] as $intentKey => $column) {
+            $intent = $this->intentFrom($normalized[$intentKey] ?? null);
+
+            if ($intent->kind === 'absent') {
+                continue;
+            }
+
+            $summary[$column] = $intent->kind === 'clear' ? null : $intent->value;
+        }
+
+        return $summary;
+    }
+
+    private function intentFrom(mixed $intent): ImportUpdateIntent
+    {
+        if ($intent instanceof ImportUpdateIntent) {
+            return $intent;
+        }
+
+        // Platform persists normalized rows as JSON and commit hydrates them
+        // back as arrays. Resume the immutable value object from kind/value.
+        if (is_array($intent)) {
+            $kind = (string) ($intent['kind'] ?? 'absent');
+
+            if ($kind === 'value') {
+                return ImportUpdateIntent::value((string) ($intent['value'] ?? ''));
+            }
+
+            if ($kind === 'clear') {
+                return ImportUpdateIntent::clear();
+            }
+        }
+
+        return ImportUpdateIntent::absent();
     }
 
     private function positionId(string $businessDate, int $orgUnitId, ?string $positionCode): ?int

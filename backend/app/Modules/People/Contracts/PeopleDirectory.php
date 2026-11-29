@@ -27,4 +27,13 @@ interface PeopleDirectory
     public function employmentSnapshot(int $employmentId, string $on): ?EmploymentSnapshot;
 
     public function employmentExistsInTenant(int $employmentId): bool;
+
+    /**
+     * Person profile values used by the employee import update preview and
+     * commit seam. Identity numbers are deliberately excluded; mobile is
+     * decrypted from the owning People model's encrypted cast.
+     *
+     * @return array{person_id:int, legal_name:string, email:?string, mobile:?string}|null
+     */
+    public function personForEmployment(int $employmentId): ?array;
 }

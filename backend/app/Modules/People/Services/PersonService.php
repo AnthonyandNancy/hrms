@@ -6,7 +6,9 @@ namespace App\Modules\People\Services;
 
 use App\Modules\People\Models\Person;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Observability\AuditRecorder;
+use Illuminate\Support\Facades\DB;
 
 final class PersonService
 {
@@ -59,5 +61,69 @@ final class PersonService
         );
 
         return $person;
+    }
+
+    /**
+     * Revise the non-identity profile fields that an employee import may
+     * update. Mobile is stored through the Person model's encrypted cast, the
+     * same encryption-at-rest path used by open(). Audit payloads carry field
+     * names and non-sensitive values only; identity and contact values are
+     * never written to audit evidence.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    public function revise(int $personId, array $changes, int $actorUserId): Person
+    {
+        return DB::transaction(function () use ($personId, $changes, $actorUserId): Person {
+            $person = Person::query()->whereKey($personId)->lockForUpdate()->first();
+
+            if ($person === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $allowed = array_intersect_key($changes, array_flip(['legal_name', 'email', 'mobile']));
+            $before = [];
+            $after = [];
+
+            foreach ($allowed as $key => $value) {
+                $current = $key === 'mobile'
+                    ? $person->getAttribute('mobile_ciphertext')
+                    : $person->getAttribute($key);
+
+                if ($current === $value) {
+                    continue;
+                }
+
+                // Platform audit rejects raw contact keys and ADR-0009 requires
+                // PII-free evidence. Record the actual legal name but only the
+                // presence transition for contact fields.
+                if ($key === 'email' || $key === 'mobile') {
+                    $before[$key.'_present'] = is_string($current) && $current !== '';
+                    $after[$key.'_present'] = is_string($value) && $value !== '';
+                } else {
+                    $before[$key] = $current;
+                    $after[$key] = $value;
+                }
+
+                $person->setAttribute($key === 'mobile' ? 'mobile_ciphertext' : $key, $value);
+            }
+
+            if ($before === []) {
+                return $person;
+            }
+
+            $person->save();
+
+            $this->audit->record(
+                actorUserId: $actorUserId,
+                action: 'people.person.revised',
+                aggregateType: 'person',
+                aggregateId: $personId,
+                before: $before,
+                after: $after,
+            );
+
+            return $person->refresh();
+        });
     }
 }

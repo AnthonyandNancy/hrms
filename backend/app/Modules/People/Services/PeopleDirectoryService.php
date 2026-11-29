@@ -10,6 +10,7 @@ use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Models\Assignment;
 use App\Modules\People\Models\Employment;
 use App\Modules\People\Models\EmploymentUserLink;
+use App\Modules\People\Models\Person;
 use App\Shared\Time\AsOfQuery;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
@@ -140,5 +141,37 @@ final class PeopleDirectoryService implements PeopleDirectory
         return Employment::query()
             ->whereKey($employmentId)
             ->exists();
+    }
+
+    public function personForEmployment(int $employmentId): ?array
+    {
+        $employment = Employment::query()->whereKey($employmentId)->first();
+
+        if ($employment === null) {
+            return null;
+        }
+
+        $person = Person::query()->whereKey((int) $employment->person_id)->first();
+
+        if ($person === null) {
+            return null;
+        }
+
+        return [
+            'person_id' => (int) $person->id,
+            'legal_name' => (string) $person->legal_name,
+            'email' => $person->email !== null ? (string) $person->email : null,
+            'mobile' => $this->mobile($person),
+        ];
+    }
+
+    private function mobile(Person $person): ?string
+    {
+        // Person's `encrypted` cast decrypts mobile_ciphertext on attribute
+        // access. This is the same path PersonPrivacy::project() uses; the
+        // database column itself never contains plaintext.
+        $mobile = $person->getAttribute('mobile_ciphertext');
+
+        return is_string($mobile) && $mobile !== '' ? $mobile : null;
     }
 }
