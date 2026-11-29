@@ -100,56 +100,92 @@ final class PositionService
                 throw new NotFoundOrForbiddenException;
             }
 
-            $status = isset($input['status']) ? (string) $input['status'] : null;
-
-            if ($status === 'DISABLED' && (string) $position->status !== 'DISABLED') {
-                $occupancy = $this->occupancy->occupancy([$positionId], $this->clock->now()->toDateString());
-                if (($occupancy[$positionId] ?? 0) > 0) {
-                    throw new ConflictException(
-                        'A position with active incumbents cannot be disabled.',
-                        ['reason' => 'POSITION_STAFFED', 'position_id' => $positionId],
-                    );
-                }
-            }
-
-            $before = $this->auditPayload($position);
-            $changes = [];
-
-            if (array_key_exists('title', $input)) {
-                $changes['title'] = trim((string) $input['title']);
-            }
-
-            if (array_key_exists('grade', $input)) {
-                $changes['grade'] = $input['grade'] !== null && (string) $input['grade'] !== ''
-                    ? (string) $input['grade']
-                    : null;
-            }
-
-            if (array_key_exists('headcount_limit', $input)) {
-                $changes['headcount_limit'] = $input['headcount_limit'] !== null
-                    ? (int) $input['headcount_limit']
-                    : null;
-            }
-
-            if ($status !== null) {
-                $changes['status'] = $status;
-            }
-
-            $position->forceFill($changes)->save();
-
-            $this->audit->record(
-                actorUserId: $actorUserId,
-                action: $status === 'DISABLED' && (string) $before['status'] !== 'DISABLED'
-                    ? 'org.position.disabled'
-                    : 'org.position.updated',
-                aggregateType: 'position',
-                aggregateId: $position->id,
-                before: $before,
-                after: $this->auditPayload($position),
-            );
-
-            return $position;
+            return $this->reviseLocked($position, $input, $actorUserId);
         });
+    }
+
+    /**
+     * Import-safe update: the persisted id and the business key must resolve
+     * to the same row under one lock. A tampered normalized row cannot use a
+     * mismatched id to update another position.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function reviseByCode(int $positionId, string $code, array $input, ?int $actorUserId): Position
+    {
+        return DB::transaction(function () use ($positionId, $code, $input, $actorUserId): Position {
+            /** @var Position|null $position */
+            $position = Position::query()
+                ->where('code', trim($code))
+                ->lockForUpdate()
+                ->first();
+
+            if ($position === null || (int) $position->id !== $positionId) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            return $this->reviseLocked($position, $input, $actorUserId);
+        });
+    }
+
+    /**
+     * Apply the allowlisted position revisions to a row already locked by the
+     * owning command transaction.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function reviseLocked(Position $position, array $input, ?int $actorUserId): Position
+    {
+        $positionId = (int) $position->id;
+        $status = isset($input['status']) ? (string) $input['status'] : null;
+
+        if ($status === 'DISABLED' && (string) $position->status !== 'DISABLED') {
+            $occupancy = $this->occupancy->occupancy([$positionId], $this->clock->now()->toDateString());
+            if (($occupancy[$positionId] ?? 0) > 0) {
+                throw new ConflictException(
+                    'A position with active incumbents cannot be disabled.',
+                    ['reason' => 'POSITION_STAFFED', 'position_id' => $positionId],
+                );
+            }
+        }
+
+        $before = $this->auditPayload($position);
+        $changes = [];
+
+        if (array_key_exists('title', $input)) {
+            $changes['title'] = trim((string) $input['title']);
+        }
+
+        if (array_key_exists('grade', $input)) {
+            $changes['grade'] = $input['grade'] !== null && (string) $input['grade'] !== ''
+                ? (string) $input['grade']
+                : null;
+        }
+
+        if (array_key_exists('headcount_limit', $input)) {
+            $changes['headcount_limit'] = $input['headcount_limit'] !== null
+                ? (int) $input['headcount_limit']
+                : null;
+        }
+
+        if ($status !== null) {
+            $changes['status'] = $status;
+        }
+
+        $position->forceFill($changes)->save();
+
+        $this->audit->record(
+            actorUserId: $actorUserId,
+            action: $status === 'DISABLED' && (string) $before['status'] !== 'DISABLED'
+                ? 'org.position.disabled'
+                : 'org.position.updated',
+            aggregateType: 'position',
+            aggregateId: $positionId,
+            before: $before,
+            after: $this->auditPayload($position),
+        );
+
+        return $position;
     }
 
     /**

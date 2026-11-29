@@ -16,6 +16,7 @@ use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
 use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 
 /**
@@ -418,7 +419,19 @@ final class PositionImportHandler implements ImportDomainHandler
             ];
         }
 
-        $updated = $this->positions->revise((int) $existing->id, $changes, $context->principal->userId());
+        try {
+            // The owning command re-resolves the id from the business key
+            // under its row lock, so a tampered normalized position_id cannot
+            // redirect this write to a different position.
+            $updated = $this->positions->reviseByCode(
+                (int) $existing->id,
+                (string) $normalized['code'],
+                $changes,
+                $context->principal->userId(),
+            );
+        } catch (NotFoundOrForbiddenException) {
+            throw new ImportRowException('POSITION_NOT_FOUND', 'code', '更新模式下岗位编码必须存在。');
+        }
 
         return [
             'action' => 'update',
@@ -433,12 +446,18 @@ final class PositionImportHandler implements ImportDomainHandler
     private function positionForUpdate(array $normalized): ?Position
     {
         $positionId = (int) ($normalized['position_id'] ?? 0);
+        $code = trim((string) ($normalized['code'] ?? ''));
 
-        if ($positionId <= 0) {
+        if ($positionId <= 0 || $code === '') {
             return null;
         }
 
-        return Position::query()->whereKey($positionId)->first();
+        $position = Position::query()->whereKey($positionId)->first();
+
+        // A persisted normalized row is untrusted input. The id must resolve
+        // back to the same business key; otherwise fail closed before the
+        // owning command's locked re-resolution.
+        return $position !== null && (string) $position->code === $code ? $position : null;
     }
 
     /**

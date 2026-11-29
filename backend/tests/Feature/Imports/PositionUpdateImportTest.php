@@ -10,6 +10,7 @@ use App\Modules\Organization\Models\PositionGrade;
 use App\Modules\Organization\Services\PositionCatalogService;
 use App\Modules\Organization\Services\PositionService;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
@@ -306,6 +307,81 @@ final class PositionUpdateImportTest extends PeopleTestCase
             'grade',
         );
         $this->assertSame('预览后停用职级岗位', (string) DB::table('positions')->where('id', $position->id)->value('title'));
+    }
+
+    public function test_commit_rejects_a_position_id_that_does_not_match_the_business_key(): void
+    {
+        $unit = $this->scenario()->orgUnit('UP-POS-KEY-ORG');
+        $keyedPosition = $this->scenario()->position($unit, 'UP-POS-KEY-A', [
+            'title' => '业务键岗位',
+        ]);
+        $tamperedTarget = $this->scenario()->position($unit, 'UP-POS-KEY-B', [
+            'title' => '不应被更新的岗位',
+        ]);
+        $context = $this->contextWithMode('update');
+        $handler = $this->positionHandler();
+
+        $normalized = $handler->normalize($this->updateRow([
+            'code' => 'UP-POS-KEY-A',
+            'title' => '业务键岗位的新名称',
+        ]), $context);
+
+        // Simulate a tampered persisted normalized_json whose id points at a
+        // different existing position than the business key in the payload.
+        $normalized['position_id'] = (int) $tamperedTarget->id;
+        $rowsBefore = DB::table('positions')
+            ->whereIn('id', [$keyedPosition->id, $tamperedTarget->id])
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (object $row): array => (array) $row)
+            ->all();
+
+        $this->assertRowError(
+            fn (): array => $handler->commit($normalized, $context),
+            'POSITION_NOT_FOUND',
+            'code',
+        );
+        $this->assertSame(
+            $rowsBefore,
+            DB::table('positions')
+                ->whereIn('id', [$keyedPosition->id, $tamperedTarget->id])
+                ->orderBy('id')
+                ->get()
+                ->map(static fn (object $row): array => (array) $row)
+                ->all(),
+            'A tampered position_id must not update either the keyed position or the other row.',
+        );
+    }
+
+    public function test_owning_position_command_rechecks_the_business_key_under_its_lock(): void
+    {
+        $unit = $this->scenario()->orgUnit('UP-POS-SERVICE-ORG');
+        $keyedPosition = $this->scenario()->position($unit, 'UP-POS-SERVICE-A', [
+            'title' => '服务业务键岗位',
+        ]);
+        $tamperedTarget = $this->scenario()->position($unit, 'UP-POS-SERVICE-B', [
+            'title' => '服务不应更新岗位',
+        ]);
+
+        try {
+            app(PositionService::class)->reviseByCode(
+                (int) $tamperedTarget->id,
+                'UP-POS-SERVICE-A',
+                ['title' => '不应写入'],
+                10,
+            );
+            $this->fail('The owning command must reject an id that does not match the code.');
+        } catch (NotFoundOrForbiddenException) {
+            $this->assertSame(
+                '服务不应更新岗位',
+                (string) DB::table('positions')->where('id', $tamperedTarget->id)->value('title'),
+            );
+        }
+
+        $this->assertSame(
+            '服务业务键岗位',
+            (string) DB::table('positions')->where('id', $keyedPosition->id)->value('title'),
+        );
     }
 
     public function test_create_mode_still_creates_a_position(): void

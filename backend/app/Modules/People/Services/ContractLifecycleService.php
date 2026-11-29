@@ -36,6 +36,9 @@ final class ContractLifecycleService
 {
     private const AMENDABLE_FIELDS = ['contract_type', 'end_date', 'signed_on', 'terms_summary', 'template_id', 'work_location', 'probation_end_date'];
 
+    /** Fields the draft/import amendment command is allowed to change. */
+    private const DRAFT_AMENDABLE_FIELDS = ['end_date', 'terms_summary'];
+
     public function __construct(
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
@@ -321,27 +324,17 @@ final class ContractLifecycleService
                 ]);
             }
 
-            $unknown = array_values(array_diff(array_keys($changes), self::AMENDABLE_FIELDS));
+            $unknown = array_values(array_diff(array_keys($changes), self::DRAFT_AMENDABLE_FIELDS));
 
             if ($unknown !== []) {
-                throw new ValidationException(['changes' => ['Unsupported contract amendment field(s): '.implode(', ', $unknown).'.']]);
+                throw new ValidationException(['changes' => ['Unsupported draft contract amendment field(s): '.implode(', ', $unknown).'.']]);
             }
 
             if ($changes === []) {
                 throw new ValidationException(['changes' => ['At least one supported contract field must change.']]);
             }
 
-            if (array_key_exists('end_date', $changes) && $changes['end_date'] !== null) {
-                $end = BusinessDate::from((string) $changes['end_date']);
-
-                if (! $end->isAfter(BusinessDate::from((string) $contract->start_date))) {
-                    throw new ValidationException(['end_date' => ['The end date must be after the contract start date.']]);
-                }
-            }
-
-            if (array_key_exists('contract_type', $changes) && ! in_array((string) $changes['contract_type'], EmploymentContract::TYPES, true)) {
-                throw new ValidationException(['changes.contract_type' => ['The contract type is not supported.']]);
-            }
+            $this->assertDraftTermsInvariants($contract, $changes);
 
             $effectiveFrom = (string) $contract->start_date;
             $before = $this->contractPayload($contract, $effectiveFrom);
@@ -371,6 +364,36 @@ final class ContractLifecycleService
 
             return ['contract' => $after, 'version' => $version];
         });
+    }
+
+    /**
+     * Draft amendments use the same date/type invariants as creation: a
+     * FIXED_TERM contract must keep an end date, and any end date must be
+     * after the contract start date.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private function assertDraftTermsInvariants(EmploymentContract $contract, array $changes): void
+    {
+        $endDate = array_key_exists('end_date', $changes)
+            ? $changes['end_date']
+            : $contract->end_date;
+
+        if ((string) $contract->contract_type === 'FIXED_TERM' && $endDate === null) {
+            throw (new ValidationException([
+                'end_date' => ['固定期限合同必须填写结束日期。'],
+            ]))->withReason('CONTRACT_END_REQUIRED');
+        }
+
+        if ($endDate !== null) {
+            $end = BusinessDate::from((string) $endDate);
+
+            if (! $end->isAfter(BusinessDate::from((string) $contract->start_date))) {
+                throw (new ValidationException([
+                    'end_date' => ['结束日期必须晚于开始日期。'],
+                ]))->withReason('CONTRACT_DATE_RANGE');
+            }
+        }
     }
 
     /**

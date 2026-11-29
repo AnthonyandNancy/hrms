@@ -139,9 +139,41 @@ final class ContractUpdateImportTest extends PeopleTestCase
         $this->assertSame(1, EmploymentContractVersion::query()->where('contract_id', (int) $contract->id)->count());
     }
 
-    public function test_explicit_clear_clears_the_nullable_end_date(): void
+    public function test_explicit_clear_of_a_fixed_term_end_date_is_rejected(): void
     {
         [$employment, $contract] = $this->contractFixture('UP-CT-CLEAR', 'UP-C-CLEAR', 'DRAFT');
+        $context = $this->contextWithMode('update');
+        $handler = $this->contractHandler();
+
+        $normalized = $handler->normalize($this->updateRow($employment, $contract, [
+            'end_date' => '__CLEAR__',
+        ]), $context);
+
+        $this->assertSame('clear', $handler->classify($normalized, $context)['summary']['new']['end_date']);
+
+        // Draft amendment must enforce the same fixed-term invariant as
+        // create: a FIXED_TERM contract always has an end date.
+        $this->assertRowError(
+            fn (): array => $handler->commit($normalized, $context),
+            'CONTRACT_END_REQUIRED',
+            'end_date',
+        );
+
+        $this->assertSame(
+            '2026-12-31',
+            (string) DB::table('employment_contracts')->where('id', $contract->id)->value('end_date'),
+        );
+        $this->assertSame(1, EmploymentContractVersion::query()->where('contract_id', (int) $contract->id)->count());
+    }
+
+    public function test_explicit_clear_clears_the_nullable_end_date_on_an_open_ended_contract(): void
+    {
+        [$employment, $contract] = $this->contractFixture(
+            'UP-CT-CLEAR-OPEN',
+            'UP-C-CLEAR-OPEN',
+            'DRAFT',
+            ['contract_type' => 'OPEN_ENDED'],
+        );
         $context = $this->contextWithMode('update');
         $handler = $this->contractHandler();
 
@@ -390,6 +422,34 @@ final class ContractUpdateImportTest extends PeopleTestCase
         );
     }
 
+    public function test_draft_amendment_command_rejects_fields_outside_the_import_allowlist(): void
+    {
+        [, $contract] = $this->contractFixture('UP-CT-SURFACE', 'UP-C-SURFACE', 'DRAFT');
+
+        // The HTTP amend surface accepts more fields than import does. The
+        // draft command is intentionally narrowed to the import allowlist.
+        try {
+            app(ContractLifecycleService::class)->amendDraft(
+                (int) $contract->id,
+                ['work_location' => '不应允许的导入更新'],
+                '合成越权字段',
+                10,
+            );
+            $this->fail('The draft amendment command must reject fields outside the import allowlist.');
+        } catch (\App\Shared\Exceptions\ValidationException $exception) {
+            $this->assertStringContainsString(
+                'Unsupported draft contract amendment field(s): work_location',
+                (string) (($exception->details()['fields']['changes'][0] ?? null)),
+            );
+        }
+
+        $this->assertSame(
+            '上海合成办公室',
+            (string) DB::table('employment_contracts')->where('id', $contract->id)->value('work_location'),
+        );
+        $this->assertSame(0, EmploymentContractVersion::query()->where('contract_id', (int) $contract->id)->where('change_type', 'AMENDMENT')->count());
+    }
+
     public function test_create_mode_still_creates_a_contract_without_an_iam_user(): void
     {
         $usersBefore = DB::table('users')->count();
@@ -436,9 +496,10 @@ final class ContractUpdateImportTest extends PeopleTestCase
     }
 
     /**
+     * @param  array<string, string>  $overrides
      * @return array{0: Employment, 1: EmploymentContract}
      */
-    private function contractFixture(string $contractNo, string $employeeNo, string $status): array
+    private function contractFixture(string $contractNo, string $employeeNo, string $status, array $overrides = []): array
     {
         $scenario = $this->scenario();
         $employment = $scenario->employment(
@@ -447,7 +508,7 @@ final class ContractUpdateImportTest extends PeopleTestCase
         );
         $scenario->assignment($employment, $scenario->orgUnit('ORG-'.$employeeNo));
 
-        $response = $this->postJson('/v1/employments/'.$employment->id.'/contracts', [
+        $response = $this->postJson('/v1/employments/'.$employment->id.'/contracts', array_merge([
             'contract_no' => $contractNo,
             'contract_type' => 'FIXED_TERM',
             'start_date' => '2026-01-01',
@@ -457,7 +518,7 @@ final class ContractUpdateImportTest extends PeopleTestCase
             'work_location' => '上海合成办公室',
             'probation_end_date' => '2026-04-01',
             'status' => $status,
-        ], ['Idempotency-Key' => 'create-'.$contractNo])->assertCreated();
+        ], $overrides), ['Idempotency-Key' => 'create-'.$contractNo])->assertCreated();
 
         $contract = EmploymentContract::query()->findOrFail((int) $response->json('data.id'));
 
