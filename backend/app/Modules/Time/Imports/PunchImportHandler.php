@@ -315,11 +315,23 @@ final class PunchImportHandler implements ImportDomainHandler, ImportPreviewKeyS
             $key = $context->mode === 'update' ? 'update|'.$key : 'create|'.$key;
 
             if (isset($seen[$key])) {
+                $message = $context->mode === 'update'
+                    ? '导入文件内同一原始打卡键重复，首次出现在第 '.$seen[$key].' 行。'
+                    : '导入文件内存在重复打卡（同一员工、打卡时间、设备和来源），首次出现在第 '.$seen[$key].' 行。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$key].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$key]] = [
+                        'field' => 'source_key',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
                 $errors[$sourceRow] = [
                     'field' => $context->mode === 'update' ? 'source_key' : 'punched_at',
-                    'message' => $context->mode === 'update'
-                        ? '导入文件内同一原始打卡键重复，首次出现在第 '.$seen[$key].' 行。'
-                        : '导入文件内存在重复打卡（同一员工、打卡时间、设备和来源），首次出现在第 '.$seen[$key].' 行。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
 
                 continue;

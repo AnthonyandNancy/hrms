@@ -247,9 +247,21 @@ final class DepartmentImportHandler implements ImportDomainHandler
             $normalizedByRow[$sourceRow] = $normalized;
 
             if (isset($firstRowByCode[$code])) {
+                $message = '导入文件内部门编码重复（首次出现在第 '.$firstRowByCode[$code].' 行）。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$firstRowByCode[$code].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$firstRowByCode[$code]] = [
+                        'field' => 'code',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
                 $errors[$sourceRow] = [
                     'field' => 'code',
-                    'message' => '导入文件内部门编码重复（首次出现在第 '.$firstRowByCode[$code].' 行）。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
 
                 continue;

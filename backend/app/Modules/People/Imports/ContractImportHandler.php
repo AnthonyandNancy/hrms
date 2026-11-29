@@ -251,11 +251,24 @@ final class ContractImportHandler implements ImportDomainHandler
 
             $contractNo = (string) $normalized['contract_no'];
             $key = mb_strtoupper($contractNo);
+            $sourceRow = (int) $entry['source_row'];
 
             if (isset($seen[$key])) {
-                $errors[(int) $entry['source_row']] = [
+                $message = '导入文件内合同编号重复（首次出现在第 '.$seen[$key].' 行）。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$key].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$key]] = [
+                        'field' => 'contract_no',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
+                $errors[$sourceRow] = [
                     'field' => 'contract_no',
-                    'message' => '导入文件内合同编号重复（首次出现在第 '.$seen[$key].' 行）。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
             } else {
                 $seen[$key] = (int) $entry['source_row'];

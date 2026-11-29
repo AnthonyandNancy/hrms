@@ -44,6 +44,8 @@ export type ImportPreview = {
   update: number
   skipped: number
   error: number
+  requiresClearConfirmation: boolean
+  clearRows: number[]
   rows: ImportPreviewRow[]
 }
 
@@ -130,6 +132,12 @@ function normaliseJob(value: unknown): ImportJob | null {
         update: numberOrZero(value.preview.update),
         skipped: numberOrZero(value.preview.skipped),
         error: numberOrZero(value.preview.error),
+        requiresClearConfirmation: value.preview.requires_clear_confirmation === true,
+        clearRows: Array.isArray(value.preview.clear_rows)
+          ? value.preview.clear_rows
+              .filter((item): item is number => typeof item === 'number' && Number.isInteger(item) && item > 0)
+              .sort((left, right) => left - right)
+          : [],
         rows: Array.isArray(value.preview.rows)
           ? value.preview.rows.map(rowPreview).filter((row): row is ImportPreviewRow => row !== null)
           : [],

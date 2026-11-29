@@ -93,6 +93,42 @@ function mountWizard(props: Record<string, unknown> = {}): ReturnType<typeof mou
   }) as ReturnType<typeof mount>
 }
 
+async function openReadyPreview(wrapper: ReturnType<typeof mount>, previewJob: Record<string, unknown> = job()): Promise<void> {
+  api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null }))
+  api.validate.mockResolvedValue(previewJob)
+  await flushPromises()
+  await wrapper.get('[data-testid="import-next-upload"]').trigger('click')
+
+  const input = wrapper.find('input[type="file"]')
+  Object.defineProperty(input.element, 'files', {
+    value: [new File(['x'], 'employees.csv', { type: 'text/csv' })],
+    configurable: true,
+  })
+  await input.trigger('change')
+  await flushPromises()
+  await wrapper.get('[data-testid="import-upload-validate"]').trigger('click')
+  await flushPromises()
+}
+
+function clearingPreviewJob(): Record<string, unknown> {
+  return job({
+    mode: 'update',
+    preview: {
+      total: 2,
+      new: 0,
+      update: 2,
+      skipped: 0,
+      error: 0,
+      requiresClearConfirmation: true,
+      clearRows: [2, 4],
+      rows: [
+        { sourceRow: 2, externalKey: 'E1', status: 'VALID', action: 'update', errorCode: null, field: null, message: null, old: null, new: { mobile: 'clear' }, conflicts: [] },
+        { sourceRow: 4, externalKey: 'E2', status: 'VALID', action: 'update', errorCode: null, field: null, message: null, old: null, new: { email: 'clear' }, conflicts: [] },
+      ],
+    },
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   axiosMock.post.mockReset()
@@ -244,6 +280,80 @@ describe('ImportWizard', () => {
     expect(wrapper.text()).toContain('预览没有写入任何业务数据')
     expect(wrapper.find('[data-testid="import-commit"]').exists()).toBe(true)
     expect(api.commit).not.toHaveBeenCalled()
+  })
+
+  it('hides clear confirmation and leaves commit enabled when no row clears a field', async () => {
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, job({
+      mode: 'update',
+      preview: {
+        total: 1,
+        new: 0,
+        update: 1,
+        skipped: 0,
+        error: 0,
+        requiresClearConfirmation: false,
+        clearRows: [],
+        rows: [
+          { sourceRow: 2, externalKey: 'E1', status: 'VALID', action: 'update', errorCode: null, field: null, message: null, old: null, new: { legal_name: 'set' }, conflicts: [] },
+        ],
+      },
+    }))
+
+    expect(wrapper.find('[data-testid="import-clear-warning"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="import-clear-confirm"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('blocks commit until an explicit clear confirmation is checked', async () => {
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, clearingPreviewJob())
+
+    expect(wrapper.get('[data-testid="import-clear-warning"]').text()).toContain('第 2、4 行')
+    expect(wrapper.find('[data-testid="import-clear-confirm"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeDefined()
+
+    wrapper.findComponent({ name: 'FormDrawer' }).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(api.commit).not.toHaveBeenCalled()
+  })
+
+  it('enables commit after the clear confirmation is checked', async () => {
+    api.commit.mockResolvedValue(job({ status: 'SUCCEEDED', committedRows: 2 }))
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, clearingPreviewJob())
+
+    wrapper.get('[data-testid="import-clear-confirm"]')
+      .findComponent({ name: 'ElCheckbox' })
+      .vm.$emit('update:modelValue', true)
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="import-commit"]').trigger('click')
+    await flushPromises()
+
+    expect(api.commit).toHaveBeenCalledTimes(1)
+  })
+
+  it('resets the clear confirmation when starting over', async () => {
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await openReadyPreview(wrapper, clearingPreviewJob())
+
+    wrapper.get('[data-testid="import-clear-confirm"]')
+      .findComponent({ name: 'ElCheckbox' })
+      .vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeUndefined()
+
+    await wrapper.findAll('button').find((button) => button.text() === '重新上传')?.trigger('click')
+    await flushPromises()
+    await openReadyPreview(wrapper, clearingPreviewJob())
+
+    const checkbox = wrapper.get('[data-testid="import-clear-confirm"]')
+      .findComponent({ name: 'ElCheckbox' })
+    expect(checkbox.props('modelValue')).toBe(false)
+    expect(wrapper.get('[data-testid="import-commit"]').attributes('disabled')).toBeDefined()
   })
 
   it('disables commit when any preview row is invalid', async () => {

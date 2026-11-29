@@ -269,10 +269,24 @@ final class EmployeeImportHandler implements ImportDomainHandler
             }
 
             $employeeNo = (string) $normalized['employee_no'];
+            $sourceRow = (int) $entry['source_row'];
+
             if (isset($seen[$employeeNo])) {
-                $errors[(int) $entry['source_row']] = [
+                $message = '导入文件内员工编号重复（首次出现在第 '.$seen[$employeeNo].' 行）。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$employeeNo].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$employeeNo]] = [
+                        'field' => 'employee_no',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
+                $errors[$sourceRow] = [
                     'field' => 'employee_no',
-                    'message' => '导入文件内员工编号重复（首次出现在第 '.$seen[$employeeNo].' 行）。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
             } else {
                 $seen[$employeeNo] = (int) $entry['source_row'];

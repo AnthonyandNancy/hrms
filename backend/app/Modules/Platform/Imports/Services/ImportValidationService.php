@@ -7,6 +7,7 @@ namespace App\Modules\Platform\Imports\Services;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportPreviewKeySanitizer;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Modules\Platform\Imports\Models\ImportJob;
 use App\Modules\Platform\Imports\Support\ImportFileParser;
 use App\Modules\Platform\Imports\Support\ImportTemplateDefinition;
@@ -94,7 +95,9 @@ final class ImportValidationService
             }
 
             $entries[$index]['normalized'] = null;
-            $entries[$index]['error_code'] = 'BATCH_VALIDATION_FAILED';
+            $entries[$index]['error_code'] = $context->mode === 'update'
+                ? (string) ($batchErrors[$sourceRow]['code'] ?? 'BATCH_VALIDATION_FAILED')
+                : 'BATCH_VALIDATION_FAILED';
             $entries[$index]['error_field'] = $batchErrors[$sourceRow]['field'];
             $entries[$index]['error'] = $batchErrors[$sourceRow]['message'];
         }
@@ -148,6 +151,21 @@ final class ImportValidationService
                 'conflicts' => is_array($rowPreview['conflicts'] ?? null) ? $rowPreview['conflicts'] : [],
             ];
         }
+
+        $clearRows = [];
+        if ($context->mode === 'update') {
+            foreach ($entries as $entry) {
+                $normalized = $entry['normalized'];
+
+                if (is_array($normalized) && $this->containsClearIntent($normalized)) {
+                    $clearRows[] = (int) $entry['source_row'];
+                }
+            }
+        }
+
+        sort($clearRows, SORT_NUMERIC);
+        $preview['clear_rows'] = $clearRows;
+        $preview['requires_clear_confirmation'] = $clearRows !== [];
 
         $valid = count(array_filter($entries, static fn (array $entry): bool => $entry['error'] === null));
         $invalid = count($entries) - $valid;
@@ -213,6 +231,29 @@ final class ImportValidationService
                 ]);
             }
         }
+    }
+
+    /**
+     * Explicit clear markers are resolved to ImportUpdateIntent value objects
+     * during normalization; persisted/hydrated normalized rows can carry the
+     * same shape as arrays. Search the row recursively so domain handlers keep
+     * ownership of their own normalized structure.
+     *
+     * @param  array<string, mixed>  $normalized
+     */
+    private function containsClearIntent(array $normalized): bool
+    {
+        foreach ($normalized as $value) {
+            if ($value instanceof ImportUpdateIntent && $value->kind === 'clear') {
+                return true;
+            }
+
+            if (is_array($value) && (($value['kind'] ?? null) === 'clear' || $this->containsClearIntent($value))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function formatOf(string $name): ?string

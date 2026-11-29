@@ -272,9 +272,21 @@ final class PositionImportHandler implements ImportDomainHandler
             $sourceRow = (int) $entry['source_row'];
 
             if (isset($seen[$code])) {
+                $message = '导入文件内岗位编码重复（首次出现在第 '.$seen[$code].' 行）。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$code].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$code]] = [
+                        'field' => 'code',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
                 $errors[$sourceRow] = [
                     'field' => 'code',
-                    'message' => '导入文件内岗位编码重复（首次出现在第 '.$seen[$code].' 行）。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
 
                 continue;

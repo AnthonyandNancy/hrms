@@ -750,23 +750,33 @@ final class CandidateImportHandler implements ImportDomainHandler, ImportPreview
                 continue;
             }
 
-            $candidateId = (int) ($normalized['candidate_id'] ?? 0);
+            $candidateKey = trim((string) ($normalized['candidate_key'] ?? ''));
+            if ($candidateKey === '') {
+                $candidateKey = (string) (int) ($normalized['candidate_id'] ?? 0);
+            }
             $sourceRow = (int) $entry['source_row'];
 
-            if ($candidateId <= 0) {
+            if ($candidateKey === '0') {
                 continue;
             }
 
-            if (isset($seen[$candidateId])) {
+            if (isset($seen[$candidateKey])) {
+                $message = '导入文件内业务键重复（第 '.$seen[$candidateKey].' 行与第 '.$sourceRow.' 行）。';
+                $errors[$seen[$candidateKey]] = [
+                    'field' => 'candidate_key',
+                    'message' => $message,
+                    'code' => 'IMPORT_DUPLICATE_KEY',
+                ];
                 $errors[$sourceRow] = [
-                    'field' => (string) ($normalized['key_field'] ?? 'email'),
-                    'message' => '导入文件内候选人重复（首次出现在第 '.$seen[$candidateId].' 行）。',
+                    'field' => 'candidate_key',
+                    'message' => $message,
+                    'code' => 'IMPORT_DUPLICATE_KEY',
                 ];
 
                 continue;
             }
 
-            $seen[$candidateId] = $sourceRow;
+            $seen[$candidateKey] = $sourceRow;
         }
 
         return $errors;

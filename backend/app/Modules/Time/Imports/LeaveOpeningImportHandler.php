@@ -644,17 +644,30 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
                 continue;
             }
 
-            $key = (string) ($normalized['batch_key'] ?? '');
+            $employeeNo = trim((string) ($normalized['employee_no'] ?? ''));
+            $typeCode = strtoupper(trim((string) ($normalized['leave_type_code'] ?? '')));
+            $key = $employeeNo.'|'.$typeCode;
             $sourceRow = (int) $entry['source_row'];
 
-            if ($key === '') {
+            if ($employeeNo === '' || $typeCode === '') {
                 continue;
             }
 
             if (isset($seen[$key])) {
+                $message = '导入文件内同一员工和假期类型重复，首次出现在第 '.$seen[$key].' 行。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$key].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$key]] = [
+                        'field' => 'leave_type_code',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
                 $errors[$sourceRow] = [
                     'field' => 'leave_type_code',
-                    'message' => '导入文件内同一员工和假期类型重复，首次出现在第 '.$seen[$key].' 行。',
+                    'message' => $message,
                     'code' => 'IMPORT_DUPLICATE_KEY',
                 ];
 

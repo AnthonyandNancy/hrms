@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ElAlert, ElButton, ElOption, ElProgress, ElSelect, ElTable, ElTableColumn, ElTag, ElUpload } from 'element-plus'
+import { ElAlert, ElButton, ElCheckbox, ElOption, ElProgress, ElSelect, ElTable, ElTableColumn, ElTag, ElUpload } from 'element-plus'
 import type { UploadFile } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
@@ -61,6 +61,7 @@ const submitting = ref(false)
 const submitError = ref<string | null>(null)
 const requestId = ref<string | null>(null)
 const job = ref<ImportJob | null>(null)
+const clearConfirmed = ref(false)
 const templateLoading = ref(false)
 const dirty = computed(
   () => !submitting.value && step.value !== 'result' && (selectedFile.value !== null || job.value !== null),
@@ -69,6 +70,8 @@ const dirty = computed(
 const selectedDefinition = computed(() => types.value.find((entry) => entry.type === selectedType.value) ?? null)
 
 const previewRows = computed<ImportPreviewRow[]>(() => job.value?.preview?.rows ?? [])
+const needsClearConfirmation = computed(() => job.value?.preview?.requiresClearConfirmation === true)
+const clearRowNumbers = computed(() => (job.value?.preview?.clearRows ?? []).join('、'))
 
 const previewCounts = computed(() => ({
   new: job.value?.preview?.new ?? 0,
@@ -82,7 +85,8 @@ const canCommit = computed(
   () => job.value !== null
     && job.value.status === 'READY'
     && job.value.previewHash !== null
-    && job.value.invalidRows === 0,
+    && job.value.invalidRows === 0
+    && (!needsClearConfirmation.value || clearConfirmed.value),
 )
 
 const canRetry = computed(
@@ -183,6 +187,7 @@ async function uploadAndValidate(): Promise<void> {
 
   try {
     const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, mode.value, newIdempotencyKey('import-upload'))
+    clearConfirmed.value = false
     job.value = uploaded
     step.value = 'preview'
     const validated = await validateImportJob(uploaded.id, newIdempotencyKey('import-validate'))
@@ -201,7 +206,7 @@ async function uploadAndValidate(): Promise<void> {
 }
 
 async function commit(): Promise<void> {
-  if (job.value === null || job.value.previewHash === null || submitting.value) return
+  if (!canCommit.value || job.value === null || job.value.previewHash === null || submitting.value) return
   submitting.value = true
   submitError.value = null
   try {
@@ -255,6 +260,7 @@ function downloadErrors(): void {
 
 function startOver(): void {
   job.value = null
+  clearConfirmed.value = false
   selectedFile.value = null
   mode.value = 'create'
   fileError.value = null
@@ -396,6 +402,19 @@ onBeforeUnmount(() => {
         <p class="import-wizard__note">
           预览没有写入任何业务数据。确认提交后系统会重新校验权限和引用，并逐行执行。
         </p>
+
+        <ElAlert
+          v-if="needsClearConfirmation"
+          data-testid="import-clear-warning"
+          type="warning"
+          :closable="false"
+          show-icon
+          title="本次更新会清空部分字段"
+          :description="`第 ${clearRowNumbers} 行包含显式清空，请确认后提交。`"
+        />
+        <ElCheckbox v-if="needsClearConfirmation" v-model="clearConfirmed" data-testid="import-clear-confirm">
+          我确认这些字段将被清空
+        </ElCheckbox>
 
         <div class="import-wizard__table">
           <ElTable :data="previewRows" max-height="360" stripe>

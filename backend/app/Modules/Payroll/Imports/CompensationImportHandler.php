@@ -240,12 +240,31 @@ final class CompensationImportHandler implements ImportDomainHandler
                 continue;
             }
 
-            $key = (string) $normalized['employment_id'].'|'.(string) $normalized['effective_from'];
+            $employeeKey = trim((string) ($normalized['employee_no'] ?? $normalized['employment_id'] ?? ''));
+            $effectiveFrom = (string) ($normalized['effective_from'] ?? '');
+            $key = $employeeKey.'|'.$effectiveFrom;
+            $sourceRow = (int) $entry['source_row'];
+
+            if ($employeeKey === '' || $effectiveFrom === '') {
+                continue;
+            }
 
             if (isset($seen[$key])) {
-                $errors[(int) $entry['source_row']] = [
+                $message = '导入文件内同一员工与生效日期重复（首次出现在第 '.$seen[$key].' 行）。';
+
+                if ($context->mode === 'update') {
+                    $message = '导入文件内业务键重复（第 '.$seen[$key].' 行与第 '.$sourceRow.' 行）。';
+                    $errors[$seen[$key]] = [
+                        'field' => 'effective_from',
+                        'message' => $message,
+                        'code' => 'IMPORT_DUPLICATE_KEY',
+                    ];
+                }
+
+                $errors[$sourceRow] = [
                     'field' => 'effective_from',
-                    'message' => '导入文件内同一员工与生效日期重复（首次出现在第 '.$seen[$key].' 行）。',
+                    'message' => $message,
+                    ...($context->mode === 'update' ? ['code' => 'IMPORT_DUPLICATE_KEY'] : []),
                 ];
             } else {
                 $seen[$key] = (int) $entry['source_row'];
