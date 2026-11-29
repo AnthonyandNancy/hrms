@@ -2437,7 +2437,7 @@ Failures / blocked:
 | `scripts/verify_v25_real_gate_evidence.mjs` | New fail-closed evidence verifier |
 | `frontend/tests/unit/timePayrollPages.spec.ts` | Bounded cold-loader timeout without weakening assertion |
 | `docs/v2.5-remediation/2026-11-29-06-08-12-disposition.md` / `.csv` | Candidate disposition ledger |
-| `docs/implementation/v25/21-final-acceptance.md` | Final GO record |
+| `docs/implementation/v25/21-final-acceptance.md` | Final NO-GO record with the blocking plan-reference item |
 | `docs/implementation/v25/evidence-index.md` | 37-route and artifact index |
 | `docs/implementation/v25/M01..M21/sign-off.md` | 21 module sign-offs |
 | `evidence/v25/release-browser-final-clean/**` | Clean exact-HEAD browser evidence |
@@ -2456,7 +2456,7 @@ Failures / blocked:
 - Step 10 — M13–M14: PASS
 - Step 11 — M15–M18: PASS
 - Step 12 — M02/M03/M21: PASS
-- Step 13 — disposition, real browser/E2E and GO/NO-GO: PASS with one plan-reference BLOCKED item
+- Step 13 — disposition, real browser/E2E and GO/NO-GO: **BLOCKED** on the `E01–E28` plan reference; all executed checks PASS
 
 ## Verification Result
 - executed: `pnpm gate:all`
@@ -2487,6 +2487,6 @@ Failures / blocked:
   flows, 37-route responsive/keyboard/zoom matrix, 21 module sign-offs and full candidate disposition.
 - not modified: V2.4 payroll rules, published snapshots, historical facts and account security were
   preserved; no dependency, migration history, authorization, SOD or field masking was weakened.
-- conforms to original Mini Plan: yes, with the explicit `E01–E28` plan-reference BLOCKED item.
-- final decision: **GO** for the verified V2.5 remediation, conditional on resolving that single
-  plan-reference blocker.
+- conforms to original Mini Plan: no, because the required `E01–E28 from V2.5 05` evidence set is
+  unavailable and has not been executed; this is an unresolved plan-reference conflict.
+- final decision: **NO-GO**, with every executed check PASS and one explicit `BLOCKED` requirement.

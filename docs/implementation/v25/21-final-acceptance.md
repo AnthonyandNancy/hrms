@@ -8,7 +8,8 @@
 - **Clean real-browser gate:** PASS — 58/58, 0 failed, 0 skipped
 - **Upgrade real-browser gate:** PASS — 58/58, 0 failed, 0 skipped
 - **Full 22-gate matrix:** PASS — `pnpm gate:all`
-- **Final decision:** **GO**
+- **Final decision:** **NO-GO**
+- **Blocking item:** `E01–E28 from V2.5 05` is not present or uniquely mappable in the repository; the approved plan requires GO only with complete evidence.
 
 ## 1. Executive conclusion
 
@@ -34,7 +35,7 @@ served both environments. All 58 real Playwright tests executed with zero skips 
 | 10 | M13–M14 payroll and benefits | PASS | M13–M14 sign-offs; published run/field masking |
 | 11 | M15–M18 performance, recruitment, training, notices | PASS | M15–M18 sign-offs |
 | 12 | M02/M03/M21 dashboard, reports, settings, audit | PASS | M02/M03/M21 sign-offs |
-| 13 | disposition, real browser/E2E and GO/NO-GO | PASS with one plan-reference BLOCKED item | this document |
+| 13 | disposition, real browser/E2E and GO/NO-GO | **BLOCKED** on the `E01–E28` plan reference; all executed checks PASS | this document |
 
 ## 3. Verification matrix
 
@@ -134,12 +135,16 @@ and scoped-theme exceptions are visible rather than misrepresented as a zero-fin
      `frontend/dist` was built at `2fe5963d` and `/v1/meta`/SPA build SHA both report `2fe5963d`.
    - No dependency was added or changed; the lockfile hash is unchanged.
 
-3. **`gate:all` still contains a collection-only `e2e:collect` stage.**
-   - This is preserved for backward compatibility but is not cited as browser proof.
-   - The real gate is now `pnpm gate:e2e:real` and was executed directly against both environments (58/58 each).
-   - Final release checklist must require `gate:e2e:real`.
+3. **Resolved: `gate:all` no longer ends in Playwright collection.**
+   - The final `e2e:real-evidence` stage invokes `scripts/verify_v25_real_gate_evidence.mjs`, which
+     fails unless both clean and upgrade summaries prove 58 executed, 0 failed and 0 skipped.
+   - `pnpm gate:e2e:real` remains available to execute a fresh browser run against a live stack.
+   - The final `pnpm gate:all` run passed this stage.
 
 ## 8. Final statement
 
-**GO** for the executed V2.5 remediation and the evidence recorded here, subject to resolution of the
-single plan-reference blocker (E01–E28 definitions). No unexecuted check in this report is labelled PASS.
+**NO-GO.** All executed technical, browser, clean/upgrade, disposition and module sign-off checks pass,
+but the plan requires specific `E01–E28 from V2.5 05` checks whose authoritative definitions are absent
+from the repository. Per the plan, a blocked check cannot be treated as PASS and GO requires complete
+evidence. Supply the authoritative V2.5 05 document (or approve a replacement matrix), execute the mapping,
+and re-issue the decision. No unexecuted check in this report is labelled PASS.
