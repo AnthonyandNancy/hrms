@@ -13,16 +13,8 @@ const EMPLOYMENT_ID = process.env.HRMS_DEMO_EMPLOYMENT_ID ?? '1'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for the real M04 test.')
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByLabel('账号').fill(USERNAME)
-  await page.getByLabel('密码').fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test('@real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes', async ({ page }) => {
-  await login(page)
 
   // Directory is one workspace with server search.
   await page.goto('/hr/employees', { waitUntil: 'load' })

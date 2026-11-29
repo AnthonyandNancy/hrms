@@ -44,9 +44,7 @@ async function login(page: Page): Promise<void> {
 }
 
 test.describe('@real recruitment workspace', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page)
-  })
+  test.use({ storageState: 'test-results/auth/hr.json' })
 
   test('lists only real requisitions with Chinese status, org unit, headcount and opened date', async ({ page }) => {
     const listResponse = page.waitForResponse(
@@ -135,13 +133,13 @@ test.describe('@real recruitment workspace', () => {
     await expect(page.getByRole('heading', { name: '候选人管道', level: 1 })).toBeVisible()
     await expect(page.locator('[data-testid="candidates-forbidden"]')).toHaveCount(0)
 
-    for (const stage of ['NEW', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED']) {
-      await expect(page.getByTestId(`pipeline-column-${stage}`)).toBeVisible()
-    }
-
     if (rows.length === 0) {
       await expect(page.getByText('还没有候选人')).toBeVisible()
       return
+    }
+
+    for (const stage of ['NEW', 'SCREENING', 'INTERVIEW', 'OFFER', 'HIRED', 'REJECTED']) {
+      await expect(page.getByTestId(`pipeline-column-${stage}`)).toBeVisible()
     }
 
     const first = rows[0]

@@ -33,9 +33,7 @@ async function login(page: Page, username: string): Promise<void> {
 }
 
 test.describe('@real platform workspaces', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page, HR_USER)
-  })
+  test.use({ storageState: 'test-results/auth/hr.json' })
 
   test('workflow center reads the real case projection and opens a case detail', async ({ page }) => {
     const casesResponse = page.waitForResponse(
@@ -114,9 +112,11 @@ test.describe('@real platform workspaces', () => {
       await expect(page.getByTestId('settings-calendar-version')).toContainText(String(calendar?.version ?? ''))
       await expect(page.getByTestId('settings-calendar-year-label')).toContainText(String(year))
       await expect(page.getByTestId('settings-calendar-workweek')).not.toHaveText('')
-      await expect(page.getByTestId('settings-calendar-holiday-table')).toBeVisible()
       const firstHoliday = calendar?.holidays?.[0]
-      if (firstHoliday !== undefined) {
+      if (firstHoliday === undefined) {
+        await expect(page.getByTestId('settings-calendar-holidays-empty')).toContainText('没有维护')
+      } else {
+        await expect(page.getByTestId('settings-calendar-holiday-table')).toBeVisible()
         await expect(page.getByTestId('settings-calendar-holiday-table')).toContainText(String(firstHoliday.name ?? ''))
       }
       // demo.hr may hold time.calendar.manage; when it does the editor must be
@@ -134,7 +134,8 @@ test.describe('@real platform workspaces', () => {
     await page.goto('/system/settings', { waitUntil: 'load' })
 
     await expect(page.getByTestId('system-settings-page')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '字典、参数与文件', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '公司设置', level: 1 })).toBeVisible()
+    await page.getByRole('tab', { name: '参数' }).click()
     await expect(page.getByTestId('settings-action-error')).toHaveCount(0)
     await expect(page.getByTestId('settings-feature-flags')).toBeVisible()
     await expect(page.getByTestId('settings-parameters')).toBeVisible()
@@ -184,7 +185,6 @@ test.describe('@real platform workspaces', () => {
   })
 
   test('audit workspace lists real security events and discloses loaded-page filtering', async ({ page }) => {
-    await login(page, ADMIN_USER)
     const auditResponse = page.waitForResponse(
       (response) => pathOf(response.url()) === '/v1/auth/events' && response.request().method() === 'GET',
     )

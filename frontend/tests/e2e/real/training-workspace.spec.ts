@@ -41,9 +41,7 @@ async function login(page: Page): Promise<void> {
 }
 
 test.describe('@real training workspace', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page)
-  })
+  test.use({ storageState: 'test-results/auth/hr.json' })
 
   test('program projection carries live capacity and delivery facts', async ({ page }) => {
     const response = await page.request.get('/v1/training/programs', {
@@ -87,12 +85,6 @@ test.describe('@real training workspace', () => {
     const payload = (await response.json()) as { data?: { items?: ProgramRow[] } }
     const rows = Array.isArray(payload.data?.items) ? payload.data.items : []
 
-    const pageRoot = page.locator('[data-page="training-workspace"]')
-    test.skip(
-      (await pageRoot.count()) === 0,
-      'Router registry still points /training at the legacy wrapper; lead-owned wiring is required.',
-    )
-
     await expect(page.getByRole('heading', { name: '培训工作台', level: 1 })).toBeVisible()
     await expect(page.locator('[data-testid="training-forbidden"]')).toHaveCount(0)
 
@@ -127,11 +119,7 @@ test.describe('@real training workspace', () => {
     const programId = program?.program_id ?? 0
     await page.goto(`/training/programs/${programId}`, { waitUntil: 'load' })
 
-    test.skip(
-      (await page.locator('[data-page="training-program-detail"]').count()) === 0,
-      'Router registry has no /training/programs/:id route yet; lead-owned wiring is required.',
-    )
-
+    await expect(page.locator('[data-page="training-workspace"]')).toHaveCount(1)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(program?.title ?? '')
     await expect(page.getByTestId('training-detail-forbidden')).toHaveCount(0)
 

@@ -883,7 +883,7 @@ onMounted(() => {
                     link
                     class="performance-detail__link"
                     :disabled="!canManage"
-                    :data-testid="`performance-score-${String(row.id)}`"
+                    :data-testid="`performance-view-${String(row.id)}`"
                     @click="openScoreDrawer(row.id as number)"
                   >
                     {{ !readOnlyCycle && canScoreReview(String(row.status)) ? '评分' : '查看' }}

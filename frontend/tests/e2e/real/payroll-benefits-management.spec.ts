@@ -21,9 +21,10 @@ async function login(page: Page, username: string): Promise<void> {
   await page.waitForURL(/\/workspace/, { timeout: 30_000 })
 }
 
-test.describe('@real M13-M14 payroll management and benefits', () => {
+test.describe('@real M13-M14 payroll management', () => {
+  test.use({ storageState: 'test-results/auth/payroll.json' })
+
   test('run-member payslips, field masking and benefit pickers', async ({ page }) => {
-    await login(page, PAYROLL_USER)
 
   // Use the app's own origin so the session cookie and Vite proxy boundary
   // are identical to the UI. A cross-origin in-page fetch drops the session.
@@ -81,8 +82,12 @@ test.describe('@real M13-M14 payroll management and benefits', () => {
 
 })
 
+})
+
+test.describe('@real M14 benefits management', () => {
+  test.use({ storageState: 'test-results/auth/hr.json' })
+
 test('benefits administrator uses employee, plan and enrollment pickers', async ({ page }) => {
-  await login(page, BENEFITS_USER)
 
   await page.goto('/benefits?tab=enrollments', { waitUntil: 'load' })
   await expect(page.getByRole('heading', { name: '社保公积金与福利', level: 1 })).toBeVisible()

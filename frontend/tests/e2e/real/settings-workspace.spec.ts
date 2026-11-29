@@ -30,9 +30,7 @@ async function login(page: Page, username: string): Promise<void> {
 }
 
 test.describe('@real settings workspace', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page, HR_USER)
-  })
+  test.use({ storageState: 'test-results/auth/hr.json' })
 
   test('calendar reads one company snapshot and never asks for a legal entity or tenant', async ({ page }) => {
     const year = new Date().getFullYear()
@@ -142,7 +140,6 @@ test.describe('@real settings workspace', () => {
   })
 
   test('settings edits existing dictionaries/parameters and discloses file ownership', async ({ page }) => {
-    await login(page, ADMIN_USER)
     const parametersResponse = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/v1/system/parameters' &&

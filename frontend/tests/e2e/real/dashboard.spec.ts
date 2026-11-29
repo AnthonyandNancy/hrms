@@ -13,16 +13,8 @@ const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M02 test.')
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByLabel('账号').fill(USERNAME)
-  await page.getByLabel('密码').fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test('@real M02 dashboard metrics, units and drilldown share one server projection', async ({ page }) => {
-  await login(page)
   await page.goto('/dashboard', { waitUntil: 'load' })
 
   await expect(page.getByTestId('dashboard-page')).toBeVisible({ timeout: 20_000 })

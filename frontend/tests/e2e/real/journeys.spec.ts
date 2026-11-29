@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-backend journeys. These run against the seeded synthetic demo tenant
@@ -19,50 +19,29 @@ test.beforeEach(() => {
   )
 })
 
-async function login(page: Page, username: string): Promise<Response> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    await page.goto('/login')
-    await page.getByLabel('账号').fill(username)
-    await page.getByLabel('密码').fill(PASSWORD)
-
-    const responsePromise = page.waitForResponse(
-      (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-    )
-    await page.getByRole('button', { name: '登录', exact: true }).click()
-    const response = await responsePromise
-
-    if (response.status() !== 429) {
-      return response
-    }
-
-    // The backend enforces five login attempts per username+IP per minute.
-    // The real suite has more journeys than that, so pace only the throttled
-    // attempt rather than weakening the production rate limit. Extend this
-    // test's own budget; the wait is explicit and cannot hide a 429.
-    test.setTimeout(150_000)
-    await page.waitForTimeout(61_000)
-  }
-
-  throw new Error('Login still throttled after one retry window.')
-}
 
 test.describe('@real real-backend journeys', () => {
-  test('HR logs in, lands on the workspace and sees real data', async ({ page }) => {
-    await login(page, 'demo.hr')
+  test('HR lands on the management workspace and sees its real account projection', async ({ page }) => {
+    await page.goto('/workspace', { waitUntil: 'load' })
     await expect(page).toHaveURL(/\/workspace/)
-    await expect(page.locator('.workspace-hero__title')).toContainText('下午好')
-    // The workspace projection comes from /v1/me/workspace, so an employee
-    // number proves the request was authenticated and scoped.
-    await expect(page.getByText(/工号\s*DEMO-0001/)).toBeVisible()
+    await expect(page.getByTestId('workspace-username')).toHaveText('demo.hr')
+    await expect(page.getByTestId('workspace-shortcuts')).toBeVisible()
+    // A business shortcut proves the management projection is populated from
+    // the real capability-granted workspace read, not a local placeholder.
+    await expect(page.locator('[data-testid^="workspace-shortcut-"]').first()).toBeVisible()
+    await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
   })
 
-  test('unauthenticated visitor is redirected to login', async ({ page }) => {
-    await page.goto('/workspace')
-    await expect(page).toHaveURL(/\/login/)
+  test('unauthenticated visitor is redirected to login', async ({ browser }) => {
+    const anonymous = await browser.newContext()
+    const anonymousPage = await anonymous.newPage()
+    await anonymousPage.goto('/workspace')
+    await expect(anonymousPage).toHaveURL(/\/login/)
+    await anonymous.close()
   })
 
   test('HR can list employees from the real directory', async ({ page }) => {
-    await login(page, 'demo.hr')
+    await page.goto('/workspace', { waitUntil: 'load' })
     await expect(page).toHaveURL(/\/workspace/)
     await page.goto('/hr/employees')
     await expect(page).toHaveURL(/\/hr\/employees/)
@@ -70,17 +49,18 @@ test.describe('@real real-backend journeys', () => {
     await expect(page.getByText('DEMO-0002')).toBeVisible()
   })
 
-  test('employee role cannot read the HR directory', async ({ page }) => {
-    await login(page, 'demo.employee')
-    await expect(page).toHaveURL(/\/workspace/)
+  test('employee role cannot read the HR directory', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: 'test-results/auth/employee.json' })
+    const page = await context.newPage()
     const resp = await page.request.get('/v1/employees?as_of=2026-11-23', {
       headers: { 'X-Legal-Entity-Id': '1' },
     })
     expect(resp.status()).toBe(403)
+    await context.close()
   })
 
   test('session cookie is HttpOnly and the CSRF token is not in localStorage', async ({ page, context }) => {
-    await login(page, 'demo.hr')
+    await page.goto('/workspace', { waitUntil: 'load' })
     await expect(page).toHaveURL(/\/workspace/)
 
     const cookies = await context.cookies()
@@ -98,7 +78,7 @@ test.describe('@real real-backend journeys', () => {
 
 
   test('HR can open dashboard, org tree, leave, attendance, notices and reports', async ({ page }) => {
-    await login(page, 'demo.hr')
+    await page.goto('/workspace', { waitUntil: 'load' })
     await expect(page).toHaveURL(/\/workspace/)
 
     for (const [path, heading] of [
@@ -124,16 +104,12 @@ test.describe('@real real-backend journeys', () => {
   })
 
   test('dashboard notice panel is populated from a real published notice', async ({ page }) => {
-    // Log in once through the UI and capture the session-bound CSRF token from
-    // the successful login response. Reusing this session avoids tripping the
-    // login throttle, while the notice published below is real backend data
-    // visible to ALL.
-    const loginResponse = await login(page, 'demo.hr')
-    await expect(page).toHaveURL(/\/workspace/)
-
-    expect(loginResponse.status()).toBe(200)
-    const loginBody = await loginResponse.json()
-    const csrf = String(loginBody.data.csrf_token)
+    await page.goto('/workspace', { waitUntil: 'load' })
+    const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+    expect(csrfResponse.status()).toBe(200)
+    const csrfBody = await csrfResponse.json() as { data?: { csrf_token?: string } }
+    const csrf = String(csrfBody.data?.csrf_token ?? '')
+    expect(csrf).not.toBe('')
 
     const title = `Synthetic dashboard notice ${Date.now()}`
     const publishResponse = await page.request.post('/v1/engagement/notices', {
@@ -148,10 +124,10 @@ test.describe('@real real-backend journeys', () => {
         Accept: 'application/json',
         'Content-Type': 'application/json',
         'X-CSRF-Token': csrf,
-        'X-Legal-Entity-Id': '1',
+        'Idempotency-Key': `synthetic-dashboard-notice-${Date.now()}`,
       },
     })
-    expect(publishResponse.status()).toBe(201)
+    expect(publishResponse.status(), await publishResponse.text()).toBe(201)
 
     await page.goto('/dashboard')
     await expect(page.locator('h1').first()).toContainText(/人力仪表盘|Welcome back/)

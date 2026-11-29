@@ -14,23 +14,10 @@ const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? ''
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real 160-page audit.')
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login')
-  await page.getByLabel('账号').fill(process.env.HRMS_DEMO_USERNAME ?? 'demo.hr')
-  await page.getByLabel('密码').fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  const response = await responsePromise
-  expect(response.status(), 'real login must succeed').toBe(200)
-  await expect(page).toHaveURL(/\/workspace/)
-}
 
 test.describe('@real 160-page registry audit', () => {
   test('every registered page renders without a router 404 or error boundary', async ({ page }) => {
     test.setTimeout(15 * 60_000)
-    await login(page)
 
     const failures: string[] = []
     const apiFailures: string[] = []

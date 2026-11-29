@@ -12,16 +12,8 @@ const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M03 test.')
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByLabel('账号').fill(USERNAME)
-  await page.getByLabel('密码').fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test('@real M03 report catalog, run, export and download reauthorization', async ({ page }) => {
-  await login(page)
 
   const definitionsResponse = await page.request.get('/v1/reporting/definitions', {
     headers: { Accept: 'application/json' },

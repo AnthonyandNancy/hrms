@@ -276,7 +276,7 @@ function confirmSubmit(): void {
               :goals="goals"
               :read-only="readOnly || !canManage"
               mode="edit"
-              @update:goals="goals = $event"
+              @update:goals="(next: PerformanceGoalDraft[]) => { goals = next }"
             />
           </section>
 

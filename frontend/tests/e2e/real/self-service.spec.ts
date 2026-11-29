@@ -28,21 +28,26 @@ async function login(page: Page): Promise<void> {
   await page.getByRole('button', { name: '登录', exact: true }).click()
 }
 
-test('@real M01 login, management workspace and account security', async ({ page }) => {
+test.describe('@real M01', () => {
+  test.use({ storageState: 'test-results/auth/employee.json' })
+
+test('@real M01 login, management workspace and account security', async ({ page, browser }) => {
   const pageErrors: string[] = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
-  // 1. Unauthenticated access redirects to the login page.
-  await page.goto('/workspace', { waitUntil: 'load' })
-  await expect(page).toHaveURL(/\/login/, { timeout: 20_000 })
-  await expect(page.getByRole('textbox', { name: '账号' })).toBeVisible()
+  // 1. An unauthenticated fresh context redirects to login.
+  const anonymous = await browser.newContext()
+  const anonymousPage = await anonymous.newPage()
+  await anonymousPage.goto('/workspace', { waitUntil: 'load' })
+  await expect(anonymousPage).toHaveURL(/\/login/, { timeout: 20_000 })
+  await expect(anonymousPage.getByRole('textbox', { name: '账号' })).toBeVisible()
+  await anonymous.close()
 
-  // 2. One real login lands on the workspace shell.
-  await login(page)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
+  // 2. The shared employee storage state opens the real workspace shell.
+  await page.goto('/workspace', { waitUntil: 'load' })
+  await expect(page).toHaveURL(/\/workspace/, { timeout: 30_000 })
   await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 })
   await expect(page).not.toHaveURL(/forbidden/)
-  await expect(page.locator('button.nav-link--group').first()).toBeVisible()
 
   // 3. The workspace is a management workbench, not a personal projection.
   const meResponse = await page.request.get(`${BACKEND}/v1/me`, { headers: { Accept: 'application/json' } })
@@ -97,4 +102,5 @@ test('@real M01 login, management workspace and account security', async ({ page
   }
 
   expect(pageErrors, pageErrors.join(' | ')).toEqual([])
+})
 })

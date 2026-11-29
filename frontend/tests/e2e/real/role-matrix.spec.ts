@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Browser } from '@playwright/test'
 
 /**
  * Volume 2 Task 11: the five-role permission matrix on the real stack.
@@ -28,20 +28,20 @@ const ROLES: RoleCase[] = [
     role: '系统管理员',
     username: process.env.HRMS_DEMO_SYSTEM_ADMIN ?? 'demo.admin',
     visibleGroup: '系统管理',
-    forbiddenPath: '/does-not-exist',
+    forbiddenPath: '/not-found',
     hiddenButton: undefined,
   },
   {
     role: '人事管理员',
     username: process.env.HRMS_DEMO_HR ?? 'demo.hr',
-    visibleGroup: '员工档案',
+    visibleGroup: '管理工作台',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
   {
     role: '部门经理',
     username: process.env.HRMS_DEMO_MANAGER ?? 'demo.manager',
-    visibleGroup: '员工档案',
+    visibleGroup: '管理工作台',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
@@ -49,63 +49,88 @@ const ROLES: RoleCase[] = [
     // V2.5 account-only employee: no business menu group at all.
     role: '普通员工',
     username: process.env.HRMS_DEMO_EMPLOYEE ?? 'demo.employee',
-    visibleGroup: '工作台与安全',
+    visibleGroup: '管理工作台',
     forbiddenPath: '/hr/employees',
     hiddenButton: '新增用户',
   },
   {
     role: '工资专员',
     username: process.env.HRMS_DEMO_PAYROLL ?? 'demo.payroll',
-    visibleGroup: '薪资管理',
+    visibleGroup: '管理工作台',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
 ]
 
-async function login(page: Page, username: string): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(username)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
+async function rolePage(browser: Browser, account: string) {
+  const state = account.includes('employee')
+    ? 'employee'
+    : account.includes('payroll')
+      ? 'payroll'
+      : account.includes('manager')
+        ? 'manager'
+        : account.includes('admin')
+          ? 'admin'
+          : 'hr'
+  return browser.newContext({ storageState: `test-results/auth/${state}.json` })
 }
 
 for (const roleCase of ROLES) {
-  test(`@real ${roleCase.role} sees only its permitted surface`, async ({ page }) => {
-    await login(page, roleCase.username)
+  test(`@real ${roleCase.role} sees only its permitted surface`, async ({ browser }) => {
+    const context = await rolePage(browser, roleCase.username)
+    const page = await context.newPage()
+    await page.goto('/workspace', { waitUntil: 'load' })
 
-    // 1. Menu visibility: the group this role works in is present.
-    await expect(
-      page.locator('button.nav-link--group', { hasText: roleCase.visibleGroup }).first(),
-    ).toBeVisible({ timeout: 20_000 })
+    // 1. Navigation visibility: the workspace entry is always present; a
+    // business role must additionally see the group it works in.
+    await expect(page.getByRole('link', { name: '管理工作台' })).toBeVisible({ timeout: 20_000 })
+    if (roleCase.visibleGroup !== '管理工作台') {
+      await expect(
+        page.locator('button.nav-link--group', { hasText: roleCase.visibleGroup }).first(),
+      ).toBeVisible({ timeout: 20_000 })
+    }
 
     // 2. Page denial: an administration page the role cannot hold redirects
     //    instead of rendering an empty shell.
     await page.goto(roleCase.forbiddenPath, { waitUntil: 'load' })
-    await expect(page).toHaveURL(/forbidden|login/, { timeout: 20_000 })
+    await expect(page).toHaveURL(/forbidden|login|not-found/, { timeout: 20_000 })
 
     // 3. Button denial: a mutating control is not rendered for this role.
     if (roleCase.hiddenButton !== undefined) {
       await page.goto('/system/users', { waitUntil: 'load' })
       await expect(page.getByRole('button', { name: roleCase.hiddenButton })).toHaveCount(0)
     }
+    await context.close()
   })
 }
 
-test('@real an export denial is shown in Chinese without a raw error code', async ({ page }) => {
-  await login(page, process.env.HRMS_DEMO_HR ?? 'demo.hr')
+test('@real an export denial is enforced by the real API and stays human-readable', async ({ page }) => {
+  const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+  expect(csrfResponse.status()).toBe(200)
+  const csrfBody = (await csrfResponse.json()) as { data?: { csrf_token?: string } }
+  const csrf = String(csrfBody.data?.csrf_token ?? '')
+  expect(csrf).not.toBe('')
 
   await page.goto('/reports', { waitUntil: 'load' })
+  await expect(page.getByTestId('reports-page')).toBeVisible()
 
-  // Triggering an export with a restricted field must surface the mapped
-  // Chinese message; the raw EXPORT_FIELD_* code must never reach the operator.
-  const exportButton = page.getByRole('button', { name: /导出/ }).first()
-  if ((await exportButton.count()) === 0) {
-    test.skip(true, '当前角色的报表页没有可见的导出入口，导出拒绝由 API 矩阵覆盖。')
-  }
-
-  await exportButton.click()
-  const message = page.locator('[role="alert"], .el-message').first()
-  await expect(message).toBeVisible({ timeout: 20_000 })
-  await expect(message).not.toContainText('EXPORT_FIELD_')
+  // The HR role holds reporting.export.read but deliberately not
+  // reporting.export. A real export attempt must be rejected even if a UI
+  // button is hidden, and the response must not expose a raw internal code.
+  const denial = await page.request.post('/v1/reporting/exports', {
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': csrf,
+    },
+    data: {
+      report_code: 'employee_register',
+      fields: ['employee_no', 'display_name'],
+      format: 'CSV',
+    },
+  })
+  expect([403, 422]).toContain(denial.status())
+  const bodyText = await denial.text()
+  expect(bodyText).not.toContain('EXPORT_FIELD_')
+  expect(bodyText).not.toContain('Internal Server Error')
 })

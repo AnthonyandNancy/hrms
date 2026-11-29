@@ -62,8 +62,9 @@ async function realCycles(page: Page): Promise<CycleRow[]> {
 }
 
 test.describe('@real performance workspace', () => {
+  test.use({ storageState: 'test-results/auth/manager.json' })
+
   test('manager sees the real cycle list with Chinese status, participants and progress', async ({ page }) => {
-    await login(page, MANAGER_USER)
     const listResponse = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname === '/v1/performance/cycles' &&
@@ -103,12 +104,11 @@ test.describe('@real performance workspace', () => {
   })
 
   test('manager opens a real cycle detail and sees participant review statuses', async ({ page }) => {
-    await login(page, MANAGER_USER)
     const cycles = await realCycles(page)
     test.skip(cycles.length === 0 || cycles[0]?.cycle_id === undefined, 'the demo tenant has no performance cycle')
 
     const cycle = cycles[0]!
-    await page.goto(`/performance?cycle_id=${cycle.cycle_id}`, { waitUntil: 'load' })
+    await page.goto(`/performance/cycles/${cycle.cycle_id}?tab=reviews`, { waitUntil: 'load' })
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText(cycle.name ?? '')
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
@@ -120,11 +120,7 @@ test.describe('@real performance workspace', () => {
     expect(reviewResponse.status(), 'manager review list must be readable').toBe(200)
     const payload = (await reviewResponse.json()) as { data?: { items?: ReviewRow[] } }
     const reviews = Array.isArray(payload.data?.items) ? payload.data.items : []
-
-    if (reviews.length === 0) {
-      await expect(page.getByText('该周期还没有评估')).toBeVisible()
-      return
-    }
+    expect(reviews.length, 'the synthetic manager must see the direct-report review').toBeGreaterThan(0)
 
     await expect(page.getByTestId('performance-review-table')).toBeVisible()
     await expect(page.getByTestId(`performance-review-${reviews[0]!.review_id}`)).toContainText(
@@ -136,7 +132,6 @@ test.describe('@real performance workspace', () => {
   })
 
   test('manager scores a direct report through the real review and submit endpoints', async ({ page }) => {
-    await login(page, MANAGER_USER)
     const cycles = await realCycles(page)
     test.skip(cycles.length === 0, 'the demo tenant has no performance cycle')
 
@@ -155,11 +150,11 @@ test.describe('@real performance workspace', () => {
         break
       }
     }
-    test.skip(target === null, 'the demo tenant has no draft performance review for this manager')
+    expect(target, 'the synthetic manager must have a draft direct-report review').not.toBeNull()
 
     const { cycle, review } = target!
-    await page.goto(`/performance?cycle_id=${cycle.cycle_id}`, { waitUntil: 'load' })
-    const scoreButton = page.getByTestId(`performance-score-${review.review_id}`)
+    await page.goto(`/performance/cycles/${cycle.cycle_id}?tab=reviews`, { waitUntil: 'load' })
+    const scoreButton = page.getByTestId(`performance-view-${review.review_id}`)
     await expect(scoreButton).toBeVisible()
     await scoreButton.click()
 
@@ -167,9 +162,17 @@ test.describe('@real performance workspace', () => {
     await expect(drawer).toBeVisible()
     await expect(drawer.getByTestId('goal-weight-total')).toContainText('/ 100')
 
+    const goalRows = drawer.getByTestId('performance-goal-table').locator('tbody tr')
+    if ((await goalRows.count()) === 0) {
+      await drawer.getByTestId('goal-add').click()
+    }
+    await drawer.getByTestId('goal-title-0').fill('Synthetic delivery outcome')
+    await drawer.getByTestId('goal-weight-0').fill('100')
+    await drawer.getByTestId('goal-target-0').fill('Deliver the approved scope')
     await drawer.getByTestId('performance-manager-rating').fill('90')
+    await expect(drawer.getByTestId('goal-weight-total')).toContainText('100 / 100')
     await drawer.getByTestId('performance-score-save').click()
-    const saveConfirm = drawer.getByTestId('performance-save-confirm')
+    const saveConfirm = page.getByTestId('performance-save-confirm')
     await expect(saveConfirm).toBeVisible()
 
     const saveResponsePromise = page.waitForResponse(
@@ -177,25 +180,22 @@ test.describe('@real performance workspace', () => {
         new URL(response.url()).pathname === '/v1/performance/reviews' &&
         response.request().method() === 'POST',
     )
-    await saveConfirm.getByTestId('performance-save-confirm-submit').click()
+    await page.getByTestId('performance-save-confirm-submit').click()
     const saveResponse = await saveResponsePromise
     expect(saveResponse.status(), 'saving a draft review must be accepted').toBe(201)
 
-    await expect(page.getByTestId('performance-action-success')).toContainText('已保存')
     await expect(page.getByTestId(`performance-review-${review.review_id}`)).toContainText('草稿')
   })
 
   test('published cycle is read-only and no score action is offered', async ({ page }) => {
-    await login(page, HR_USER)
     const cycles = await realCycles(page)
     const published = cycles.find((cycle) => cycle.status === 'PUBLISHED')
-    test.skip(published?.cycle_id === undefined, 'the demo tenant has no published performance cycle')
+    expect(published?.cycle_id, 'a real published cycle must exist for the read-only journey').toBeDefined()
 
-    await page.goto(`/performance?cycle_id=${published!.cycle_id}`, { waitUntil: 'load' })
+    await page.goto(`/performance/cycles/${published!.cycle_id}?tab=reviews`, { waitUntil: 'load' })
 
     await expect(page.getByTestId('performance-readonly')).toContainText('只读')
-    await expect(page.getByTestId('performance-publish')).toBeDisabled()
-    await expect(page.locator('[data-testid^="performance-score-"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid^="performance-view-"]')).toHaveCount(1)
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
   })
 })

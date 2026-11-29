@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
  * M09-M12 real-stack acceptance.
@@ -12,24 +12,13 @@ const USERNAME = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real Time journey.')
 
-async function login(page: Page): Promise<Response> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByLabel('账号').fill(USERNAME)
-  await page.getByLabel('密码').fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  const response = await responsePromise
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-  return response
-}
-
 test('@real M09-M12 management subjects, explicit pickers and real Time reads', async ({ page }) => {
-  const loginResponse = await login(page)
-  expect(loginResponse.status()).toBe(200)
-  const loginBody = await loginResponse.json()
-  const csrf = String(loginBody.data.csrf_token)
+  await page.goto('/workspace', { waitUntil: 'load' })
+  const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+  expect(csrfResponse.status()).toBe(200)
+  const csrfBody = await csrfResponse.json() as { data?: { csrf_token?: string } }
+  const csrf = String(csrfBody.data?.csrf_token ?? '')
+  expect(csrf).not.toBe('')
 
   // page.request has its own cookie jar and is intentionally unauthenticated;
   // use the real page's fetch so this journey crosses the same session,
@@ -45,7 +34,7 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
       if (body !== undefined) headers['Content-Type'] = 'application/json'
       if (method === 'POST' && csrf !== '') headers['X-CSRF-Token'] = csrf
       if (idempotencyKey !== undefined) headers['Idempotency-Key'] = idempotencyKey
-      const response = await fetch(path.startsWith('/v1/') ? `http://127.0.0.1:8002${path}` : path, {
+      const response = await fetch(path, {
         method,
         credentials: 'include',
         headers,

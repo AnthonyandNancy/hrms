@@ -227,6 +227,8 @@ describe('performance goal table', () => {
     expect(wrapper.get('[data-testid="goal-weight-error"]').text()).toContain('权重合计必须等于 100')
 
     await wrapper.get('[data-testid="goal-weight-1"]').setValue('40')
+    const updated = wrapper.emitted('update:goals')?.at(-1)?.[0] as Array<Record<string, unknown>>
+    await wrapper.setProps({ goals: updated as never })
     await flushPromises()
     expect(wrapper.get('[data-testid="goal-weight-total"]').text()).toContain('100 / 100')
     expect(wrapper.find('[data-testid="goal-weight-error"]').exists()).toBe(false)

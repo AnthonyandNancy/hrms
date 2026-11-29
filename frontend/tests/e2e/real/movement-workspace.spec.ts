@@ -17,19 +17,6 @@ const MISSING_PASSWORD = PASSWORD === ''
 
 test.skip(MISSING_PASSWORD, 'HRMS_DEMO_PASSWORD is required for real movement workspace E2E.')
 
-async function login(page: Page): Promise<Response> {
-  await page.goto('/login')
-  await page.getByLabel('账号').fill('demo.hr')
-  await page.getByLabel('密码').fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  const response = await responsePromise
-  expect(response.status(), 'demo.hr login must succeed against the real backend').toBe(200)
-  await expect(page).toHaveURL(/\/workspace/)
-  return response
-}
 
 function futureDate(daysFromNow: number): string {
   const date = new Date()
@@ -47,7 +34,6 @@ async function chooseMovementKind(page: Page, value: string): Promise<void> {
 
 test.describe('@real employee movement workspace', () => {
   test('HR creates a transfer draft, sees it in the real movement list, and opens its real timeline', async ({ page }) => {
-    await login(page)
     await page.goto('/hr/movements')
 
     await expect(page.locator('h1').first()).toContainText('员工异动工作台')

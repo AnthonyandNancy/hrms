@@ -14,7 +14,9 @@ const backend = process.env.HRMS_BACKEND_URL ?? 'http://127.0.0.1:8000'
 const frontend = process.env.HRMS_FRONTEND_URL ?? 'http://127.0.0.1:5174'
 
 export default defineConfig({
-  testDir: './tests/e2e/real',
+  testDir: './tests/e2e',
+  // Auth setup runs first; then every real spec gets a real session.
+  testIgnore: ['**/real/**/node_modules/**'],
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
@@ -33,8 +35,18 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'real-chromium',
+      name: 'auth-setup',
+      testMatch: /real-auth\.setup\.ts/,
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'real-chromium',
+      testMatch: /real\/.*\.spec\.ts/,
+      dependencies: ['auth-setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'test-results/auth/hr.json',
+      },
     },
   ],
   webServer: {

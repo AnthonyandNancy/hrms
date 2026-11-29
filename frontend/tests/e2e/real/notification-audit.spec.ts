@@ -31,9 +31,7 @@ async function login(page: Page, username: string): Promise<void> {
 }
 
 test.describe('@real notification center and audit log', () => {
-  test.beforeEach(async ({ page }) => {
-    await login(page, ADMIN_USER)
-  })
+  test.use({ storageState: 'test-results/auth/admin.json' })
 
   test('notification center reads the caller inbox, discloses the channel-preference gap and marks a real unread item read', async ({ page }) => {
     const inboxResponse = page.waitForResponse(
@@ -80,9 +78,9 @@ test.describe('@real notification center and audit log', () => {
     await expect(page.getByTestId(`notification-row-${unreadId}`)).toContainText('已读')
   })
 
-  test('audit workspace shows real actor/action/resource/result/request-id fields, limits filters to the loaded page and keeps the event code in the detail only', async ({ page }) => {
+  test('audit workspace shows real actor/action/resource/result/request-id fields, applies server filters and keeps the event code in the detail only', async ({ page }) => {
     const auditResponse = page.waitForResponse(
-      (response) => pathOf(response.url()) === '/v1/auth/events' && response.request().method() === 'GET',
+      (response) => pathOf(response.url()) === '/v1/audit/events' && response.request().method() === 'GET',
     )
 
     await page.goto('/system/audit', { waitUntil: 'load' })
@@ -100,10 +98,9 @@ test.describe('@real notification center and audit log', () => {
     await expect(page.getByRole('heading', { name: '日志审计与运维', level: 1 })).toBeVisible()
     await expect(page.getByTestId('audit-forbidden')).toHaveCount(0)
     await expect(page.getByTestId('audit-error')).toHaveCount(0)
-    await expect(page.getByTestId('audit-partial')).toContainText('仅作用于已加载')
-    await expect(page.getByTestId('audit-partial')).toContainText('审计导出暂未开放')
-    await expect(page.getByTestId('audit-export')).toHaveCount(0)
-    await expect(page.getByTestId('audit-filter-action')).toHaveAttribute('placeholder', '按中文动作名称筛选')
+    await expect(page.getByTestId('audit-partial')).toHaveCount(0)
+    await expect(page.getByTestId('audit-export')).toBeVisible()
+    await expect(page.getByTestId('audit-filter-action')).toHaveAttribute('placeholder', '例如 login')
 
     if (items.length === 0) {
       await expect(page.getByTestId('audit-empty')).toBeVisible()
@@ -121,10 +118,20 @@ test.describe('@real notification center and audit log', () => {
       await expect(row).toContainText(first.request_id)
     }
 
+    const filteredResponse = page.waitForResponse(
+      (entry) => pathOf(entry.url()) === '/v1/audit/events' && entry.request().method() === 'GET',
+    )
     await page.getByTestId('audit-filter-actor').fill('999999')
+    await page.getByTestId('audit-filter-apply').click()
+    expect((await filteredResponse).status()).toBe(200)
     await expect(page.getByTestId('audit-empty')).toBeVisible()
+    const unfilteredResponse = page.waitForResponse(
+      (entry) => pathOf(entry.url()) === '/v1/audit/events' && entry.request().method() === 'GET',
+    )
     await page.getByTestId('audit-filter-actor').fill('')
-    await expect(row).toBeVisible()
+    await page.getByTestId('audit-filter-apply').click()
+    expect((await unfilteredResponse).status()).toBe(200)
+    await expect(page.getByTestId(`audit-row-${firstId}`)).toBeVisible()
 
     await row.getByRole('button', { name: '查看明细' }).click()
     const detail = page.getByTestId('audit-detail-dialog')

@@ -28,26 +28,16 @@ function pathOf(responseUrl: string): string {
   return new URL(responseUrl).pathname
 }
 
-async function login(page: Page, username: string): Promise<Response> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(username)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  const response = await responsePromise
-  expect(response.status(), `${username} login must succeed against the real backend`).toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-  return response
-}
 
 test.describe('@real workflow center', () => {
+  test.describe('manager task view', () => {
+  test.use({ storageState: 'test-results/auth/manager.json' })
   test('manager lists tasks with the real view filter and opens a case detail with timeline', async ({ page }) => {
-    const loginResponse = await login(page, MANAGER_USER)
-    const loginBody = (await loginResponse.json()) as Envelope<{ csrf_token?: string }>
-    const csrf = loginBody.data?.csrf_token ?? ''
-    expect(csrf, 'login must return a CSRF token').not.toBe('')
+    const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+    expect(csrfResponse.status()).toBe(200)
+    const csrfBody = (await csrfResponse.json()) as Envelope<{ csrf_token?: string }>
+    const csrf = csrfBody.data?.csrf_token ?? ''
+    expect(csrf, 'session must expose a CSRF token').not.toBe('')
 
     const casesResponse = page.waitForResponse(
       (response) => pathOf(response.url()) === '/v1/cases' && response.request().method() === 'GET',
@@ -107,10 +97,14 @@ test.describe('@real workflow center', () => {
     }
   })
 
+  })
+  test.describe('decided-case denial', () => {
+  test.use({ storageState: 'test-results/auth/hr.json' })
   test('decided cases are read-only and a non-assignee decision is rejected by the backend', async ({ page }) => {
-    const loginResponse = await login(page, HR_USER)
-    const loginBody = (await loginResponse.json()) as Envelope<{ csrf_token?: string }>
-    const csrf = loginBody.data?.csrf_token ?? ''
+    const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+    expect(csrfResponse.status()).toBe(200)
+    const csrfBody = (await csrfResponse.json()) as Envelope<{ csrf_token?: string }>
+    const csrf = csrfBody.data?.csrf_token ?? ''
     expect(csrf).not.toBe('')
 
     const decided = await page.request.get('/v1/cases?status=APPROVED&page=1&page_size=10', {
@@ -183,5 +177,6 @@ test.describe('@real workflow center', () => {
         expect([403, 404], 'non-assignee decision must not be accepted').toContain(denied.status())
       }
     }
+  })
   })
 })

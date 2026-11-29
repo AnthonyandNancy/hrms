@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   goalWeightTotal,
@@ -22,18 +22,8 @@ const emit = defineEmits<{
   'update:goals': [goals: PerformanceGoalDraft[]]
 }>()
 
-const localGoals = ref<PerformanceGoalDraft[]>(props.goals.map((goal) => ({ ...goal })))
-
-watch(
-  () => props.goals,
-  (goals) => {
-    localGoals.value = goals.map((goal) => ({ ...goal }))
-  },
-  { deep: true },
-)
-
-const total = computed(() => goalWeightTotal(localGoals.value))
-const validation = computed(() => validateGoalWeights(localGoals.value))
+const total = computed(() => goalWeightTotal(props.goals))
+const validation = computed(() => validateGoalWeights(props.goals))
 
 const columns = computed<DataTableColumn[]>(() => {
   const result: DataTableColumn[] = [
@@ -48,7 +38,7 @@ const columns = computed<DataTableColumn[]>(() => {
 })
 
 const rows = computed<Array<Record<string, unknown>>>(() =>
-  localGoals.value.map((goal, index) => ({ ...goal, id: index, index })),
+  props.goals.map((goal, index) => ({ ...goal, id: index, index })),
 )
 
 const emptyTitle = computed(() =>
@@ -56,12 +46,11 @@ const emptyTitle = computed(() =>
 )
 
 function emitGoals(next: PerformanceGoalDraft[]): void {
-  localGoals.value = next
   emit('update:goals', next.map((goal) => ({ ...goal })))
 }
 
 function update(index: number, patch: Partial<PerformanceGoalDraft>): void {
-  emitGoals(localGoals.value.map((goal, position) =>
+  emitGoals(props.goals.map((goal, position) =>
     position === index ? { ...goal, ...patch } : goal,
   ))
 }
@@ -73,13 +62,13 @@ function updateWeight(index: number, raw: string): void {
 
 function addGoal(): void {
   emitGoals([
-    ...localGoals.value,
+    ...props.goals,
     { title: '', targetValue: '', weight: 0, selfScore: '', managerScore: '' },
   ])
 }
 
 function removeGoal(index: number): void {
-  emitGoals(localGoals.value.filter((_, position) => position !== index))
+  emitGoals(props.goals.filter((_, position) => position !== index))
 }
 
 function scoreError(value: string): string | null {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack payroll workspace.
@@ -23,30 +23,12 @@ type RunRow = {
   employee_count?: number
 }
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(PAYROLL_USER)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), 'real payroll demo login must succeed').toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real payroll workspace', () => {
   // One login per file keeps these checks clear of the deliberate 5/min login
   // throttle while every assertion still crosses the real session boundary.
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext()
-    const page = await context.newPage()
-    await login(page)
-    await context.storageState({ path: 'test-results/payroll-state.json' })
-    await context.close()
-  })
 
-  test.use({ storageState: 'test-results/payroll-state.json' })
+  test.use({ storageState: 'test-results/auth/payroll.json' })
 
   test('renders only real payroll runs with Chinese stages and integer-cent money', async ({ page }) => {
     const listResponse = page.waitForResponse(
@@ -93,10 +75,10 @@ test.describe('@real payroll workspace', () => {
     expect(listResponse.status()).toBe(200)
     const payload = (await listResponse.json()) as { data?: { items?: RunRow[] } }
     const run = payload.data?.items?.[0]
-    test.skip(run?.id === undefined, 'the demo tenant has no payroll run for this payroll user')
+    expect(run?.id, 'the demo payroll user must own the prepared run').toBeDefined()
 
     const runId = run?.id ?? 0
-    await page.goto(`/payroll/runs/${runId}`, { waitUntil: 'load' })
+    await page.goto(`/payroll/runs/${runId}?tab=payslips`, { waitUntil: 'load' })
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('工资批次')
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
@@ -111,7 +93,7 @@ test.describe('@real payroll workspace', () => {
     }
 
     await expect(page.getByTestId('payroll-employee-table')).toBeVisible()
-    await employeeRows.first().getByRole('button', { name: '查看工资条' }).click()
+    await employeeRows.first().click()
 
     const drawer = page.getByTestId('payslip-drawer')
     await expect(drawer).toBeVisible()
@@ -131,10 +113,10 @@ test.describe('@real payroll workspace', () => {
     expect(listResponse.status()).toBe(200)
     const payload = (await listResponse.json()) as { data?: { items?: RunRow[] } }
     const published = payload.data?.items?.find((run) => run.status === 'PUBLISHED')
-    test.skip(published?.id === undefined, 'the demo tenant has no published payroll run')
+    expect(published?.id, 'a real published payroll run must exist').toBeDefined()
 
     const runId = published?.id ?? 0
-    await page.goto(`/payroll/runs/${runId}`, { waitUntil: 'load' })
+    await page.goto(`/payroll/runs/${runId}?tab=payslips`, { waitUntil: 'load' })
 
     await expect(page.getByTestId('payroll-readonly')).toContainText('只读')
     for (const action of ['lock-inputs', 'calculate', 'review', 'approve', 'publish']) {
