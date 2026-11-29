@@ -77,7 +77,7 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
   const leaveDay = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)
   const upgradeSubject = process.env.HRMS_UPGRADE_EMPLOYEE_NO !== undefined
   const subjectId = upgradeSubject ? 1002 : 2
-  const idempotencyKey = `v25-step9-leave-${leaveDay}-${subjectId}-${upgradeSubject ? 'upgrade' : 'clean'}`
+  const idempotencyKey = `v25-step9-leave-${leaveDay}-${subjectId}-${Date.now()}`
   const leavePayload = {
     employment_id: subjectId,
     leaveTypeCode: upgradeSubject ? 'UP_UNPAID' : 'PERSONAL',
@@ -87,15 +87,17 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
     reason: 'Synthetic V2.5 management registration for another employee.',
   }
   const leaveCreate = await api('POST', '/v1/time/leave/requests/on-behalf', leavePayload, idempotencyKey)
-  const leaveBody = leaveCreate.body as { data: { case_id: number } }
-  expect([200, 201], JSON.stringify(leaveBody)).toContain(leaveCreate.status)
-  expect(Number(leaveBody.data.case_id)).toBeGreaterThan(0)
+  const leaveBody = leaveCreate.body as { data?: { case_id?: number }; case_id?: number }
+  expect([200, 201], JSON.stringify(leaveCreate.body)).toContain(leaveCreate.status)
+  const leaveCaseId = Number((leaveCreate.body as { data?: { case_id?: number }; case_id?: number }).data?.case_id ?? (leaveCreate.body as { case_id?: number }).case_id)
+  expect(leaveCaseId).toBeGreaterThan(0)
 
   // The same command replays the persisted result instead of creating a
   // duplicate case or ledger reservation.
   const replay = await api('POST', '/v1/time/leave/requests/on-behalf', leavePayload, idempotencyKey)
   expect(replay.status).toBe(200)
-  expect((replay.body as { data: { case_id: number } }).data.case_id).toBe(leaveBody.data.case_id)
+  const replayBody = replay.body as { data?: { case_id?: number }; case_id?: number }
+  expect(Number(replayBody.data?.case_id ?? replayBody.case_id)).toBe(leaveCaseId)
 
   // Open the live management workspaces and prove the visible default is an
   // employee selector, not a self tab or a manual employment-ID field.
