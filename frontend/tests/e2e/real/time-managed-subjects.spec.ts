@@ -75,11 +75,12 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
   // and replay-safe within the same day. The subject has an active manager
   // assignment, so the real workflow can resolve an approval assignee.
   const leaveDay = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)
-  const subjectId = process.env.HRMS_UPGRADE_EMPLOYEE_NO === undefined ? 2 : 1002
-  const idempotencyKey = `v25-step9-leave-${leaveDay}-${subjectId}`
+  const upgradeSubject = process.env.HRMS_UPGRADE_EMPLOYEE_NO !== undefined
+  const subjectId = upgradeSubject ? 1002 : 2
+  const idempotencyKey = `v25-step9-leave-${leaveDay}-${subjectId}-${upgradeSubject ? 'upgrade' : 'clean'}`
   const leavePayload = {
     employment_id: subjectId,
-    leaveTypeCode: 'PERSONAL',
+    leaveTypeCode: upgradeSubject ? 'UP_UNPAID' : 'PERSONAL',
     startDate: leaveDay,
     endDate: leaveDay,
     halfDay: false,
