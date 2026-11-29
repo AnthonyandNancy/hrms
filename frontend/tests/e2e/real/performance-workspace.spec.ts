@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack performance workspace.
@@ -14,8 +14,6 @@ import { expect, test, type Page } from '@playwright/test'
  * `talent:seed-demo` and a seeded performance cycle/review.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const MANAGER_USER = process.env.HRMS_DEMO_MANAGER ?? 'demo.manager'
-const HR_USER = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for real performance workspace E2E.')
 
@@ -40,17 +38,6 @@ type ReviewRow = {
   final_rating?: string | null
 }
 
-async function login(page: Page, username: string): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(username)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), `${username} demo login must succeed`).toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 async function realCycles(page: Page): Promise<CycleRow[]> {
   const response = await page.request.get('/v1/performance/cycles?page=1&page_size=50', {
@@ -105,7 +92,8 @@ test.describe('@real performance workspace', () => {
 
   test('manager opens a real cycle detail and sees participant review statuses', async ({ page }) => {
     const cycles = await realCycles(page)
-    test.skip(cycles.length === 0 || cycles[0]?.cycle_id === undefined, 'the demo tenant has no performance cycle')
+    expect(cycles.length, 'a real performance cycle must be visible').toBeGreaterThan(0)
+    expect(cycles[0]?.cycle_id, 'the visible cycle must have a server id').toBeDefined()
 
     const cycle = cycles[0]!
     await page.goto(`/performance/cycles/${cycle.cycle_id}?tab=reviews`, { waitUntil: 'load' })
@@ -133,7 +121,7 @@ test.describe('@real performance workspace', () => {
 
   test('manager scores a direct report through the real review and submit endpoints', async ({ page }) => {
     const cycles = await realCycles(page)
-    test.skip(cycles.length === 0, 'the demo tenant has no performance cycle')
+    expect(cycles.length, 'a real performance cycle must be visible').toBeGreaterThan(0)
 
     let target: { cycle: CycleRow; review: ReviewRow } | null = null
     for (const cycle of cycles) {

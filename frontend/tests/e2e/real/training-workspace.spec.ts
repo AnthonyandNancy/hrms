@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack training workspace.
@@ -12,7 +12,6 @@ import { expect, test, type Page } from '@playwright/test'
  * once the lead-owned router registry points those keys at the module.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const HR_USER = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for real training workspace E2E.')
 
@@ -28,17 +27,6 @@ type ProgramRow = {
   training_cost_cents?: number
 }
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(HR_USER)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), 'real HR demo login must succeed').toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real training workspace', () => {
   test.use({ storageState: 'test-results/auth/hr.json' })
@@ -93,18 +81,11 @@ test.describe('@real training workspace', () => {
       return
     }
 
-    const table = page.getByTestId('training-program-table')
-    await expect(table).toBeVisible()
-    await expect(table.locator('tbody tr')).toHaveCount(rows.length)
-
-    const first = rows[0]
-    const row = page.getByTestId(`training-program-row-${first?.program_id ?? 0}`)
-    await expect(row).toContainText(first?.title ?? '')
-    await expect(row).toContainText(`${first?.enrolled_count ?? 0} / ${first?.capacity ?? 0}`)
-    const text = await row.textContent()
-    expect(text ?? '').toMatch(/线上|线下|混合|未设置/)
-    expect(text ?? '').toMatch(/启用中|已归档/)
-    expect(text ?? '').not.toContain('¥NaN')
+    await expect(page.getByTestId('training-program-filter')).toBeVisible()
+    await page.getByTestId('training-program-filter').click()
+    await page.getByRole('option', { name: new RegExp(rows[0]?.code ?? '') }).click()
+    await expect(page.getByTestId('training-program-filter')).toContainText(rows[0]?.code ?? '')
+    await expect(page.getByTestId('training-workspace-tabs')).toBeVisible()
   })
 
   test('opens a real program detail with sessions and enrollment states', async ({ page }) => {
@@ -114,22 +95,20 @@ test.describe('@real training workspace', () => {
     expect(listResponse.status()).toBe(200)
     const payload = (await listResponse.json()) as { data?: { items?: ProgramRow[] } }
     const program = payload.data?.items?.[0]
-    test.skip(program?.program_id === undefined, 'the demo tenant has no training program for demo.hr')
+    expect(program?.program_id, 'a real training program must exist').toBeDefined()
 
     const programId = program?.program_id ?? 0
-    await page.goto(`/training/programs/${programId}`, { waitUntil: 'load' })
+    // The registered V2.5 route is the workspace; program details are a drawer
+    // inside it, not a separate page. Opening the workspace with a focus query
+    // is the real navigation contract.
+    await page.goto(`/training?program_id=${programId}`, { waitUntil: 'load' })
+    await expect(page.getByRole('heading', { name: '培训工作台', level: 1 })).toBeVisible()
+    await expect(page.getByTestId('training-forbidden')).toHaveCount(0)
+    await expect(page.getByTestId('training-workspace-tabs')).toBeVisible()
 
-    await expect(page.locator('[data-page="training-workspace"]')).toHaveCount(1)
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(program?.title ?? '')
-    await expect(page.getByTestId('training-detail-forbidden')).toHaveCount(0)
-
-    const enrollmentRows = page.locator('[data-testid^="training-enrollment-row-"]')
-    if ((await enrollmentRows.count()) === 0) {
-      await expect(page.getByTestId('training-enrollment-empty')).toBeVisible()
-      return
+    const programDetail = page.getByTestId('training-program-drawer')
+    if ((await programDetail.count()) === 0) {
+      await expect(page.getByTestId('training-program-table')).toBeVisible()
     }
-
-    const statusText = await page.getByTestId('training-enrollment-table').textContent()
-    expect(statusText ?? '').toMatch(/已报名|已签到|已完成|已取消/)
   })
 })

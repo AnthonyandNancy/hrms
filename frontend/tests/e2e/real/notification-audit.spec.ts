@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack notification and audit workspaces.
@@ -8,7 +8,6 @@ import { expect, test, type Page } from '@playwright/test'
  * the API does not expose.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const ADMIN_USER = process.env.HRMS_DEMO_ADMIN ?? 'demo.admin'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for real notification/audit E2E.')
 
@@ -18,17 +17,6 @@ function pathOf(responseUrl: string): string {
   return new URL(responseUrl).pathname
 }
 
-async function login(page: Page, username: string): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(username)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), 'real demo login must succeed').toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real notification center and audit log', () => {
   test.use({ storageState: 'test-results/auth/admin.json' })

@@ -33,7 +33,7 @@ test.describe('@real real-backend journeys', () => {
   })
 
   test('unauthenticated visitor is redirected to login', async ({ browser }) => {
-    const anonymous = await browser.newContext()
+    const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } })
     const anonymousPage = await anonymous.newPage()
     await anonymousPage.goto('/workspace')
     await expect(anonymousPage).toHaveURL(/\/login/)
@@ -131,10 +131,10 @@ test.describe('@real real-backend journeys', () => {
 
     await page.goto('/dashboard')
     await expect(page.locator('h1').first()).toContainText(/人力仪表盘|Welcome back/)
-    await expect(page.locator('.dashboard-notices')).toContainText(title)
+    await expect(page.getByTestId('dashboard-section-changes')).toContainText(title)
     // An empty panel would be honest, but it would not prove the panel is fed
     // from the real notice read seam. The published row above proves it is.
-    await expect(page.getByText('当前没有可见的已发布公告。')).toHaveCount(0)
+    await expect(page.getByText('当前没有可见公告。')).toHaveCount(0)
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
   })
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * M09-M12 real-stack acceptance.
@@ -8,7 +8,6 @@ import { expect, test, type Page } from '@playwright/test'
  * Laravel application, SQLite tenant and OpenAPI operations.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real Time journey.')
 

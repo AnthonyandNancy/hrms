@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PAGE_REGISTRY } from '../../../src/router/registry'
@@ -14,7 +14,6 @@ import { PAGE_REGISTRY } from '../../../src/router/registry'
  * A skipped test is not a pass. scripts/run_v25_real_gate.mjs rejects skips.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.hr'
 const EVIDENCE_DIR = process.env.RELEASE_EVIDENCE_DIR ?? 'test-results/v25-release'
 const WIDTHS = [1440, 1920, 1280, 1024] as const
 

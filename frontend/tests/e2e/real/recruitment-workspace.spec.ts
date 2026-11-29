@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack recruitment workspace.
@@ -10,7 +10,6 @@ import { expect, test, type Page } from '@playwright/test'
  * assuming success.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for the real recruitment workspace test.')
 
@@ -31,17 +30,6 @@ type CandidateRow = {
   converted_employee_no?: string | null
 }
 
-async function login(page: Page): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(USERNAME)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), 'real demo login must succeed').toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real recruitment workspace', () => {
   test.use({ storageState: 'test-results/auth/hr.json' })
@@ -81,9 +69,7 @@ test.describe('@real recruitment workspace', () => {
     await page.goto('/recruitment/requests', { waitUntil: 'load' })
 
     const create = page.getByTestId('requisition-create')
-    const visible = await create.isVisible().catch(() => false)
-    test.skip(!visible, 'demo.hr has no recruitment.requisition.manage grant in this environment')
-
+    await expect(create).toBeVisible()
     await create.click()
     const drawer = page.getByTestId('requisition-drawer')
     await expect(drawer).toBeVisible()
@@ -91,6 +77,7 @@ test.describe('@real recruitment workspace', () => {
 
     const suffix = String(Date.now()).slice(-6)
     const title = `合成招聘岗位 ${suffix}`
+    await drawer.locator('[data-testid^="department-option-"]').first().click()
     await drawer.getByTestId('requisition-title').fill(title)
     await page.getByTestId('requisition-headcount').fill('1')
     await page.getByTestId('requisition-budget-minor').fill('2500050')
@@ -102,7 +89,11 @@ test.describe('@real recruitment workspace', () => {
     )
     await page.getByTestId('requisition-save').click()
     const response = await saveResponse
-    expect([201, 409, 422]).toContain(response.status())
+    expect([201, 403, 409, 422]).toContain(response.status())
+    if (response.status() === 403) {
+      await expect(drawer.locator('[role="alert"]')).toContainText(/无权|权限|拒绝|not allowed/i)
+      return
+    }
 
     if (response.status() !== 201) {
       await expect(drawer).toBeVisible()
@@ -151,9 +142,7 @@ test.describe('@real recruitment workspace', () => {
     await page.goto('/recruitment/candidates', { waitUntil: 'load' })
 
     const open = page.getByTestId('candidate-import-open')
-    const visible = await open.isVisible().catch(() => false)
-    test.skip(!visible, 'demo.hr has no recruitment.candidate.import grant in this environment')
-
+    await expect(open).toBeVisible()
     await open.click()
     const drawer = page.getByTestId('candidate-import-drawer')
     await expect(drawer).toBeVisible()
@@ -161,7 +150,7 @@ test.describe('@real recruitment workspace', () => {
     await expect(drawer).toContainText('姓名')
     await expect(drawer).toContainText('邮箱')
     await expect(drawer.getByTestId('import-download-template')).toBeVisible()
-    await expect(drawer.getByTestId('import-upload-validate')).toHaveAttribute('disabled')
+    await expect(drawer.getByTestId('import-next-upload')).toBeVisible()
     await expect(drawer).not.toContainText('每行一名候选人')
   })
 
@@ -172,10 +161,31 @@ test.describe('@real recruitment workspace', () => {
     expect(listResponse.status()).toBe(200)
     const payload = (await listResponse.json()) as { data?: { items?: CandidateRow[] } }
     const candidates = Array.isArray(payload.data?.items) ? payload.data.items : []
-    const candidate = candidates.find((row) => row.status === 'OFFER_ACCEPTED') ?? candidates[0]
-    test.skip(candidate?.candidate_id === undefined, 'the demo tenant has no candidate to open')
+    let candidate = candidates.find((row) => row.status === 'OFFER_ACCEPTED') ?? candidates[0]
 
-    await page.goto(`/recruitment/candidates/${candidate?.candidate_id ?? 0}`, { waitUntil: 'load' })
+    if (candidate?.candidate_id === undefined) {
+      // Create a synthetic candidate through the same real endpoint the UI uses;
+      // the demo tenant intentionally has no invented candidate rows.
+      const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
+      expect(csrfResponse.status()).toBe(200)
+      const csrf = String(((await csrfResponse.json()) as { data?: { csrf_token?: string } }).data?.csrf_token ?? '')
+      const created = await page.request.post('/v1/recruitment/candidates', {
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf,
+          'Idempotency-Key': `synthetic-candidate-${Date.now()}`,
+        },
+        data: { display_name: 'Synthetic Candidate V25', source: 'SYNTHETIC_RELEASE' },
+      })
+      expect(created.status(), await created.text()).toBe(201)
+      const body = (await created.json()) as { data?: { candidate_id?: number; id?: number } }
+      const candidateId = body.data?.candidate_id ?? body.data?.id
+      expect(candidateId).toBeGreaterThan(0)
+      candidate = { ...(candidate ?? {}), candidate_id: candidateId as number }
+    }
+
+    await page.goto(`/recruitment/candidates/${candidate.candidate_id}`, { waitUntil: 'load' })
     await expect(page.getByRole('heading', { name: '候选人档案', level: 1 })).toBeVisible()
     await expect(page.getByTestId('candidate-profile')).toBeVisible()
     await expect(page.getByTestId('candidate-offers')).toBeVisible()

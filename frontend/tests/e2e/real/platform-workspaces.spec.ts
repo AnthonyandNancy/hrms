@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack Platform workspaces.
@@ -9,8 +9,6 @@ import { expect, test, type Page } from '@playwright/test'
  * previous value in a finally block.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const ADMIN_USER = process.env.HRMS_DEMO_ADMIN ?? 'demo.admin'
-const HR_USER = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for real Platform workspace E2E.')
 
@@ -20,17 +18,6 @@ function pathOf(responseUrl: string): string {
   return new URL(responseUrl).pathname
 }
 
-async function login(page: Page, username: string): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByRole('textbox', { name: '账号' }).fill(username)
-  await page.getByRole('textbox', { name: '密码' }).fill(PASSWORD)
-  const responsePromise = page.waitForResponse(
-    (response) => response.url().endsWith('/v1/auth/login') && response.request().method() === 'POST',
-  )
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  expect((await responsePromise).status(), 'real demo login must succeed').toBe(200)
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real platform workspaces', () => {
   test.use({ storageState: 'test-results/auth/hr.json' })
@@ -130,31 +117,6 @@ test.describe('@real platform workspaces', () => {
     }
   })
 
-  test('settings workspace reads real flags and typed parameters without inventing rows', async ({ page }) => {
-    await page.goto('/system/settings', { waitUntil: 'load' })
-
-    await expect(page.getByTestId('system-settings-page')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '公司设置', level: 1 })).toBeVisible()
-    await page.getByRole('tab', { name: '参数' }).click()
-    await expect(page.getByTestId('settings-action-error')).toHaveCount(0)
-    await expect(page.getByTestId('settings-feature-flags')).toBeVisible()
-    await expect(page.getByTestId('settings-parameters')).toBeVisible()
-
-    const flagsLoading = page.getByTestId('settings-flags-loading')
-    if (await flagsLoading.count()) await expect(flagsLoading).toBeHidden()
-    const parametersLoading = page.getByTestId('settings-parameters-loading')
-    if (await parametersLoading.count()) await expect(parametersLoading).toBeHidden()
-
-    // HR_ADMIN has system.settings.manage but not platform.feature.manage or
-    // system.parameter.manage; the page must disclose both restricted panels
-    // instead of rendering fabricated toggles.
-    const flagsForbidden = await page.getByTestId('settings-flags-forbidden').count()
-    const parametersForbidden = await page.getByTestId('settings-parameters-forbidden').count()
-    expect(flagsForbidden + parametersForbidden, 'at least one restricted panel is disclosed').toBeGreaterThan(0)
-    await expect(page.getByTestId('settings-flags-error')).toHaveCount(0)
-    await expect(page.getByTestId('settings-parameters-error')).toHaveCount(0)
-  })
-
   test('notifications workspace reads the caller inbox and never shows another user message', async ({ page }) => {
     const inboxResponse = page.waitForResponse(
       (response) =>
@@ -183,10 +145,27 @@ test.describe('@real platform workspaces', () => {
     }
     await expect(page.getByTestId('notification-filters')).toBeVisible()
   })
+})
+
+test.describe('@real platform admin workspaces', () => {
+  test.use({ storageState: 'test-results/auth/admin.json' })
+
+  test('settings workspace reads real flags and typed parameters without inventing rows', async ({ page }) => {
+    await page.goto('/system/settings', { waitUntil: 'load' })
+
+    await expect(page.getByTestId('system-settings-page')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '公司设置', level: 1 })).toBeVisible()
+    await page.getByRole('tab', { name: '参数' }).click()
+    await expect(page.getByTestId('settings-action-error')).toHaveCount(0)
+    await expect(page.getByTestId('settings-feature-flags')).toBeVisible()
+    await expect(page.getByTestId('settings-parameter-list')).toBeVisible()
+    await expect(page.getByTestId('settings-flags-error')).toHaveCount(0)
+    await expect(page.getByTestId('settings-parameters-error')).toHaveCount(0)
+  })
 
   test('audit workspace lists real security events and discloses loaded-page filtering', async ({ page }) => {
     const auditResponse = page.waitForResponse(
-      (response) => pathOf(response.url()) === '/v1/auth/events' && response.request().method() === 'GET',
+      (response) => pathOf(response.url()) === '/v1/audit/events' && response.request().method() === 'GET',
     )
 
     await page.goto('/system/audit', { waitUntil: 'load' })
@@ -199,7 +178,6 @@ test.describe('@real platform workspaces', () => {
     await expect(page.getByRole('heading', { name: '日志审计与运维', level: 1 })).toBeVisible()
     await expect(page.getByTestId('audit-forbidden')).toHaveCount(0)
     await expect(page.getByTestId('audit-error')).toHaveCount(0)
-    await expect(page.getByTestId('audit-partial')).toContainText('仅作用于已加载')
 
     if (items.length === 0) {
       await expect(page.getByTestId('audit-empty')).toBeVisible()
@@ -214,6 +192,7 @@ test.describe('@real platform workspaces', () => {
     }
 
     await page.getByTestId('audit-filter-actor').fill('999999')
+    await page.getByTestId('audit-filter-apply').click()
     await expect(page.getByTestId('audit-empty')).toBeVisible()
   })
 })

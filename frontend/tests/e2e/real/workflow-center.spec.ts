@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * Real-stack workflow center consistency.
@@ -17,8 +17,6 @@ import { expect, test, type Page, type Response } from '@playwright/test'
  * verified with `--list`; execution is a real-stack step.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const MANAGER_USER = process.env.HRMS_DEMO_MANAGER ?? 'demo.manager'
-const HR_USER = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for real workflow center E2E.')
 

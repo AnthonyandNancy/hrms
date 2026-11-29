@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * M02 real-stack dashboard acceptance.
@@ -9,7 +9,6 @@ import { expect, test, type Page } from '@playwright/test'
  * drilldown comes from the same server projection.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M02 test.')
 

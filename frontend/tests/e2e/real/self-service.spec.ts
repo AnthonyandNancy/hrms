@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * M01 real-stack identity acceptance.
@@ -15,18 +15,12 @@ import { expect, test, type Page } from '@playwright/test'
  * than the identity contract, so the file performs exactly one real login.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.employee'
 // The UI is served by Vite, but API assertions must target the configured
 // backend when the suite runs against an isolated stack on a non-default port.
 const BACKEND = (process.env.HRMS_BACKEND_URL ?? '').replace(/\/$/, '')
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M01 test.')
 
-async function login(page: Page): Promise<void> {
-  await page.getByLabel('账号').fill(USERNAME)
-  await page.getByLabel('密码').fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-}
 
 test.describe('@real M01', () => {
   test.use({ storageState: 'test-results/auth/employee.json' })
@@ -36,7 +30,7 @@ test('@real M01 login, management workspace and account security', async ({ page
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
   // 1. An unauthenticated fresh context redirects to login.
-  const anonymous = await browser.newContext()
+  const anonymous = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const anonymousPage = await anonymous.newPage()
   await anonymousPage.goto('/workspace', { waitUntil: 'load' })
   await expect(anonymousPage).toHaveURL(/\/login/, { timeout: 20_000 })

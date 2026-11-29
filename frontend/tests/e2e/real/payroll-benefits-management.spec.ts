@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * M13-M14 real-stack management acceptance.
@@ -8,18 +8,9 @@ import { expect, test, type Page } from '@playwright/test'
  * tenant. No mock data or synthetic payslip is accepted.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? ''
-const PAYROLL_USER = process.env.HRMS_DEMO_PAYROLL ?? 'demo.payroll'
-const BENEFITS_USER = process.env.HRMS_DEMO_HR ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M13-M14 journey.')
 
-async function login(page: Page, username: string): Promise<void> {
-  await page.goto('/login', { waitUntil: 'load' })
-  await page.getByLabel('账号').fill(username)
-  await page.getByLabel('密码').fill(PASSWORD)
-  await page.getByRole('button', { name: '登录', exact: true }).click()
-  await page.waitForURL(/\/workspace/, { timeout: 30_000 })
-}
 
 test.describe('@real M13-M14 payroll management', () => {
   test.use({ storageState: 'test-results/auth/payroll.json' })

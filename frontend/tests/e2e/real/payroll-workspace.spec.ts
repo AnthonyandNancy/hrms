@@ -12,7 +12,6 @@ import { expect, test } from '@playwright/test'
  * seed and payroll demo data.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const PAYROLL_USER = process.env.HRMS_DEMO_PAYROLL ?? 'demo.payroll'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for real payroll workspace E2E.')
 
@@ -84,7 +83,7 @@ test.describe('@real payroll workspace', () => {
     await expect(page.getByText('页面暂时无法渲染')).toHaveCount(0)
     await expect(page.getByTestId('payroll-action-bar')).toBeVisible()
 
-    const employeeRows = page.locator('[data-testid^="payroll-employee-"]')
+    const employeeRows = page.locator('tbody tr[data-testid^="payroll-employee-"]')
     const count = await employeeRows.count()
 
     if (count === 0) {
@@ -93,7 +92,7 @@ test.describe('@real payroll workspace', () => {
     }
 
     await expect(page.getByTestId('payroll-employee-table')).toBeVisible()
-    await employeeRows.first().click()
+    await employeeRows.first().getByRole('button', { name: '查看工资条' }).click()
 
     const drawer = page.getByTestId('payslip-drawer')
     await expect(drawer).toBeVisible()
@@ -116,7 +115,7 @@ test.describe('@real payroll workspace', () => {
     expect(published?.id, 'a real published payroll run must exist').toBeDefined()
 
     const runId = published?.id ?? 0
-    await page.goto(`/payroll/runs/${runId}?tab=payslips`, { waitUntil: 'load' })
+    await page.goto(`/payroll/runs/${runId}?tab=export`, { waitUntil: 'load' })
 
     await expect(page.getByTestId('payroll-readonly')).toContainText('只读')
     for (const action of ['lock-inputs', 'calculate', 'review', 'approve', 'publish']) {

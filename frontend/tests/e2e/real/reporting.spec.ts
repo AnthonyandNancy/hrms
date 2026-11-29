@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
  * M03 real-stack reporting acceptance.
@@ -8,7 +8,6 @@ import { expect, test, type Page } from '@playwright/test'
  * code, then proves query and export use the real API.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const USERNAME = process.env.HRMS_DEMO_USERNAME ?? 'demo.hr'
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD is required for the real M03 test.')
 
