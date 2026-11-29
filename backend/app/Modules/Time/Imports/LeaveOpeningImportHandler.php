@@ -14,15 +14,16 @@ use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Services\LeaveAccountService;
 use App\Modules\Time\Services\LeaveLedgerService;
+use Carbon\CarbonImmutable;
 
 /**
  * Historical leave opening balances. The handler resolves the employee and
  * leave type without writing; commit opens the real account and appends one
- * idempotent GRANT to the Time-owned ledger.
+ * idempotent GRANT to the Time-owned ledger. Update mode appends ADJUST or
+ * REVERSE plus a replacement GRANT instead of mutating opening history.
  */
 final class LeaveOpeningImportHandler implements ImportDomainHandler
 {
-    use ResolvesImportUpdates;
     use ResolvesImportUpdates;
     use ValidatesImportRows;
 
@@ -185,7 +186,7 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
                     'old' => [
                         'leave_ledger_entry_id' => (int) $existing->id,
                         'opening_minutes' => (int) $existing->quantity_minutes,
-                        'effective_on' => $existing->effective_on?->format('Y-m-d'),
+                        'effective_on' => CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
                     ],
                     'new' => [
                         'opening_minutes' => $minutesIntent->kind === 'value'
@@ -193,7 +194,7 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
                             : (int) $existing->quantity_minutes,
                         'effective_on' => $effectiveIntent->kind === 'value'
                             ? (string) $effectiveIntent->value
-                            : $existing->effective_on?->format('Y-m-d'),
+                            : CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
                     ],
                 ],
                 'conflicts' => [],
@@ -343,7 +344,7 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
             $minutes = (int) $minutesIntent->value;
         }
 
-        $effectiveOn = $existing->effective_on?->format('Y-m-d');
+        $effectiveOn = CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d');
         if ($effectiveIntent->kind === 'value') {
             $value = (string) $effectiveIntent->value;
             if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
@@ -359,7 +360,7 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
             'leave_type_id' => (int) $type->id,
             'ledger_entry_id' => (int) $existing->id,
             'original_minutes' => (int) $existing->quantity_minutes,
-            'original_effective_on' => $existing->effective_on?->format('Y-m-d'),
+            'original_effective_on' => CarbonImmutable::parse((string) $existing->effective_on)->format('Y-m-d'),
             'minutes' => (int) $minutes,
             'effective_on' => (string) $effectiveOn,
             'minutes_intent' => $minutesIntent,

@@ -65,7 +65,7 @@ final class LeaveOpeningUpdateImportTest extends PeopleTestCase
         $this->assertSame('ADJUST', (string) $adjustment->account);
         $this->assertSame(2400, (int) $adjustment->quantity_minutes);
         $this->assertSame('IMPORT', (string) $adjustment->source_type);
-        $this->assertSame('2026-10-01', $adjustment->effective_on->format('Y-m-d'));
+        $this->assertSame('2026-10-01', \Carbon\CarbonImmutable::parse((string) $adjustment->effective_on)->format('Y-m-d'));
 
         $this->assertSame(
             $grantBefore,
@@ -185,7 +185,7 @@ final class LeaveOpeningUpdateImportTest extends PeopleTestCase
         $replacement = LeaveLedgerEntry::query()->findOrFail((int) $result['entity_id']);
         $this->assertSame('GRANT', (string) $replacement->account);
         $this->assertSame(4800, (int) $replacement->quantity_minutes);
-        $this->assertSame('2026-10-15', $replacement->effective_on->format('Y-m-d'));
+        $this->assertSame('2026-10-15', \Carbon\CarbonImmutable::parse((string) $replacement->effective_on)->format('Y-m-d'));
     }
 
     public function test_create_mode_still_grants_an_opening_balance(): void

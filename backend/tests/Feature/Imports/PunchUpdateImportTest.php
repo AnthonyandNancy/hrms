@@ -79,8 +79,10 @@ final class PunchUpdateImportTest extends PeopleTestCase
         $this->assertSame((int) $employment->id, (int) $correction->employment_id);
         $this->assertSame('2026-12-01', $correction->business_date->format('Y-m-d'));
         $this->assertGreaterThan(0, (int) $correction->case_id);
-        $this->assertSame('ATTENDANCE_CORRECTION', $this->workflow->case((int) $correction->case_id)?->type);
-        $this->assertSame((int) $employment->id, $this->workflow->case((int) $correction->case_id)?->subjectId);
+        $case = $this->workflow->case((int) $correction->case_id);
+        $this->assertNotNull($case);
+        $this->assertSame('ATTENDANCE_CORRECTION', $case->type);
+        $this->assertSame((int) $employment->id, $case->subjectId);
 
         $this->assertContains('2026-12-01T01:05:00Z', (array) $correction->corrected_punches_json);
         $this->assertStringContainsString((string) $punch->raw_payload_hash, (string) $correction->reason);
