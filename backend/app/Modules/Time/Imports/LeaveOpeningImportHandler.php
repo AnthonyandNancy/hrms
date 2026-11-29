@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Time\Imports;
 
 use App\Modules\People\Contracts\PeopleDirectory;
+use App\Modules\Platform\Contracts\Concerns\ResolvesImportUpdates;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
+use App\Modules\Platform\Contracts\ImportUpdateIntent;
 use App\Modules\Time\Models\LeaveLedgerEntry;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Services\LeaveAccountService;
@@ -21,6 +23,8 @@ use App\Modules\Time\Services\LeaveLedgerService;
  */
 final class LeaveOpeningImportHandler implements ImportDomainHandler
 {
+    use ResolvesImportUpdates;
+    use ResolvesImportUpdates;
     use ValidatesImportRows;
 
     public const TYPE = 'leave_openings';
@@ -98,6 +102,11 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
     {
         $employeeNo = $this->requiredString($row, 'employee_no', '员工编号', 64);
         $typeCode = strtoupper($this->requiredString($row, 'leave_type_code', '假期类型编码', 32));
+
+        if ($context->mode === 'update') {
+            return $this->normalizeUpdate($row, $context, $employeeNo, $typeCode);
+        }
+
         $minutes = $this->optionalInteger($row, 'opening_minutes', '期初分钟数');
         $effectiveOn = $this->requiredDate($row, 'effective_on', '生效日期');
         $reason = $this->optionalString($row, 'reason', '原因', 500) ?? '期初导入';
@@ -159,6 +168,39 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
 
     public function classify(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            $existing = LeaveLedgerEntry::query()
+                ->whereKey((int) $normalized['ledger_entry_id'])
+                ->first();
+
+            if ($existing === null) {
+                throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+            }
+
+            $minutesIntent = $normalized['minutes_intent'];
+            $effectiveIntent = $normalized['effective_intent'];
+
+            return [
+                'action' => 'update',
+                'summary' => [
+                    'old' => [
+                        'leave_ledger_entry_id' => (int) $existing->id,
+                        'opening_minutes' => (int) $existing->quantity_minutes,
+                        'effective_on' => $existing->effective_on?->format('Y-m-d'),
+                    ],
+                    'new' => [
+                        'opening_minutes' => $minutesIntent->kind === 'value'
+                            ? (int) $minutesIntent->value
+                            : (int) $existing->quantity_minutes,
+                        'effective_on' => $effectiveIntent->kind === 'value'
+                            ? (string) $effectiveIntent->value
+                            : $existing->effective_on?->format('Y-m-d'),
+                    ],
+                ],
+                'conflicts' => [],
+            ];
+        }
+
         $existing = LeaveLedgerEntry::query()
             ->where('employment_id', (int) $normalized['employment_id'])
             ->where('leave_type_id', (int) $normalized['leave_type_id'])
@@ -198,6 +240,10 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
 
     public function commit(array $normalized, ImportContext $context): array
     {
+        if ($context->mode === 'update') {
+            return $this->commitUpdate($normalized, $context);
+        }
+
         $employmentId = (int) $normalized['employment_id'];
         $leaveTypeId = (int) $normalized['leave_type_id'];
         $employeeNo = (string) $normalized['employee_no'];
@@ -243,6 +289,156 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
         ];
     }
 
+
+    /**
+     * @param  array<string, string>  $row
+     * @return array<string, mixed>
+     */
+    private function normalizeUpdate(array $row, ImportContext $context, string $employeeNo, string $typeCode): array
+    {
+        $employmentId = $this->people->employmentIdByEmployeeNo($employeeNo);
+
+        if ($employmentId === null) {
+            throw new ImportRowException('EMPLOYEE_NOT_FOUND', 'employee_no', '员工编号不存在，请核对后重新导入。');
+        }
+
+        $type = LeaveType::query()->where('code', $typeCode)->first();
+
+        if ($type === null) {
+            throw new ImportRowException('LEAVE_TYPE_NOT_FOUND', 'leave_type_code', '假期类型编码不存在，请核对后重新导入。');
+        }
+
+        $existing = LeaveLedgerEntry::query()
+            ->where('employment_id', (int) $employmentId)
+            ->where('leave_type_id', (int) $type->id)
+            ->where('source_type', 'IMPORT')
+            ->where('source_id', 'import:'.$context->jobId.':'.$employeeNo.':'.$typeCode)
+            ->where('account', 'GRANT')
+            ->first();
+
+        if ($existing === null) {
+            $existing = LeaveLedgerEntry::query()
+                ->where('employment_id', (int) $employmentId)
+                ->where('leave_type_id', (int) $type->id)
+                ->where('source_type', 'IMPORT')
+                ->where('account', 'GRANT')
+                ->orderBy('id')
+                ->first();
+        }
+
+        if ($existing === null) {
+            throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+        }
+
+        $minutesIntent = $this->importIntent($row, 'opening_minutes', true, $context->mode);
+        $effectiveIntent = $this->importIntent($row, 'effective_on', true, $context->mode);
+
+        if ($minutesIntent->kind === 'absent' && $effectiveIntent->kind === 'absent') {
+            throw new ImportRowException('REQUIRED_FIELD', 'opening_minutes', '更新模式至少需要填写期初分钟数或生效日期。');
+        }
+
+        $minutes = $existing->quantity_minutes;
+        if ($minutesIntent->kind === 'value') {
+            if (! preg_match('/^\d+$/', (string) $minutesIntent->value) || (int) $minutesIntent->value <= 0) {
+                throw new ImportRowException('OUT_OF_RANGE', 'opening_minutes', '期初分钟数必须是正整数。');
+            }
+            $minutes = (int) $minutesIntent->value;
+        }
+
+        $effectiveOn = $existing->effective_on?->format('Y-m-d');
+        if ($effectiveIntent->kind === 'value') {
+            $value = (string) $effectiveIntent->value;
+            if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+                throw new ImportRowException('INVALID_DATE', 'effective_on', '生效日期必须是有效日期（YYYY-MM-DD）。');
+            }
+            $effectiveOn = $value;
+        }
+
+        return [
+            'employee_no' => $employeeNo,
+            'employment_id' => (int) $employmentId,
+            'leave_type_code' => (string) $type->code,
+            'leave_type_id' => (int) $type->id,
+            'ledger_entry_id' => (int) $existing->id,
+            'original_minutes' => (int) $existing->quantity_minutes,
+            'original_effective_on' => $existing->effective_on?->format('Y-m-d'),
+            'minutes' => (int) $minutes,
+            'effective_on' => (string) $effectiveOn,
+            'minutes_intent' => $minutesIntent,
+            'effective_intent' => $effectiveIntent,
+            'batch_key' => $employeeNo.'|'.$typeCode,
+            'source_id' => 'import:'.$context->jobId.':'.$employeeNo.':'.$typeCode,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $normalized
+     * @return array{action: string, entity_type: string, entity_id: int}
+     */
+    private function commitUpdate(array $normalized, ImportContext $context): array
+    {
+        $employmentId = (int) $normalized['employment_id'];
+        $leaveTypeId = (int) $normalized['leave_type_id'];
+        $existing = LeaveLedgerEntry::query()->whereKey((int) $normalized['ledger_entry_id'])->first();
+
+        if ($existing === null) {
+            throw new ImportRowException('LEAVE_LEDGER_ENTRY_NOT_FOUND', 'employee_no', '更新模式下假期期初记录必须存在。');
+        }
+
+        $this->accounts->ensureAccount($employmentId, $leaveTypeId, $context->businessDate);
+
+        $delta = (int) $normalized['minutes'] - (int) $normalized['original_minutes'];
+        $dateMoved = (string) $normalized['effective_on'] !== (string) $normalized['original_effective_on'];
+
+        if ($dateMoved) {
+            $this->ledger->reverse(
+                employmentId: $employmentId,
+                leaveTypeId: $leaveTypeId,
+                minutes: -((int) $normalized['original_minutes']),
+                businessDate: $context->businessDate,
+                sourceType: 'IMPORT',
+                sourceId: (string) $normalized['source_id'].':reverse',
+                reason: '期初余额更正：原生效日 '.$normalized['original_effective_on'],
+                reversedEntryId: (int) $existing->id,
+                effectiveOn: (string) $normalized['original_effective_on'],
+            );
+
+            $entry = $this->ledger->grant(
+                employmentId: $employmentId,
+                leaveTypeId: $leaveTypeId,
+                minutes: (int) $normalized['minutes'],
+                businessDate: $context->businessDate,
+                sourceType: 'IMPORT',
+                sourceId: (string) $normalized['source_id'].':replace',
+                reason: '期初余额更正',
+                effectiveOn: (string) $normalized['effective_on'],
+            );
+        } elseif ($delta !== 0) {
+            $entry = $this->ledger->adjust(
+                employmentId: $employmentId,
+                leaveTypeId: $leaveTypeId,
+                minutes: $delta,
+                businessDate: $context->businessDate,
+                sourceType: 'IMPORT',
+                sourceId: (string) $normalized['source_id'].':adjust',
+                reason: '期初余额更正',
+                effectiveOn: (string) $normalized['effective_on'],
+            );
+        } else {
+            return [
+                'action' => 'skipped',
+                'entity_type' => 'leave_ledger_entry',
+                'entity_id' => (int) $existing->id,
+            ];
+        }
+
+        return [
+            'action' => 'update',
+            'entity_type' => 'leave_ledger_entry',
+            'entity_id' => (int) $entry->id,
+        ];
+    }
+
     public function validateBatch(array $entries, ImportContext $context): array
     {
         $errors = [];
@@ -266,6 +462,7 @@ final class LeaveOpeningImportHandler implements ImportDomainHandler
                 $errors[$sourceRow] = [
                     'field' => 'leave_type_code',
                     'message' => '导入文件内同一员工和假期类型重复，首次出现在第 '.$seen[$key].' 行。',
+                    'code' => 'IMPORT_DUPLICATE_KEY',
                 ];
 
                 continue;

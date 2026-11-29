@@ -54,15 +54,15 @@ final class TimeImportHandlersTest extends PeopleTestCase
 
         $columns = $this->punches->columns();
         $this->assertSame(
-            ['employee_no', 'punched_at', 'device_id', 'source'],
+            ['employee_no', 'punched_at', 'device_id', 'source', 'source_key', 'reason'],
             array_column($columns, 'key'),
         );
         $this->assertSame(
-            ['员工编号', '打卡时间', '设备编号', '来源'],
+            ['员工编号', '打卡时间', '设备编号', '来源', '原始打卡键', '原因'],
             array_column($columns, 'header'),
         );
         $this->assertSame(
-            [true, true, false, false],
+            [true, true, false, false, false, false],
             array_column($columns, 'required'),
         );
         $this->assertSame(
