@@ -1,0 +1,64 @@
+# V2.5 real-browser gate 2026-11-29T05:46:30.153Z
+frontend=http://127.0.0.1:5181
+backend=http://127.0.0.1:5181
+total=58 passed=58 failed=0 skipped=0
+expected=58 unexpected=0 flaky=0
+
+PASSED [auth-setup] real-auth.setup.ts › authenticate synthetic demo accounts once
+PASSED [real-chromium] @real contract workspace › renders the live ledger and keeps the expiry filter on real rows
+PASSED [real-chromium] @real contract workspace › opens the draft drawer for a manager with contract.manage and validates local dates
+PASSED [real-chromium] @real contract workspace › opens a contract detail timeline and shows the irreversible termination copy
+PASSED [real-chromium] @real contract workspace › deep link to an unknown contract shows the honest not-found state
+PASSED [real-chromium] @real contract workspace › exposes the current employee contract route only through the real ledger
+PASSED [real-chromium] real\dashboard.spec.ts › @real M02 dashboard metrics, units and drilldown share one server projection
+PASSED [real-chromium] real\employee-records.spec.ts › @real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes
+PASSED [real-chromium] @real real-backend journeys › HR lands on the management workspace and sees its real account projection
+PASSED [real-chromium] @real real-backend journeys › unauthenticated visitor is redirected to login
+PASSED [real-chromium] @real real-backend journeys › HR can list employees from the real directory
+PASSED [real-chromium] @real real-backend journeys › employee role cannot read the HR directory
+PASSED [real-chromium] @real real-backend journeys › session cookie is HttpOnly and the CSRF token is not in localStorage
+PASSED [real-chromium] @real real-backend journeys › HR can open dashboard, org tree, leave, attendance, notices and reports
+PASSED [real-chromium] @real real-backend journeys › dashboard notice panel is populated from a real published notice
+PASSED [real-chromium] @real real-backend journeys › login page is accessible with no critical axe violations
+PASSED [real-chromium] @real employee movement workspace › HR creates a transfer draft, sees it in the real movement list, and opens its real timeline
+PASSED [real-chromium] @real notification center and audit log › notification center reads the caller inbox, discloses the channel-preference gap and marks a real unread item read
+PASSED [real-chromium] @real notification center and audit log › audit workspace shows real actor/action/resource/result/request-id fields, applies server filters and keeps the event code in the detail only
+PASSED [real-chromium] @real M13-M14 payroll management › run-member payslips, field masking and benefit pickers
+PASSED [real-chromium] @real M14 benefits management › benefits administrator uses employee, plan and enrollment pickers
+PASSED [real-chromium] @real payroll workspace › renders only real payroll runs with Chinese stages and integer-cent money
+PASSED [real-chromium] @real payroll workspace › opens a real run detail and shows employee amounts or the permission explanation
+PASSED [real-chromium] @real payroll workspace › shows a published run as read-only while exports keep their real endpoint
+PASSED [real-chromium] @real performance workspace › manager sees the real cycle list with Chinese status, participants and progress
+PASSED [real-chromium] @real performance workspace › manager opens a real cycle detail and sees participant review statuses
+PASSED [real-chromium] @real performance workspace › manager scores a direct report through the real review and submit endpoints
+PASSED [real-chromium] @real performance workspace › published cycle is read-only and no score action is offered
+PASSED [real-chromium] @real platform workspaces › workflow center reads the real case projection and opens a case detail
+PASSED [real-chromium] @real platform workspaces › calendar workspace renders the current real version and holiday snapshot
+PASSED [real-chromium] @real platform workspaces › notifications workspace reads the caller inbox and never shows another user message
+PASSED [real-chromium] @real platform admin workspaces › settings workspace reads real flags and typed parameters without inventing rows
+PASSED [real-chromium] @real platform admin workspaces › audit workspace lists real security events and discloses loaded-page filtering
+PASSED [real-chromium] @real recruitment workspace › lists only real requisitions with Chinese status, org unit, headcount and opened date
+PASSED [real-chromium] @real recruitment workspace › creates a synthetic requisition in the real drawer and surfaces either a draft or approval status
+PASSED [real-chromium] @real recruitment workspace › renders the real candidate pipeline with requisition filter and no fabricated rows
+PASSED [real-chromium] @real recruitment workspace › candidate import opens the versioned platform wizard and exposes candidate columns without writing on preview
+PASSED [real-chromium] @real recruitment workspace › opens a candidate detail and exposes the picker-based conversion contract without manual foreign keys
+PASSED [real-chromium] @real recruitment workspace › deep link to an unknown candidate shows the honest not-found state
+PASSED [real-chromium] @real 160-page registry audit › every registered page renders without a router 404 or error boundary
+PASSED [real-chromium] real\release-browser-matrix.spec.ts › @real 37-route browser matrix: widths, zoom, keyboard, motion and overlays
+PASSED [real-chromium] real\reporting.spec.ts › @real M03 report catalog, run, export and download reauthorization
+PASSED [real-chromium] real\role-matrix.spec.ts › @real 系统管理员 sees only its permitted surface
+PASSED [real-chromium] real\role-matrix.spec.ts › @real 人事管理员 sees only its permitted surface
+PASSED [real-chromium] real\role-matrix.spec.ts › @real 部门经理 sees only its permitted surface
+PASSED [real-chromium] real\role-matrix.spec.ts › @real 普通员工 sees only its permitted surface
+PASSED [real-chromium] real\role-matrix.spec.ts › @real 工资专员 sees only its permitted surface
+PASSED [real-chromium] real\role-matrix.spec.ts › @real an export denial is enforced by the real API and stays human-readable
+PASSED [real-chromium] @real M01 › @real M01 login, management workspace and account security
+PASSED [real-chromium] @real settings workspace › calendar reads one company snapshot and never asks for a legal entity or tenant
+PASSED [real-chromium] @real settings workspace › benefits shows decimal rates as percentages and real enrolments
+PASSED [real-chromium] @real settings workspace › settings exposes only real capability tabs and file ownership
+PASSED [real-chromium] real\time-managed-subjects.spec.ts › @real M09-M12 management subjects, explicit pickers and real Time reads
+PASSED [real-chromium] @real training workspace › program projection carries live capacity and delivery facts
+PASSED [real-chromium] @real training workspace › renders the training workspace from real rows or an honest empty state
+PASSED [real-chromium] @real training workspace › opens a real program detail with sessions and enrollment states
+PASSED [real-chromium] manager task view › manager lists tasks with the real view filter and opens a case detail with timeline
+PASSED [real-chromium] decided-case denial › decided cases are read-only and a non-assignee decision is rejected by the backend

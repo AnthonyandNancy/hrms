@@ -1,0 +1,2515 @@
+{
+  "config": {
+    "argv": [
+      "D:\\Develop\\nvm\\nodejs\\node.exe",
+      "D:\\code\\ai\\factoryHR\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--config=playwright.real.config.ts",
+      "--reporter=json"
+    ],
+    "configFile": "D:\\code\\ai\\factoryHR\\frontend\\playwright.real.config.ts",
+    "rootDir": "D:/code/ai/factoryHR/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/code/ai/factoryHR/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "auth-setup",
+        "name": "auth-setup",
+        "testDir": "D:/code/ai/factoryHR/frontend/tests/e2e",
+        "testIgnore": [
+          "**/real/**/node_modules/**"
+        ],
+        "testMatch": [
+          "/real-auth\\.setup\\.ts/"
+        ],
+        "timeout": 60000
+      },
+      {
+        "outputDir": "D:/code/ai/factoryHR/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "real-chromium",
+        "name": "real-chromium",
+        "testDir": "D:/code/ai/factoryHR/frontend/tests/e2e",
+        "testIgnore": [
+          "**/real/**/node_modules/**"
+        ],
+        "testMatch": [
+          "/real\\/.*\\.spec\\.ts/"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": {
+      "command": "pnpm dev --port 5174",
+      "url": "http://127.0.0.1:5182",
+      "reuseExistingServer": true,
+      "timeout": 120000,
+      "env": {
+        "VITE_API_MODE": "http",
+        "VITE_API_BASE_URL": "http://127.0.0.1:5182/v1"
+      }
+    }
+  },
+  "suites": [
+    {
+      "title": "real-auth.setup.ts",
+      "file": "real-auth.setup.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "authenticate synthetic demo accounts once",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "auth-setup",
+              "projectName": "auth-setup",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5061,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:40:24.737Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "3728c517921aec487214-fc3aacb3ec649116fd78",
+          "file": "real-auth.setup.ts",
+          "line": 24,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\contract-workspace.spec.ts",
+      "file": "real/contract-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real contract workspace",
+          "file": "real/contract-workspace.spec.ts",
+          "line": 16,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders the live ledger and keeps the expiry filter on real rows",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2364,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:30.621Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be547b994cb4de2083ba-824a58f2b428603faa5f",
+              "file": "real/contract-workspace.spec.ts",
+              "line": 19,
+              "column": 3
+            },
+            {
+              "title": "opens the draft drawer for a manager with contract.manage and validates local dates",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1349,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:33.158Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be547b994cb4de2083ba-df1615c3ec968bbfbf62",
+              "file": "real/contract-workspace.spec.ts",
+              "line": 48,
+              "column": 3
+            },
+            {
+              "title": "opens a contract detail timeline and shows the irreversible termination copy",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2581,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:34.515Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be547b994cb4de2083ba-b6e2ae5232d026986c11",
+              "file": "real/contract-workspace.spec.ts",
+              "line": 70,
+              "column": 3
+            },
+            {
+              "title": "deep link to an unknown contract shows the honest not-found state",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 546,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:37.103Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be547b994cb4de2083ba-625790f30a9623dcebc5",
+              "file": "real/contract-workspace.spec.ts",
+              "line": 112,
+              "column": 3
+            },
+            {
+              "title": "exposes the current employee contract route only through the real ledger",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 170,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:37.657Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be547b994cb4de2083ba-f42d4ac3379d4acb0f22",
+              "file": "real/contract-workspace.spec.ts",
+              "line": 120,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\dashboard.spec.ts",
+      "file": "real/dashboard.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real M02 dashboard metrics, units and drilldown share one server projection",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 962,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:40:37.846Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c56e3dc9c1b491f78476-6458e78b08bfdf6ba3f7",
+          "file": "real/dashboard.spec.ts",
+          "line": 16,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\employee-records.spec.ts",
+      "file": "real/employee-records.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7723,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:40:38.830Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "7fb85521b4c0a9dffe8b-f7ab69985ea7643fcb79",
+          "file": "real/employee-records.spec.ts",
+          "line": 17,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\journeys.spec.ts",
+      "file": "real/journeys.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real real-backend journeys",
+          "file": "real/journeys.spec.ts",
+          "line": 23,
+          "column": 6,
+          "specs": [
+            {
+              "title": "HR lands on the management workspace and sees its real account projection",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 700,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:46.583Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-0355a7986d2b6c2b13cf",
+              "file": "real/journeys.spec.ts",
+              "line": 24,
+              "column": 3
+            },
+            {
+              "title": "unauthenticated visitor is redirected to login",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 411,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:47.291Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-0782bf52a3083acbb5f4",
+              "file": "real/journeys.spec.ts",
+              "line": 35,
+              "column": 3
+            },
+            {
+              "title": "HR can list employees from the real directory",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 924,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:47.710Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-b088f7c62595780feb4f",
+              "file": "real/journeys.spec.ts",
+              "line": 43,
+              "column": 3
+            },
+            {
+              "title": "employee role cannot read the HR directory",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 185,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:48.642Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-693af4b259901b50c1fd",
+              "file": "real/journeys.spec.ts",
+              "line": 52,
+              "column": 3
+            },
+            {
+              "title": "session cookie is HttpOnly and the CSRF token is not in localStorage",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 359,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:48.834Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-e8579d77c01ae8045c89",
+              "file": "real/journeys.spec.ts",
+              "line": 62,
+              "column": 3
+            },
+            {
+              "title": "HR can open dashboard, org tree, leave, attendance, notices and reports",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2393,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:49.201Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-ee0b65bbc3efe88ffcdb",
+              "file": "real/journeys.spec.ts",
+              "line": 80,
+              "column": 3
+            },
+            {
+              "title": "dashboard notice panel is populated from a real published notice",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 870,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:51.601Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-556f02f156e515fb17b9",
+              "file": "real/journeys.spec.ts",
+              "line": 106,
+              "column": 3
+            },
+            {
+              "title": "login page is accessible with no critical axe violations",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1186,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:52.479Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "438ec8d1c5029ca5cb8e-8f6e92cc71ad86781d26",
+              "file": "real/journeys.spec.ts",
+              "line": 141,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\movement-workspace.spec.ts",
+      "file": "real/movement-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real employee movement workspace",
+          "file": "real/movement-workspace.spec.ts",
+          "line": 35,
+          "column": 6,
+          "specs": [
+            {
+              "title": "HR creates a transfer draft, sees it in the real movement list, and opens its real timeline",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 2880,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:53.688Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "3283c5622c289736f8c8-8c45fb5a4a37f3edb207",
+              "file": "real/movement-workspace.spec.ts",
+              "line": 36,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\notification-audit.spec.ts",
+      "file": "real/notification-audit.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real notification center and audit log",
+          "file": "real/notification-audit.spec.ts",
+          "line": 21,
+          "column": 6,
+          "specs": [
+            {
+              "title": "notification center reads the caller inbox, discloses the channel-preference gap and marks a real unread item read",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 884,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:56.586Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5f3070df89c355d99075-0f6c1f2eb8cc3d2b031a",
+              "file": "real/notification-audit.spec.ts",
+              "line": 24,
+              "column": 3
+            },
+            {
+              "title": "audit workspace shows real actor/action/resource/result/request-id fields, applies server filters and keeps the event code in the detail only",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1374,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:57.477Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5f3070df89c355d99075-5f1a3d3e4740c13e3a27",
+              "file": "real/notification-audit.spec.ts",
+              "line": 69,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\payroll-benefits-management.spec.ts",
+      "file": "real/payroll-benefits-management.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real M13-M14 payroll management",
+          "file": "real/payroll-benefits-management.spec.ts",
+          "line": 15,
+          "column": 6,
+          "specs": [
+            {
+              "title": "run-member payslips, field masking and benefit pickers",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1222,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:40:58.865Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5decf987066d80c993e1-f05f264d62002093edb4",
+              "file": "real/payroll-benefits-management.spec.ts",
+              "line": 18,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "@real M14 benefits management",
+          "file": "real/payroll-benefits-management.spec.ts",
+          "line": 79,
+          "column": 6,
+          "specs": [
+            {
+              "title": "benefits administrator uses employee, plan and enrollment pickers",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1065,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:00.095Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "5decf987066d80c993e1-e090a8c63937d62d73b7",
+              "file": "real/payroll-benefits-management.spec.ts",
+              "line": 82,
+              "column": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\payroll-workspace.spec.ts",
+      "file": "real/payroll-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real payroll workspace",
+          "file": "real/payroll-workspace.spec.ts",
+          "line": 26,
+          "column": 6,
+          "specs": [
+            {
+              "title": "renders only real payroll runs with Chinese stages and integer-cent money",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 754,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:01.181Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "db58ad15f75d5edc5abe-65a88d69f190c75af68e",
+              "file": "real/payroll-workspace.spec.ts",
+              "line": 32,
+              "column": 3
+            },
+            {
+              "title": "opens a real run detail and shows employee amounts or the permission explanation",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 911,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:01.942Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "db58ad15f75d5edc5abe-98ffc5f78efdbf14835e",
+              "file": "real/payroll-workspace.spec.ts",
+              "line": 71,
+              "column": 3
+            },
+            {
+              "title": "shows a published run as read-only while exports keep their real endpoint",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 845,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:02.860Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "db58ad15f75d5edc5abe-78dbe34487410cf50a00",
+              "file": "real/payroll-workspace.spec.ts",
+              "line": 109,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\performance-workspace.spec.ts",
+      "file": "real/performance-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real performance workspace",
+          "file": "real/performance-workspace.spec.ts",
+          "line": 51,
+          "column": 6,
+          "specs": [
+            {
+              "title": "manager sees the real cycle list with Chinese status, participants and progress",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 738,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:03.727Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "680b9be2e2420e89f164-e512b3b3eb1e040daf29",
+              "file": "real/performance-workspace.spec.ts",
+              "line": 54,
+              "column": 3
+            },
+            {
+              "title": "manager opens a real cycle detail and sees participant review statuses",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 776,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:04.473Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "680b9be2e2420e89f164-120913ddc0405eb81f7d",
+              "file": "real/performance-workspace.spec.ts",
+              "line": 93,
+              "column": 3
+            },
+            {
+              "title": "manager scores a direct report through the real review and submit endpoints",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1909,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:05.256Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "680b9be2e2420e89f164-0fa1d98afab8f383048b",
+              "file": "real/performance-workspace.spec.ts",
+              "line": 122,
+              "column": 3
+            },
+            {
+              "title": "published cycle is read-only and no score action is offered",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 719,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:07.172Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "680b9be2e2420e89f164-4f2e15e8a4d5ba6ae8e0",
+              "file": "real/performance-workspace.spec.ts",
+              "line": 178,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\platform-workspaces.spec.ts",
+      "file": "real/platform-workspaces.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real platform workspaces",
+          "file": "real/platform-workspaces.spec.ts",
+          "line": 22,
+          "column": 6,
+          "specs": [
+            {
+              "title": "workflow center reads the real case projection and opens a case detail",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 967,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:07.918Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "20d0bcb4b9826d6e8561-3389a8202e8434f7ab82",
+              "file": "real/platform-workspaces.spec.ts",
+              "line": 25,
+              "column": 3
+            },
+            {
+              "title": "calendar workspace renders the current real version and holiday snapshot",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 709,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:08.892Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "20d0bcb4b9826d6e8561-5c7b1d83d13bfc45452f",
+              "file": "real/platform-workspaces.spec.ts",
+              "line": 75,
+              "column": 3
+            },
+            {
+              "title": "notifications workspace reads the caller inbox and never shows another user message",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 729,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:09.607Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "20d0bcb4b9826d6e8561-dc90eece8232804537a0",
+              "file": "real/platform-workspaces.spec.ts",
+              "line": 120,
+              "column": 3
+            }
+          ]
+        },
+        {
+          "title": "@real platform admin workspaces",
+          "file": "real/platform-workspaces.spec.ts",
+          "line": 150,
+          "column": 6,
+          "specs": [
+            {
+              "title": "settings workspace reads real flags and typed parameters without inventing rows",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 708,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:10.344Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "20d0bcb4b9826d6e8561-8224218e8babb976912a",
+              "file": "real/platform-workspaces.spec.ts",
+              "line": 153,
+              "column": 3
+            },
+            {
+              "title": "audit workspace lists real security events and discloses loaded-page filtering",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 945,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:11.058Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "20d0bcb4b9826d6e8561-162151b8e6aded2552d0",
+              "file": "real/platform-workspaces.spec.ts",
+              "line": 166,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\recruitment-workspace.spec.ts",
+      "file": "real/recruitment-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real recruitment workspace",
+          "file": "real/recruitment-workspace.spec.ts",
+          "line": 34,
+          "column": 6,
+          "specs": [
+            {
+              "title": "lists only real requisitions with Chinese status, org unit, headcount and opened date",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 674,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:12.025Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-0f2d28e7c5b4e5fa5696",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 37,
+              "column": 3
+            },
+            {
+              "title": "creates a synthetic requisition in the real drawer and surfaces either a draft or approval status",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1283,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:12.705Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-1b0cce686305face4073",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 69,
+              "column": 3
+            },
+            {
+              "title": "renders the real candidate pipeline with requisition filter and no fabricated rows",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 671,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:13.994Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-1aacea1c3bb19a0b0e33",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 111,
+              "column": 3
+            },
+            {
+              "title": "candidate import opens the versioned platform wizard and exposes candidate columns without writing on preview",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 734,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:14.673Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-85708a3e7e58e23cf6a3",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 143,
+              "column": 3
+            },
+            {
+              "title": "opens a candidate detail and exposes the picker-based conversion contract without manual foreign keys",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5856,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:15.414Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-45b4239caee317e19fda",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 159,
+              "column": 3
+            },
+            {
+              "title": "deep link to an unknown candidate shows the honest not-found state",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 639,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:21.277Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "cb34817776975913d8c4-da4cdbbc54fb7b151336",
+              "file": "real/recruitment-workspace.spec.ts",
+              "line": 222,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\registry-audit.spec.ts",
+      "file": "real/registry-audit.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real 160-page registry audit",
+          "file": "real/registry-audit.spec.ts",
+          "line": 18,
+          "column": 6,
+          "specs": [
+            {
+              "title": "every registered page renders without a router 404 or error boundary",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 900000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 32403,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:41:21.945Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "bb71653ff02279e31427-cd829131cbde7009821a",
+              "file": "real/registry-audit.spec.ts",
+              "line": 19,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\release-browser-matrix.spec.ts",
+      "file": "real/release-browser-matrix.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real 37-route browser matrix: widths, zoom, keyboard, motion and overlays",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 1200000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 60826,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:41:54.366Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "806c395bc55a9ce0c620-54e6d1d91ef474c5b90c",
+          "file": "real/release-browser-matrix.spec.ts",
+          "line": 32,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\reporting.spec.ts",
+      "file": "real/reporting.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real M03 report catalog, run, export and download reauthorization",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1215,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:55.207Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "0f17c21ce3024e032432-76ba91f0a15d1825dded",
+          "file": "real/reporting.spec.ts",
+          "line": 15,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\role-matrix.spec.ts",
+      "file": "real/role-matrix.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real 系统管理员 sees only its permitted surface",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 685,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:56.441Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-d49c520e6b021b43c6fa",
+          "file": "real/role-matrix.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "@real 人事管理员 sees only its permitted surface",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 862,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:57.132Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-da36a343abcd2f04a181",
+          "file": "real/role-matrix.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "@real 部门经理 sees only its permitted surface",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 875,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:58.002Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-9c53f94b85c538bbb703",
+          "file": "real/role-matrix.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "@real 普通员工 sees only its permitted surface",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 841,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:58.885Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-714a2a951ea83d8134ab",
+          "file": "real/role-matrix.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "@real 工资专员 sees only its permitted surface",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 943,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:42:59.734Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-2af35a7a77d93546d55a",
+          "file": "real/role-matrix.spec.ts",
+          "line": 79,
+          "column": 3
+        },
+        {
+          "title": "@real an export denial is enforced by the real API and stays human-readable",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 743,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:43:00.684Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ec9f827b000671c0fb94-d0a86cf24da2df7de615",
+          "file": "real/role-matrix.spec.ts",
+          "line": 107,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\self-service.spec.ts",
+      "file": "real/self-service.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real M01",
+          "file": "real/self-service.spec.ts",
+          "line": 25,
+          "column": 6,
+          "specs": [
+            {
+              "title": "@real M01 login, management workspace and account security",
+              "ok": true,
+              "tags": [
+                "real",
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1839,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:01.452Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "be7c03287e33638a4509-2c260f864cd4bea36cd9",
+              "file": "real/self-service.spec.ts",
+              "line": 28,
+              "column": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\settings-workspace.spec.ts",
+      "file": "real/settings-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real settings workspace",
+          "file": "real/settings-workspace.spec.ts",
+          "line": 19,
+          "column": 6,
+          "specs": [
+            {
+              "title": "calendar reads one company snapshot and never asks for a legal entity or tenant",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 831,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:03.314Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "05a712654f79d093d4ac-190f6241aef81a034f51",
+              "file": "real/settings-workspace.spec.ts",
+              "line": 22,
+              "column": 3
+            },
+            {
+              "title": "benefits shows decimal rates as percentages and real enrolments",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 746,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:04.154Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "05a712654f79d093d4ac-186034c12b904d4a11c9",
+              "file": "real/settings-workspace.spec.ts",
+              "line": 83,
+              "column": 3
+            },
+            {
+              "title": "settings exposes only real capability tabs and file ownership",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 763,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:04.909Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "05a712654f79d093d4ac-b889a3b9fe2738573bc1",
+              "file": "real/settings-workspace.spec.ts",
+              "line": 129,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\time-managed-subjects.spec.ts",
+      "file": "real/time-managed-subjects.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@real M09-M12 management subjects, explicit pickers and real Time reads",
+          "ok": true,
+          "tags": [
+            "real"
+          ],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "real-chromium",
+              "projectName": "real-chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2575,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-11-29T05:43:05.692Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "d2e01032c9cb19b4ac5a-7aff9b4ba8745002194c",
+          "file": "real/time-managed-subjects.spec.ts",
+          "line": 14,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "real\\training-workspace.spec.ts",
+      "file": "real/training-workspace.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real training workspace",
+          "file": "real/training-workspace.spec.ts",
+          "line": 31,
+          "column": 6,
+          "specs": [
+            {
+              "title": "program projection carries live capacity and delivery facts",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 168,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:08.290Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4455657288bfece6a08a-c02d1a224573337ef4e8",
+              "file": "real/training-workspace.spec.ts",
+              "line": 34,
+              "column": 3
+            },
+            {
+              "title": "renders the training workspace from real rows or an honest empty state",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 1183,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:08.464Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4455657288bfece6a08a-e98f324e5a022d4fb7b8",
+              "file": "real/training-workspace.spec.ts",
+              "line": 63,
+              "column": 3
+            },
+            {
+              "title": "opens a real program detail with sessions and enrollment states",
+              "ok": true,
+              "tags": [
+                "real"
+              ],
+              "tests": [
+                {
+                  "timeout": 60000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "real-chromium",
+                  "projectName": "real-chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 790,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-11-29T05:43:09.655Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "4455657288bfece6a08a-abb3d24d931105b1b010",
+              "file": "real/training-workspace.spec.ts",
+              "line": 91,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "real\\workflow-center.spec.ts",
+      "file": "real/workflow-center.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "@real workflow center",
+          "file": "real/workflow-center.spec.ts",
+          "line": 30,
+          "column": 6,
+          "specs": [],
+          "suites": [
+            {
+              "title": "manager task view",
+              "file": "real/workflow-center.spec.ts",
+              "line": 31,
+              "column": 8,
+              "specs": [
+                {
+                  "title": "manager lists tasks with the real view filter and opens a case detail with timeline",
+                  "ok": true,
+                  "tags": [
+                    "real"
+                  ],
+                  "tests": [
+                    {
+                      "timeout": 60000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "real-chromium",
+                      "projectName": "real-chromium",
+                      "results": [
+                        {
+                          "workerIndex": 1,
+                          "parallelIndex": 0,
+                          "status": "passed",
+                          "duration": 963,
+                          "errors": [],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-29T05:43:10.467Z",
+                          "annotations": [],
+                          "attachments": []
+                        }
+                      ],
+                      "status": "expected"
+                    }
+                  ],
+                  "id": "a7960422211e6220d5fb-c87419695edb5d08e69e",
+                  "file": "real/workflow-center.spec.ts",
+                  "line": 33,
+                  "column": 3
+                }
+              ]
+            },
+            {
+              "title": "decided-case denial",
+              "file": "real/workflow-center.spec.ts",
+              "line": 99,
+              "column": 8,
+              "specs": [
+                {
+                  "title": "decided cases are read-only and a non-assignee decision is rejected by the backend",
+                  "ok": true,
+                  "tags": [
+                    "real"
+                  ],
+                  "tests": [
+                    {
+                      "timeout": 60000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "real-chromium",
+                      "projectName": "real-chromium",
+                      "results": [
+                        {
+                          "workerIndex": 1,
+                          "parallelIndex": 0,
+                          "status": "passed",
+                          "duration": 1113,
+                          "errors": [],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-11-29T05:43:11.437Z",
+                          "annotations": [],
+                          "attachments": []
+                        }
+                      ],
+                      "status": "expected"
+                    }
+                  ],
+                  "id": "a7960422211e6220d5fb-d1ded09c6bd889a09255",
+                  "file": "real/workflow-center.spec.ts",
+                  "line": 101,
+                  "column": 3
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-11-29T05:40:23.880Z",
+    "duration": 170294.12699999998,
+    "expected": 58,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
