@@ -46,7 +46,7 @@ test.describe('@real real-backend journeys', () => {
     await page.goto('/hr/employees')
     await expect(page).toHaveURL(/\/hr\/employees/)
     await expect(page.locator('.employee-table tbody tr, table tbody tr').first()).toBeVisible()
-    await expect(page.getByText('DEMO-0002')).toBeVisible()
+    await expect(page.getByText(process.env.HRMS_UPGRADE_EMPLOYEE_NO ?? 'E002')).toBeVisible()
   })
 
   test('employee role cannot read the HR directory', async ({ browser }) => {

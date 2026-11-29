@@ -53,20 +53,20 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
     expect(missing.status, `${path} must reject a missing management subject`).toBe(422)
   }
 
-  const attendance = await api('GET', '/v1/time/attendance?month=2026-11&employment_id=2')
+  const attendance = await api('GET', '/v1/time/attendance?month=2026-11&employment_id=1002')
   expect(attendance.status).toBe(200)
-  expect((attendance.body as { data: { employment_id: number } }).data.employment_id).toBe(2)
+  expect((attendance.body as { data: { employment_id: number } }).data.employment_id).toBe(1002)
 
-  const leave = await api('GET', '/v1/time/leave/balances?employment_id=2')
+  const leave = await api('GET', '/v1/time/leave/balances?employment_id=1002')
   expect(leave.status).toBe(200)
 
-  const overtime = await api('GET', '/v1/time/overtime/requests?employment_id=2')
+  const overtime = await api('GET', '/v1/time/overtime/requests?employment_id=1002')
   expect(overtime.status).toBe(200)
 
-  const travel = await api('GET', '/v1/travel/requests?view=team&employment_id=2')
+  const travel = await api('GET', '/v1/travel/requests?view=team&employment_id=1002')
   expect(travel.status).toBe(200)
 
-  const crossScope = await api('GET', '/v1/time/attendance?month=2026-11&employment_id=999999')
+  const crossScope = await api('GET', '/v1/time/attendance?month=2026-11&employment_id=999999999')
   expect([403, 404]).toContain(crossScope.status)
 
   // Real management registration for another employee. The actor is demo.hr

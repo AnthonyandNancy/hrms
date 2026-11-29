@@ -8,7 +8,8 @@ import { expect, test } from '@playwright/test'
  * surviving detail workspace; no mock data is accepted.
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
-const EMPLOYMENT_ID = process.env.HRMS_DEMO_EMPLOYMENT_ID ?? '1'
+const EMPLOYMENT_ID = process.env.HRMS_DEMO_EMPLOYMENT_ID ??
+  (process.env.HRMS_UPGRADE_EMPLOYEE_NO === undefined ? '1' : '1002')
 
 test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for the real M04 test.')
 
@@ -21,9 +22,12 @@ test('@real M04 employee directory, detail tabs, profile/change actions and dele
   const rows = page.locator('[data-testid^="employee-row-"]')
   await expect(rows.first()).toBeVisible({ timeout: 20_000 })
   expect(await rows.count()).toBeGreaterThan(0)
-  await page.getByLabel('搜索员工').fill('DEMO-0002')
+  // The clean install seeds DEMO-000x; the V2.4 upgrade database retains its
+  // own E00x employee numbers. Search for a real row returned by this tenant.
+  const searchTerm = process.env.HRMS_UPGRADE_EMPLOYEE_NO ?? 'E002'
+  await page.getByLabel('搜索员工').fill(searchTerm)
   await expect(rows).toHaveCount(1, { timeout: 15_000 })
-  await expect(rows.first()).toContainText('DEMO-0002')
+  await expect(rows.first()).toContainText(searchTerm)
   await expect(rows.first().getByRole('link', { name: '查看' })).toHaveAttribute(
     'href',
     /\/hr\/employees\/\d+$/,
