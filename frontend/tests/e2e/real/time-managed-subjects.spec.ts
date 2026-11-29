@@ -74,7 +74,7 @@ test('@real M09-M12 management subjects, explicit pickers and real Time reads', 
   // A day-derived key and date make the evidence run both unique across days
   // and replay-safe within the same day. The subject has an active manager
   // assignment, so the real workflow can resolve an approval assignee.
-  const leaveDay = new Date(Date.now() + (18 + Math.floor(Math.random() * 300)) * 86_400_000).toISOString().slice(0, 10)
+  const leaveDay = new Date(Date.now() + (400 + Math.floor(Math.random() * 400)) * 86_400_000).toISOString().slice(0, 10)
   const upgradeSubject = process.env.HRMS_UPGRADE_EMPLOYEE_NO !== undefined
   const subjectId = upgradeSubject ? 1002 : 2
   const idempotencyKey = `v25-step9-leave-${leaveDay}-${subjectId}-${Date.now()}`
