@@ -65,6 +65,56 @@ describe('capability-driven navigation', () => {
     expect(full.indexOf('payroll')).toBeLessThan(full.indexOf('engagement'))
   })
 
+
+  it('keeps business groups before the system group regardless of page order', () => {
+    const all = [
+      'workflow.case.read',
+      'people.employee.read',
+      'org.unit.read',
+      'org.position.read',
+      'lifecycle.case.read',
+      'people.contract.read',
+      'time.attendance.read',
+      'time.leave.read',
+      'time.overtime.read',
+      'time.travel.read',
+      'payroll.run.read',
+      'performance.cycle.read',
+      'recruitment.requisition.read',
+      'recruitment.candidate.read',
+      'training.program.read',
+      'engagement.notice.read',
+      'iam.user.read',
+      'iam.role.read',
+      'iam.page.read',
+      'iam.audit.read',
+      'platform.settings.read',
+    ]
+    const keys = visibleNavigation(all).map((item) => item.key)
+    const systemIndex = keys.indexOf('system')
+    expect(systemIndex).toBeGreaterThan(-1)
+    for (const business of ['people', 'organization', 'lifecycle', 'contracts', 'attendance', 'leave', 'overtime', 'travel', 'payroll', 'performance', 'recruitment', 'candidates', 'training', 'engagement']) {
+      const index = keys.indexOf(business)
+      if (index === -1) continue
+      expect(index, `${business} must precede system`).toBeLessThan(systemIndex)
+    }
+  })
+
+  it('groups benefits, notifications and workflow with their business domains', () => {
+    const navigation = visibleNavigation([
+      'benefit.read',
+      'notification.read',
+      'workflow.case.read',
+    ])
+    const byKey = new Map(navigation.map((item) => [item.key, item]))
+    expect(byKey.get('payroll')?.children.some((child) => child.path === '/benefits')).toBe(true)
+    expect(byKey.get('engagement')?.children.some((child) => child.path === '/notifications')).toBe(true)
+    expect(byKey.get('lifecycle')?.children.some((child) => child.path === '/workflow')).toBe(true)
+    expect(byKey.get('system')?.children.some((child) => child.path === '/benefits')).toBeFalsy()
+    expect(byKey.get('system')?.children.some((child) => child.path === '/notifications')).toBeFalsy()
+    expect(byKey.get('system')?.children.some((child) => child.path === '/workflow')).toBeFalsy()
+  })
+
   it('filters case action buttons by the matching capability', () => {
     expect(visibleCaseActions([], ['APPROVE', 'RETRY_EFFECT'])).toEqual([])
     expect(visibleCaseActions(['workflow.case.decide'], ['APPROVE', 'REJECT', 'RETRY_EFFECT'])).toEqual([

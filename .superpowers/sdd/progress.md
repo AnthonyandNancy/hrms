@@ -283,3 +283,30 @@ Baseline HEAD: `980c6de2054bae2a4d172ebb8f2fda3690362af3`
   tests and 121/731 frontend tests pass; isolated live upload→preview→commit succeeded with
   zero IAM accounts created. Full real-browser import journey remains BLOCKED to Step 13.
 - Step 7: next — M01/M19 management workbench, account/employee separation, self-service retirement.
+Branch: v25-e04-e06
+Started: 6aed2151
+
+Pre-flight: 4 plan defects. Fixed in plan: stray `git add`, undefined clearRowNumbers,
+ImportContext model coupling. Plan conflict to resolve at Task 6: punch records are
+immutable evidence, so update mode must create an attendance correction, not edit the punch.
+
+Task 1: complete (commits c9deba8f, 5b6c4f94, review clean)
+Task 2: complete (commits 35ffe5ae, 310d744d, review clean)
+Task 3: complete (commits c04ec176, ad64f496, 448781c5, review approved)
+  Minor (defer to final review): grade trim/canonicalisation in HTTP payload; non-locking TOCTOU;
+  no trim-match/non-ValidationException-passthrough test.
+Task 4: complete (commits cfd968e9, 4911589c, 1394916a, 3511c6b4, review clean)
+  P3 accepted: raw employee no in import_rows.raw_json/normalized_json (capability-restricted source evidence).
+Task 5: complete (commits 25f373f3, ffced853, 4e15bd5f, f645c767, 70fd5d2a, cd68b57e, review clean)
+  Plan adjustment accepted by reviewer: amendDraft() internal command (no HTTP route) is acceptable.
+  Candidate update template gained a stable candidate_key column.
+  Task 6 plan conflict: punch_records are immutable evidence; update must create a correction request, not edit the punch.
+
+## V2.5 E04/E06 execution (branch v25-e04-e06, from 6aed2151)
+Task 1: complete (c9deba8f, 5b6c4f94, review clean)
+Task 2: complete (35ffe5ae, 310d744d, review clean)
+Task 3: complete (c04ec176, ad64f496, 448781c5, review approved)
+Task 4: complete (cfd968e9, 4911589c, 1394916a, 3511c6b4, review clean)
+Task 5: complete (25f373f3, ffced853, 4e15bd5f, f645c767, 70fd5d2a, cd68b57e, review clean)
+Task 6: in progress (punch + leave opening); 7 test failures being fixed.
+Sidebar fix: GROUP_ORDER + page overrides (benefits/notifications/workflow/account), 13 nav tests pass.

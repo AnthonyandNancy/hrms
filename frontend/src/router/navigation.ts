@@ -103,6 +103,43 @@ const ICON_BY_GROUP: Record<NavigationGroup, string> = {
   system: 'Lock',
 }
 
+/**
+ * Controlled sidebar order. Business capability groups always precede the
+ * system/governance group, regardless of the individual page `menu.order`
+ * values. Page order values are only used to order children inside a group.
+ */
+const GROUP_ORDER: readonly NavigationGroup[] = [
+  'dashboard',
+  'reports',
+  'people',
+  'organization',
+  'lifecycle',
+  'contracts',
+  'attendance',
+  'leave',
+  'overtime',
+  'travel',
+  'payroll',
+  'performance',
+  'recruitment',
+  'candidates',
+  'training',
+  'engagement',
+  'system',
+]
+
+/**
+ * Pages whose registry menu group is a business label but which belong to a
+ * different sidebar group. Kept explicit so a registry `menu.group` typo or a
+ * shared generic label cannot silently reorder or merge business groups.
+ */
+const GROUP_OVERRIDE_BY_PAGE: Readonly<Record<string, NavigationGroup>> = {
+  benefits: 'payroll',
+  notifications: 'engagement',
+  workflow: 'lifecycle',
+  account: 'system',
+}
+
 const BADGE_BY_GROUP: Partial<Record<NavigationGroup, 'approvals' | 'notices'>> = {
   lifecycle: 'approvals',
   engagement: 'notices',
@@ -110,6 +147,10 @@ const BADGE_BY_GROUP: Partial<Record<NavigationGroup, 'approvals' | 'notices'>> 
 
 function menuGroupKey(menu: MenuSpec): NavigationGroup {
   return GROUP_BY_MENU[menu.group] ?? 'system'
+}
+
+function pageGroupKey(page: PageSpec): NavigationGroup {
+  return GROUP_OVERRIDE_BY_PAGE[page.name] ?? menuGroupKey(page.menu as MenuSpec)
 }
 
 export type MenuGroup = { group: string; label: string; order: number; icon: string; pages: PageSpec[] }
@@ -173,7 +214,7 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
     if (pageSet !== null && page.capability !== 'public' && !pageSet.has(page.name) && !pageSet.has(page.path)) {
       continue
     }
-    const group = menuGroupKey(page.menu)
+    const group = pageGroupKey(page)
     const children = groups.get(group) ?? []
     children.push({
       key: page.name,
@@ -184,7 +225,7 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
       icon: page.menu.icon,
     })
     groups.set(group, children)
-    groupOrder.set(group, Math.min(groupOrder.get(group) ?? Number.MAX_SAFE_INTEGER, page.menu.order))
+    groupOrder.set(group, GROUP_ORDER.indexOf(group))
   }
 
   return [
@@ -198,7 +239,7 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
       children: [],
     },
     ...[...groups.entries()]
-      .sort(([a], [b]) => (groupOrder.get(a) ?? 0) - (groupOrder.get(b) ?? 0))
+      .sort(([a], [b]) => (groupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) - (groupOrder.get(b) ?? Number.MAX_SAFE_INTEGER))
       .map(([group, children]) => {
         const first = children[0]
         return {
