@@ -1,0 +1,74 @@
+
+Running 60 tests using 1 worker
+
+
+
+[1/60] [auth-setup] › tests\e2e\real-auth.setup.ts:24:1 › authenticate synthetic demo accounts once
+
+
+[2/60] [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:19:3 › @real contract workspace › renders the live ledger and keeps the expiry filter on real rows
+[3/60] [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:48:3 › @real contract workspace › opens the draft drawer for a manager with contract.manage and validates local dates
+[4/60] [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:70:3 › @real contract workspace › opens a contract detail timeline and shows the irreversible termination copy
+[5/60] [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:112:3 › @real contract workspace › deep link to an unknown contract shows the honest not-found state
+[6/60] [real-chromium] › tests\e2e\real\contract-workspace.spec.ts:120:3 › @real contract workspace › exposes the current employee contract route only through the real ledger
+[7/60] [real-chromium] › tests\e2e\real\dashboard.spec.ts:16:1 › @real M02 dashboard metrics, units and drilldown share one server projection
+[8/60] [real-chromium] › tests\e2e\real\employee-records.spec.ts:17:1 › @real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes
+[9/60] [real-chromium] › tests\e2e\real\import-update.spec.ts:72:3 › @real V2.5 import update and grade rejection › employee update changes a value, keeps a blank and applies a confirmed clear
+[10/60] [real-chromium] › tests\e2e\real\import-update.spec.ts:216:3 › @real V2.5 import update and grade rejection › position import rejects an unknown grade
+[11/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:24:3 › @real real-backend journeys › HR lands on the management workspace and sees its real account projection
+[12/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:35:3 › @real real-backend journeys › unauthenticated visitor is redirected to login
+[13/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:43:3 › @real real-backend journeys › HR can list employees from the real directory
+[14/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:52:3 › @real real-backend journeys › employee role cannot read the HR directory
+[15/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:62:3 › @real real-backend journeys › session cookie is HttpOnly and the CSRF token is not in localStorage
+[16/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:80:3 › @real real-backend journeys › HR can open dashboard, org tree, leave, attendance, notices and reports
+[17/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:106:3 › @real real-backend journeys › dashboard notice panel is populated from a real published notice
+[18/60] [real-chromium] › tests\e2e\real\journeys.spec.ts:141:3 › @real real-backend journeys › login page is accessible with no critical axe violations
+[19/60] [real-chromium] › tests\e2e\real\movement-workspace.spec.ts:36:3 › @real employee movement workspace › HR creates a transfer draft, sees it in the real movement list, and opens its real timeline
+[20/60] [real-chromium] › tests\e2e\real\notification-audit.spec.ts:24:3 › @real notification center and audit log › notification center reads the caller inbox, discloses the channel-preference gap and marks a real unread item read
+[21/60] [real-chromium] › tests\e2e\real\notification-audit.spec.ts:69:3 › @real notification center and audit log › audit workspace shows real actor/action/resource/result/request-id fields, applies server filters and keeps the event code in the detail only
+[22/60] [real-chromium] › tests\e2e\real\payroll-benefits-management.spec.ts:18:3 › @real M13-M14 payroll management › run-member payslips, field masking and benefit pickers
+[23/60] [real-chromium] › tests\e2e\real\payroll-benefits-management.spec.ts:82:1 › @real M14 benefits management › benefits administrator uses employee, plan and enrollment pickers
+[24/60] [real-chromium] › tests\e2e\real\payroll-workspace.spec.ts:32:3 › @real payroll workspace › renders only real payroll runs with Chinese stages and integer-cent money
+[25/60] [real-chromium] › tests\e2e\real\payroll-workspace.spec.ts:71:3 › @real payroll workspace › opens a real run detail and shows employee amounts or the permission explanation
+[26/60] [real-chromium] › tests\e2e\real\payroll-workspace.spec.ts:109:3 › @real payroll workspace › shows a published run as read-only while exports keep their real endpoint
+[27/60] [real-chromium] › tests\e2e\real\performance-workspace.spec.ts:54:3 › @real performance workspace › manager sees the real cycle list with Chinese status, participants and progress
+[28/60] [real-chromium] › tests\e2e\real\performance-workspace.spec.ts:93:3 › @real performance workspace › manager opens a real cycle detail and sees participant review statuses
+[29/60] [real-chromium] › tests\e2e\real\performance-workspace.spec.ts:122:3 › @real performance workspace › manager scores a direct report through the real review and submit endpoints
+[30/60] [real-chromium] › tests\e2e\real\performance-workspace.spec.ts:178:3 › @real performance workspace › published cycle is read-only and no score action is offered
+[31/60] [real-chromium] › tests\e2e\real\platform-workspaces.spec.ts:25:3 › @real platform workspaces › workflow center reads the real case projection and opens a case detail
+[32/60] [real-chromium] › tests\e2e\real\platform-workspaces.spec.ts:75:3 › @real platform workspaces › calendar workspace renders the current real version and holiday snapshot
+[33/60] [real-chromium] › tests\e2e\real\platform-workspaces.spec.ts:120:3 › @real platform workspaces › notifications workspace reads the caller inbox and never shows another user message
+[34/60] [real-chromium] › tests\e2e\real\platform-workspaces.spec.ts:153:3 › @real platform admin workspaces › settings workspace reads real flags and typed parameters without inventing rows
+[35/60] [real-chromium] › tests\e2e\real\platform-workspaces.spec.ts:166:3 › @real platform admin workspaces › audit workspace lists real security events and discloses loaded-page filtering
+[36/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:37:3 › @real recruitment workspace › lists only real requisitions with Chinese status, org unit, headcount and opened date
+[37/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:69:3 › @real recruitment workspace › creates a synthetic requisition in the real drawer and surfaces either a draft or approval status
+[38/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:111:3 › @real recruitment workspace › renders the real candidate pipeline with requisition filter and no fabricated rows
+[39/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:143:3 › @real recruitment workspace › candidate import opens the versioned platform wizard and exposes candidate columns without writing on preview
+[40/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:159:3 › @real recruitment workspace › opens a candidate detail and exposes the picker-based conversion contract without manual foreign keys
+[41/60] [real-chromium] › tests\e2e\real\recruitment-workspace.spec.ts:222:3 › @real recruitment workspace › deep link to an unknown candidate shows the honest not-found state
+[42/60] [real-chromium] › tests\e2e\real\registry-audit.spec.ts:19:3 › @real 160-page registry audit › every registered page renders without a router 404 or error boundary
+[43/60] [real-chromium] › tests\e2e\real\release-browser-matrix.spec.ts:32:1 › @real 37-route browser matrix: widths, zoom, keyboard, motion and overlays
+[44/60] [real-chromium] › tests\e2e\real\reporting.spec.ts:15:1 › @real M03 report catalog, run, export and download reauthorization
+[45/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:79:3 › @real 系统管理员 sees only its permitted surface
+[46/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:79:3 › @real 人事管理员 sees only its permitted surface
+[47/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:79:3 › @real 部门经理 sees only its permitted surface
+[48/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:79:3 › @real 普通员工 sees only its permitted surface
+[49/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:79:3 › @real 工资专员 sees only its permitted surface
+[50/60] [real-chromium] › tests\e2e\real\role-matrix.spec.ts:107:1 › @real an export denial is enforced by the real API and stays human-readable
+[51/60] [real-chromium] › tests\e2e\real\self-service.spec.ts:28:1 › @real M01 › @real M01 login, management workspace and account security
+[52/60] [real-chromium] › tests\e2e\real\settings-workspace.spec.ts:22:3 › @real settings workspace › calendar reads one company snapshot and never asks for a legal entity or tenant
+[53/60] [real-chromium] › tests\e2e\real\settings-workspace.spec.ts:83:3 › @real settings workspace › benefits shows decimal rates as percentages and real enrolments
+[54/60] [real-chromium] › tests\e2e\real\settings-workspace.spec.ts:129:3 › @real settings workspace › settings exposes only real capability tabs and file ownership
+[55/60] [real-chromium] › tests\e2e\real\time-managed-subjects.spec.ts:14:1 › @real M09-M12 management subjects, explicit pickers and real Time reads
+[56/60] [real-chromium] › tests\e2e\real\training-workspace.spec.ts:34:3 › @real training workspace › program projection carries live capacity and delivery facts
+[57/60] [real-chromium] › tests\e2e\real\training-workspace.spec.ts:63:3 › @real training workspace › renders the training workspace from real rows or an honest empty state
+[58/60] [real-chromium] › tests\e2e\real\training-workspace.spec.ts:91:3 › @real training workspace › opens a real program detail with sessions and enrollment states
+[59/60] [real-chromium] › tests\e2e\real\workflow-center.spec.ts:33:3 › @real workflow center › manager task view › manager lists tasks with the real view filter and opens a case detail with timeline
+[60/60] [real-chromium] › tests\e2e\real\workflow-center.spec.ts:101:3 › @real workflow center › decided-case denial › decided cases are read-only and a non-assignee decision is rejected by the backend
+  60 passed (2.8m)
+
+(node:15316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:45888) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+

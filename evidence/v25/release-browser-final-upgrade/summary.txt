@@ -1,8 +1,8 @@
-# V2.5 real-browser gate 2026-11-29T06:18:47.085Z
+# V2.5 real-browser gate 2026-11-29T17:07:52.508Z
 frontend=http://127.0.0.1:5182
 backend=http://127.0.0.1:5182
-total=58 passed=58 failed=0 skipped=0
-expected=58 unexpected=0 flaky=0
+total=60 passed=60 failed=0 skipped=0
+expected=60 unexpected=0 flaky=0
 
 PASSED [auth-setup] real-auth.setup.ts › authenticate synthetic demo accounts once
 PASSED [real-chromium] @real contract workspace › renders the live ledger and keeps the expiry filter on real rows
@@ -12,6 +12,8 @@ PASSED [real-chromium] @real contract workspace › deep link to an unknown cont
 PASSED [real-chromium] @real contract workspace › exposes the current employee contract route only through the real ledger
 PASSED [real-chromium] real\dashboard.spec.ts › @real M02 dashboard metrics, units and drilldown share one server projection
 PASSED [real-chromium] real\employee-records.spec.ts › @real M04 employee directory, detail tabs, profile/change actions and deleted sub-routes
+PASSED [real-chromium] @real V2.5 import update and grade rejection › employee update changes a value, keeps a blank and applies a confirmed clear
+PASSED [real-chromium] @real V2.5 import update and grade rejection › position import rejects an unknown grade
 PASSED [real-chromium] @real real-backend journeys › HR lands on the management workspace and sees its real account projection
 PASSED [real-chromium] @real real-backend journeys › unauthenticated visitor is redirected to login
 PASSED [real-chromium] @real real-backend journeys › HR can list employees from the real directory

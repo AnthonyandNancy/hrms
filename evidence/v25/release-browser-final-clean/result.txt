@@ -1,1 +1,1 @@
-PASS: 58 tests passed
+PASS: 60 tests passed
