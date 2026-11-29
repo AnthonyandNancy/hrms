@@ -40,14 +40,24 @@ final class ImportUpdateResolverTest extends TestCase
     {
         $this->assertSame('clear', $this->resolver->intent(['name' => '__CLEAR__'], 'name', false, 'update')->kind);
 
-        $this->expectException(ImportRowException::class);
-        $this->resolver->intent(['name' => '__CLEAR__'], 'name', false, 'create');
+        try {
+            $this->resolver->intent(['name' => '__CLEAR__'], 'name', false, 'create');
+            $this->fail('Create mode accepted the clear marker.');
+        } catch (ImportRowException $exception) {
+            $this->assertSame('IMPORT_CLEAR_IN_CREATE', $exception->errorCode);
+            $this->assertSame('name', $exception->field);
+        }
     }
 
     public function test_required_field_cannot_be_cleared(): void
     {
-        $this->expectException(ImportRowException::class);
-        $this->resolver->intent(['name' => '__CLEAR__'], 'name', true, 'update');
+        try {
+            $this->resolver->intent(['name' => '__CLEAR__'], 'name', true, 'update');
+            $this->fail('A required field accepted the clear marker.');
+        } catch (ImportRowException $exception) {
+            $this->assertSame('IMPORT_CLEAR_NOT_ALLOWED', $exception->errorCode);
+            $this->assertSame('name', $exception->field);
+        }
     }
 
     public function test_blank_in_create_mode_is_absent(): void
@@ -58,5 +68,21 @@ final class ImportUpdateResolverTest extends TestCase
     public function test_whitespace_padded_clear_marker_is_clear_in_update_mode(): void
     {
         $this->assertSame('clear', $this->resolver->intent(['name' => '  __CLEAR__  '], 'name', false, 'update')->kind);
+    }
+
+    public function test_clear_marker_comparison_is_case_sensitive(): void
+    {
+        $intent = $this->resolver->intent(['name' => '__clear__'], 'name', false, 'update');
+
+        $this->assertSame('value', $intent->kind);
+        $this->assertSame('__clear__', $intent->value);
+    }
+
+    public function test_values_are_trimmed(): void
+    {
+        $intent = $this->resolver->intent(['name' => '  Synthetic  '], 'name', false, 'update');
+
+        $this->assertSame('value', $intent->kind);
+        $this->assertSame('Synthetic', $intent->value);
     }
 }
