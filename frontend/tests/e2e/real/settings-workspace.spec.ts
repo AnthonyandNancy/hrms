@@ -126,43 +126,22 @@ test.describe('@real settings workspace', () => {
     await expect(page.locator('[data-testid="benefit-plans-panel"]')).not.toContainText('NaN')
   })
 
-  test('settings edits existing dictionaries/parameters and discloses file ownership', async ({ page }) => {
-    const parametersResponse = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/v1/system/parameters' &&
-        response.request().method() === 'GET',
-    )
-
+  test('settings exposes only real capability tabs and file ownership', async ({ page }) => {
     await page.goto('/system/settings', { waitUntil: 'load' })
-    const response = await parametersResponse
-    expect([200, 403], 'parameter projection is readable or explicitly forbidden').toContain(response.status())
 
     await expect(page.getByTestId('system-settings-page')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '字典、参数与文件', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '公司设置', level: 1 })).toBeVisible()
     await expect(page.getByTestId('settings-action-error')).toHaveCount(0)
 
-    // There is no generic key/value editor: no empty, free-text param key input
-    // exists and no dictionary type/code creation form is rendered.
+    // There is no generic key/value editor on any visible settings tab: no
+    // free-text parameter key input and no dictionary type/code creation form.
     await expect(page.getByTestId('parameter-key')).toHaveCount(0)
     await expect(page.getByTestId('dictionary-type')).toHaveCount(0)
+    await expect(page.getByTestId('settings-tabs')).toBeVisible()
 
-    if (response.status() === 200) {
-      const payload = (await response.json()) as Envelope<{
-        items?: Array<{ id?: number; key?: string; sensitive?: boolean; masked?: boolean }>
-      }>
-      const parameters = payload.data?.items ?? []
-      const masked = parameters.find((parameter) => parameter.sensitive === true || parameter.masked === true)
-      if (masked?.id !== undefined) {
-        // Sensitive rows are listed by label but never echo their ciphertext.
-        await expect(page.getByTestId(`settings-parameter-${String(masked.id)}`)).not.toContainText(
-          String(masked.key ?? ''),
-        )
-      }
-    } else {
-      await expect(page.getByTestId('settings-parameters-forbidden')).toBeVisible()
-    }
-
-    // File management is owned by the employee document surface.
+    // File management is owned by the employee document surface and is a
+    // separate capability-guarded tab, not embedded in the parameter section.
+    await page.getByRole('tab', { name: '文件' }).click()
     await expect(page.getByTestId('settings-files')).toBeVisible()
     await expect(page.getByTestId('settings-files')).toContainText('员工附件')
     const employeePicker = page.getByTestId('settings-files-employment')

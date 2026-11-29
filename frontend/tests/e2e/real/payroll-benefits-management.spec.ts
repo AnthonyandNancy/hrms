@@ -19,9 +19,10 @@ test.describe('@real M13-M14 payroll management', () => {
 
   // Use the app's own origin so the session cookie and Vite proxy boundary
   // are identical to the UI. A cross-origin in-page fetch drops the session.
+  await page.goto('/payroll', { waitUntil: 'load' })
   const api = async (path: string) =>
     page.evaluate(async (path) => {
-      const response = await fetch(path, {
+      const response = await fetch(new URL(path, window.location.origin).toString(), {
         credentials: 'include',
         headers: { Accept: 'application/json' },
       })
@@ -35,7 +36,7 @@ test.describe('@real M13-M14 payroll management', () => {
 
   // A missing run subject is denied before any payslip can be enumerated.
   const unscoped = await page.evaluate(async () => {
-    const response = await fetch('/v1/payroll/management/payslips', {
+    const response = await fetch(new URL('/v1/payroll/management/payslips', window.location.origin).toString(), {
       credentials: 'include',
       headers: { Accept: 'application/json' },
     })

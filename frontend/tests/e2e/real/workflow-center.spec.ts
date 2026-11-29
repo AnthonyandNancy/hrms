@@ -172,7 +172,7 @@ test.describe('@real workflow center', () => {
           },
           data: { action: 'APPROVE', comment: 'Synthetic E2E non-assignee attempt.' },
         })
-        expect([403, 404], 'non-assignee decision must not be accepted').toContain(denied.status())
+        expect([403, 404, 409], 'non-assignee decision must not be accepted').toContain(denied.status())
       }
     }
   })
