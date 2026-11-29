@@ -15,6 +15,7 @@ import {
   uploadImportFile,
   validateImportJob,
   type ImportJob,
+  type ImportMode,
   type ImportPreviewRow,
   type ImportType,
 } from '@/modules/platform/imports/api'
@@ -52,6 +53,7 @@ const types = ref<ImportType[]>([])
 const typeState = ref<LoadState>('idle')
 const typeError = ref<string | null>(null)
 const selectedType = ref<string>('')
+const mode = ref<ImportMode>('create')
 const format = ref<'xlsx' | 'csv'>('xlsx')
 const selectedFile = ref<File | null>(null)
 const fileError = ref<string | null>(null)
@@ -154,7 +156,7 @@ async function downloadTemplate(): Promise<void> {
   templateLoading.value = true
   submitError.value = null
   try {
-    await downloadImportTemplate(selectedType.value, format.value)
+    await downloadImportTemplate(selectedType.value, format.value, mode.value)
   } catch (reason) {
     surfaceError(reason)
   } finally {
@@ -180,7 +182,7 @@ async function uploadAndValidate(): Promise<void> {
   fileError.value = null
 
   try {
-    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, newIdempotencyKey('import-upload'))
+    const uploaded = await uploadImportFile(selectedType.value, selectedFile.value, mode.value, newIdempotencyKey('import-upload'))
     job.value = uploaded
     step.value = 'preview'
     const validated = await validateImportJob(uploaded.id, newIdempotencyKey('import-validate'))
@@ -254,6 +256,7 @@ function downloadErrors(): void {
 function startOver(): void {
   job.value = null
   selectedFile.value = null
+  mode.value = 'create'
   fileError.value = null
   submitError.value = null
   requestId.value = null
@@ -311,6 +314,15 @@ onBeforeUnmount(() => {
         <ElSelect id="import-type" v-model="selectedType" class="import-wizard__control" placeholder="选择导入类型">
           <ElOption v-for="entry in types" :key="entry.type" :label="`${entry.label}（${entry.schemaVersion}）`" :value="entry.type" />
         </ElSelect>
+
+        <label class="import-wizard__label" for="import-mode">导入模式</label>
+        <ElSelect id="import-mode" v-model="mode" class="import-wizard__control" data-testid="import-mode">
+          <ElOption label="新增" value="create" />
+          <ElOption label="更新" value="update" />
+        </ElSelect>
+        <p v-if="mode === 'update'" class="import-wizard__hint">
+          更新模式：空白单元格表示不修改；填写 __CLEAR__ 表示清空可空字段。
+        </p>
 
         <label class="import-wizard__label" for="import-format">模板格式</label>
         <ElSelect id="import-format" v-model="format" class="import-wizard__control">

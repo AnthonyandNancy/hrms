@@ -139,7 +139,9 @@ final class ImportPlatformSecurityTest extends PeopleTestCase
                 'type' => 'employees',
                 'schema' => 'v1',
                 'file' => (string) $job->file_hash,
+                'mode' => 'create',
             ], JSON_THROW_ON_ERROR)),
+            'mode' => 'create',
             'rows' => (array) ($job->preview_json['rows'] ?? []),
         ], JSON_THROW_ON_ERROR));
 

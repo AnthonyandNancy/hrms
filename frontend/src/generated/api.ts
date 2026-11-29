@@ -6294,6 +6294,8 @@ export interface components {
             columns: components["schemas"]["ImportColumn"][];
         };
         ImportPreview: {
+            /** @enum {string} */
+            mode: "create" | "update";
             total: number;
             new: number;
             update: number;
@@ -6320,6 +6322,8 @@ export interface components {
         ImportJobSummary: {
             id: number;
             type: string;
+            /** @enum {string} */
+            mode: "create" | "update";
             schema_version: string;
             /** @enum {string} */
             format: "xlsx" | "csv";
@@ -6341,6 +6345,8 @@ export interface components {
         ImportJob: {
             id: number;
             type: string;
+            /** @enum {string} */
+            mode: "create" | "update";
             schema_version: string;
             /** @enum {string} */
             format: "xlsx" | "csv";
@@ -14489,7 +14495,7 @@ export interface operations {
     importTemplateShow: {
         parameters: {
             query?: {
-                mode?: "create";
+                mode?: "create" | "update";
                 format?: "xlsx" | "csv";
             };
             header?: never;
@@ -14565,6 +14571,11 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     type: string;
+                    /**
+                     * @default create
+                     * @enum {string}
+                     */
+                    mode?: "create" | "update";
                     /** Format: binary */
                     file: string;
                 };

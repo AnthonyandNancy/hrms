@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class ImportJob extends Model
 {
+    public const MODE_CREATE = 'create';
+
+    public const MODE_UPDATE = 'update';
+
     public const STATUS_UPLOADED = 'UPLOADED';
 
     public const STATUS_VALIDATING = 'VALIDATING';
@@ -39,6 +43,7 @@ final class ImportJob extends Model
      */
     protected $fillable = [
         'type',
+        'mode',
         'schema_version',
         'format',
         'status',
@@ -67,6 +72,7 @@ final class ImportJob extends Model
     protected function casts(): array
     {
         return [
+            'mode' => 'string',
             'file_size' => 'integer',
             'total_rows' => 'integer',
             'valid_rows' => 'integer',

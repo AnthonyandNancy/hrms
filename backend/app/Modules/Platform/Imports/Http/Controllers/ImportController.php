@@ -93,6 +93,7 @@ final class ImportController
         $items = $query->forPage($page, $pageSize)->get()->map(fn (ImportJob $job): array => [
             'id' => (int) $job->id,
             'type' => (string) $job->type,
+            'mode' => (string) $job->mode,
             'schema_version' => (string) $job->schema_version,
             'format' => (string) $job->format,
             'status' => (string) $job->status,
@@ -121,10 +122,11 @@ final class ImportController
         $businessDate = $this->businessDates->today()->value();
         $data = $request->validate([
             'format' => ['nullable', 'string', 'in:xlsx,csv'],
-            'mode' => ['nullable', 'string', 'in:create'],
+            'mode' => ['nullable', 'string', 'in:create,update'],
         ]);
         $format = strtolower((string) ($data['format'] ?? 'xlsx'));
-        $template = $this->imports->template($type, $format);
+        $mode = (string) ($data['mode'] ?? ImportJob::MODE_CREATE);
+        $template = $this->imports->template($type, $format, $mode);
         $this->authorization->assertDomainManager(
             $principal,
             $this->handlerCapability($type),
@@ -136,6 +138,7 @@ final class ImportController
             'Content-Disposition' => 'attachment; filename="'.$template['filename'].'"',
             'Cache-Control' => 'no-store, private',
             'X-Schema-Version' => (string) $template['schema_version'],
+            'X-Import-Mode' => $mode,
         ]);
     }
 
@@ -144,6 +147,7 @@ final class ImportController
         $principal = $this->principals->resolve();
         $data = $request->validate([
             'type' => ['required', 'string', 'max:64'],
+            'mode' => ['nullable', 'string', 'in:create,update'],
             'file' => ['required', 'file', 'max:10240'],
         ]);
         $file = $request->file('file');
@@ -159,6 +163,7 @@ final class ImportController
             (string) $file->getClientOriginalName(),
             is_string($contents) ? $contents : '',
             $this->businessDates->today()->value(),
+            (string) ($data['mode'] ?? ImportJob::MODE_CREATE),
         );
 
         return ApiResponse::created($this->jobPayload($job));
@@ -264,6 +269,7 @@ final class ImportController
         $payload = [
             'id' => (int) $job->id,
             'type' => (string) $job->type,
+            'mode' => (string) $job->mode,
             'schema_version' => (string) $job->schema_version,
             'format' => (string) $job->format,
             'status' => (string) $job->status,

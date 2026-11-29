@@ -54,7 +54,7 @@ final class ImportJobService
     /**
      * @return array<string, mixed>
      */
-    public function template(string $type, string $format): array
+    public function template(string $type, string $format, string $mode = ImportJob::MODE_CREATE): array
     {
         $handler = $this->handlers->get($type);
         $definition = $this->definition($handler);
@@ -85,7 +85,16 @@ final class ImportJobService
         string $originalName,
         string $contents,
         string $businessDate,
+        string $mode = ImportJob::MODE_CREATE,
     ): ImportJob {
+        if (! in_array($mode, [ImportJob::MODE_CREATE, ImportJob::MODE_UPDATE], true)) {
+            throw new ValidationException(
+                ['mode' => ['导入模式必须是 create 或 update。']],
+                'The import mode is invalid.',
+                ['reason' => 'IMPORT_MODE_INVALID'],
+            );
+        }
+
         $handler = $this->handlers->get($type);
         $this->authorization->assertDomainManager($principal, $handler->capability(), $businessDate);
 
@@ -114,9 +123,10 @@ final class ImportJobService
             metadata: ['schema_version' => $handler->schemaVersion()],
         );
 
-        return DB::transaction(function () use ($principal, $handler, $fileId, $originalName, $contents, $format, $businessDate): ImportJob {
+        return DB::transaction(function () use ($principal, $handler, $fileId, $originalName, $contents, $format, $businessDate, $mode): ImportJob {
             $job = ImportJob::query()->create([
                 'type' => $handler->type(),
+                'mode' => $mode,
                 'schema_version' => $handler->schemaVersion(),
                 'format' => $format,
                 'status' => ImportJob::STATUS_UPLOADED,
@@ -136,6 +146,7 @@ final class ImportJobService
                 aggregateId: (int) $job->id,
                 after: [
                     'type' => $job->type,
+                    'mode' => $job->mode,
                     'schema_version' => $job->schema_version,
                     'format' => $job->format,
                     'file_hash' => $job->file_hash,
@@ -441,7 +452,9 @@ final class ImportJobService
                 'type' => $job->type,
                 'schema' => $job->schema_version,
                 'file' => $job->file_hash,
+                'mode' => $job->mode,
             ], JSON_THROW_ON_ERROR)),
+            mode: (string) $job->mode,
         );
     }
 

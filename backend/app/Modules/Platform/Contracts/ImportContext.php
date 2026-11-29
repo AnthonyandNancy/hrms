@@ -17,5 +17,6 @@ final readonly class ImportContext
         public int $jobId,
         public string $businessDate,
         public string $scopeHash,
+        public string $mode = 'create',
     ) {}
 }

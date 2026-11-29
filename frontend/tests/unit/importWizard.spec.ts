@@ -41,6 +41,7 @@ function job(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: 41,
     type: 'employees',
+    mode: 'create',
     schemaVersion: 'v1',
     format: 'csv',
     status: 'READY',
@@ -106,6 +107,47 @@ describe('ImportWizard', () => {
     expect(wrapper.find('[data-testid="import-download-template"]').exists()).toBe(true)
   })
 
+  it('selects update mode, explains blank and clear semantics, and forwards it to template and upload', async () => {
+    api.upload.mockResolvedValue(job({ status: 'UPLOADED', previewHash: null, preview: null, mode: 'update' }))
+    api.validate.mockResolvedValue(job({ mode: 'update' }))
+    const wrapper = mountWizard({ defaultType: 'employees' })
+    await flushPromises()
+
+    const select = wrapper.get('[data-testid="import-mode"]')
+    const modeSelect = select.findComponent({ name: 'ElSelect' })
+    modeSelect.vm.$emit('update:modelValue', 'update')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('空白单元格表示不修改')
+    expect(wrapper.text()).toContain('__CLEAR__')
+    expect(api.downloadTemplate).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-testid="import-download-template"]').trigger('click')
+    await flushPromises()
+    expect(api.downloadTemplate).toHaveBeenCalledWith('employees', 'xlsx', 'update')
+
+    await wrapper.get('[data-testid="import-next-upload"]').trigger('click')
+    const input = wrapper.find('input[type="file"]')
+    Object.defineProperty(input.element, 'files', {
+      value: [new File(['x'], 'employees.csv', { type: 'text/csv' })],
+      configurable: true,
+    })
+    await input.trigger('change')
+    await flushPromises()
+    await wrapper.get('[data-testid="import-upload-validate"]').trigger('click')
+    await flushPromises()
+
+    expect(api.upload).toHaveBeenCalledTimes(1)
+    expect(api.upload.mock.calls[0]?.[0]).toBe('employees')
+    expect(api.upload.mock.calls[0]?.[2]).toBe('update')
+  })
+
+  it('builds template URLs with the selected mode', async () => {
+    const actual = await vi.importActual<typeof import('@/modules/platform/imports/api')>('@/modules/platform/imports/api')
+    expect(actual.importTemplateUrl('employees', 'csv', 'update')).toContain('mode=update')
+    expect(actual.importTemplateUrl('employees', 'csv', 'create')).toContain('mode=create')
+  })
+
   it('rejects upload without a file and never invents a job', async () => {
     const wrapper = mountWizard({ defaultType: 'employees' })
     await flushPromises()
@@ -133,6 +175,7 @@ describe('ImportWizard', () => {
 
     expect(api.upload).toHaveBeenCalledTimes(1)
     expect(api.upload.mock.calls[0]?.[0]).toBe('employees')
+    expect(api.upload.mock.calls[0]?.[2]).toBe('create')
     expect(api.validate).toHaveBeenCalledWith(41, expect.any(String))
     expect(wrapper.text()).toContain('预览没有写入任何业务数据')
     expect(wrapper.find('[data-testid="import-commit"]').exists()).toBe(true)

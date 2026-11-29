@@ -627,8 +627,9 @@ components:
             $ref: "#/components/schemas/ImportColumn"
     ImportPreview:
       type: object
-      required: [total, new, update, skipped, error, rows]
+      required: [mode, total, new, update, skipped, error, rows]
       properties:
+        mode: { type: string, enum: [create, update] }
         total: { type: integer, minimum: 0 }
         new: { type: integer, minimum: 0 }
         update: { type: integer, minimum: 0 }
@@ -656,10 +657,11 @@ components:
         preview: {}
     ImportJobSummary:
       type: object
-      required: [id, type, schema_version, format, status, original_name, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, validated_at, committed_at, created_at]
+      required: [id, type, mode, schema_version, format, status, original_name, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, validated_at, committed_at, created_at]
       properties:
         id: { type: integer, minimum: 1 }
         type: { type: string }
+        mode: { type: string, enum: [create, update] }
         schema_version: { type: string }
         format: { type: string, enum: [xlsx, csv] }
         status: { type: string, enum: [UPLOADED, VALIDATING, INVALID, READY, RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
@@ -674,10 +676,11 @@ components:
         created_at: { type: [string, "null"], format: date-time }
     ImportJob:
       type: object
-      required: [id, type, schema_version, format, status, original_name, file_hash, file_size, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, preview_hash, preview, expires_at, validated_at, committed_at, created_at, updated_at]
+      required: [id, type, mode, schema_version, format, status, original_name, file_hash, file_size, total_rows, valid_rows, invalid_rows, committed_rows, failed_rows, preview_hash, preview, expires_at, validated_at, committed_at, created_at, updated_at]
       properties:
         id: { type: integer, minimum: 1 }
         type: { type: string }
+        mode: { type: string, enum: [create, update] }
         schema_version: { type: string }
         format: { type: string, enum: [xlsx, csv] }
         status: { type: string, enum: [UPLOADED, VALIDATING, INVALID, READY, RUNNING, SUCCEEDED, PARTIAL, FAILED, CANCELLED] }
@@ -14298,7 +14301,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [create]
+            enum: [create, update]
             default: create
         - name: format
           in: query
@@ -14403,6 +14406,10 @@ paths:
                 type:
                   type: string
                   maxLength: 64
+                mode:
+                  type: string
+                  enum: [create, update]
+                  default: create
                 file:
                   type: string
                   format: binary

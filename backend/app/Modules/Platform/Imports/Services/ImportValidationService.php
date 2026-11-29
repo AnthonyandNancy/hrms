@@ -95,6 +95,7 @@ final class ImportValidationService
         }
 
         $preview = [
+            'mode' => $context->mode,
             'total' => count($entries),
             'new' => 0,
             'update' => 0,
@@ -145,6 +146,7 @@ final class ImportValidationService
             'schema_version' => $handler->schemaVersion(),
             'file_hash' => $job->file_hash,
             'scope_hash' => $context->scopeHash,
+            'mode' => $context->mode,
             'rows' => $preview['rows'],
         ], JSON_THROW_ON_ERROR));
 

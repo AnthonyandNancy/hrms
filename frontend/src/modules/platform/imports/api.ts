@@ -38,6 +38,7 @@ export type ImportPreviewRow = {
 }
 
 export type ImportPreview = {
+  mode: ImportMode
   total: number
   new: number
   update: number
@@ -60,9 +61,12 @@ export type ImportJobRow = {
   retryable: boolean
 }
 
+export type ImportMode = 'create' | 'update'
+
 export type ImportJob = {
   id: number
   type: string
+  mode: ImportMode
   schemaVersion: string
   format: string
   status: string
@@ -120,6 +124,7 @@ function normaliseJob(value: unknown): ImportJob | null {
   if (id <= 0) return null
   const preview = isRecord(value.preview)
     ? {
+        mode: (value.preview.mode === 'update' ? 'update' : 'create') as ImportMode,
         total: numberOrZero(value.preview.total),
         new: numberOrZero(value.preview.new),
         update: numberOrZero(value.preview.update),
@@ -134,6 +139,7 @@ function normaliseJob(value: unknown): ImportJob | null {
   return {
     id,
     type: stringOrNull(value.type) ?? '',
+    mode: (value.mode === 'update' ? 'update' : 'create') as ImportMode,
     schemaVersion: stringOrNull(value.schema_version) ?? '',
     format: stringOrNull(value.format) ?? '',
     status: stringOrNull(value.status) ?? 'UNKNOWN',
@@ -232,9 +238,15 @@ function translateUploadError(error: unknown): never {
   )
 }
 
-export async function uploadImportFile(type: string, file: File, idempotencyKey: string): Promise<ImportJob> {
+export async function uploadImportFile(
+  type: string,
+  file: File,
+  mode: ImportMode,
+  idempotencyKey: string,
+): Promise<ImportJob> {
   const body = new FormData()
   body.append('type', type)
+  body.append('mode', mode)
   body.append('file', file, file.name)
 
   try {
@@ -283,16 +295,16 @@ export async function refreshImportJob(id: number): Promise<ImportJob> {
   return job
 }
 
-export function importTemplateUrl(type: string, format: 'xlsx' | 'csv' = 'xlsx'): string {
-  return `${apiBase().replace(/\/$/, '')}/imports/types/${encodeURIComponent(type)}/template?mode=create&format=${format}`
+export function importTemplateUrl(type: string, format: 'xlsx' | 'csv', mode: ImportMode): string {
+  return `${apiBase().replace(/\/$/, '')}/imports/types/${encodeURIComponent(type)}/template?mode=${mode}&format=${format}`
 }
 
 export function importErrorsUrl(id: number): string {
   return `${apiBase().replace(/\/$/, '')}/imports/jobs/${id}/errors.csv`
 }
 
-export async function downloadImportTemplate(type: string, format: 'xlsx' | 'csv' = 'xlsx'): Promise<void> {
-  const response = await axios.get<Blob>(importTemplateUrl(type, format), {
+export async function downloadImportTemplate(type: string, format: 'xlsx' | 'csv', mode: ImportMode): Promise<void> {
+  const response = await axios.get<Blob>(importTemplateUrl(type, format, mode), {
     responseType: 'blob',
     withCredentials: true,
     timeout: 30_000,
