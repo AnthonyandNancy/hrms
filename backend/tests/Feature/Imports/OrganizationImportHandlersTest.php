@@ -7,7 +7,9 @@ namespace Tests\Feature\Imports;
 use App\Modules\Organization\Imports\DepartmentImportHandler;
 use App\Modules\Organization\Imports\PositionImportHandler;
 use App\Modules\Organization\Models\OrgUnit;
+use App\Modules\Organization\Models\PositionGrade;
 use App\Modules\Platform\Contracts\ImportContext;
+use App\Modules\Platform\Contracts\ImportRowException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PeopleTestCase;
 
@@ -80,8 +82,53 @@ final class OrganizationImportHandlersTest extends PeopleTestCase
         );
     }
 
+    public function test_position_normalize_rejects_an_unknown_grade_without_writes(): void
+    {
+        $before = $this->businessCounts();
+
+        try {
+            $this->normalizePosition(['grade' => 'NO-SUCH-GRADE']);
+            $this->fail('An unknown grade must be rejected during preview.');
+        } catch (ImportRowException $exception) {
+            $this->assertSame('POSITION_GRADE_NOT_FOUND', $exception->errorCode);
+            $this->assertSame('grade', $exception->field);
+            $this->assertSame('职级不存在或已停用。', $exception->getMessage());
+        }
+
+        $this->assertSame($before, $this->businessCounts(), 'A rejected grade must not write business tables.');
+    }
+
+    public function test_position_normalize_rejects_an_inactive_grade_without_writes(): void
+    {
+        $this->createGrade('P-INACTIVE', active: false);
+        $before = $this->businessCounts();
+
+        try {
+            $this->normalizePosition(['grade' => 'P-INACTIVE']);
+            $this->fail('An inactive grade must be rejected during preview.');
+        } catch (ImportRowException $exception) {
+            $this->assertSame('POSITION_GRADE_NOT_FOUND', $exception->errorCode);
+            $this->assertSame('grade', $exception->field);
+            $this->assertSame('职级不存在或已停用。', $exception->getMessage());
+        }
+
+        $this->assertSame($before, $this->businessCounts(), 'A rejected grade must not write business tables.');
+    }
+
+    public function test_position_normalize_accepts_an_active_grade_without_writes(): void
+    {
+        $this->createGrade('P-ACTIVE');
+        $before = $this->businessCounts();
+
+        $normalized = $this->normalizePosition(['grade' => 'P-ACTIVE']);
+
+        $this->assertSame('P-ACTIVE', $normalized['grade']);
+        $this->assertSame($before, $this->businessCounts(), 'Successful grade validation must not write business tables.');
+    }
+
     public function test_normalize_and_classify_perform_zero_business_writes(): void
     {
+        $this->createGrade('P5');
         $unit = $this->scenario()->orgUnit('IMPORT-EXISTING-ORG', null, '已有部门');
         $person = $this->scenario()->person(['legal_name' => '合成负责人']);
         $this->scenario()->employment($person, 'MGR-0001');
@@ -249,6 +296,7 @@ final class OrganizationImportHandlersTest extends PeopleTestCase
 
     public function test_real_commit_creates_departments_and_positions_through_owning_services(): void
     {
+        $this->createGrade('P6');
         $context = $this->context();
         $person = $this->scenario()->person(['legal_name' => '合成组织负责人']);
         $employment = $this->scenario()->employment($person, 'ORG-MGR-0001');
@@ -327,7 +375,35 @@ final class OrganizationImportHandlersTest extends PeopleTestCase
         return new PositionImportHandler(
             app(\App\Modules\Organization\Contracts\OrganizationDirectory::class),
             app(\App\Modules\Organization\Services\PositionService::class),
+            app(\App\Modules\Organization\Services\PositionCatalogService::class),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function normalizePosition(array $overrides = []): array
+    {
+        return $this->positionHandler()->normalize(array_merge([
+            'code' => 'IMPORT-GRADE-POSITION',
+            'title' => '导入职级岗位',
+            'org_unit_code' => '',
+            'grade' => '',
+            'headcount_limit' => '',
+            'valid_from' => '2026-12-01',
+            'valid_to' => '',
+        ], $overrides), $this->context());
+    }
+
+    private function createGrade(string $code, bool $active = true): void
+    {
+        PositionGrade::query()->create([
+            'code' => $code,
+            'name' => "Synthetic Grade {$code}",
+            'level' => 5,
+            'active' => $active,
+        ]);
     }
 
     private function context(): ImportContext

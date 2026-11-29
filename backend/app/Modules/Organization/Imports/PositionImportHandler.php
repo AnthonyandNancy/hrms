@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Imports;
 
 use App\Modules\Organization\Contracts\OrganizationDirectory;
+use App\Modules\Organization\Services\PositionCatalogService;
 use App\Modules\Organization\Services\PositionService;
 use App\Modules\Platform\Contracts\Concerns\ValidatesImportRows;
 use App\Modules\Platform\Contracts\ImportContext;
 use App\Modules\Platform\Contracts\ImportDomainHandler;
 use App\Modules\Platform\Contracts\ImportRowException;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\ValidationException;
 
 /**
  * Organization-owned position importer. Preview resolves department
@@ -26,6 +28,7 @@ final class PositionImportHandler implements ImportDomainHandler
     public function __construct(
         private readonly OrganizationDirectory $organization,
         private readonly PositionService $positions,
+        private readonly PositionCatalogService $catalog,
     ) {}
 
     public function type(): string
@@ -73,6 +76,14 @@ final class PositionImportHandler implements ImportDomainHandler
 
         if ($validTo !== null && $validTo <= $validFrom) {
             throw new ImportRowException('INVALID_DATE_RANGE', 'valid_to', '失效日期必须晚于生效日期。');
+        }
+
+        if ($grade !== null) {
+            try {
+                $this->catalog->assertActiveGrade($grade);
+            } catch (ValidationException $exception) {
+                throw new ImportRowException('POSITION_GRADE_NOT_FOUND', 'grade', '职级不存在或已停用。');
+            }
         }
 
         $orgUnitId = null;
