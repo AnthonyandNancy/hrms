@@ -25,6 +25,7 @@ export const useSessionStore = defineStore('session', () => {
   const authVersion = ref<number | null>(null)
   const accessiblePages = ref<PermissionPage[]>([])
   const serverMenus = ref<MenuNode[]>([])
+  const canonicalMenusPresent = ref(false)
   const pageActions = ref<Record<string, string[]>>({})
   const grants = ref<PermissionGrant[]>([])
   const permissionSnapshot = computed<PermissionSnapshot>(() => ({
@@ -44,14 +45,14 @@ export const useSessionStore = defineStore('session', () => {
 
   const isAuthenticated = computed(() => status.value === 'authenticated' && principal.value !== null)
   const navigation = computed(() => {
-    if (accessiblePages.value.length > 0 || serverMenus.value.length > 0) {
+    if (canonicalMenusPresent.value) {
       return visibleNavigationFromProjection(
         capabilities.value,
         accessiblePages.value,
         serverMenus.value,
       )
     }
-    // V2.6 compatibility when only the legacy page list was projected.
+    // V2.6 compatibility: no canonical `menus` field was projected.
     return visibleNavigation(capabilities.value, pages.value)
   })
   const can = (capability: string | undefined): boolean =>
@@ -87,6 +88,7 @@ export const useSessionStore = defineStore('session', () => {
     authVersion.value = null
     accessiblePages.value = []
     serverMenus.value = []
+    canonicalMenusPresent.value = false
     pageActions.value = {}
     grants.value = []
     permissionsError.value = null
@@ -130,6 +132,7 @@ export const useSessionStore = defineStore('session', () => {
     authVersion.value = result.auth_version
     accessiblePages.value = result.accessible_pages
     serverMenus.value = result.menus
+    canonicalMenusPresent.value = result.canonical_menus_present
     pageActions.value = Object.fromEntries(
       Object.entries(result.page_actions).map(([pageCode, actions]) => [pageCode, [...actions]]),
     )
@@ -240,6 +243,7 @@ export const useSessionStore = defineStore('session', () => {
     authVersion,
     accessiblePages,
     serverMenus,
+    canonicalMenusPresent,
     pageActions,
     grants,
     permissionSnapshot,

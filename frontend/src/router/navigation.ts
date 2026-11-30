@@ -284,11 +284,13 @@ export function visibleNavigation(
 function projectedPageGroup(
   pageCode: string,
   pagesByCode: ReadonlyMap<string, PermissionPage>,
+  directoryGroup: NavigationGroup = 'system',
 ): NavigationGroup {
-  const page = pagesByCode.get(pageCode)
-  if (page?.menu_group) return GROUP_BY_MENU[page.menu_group] ?? 'system'
   const registryPage = PAGE_REGISTRY.find((entry) => entry.name === pageCode)
-  return registryPage?.menu ? pageGroupKey(registryPage) : 'system'
+  if (registryPage?.menu) return pageGroupKey(registryPage)
+  const page = pagesByCode.get(pageCode)
+  if (page?.menu_group) return GROUP_BY_MENU[page.menu_group] ?? directoryGroup
+  return directoryGroup
 }
 
 /**
@@ -303,19 +305,12 @@ export function visibleNavigationFromProjection(
   accessiblePages: readonly PermissionPage[],
   menus: readonly MenuNode[],
 ): NavigationItem[] {
-  if (menus.length === 0) {
-    const visibleLegacyPages = accessiblePages
-      .filter((page) => page.menu_visible && page.state === 'ACTIVE')
-      .map((page) => ({ pageCode: page.page_code, path: page.path }))
-    return visibleNavigation(capabilities, visibleLegacyPages)
-  }
-
   const granted = new Set(capabilities)
   const pagesByCode = new Map(accessiblePages.map((page) => [page.page_code, page]))
   const childrenByGroup = new Map<NavigationGroup, NavigationChild[]>()
   const seenPageCodes = new Set<string>()
 
-  const appendPage = (page: PermissionMenuPage, group: NavigationGroup): void => {
+  const appendPage = (page: PermissionMenuPage, directoryGroup: NavigationGroup): void => {
     if (seenPageCodes.has(page.page_code)) return
     const projectedPage = pagesByCode.get(page.page_code)
     if (
@@ -328,6 +323,7 @@ export function visibleNavigationFromProjection(
     if (page.capability !== 'public' && !granted.has(page.capability)) return
 
     seenPageCodes.add(page.page_code)
+    const group = projectedPageGroup(page.page_code, pagesByCode, directoryGroup)
     const children = childrenByGroup.get(group) ?? []
     children.push({
       key: page.page_code,
@@ -356,7 +352,7 @@ export function visibleNavigationFromProjection(
     if (menu.kind === 'directory') {
       visitDirectory(menu)
     } else {
-      appendPage(menu, projectedPageGroup(menu.page_code, pagesByCode))
+      appendPage(menu, 'system')
     }
   }
 

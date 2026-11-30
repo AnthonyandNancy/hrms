@@ -384,4 +384,108 @@ describe('canonical V2.7 menu projection', () => {
     expect(auditOnly.find((item) => item.group === 'system')?.children.map((entry) => entry.key))
       .toEqual(['system-audit'])
   })
+
+  it('applies stable page registry overrides before custom directory labels', () => {
+    const page = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+      menuGroup: string | null,
+    ): Record<string, unknown> => ({
+      id: order,
+      page_code: pageCode,
+      path,
+      label,
+      name_zh: label,
+      menu_group: menuGroup,
+      menu_label: label,
+      icon: 'Lock',
+      order,
+      sort_order: order,
+      menu_visible: true,
+      state: 'ACTIVE',
+      required_read_code: capability,
+      required_capability: capability,
+    })
+    const child = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      key: pageCode,
+      page_code: pageCode,
+      path,
+      label,
+      icon: 'Lock',
+      order,
+      capability,
+    })
+
+    const projection = normalisePermissionsProjection({
+      catalog_version: 5,
+      auth_version: 2,
+      accessible_pages: [
+        page('benefits', '/benefits', '福利', 'benefit.read', 110, '自定义导航'),
+        page('notifications', '/notifications', '通知', 'notification.read', 113, '自定义导航'),
+        page('synthetic-payroll-page', '/synthetic-payroll', '自定义薪资页', 'synthetic.payroll.read', 120, '薪资管理'),
+        page('synthetic-directory-page', '/synthetic-directory', '目录回退页', 'synthetic.directory.read', 121, null),
+      ],
+      menus: [
+        {
+          key: 'CUSTOM_NAVIGATION',
+          label: '自定义导航',
+          path: '/benefits',
+          icon: 'Lock',
+          order: 100,
+          expandable: true,
+          pages: [],
+          children: [
+            child('benefits', '/benefits', '福利', 'benefit.read', 110),
+            child('notifications', '/notifications', '通知', 'notification.read', 113),
+            child('synthetic-payroll-page', '/synthetic-payroll', '自定义薪资页', 'synthetic.payroll.read', 120),
+          ],
+        },
+        {
+          key: 'CUSTOM_DIRECTORY_FALLBACK',
+          label: '薪资管理',
+          path: '/synthetic-directory',
+          icon: 'Money',
+          order: 101,
+          expandable: true,
+          pages: [],
+          children: [
+            child('synthetic-directory-page', '/synthetic-directory', '目录回退页', 'synthetic.directory.read', 121),
+          ],
+        },
+      ],
+      page_actions: {},
+      grants: [],
+      action_codes: ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      actions: ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      denied: [],
+      field_capabilities: [],
+      scope_labels: [],
+      action_definitions: {},
+      wildcard: false,
+    })
+
+    const navigation = visibleNavigationFromProjection(
+      ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    const byGroup = new Map(navigation.map((group) => [group.group, group]))
+    expect(byGroup.get('payroll')?.children.map((entry) => entry.path)).toEqual([
+      '/benefits',
+      '/synthetic-payroll',
+      '/synthetic-directory',
+    ])
+    expect(byGroup.get('engagement')?.children.map((entry) => entry.path)).toEqual(['/notifications'])
+    expect(byGroup.get('system')?.children.some((entry) => entry.path === '/benefits') ?? false).toBe(false)
+    expect(byGroup.get('system')?.children.some((entry) => entry.path === '/notifications') ?? false).toBe(false)
+  })
 })

@@ -322,6 +322,25 @@ describe('V2.7 permission projection', () => {
     expect(session.canPage('/payroll')).toBe(true)
   })
 
+  it('treats present-empty or malformed canonical menus as authoritative', async () => {
+    for (const menus of [[], null]) {
+      setActivePinia(createPinia())
+      auth.bootstrap.mockResolvedValue(authenticated)
+      auth.permissions.mockResolvedValue(permissions({ menus }))
+
+      const session = useSessionStore()
+      await session.bootstrap()
+
+      expect(session.canonicalMenusPresent, JSON.stringify(menus)).toBe(true)
+      expect(
+        session.navigation.flatMap((group) => group.children.map((child) => child.path)),
+        JSON.stringify(menus),
+      ).not.toContain('/hr/employees')
+      expect(session.canPage('hr-employees')).toBe(true)
+      expect(session.canPage('/hr/employees')).toBe(true)
+    }
+  })
+
   it('fails closed when the canonical accessible_pages field is present but malformed', () => {
     const projection = normalisePermissionsProjection({
       catalog_version: 1,
@@ -342,6 +361,20 @@ describe('V2.7 permission projection', () => {
 
     expect(projection.accessible_pages).toEqual([])
     expect(projection.pages).toEqual([])
+    expect(projection.canonical_menus_present).toBe(true)
+  })
+
+  it('keeps mock mode on explicit legacy navigation instead of an authoritative empty menu', async () => {
+    const { createMockAdapter } = await vi.importActual<typeof import('@/mocks/adapter')>('@/mocks/adapter')
+    const adapter = createMockAdapter({ delay: 0 })
+    const login = await adapter.auth.login({
+      username: 'demo.admin',
+      password: 'Demo!2026',
+    })
+    expect(login.status).toBe('AUTHENTICATED')
+    const projection = await adapter.auth.permissions()
+    expect(projection.canonical_menus_present).toBe(false)
+    document.cookie = 'hrms_mock_role=; Max-Age=0; path=/'
   })
 
   it('migrates legacy pages/actions compatibility fields into the V2.7 projection', async () => {
@@ -349,7 +382,6 @@ describe('V2.7 permission projection', () => {
     auth.bootstrap.mockResolvedValue(authenticated)
     auth.permissions.mockResolvedValue({
       pages: [{ page_code: 'hr-employees', path: '/hr/employees' }],
-      menus: [],
       actions: ['people.employee.read'],
       field_capabilities: [],
       scope_labels: [],
@@ -361,6 +393,7 @@ describe('V2.7 permission projection', () => {
     await session.bootstrap()
 
     expect(session.catalogVersion).toBe(0)
+    expect(session.canonicalMenusPresent).toBe(false)
     expect(session.accessiblePages).toHaveLength(1)
     expect(session.accessiblePages[0]?.page_code).toBe('hr-employees')
     expect(session.pageActions).toEqual({})

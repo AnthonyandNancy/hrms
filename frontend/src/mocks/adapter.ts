@@ -2549,12 +2549,14 @@ export function createMockAdapter(options: { delay?: number } = {}): ApiAdapter 
             .filter((action) => capabilities.has(action.capability))
             .map((action) => action.key),
         ]))
+        // The mock repository intentionally has no canonical menu tree. Omit
+        // `menus` so the session uses the legacy page-derived navigation path;
+        // an explicit empty array would authoritatively hide every sidebar item.
         return current(normalisePermissionsProjection({
           catalog_version: 0,
           auth_version: currentSession.principal?.authVersion ?? 1,
           roles: [],
           accessible_pages: pages,
-          menus: [],
           page_actions: pageActions,
           grants: [],
           action_codes: [...capabilities],

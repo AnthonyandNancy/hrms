@@ -865,6 +865,8 @@ export type PermissionProjection = {
   scope_labels: PermissionScopeLabel[]
   action_definitions: Record<string, PermissionActionDefinition[]>
   wildcard: boolean
+  /** Normalizer metadata: true when the server supplied a canonical `menus` field. */
+  canonical_menus_present: boolean
   /** Compatibility aliases retained for V2.6 consumers. */
   actions: string[]
   pages: PermissionPage[]
@@ -1166,7 +1168,8 @@ export function normalisePermissionsProjection(value: unknown): PermissionProjec
     }).filter((role): role is PermissionRole => role !== null)
     : []
 
-  const menus = Array.isArray(row.menus)
+  const canonicalMenusPresent = permissionHas(row, 'menus')
+  const menus = canonicalMenusPresent && Array.isArray(row.menus)
     ? row.menus.map(normalisePermissionMenu).filter((menu): menu is MenuNode => menu !== null)
     : []
   const grants = Array.isArray(row.grants)
@@ -1207,6 +1210,7 @@ export function normalisePermissionsProjection(value: unknown): PermissionProjec
     scope_labels: scopeLabels,
     action_definitions: normaliseActionDefinitions(row.action_definitions),
     wildcard: row.wildcard === true,
+    canonical_menus_present: canonicalMenusPresent,
     actions: [...canonicalActionCodes],
     pages: accessiblePages,
   }
