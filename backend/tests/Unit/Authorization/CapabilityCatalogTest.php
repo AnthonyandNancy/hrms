@@ -140,9 +140,10 @@ class CapabilityCatalogTest extends TestCase
         $catalog = new CapabilityCatalog;
 
         // V2.5 added nine explicit import capabilities to the 171-code V2.4
-        // baseline. V2.7 adds platform.settings.read for a real settings-page
-        // read decision; the contract must stay additive rather than replace codes.
-        $this->assertCount(181, $catalog->codes(), 'The catalog is the V2.4 baseline plus nine V2.5 imports and platform.settings.read.');
+        // baseline. V2.7 adds platform.settings.read plus the 25 remaining
+        // granular IAM publication capabilities; the contract stays additive
+        // until Step 15 can retire superseded codes safely.
+        $this->assertCount(207, $catalog->codes(), 'The catalog is the V2.4 baseline plus nine V2.5 imports and 26 V2.7 IAM capabilities.');
     }
 
     public function test_no_template_grant_exceeds_its_capability_field_profile(): void
@@ -197,27 +198,33 @@ class CapabilityCatalogTest extends TestCase
         $this->assertSame([], $violations, implode(' ', $violations));
     }
 
-    public function test_system_admin_governance_capabilities_are_reachable_through_its_wildcard(): void
+    public function test_system_admin_governance_capabilities_are_explicit_and_not_wildcarded(): void
     {
-        // ADR-0024: SYSTEM_ADMIN carries exactly one wildcard grant, so every
-        // catalogued capability — including platform governance — is reachable
-        // without an explicit per-code grant. This asserts reachability rather
-        // than demanding grants that would contradict that ADR.
+        // V2.7 makes SYSTEM_ADMIN an ordinary, editable role. IAM and settings
+        // governance are explicit grants; only SUPER_ADMIN retains the wildcard.
         $template = RoleTemplateCatalog::find('SYSTEM_ADMIN');
         $this->assertNotNull($template);
-        $this->assertSame([\App\Shared\Authorization\CapabilityWildcard::WILDCARD], $template->capabilityCodes());
+        $this->assertNotContains(\App\Shared\Authorization\CapabilityWildcard::WILDCARD, $template->capabilityCodes());
 
         $catalog = new CapabilityCatalog;
 
         foreach ([
-            'time.attendance.device.read',
+            'iam.page.read',
+            'iam.permission.read',
+            'iam.role.authorize',
+            'iam.user.assign-roles',
+            'iam.audit.export',
+            'platform.settings.read',
             'system.dictionary.manage',
             'system.parameter.manage',
-            'system.backup.manage',
-            'notification.template.manage',
-            'notification.delivery.manage',
         ] as $code) {
-            $this->assertTrue($catalog->has($code), "{$code} must be catalogued so the wildcard reaches it.");
+            $this->assertTrue($catalog->has($code), "{$code} must be catalogued.");
+            $this->assertContains($code, $template->capabilityCodes(), "SYSTEM_ADMIN must explicitly grant {$code}.");
+        }
+
+        foreach ($template->grants as $grant) {
+            $this->assertStringStartsNotWith('payroll.', $grant->capabilityCode);
+            $this->assertNotSame(FieldProfile::P3_RESTRICTED, $grant->fieldProfile);
         }
     }
 

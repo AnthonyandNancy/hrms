@@ -14,12 +14,13 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_capability_sync_upserts_templates_without_deleting_custom_authorization(): void
+    public function test_deprecated_alias_publishes_the_catalog_without_overwriting_ordinary_roles(): void
     {
         Role::query()->create([
             'code' => 'CUSTOM_COMPLIANCE',
             'name' => '自定义合规角色',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
             'owner' => 1,
             'purpose' => 'Synthetic custom role used to prove catalogue sync is non-destructive.',
             'expires_at' => '2027-12-31 00:00:00',
@@ -37,12 +38,24 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
             'field_profile' => 'P1_INTERNAL',
         ]);
 
-        $this->artisan('iam:sync-capabilities')->assertExitCode(0);
+        $this->artisan('iam:sync-capabilities')
+            ->expectsOutputToContain('deprecated')
+            ->assertExitCode(0);
 
+        $this->assertDatabaseHas('roles', [
+            'code' => 'CUSTOM_COMPLIANCE',
+            'name' => '自定义合规角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'purpose' => 'Synthetic custom role used to prove catalogue sync is non-destructive.',
+            'expires_at' => '2027-12-31 00:00:00',
+        ]);
+        $this->assertSame(1, RolePage::query()->where('role_code', 'CUSTOM_COMPLIANCE')->count());
         $this->assertDatabaseHas('role_pages', [
             'role_code' => 'CUSTOM_COMPLIANCE',
             'page_code' => 'workspace',
         ]);
+        $this->assertSame(1, RoleCapability::query()->where('role_code', 'CUSTOM_COMPLIANCE')->count());
         $this->assertDatabaseHas('role_capabilities', [
             'role_code' => 'CUSTOM_COMPLIANCE',
             'capability_code' => 'people.employee.read',

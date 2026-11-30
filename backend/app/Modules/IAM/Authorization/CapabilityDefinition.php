@@ -26,6 +26,12 @@ final class CapabilityDefinition
         public readonly string $risk,
         public readonly ?string $sodGroup,
         public readonly string $description,
+        public readonly ?string $nameZh = null,
+        public readonly ?string $moduleCode = null,
+        public readonly string $state = 'ACTIVE',
+        public readonly bool $protected = false,
+        public readonly int $version = 1,
+        public readonly ?string $registryRef = null,
     ) {}
 
     /**
@@ -42,6 +48,12 @@ final class CapabilityDefinition
             'risk' => $this->risk,
             'sod_group' => $this->sodGroup,
             'description' => $this->description,
+            'name_zh' => $this->nameZh,
+            'module_code' => $this->moduleCode,
+            'state' => $this->state,
+            'protected' => $this->protected,
+            'version' => $this->version,
+            'registry_ref' => $this->registryRef,
         ];
     }
 }

@@ -1,0 +1,661 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\IAM;
+
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
+use App\Modules\Platform\Models\MenuOverride;
+use App\Shared\Authorization\FieldProfile;
+use App\Shared\Time\Clock;
+use App\Shared\Time\FrozenClock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class V27CatalogSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->instance(Clock::class, new FrozenClock('2026-11-30T10:00:00Z'));
+    }
+
+    public function test_dry_run_makes_zero_writes_and_reports_the_pending_publication(): void
+    {
+        $this->artisan('iam:sync-catalog', [
+            '--dry-run' => true,
+            '--reason' => 'Synthetic v27 dry run',
+        ])
+            ->expectsOutputToContain('dry run')
+            ->assertExitCode(0);
+
+        foreach ([
+            'capabilities',
+            'iam_pages',
+            'iam_page_actions',
+            'iam_catalog_revisions',
+            'roles',
+            'role_capabilities',
+            'role_pages',
+            'authority_bindings',
+            'audit_events',
+        ] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
+
+    public function test_first_publication_activates_the_complete_generated_baseline_and_records_one_revision(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'v27 baseline'])
+            ->expectsOutputToContain('Published catalog version 1')
+            ->assertExitCode(0);
+
+        $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
+        $expectedActions = array_sum(array_map(
+            static fn (array $page): int => count($page['actions']),
+            $resources['pages'],
+        ));
+
+        $this->assertSame(207, Capability::query()->count());
+        $this->assertSame(count($resources['pages']), IamPage::query()->count());
+        $this->assertSame($expectedActions, IamPageAction::query()->where('state', 'ACTIVE')->count());
+        $this->assertSame(count($resources['pages']), IamPage::query()->where('state', 'ACTIVE')->count());
+        $this->assertSame(0, Role::query()->count(), 'Catalog publication must not create role presets.');
+        $this->assertSame(0, RoleCapability::query()->count(), 'Catalog publication must not grant capabilities.');
+        $this->assertSame(0, RolePage::query()->count(), 'Catalog publication must not grant pages.');
+
+        $revision = IamCatalogRevision::query()->sole();
+        $this->assertSame(1, (int) $revision->version);
+        $this->assertSame('PUBLISHED', (string) $revision->status);
+        $this->assertSame($resources['registry_digest'], (string) $revision->registry_digest);
+        $this->assertSame('v27 baseline', (string) $revision->reason);
+        $this->assertNotNull($revision->published_at);
+    }
+
+    public function test_second_sync_preserves_db_owned_page_fields_and_ordinary_role_authority(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'baseline'])->assertExitCode(0);
+
+        $page = IamPage::query()->where('page_code', 'attendance')->firstOrFail();
+        $page->forceFill([
+            'route_key' => 'tampered-route',
+            'component_key' => 'tampered-component',
+            'required_read_code' => 'iam.session.manage',
+            'name_zh' => 'Synthetic custom attendance',
+            'icon_key' => 'Lock',
+            'sort_order' => 909,
+            'menu_visible' => false,
+            'state' => 'DISABLED',
+            'protected' => true,
+        ])->save();
+
+        $role = Role::query()->create([
+            'code' => 'CUSTOM_PRESERVED',
+            'name' => 'Synthetic preserved role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role retained across catalog publication.',
+            'expires_at' => null,
+        ]);
+        RolePage::query()->create([
+            'role_code' => $role->code,
+            'page_code' => 'attendance',
+            'created_at' => now(),
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P2_SENSITIVE->value,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'second publication'])->assertExitCode(0);
+
+        $page->refresh();
+        $this->assertSame('attendance', (string) $page->route_key);
+        $this->assertSame('attendance/index', (string) $page->component_key);
+        $this->assertSame('time.attendance.read', (string) $page->required_read_code);
+        $this->assertSame('Synthetic custom attendance', (string) $page->name_zh);
+        $this->assertSame('Lock', (string) $page->icon_key);
+        $this->assertSame(909, (int) $page->sort_order);
+        $this->assertFalse((bool) $page->menu_visible);
+        $this->assertSame('DISABLED', (string) $page->state);
+        $this->assertTrue((bool) $page->protected);
+
+        $role->refresh();
+        $this->assertSame('Synthetic preserved role', (string) $role->name);
+        $this->assertSame('NORMAL', (string) $role->kind);
+        $this->assertSame('ACTIVE', (string) $role->status);
+        $this->assertSame('Synthetic role retained across catalog publication.', (string) $role->purpose);
+        $this->assertNull($role->expires_at);
+        $this->assertSame(1, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame('attendance', RolePage::query()->where('role_code', $role->code)->sole()->page_code);
+        $this->assertSame(1, RoleCapability::query()->where('role_code', $role->code)->count());
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P2_SENSITIVE->value,
+        ]);
+
+        $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
+        $this->assertSame(1, IamCatalogRevision::query()->where('status', 'SUPERSEDED')->count());
+        $this->assertSame(2, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole()->version);
+    }
+
+    public function test_menu_overrides_are_imported_once_on_first_publication(): void
+    {
+        MenuOverride::query()->create([
+            'page_code' => 'attendance',
+            'label' => 'Synthetic imported attendance',
+            'visible' => false,
+            'sort_order' => 77,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'baseline with menu override'])->assertExitCode(0);
+
+        $page = IamPage::query()->where('page_code', 'attendance')->sole();
+        $this->assertSame('Synthetic imported attendance', (string) $page->name_zh);
+        $this->assertFalse((bool) $page->menu_visible);
+        $this->assertSame(77, (int) $page->sort_order);
+        $this->assertSame('ACTIVE', (string) $page->state);
+
+        MenuOverride::query()->where('page_code', 'attendance')->update([
+            'label' => 'Synthetic later override',
+            'visible' => true,
+            'sort_order' => 1,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'second publication'])->assertExitCode(0);
+
+        $page->refresh();
+        $this->assertSame('Synthetic imported attendance', (string) $page->name_zh);
+        $this->assertFalse((bool) $page->menu_visible);
+        $this->assertSame(77, (int) $page->sort_order);
+    }
+
+    public function test_new_pages_are_draft_after_the_baseline_and_catalog_sync_grants_them_to_no_role(): void
+    {
+        IamPage::query()->create([
+            'page_code' => 'attendance',
+            'node_type' => 'workspace',
+            'route_key' => 'attendance',
+            'component_key' => 'attendance/index',
+            'name_zh' => 'Attendance baseline',
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => 'time.attendance.read',
+            'protected' => false,
+            'version' => 1,
+        ]);
+        IamCatalogRevision::query()->create([
+            'version' => 1,
+            'registry_digest' => str_repeat('a', 64),
+            'status' => 'PUBLISHED',
+            'diff_json' => ['baseline' => true],
+            'reason' => 'Synthetic prior publication',
+            'published_at' => now(),
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'add pages'])->assertExitCode(0);
+
+        $this->assertSame(37, IamPage::query()->count());
+        $this->assertSame(1, IamPage::query()->where('state', 'ACTIVE')->count());
+        $this->assertSame(36, IamPage::query()->where('state', 'DRAFT')->count());
+        $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'attendance')->sole()->state);
+        $this->assertSame(0, RolePage::query()->count(), 'Catalog publication must not grant pages to roles.');
+    }
+
+    public function test_missing_resources_are_retired_without_deleting_grant_history(): void
+    {
+        $this->capabilityRow('legacy.catalog.read', FieldProfile::P1_INTERNAL, ['COMPANY']);
+        $role = Role::query()->create([
+            'code' => 'LEGACY_HOLDER',
+            'name' => 'Synthetic legacy holder',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role preserving retired grant evidence.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'legacy.catalog.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+        AuthorityBinding::query()->create([
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'legacy.catalog.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'anchor_key' => 0,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'purpose_code' => 'LEGACY_HOLDER',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'source_type' => 'ROLE',
+            'source_id' => null,
+            'source_binding_key' => '',
+            'auth_version' => 1,
+            'created_at' => '2026-01-01 00:00:00',
+        ]);
+        IamPage::query()->create([
+            'page_code' => 'legacy-page',
+            'node_type' => 'governance',
+            'route_key' => 'legacy-page',
+            'component_key' => 'legacy/page',
+            'name_zh' => 'Legacy page',
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => 'legacy.catalog.read',
+            'protected' => false,
+            'version' => 1,
+        ]);
+        IamPageAction::query()->create([
+            'page_code' => 'legacy-page',
+            'action_key' => 'legacy.catalog.read',
+            'capability_code' => 'legacy.catalog.read',
+            'label_zh' => 'Legacy read',
+            'sort_order' => 1,
+            'state' => 'ACTIVE',
+            'registry_ref' => 'legacy.catalog.read',
+            'version' => 1,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'retire legacy'])->assertExitCode(0);
+
+        $this->assertSame('RETIRED', (string) Capability::query()->whereKey('legacy.catalog.read')->sole()->state);
+        $this->assertSame('RETIRED', (string) IamPage::query()->where('page_code', 'legacy-page')->sole()->state);
+        $this->assertSame('RETIRED', (string) IamPageAction::query()->where('action_key', 'legacy.catalog.read')->sole()->state);
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => 'LEGACY_HOLDER',
+            'capability_code' => 'legacy.catalog.read',
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'legacy.catalog.read',
+            'auth_version' => 1,
+        ]);
+        $this->assertSame(1, RoleCapability::query()->where('role_code', 'LEGACY_HOLDER')->count());
+    }
+
+    public function test_security_reduction_is_reported_by_dry_run_and_refused_without_acceptance_without_writes(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY', 'ORG_UNIT']);
+        $role = Role::query()->create([
+            'code' => 'REDUCTION_HOLDER',
+            'name' => 'Synthetic reduction holder',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role proving reduction preflight.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect reduction'])
+            ->expectsOutputToContain('security reduction')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('capabilities', 1);
+        $this->assertDatabaseCount('iam_pages', 0);
+        $this->assertDatabaseCount('iam_page_actions', 0);
+        $this->assertDatabaseCount('iam_catalog_revisions', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'reject reduction'])
+            ->expectsOutputToContain('--accept-security-reduction')
+            ->assertExitCode(1);
+
+        $this->assertDatabaseCount('capabilities', 1);
+        $this->assertDatabaseCount('iam_pages', 0);
+        $this->assertDatabaseCount('iam_page_actions', 0);
+        $this->assertDatabaseCount('iam_catalog_revisions', 0);
+        $this->assertDatabaseCount('audit_events', 0);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) Capability::query()->whereKey('platform.settings.read')->sole()->field_profile_max);
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => 'REDUCTION_HOLDER',
+            'capability_code' => 'platform.settings.read',
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+    }
+
+    public function test_accepted_security_reduction_trims_only_illegal_profile_and_anchor_grants_and_audits(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY', 'ORG_UNIT']);
+        $role = Role::query()->create([
+            'code' => 'ACCEPTED_REDUCTION',
+            'name' => 'Synthetic accepted reduction',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role proving minimal reduction therapy.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_id' => 55,
+            'anchor_key' => '55',
+            'field_profile' => FieldProfile::P2_SENSITIVE->value,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'iam.role.manage',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->authorityBinding($user, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED);
+        $this->authorityBinding($user, 'platform.settings.read', 'ORG_UNIT', 55, 55, FieldProfile::P2_SENSITIVE);
+        $this->authorityBinding($user, 'iam.role.manage', 'COMPANY', null, 0, FieldProfile::P1_INTERNAL);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'accepted reduction',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(1, RoleCapability::query()
+            ->where('role_code', $role->code)
+            ->where('capability_code', 'platform.settings.read')
+            ->count());
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'ORG_UNIT',
+        ]);
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => $role->code,
+            'capability_code' => 'iam.role.manage',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+
+        $newVersion = (int) $user->fresh()->auth_version;
+        $this->assertGreaterThan(1, $newVersion);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'auth_version' => $newVersion,
+        ]);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'ORG_UNIT',
+            'auth_version' => $newVersion,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'iam.role.manage',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'auth_version' => $newVersion,
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'actor_user_id' => null,
+            'action' => 'iam.catalog.security_reduction',
+            'aggregate_type' => 'iam_catalog',
+        ]);
+        $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
+    }
+
+    public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'seed baseline'])->assertExitCode(0);
+
+        $this->artisan('iam:seed-role-presets')
+            ->expectsOutputToContain('created=13 skipped=0')
+            ->assertExitCode(0);
+
+        $this->assertSame(13, Role::query()->count(), 'SUPER_ADMIN plus twelve ordinary presets; EMPLOYEE is not auto-created.');
+        $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
+        $this->assertSame(1, Role::query()->where('kind', 'PROTECTED')->count());
+        $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->where('kind', 'PROTECTED')->where('status', 'ACTIVE')->count());
+        $this->assertSame(1, RoleCapability::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('capability_code', '*')
+            ->count());
+        $this->assertSame(
+            IamPage::query()->where('state', 'ACTIVE')->count(),
+            RolePage::query()->where('role_code', 'SUPER_ADMIN')->count(),
+        );
+
+        $systemAdmin = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
+        $this->assertSame('NORMAL', (string) $systemAdmin->kind);
+        $this->assertSame('ACTIVE', (string) $systemAdmin->status);
+        $this->assertNull($systemAdmin->expires_at);
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'capability_code' => '*',
+        ]);
+        foreach (['iam.page.read', 'iam.permission.read', 'iam.role.authorize', 'iam.user.assign-roles', 'iam.audit.export', 'iam.binding.manage', 'platform.settings.read', 'system.settings.manage'] as $code) {
+            $this->assertDatabaseHas('role_capabilities', [
+                'role_code' => 'SYSTEM_ADMIN',
+                'capability_code' => $code,
+            ]);
+        }
+        $this->assertSame(0, RoleCapability::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('capability_code', 'like', 'payroll.%')
+            ->count());
+        $this->assertSame(0, RoleCapability::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('field_profile', FieldProfile::P3_RESTRICTED->value)
+            ->count());
+
+        foreach (Role::query()->where('code', '!=', 'SUPER_ADMIN')->get() as $role) {
+            $this->assertSame('NORMAL', (string) $role->kind);
+            $this->assertSame('ACTIVE', (string) $role->status);
+            $this->assertNull($role->expires_at);
+        }
+
+        $member = User::factory()->create([
+            'username' => 'synthetic-preserve-member',
+            'password_hash' => 'synthetic-password-hash',
+            'auth_version' => 1,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => 'HR_ADMIN',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic seed preservation',
+            'auth_version' => 1,
+        ]);
+        $passwordHash = (string) $member->fresh()?->password_hash;
+
+        $hr = Role::query()->whereKey('HR_ADMIN')->sole();
+        $hr->forceFill([
+            'name' => 'Synthetic edited HR role',
+            'purpose' => 'Synthetic edited purpose retained across seeding.',
+            'status' => 'SUSPENDED',
+        ])->save();
+        RoleCapability::query()->where('role_code', 'HR_ADMIN')->delete();
+        RoleCapability::query()->create([
+            'role_code' => 'HR_ADMIN',
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RolePage::query()->where('role_code', 'HR_ADMIN')->delete();
+        RolePage::query()->create([
+            'role_code' => 'HR_ADMIN',
+            'page_code' => 'workspace',
+            'created_at' => now(),
+        ]);
+
+        $this->artisan('iam:seed-role-presets')
+            ->expectsOutputToContain('skipped')
+            ->assertExitCode(0);
+
+        $this->assertSame(13, Role::query()->count());
+        $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->count());
+        $this->assertSame(
+            IamPage::query()->where('state', 'ACTIVE')->count(),
+            RolePage::query()->where('role_code', 'SUPER_ADMIN')->count(),
+        );
+        $hr->refresh();
+        $this->assertSame('Synthetic edited HR role', (string) $hr->name);
+        $this->assertSame('Synthetic edited purpose retained across seeding.', (string) $hr->purpose);
+        $this->assertSame('SUSPENDED', (string) $hr->status);
+        $this->assertSame(1, RoleCapability::query()->where('role_code', 'HR_ADMIN')->count());
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => 'HR_ADMIN',
+            'capability_code' => 'people.employee.read',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $this->assertSame(1, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
+        $this->assertSame('workspace', RolePage::query()->where('role_code', 'HR_ADMIN')->sole()->page_code);
+        $this->assertSame(1, UserRole::query()->where('user_id', (int) $member->id)->where('role_code', 'HR_ADMIN')->count());
+        $this->assertSame($passwordHash, (string) $member->fresh()?->password_hash);
+    }
+
+    public function test_installer_binds_the_single_protected_super_admin_and_repeat_install_preserves_the_admin_and_presets(): void
+    {
+        $options = $this->installOptions();
+
+        $this->artisan('hrms:install', $options)->assertExitCode(0);
+
+        $admin = User::query()->where('username', 'installer')->sole();
+        $passwordHash = (string) $admin->password_hash;
+        $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->count());
+        $this->assertSame(1, Role::query()->where('kind', 'PROTECTED')->count());
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => (int) $admin->id,
+            'role_code' => 'SUPER_ADMIN',
+        ]);
+        $this->assertDatabaseMissing('user_roles', [
+            'user_id' => (int) $admin->id,
+            'role_code' => 'SYSTEM_ADMIN',
+        ]);
+
+        $hr = Role::query()->whereKey('HR_ADMIN')->sole();
+        $hr->forceFill(['name' => 'Synthetic installer-edited HR'])->save();
+        $roleCount = Role::query()->count();
+        $superRolePageCount = RolePage::query()->where('role_code', 'SUPER_ADMIN')->count();
+        $userRoleCount = UserRole::query()->where('user_id', (int) $admin->id)->count();
+
+        $this->artisan('hrms:install', $options)->assertExitCode(0);
+
+        $this->assertSame($roleCount, Role::query()->count());
+        $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->count());
+        $this->assertSame($passwordHash, (string) $admin->fresh()?->password_hash);
+        $this->assertSame('Synthetic installer-edited HR', (string) Role::query()->whereKey('HR_ADMIN')->sole()->name);
+        $this->assertSame($superRolePageCount, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame($userRoleCount, UserRole::query()->where('user_id', (int) $admin->id)->count());
+        $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
+    }
+
+    /**
+     * @param  list<string>  $anchors
+     */
+    private function capabilityRow(string $code, FieldProfile $profile, array $anchors): Capability
+    {
+        return Capability::query()->create([
+            'code' => $code,
+            'resource' => 'synthetic_catalog',
+            'actions_json' => ['read'],
+            'anchor_types_json' => $anchors,
+            'field_profile_max' => $profile->value,
+            'risk' => 'high',
+            'sod_group' => null,
+            'description' => 'Synthetic catalog row used for publication tests.',
+            'name_zh' => '合成目录行',
+            'module_code' => 'IAM',
+            'state' => 'ACTIVE',
+            'protected' => false,
+            'version' => 1,
+            'registry_ref' => $code,
+            'synced_at' => now(),
+        ]);
+    }
+
+    private function authorityBinding(
+        User $user,
+        string $capability,
+        string $anchorType,
+        ?int $anchorId,
+        int $anchorKey,
+        FieldProfile $profile,
+    ): AuthorityBinding {
+        return AuthorityBinding::query()->create([
+            'principal_id' => (int) $user->id,
+            'capability_code' => $capability,
+            'anchor_type' => $anchorType,
+            'anchor_id' => $anchorId,
+            'anchor_key' => $anchorKey,
+            'field_profile' => $profile->value,
+            'purpose_code' => 'SYNTHETIC',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'source_type' => 'ROLE',
+            'source_id' => null,
+            'source_binding_key' => '',
+            'auth_version' => 1,
+            'created_at' => '2026-01-01 00:00:00',
+        ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function installOptions(): array
+    {
+        return [
+            '--company-code' => 'ACME-CN',
+            '--company-name' => 'Synthetic Catalog Company',
+            '--country' => 'CN',
+            '--timezone' => 'Asia/Shanghai',
+            '--currency' => 'CNY',
+            '--admin-username' => 'installer',
+            '--admin-email' => 'installer@example.test',
+            '--admin-password' => 'Synthetic-Installer-9!',
+            '--annual-days' => '10.00',
+            '--legal-basis' => 'Synthetic policy appendix for catalog tests.',
+        ];
+    }
+}
