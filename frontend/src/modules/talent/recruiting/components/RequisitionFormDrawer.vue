@@ -245,19 +245,16 @@ function submit(): void {
       :loading="saving"
       @submit="submit"
     >
-      <label class="requisition-drawer__field">
-        <span>组织单元 *</span>
+      <BusinessField label="组织单元" prop="orgUnitId" :error="firstFieldError('org_unit_id')">
         <DepartmentPicker
           v-model="draft.orgUnitId"
           :as-of="pickerDate"
           data-testid="requisition-org-unit"
           label="选择招聘需求所属组织单元"
         />
-        <small v-if="firstFieldError('org_unit_id')" class="requisition-drawer__error">{{ firstFieldError('org_unit_id') }}</small>
-      </label>
+      </BusinessField>
 
-      <label class="requisition-drawer__field">
-        <span>岗位目录</span>
+      <BusinessField label="岗位目录" prop="positionId">
         <PositionPicker
           v-model="draft.positionId"
           :department-id="draft.orgUnitId"
@@ -267,7 +264,7 @@ function submit(): void {
         />
         <small class="requisition-drawer__hint">岗位来自 M06 岗位目录，切换部门会清除失效岗位；招聘岗位名称仍以本需求工单为准。</small>
         <small v-if="firstFieldError('position_id')" class="requisition-drawer__error">{{ firstFieldError('position_id') }}</small>
-      </label>
+      </BusinessField>
 
       <BusinessField label="招聘岗位名称 *" prop="title">
         <el-input
@@ -279,8 +276,7 @@ function submit(): void {
         <small v-if="firstFieldError('title')" class="requisition-drawer__error">{{ firstFieldError('title') }}</small>
       </BusinessField>
 
-      <label class="requisition-drawer__field">
-        <span>需求负责人</span>
+      <BusinessField label="需求负责人" prop="ownerEmploymentId" :error="firstFieldError('owner_employment_id')">
         <EmployeePicker
           v-model="draft.ownerEmploymentId"
           :as-of="pickerDate"
@@ -288,8 +284,7 @@ function submit(): void {
           label="选择招聘需求负责人"
         />
         <small class="requisition-drawer__hint">负责人来自授权员工目录；审批案件由服务端按权限创建。</small>
-        <small v-if="firstFieldError('owner_employment_id')" class="requisition-drawer__error">{{ firstFieldError('owner_employment_id') }}</small>
-      </label>
+      </BusinessField>
 
       <BusinessField label="需求编号" prop="requisitionNo">
         <el-input
@@ -322,13 +317,9 @@ function submit(): void {
         <el-input v-model="draft.budgetCurrency" data-testid="requisition-budget-currency" maxlength="3" placeholder="CNY" />
       </BusinessField>
 
-      <label class="requisition-drawer__field requisition-drawer__field--wide">
-        <span>目标到岗日期</span>
+      <BusinessField label="目标到岗日期" prop="targetStartDate" :error="firstFieldError('target_start_date')">
         <BusinessDatePicker v-model="draft.targetStartDate" data-testid="requisition-target-start-date" />
-        <small v-if="firstFieldError('target_start_date')" class="requisition-drawer__error">
-          {{ firstFieldError('target_start_date') }}
-        </small>
-      </label>
+      </BusinessField>
 
       <p v-if="localError !== ''" class="requisition-drawer__error requisition-drawer__field--wide" role="alert">
         {{ localError }}

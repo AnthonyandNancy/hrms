@@ -8,6 +8,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   formatMoney,
   getTravelExpenses,
@@ -47,6 +48,8 @@ const form = reactive({
   note: '',
 })
 const submitting = ref(false)
+/** The expense form is a dialog. */
+const formOpen = ref(false)
 const actionError = ref('')
 const actionMessage = ref('')
 const submissionKey = ref<StableSubmissionKey | null>(null)
@@ -162,6 +165,7 @@ async function submit(): Promise<void> {
     actionMessage.value = `费用已登记（#${expense.id}，仅登记，不触发付款）。`
     emit('success', actionMessage.value)
     resetClaim()
+    formOpen.value = false
     await load()
   } catch (reason) {
     actionError.value =
@@ -240,15 +244,15 @@ onMounted(() => {
         <template #cell-note="{ row }">{{ row.note ?? '—' }}</template>
       </DataTable>
 
-      <BusinessForm
-        v-if="props.canSubmit"
-        :model="form"
-        :columns="1"
-        class="travel-expenses__form"
-        data-testid="travel-expense-form"
-        @submit="submit"
-      >
-        <h3>登记费用</h3>
+      <div v-if="props.canSubmit" class="travel-expenses__entry">
+        <el-button type="primary" data-testid="travel-expense-open" @click="formOpen = true">登记费用</el-button>
+      </div>
+      <p v-if="!props.canSubmit" class="travel-expenses__readonly" data-testid="travel-expense-forbidden">
+        当前账号可查看费用，但没有费用登记权限。
+      </p>
+    </template>
+    <FormDialog v-model="formOpen" title="登记费用" size="md">
+      <BusinessForm :model="form" :columns="1" data-testid="travel-expense-form" @submit="submit">
         <BusinessField label="出差申请" prop="travelId">
           <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
             <el-option
@@ -262,31 +266,26 @@ onMounted(() => {
             当前没有审批通过的出差申请，费用登记在审批通过后开放。
           </small>
         </BusinessField>
-        <div class="travel-expenses__field-row">
-          <BusinessField label="费用类别" prop="category">
-            <el-select v-model="form.category" data-testid="travel-expense-category">
-              <el-option v-for="category in categories" :key="category.value" :label="category.label" :value="category.value" />
-            </el-select>
-          </BusinessField>
-          <BusinessField label="金额（整数分）" prop="amountCents">
-            <el-input v-model="form.amountCents" data-testid="travel-expense-amount-cents" inputmode="numeric" placeholder="例如 5000" />
-            <small class="travel-expenses__muted">显示：{{ formattedAmount }}</small>
-          </BusinessField>
-        </div>
+        <BusinessField label="费用类别" prop="category">
+          <el-select v-model="form.category" data-testid="travel-expense-category">
+            <el-option v-for="category in categories" :key="category.value" :label="category.label" :value="category.value" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="金额（整数分）" prop="amountCents">
+          <el-input v-model="form.amountCents" data-testid="travel-expense-amount-cents" inputmode="numeric" placeholder="例如 5000" />
+          <small class="travel-expenses__muted">显示：{{ formattedAmount }}</small>
+        </BusinessField>
         <BusinessField label="备注" prop="note">
           <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
         </BusinessField>
         <template #actions>
-          <el-button :disabled="submitting" @click="resetClaim">清空</el-button>
+          <el-button :disabled="submitting" @click="formOpen = false">取消</el-button>
           <el-button type="primary" native-type="submit" :loading="submitting" :disabled="submitting" data-testid="travel-expense-submit">
             {{ submitting ? '提交中…' : '登记费用' }}
           </el-button>
         </template>
       </BusinessForm>
-      <p v-else class="travel-expenses__readonly" data-testid="travel-expense-forbidden">
-        当前账号可查看费用，但没有费用登记权限。
-      </p>
-    </template>
+    </FormDialog>
   </section>
 </template>
 

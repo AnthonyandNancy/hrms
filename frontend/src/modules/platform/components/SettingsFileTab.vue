@@ -26,15 +26,14 @@ const filesRoute = computed(() =>
 
     <section class="settings-subpanel" data-testid="settings-files">
       <div class="settings-file-row">
-        <label class="settings-field settings-field--picker">
-          <span>员工</span>
+        <BusinessField label="员工" prop="settings_files_employment">
           <EmployeePicker
-            v-model="employmentId"
-            :as-of="pickerDate"
-            data-testid="settings-files-employment"
-            label="选择员工文件"
+          v-model="employmentId"
+          :as-of="pickerDate"
+          data-testid="settings-files-employment"
+          label="选择员工文件"
           />
-        </label>
+        </BusinessField>
         <router-link
           v-if="filesRoute"
           :to="filesRoute"

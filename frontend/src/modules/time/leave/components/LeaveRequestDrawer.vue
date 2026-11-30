@@ -386,14 +386,12 @@ watch(
         </p>
       </div>
 
-      <label class="leave-drawer__field">
-        <span>开始日期</span>
+      <BusinessField label="开始日期" prop="leave_start">
         <BusinessDatePicker v-model="form.startDate" data-testid="leave-start" />
-      </label>
-      <label class="leave-drawer__field">
-        <span>结束日期</span>
+      </BusinessField>
+      <BusinessField label="结束日期" prop="leave_end">
         <BusinessDatePicker v-model="form.endDate" data-testid="leave-end" />
-      </label>
+      </BusinessField>
 
       <label class="leave-drawer__check">
         <el-checkbox

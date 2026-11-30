@@ -383,14 +383,12 @@ onMounted(() => {
         <BusinessField label="周期名称 *" prop="name">
           <el-input v-model="cycleForm.name" data-testid="performance-cycle-name" maxlength="120" placeholder="例如 2026 年度绩效" />
         </BusinessField>
-        <label class="performance-create-form">
-          <span>开始日期 *</span>
+        <BusinessField label="开始日期" prop="periodFrom">
           <BusinessDatePicker v-model="cycleForm.periodFrom" data-testid="performance-cycle-from" aria-label="周期开始日期" placeholder="选择周期开始日期" />
-        </label>
-        <label class="performance-create-form">
-          <span>结束日期 *</span>
+        </BusinessField>
+        <BusinessField label="结束日期" prop="periodTo">
           <BusinessDatePicker v-model="cycleForm.periodTo" data-testid="performance-cycle-to" aria-label="周期结束日期" placeholder="选择周期结束日期" />
-        </label>
+        </BusinessField>
         <p v-if="createError" class="performance-create-form__error" role="alert" data-testid="performance-cycle-create-error">{{ createError }}</p>
       </BusinessForm>
       <template #footer>

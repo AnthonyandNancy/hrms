@@ -201,14 +201,14 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         @submit="submit"
       >
         <p class="training-panel__meta">场次 #{{ sessionId }}</p>
-        <label>已报名员工
+        <BusinessField label="已报名员工" prop="training_checkin_employment">
           <EmployeePicker
-            v-model="employmentId"
-            :as-of="businessDate()"
-            data-testid="training-checkin-employment"
-            label="选择已报名员工"
+          v-model="employmentId"
+          :as-of="businessDate()"
+          data-testid="training-checkin-employment"
+          label="选择已报名员工"
           />
-        </label>
+        </BusinessField>
         <p class="training-panel__hint">员工来自授权目录；只有本场次有效报名的员工可以登记签到。</p>
         <BusinessField label="签到时间" prop="checkedInAt"><el-date-picker v-model="checkedInAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-in" /></BusinessField>
         <BusinessField label="签退时间" prop="checkedOutAt"><el-date-picker v-model="checkedOutAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-out" /></BusinessField>

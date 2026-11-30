@@ -470,6 +470,8 @@ describe('Travel policy, approval and expense commands', () => {
     const { wrapper } = await mountTravel('/travel?tab=expenses')
     await flushPromises()
 
+    await wrapper.get('[data-testid="travel-expense-open"]').trigger('click')
+    await flushPromises()
     await wrapper.find('[data-testid="travel-expense-request"]').setValue('12')
     await wrapper.find('[data-testid="travel-expense-category"]').setValue('MEALS')
     await wrapper.find('[data-testid="travel-expense-amount-cents"]').setValue('12.34')

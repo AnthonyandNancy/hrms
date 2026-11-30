@@ -155,14 +155,12 @@ async function submit(): Promise<void> {
       </p>
 
       <div class="travel-drawer__field-row">
-        <label class="travel-drawer__field">
-          <span>出发日期</span>
+        <BusinessField label="出发日期" prop="travel_from_date">
           <BusinessDatePicker v-model="form.fromDate" data-testid="travel-from-date" />
-        </label>
-        <label class="travel-drawer__field">
-          <span>返回日期</span>
+        </BusinessField>
+        <BusinessField label="返回日期" prop="travel_to_date">
           <BusinessDatePicker v-model="form.toDate" data-testid="travel-to-date" />
-        </label>
+        </BusinessField>
       </div>
 
       <BusinessField label="目的地" prop="destination">

@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { changePassword } from '../api/account'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const props = withDefaults(
@@ -176,44 +177,47 @@ watch(open, (value) => {
         data-testid="password-form-error"
       />
 
-      <label class="field-label" for="password-current">当前密码</label>
-      <el-input
-        id="password-current"
-        v-model="form.currentPassword"
-        type="password"
-        show-password
-        autocomplete="current-password"
-        data-testid="current-password"
-      />
-      <p v-if="fieldErrors.currentPassword" class="field-error" data-testid="current-password-error">
-        {{ fieldErrors.currentPassword }}
-      </p>
+      <BusinessField label="当前密码" prop="currentPassword" :error="fieldErrors.currentPassword">
+        <el-input
+          id="password-current"
+          v-model="form.currentPassword"
+          type="password"
+          show-password
+          autocomplete="current-password"
+          data-testid="current-password"
+        />
+        <p v-if="fieldErrors.currentPassword" class="field-error" role="alert" data-testid="current-password-error">
+          {{ fieldErrors.currentPassword }}
+        </p>
+      </BusinessField>
 
-      <label class="field-label" for="password-new">新密码</label>
-      <el-input
-        id="password-new"
-        v-model="form.newPassword"
-        type="password"
-        show-password
-        autocomplete="new-password"
-        data-testid="new-password"
-      />
-      <p v-if="fieldErrors.newPassword" class="field-error" data-testid="new-password-error">
-        {{ fieldErrors.newPassword }}
-      </p>
+      <BusinessField label="新密码" prop="newPassword" :error="fieldErrors.newPassword">
+        <el-input
+          id="password-new"
+          v-model="form.newPassword"
+          type="password"
+          show-password
+          autocomplete="new-password"
+          data-testid="new-password"
+        />
+        <p v-if="fieldErrors.newPassword" class="field-error" role="alert" data-testid="new-password-error">
+          {{ fieldErrors.newPassword }}
+        </p>
+      </BusinessField>
 
-      <label class="field-label" for="password-confirmation">确认新密码</label>
-      <el-input
-        id="password-confirmation"
-        v-model="form.confirmation"
-        type="password"
-        show-password
-        autocomplete="new-password"
-        data-testid="password-confirmation"
-      />
-      <p v-if="fieldErrors.confirmation" class="field-error" data-testid="password-confirmation-error">
-        {{ fieldErrors.confirmation }}
-      </p>
+      <BusinessField label="确认新密码" prop="confirmation" :error="fieldErrors.confirmation">
+        <el-input
+          id="password-confirmation"
+          v-model="form.confirmation"
+          type="password"
+          show-password
+          autocomplete="new-password"
+          data-testid="password-confirmation"
+        />
+        <p v-if="fieldErrors.confirmation" class="field-error" role="alert" data-testid="password-confirmation-error">
+          {{ fieldErrors.confirmation }}
+        </p>
+      </BusinessField>
 
       <div class="password-dialog__actions">
         <el-button :disabled="submitting" @click="close">取消</el-button>
