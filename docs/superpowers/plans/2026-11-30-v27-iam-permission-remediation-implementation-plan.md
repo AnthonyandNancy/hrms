@@ -2205,3 +2205,13 @@ Verification:
   - `docs/generated/page-actions.json`
   - `frontend/src/generated/api.ts`
 - 风险与验证：仅登记新表 owner 并按现有生成器重写生成物，不改变产品范围；执行 `arch:test`、`actions:check`、`openapi:check` 及对应 targeted tests。
+
+### Adjustment 2 — 命令注册与架构文档回填
+
+- 原计划：Step 4/16 只新增 Console Command 类，Step 7 才修改 `IamServiceProvider`；Step 2 的架构 owner 文档同步未明确回填到 `docs/01-architecture.md`。
+- 新发现：Laravel 不会自动发现本仓库模块内的新命令，未加入 `IamServiceProvider::COMMANDS` 的 `iam:sync-catalog`、`iam:seed-role-presets`、`iam:migrate-v27` 无法通过 Artisan 调用；Step 2 review 还发现 IAM owner 表目录缺 `iam_catalog_revisions` 和 `user_role_anchors`。
+- 为什么需要调整：命令无法注册会直接阻断后续 Step 的发布、初始化和迁移验证；owner 文档缺项会使架构说明与 scanner 不一致。
+- 新增修改范围：
+  - `backend/app/Modules/IAM/Providers/IamServiceProvider.php`
+  - `docs/01-architecture.md`
+- 风险与验证：仅注册新命令并补齐已有 owner 表名，不新增运行行为或数据路径；Step 4/16 运行相应 Artisan 命令，最终运行 `arch:test`。
