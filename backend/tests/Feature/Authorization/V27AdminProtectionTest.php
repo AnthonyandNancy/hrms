@@ -496,6 +496,73 @@ final class V27AdminProtectionTest extends AuthorizationTestSupport
         }
     }
 
+    public function test_mixed_empty_source_ordinary_wildcard_does_not_count_with_a_valid_protected_assignment(): void
+    {
+        $ordinary = Role::query()->create([
+            'code' => 'EMPTY_SOURCE_ORDINARY',
+            'name' => 'Synthetic ordinary role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic ordinary wildcard source role.',
+            'expires_at' => null,
+        ]);
+        $protected = Role::query()->create([
+            'code' => 'SUPER_ADMIN',
+            'name' => 'Synthetic protected role',
+            'kind' => 'PROTECTED',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic protected wildcard source role.',
+            'expires_at' => null,
+        ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+
+        foreach ([$ordinary, $protected] as $role) {
+            UserRole::query()->create([
+                'user_id' => (int) $user->id,
+                'role_code' => (string) $role->code,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+                'granted_by' => null,
+                'reason' => 'Synthetic mixed assignment.',
+                'auth_version' => 1,
+                'state' => 'ACTIVE',
+            ]);
+        }
+
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'source_type' => 'ROLE',
+                'source_binding_key' => '',
+                'purpose_code' => 'ROLE_'.$ordinary->code,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+            ]);
+
+        $guard = app(AdminProtectionGuard::class);
+        $this->assertFalse($guard->isSuperAdmin((int) $user->id));
+
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'source_type' => 'ROLE',
+                'source_binding_key' => '',
+                'purpose_code' => 'ROLE_'.$protected->code,
+                'valid_from' => '2026-02-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+            ]);
+
+        $this->assertTrue($guard->isSuperAdmin((int) $user->id));
+    }
+
     private function actorWithBinding(
         string $capability,
         AnchorType $anchor,

@@ -53,9 +53,15 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         ], $headers)->assertOk()->assertJsonPath('data.revoked', true);
 
         $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $target->id, 'role_code' => 'HR_SPECIALIST']);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $target->id,
+            'purpose_code' => 'ROLE_HR_SPECIALIST',
+            'auth_version' => 1,
+        ]);
         $this->assertDatabaseMissing('authority_bindings', [
             'principal_id' => (int) $target->id,
             'purpose_code' => 'ROLE_HR_SPECIALIST',
+            'auth_version' => 2,
         ]);
         $this->assertSame(2, (int) $target->fresh()->auth_version);
         $this->assertSame(1, \Illuminate\Support\Facades\DB::table('auth_events')

@@ -13,6 +13,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\RoleAuthoritySource;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
@@ -626,7 +627,20 @@ final class AdminProtectionGuard
         array $ignoringBindingIds = [],
     ): ?AuthorityBinding {
         $businessDate = $this->clock->now()->toDateString();
-        $activeRoleKeys = $this->activeRoleBindingKeys($user, $ignoringUserRoleIds);
+        $activeRoles = $this->activeSuperAdminRoles($user, $ignoringUserRoleIds);
+        $activeRoleKeys = [];
+        $activeRolePurposes = [];
+
+        foreach ($activeRoles as $role) {
+            $key = (string) $role->binding_key;
+
+            if ($key !== '') {
+                $activeRoleKeys[$key] = true;
+            }
+
+            $activeRolePurposes[RoleAuthoritySource::purposeCode((string) $role->role_code)] = true;
+        }
+
         $bindings = BindingValidity::whereActiveOn(
             AuthorityBinding::query()
                 ->where('principal_id', (int) $user->id)
@@ -647,7 +661,10 @@ final class AdminProtectionGuard
 
             if (strtoupper((string) $binding->source_type) === 'ROLE') {
                 if ($sourceKey === '') {
-                    if ($activeRoleKeys === []) {
+                    // An empty source key has no assignment identity. Accept
+                    // it only when its purpose names a currently active
+                    // PROTECTED/SUPER_ADMIN assignment.
+                    if (! isset($activeRolePurposes[(string) $binding->purpose_code])) {
                         continue;
                     }
                 } elseif (! isset($activeRoleKeys[$sourceKey])) {
@@ -663,14 +680,14 @@ final class AdminProtectionGuard
 
     /**
      * @param  array<int, true>  $ignoringUserRoleIds
-     * @return array<string, true>
+     * @return Collection<int, UserRole>
      */
-    private function activeRoleBindingKeys(User $user, array $ignoringUserRoleIds = []): array
+    private function activeSuperAdminRoles(User $user, array $ignoringUserRoleIds = []): Collection
     {
         $businessDate = $this->clock->now()->toDateString();
         $now = $this->clock->now();
 
-        $roles = UserRole::query()
+        return UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', (int) $user->auth_version)
             ->where('state', 'ACTIVE')
@@ -687,23 +704,9 @@ final class AdminProtectionGuard
                 ->where(static fn ($role): mixed => $role
                     ->whereNull('expires_at')
                     ->orWhere('expires_at', '>', $now)))
+            ->whereNotIn('id', array_keys($ignoringUserRoleIds))
             ->orderBy('id')
             ->get();
-
-        $keys = [];
-
-        foreach ($roles as $role) {
-            if (isset($ignoringUserRoleIds[(int) $role->id])) {
-                continue;
-            }
-
-            $key = (string) $role->binding_key;
-            if ($key !== '') {
-                $keys[$key] = true;
-            }
-        }
-
-        return $keys;
     }
 
     private function countUsableSuperAdmins(int $exceptUserId): int
