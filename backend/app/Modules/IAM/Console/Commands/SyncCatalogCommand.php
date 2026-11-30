@@ -6,12 +6,14 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -39,6 +41,7 @@ final class SyncCatalogCommand extends Command
     public function handle(
         CapabilityCatalog $catalog,
         MenuOverrideReader $menuOverrides,
+        PermissionResourceCatalog $permissionCatalog,
         Clock $clock,
         AuditRecorder $audit,
         AuthorizationSnapshot $snapshot,
@@ -91,8 +94,10 @@ final class SyncCatalogCommand extends Command
             return self::FAILURE;
         }
 
+        $publicationPages = $this->publicationPages($resources['pages'], $permissionCatalog);
         $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
-        $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
+        $directories = $this->menuDirectories($publicationPages);
+        $pagePlan = $this->pagePlan($resources['pages'], $existingPages, array_column($directories, 'page_code'));
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
 
         if ($dryRun) {
@@ -110,6 +115,8 @@ final class SyncCatalogCommand extends Command
             $existingPages,
             $existingActions,
             $capabilityPlan,
+            $publicationPages,
+            $directories,
             $pagePlan,
             $actionPlan,
             $acceptedReduction,
@@ -164,6 +171,42 @@ final class SyncCatalogCommand extends Command
                 }
             }
 
+            $directoryIds = [];
+
+            foreach ($directories as $directory) {
+                $directoryPage = $existingPages->get((string) $directory['page_code']);
+
+                if (! $directoryPage instanceof IamPage) {
+                    $directoryPage = IamPage::query()->create([
+                        'page_code' => (string) $directory['page_code'],
+                        'node_type' => 'DIRECTORY',
+                        'parent_id' => null,
+                        'route_key' => null,
+                        'component_key' => null,
+                        'name_zh' => (string) $directory['label'],
+                        'icon_key' => null,
+                        'sort_order' => (int) $directory['order'],
+                        'menu_visible' => true,
+                        'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
+                        'required_read_code' => null,
+                        'detail_of' => null,
+                        'protected' => false,
+                        'version' => 1,
+                        'created_by' => null,
+                        'updated_by' => null,
+                    ]);
+                } else {
+                    $directoryPage->forceFill([
+                        'node_type' => 'DIRECTORY',
+                        'route_key' => null,
+                        'component_key' => null,
+                        'required_read_code' => null,
+                    ])->save();
+                }
+
+                $directoryIds[(string) $directory['label']] = (int) $directoryPage->id;
+            }
+
             $overrides = [];
 
             if ($firstPublication) {
@@ -180,23 +223,27 @@ final class SyncCatalogCommand extends Command
                 $page = $existingPages->get((string) $pageCode);
                 $override = $overrides[(string) $pageCode] ?? null;
                 $pageIndex++;
+                $publicationPage = $publicationPages[(string) $pageCode];
+                $menu = $publicationPage['menu'];
 
                 if (! $page instanceof IamPage) {
                     IamPage::query()->create([
                         'page_code' => (string) $pageCode,
                         'node_type' => (string) $resource['kind'],
-                        'parent_id' => null,
+                        'parent_id' => $menu !== null ? ($directoryIds[(string) $menu['group']] ?? null) : null,
                         'route_key' => (string) $resource['route_key'],
                         'component_key' => (string) $resource['component_key'],
                         'name_zh' => is_array($override) && $override['label'] !== null
                             ? (string) $override['label']
-                            : $this->pageDisplayName((string) $pageCode),
-                        'icon_key' => null,
-                        'sort_order' => is_array($override) ? (int) $override['sort_order'] : $pageIndex,
-                        'menu_visible' => is_array($override) ? (bool) $override['visible'] : true,
+                            : ($menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode)),
+                        'icon_key' => $menu !== null ? (string) $menu['icon'] : null,
+                        'sort_order' => is_array($override)
+                            ? (int) $override['sort_order']
+                            : ($menu !== null ? (int) $menu['order'] : $pageIndex),
+                        'menu_visible' => $menu !== null && (! is_array($override) || (bool) $override['visible']),
                         'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
                         'required_read_code' => (string) $resource['required_read_code'],
-                        'detail_of' => null,
+                        'detail_of' => $publicationPage['detail_of'],
                         'protected' => false,
                         'version' => 1,
                         'created_by' => null,
@@ -224,7 +271,7 @@ final class SyncCatalogCommand extends Command
                     if ($override['label'] !== null) {
                         $changes['name_zh'] = (string) $override['label'];
                     }
-                    $changes['menu_visible'] = (bool) $override['visible'];
+                    $changes['menu_visible'] = $menu !== null && (bool) $override['visible'];
                     $changes['sort_order'] = (int) $override['sort_order'];
                 }
 
@@ -255,13 +302,13 @@ final class SyncCatalogCommand extends Command
                         'action_key' => (string) $action['action_key'],
                         'capability_code' => (string) $action['capability_code'],
                         'label_zh' => (string) $action['label'],
-                        'sort_order' => $actionIndex + 1,
                         'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
                     ];
 
                     if (! $existing instanceof IamPageAction) {
                         IamPageAction::query()->create([
                             ...$row,
+                            'sort_order' => $actionIndex + 1,
                             'state' => 'ACTIVE',
                             'version' => 1,
                         ]);
@@ -582,10 +629,123 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  array<string, mixed>  $pages
+     * @return array<string, array{
+     *     menu: array{group: string, label: string, order: int, icon: string}|null,
+     *     detail_of: string|null
+     * }>
+     */
+    private function publicationPages(array $pages, PermissionResourceCatalog $permissionCatalog): array
+    {
+        $registrations = [];
+
+        foreach ($permissionCatalog->pages() as $registeredPage) {
+            $registrations[(string) $registeredPage['page_code']] = $registeredPage;
+        }
+
+        $result = [];
+
+        foreach ($pages as $pageCode => $resource) {
+            $pageCode = (string) $pageCode;
+            $registered = $registrations[$pageCode] ?? [];
+            $kind = (string) $resource['kind'];
+            $menu = null;
+
+            if (! in_array($kind, ['base', 'detail'], true)) {
+                $menu = [
+                    'group' => (string) ($registered['menu_group'] ?? $this->pageDisplayName($pageCode)),
+                    'label' => (string) ($registered['menu_label'] ?? $this->pageDisplayName($pageCode)),
+                    'order' => (int) ($registered['order'] ?? 0),
+                    'icon' => (string) ($registered['icon'] ?? 'Menu'),
+                ];
+            }
+
+            $result[$pageCode] = [
+                'menu' => $menu,
+                'detail_of' => $kind === 'detail'
+                    ? $this->inferDetailParent($pageCode, $registrations, $pages)
+                    : null,
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $registrations
+     * @param  array<string, mixed>  $pages
+     */
+    private function inferDetailParent(string $pageCode, array $registrations, array $pages): ?string
+    {
+        $detailPath = (string) ($registrations[$pageCode]['path'] ?? '');
+        $bestParent = null;
+        $bestLength = 0;
+
+        foreach ($registrations as $candidateCode => $candidate) {
+            $candidateCode = (string) $candidateCode;
+            $candidateKind = (string) ($pages[$candidateCode]['kind'] ?? '');
+
+            if ($candidateCode === $pageCode || in_array($candidateKind, ['base', 'detail'], true)) {
+                continue;
+            }
+
+            $candidatePath = rtrim((string) ($candidate['path'] ?? ''), '/');
+
+            if ($candidatePath === '' || $candidatePath === '/' || ! str_starts_with($detailPath, $candidatePath.'/')) {
+                continue;
+            }
+
+            if (strlen($candidatePath) > $bestLength) {
+                $bestParent = $candidateCode;
+                $bestLength = strlen($candidatePath);
+            }
+        }
+
+        return $bestParent;
+    }
+
+    /**
+     * @param  array<string, array{menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
+     * @return list<array{page_code: string, label: string, order: int}>
+     */
+    private function menuDirectories(array $pages): array
+    {
+        $groups = [];
+
+        foreach ($pages as $page) {
+            $menu = $page['menu'];
+
+            if ($menu === null) {
+                continue;
+            }
+
+            $label = $menu['group'];
+            $order = $menu['order'];
+            $groups[$label] = min($groups[$label] ?? PHP_INT_MAX, $order);
+        }
+
+        $directories = [];
+
+        foreach ($groups as $label => $order) {
+            $directories[] = [
+                'page_code' => 'menu-group-'.substr(hash('sha256', (string) $label), 0, 16),
+                'label' => (string) $label,
+                'order' => (int) $order,
+            ];
+        }
+
+        usort($directories, static fn (array $left, array $right): int => $left['order'] <=> $right['order']
+            ?: $left['label'] <=> $right['label']);
+
+        return $directories;
+    }
+
+    /**
+     * @param  array<string, mixed>  $pages
      * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  list<string>  $directoryCodes
      * @return array{added: list<string>, changed: list<string>, retire: list<string>}
      */
-    private function pagePlan(array $pages, $existing): array
+    private function pagePlan(array $pages, $existing, array $directoryCodes): array
     {
         $added = [];
         $changed = [];
@@ -610,9 +770,14 @@ final class SyncCatalogCommand extends Command
         }
 
         $retire = [];
+        $generatedPageCodes = array_fill_keys(array_map('strval', array_keys($pages)), true);
+
+        foreach ($directoryCodes as $directoryCode) {
+            $generatedPageCodes[(string) $directoryCode] = true;
+        }
 
         foreach ($existing as $code => $page) {
-            if (! array_key_exists((string) $code, $pages) && $page->state !== 'RETIRED') {
+            if (! isset($generatedPageCodes[(string) $code]) && $page->state !== 'RETIRED') {
                 $retire[] = (string) $code;
             }
         }
@@ -660,7 +825,6 @@ final class SyncCatalogCommand extends Command
                     'action_key' => (string) $action['action_key'],
                     'capability_code' => (string) $action['capability_code'],
                     'label_zh' => (string) $action['label'],
-                    'sort_order' => $index + 1,
                     'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
                 ]) {
                     $changed[] = $key;
@@ -686,9 +850,11 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * Calculate reductions from current live authority only. Historical
-     * snapshots, expired/revoked role assignments, disabled users and stale
-     * bindings are never candidates for trimming.
+     * Calculate reductions from current authority definitions only. All
+     * active, non-expired role definitions are scanned even when unassigned.
+     * Historical snapshots and stale bindings are never trimmed. Current
+     * bindings for disabled users are trimmed as latent authority, but only
+     * active users with live current role assignments are replayed.
      *
      * @param  array<string, CapabilityDefinition>  $definitions
      * @return array{
@@ -707,8 +873,21 @@ final class SyncCatalogCommand extends Command
         /** @var array<string, array<int, true>> $roleUserIds */
         $roleUserIds = [];
 
+        $currentRoles = Role::query()
+            ->where('status', 'ACTIVE')
+            ->where(static fn ($query) => $query
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>', $now))
+            ->orderBy('code')
+            ->when($lock, static fn ($query) => $query->lockForUpdate())
+            ->get();
+        $currentRoleCodes = $currentRoles
+            ->pluck('code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $currentRoleSet = array_fill_keys($currentRoleCodes, true);
+
         $users = User::query()
-            ->where('status', User::STATUS_ACTIVE)
             ->orderBy('id')
             ->when($lock, static fn ($query) => $query->lockForUpdate())
             ->get();
@@ -716,27 +895,26 @@ final class SyncCatalogCommand extends Command
         foreach ($users as $user) {
             $userId = (int) $user->id;
             $authVersion = (int) $user->auth_version;
+            $isActive = $user->status === User::STATUS_ACTIVE;
 
-            $userRoles = UserRole::query()
-                ->where('user_id', $userId)
-                ->where('auth_version', $authVersion)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<=', $now)
-                ->where(static fn ($query) => $query
-                    ->whereNull('valid_to')
-                    ->orWhere('valid_to', '>', $now))
-                ->whereHas('role', static fn ($query) => $query
-                    ->where('status', 'ACTIVE')
-                    ->where(static fn ($roleQuery) => $roleQuery
-                        ->whereNull('expires_at')
-                        ->orWhere('expires_at', '>', $now)))
-                ->orderBy('id')
-                ->when($lock, static fn ($query) => $query->lockForUpdate())
-                ->get();
+            if ($isActive && $currentRoleCodes !== []) {
+                $userRoles = UserRole::query()
+                    ->where('user_id', $userId)
+                    ->where('auth_version', $authVersion)
+                    ->whereIn('role_code', $currentRoleCodes)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->where('valid_from', '<=', $now)
+                    ->where(static fn ($query) => $query
+                        ->whereNull('valid_to')
+                        ->orWhere('valid_to', '>', $now))
+                    ->orderBy('id')
+                    ->when($lock, static fn ($query) => $query->lockForUpdate())
+                    ->get();
 
-            foreach ($userRoles as $userRole) {
-                $roleUserIds[(string) $userRole->role_code][$userId] = true;
+                foreach ($userRoles as $userRole) {
+                    $roleUserIds[(string) $userRole->role_code][$userId] = true;
+                }
             }
 
             $bindings = BindingValidity::whereActiveOn(
@@ -757,16 +935,16 @@ final class SyncCatalogCommand extends Command
                 }
 
                 $authorityBindings[] = $binding;
-                $affectedUserIds[$userId] = true;
+
+                if ($isActive) {
+                    $affectedUserIds[$userId] = true;
+                }
             }
         }
 
-        $liveRoleCodes = array_keys($roleUserIds);
-        sort($liveRoleCodes);
-
-        if ($liveRoleCodes !== []) {
+        if ($currentRoleCodes !== []) {
             $grants = RoleCapability::query()
-                ->whereIn('role_code', $liveRoleCodes)
+                ->whereIn('role_code', $currentRoleCodes)
                 ->orderBy('id')
                 ->when($lock, static fn ($query) => $query->lockForUpdate())
                 ->get();
@@ -780,6 +958,11 @@ final class SyncCatalogCommand extends Command
 
                 $roleGrants[] = $grant;
                 $roleCode = (string) $grant->role_code;
+
+                if (! isset($currentRoleSet[$roleCode])) {
+                    continue;
+                }
+
                 $affectedRoleCodes[$roleCode] = true;
 
                 foreach (array_keys($roleUserIds[$roleCode] ?? []) as $userId) {
@@ -826,9 +1009,22 @@ final class SyncCatalogCommand extends Command
 
         $anchorId = $grant->anchor_id;
         $anchorKey = (string) ($grant->anchor_key ?? '');
+        $anchorMode = $grant instanceof RoleCapability
+            ? strtoupper((string) $grant->anchor_mode)
+            : 'FIXED';
 
         if (! $anchor->requiresAnchorId()) {
-            return $anchorId === null && $anchorKey === '0';
+            return $anchorMode === 'FIXED' && $anchorId === null && $anchorKey === '0';
+        }
+
+        if ($grant instanceof RoleCapability && $anchorMode === 'BINDING') {
+            $parameterKey = trim($anchorKey);
+
+            return $anchorId === null && $parameterKey !== '' && $parameterKey !== '0';
+        }
+
+        if ($anchorMode !== 'FIXED') {
+            return false;
         }
 
         if ($anchorId !== null && $anchorId > 0 && $anchorKey === (string) $anchorId) {
@@ -900,7 +1096,7 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @return array{page_code: string, action_key: string, capability_code: string, label_zh: string, sort_order: int, registry_ref: string}
+     * @return array{page_code: string, action_key: string, capability_code: string, label_zh: string, registry_ref: string}
      */
     private function pageActionCodeOwnedFields(IamPageAction $action): array
     {
@@ -909,7 +1105,6 @@ final class SyncCatalogCommand extends Command
             'action_key' => (string) $action->action_key,
             'capability_code' => (string) $action->capability_code,
             'label_zh' => (string) $action->label_zh,
-            'sort_order' => (int) $action->sort_order,
             'registry_ref' => (string) $action->registry_ref,
         ];
     }

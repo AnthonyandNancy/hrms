@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -67,11 +68,16 @@ final class V27CatalogSyncTest extends TestCase
             static fn (array $page): int => count($page['actions']),
             $resources['pages'],
         ));
+        $menuGroups = $this->expectedMenuGroups($resources['pages']);
 
         $this->assertSame(207, Capability::query()->count());
-        $this->assertSame(count($resources['pages']), IamPage::query()->count());
+        $this->assertSame(count($resources['pages']), IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+        $this->assertSame(count($menuGroups), IamPage::query()->where('node_type', 'DIRECTORY')->count());
         $this->assertSame($expectedActions, IamPageAction::query()->where('state', 'ACTIVE')->count());
-        $this->assertSame(count($resources['pages']), IamPage::query()->where('state', 'ACTIVE')->count());
+        $this->assertSame(
+            count($resources['pages']),
+            IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'ACTIVE')->count(),
+        );
         $this->assertSame(0, Role::query()->count(), 'Catalog publication must not create role presets.');
         $this->assertSame(0, RoleCapability::query()->count(), 'Catalog publication must not grant capabilities.');
         $this->assertSame(0, RolePage::query()->count(), 'Catalog publication must not grant pages.');
@@ -147,6 +153,7 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame('DISABLED', (string) $preservedAction->state);
         $this->assertSame('account@account.mfa.enroll', (string) $preservedAction->registry_ref);
         $this->assertNotSame('Legacy disabled action', (string) $preservedAction->label_zh);
+        $this->assertSame(99, (int) $preservedAction->sort_order, 'DB-owned page action order must survive catalog sync.');
         $this->assertSame(7, (int) $preservedAction->version);
 
         $this->assertSame('ACTIVE', (string) Capability::query()->whereKey('iam.permission.create')->sole()->state);
@@ -162,6 +169,7 @@ final class V27CatalogSyncTest extends TestCase
         $this->artisan('iam:sync-catalog', ['--reason' => 'baseline'])->assertExitCode(0);
 
         $page = IamPage::query()->where('page_code', 'attendance')->firstOrFail();
+        $customParent = IamPage::query()->where('page_code', 'hr-employees')->firstOrFail();
         $page->forceFill([
             'route_key' => 'tampered-route',
             'component_key' => 'tampered-component',
@@ -171,6 +179,8 @@ final class V27CatalogSyncTest extends TestCase
             'sort_order' => 909,
             'menu_visible' => false,
             'state' => 'DISABLED',
+            'parent_id' => $customParent->id,
+            'detail_of' => 'synthetic-preserved-parent',
             'protected' => true,
         ])->save();
 
@@ -207,6 +217,8 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(909, (int) $page->sort_order);
         $this->assertFalse((bool) $page->menu_visible);
         $this->assertSame('DISABLED', (string) $page->state);
+        $this->assertSame((int) $customParent->id, (int) $page->parent_id);
+        $this->assertSame('synthetic-preserved-parent', (string) $page->detail_of);
         $this->assertTrue((bool) $page->protected);
 
         $role->refresh();
@@ -301,9 +313,14 @@ final class V27CatalogSyncTest extends TestCase
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'add pages'])->assertExitCode(0);
 
-        $this->assertSame(37, IamPage::query()->count());
-        $this->assertSame(1, IamPage::query()->where('state', 'ACTIVE')->count());
-        $this->assertSame(36, IamPage::query()->where('state', 'DRAFT')->count());
+        $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
+        $directoryCount = count($this->expectedMenuGroups($resources['pages']));
+
+        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+        $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
+        $this->assertSame(1, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'ACTIVE')->count());
+        $this->assertSame(36, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'DRAFT')->count());
+        $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->where('state', 'DRAFT')->count());
         $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'attendance')->sole()->state);
         $this->assertSame(1, RolePage::query()->where('role_code', $role->code)->count());
         $this->assertSame('attendance', RolePage::query()->where('role_code', $role->code)->sole()->page_code);
@@ -635,7 +652,7 @@ final class V27CatalogSyncTest extends TestCase
         ]);
 
         $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect live scope'])
-            ->expectsOutputToContain('security reduction: 0 role grant(s) and 1 authority binding(s)')
+            ->expectsOutputToContain('security reduction: 2 role grant(s) and 2 authority binding(s)')
             ->assertExitCode(0);
 
         $this->artisan('iam:sync-catalog', [
@@ -655,10 +672,10 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $historicalBinding->fresh()->field_profile);
         $this->assertSame(1, (int) $historicalBinding->fresh()->auth_version);
         $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $expiredBinding->fresh()->field_profile);
-        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $disabledBinding->fresh()->field_profile);
-        $this->assertSame(User::STATUS_DISABLED, (string) $disabledUser->fresh()->status);
-        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $expiredRoleGrant->fresh()->field_profile);
-        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $revokedRoleGrant->fresh()->field_profile);
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $disabledBinding->fresh()->field_profile);
+        $this->assertSame(1, (int) $disabledUser->fresh()->auth_version, 'Disabled users are trimmed but not replayed.');
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $expiredRoleGrant->fresh()->field_profile);
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $revokedRoleGrant->fresh()->field_profile);
 
         $audit = DB::table('audit_events')
             ->where('action', 'iam.catalog.security_reduction')
@@ -760,7 +777,8 @@ final class V27CatalogSyncTest extends TestCase
             ->where('anchor_type', 'ORG_UNIT')
             ->sole();
         $this->assertNull($placeholder->anchor_id);
-        $this->assertSame('0', (string) $placeholder->anchor_key);
+        $this->assertSame('BINDING', (string) $placeholder->anchor_mode);
+        $this->assertSame('org_unit', (string) $placeholder->anchor_key);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'template placeholders remain valid'])
             ->expectsOutputToContain('Published catalog version 2')
@@ -768,7 +786,242 @@ final class V27CatalogSyncTest extends TestCase
 
         $placeholder->refresh();
         $this->assertNull($placeholder->anchor_id);
-        $this->assertSame('0', (string) $placeholder->anchor_key);
+        $this->assertSame('BINDING', (string) $placeholder->anchor_mode);
+        $this->assertSame('org_unit', (string) $placeholder->anchor_key);
+    }
+
+    public function test_binding_role_grant_survives_sync_without_reduction(): void
+    {
+        $role = Role::query()->create([
+            'code' => 'BINDING_ROLE',
+            'name' => 'Synthetic binding role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role proving parameterized anchor bindings.',
+            'expires_at' => null,
+        ]);
+        $grant = RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_mode' => 'BINDING',
+            'anchor_id' => null,
+            'anchor_key' => 'org_unit_id',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->currentUserRole($user, $role->code, 1);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'binding grant remains valid'])->assertExitCode(0);
+
+        $grant->refresh();
+        $this->assertSame('BINDING', (string) $grant->anchor_mode);
+        $this->assertNull($grant->anchor_id);
+        $this->assertSame('org_unit_id', (string) $grant->anchor_key);
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $grant->field_profile);
+        $this->assertDatabaseMissing('audit_events', ['action' => 'iam.catalog.security_reduction']);
+    }
+
+    public function test_unassigned_current_role_reduction_is_refused_without_acceptance(): void
+    {
+        $role = Role::query()->create([
+            'code' => 'UNASSIGNED_REDUCTION_ROLE',
+            'name' => 'Synthetic unassigned reduction role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic unassigned role proving current definitions are scanned.',
+            'expires_at' => null,
+        ]);
+        $grant = RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect unassigned reduction'])
+            ->expectsOutputToContain('security reduction: 1 role grant(s) and 0 authority binding(s)')
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'refuse unassigned reduction'])
+            ->expectsOutputToContain('--accept-security-reduction')
+            ->assertExitCode(1);
+
+        $this->assertSame(0, IamPage::query()->count());
+        $this->assertSame(0, IamCatalogRevision::query()->count());
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $grant->fresh()->field_profile);
+    }
+
+    public function test_disabled_user_current_binding_is_trimmed_while_historical_snapshot_is_preserved(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
+        $user = User::factory()->create([
+            'auth_version' => 2,
+            'status' => User::STATUS_DISABLED,
+        ]);
+        $current = $this->authorityBinding($user, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED, 2);
+        $historical = $this->authorityBinding(
+            $user,
+            'platform.settings.read',
+            'COMPANY',
+            null,
+            0,
+            FieldProfile::P3_RESTRICTED,
+            1,
+            '2025-01-01 00:00:00',
+        );
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'trim disabled current authority',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $current->fresh()->field_profile);
+        $this->assertSame(2, (int) $current->fresh()->auth_version);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $historical->fresh()->field_profile);
+        $this->assertSame(1, (int) $historical->fresh()->auth_version);
+        $this->assertSame(2, (int) $user->fresh()->auth_version, 'Disabled users must not be replayed.');
+
+        $audit = DB::table('audit_events')
+            ->where('action', 'iam.catalog.security_reduction')
+            ->orderByDesc('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame([], $metadata['user_ids']);
+        $this->assertSame(0, $metadata['replayed_users']);
+    }
+
+    public function test_expired_and_revoked_role_assignments_are_not_replayed_for_role_reductions(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
+        $role = Role::query()->create([
+            'code' => 'CURRENT_DEFINITION_ROLE',
+            'name' => 'Synthetic current definition role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role proving definition trimming without stale replay.',
+            'expires_at' => null,
+        ]);
+        $grant = RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+        UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => $role->code,
+            'valid_from' => '2025-01-01 00:00:00',
+            'valid_to' => '2026-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic expired role assignment.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'revoked_at' => null,
+        ]);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'trim current definition only',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $grant->fresh()->field_profile);
+        $this->assertSame(1, (int) $user->fresh()->auth_version, 'Stale role assignments must not be replayed.');
+        $audit = DB::table('audit_events')
+            ->where('action', 'iam.catalog.security_reduction')
+            ->orderByDesc('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame([], $metadata['user_ids']);
+        $this->assertSame(0, $metadata['replayed_users']);
+    }
+
+    public function test_catalog_publishes_menu_directories_and_page_hierarchy(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'menu baseline'])->assertExitCode(0);
+
+        $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
+        $permissionPages = (new PermissionResourceCatalog)->pages();
+        $permissionPagesByCode = [];
+
+        foreach ($permissionPages as $permissionPage) {
+            $permissionPagesByCode[(string) $permissionPage['page_code']] = $permissionPage;
+        }
+
+        $groups = $this->expectedMenuGroups($resources['pages']);
+        $directories = IamPage::query()->where('node_type', 'DIRECTORY')->get()->keyBy('name_zh');
+        $this->assertCount(count($groups), $directories);
+        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+
+        $pages = IamPage::query()
+            ->whereIn('page_code', array_keys($resources['pages']))
+            ->get()
+            ->keyBy('page_code');
+        $detailParents = [
+            'employee-detail' => 'hr-employees',
+            'hr-movements-by-id' => 'hr-movements',
+            'hr-contracts-by-id' => 'hr-contracts',
+            'payroll-run-detail' => 'payroll',
+            'performance-cycle-detail' => 'performance',
+            'recruitment-candidates-by-id' => 'recruitment-candidates',
+            'workflow-case-detail' => 'workflow',
+        ];
+
+        foreach ($resources['pages'] as $pageCode => $resource) {
+            $pageCode = (string) $pageCode;
+            $page = $pages->get($pageCode);
+            $this->assertInstanceOf(IamPage::class, $page);
+
+            if (! in_array((string) $resource['kind'], ['base', 'detail'], true)) {
+                $permissionPage = $permissionPagesByCode[$pageCode];
+                $directory = $directories->get((string) $permissionPage['menu_group']);
+                $this->assertInstanceOf(IamPage::class, $directory);
+                $this->assertSame((int) $directory->id, (int) $page->parent_id);
+                $this->assertTrue((bool) $page->menu_visible);
+                $this->assertSame((int) $permissionPage['order'], (int) $page->sort_order);
+
+                continue;
+            }
+
+            $this->assertNull($page->parent_id);
+            $this->assertFalse((bool) $page->menu_visible);
+
+            if ((string) $resource['kind'] === 'detail') {
+                $this->assertSame($detailParents[$pageCode], $page->detail_of);
+            } else {
+                $this->assertNull($page->detail_of);
+            }
+        }
+
+        foreach ($groups as $label => $order) {
+            $directory = $directories->get($label);
+            $this->assertInstanceOf(IamPage::class, $directory);
+            $this->assertMatchesRegularExpression('/^[A-Za-z0-9._-]+$/', (string) $directory->page_code);
+            $this->assertSame('DIRECTORY', (string) $directory->node_type);
+            $this->assertNull($directory->required_read_code);
+            $this->assertSame($order, (int) $directory->sort_order);
+        }
+
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $directoryCodes = IamPage::query()
+            ->where('node_type', 'DIRECTORY')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $this->assertSame(0, RolePage::query()->whereIn('page_code', $directoryCodes)->count());
+        $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void
@@ -788,7 +1041,10 @@ final class V27CatalogSyncTest extends TestCase
             ->where('capability_code', '*')
             ->count());
         $this->assertSame(
-            IamPage::query()->where('state', 'ACTIVE')->count(),
+            IamPage::query()
+                ->where('node_type', '!=', 'DIRECTORY')
+                ->where('state', 'ACTIVE')
+                ->count(),
             RolePage::query()->where('role_code', 'SUPER_ADMIN')->count(),
         );
 
@@ -865,7 +1121,10 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(13, Role::query()->count());
         $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->count());
         $this->assertSame(
-            IamPage::query()->where('state', 'ACTIVE')->count(),
+            IamPage::query()
+                ->where('node_type', '!=', 'DIRECTORY')
+                ->where('state', 'ACTIVE')
+                ->count(),
             RolePage::query()->where('role_code', 'SUPER_ADMIN')->count(),
         );
         $hr->refresh();
@@ -976,6 +1235,35 @@ final class V27CatalogSyncTest extends TestCase
             'auth_version' => $authVersion,
             'created_at' => $validFrom,
         ]);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $resources
+     * @return array<string, int>
+     */
+    private function expectedMenuGroups(array $resources): array
+    {
+        $permissionPages = [];
+
+        foreach ((new PermissionResourceCatalog)->pages() as $permissionPage) {
+            $permissionPages[(string) $permissionPage['page_code']] = $permissionPage;
+        }
+
+        $groups = [];
+
+        foreach ($resources as $pageCode => $resource) {
+            if (in_array((string) $resource['kind'], ['base', 'detail'], true)) {
+                continue;
+            }
+
+            $permissionPage = $permissionPages[(string) $pageCode];
+            $group = (string) $permissionPage['menu_group'];
+            $groups[$group] = min($groups[$group] ?? PHP_INT_MAX, (int) $permissionPage['order']);
+        }
+
+        ksort($groups);
+
+        return $groups;
     }
 
     private function currentUserRole(User $user, string $roleCode, int $authVersion): UserRole

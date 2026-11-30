@@ -33,6 +33,7 @@ final class SeedRolePresetsCommand extends Command
         $now = $clock->now();
         $activePageCodes = IamPage::query()
             ->where('state', 'ACTIVE')
+            ->where('node_type', '!=', 'DIRECTORY')
             ->orderBy('sort_order')
             ->orderBy('page_code')
             ->pluck('page_code')
@@ -134,11 +135,15 @@ final class SeedRolePresetsCommand extends Command
                 $created++;
 
                 foreach ($template->grants as $grant) {
+                    $requiresAnchorId = $grant->anchorType->requiresAnchorId();
+
                     RoleCapability::query()->create([
                         'role_code' => $grant->roleCode,
                         'capability_code' => $grant->capabilityCode,
                         'anchor_type' => $grant->anchorType->value,
+                        'anchor_mode' => $requiresAnchorId ? 'BINDING' : 'FIXED',
                         'anchor_id' => null,
+                        'anchor_key' => $requiresAnchorId ? strtolower($grant->anchorType->value) : '0',
                         'field_profile' => $grant->fieldProfile->value,
                     ]);
                 }

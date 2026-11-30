@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
@@ -67,8 +68,28 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
             'field_profile' => 'P1_INTERNAL',
         ]);
         $this->assertSame(1, Role::query()->count(), 'The deprecated alias must not seed role presets.');
+        $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
+        $permissionPages = [];
+
+        foreach ((new PermissionResourceCatalog)->pages() as $permissionPage) {
+            $permissionPages[(string) $permissionPage['page_code']] = $permissionPage;
+        }
+
+        $menuGroups = [];
+
+        foreach ($resources['pages'] as $pageCode => $resource) {
+            if (in_array((string) $resource['kind'], ['base', 'detail'], true)) {
+                continue;
+            }
+
+            $menuGroups[(string) $permissionPages[(string) $pageCode]['menu_group']] = true;
+        }
+
+        $directoryCount = count($menuGroups);
+
         $this->assertSame(207, Capability::query()->count());
-        $this->assertSame(37, IamPage::query()->count());
+        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+        $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
         $this->assertSame(147, IamPageAction::query()->count());
         $revision = IamCatalogRevision::query()->sole();
         $this->assertSame('PUBLISHED', (string) $revision->status);
