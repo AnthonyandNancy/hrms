@@ -4,6 +4,8 @@ import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import {
   REQUIRED_REQUIREMENT_FIELDS,
   listPositionRequirements,
@@ -36,6 +38,8 @@ const page = ref<PositionRequirementPage | null>(null)
 const draftRows = ref<RequirementDraftRow[]>([])
 const effectiveFrom = ref('')
 const saving = ref(false)
+/** The requirement rows are edited in a drawer. */
+const editorOpen = ref(false)
 const saveError = ref<ApiError | null>(null)
 const saveLocalError = ref('')
 const formModel = computed<Record<string, unknown>>(() => ({ effectiveFrom: effectiveFrom.value }))
@@ -221,65 +225,9 @@ onBeforeUnmount(() => {
           <span>生效日期：{{ latest.effective_from }}</span>
         </div>
 
-        <BusinessForm
-          class="requirements-panel__editor"
-          :model="formModel"
-          :columns="2"
-          @submit="save"
-        >
-          <BusinessField
-            v-for="row in draftRows"
-            :key="row.key"
-            :label="row.label"
-            :prop="row.key"
-          >
-            <el-input
-              v-model="row.value"
-              :data-testid="`requirement-input-${row.key}`"
-              autocomplete="off"
-            />
-            <small v-if="row.value !== row.baseline" class="requirements-panel__changed">已修改</small>
-          </BusinessField>
-
-          <BusinessField label="任职资格生效日期" prop="effective_from" :error="firstFieldError('effective_from')">
-            <span data-testid="position-requirement-effective-from">
-              <el-date-picker v-model="effectiveFrom" type="date" value-format="YYYY-MM-DD" aria-label="任职资格生效日期" />
-            </span>
-          </BusinessField>
-
-          <div class="requirements-panel__actions">
-            <span class="requirements-panel__changed-count" data-testid="requirements-changed-count">
-              已修改 {{ changedRows.length }} 行
-            </span>
-            <el-button
-              type="primary"
-              data-testid="position-requirements-save"
-              :loading="saving"
-              :disabled="saving"
-              @click="save"
-            >
-              {{ saving ? '保存中…' : '保存为新版本' }}
-            </el-button>
-          </div>
-
-          <p
-            v-if="saveError !== null"
-            class="requirements-panel__error"
-            role="alert"
-            data-testid="position-requirements-error-save"
-          >
-            提交内容未通过校验：{{ saveError.message }}
-            <span v-if="saveError.requestId">（请求编号 {{ saveError.requestId }}）</span>
-          </p>
-          <p
-            v-else-if="saveLocalError !== ''"
-            class="requirements-panel__error"
-            role="alert"
-            data-testid="position-requirements-error-save"
-          >
-            {{ saveLocalError }}
-          </p>
-        </BusinessForm>
+        <div class="requirements-panel__entry">
+          <el-button type="primary" data-testid="position-requirements-open" @click="editorOpen = true">编辑任职资格</el-button>
+        </div>
 
         <div v-if="versionHistory.length > 0" class="requirements-panel__history">
           <h4 class="requirements-panel__history-title">历史版本</h4>
@@ -293,6 +241,66 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </template>
+    <FormDrawer v-model="editorOpen" title="编辑任职资格" size="md">
+      <BusinessForm
+        class="requirements-panel__editor"
+        :model="formModel"
+        :columns="1"
+        @submit="save"
+      >
+        <BusinessField
+          v-for="row in draftRows"
+          :key="row.key"
+          :label="row.label"
+          :prop="row.key"
+        >
+          <el-input
+            v-model="row.value"
+            :data-testid="`requirement-input-${row.key}`"
+            autocomplete="off"
+          />
+          <small v-if="row.value !== row.baseline" class="requirements-panel__changed">已修改</small>
+        </BusinessField>
+
+        <BusinessField label="任职资格生效日期" prop="effective_from" :error="firstFieldError('effective_from')">
+          <BusinessDatePicker v-model="effectiveFrom" data-testid="position-requirement-effective-from" aria-label="任职资格生效日期" />
+        </BusinessField>
+
+        <p
+          v-if="saveError !== null"
+          class="requirements-panel__error"
+          role="alert"
+          data-testid="position-requirements-error-save"
+        >
+          提交内容未通过校验：{{ saveError.message }}
+          <span v-if="saveError.requestId">（请求编号 {{ saveError.requestId }}）</span>
+        </p>
+        <p
+          v-else-if="saveLocalError !== ''"
+          class="requirements-panel__error"
+          role="alert"
+          data-testid="position-requirements-error-save"
+        >
+          {{ saveLocalError }}
+        </p>
+
+        <template #actions>
+          <span class="requirements-panel__changed-count" data-testid="requirements-changed-count">
+            已修改 {{ changedRows.length }} 行
+          </span>
+          <el-button :disabled="saving" @click="editorOpen = false">取消</el-button>
+          <el-button
+            type="primary"
+            data-testid="position-requirements-save"
+            :loading="saving"
+            :disabled="saving"
+            @click="save"
+          >
+            {{ saving ? '保存中…' : '保存为新版本' }}
+          </el-button>
+        </template>
+      </BusinessForm>
+    </FormDrawer>
   </section>
 </template>
 

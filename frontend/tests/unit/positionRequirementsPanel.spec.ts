@@ -69,6 +69,12 @@ beforeEach(() => {
   )
 })
 
+/** The requirement rows are edited in a drawer opened from the panel. */
+async function openEditor(wrapper: { get: (selector: string) => { trigger: (event: string) => Promise<void> } }): Promise<void> {
+  await wrapper.get('[data-testid="position-requirements-open"]').trigger('click')
+  await flushPromises()
+}
+
 describe('PositionRequirementsPanel append-only versions', () => {
   it('submits only changed rows, keeping the displayed history append-only', async () => {
     resource.post.mockResolvedValue(version(3, 3, { skills: 'TypeScript' }))
@@ -85,6 +91,7 @@ describe('PositionRequirementsPanel append-only versions', () => {
       ]),
     )
 
+    await openEditor(wrapper)
     await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('TypeScript')
     expect(wrapper.get('[data-testid="requirements-changed-count"]').text()).toContain('1')
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
@@ -110,6 +117,7 @@ describe('PositionRequirementsPanel append-only versions', () => {
     const wrapper = mountPanel()
     await flushPromises()
 
+    await openEditor(wrapper)
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()
 
@@ -129,6 +137,7 @@ describe('PositionRequirementsPanel append-only versions', () => {
     const wrapper = mountPanel()
     await flushPromises()
 
+    await openEditor(wrapper)
     await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('Kubernetes')
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()
@@ -150,7 +159,7 @@ describe('PositionRequirementsPanel append-only versions', () => {
     expect(wrapper.get('[data-testid="position-requirements-gap"]').text()).toContain(
       '无权查看或维护任职资格版本',
     )
-    expect(wrapper.find('[data-testid="position-requirements-save"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="position-requirements-open"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="requirement-input-skills"]').exists()).toBe(false)
   })
 })

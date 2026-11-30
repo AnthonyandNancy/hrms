@@ -461,6 +461,8 @@ describe('PositionWorkspacePage', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-testid="position-requirements"]').text()).toContain('第 2 版')
+    await wrapper.get('[data-testid="position-requirements-open"]').trigger('click')
+    await flushPromises()
     expect(
       (wrapper.get('input[data-testid="requirement-input-skills"]').element as HTMLInputElement).value,
     ).toBe('PHP')
@@ -471,7 +473,7 @@ describe('PositionWorkspacePage', () => {
 
     requirementRows = [requirementVersion(3, { skills: 'TypeScript', qualifications: 'PMP' })]
     await wrapper.get('input[data-testid="requirement-input-skills"]').setValue('TypeScript')
-    wrapper.get('[data-testid="position-requirement-effective-from"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
+    wrapper.getComponent({ name: 'BusinessDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
     await flushPromises()
     await wrapper.get('[data-testid="position-requirements-save"]').trigger('click')
     await flushPromises()

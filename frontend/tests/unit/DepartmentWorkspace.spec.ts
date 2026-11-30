@@ -416,9 +416,11 @@ describe('department workspace', () => {
     expect(panel.text()).toContain('主任职')
 
     await flushPromises()
+    // The add-member form lives in a dialog opened from the panel entry.
+    await panel.get('[data-testid="member-add-open"]').trigger('click')
+    await flushPromises()
     panel.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 44)
-    const datePicker = panel.findComponent({ name: 'ElDatePicker' })
-    datePicker.vm.$emit('update:modelValue', '2026-12-01')
+    await panel.get('[data-testid="member-effective-date"]').setValue('2026-12-01')
     await flushPromises()
     const reasonInput = panel.find('[data-testid="member-reason"]').find('input')
     await (reasonInput.exists() ? reasonInput : panel.get('[data-testid="member-reason"]')).setValue('合成部门调整')

@@ -71,6 +71,8 @@ describe('M09 shift administration UI', () => {
 
     const wrapper = mountAdmin(['time.shift.manage'])
     await flushPromises()
+    await wrapper.get('[data-testid="attendance-shift-create"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="attendance-shift-code"]').setValue('NIGHT')
     await wrapper.get('[data-testid="attendance-shift-name"]').setValue('夜班')
     wrapper.findAllComponents({ name: 'ElTimePicker' })[0]!.vm.$emit('update:modelValue', '21:00')
@@ -98,6 +100,7 @@ describe('M09 shift administration UI', () => {
     const wrapper = mountAdmin(['time.shift.read'])
     await flushPromises()
 
+    expect(wrapper.find('[data-testid="attendance-shift-create"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-shift-form"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="attendance-shift-edit-1"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('DAY')
@@ -112,11 +115,15 @@ describe('M09 shift administration UI', () => {
     const wrapper = mountAdmin(['time.shift.manage'])
     await flushPromises()
     await wrapper.get('[data-testid="attendance-shift-disable-1"]').trigger('click')
+    await flushPromises()
+    // The row button only opens the dialog; confirming without a reason fails.
+    await wrapper.get('[data-testid="attendance-shift-disable-submit-1"]').trigger('click')
+    await flushPromises()
     expect(wrapper.text()).toContain('停用原因至少需要 5 个字符')
     expect(resource.post).not.toHaveBeenCalled()
 
     await wrapper.get('[data-testid="attendance-shift-disable-reason-1"]').setValue('合成停用原因')
-    await wrapper.get('[data-testid="attendance-shift-disable-1"]').trigger('click')
+    await wrapper.get('[data-testid="attendance-shift-disable-submit-1"]').trigger('click')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(

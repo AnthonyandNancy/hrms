@@ -5,6 +5,8 @@ import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
@@ -35,6 +37,10 @@ const actionMessage = ref('')
 const actionError = ref('')
 const disableReason = ref('')
 const disablingId = ref<number | null>(null)
+/** The shift editor is a drawer; the disable reason is a small dialog. */
+const formOpen = ref(false)
+const disableOpen = ref(false)
+const disableTarget = ref<ShiftTemplate | null>(null)
 
 const columns: DataTableColumn[] = [
   { key: 'code', label: '编码', width: '110px' },
@@ -139,7 +145,18 @@ async function submit(): Promise<void> {
   }
 }
 
-async function disable(shift: ShiftTemplate): Promise<void> {
+/** The row button only opens the confirmation dialog; it never submits. */
+function openDisable(shift: ShiftTemplate): void {
+  actionMessage.value = ''
+  actionError.value = ''
+  disableReason.value = ''
+  disableTarget.value = shift
+  disableOpen.value = true
+}
+
+async function disable(): Promise<void> {
+  const shift = disableTarget.value
+  if (shift === null) return
   actionMessage.value = ''
   actionError.value = ''
   const reason = disableReason.value.trim()
@@ -153,6 +170,8 @@ async function disable(shift: ShiftTemplate): Promise<void> {
     const updated = await disableShiftTemplate(shift.id, reason, newAttendanceIdempotencyKey('attendance-shift-disable'))
     actionMessage.value = `班次 ${updated.code} 已按 ${updated.validTo} 停用`
     disableReason.value = ''
+    disableOpen.value = false
+    disableTarget.value = null
     emit('changed', actionMessage.value)
   } catch (reasonValue) {
     actionError.value = reasonValue instanceof ApiError
@@ -179,49 +198,11 @@ async function disable(shift: ShiftTemplate): Promise<void> {
     <p v-if="actionError" class="attendance-shifts__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.shift.manage">
-      <BusinessForm
-        :model="form"
-        :columns="2"
-        class="attendance-shifts__form"
-        data-testid="attendance-shift-form"
-        @submit="submit"
-      >
-        <h3 class="attendance-shifts__form-title">{{ mode === 'create' ? '新建班次' : `编辑班次 #${editingId}` }}</h3>
-        <BusinessField label="编码" prop="code">
-          <el-input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" />
-        </BusinessField>
-        <BusinessField label="名称" prop="name">
-          <el-input v-model="form.name" data-testid="attendance-shift-name" maxlength="128" />
-        </BusinessField>
-        <label>
-          <span>上班时间</span>
-          <AttendanceDateTimePicker v-model="form.startLocalTime" type="time" data-testid="attendance-shift-start" />
-        </label>
-        <label>
-          <span>下班时间</span>
-          <AttendanceDateTimePicker v-model="form.endLocalTime" type="time" data-testid="attendance-shift-end" />
-        </label>
-        <el-checkbox v-model="form.crossesMidnight" class="attendance-shifts__check" data-testid="attendance-shift-crosses">
-          下班时刻在次日
-        </el-checkbox>
-        <BusinessField label="休息分钟" prop="breakMinutes">
-          <el-input-number v-model="form.breakMinutes" data-testid="attendance-shift-break" :min="0" :max="1440" />
-        </BusinessField>
-        <label>
-          <span>生效日</span>
-          <AttendanceDateTimePicker v-model="form.validFrom" type="date" data-testid="attendance-shift-valid-from" />
-        </label>
-        <label>
-          <span>失效日（不含）</span>
-          <AttendanceDateTimePicker v-model="form.validTo" type="date" data-testid="attendance-shift-valid-to" />
-        </label>
-        <div class="attendance-shifts__actions">
-          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-shift-submit">
-            {{ saving ? '提交中…' : mode === 'create' ? '创建班次' : '发布新版本' }}
-          </el-button>
-          <el-button v-if="mode === 'edit'" :disabled="saving" @click="resetForm">取消编辑</el-button>
-        </div>
-      </BusinessForm>
+      <div class="attendance-shifts__entry">
+        <el-button type="primary" data-testid="attendance-shift-create" @click="mode = 'create'; resetForm(); formOpen = true">
+          新建班次
+        </el-button>
+      </div>
     </ActionGate>
 
     <EmptyState
@@ -256,23 +237,16 @@ async function disable(shift: ShiftTemplate): Promise<void> {
               link
               type="primary"
               :data-testid="`attendance-shift-edit-${String(row.id)}`"
-              @click="beginEdit(row as unknown as ShiftTemplate)"
+              @click="beginEdit(row as unknown as ShiftTemplate); formOpen = true"
             >
               编辑
             </el-button>
-            <el-input
-              v-model="disableReason"
-              class="attendance-shifts__reason"
-              :data-testid="`attendance-shift-disable-reason-${String(row.id)}`"
-              placeholder="停用原因（≥5字）"
-              maxlength="500"
-            />
             <el-button
               type="danger"
               plain
               :data-testid="`attendance-shift-disable-${String(row.id)}`"
               :disabled="disablingId !== null"
-              @click="disable(row as unknown as ShiftTemplate)"
+              @click="openDisable(row as unknown as ShiftTemplate)"
             >
               停用
             </el-button>
@@ -280,6 +254,69 @@ async function disable(shift: ShiftTemplate): Promise<void> {
         </ActionGate>
       </template>
     </DataTable>
+
+    <FormDrawer v-model="formOpen" :title="mode === 'create' ? '新建班次' : `编辑班次 #${editingId}`" size="md">
+      <BusinessForm :model="form" :columns="2" data-testid="attendance-shift-form" @submit="submit">
+        <BusinessField label="编码" prop="code">
+          <el-input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" />
+        </BusinessField>
+        <BusinessField label="名称" prop="name">
+          <el-input v-model="form.name" data-testid="attendance-shift-name" maxlength="128" />
+        </BusinessField>
+        <BusinessField label="上班时间" prop="startLocalTime">
+          <AttendanceDateTimePicker v-model="form.startLocalTime" type="time" data-testid="attendance-shift-start" />
+        </BusinessField>
+        <BusinessField label="下班时间" prop="endLocalTime">
+          <AttendanceDateTimePicker v-model="form.endLocalTime" type="time" data-testid="attendance-shift-end" />
+        </BusinessField>
+        <BusinessField label="跨夜" prop="crossesMidnight">
+          <el-checkbox v-model="form.crossesMidnight" class="attendance-shifts__check" data-testid="attendance-shift-crosses">
+            下班时刻在次日
+          </el-checkbox>
+        </BusinessField>
+        <BusinessField label="休息分钟" prop="breakMinutes">
+          <el-input-number v-model="form.breakMinutes" data-testid="attendance-shift-break" :min="0" :max="1440" />
+        </BusinessField>
+        <BusinessField label="生效日" prop="validFrom">
+          <AttendanceDateTimePicker v-model="form.validFrom" type="date" data-testid="attendance-shift-valid-from" />
+        </BusinessField>
+        <BusinessField label="失效日（不含）" prop="validTo">
+          <AttendanceDateTimePicker v-model="form.validTo" type="date" data-testid="attendance-shift-valid-to" />
+        </BusinessField>
+        <template #actions>
+          <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-shift-submit">
+            {{ saving ? '提交中…' : mode === 'create' ? '创建班次' : '发布新版本' }}
+          </el-button>
+        </template>
+      </BusinessForm>
+    </FormDrawer>
+
+    <FormDialog v-model="disableOpen" title="停用班次" size="sm">
+      <p v-if="disableTarget" class="muted small">停用后该班次不再用于新排班，历史考勤不受影响。</p>
+      <p v-if="actionError" class="attendance-shifts__error" role="alert">{{ actionError }}</p>
+      <BusinessForm :model="{ reason: disableReason }" :columns="1">
+        <BusinessField label="停用原因" prop="reason">
+          <el-input
+            v-model="disableReason"
+            placeholder="至少 5 个字符"
+            maxlength="500"
+            :data-testid="disableTarget ? `attendance-shift-disable-reason-${String(disableTarget.id)}` : undefined"
+          />
+        </BusinessField>
+      </BusinessForm>
+      <template #footer>
+        <el-button :disabled="disablingId !== null" @click="disableOpen = false">取消</el-button>
+        <el-button
+          type="danger"
+          :loading="disablingId !== null"
+          :data-testid="disableTarget ? `attendance-shift-disable-submit-${String(disableTarget.id)}` : undefined"
+          @click="disable()"
+        >
+          确认停用
+        </el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 

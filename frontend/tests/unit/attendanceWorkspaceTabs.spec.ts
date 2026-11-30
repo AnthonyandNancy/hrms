@@ -378,6 +378,7 @@ describe('M09 attendance role-aware workspace tabs', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('还没有配置班次')
-    expect(wrapper.find('[data-testid="attendance-shift-form"]').exists()).toBe(true)
+    // The editor lives in a drawer; the empty state still offers the entry.
+    expect(wrapper.find('[data-testid="attendance-shift-create"]').exists()).toBe(true)
   })
 })

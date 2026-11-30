@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
@@ -40,6 +41,8 @@ type AddDraft = {
 const draft = reactive<AddDraft>({ employmentId: null, effectiveFrom: '', reason: '' })
 const pickerDate = todayBusinessDate()
 const adding = ref(false)
+/** The add-member form is a dialog, not a permanent page footer. */
+const addOpen = ref(false)
 const addError = ref<ApiError | null>(null)
 const localError = ref('')
 
@@ -117,6 +120,7 @@ async function submitAdd(): Promise<void> {
     draft.employmentId = null
     draft.effectiveFrom = ''
     draft.reason = ''
+    addOpen.value = false
     emit('refresh')
   } catch (error) {
     addError.value = error instanceof ApiError ? error : null
@@ -245,11 +249,15 @@ function memberLabel(member: DepartmentMember | null): string {
       </template>
     </div>
 
-    <footer v-if="canManage" class="panel__footer department-members__footer">
+    <div v-if="canManage" class="department-members__entry">
+      <el-button type="primary" data-testid="member-add-open" @click="addOpen = true">调入成员</el-button>
+    </div>
+
+    <FormDialog v-model="addOpen" title="调入成员" size="sm">
       <BusinessForm
         class="department-member-form"
         :model="addFormModel"
-        :columns="2"
+        :columns="1"
         @submit="submitAdd"
       >
         <BusinessField label="员工" prop="employment_id" :error="firstFieldError('employment_id')" data-testid="member-field-error-employment">
@@ -261,16 +269,17 @@ function memberLabel(member: DepartmentMember | null): string {
           />
         </BusinessField>
         <BusinessField label="成员生效日期" prop="effective_from" :error="firstFieldError('effective_from')" data-testid="member-field-error-date">
-          <span data-testid="member-effective-date">
-            <el-date-picker v-model="draft.effectiveFrom" type="date" value-format="YYYY-MM-DD" aria-label="成员生效日期" />
-          </span>
+          <BusinessDatePicker v-model="draft.effectiveFrom" data-testid="member-effective-date" aria-label="成员生效日期" />
         </BusinessField>
-        <BusinessField label="调整原因" prop="reason" :error="firstFieldError('reason')" :span="2" data-testid="member-field-error-reason">
+        <BusinessField label="调整原因" prop="reason" :error="firstFieldError('reason')" data-testid="member-field-error-reason">
           <el-input v-model="draft.reason" maxlength="255" data-testid="member-reason" autocomplete="off" />
         </BusinessField>
-        <el-button type="primary" :loading="adding" :disabled="adding" data-testid="member-add" @click="submitAdd">
-          {{ adding ? '提交中…' : '调入成员' }}
-        </el-button>
+        <template #actions>
+          <el-button :disabled="adding" @click="addOpen = false">取消</el-button>
+          <el-button type="primary" :loading="adding" :disabled="adding" data-testid="member-add" @click="submitAdd">
+            {{ adding ? '提交中…' : '调入成员' }}
+          </el-button>
+        </template>
       </BusinessForm>
 
       <p v-if="addError" class="department-form__error" role="alert" data-testid="member-add-error">
@@ -280,7 +289,7 @@ function memberLabel(member: DepartmentMember | null): string {
       <p v-else-if="localError !== ''" class="department-form__error" role="alert" data-testid="member-add-error">
         {{ localError }}
       </p>
-    </footer>
+    </FormDialog>
 
     <FormDialog
       :model-value="pendingRemoval !== null"
