@@ -9,6 +9,7 @@ export type GeneratedPageAction = {
   api: string
   ui: 'primary' | 'secondary' | 'danger' | 'hidden'
   confirm?: 'none' | 'danger' | 'sod'
+  disposition?: 'PAGE_ACTION'
   services?: string[]
   anchorTypes: string[]
   fieldProfileMax: string
@@ -24,6 +25,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/confirm",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -37,6 +39,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/disable",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -50,6 +53,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/enroll",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -63,6 +67,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/password",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -76,6 +81,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/auth/sessions/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -89,6 +95,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/logout-all",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -104,6 +111,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/closings",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -119,6 +127,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/corrections",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -136,6 +145,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/recalculate",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -151,6 +161,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/closings/{id}/reopen",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -166,6 +177,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/rules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -181,6 +193,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shift-schedules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -196,6 +209,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shifts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -209,6 +223,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shifts/{id}/disable",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -222,6 +237,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/time/shifts/{id}",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -237,6 +253,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/enrollments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -252,6 +269,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/plans",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -267,6 +285,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/transactions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -282,6 +301,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/transactions/{id}/reverse",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -299,6 +319,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -314,6 +335,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employment_id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -329,6 +351,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments/{employment_id}/assignments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -344,6 +367,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employees/{employment_id}/restore",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -359,6 +383,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -374,6 +399,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -389,6 +415,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/education/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -404,6 +431,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -421,6 +449,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments/{employmentId}/contracts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -438,6 +467,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/activate",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -453,6 +483,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/amendments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -468,6 +499,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/terminate",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -485,6 +517,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/departments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -500,6 +533,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/departments/{id}",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -515,6 +549,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/departments/{id}/members/{employmentId}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -532,6 +567,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments/{employmentId}/contracts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -547,6 +583,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -562,6 +599,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -579,6 +617,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/onboarding-tasks/{id}",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -594,6 +633,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起离职",
       "capability": "lifecycle.offboard.manage",
       "api": "POST /v1/lifecycle/offboardings",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -609,6 +649,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起入职",
       "capability": "lifecycle.onboarding.manage",
       "api": "POST /v1/lifecycle/onboarding",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -624,6 +665,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起转正",
       "capability": "lifecycle.probation.manage",
       "api": "POST /v1/lifecycle/probation-confirmations",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -640,6 +682,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起调薪",
       "capability": "lifecycle.terms.manage",
       "api": "POST /v1/lifecycle/salary-changes",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -655,6 +698,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起借调",
       "capability": "lifecycle.secondment.manage",
       "api": "POST /v1/lifecycle/secondments",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -670,6 +714,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起调岗",
       "capability": "lifecycle.transfer.manage",
       "api": "POST /v1/lifecycle/transfers",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -688,6 +733,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -703,6 +749,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/positions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -718,6 +765,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions/grades",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -731,6 +779,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions/{id}/requirements",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -748,6 +797,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -761,6 +811,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/policies/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -774,6 +825,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/{caseId}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -787,6 +839,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/on-behalf",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -802,6 +855,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/{caseId}/revoke",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -817,6 +871,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -830,6 +885,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/types",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -843,6 +899,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/time/leave/types/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -858,6 +915,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notice-templates",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -873,6 +931,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/archive",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -888,6 +947,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/audience-preview",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -903,6 +963,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -918,6 +979,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/decision",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -933,6 +995,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/publish",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -948,6 +1011,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/remind",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -963,6 +1027,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/restore",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -978,6 +1043,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/submit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -995,6 +1061,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/notifications/deliveries/{id}/retry",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1010,6 +1077,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1025,6 +1093,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/policies/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1040,6 +1109,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests/{id}/approve",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1055,6 +1125,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests/{id}/confirm",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -1071,6 +1142,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -1088,6 +1160,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/overtime/records/{recordId}/settlements",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1104,6 +1177,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/employee-plans",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1117,6 +1191,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1131,6 +1206,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1145,6 +1221,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items/{id}/versions",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1159,6 +1236,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/scheme-items/{id}/rules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1173,6 +1251,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/rules/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1187,6 +1266,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/rules/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1201,6 +1281,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1215,6 +1296,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1229,6 +1311,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/review",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1243,6 +1326,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/schemes",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1259,6 +1343,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/approve",
       "ui": "primary",
       "confirm": "sod",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1273,6 +1358,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/members",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1287,6 +1373,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/calculate",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1301,6 +1388,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1315,6 +1403,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/close",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1329,6 +1418,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/corrections",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1343,6 +1433,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/lock-inputs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1357,6 +1448,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/mark-paid",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1371,6 +1463,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1385,6 +1478,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/reopen",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1399,6 +1493,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/review",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1413,6 +1508,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/corrections/void",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1429,6 +1525,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/reviews/{id}/appeals",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -1444,6 +1541,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/bonus-mappings/{id}/approve",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1459,6 +1557,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/bonus-mappings",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1474,6 +1573,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/cycles",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1489,6 +1589,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/cycles/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1506,6 +1607,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/applications",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1521,6 +1623,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/convert",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1536,6 +1639,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/imports",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1551,6 +1655,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/recruitment/candidates/{id}/stage",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1566,6 +1671,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1581,6 +1687,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/offers/{id}/accept",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1596,6 +1703,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/offers",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1613,6 +1721,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/requisitions/{id}/close",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1628,6 +1737,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/requisitions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1643,6 +1753,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/recruitment/requisitions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1660,6 +1771,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/commit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1675,6 +1787,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/retry-failed",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1690,6 +1803,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1705,6 +1819,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/validate",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1720,6 +1835,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/audit/events/export",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1738,6 +1854,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "services": [
         "MenuOverrideService::create"
       ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1754,6 +1871,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "services": [
         "MenuOverrideService::delete"
       ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1770,6 +1888,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "services": [
         "MenuOverrideService::update"
       ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1785,6 +1904,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/roles/{id}/copy",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1798,6 +1918,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/roles",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1811,6 +1932,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/roles/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1824,6 +1946,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/roles/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1837,6 +1960,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PUT /v1/roles/{id}/authorization",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1852,6 +1976,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/system/calendars/publish",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1867,6 +1992,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/system/company-profile",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1880,6 +2006,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/system/dictionaries/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1893,6 +2020,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PUT /v1/platform/features/{flag}",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1906,6 +2034,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PUT /v1/system/parameters",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1921,6 +2050,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/users/{id}/roles",
       "ui": "primary",
       "confirm": "sod",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1934,6 +2064,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/users",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1949,6 +2080,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/users/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1966,6 +2098,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/courses/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1981,6 +2114,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/enrollments/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1996,6 +2130,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/exams/{id}/attempts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2011,6 +2146,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/programs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2026,6 +2162,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/programs/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2041,6 +2178,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/sessions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2058,6 +2196,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/expenses",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2073,6 +2212,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -2086,6 +2226,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/approve",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -2102,6 +2243,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2119,6 +2261,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/change",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2136,6 +2279,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2155,6 +2299,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/cases/{caseId}/decisions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "CASE",
         "MANAGED"
@@ -2169,6 +2314,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/cases/{id}/withdraw",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2186,6 +2332,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/effects/{id}/retry",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "CASE",
         "COMPANY"
@@ -2200,6 +2347,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/workflow/templates",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "CASE",
         "COMPANY"

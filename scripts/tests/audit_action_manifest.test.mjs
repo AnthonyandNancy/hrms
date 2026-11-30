@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import {
   PUBLIC_WRITE_EXCEPTIONS,
   auditActionManifest,
 } from '../audit_action_manifest.mjs'
+import { parseActionDispositionCsv } from '../generate_action_manifest.mjs'
 
 const CATALOG = `
 final class CapabilityCatalog
@@ -25,8 +27,9 @@ function registry({ actions = '[]', capability = 'people.employee.read', name = 
         path: '/fixture',
         name: '${name}',
         componentKey: 'fixture/page',
+        kind: 'workspace',
         capability: '${capability}',
-        menu: null,
+        menu: { group: 'Fixture', label: 'Fixture', order: 1, icon: 'Grid' },
         layer: 'business',
         wave: 'Wave 5',
         requiredApis: ['GET /v1/fixture', 'POST /v1/fixture'],
@@ -134,7 +137,10 @@ test('allows only the explicit public login write exception', () => {
       {
         path: '/login',
         name: 'login',
+        componentKey: 'base/LoginView',
+        kind: 'base',
         capability: 'public',
+        menu: null,
         requiredApis: ['POST /v1/auth/login'],
         actions: [],
       },
@@ -177,4 +183,18 @@ test('fails loudly when the registry or capability catalog cannot be parsed', ()
   const noCapabilities = audit({ catalogSource: 'final class CapabilityCatalog {}' })
   assert.equal(noCapabilities.ok, false)
   assert.match(noCapabilities.failures.join('\n'), /parse error: no CapabilityDefinition codes found/)
+})
+
+test('checked-in resource contract has complete page, service and disposition counts', () => {
+  const resources = JSON.parse(readFileSync('docs/generated/registered-resources.json', 'utf8'))
+  const dispositions = parseActionDispositionCsv(readFileSync('docs/implementation/v27/action-disposition.csv', 'utf8'))
+  const pageActions = Object.values(resources.pages).flatMap((page) => page.actions)
+
+  assert.equal(Object.keys(resources.pages).length, 37)
+  assert.equal(pageActions.length, 147)
+  assert.equal(resources.service_actions.length, 82)
+  assert.equal(dispositions.length, 237)
+  assert.equal(dispositions.filter((row) => row.disposition === 'PAGE_ACTION').length, 147)
+  assert.equal(Object.hasOwn(resources.pages, 'system-permissions'), false)
+  assert.ok(dispositions.every((row) => Object.values(row).every((value) => String(value).trim() !== '')))
 })

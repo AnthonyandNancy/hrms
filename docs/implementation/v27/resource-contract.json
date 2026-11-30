@@ -1,0 +1,1741 @@
+{
+  "registry_digest": "ce66511f76e7764487f33dda06b4a549a961e848bde69afbb1644ed3279ffcb2",
+  "pages": {
+    "account": {
+      "page_code": "account",
+      "path": "/account",
+      "route_key": "account",
+      "component_key": "account",
+      "kind": "governance",
+      "required_read_code": "iam.session.manage",
+      "actions": [
+        {
+          "action_key": "account.mfa.confirm",
+          "capability_code": "iam.session.manage",
+          "api": "POST /v1/auth/mfa/totp/confirm",
+          "label": "确认动态口令"
+        },
+        {
+          "action_key": "account.mfa.disable",
+          "capability_code": "iam.session.manage",
+          "api": "POST /v1/auth/mfa/totp/disable",
+          "label": "停用双因素认证"
+        },
+        {
+          "action_key": "account.mfa.enroll",
+          "capability_code": "iam.session.manage",
+          "api": "POST /v1/auth/mfa/totp/enroll",
+          "label": "绑定动态口令"
+        },
+        {
+          "action_key": "account.password.change",
+          "capability_code": "iam.session.manage",
+          "api": "POST /v1/auth/password",
+          "label": "修改登录密码"
+        },
+        {
+          "action_key": "account.sessions.revoke",
+          "capability_code": "iam.session.manage",
+          "api": "DELETE /v1/auth/sessions/{id}",
+          "label": "撤销会话"
+        },
+        {
+          "action_key": "account.sessions.revoke.all",
+          "capability_code": "iam.session.manage",
+          "api": "POST /v1/auth/logout-all",
+          "label": "退出全部会话"
+        }
+      ]
+    },
+    "attendance": {
+      "page_code": "attendance",
+      "path": "/attendance",
+      "route_key": "attendance",
+      "component_key": "attendance/index",
+      "kind": "workspace",
+      "required_read_code": "time.attendance.read",
+      "actions": [
+        {
+          "action_key": "attendance.close",
+          "capability_code": "time.attendance.manage",
+          "api": "POST /v1/time/attendance/closings",
+          "label": "考勤关账"
+        },
+        {
+          "action_key": "attendance.correction.request",
+          "capability_code": "time.attendance.correct.request",
+          "api": "POST /v1/time/attendance/corrections",
+          "label": "发起补卡"
+        },
+        {
+          "action_key": "attendance.recalculate",
+          "capability_code": "time.attendance.manage",
+          "api": "POST /v1/time/attendance/recalculate",
+          "label": "重算考勤月"
+        },
+        {
+          "action_key": "attendance.reopen",
+          "capability_code": "time.attendance.reopen",
+          "api": "POST /v1/time/attendance/closings/{id}/reopen",
+          "label": "重开考勤月结"
+        },
+        {
+          "action_key": "attendance.rule.publish",
+          "capability_code": "time.attendance.rule.manage",
+          "api": "POST /v1/time/attendance/rules",
+          "label": "发布考勤规则版本"
+        },
+        {
+          "action_key": "attendance.schedule.create",
+          "capability_code": "time.shift.schedule.manage",
+          "api": "POST /v1/time/shift-schedules",
+          "label": "保存排班"
+        },
+        {
+          "action_key": "attendance.shift.create",
+          "capability_code": "time.shift.manage",
+          "api": "POST /v1/time/shifts",
+          "label": "创建班次"
+        },
+        {
+          "action_key": "attendance.shift.disable",
+          "capability_code": "time.shift.manage",
+          "api": "POST /v1/time/shifts/{id}/disable",
+          "label": "停用班次"
+        },
+        {
+          "action_key": "attendance.shift.version",
+          "capability_code": "time.shift.manage",
+          "api": "PATCH /v1/time/shifts/{id}",
+          "label": "发布班次新版本"
+        }
+      ]
+    },
+    "benefits": {
+      "page_code": "benefits",
+      "path": "/benefits",
+      "route_key": "benefits",
+      "component_key": "benefits",
+      "kind": "governance",
+      "required_read_code": "benefit.read",
+      "actions": [
+        {
+          "action_key": "benefit.enrollment.create",
+          "capability_code": "benefit.manage",
+          "api": "POST /v1/benefits/enrollments",
+          "label": "新增参保登记"
+        },
+        {
+          "action_key": "benefit.plan.create",
+          "capability_code": "benefit.manage",
+          "api": "POST /v1/benefits/plans",
+          "label": "创建福利方案版本"
+        },
+        {
+          "action_key": "benefit.transaction.record",
+          "capability_code": "benefit.manage",
+          "api": "POST /v1/benefits/transactions",
+          "label": "登记福利发放"
+        },
+        {
+          "action_key": "benefit.transaction.reverse",
+          "capability_code": "benefit.manage",
+          "api": "POST /v1/benefits/transactions/{id}/reverse",
+          "label": "冲销福利缴款"
+        }
+      ]
+    },
+    "dashboard": {
+      "page_code": "dashboard",
+      "path": "/dashboard",
+      "route_key": "dashboard",
+      "component_key": "dashboard/index",
+      "kind": "workspace",
+      "required_read_code": "reporting.dashboard.read",
+      "actions": []
+    },
+    "employee-detail": {
+      "page_code": "employee-detail",
+      "path": "/hr/employees/:id",
+      "route_key": "employee-detail",
+      "component_key": "hr/employees/by-id",
+      "kind": "detail",
+      "required_read_code": "people.employee.read",
+      "actions": [
+        {
+          "action_key": "employee.change.submit",
+          "capability_code": "people.employee.manage",
+          "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+          "label": "提交资料变更审批"
+        },
+        {
+          "action_key": "employee.detail.archive",
+          "capability_code": "people.employee.archive",
+          "api": "DELETE /v1/employees/{employment_id}",
+          "label": "归档员工"
+        },
+        {
+          "action_key": "employee.detail.assign",
+          "capability_code": "people.assignment.manage",
+          "api": "POST /v1/employments/{employment_id}/assignments",
+          "label": "调整任职"
+        },
+        {
+          "action_key": "employee.detail.restore",
+          "capability_code": "people.employee.restore",
+          "api": "POST /v1/employees/{employment_id}/restore",
+          "label": "恢复员工"
+        },
+        {
+          "action_key": "employee.profile.certificates.retire",
+          "capability_code": "people.employee.manage",
+          "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
+          "label": "退役子档案记录"
+        },
+        {
+          "action_key": "employee.profile.contacts.retire",
+          "capability_code": "people.employee.manage",
+          "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
+          "label": "退役子档案记录"
+        },
+        {
+          "action_key": "employee.profile.education.retire",
+          "capability_code": "people.employee.manage",
+          "api": "DELETE /v1/employees/{employmentId}/education/{id}",
+          "label": "退役子档案记录"
+        },
+        {
+          "action_key": "employee.profile.experiences.retire",
+          "capability_code": "people.employee.manage",
+          "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
+          "label": "退役子档案记录"
+        }
+      ]
+    },
+    "forbidden": {
+      "page_code": "forbidden",
+      "path": "/forbidden",
+      "route_key": "forbidden",
+      "component_key": "base/ForbiddenView",
+      "kind": "base",
+      "required_read_code": "public",
+      "actions": []
+    },
+    "hr-contracts": {
+      "page_code": "hr-contracts",
+      "path": "/hr/contracts",
+      "route_key": "hr-contracts",
+      "component_key": "hr/contracts/index",
+      "kind": "workspace",
+      "required_read_code": "people.contract.read",
+      "actions": [
+        {
+          "action_key": "people.contracts.create",
+          "capability_code": "people.contract.manage",
+          "api": "POST /v1/employments/{employmentId}/contracts",
+          "label": "签订劳动合同"
+        }
+      ]
+    },
+    "hr-contracts-by-id": {
+      "page_code": "hr-contracts-by-id",
+      "path": "/hr/contracts/:id",
+      "route_key": "hr-contracts-by-id",
+      "component_key": "hr/contracts/by-id",
+      "kind": "detail",
+      "required_read_code": "people.contract.read",
+      "actions": [
+        {
+          "action_key": "people.contract.detail.activate",
+          "capability_code": "people.contract.manage",
+          "api": "POST /v1/employment-contracts/{id}/activate",
+          "label": "激活劳动合同"
+        },
+        {
+          "action_key": "people.contract.detail.amend",
+          "capability_code": "people.contract.amend",
+          "api": "POST /v1/employment-contracts/{id}/amendments",
+          "label": "新增合同变更"
+        },
+        {
+          "action_key": "people.contract.detail.terminate",
+          "capability_code": "people.contract.terminate",
+          "api": "POST /v1/employment-contracts/{id}/terminate",
+          "label": "终止劳动合同"
+        }
+      ]
+    },
+    "hr-departments": {
+      "page_code": "hr-departments",
+      "path": "/hr/departments",
+      "route_key": "hr-departments",
+      "component_key": "hr/departments/index",
+      "kind": "workspace",
+      "required_read_code": "org.unit.read",
+      "actions": [
+        {
+          "action_key": "org.departments.create",
+          "capability_code": "org.unit.manage",
+          "api": "POST /v1/departments",
+          "label": "新建部门"
+        },
+        {
+          "action_key": "org.departments.move",
+          "capability_code": "org.unit.manage",
+          "api": "PATCH /v1/departments/{id}",
+          "label": "调整部门层级"
+        },
+        {
+          "action_key": "org.departments.remove.member",
+          "capability_code": "org.unit.manage",
+          "api": "DELETE /v1/departments/{id}/members/{employmentId}",
+          "label": "移除部门成员"
+        }
+      ]
+    },
+    "hr-employees": {
+      "page_code": "hr-employees",
+      "path": "/hr/employees",
+      "route_key": "hr-employees",
+      "component_key": "hr/employees/index",
+      "kind": "workspace",
+      "required_read_code": "people.employee.read",
+      "actions": [
+        {
+          "action_key": "hr.employees.contract.create",
+          "capability_code": "people.contract.manage",
+          "api": "POST /v1/employments/{employmentId}/contracts",
+          "label": "签订劳动合同"
+        },
+        {
+          "action_key": "hr.employees.create.employment",
+          "capability_code": "people.employee.manage",
+          "api": "POST /v1/employments",
+          "label": "新建任职"
+        },
+        {
+          "action_key": "people.employee.import.upload",
+          "capability_code": "platform.import.job.manage",
+          "api": "POST /v1/imports/jobs",
+          "label": "导入员工主数据"
+        }
+      ]
+    },
+    "hr-movements": {
+      "page_code": "hr-movements",
+      "path": "/hr/movements",
+      "route_key": "hr-movements",
+      "component_key": "hr/movements/index",
+      "kind": "workspace",
+      "required_read_code": "lifecycle.case.read",
+      "actions": [
+        {
+          "action_key": "lifecycle.checklist.update",
+          "capability_code": "lifecycle.checklist.manage",
+          "api": "PATCH /v1/onboarding-tasks/{id}",
+          "label": "更新入职任务"
+        },
+        {
+          "action_key": "lifecycle.offboarding.create",
+          "capability_code": "lifecycle.offboard.manage",
+          "api": "POST /v1/lifecycle/offboardings",
+          "label": "发起离职"
+        },
+        {
+          "action_key": "lifecycle.onboarding.create",
+          "capability_code": "lifecycle.onboarding.manage",
+          "api": "POST /v1/lifecycle/onboarding",
+          "label": "发起入职"
+        },
+        {
+          "action_key": "lifecycle.probation.create",
+          "capability_code": "lifecycle.probation.manage",
+          "api": "POST /v1/lifecycle/probation-confirmations",
+          "label": "发起转正"
+        },
+        {
+          "action_key": "lifecycle.salary-change.create",
+          "capability_code": "lifecycle.terms.manage",
+          "api": "POST /v1/lifecycle/salary-changes",
+          "label": "发起调薪"
+        },
+        {
+          "action_key": "lifecycle.secondment.create",
+          "capability_code": "lifecycle.secondment.manage",
+          "api": "POST /v1/lifecycle/secondments",
+          "label": "发起借调"
+        },
+        {
+          "action_key": "lifecycle.transfer.create",
+          "capability_code": "lifecycle.transfer.manage",
+          "api": "POST /v1/lifecycle/transfers",
+          "label": "发起调岗"
+        }
+      ]
+    },
+    "hr-movements-by-id": {
+      "page_code": "hr-movements-by-id",
+      "path": "/hr/movements/:id",
+      "route_key": "hr-movements-by-id",
+      "component_key": "hr/movements/by-id",
+      "kind": "detail",
+      "required_read_code": "lifecycle.case.read",
+      "actions": []
+    },
+    "hr-positions": {
+      "page_code": "hr-positions",
+      "path": "/hr/positions",
+      "route_key": "hr-positions",
+      "component_key": "hr/positions/index",
+      "kind": "workspace",
+      "required_read_code": "org.position.read",
+      "actions": [
+        {
+          "action_key": "org.positions.create",
+          "capability_code": "org.position.manage",
+          "api": "POST /v1/positions",
+          "label": "新增岗位"
+        },
+        {
+          "action_key": "org.positions.edit",
+          "capability_code": "org.position.manage",
+          "api": "PATCH /v1/positions/{id}",
+          "label": "编辑岗位"
+        },
+        {
+          "action_key": "org.positions.grade.upsert",
+          "capability_code": "org.position.grade.manage",
+          "api": "POST /v1/positions/grades",
+          "label": "维护岗位职级"
+        },
+        {
+          "action_key": "org.positions.requirements.version",
+          "capability_code": "org.position.qualification.manage",
+          "api": "POST /v1/positions/{id}/requirements",
+          "label": "追加任职资格版本"
+        }
+      ]
+    },
+    "leave": {
+      "page_code": "leave",
+      "path": "/leave",
+      "route_key": "leave",
+      "component_key": "leave/index",
+      "kind": "workspace",
+      "required_read_code": "time.leave.read",
+      "actions": [
+        {
+          "action_key": "leave.policy.create",
+          "capability_code": "time.leave.policy.manage",
+          "api": "POST /v1/time/leave/policies",
+          "label": "发布假期规则版本"
+        },
+        {
+          "action_key": "leave.policy.retire",
+          "capability_code": "time.leave.policy.manage",
+          "api": "POST /v1/time/leave/policies/{id}/retire",
+          "label": "停用假期规则版本"
+        },
+        {
+          "action_key": "leave.request.cancel",
+          "capability_code": "time.leave.request.cancel",
+          "api": "POST /v1/time/leave/requests/{caseId}/cancel",
+          "label": "撤回请假申请"
+        },
+        {
+          "action_key": "leave.request.on-behalf",
+          "capability_code": "time.leave.request.on-behalf",
+          "api": "POST /v1/time/leave/requests/on-behalf",
+          "label": "代员工申请请假"
+        },
+        {
+          "action_key": "leave.request.revoke",
+          "capability_code": "time.leave.admin",
+          "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+          "label": "销假冲正"
+        },
+        {
+          "action_key": "leave.request.self",
+          "capability_code": "time.leave.request",
+          "api": "POST /v1/time/leave/requests",
+          "label": "提交本人请假"
+        },
+        {
+          "action_key": "leave.type.create",
+          "capability_code": "time.leave.type.manage",
+          "api": "POST /v1/time/leave/types",
+          "label": "新增假期类型"
+        },
+        {
+          "action_key": "leave.type.update",
+          "capability_code": "time.leave.type.manage",
+          "api": "PATCH /v1/time/leave/types/{id}",
+          "label": "编辑假期类型"
+        }
+      ]
+    },
+    "login": {
+      "page_code": "login",
+      "path": "/login",
+      "route_key": "login",
+      "component_key": "base/LoginView",
+      "kind": "base",
+      "required_read_code": "public",
+      "actions": []
+    },
+    "not-found": {
+      "page_code": "not-found",
+      "path": "/not-found",
+      "route_key": "not-found",
+      "component_key": "base/NotFoundView",
+      "kind": "base",
+      "required_read_code": "public",
+      "actions": []
+    },
+    "notices": {
+      "page_code": "notices",
+      "path": "/notices",
+      "route_key": "notices",
+      "component_key": "notices/index",
+      "kind": "workspace",
+      "required_read_code": "engagement.notice.read",
+      "actions": [
+        {
+          "action_key": "engagement.notice-templates.create",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notice-templates",
+          "label": "发布公告模板版本"
+        },
+        {
+          "action_key": "engagement.notices.archive",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices/{notice}/archive",
+          "label": "归档公告"
+        },
+        {
+          "action_key": "engagement.notices.audience-preview",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices/audience-preview",
+          "label": "预览公告受众"
+        },
+        {
+          "action_key": "engagement.notices.create",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices",
+          "label": "发布公告"
+        },
+        {
+          "action_key": "engagement.notices.decide",
+          "capability_code": "engagement.notice.publish",
+          "api": "POST /v1/engagement/notices/{notice}/decision",
+          "label": "公告审批决定"
+        },
+        {
+          "action_key": "engagement.notices.publish-approved",
+          "capability_code": "engagement.notice.publish",
+          "api": "POST /v1/engagement/notices/{notice}/publish",
+          "label": "发布已批准公告"
+        },
+        {
+          "action_key": "engagement.notices.remind",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices/{notice}/remind",
+          "label": "催阅未读受众"
+        },
+        {
+          "action_key": "engagement.notices.restore",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices/{notice}/restore",
+          "label": "恢复公告"
+        },
+        {
+          "action_key": "engagement.notices.submit",
+          "capability_code": "engagement.notice.manage",
+          "api": "POST /v1/engagement/notices/{notice}/submit",
+          "label": "提交公告审批"
+        }
+      ]
+    },
+    "notifications": {
+      "page_code": "notifications",
+      "path": "/notifications",
+      "route_key": "notifications",
+      "component_key": "notifications",
+      "kind": "governance",
+      "required_read_code": "notification.read",
+      "actions": [
+        {
+          "action_key": "notifications.delivery.retry",
+          "capability_code": "notification.delivery.manage",
+          "api": "POST /v1/notifications/deliveries/{id}/retry",
+          "label": "重试消息投递"
+        }
+      ]
+    },
+    "overtime": {
+      "page_code": "overtime",
+      "path": "/overtime",
+      "route_key": "overtime",
+      "component_key": "overtime/index",
+      "kind": "workspace",
+      "required_read_code": "time.overtime.read",
+      "actions": [
+        {
+          "action_key": "overtime.policy.create",
+          "capability_code": "time.overtime.manage",
+          "api": "POST /v1/time/overtime/policies",
+          "label": "新建加班规则版本"
+        },
+        {
+          "action_key": "overtime.policy.retire",
+          "capability_code": "time.overtime.manage",
+          "api": "POST /v1/time/overtime/policies/{id}/retire",
+          "label": "停用加班规则版本"
+        },
+        {
+          "action_key": "overtime.request.approve",
+          "capability_code": "time.overtime.manage",
+          "api": "POST /v1/time/overtime/requests/{id}/approve",
+          "label": "审批加班申请"
+        },
+        {
+          "action_key": "overtime.request.confirm",
+          "capability_code": "time.overtime.confirm",
+          "api": "POST /v1/time/overtime/requests/{id}/confirm",
+          "label": "确认加班时长"
+        },
+        {
+          "action_key": "overtime.request.self",
+          "capability_code": "time.overtime.request",
+          "api": "POST /v1/time/overtime/requests",
+          "label": "提交本人加班"
+        },
+        {
+          "action_key": "overtime.settlement.create",
+          "capability_code": "time.overtime.settle",
+          "api": "POST /v1/overtime/records/{recordId}/settlements",
+          "label": "结算加班"
+        }
+      ]
+    },
+    "payroll": {
+      "page_code": "payroll",
+      "path": "/payroll",
+      "route_key": "payroll",
+      "component_key": "payroll/workspace",
+      "kind": "workspace",
+      "required_read_code": "payroll.run.read",
+      "actions": [
+        {
+          "action_key": "payroll.compensation.create",
+          "capability_code": "payroll.compensation.manage",
+          "api": "POST /v1/payroll/employee-plans",
+          "label": "新增薪资档案版本"
+        },
+        {
+          "action_key": "payroll.item.create",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/items",
+          "label": "新增薪资项目"
+        },
+        {
+          "action_key": "payroll.item.retire",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/items/{id}/retire",
+          "label": "停用薪资项目"
+        },
+        {
+          "action_key": "payroll.item.version",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/items/{id}/versions",
+          "label": "复制薪资项目为新版本"
+        },
+        {
+          "action_key": "payroll.rule-version.create",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/scheme-items/{id}/rules",
+          "label": "创建薪酬规则版本"
+        },
+        {
+          "action_key": "payroll.rule-version.publish",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/rules/{id}/publish",
+          "label": "发布薪酬规则版本"
+        },
+        {
+          "action_key": "payroll.rule-version.retire",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/rules/{id}/retire",
+          "label": "退役薪酬规则版本"
+        },
+        {
+          "action_key": "payroll.run.create",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/runs",
+          "label": "创建工资批次"
+        },
+        {
+          "action_key": "payroll.run.publish",
+          "capability_code": "payroll.run.publish",
+          "api": "POST /v1/payroll/runs/{id}/publish",
+          "label": "发布工资批次"
+        },
+        {
+          "action_key": "payroll.run.review",
+          "capability_code": "payroll.run.review",
+          "api": "POST /v1/payroll/runs/{id}/review",
+          "label": "复核工资批次"
+        },
+        {
+          "action_key": "payroll.scheme.create",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/schemes",
+          "label": "新建薪酬方案"
+        }
+      ]
+    },
+    "payroll-run-detail": {
+      "page_code": "payroll-run-detail",
+      "path": "/payroll/runs/:id",
+      "route_key": "payroll-run-detail",
+      "component_key": "payroll/runs/by-id",
+      "kind": "detail",
+      "required_read_code": "payroll.run.read",
+      "actions": [
+        {
+          "action_key": "payroll.run.detail.approve",
+          "capability_code": "payroll.run.approve",
+          "api": "POST /v1/payroll/runs/{id}/approve",
+          "label": "审批工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.assign-member",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/runs/{id}/members",
+          "label": "预分配工资批次成员"
+        },
+        {
+          "action_key": "payroll.run.detail.calculate",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/runs/{id}/calculate",
+          "label": "试算工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.cancel",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/runs/{id}/cancel",
+          "label": "取消工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.close",
+          "capability_code": "payroll.run.close",
+          "api": "POST /v1/payroll/runs/{id}/close",
+          "label": "关闭工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.correct",
+          "capability_code": "payroll.run.correct",
+          "api": "POST /v1/payroll/runs/{id}/corrections",
+          "label": "创建冲正批次"
+        },
+        {
+          "action_key": "payroll.run.detail.lock-inputs",
+          "capability_code": "payroll.run.prepare",
+          "api": "POST /v1/payroll/runs/{id}/lock-inputs",
+          "label": "锁定计薪数据"
+        },
+        {
+          "action_key": "payroll.run.detail.mark-paid",
+          "capability_code": "payroll.run.close",
+          "api": "POST /v1/payroll/runs/{id}/mark-paid",
+          "label": "登记工资发放"
+        },
+        {
+          "action_key": "payroll.run.detail.publish",
+          "capability_code": "payroll.run.publish",
+          "api": "POST /v1/payroll/runs/{id}/publish",
+          "label": "发布工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.reopen",
+          "capability_code": "payroll.run.reopen",
+          "api": "POST /v1/payroll/runs/{id}/reopen",
+          "label": "重开工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.review",
+          "capability_code": "payroll.run.review",
+          "api": "POST /v1/payroll/runs/{id}/review",
+          "label": "复核工资批次"
+        },
+        {
+          "action_key": "payroll.run.detail.void-correction",
+          "capability_code": "payroll.run.correct",
+          "api": "POST /v1/payroll/runs/{id}/corrections/void",
+          "label": "作废未支付更正"
+        }
+      ]
+    },
+    "performance": {
+      "page_code": "performance",
+      "path": "/performance",
+      "route_key": "performance",
+      "component_key": "performance/index",
+      "kind": "workspace",
+      "required_read_code": "performance.cycle.read",
+      "actions": [
+        {
+          "action_key": "performance.appeal.create",
+          "capability_code": "performance.appeal.manage",
+          "api": "POST /v1/performance/reviews/{id}/appeals",
+          "label": "提交绩效申诉"
+        },
+        {
+          "action_key": "performance.bonus-mapping.approve",
+          "capability_code": "performance.result.publish",
+          "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+          "label": "审批绩效奖金映射"
+        },
+        {
+          "action_key": "performance.bonus-mapping.create",
+          "capability_code": "performance.result.publish",
+          "api": "POST /v1/performance/bonus-mappings",
+          "label": "创建绩效奖金映射"
+        },
+        {
+          "action_key": "performance.cycle.create",
+          "capability_code": "performance.cycle.manage",
+          "api": "POST /v1/performance/cycles",
+          "label": "新建绩效周期"
+        },
+        {
+          "action_key": "performance.cycle.publish",
+          "capability_code": "performance.result.publish",
+          "api": "POST /v1/performance/cycles/{id}/publish",
+          "label": "发布绩效结果"
+        }
+      ]
+    },
+    "performance-cycle-detail": {
+      "page_code": "performance-cycle-detail",
+      "path": "/performance/cycles/:id",
+      "route_key": "performance-cycle-detail",
+      "component_key": "performance/cycles/by-id",
+      "kind": "detail",
+      "required_read_code": "performance.cycle.read",
+      "actions": []
+    },
+    "recruitment-candidates": {
+      "page_code": "recruitment-candidates",
+      "path": "/recruitment/candidates",
+      "route_key": "recruitment-candidates",
+      "component_key": "recruitment/candidates/index",
+      "kind": "workspace",
+      "required_read_code": "recruitment.candidate.read",
+      "actions": [
+        {
+          "action_key": "recruitment.applications.create",
+          "capability_code": "recruitment.candidate.manage",
+          "api": "POST /v1/recruitment/candidates/{id}/applications",
+          "label": "新增应聘申请"
+        },
+        {
+          "action_key": "recruitment.candidates.convert",
+          "capability_code": "recruitment.candidate.convert",
+          "api": "POST /v1/recruitment/candidates/{id}/convert",
+          "label": "录用转入职"
+        },
+        {
+          "action_key": "recruitment.candidates.import",
+          "capability_code": "recruitment.candidate.import",
+          "api": "POST /v1/recruitment/candidates/imports",
+          "label": "导入候选人"
+        },
+        {
+          "action_key": "recruitment.candidates.move.stage",
+          "capability_code": "recruitment.candidate.manage",
+          "api": "PATCH /v1/recruitment/candidates/{id}/stage",
+          "label": "推进候选人阶段"
+        },
+        {
+          "action_key": "recruitment.candidates.talent-pool",
+          "capability_code": "recruitment.talent-pool.manage",
+          "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
+          "label": "加入人才库"
+        },
+        {
+          "action_key": "recruitment.offers.accept",
+          "capability_code": "recruitment.offer.accept",
+          "api": "POST /v1/recruitment/offers/{id}/accept",
+          "label": "接受录用通知"
+        },
+        {
+          "action_key": "recruitment.offers.create",
+          "capability_code": "recruitment.offer.manage",
+          "api": "POST /v1/recruitment/offers",
+          "label": "创建 Offer"
+        }
+      ]
+    },
+    "recruitment-candidates-by-id": {
+      "page_code": "recruitment-candidates-by-id",
+      "path": "/recruitment/candidates/:id",
+      "route_key": "recruitment-candidates-by-id",
+      "component_key": "recruitment/candidates/by-id",
+      "kind": "detail",
+      "required_read_code": "recruitment.candidate.read",
+      "actions": []
+    },
+    "recruitment-requests": {
+      "page_code": "recruitment-requests",
+      "path": "/recruitment/requests",
+      "route_key": "recruitment-requests",
+      "component_key": "recruitment/requests/index",
+      "kind": "workspace",
+      "required_read_code": "recruitment.requisition.read",
+      "actions": [
+        {
+          "action_key": "recruitment.requisitions.close",
+          "capability_code": "recruitment.requisition.manage",
+          "api": "POST /v1/recruitment/requisitions/{id}/close",
+          "label": "关闭招聘需求"
+        },
+        {
+          "action_key": "recruitment.requisitions.create",
+          "capability_code": "recruitment.requisition.manage",
+          "api": "POST /v1/recruitment/requisitions",
+          "label": "发起招聘需求"
+        },
+        {
+          "action_key": "recruitment.requisitions.update",
+          "capability_code": "recruitment.requisition.manage",
+          "api": "PATCH /v1/recruitment/requisitions/{id}",
+          "label": "修改招聘需求"
+        }
+      ]
+    },
+    "reports": {
+      "page_code": "reports",
+      "path": "/reports",
+      "route_key": "reports",
+      "component_key": "reports/index",
+      "kind": "workspace",
+      "required_read_code": "reporting.report.read",
+      "actions": []
+    },
+    "system-audit": {
+      "page_code": "system-audit",
+      "path": "/system/audit",
+      "route_key": "system-audit",
+      "component_key": "system/system-audit",
+      "kind": "governance",
+      "required_read_code": "iam.audit.read",
+      "actions": [
+        {
+          "action_key": "platform.imports.commit",
+          "capability_code": "platform.import.job.manage",
+          "api": "POST /v1/imports/jobs/{id}/commit",
+          "label": "提交导入"
+        },
+        {
+          "action_key": "platform.imports.retry",
+          "capability_code": "platform.import.job.manage",
+          "api": "POST /v1/imports/jobs/{id}/retry-failed",
+          "label": "重试失败行"
+        },
+        {
+          "action_key": "platform.imports.upload",
+          "capability_code": "platform.import.job.manage",
+          "api": "POST /v1/imports/jobs",
+          "label": "上传导入文件"
+        },
+        {
+          "action_key": "platform.imports.validate",
+          "capability_code": "platform.import.job.manage",
+          "api": "POST /v1/imports/jobs/{id}/validate",
+          "label": "校验导入文件"
+        },
+        {
+          "action_key": "system.audit.export",
+          "capability_code": "iam.audit.read",
+          "api": "POST /v1/audit/events/export",
+          "label": "导出安全审计"
+        }
+      ]
+    },
+    "system-pages": {
+      "page_code": "system-pages",
+      "path": "/system/pages",
+      "route_key": "system-pages",
+      "component_key": "system/system-pages",
+      "kind": "governance",
+      "required_read_code": "iam.permission.read",
+      "actions": [
+        {
+          "action_key": "system.pages.menu.create",
+          "capability_code": "iam.menu.manage",
+          "api": "POST /v1/system/menus",
+          "label": "新增菜单展示覆盖"
+        },
+        {
+          "action_key": "system.pages.menu.reset",
+          "capability_code": "iam.menu.manage",
+          "api": "DELETE /v1/system/menus/{page_code}",
+          "label": "恢复默认菜单展示"
+        },
+        {
+          "action_key": "system.pages.menu.update",
+          "capability_code": "iam.menu.manage",
+          "api": "PATCH /v1/system/menus/{page_code}",
+          "label": "保存菜单展示"
+        }
+      ]
+    },
+    "system-roles": {
+      "page_code": "system-roles",
+      "path": "/system/roles",
+      "route_key": "system-roles",
+      "component_key": "system/system-roles",
+      "kind": "governance",
+      "required_read_code": "iam.role.manage",
+      "actions": [
+        {
+          "action_key": "system.roles.copy",
+          "capability_code": "iam.role.manage",
+          "api": "POST /v1/roles/{id}/copy",
+          "label": "复制角色"
+        },
+        {
+          "action_key": "system.roles.create",
+          "capability_code": "iam.role.manage",
+          "api": "POST /v1/roles",
+          "label": "新增角色"
+        },
+        {
+          "action_key": "system.roles.delete",
+          "capability_code": "iam.role.manage",
+          "api": "DELETE /v1/roles/{id}",
+          "label": "删除角色"
+        },
+        {
+          "action_key": "system.roles.rename",
+          "capability_code": "iam.role.manage",
+          "api": "PATCH /v1/roles/{id}",
+          "label": "重命名角色"
+        },
+        {
+          "action_key": "system.roles.save-authorization",
+          "capability_code": "iam.role.manage",
+          "api": "PUT /v1/roles/{id}/authorization",
+          "label": "保存角色授权"
+        }
+      ]
+    },
+    "system-settings": {
+      "page_code": "system-settings",
+      "path": "/system/settings",
+      "route_key": "system-settings",
+      "component_key": "system/system-settings",
+      "kind": "governance",
+      "required_read_code": "platform.feature.manage",
+      "actions": [
+        {
+          "action_key": "system.settings.calendar.publish",
+          "capability_code": "time.calendar.manage",
+          "api": "POST /v1/system/calendars/publish",
+          "label": "发布工作日历"
+        },
+        {
+          "action_key": "system.settings.company-profile.save",
+          "capability_code": "system.settings.manage",
+          "api": "PATCH /v1/system/company-profile",
+          "label": "保存公司资料"
+        },
+        {
+          "action_key": "system.settings.dictionary.update",
+          "capability_code": "system.dictionary.manage",
+          "api": "PATCH /v1/system/dictionaries/{id}",
+          "label": "保存字典项"
+        },
+        {
+          "action_key": "system.settings.feature.update",
+          "capability_code": "platform.feature.manage",
+          "api": "PUT /v1/platform/features/{flag}",
+          "label": "变更功能开关"
+        },
+        {
+          "action_key": "system.settings.parameter.update",
+          "capability_code": "system.parameter.manage",
+          "api": "PUT /v1/system/parameters",
+          "label": "保存系统参数"
+        }
+      ]
+    },
+    "system-users": {
+      "page_code": "system-users",
+      "path": "/system/users",
+      "route_key": "system-users",
+      "component_key": "system/system-users",
+      "kind": "governance",
+      "required_read_code": "iam.user.read",
+      "actions": [
+        {
+          "action_key": "system.users.assign.role",
+          "capability_code": "iam.role.manage",
+          "api": "POST /v1/users/{id}/roles",
+          "label": "分配角色"
+        },
+        {
+          "action_key": "system.users.create",
+          "capability_code": "iam.user.manage",
+          "api": "POST /v1/users",
+          "label": "新增用户"
+        },
+        {
+          "action_key": "system.users.update",
+          "capability_code": "iam.user.manage",
+          "api": "PATCH /v1/users/{id}",
+          "label": "编辑用户"
+        }
+      ]
+    },
+    "training": {
+      "page_code": "training",
+      "path": "/training",
+      "route_key": "training",
+      "component_key": "training/index",
+      "kind": "workspace",
+      "required_read_code": "training.program.read",
+      "actions": [
+        {
+          "action_key": "training.courses.update",
+          "capability_code": "training.course.manage",
+          "api": "PATCH /v1/training/courses/{id}",
+          "label": "更新培训课程"
+        },
+        {
+          "action_key": "training.enrollments.cancel",
+          "capability_code": "training.enrollment.manage",
+          "api": "POST /v1/training/enrollments/{id}/cancel",
+          "label": "取消培训报名"
+        },
+        {
+          "action_key": "training.exam.attempt",
+          "capability_code": "training.exam.manage",
+          "api": "POST /v1/training/exams/{id}/attempts",
+          "label": "提交培训考试"
+        },
+        {
+          "action_key": "training.program.create",
+          "capability_code": "training.program.manage",
+          "api": "POST /v1/training/programs",
+          "label": "新建培训项目"
+        },
+        {
+          "action_key": "training.programs.update",
+          "capability_code": "training.program.manage",
+          "api": "PATCH /v1/training/programs/{id}",
+          "label": "更新培训项目"
+        },
+        {
+          "action_key": "training.sessions.update",
+          "capability_code": "training.session.manage",
+          "api": "PATCH /v1/training/sessions/{id}",
+          "label": "更新培训场次"
+        }
+      ]
+    },
+    "travel": {
+      "page_code": "travel",
+      "path": "/travel",
+      "route_key": "travel",
+      "component_key": "travel/index",
+      "kind": "workspace",
+      "required_read_code": "time.travel.read",
+      "actions": [
+        {
+          "action_key": "travel.expense.claim",
+          "capability_code": "time.travel.expense.manage",
+          "api": "POST /v1/travel/expenses",
+          "label": "登记出差费用"
+        },
+        {
+          "action_key": "travel.policy.publish",
+          "capability_code": "time.travel.policy.manage",
+          "api": "POST /v1/travel/policies",
+          "label": "发布差旅政策"
+        },
+        {
+          "action_key": "travel.request.approve",
+          "capability_code": "time.travel.approve",
+          "api": "POST /v1/travel/requests/{id}/approve",
+          "label": "审批出差申请"
+        },
+        {
+          "action_key": "travel.request.cancel",
+          "capability_code": "time.travel.request",
+          "api": "POST /v1/travel/requests/{id}/cancel",
+          "label": "取消出差申请"
+        },
+        {
+          "action_key": "travel.request.change",
+          "capability_code": "time.travel.request",
+          "api": "POST /v1/travel/requests/{id}/change",
+          "label": "申请出差变更"
+        },
+        {
+          "action_key": "travel.request.create",
+          "capability_code": "time.travel.request",
+          "api": "POST /v1/travel/requests",
+          "label": "申请出差"
+        }
+      ]
+    },
+    "workflow": {
+      "page_code": "workflow",
+      "path": "/workflow",
+      "route_key": "workflow",
+      "component_key": "workflow",
+      "kind": "governance",
+      "required_read_code": "workflow.case.read",
+      "actions": [
+        {
+          "action_key": "workflow.case.decide",
+          "capability_code": "workflow.case.decide",
+          "api": "POST /v1/cases/{caseId}/decisions",
+          "label": "处理审批决定"
+        },
+        {
+          "action_key": "workflow.case.withdraw",
+          "capability_code": "workflow.case.create",
+          "api": "POST /v1/cases/{id}/withdraw",
+          "label": "撤回审批事项"
+        },
+        {
+          "action_key": "workflow.effect.retry",
+          "capability_code": "workflow.case.admin",
+          "api": "POST /v1/effects/{id}/retry",
+          "label": "重试失效效果"
+        },
+        {
+          "action_key": "workflow.template.version.create",
+          "capability_code": "workflow.case.admin",
+          "api": "POST /v1/workflow/templates",
+          "label": "新建流程模板版本"
+        }
+      ]
+    },
+    "workflow-case-detail": {
+      "page_code": "workflow-case-detail",
+      "path": "/workflow/cases/:id",
+      "route_key": "workflow-case-detail",
+      "component_key": "workflow/cases/by-id",
+      "kind": "detail",
+      "required_read_code": "workflow.case.read",
+      "actions": []
+    },
+    "workspace": {
+      "page_code": "workspace",
+      "path": "/workspace",
+      "route_key": "workspace",
+      "component_key": "base/WorkspaceView",
+      "kind": "base",
+      "required_read_code": "iam.session.manage",
+      "actions": []
+    }
+  },
+  "service_actions": [
+    {
+      "action_key": "activateBreakGlass",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/break-glass",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/break-glass has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "addDepartmentMember",
+      "capability_code": "org.unit.manage",
+      "api": "POST /v1/departments/{id}/members",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/departments/{id}/members has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5."
+    },
+    {
+      "action_key": "appendTerms",
+      "capability_code": "people.contract.manage",
+      "api": "POST /v1/employments/{employment_id}/terms",
+      "reason": "No page action is exposed; POST /v1/employments/{employment_id}/terms has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "attachDocument",
+      "capability_code": "people.contract.manage",
+      "api": "POST /v1/employments/{employment_id}/documents",
+      "reason": "No page action is exposed; POST /v1/employments/{employment_id}/documents has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "calibratePerformanceReview",
+      "capability_code": "performance.calibration.manage",
+      "api": "POST /v1/performance/reviews/{id}/calibration",
+      "reason": "No page action is exposed; POST /v1/performance/reviews/{id}/calibration has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "createContractTemplate",
+      "capability_code": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/contract-templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8."
+    },
+    {
+      "action_key": "createDictionaryEntry",
+      "capability_code": "system.dictionary.manage",
+      "api": "POST /v1/system/dictionaries",
+      "reason": "No page action is exposed; POST /v1/system/dictionaries has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17."
+    },
+    {
+      "action_key": "createEmployeeCertificates",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/certificates",
+      "reason": "No page action is exposed; POST /v1/employees/{employmentId}/certificates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "createEmployeeChangeRequests",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/change_requests",
+      "reason": "No page action is exposed; POST /v1/employees/{employmentId}/change_requests has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "createEmployeeContacts",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/contacts",
+      "reason": "No page action is exposed; POST /v1/employees/{employmentId}/contacts has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "createEmployeeEducation",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/education",
+      "reason": "No page action is exposed; POST /v1/employees/{employmentId}/education has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "createEmployeeExperiences",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/experiences",
+      "reason": "No page action is exposed; POST /v1/employees/{employmentId}/experiences has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "createNotificationTemplate",
+      "capability_code": "notification.template.manage",
+      "api": "POST /v1/notification-templates",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/notification-templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "createOrgUnit",
+      "capability_code": "org.unit.manage",
+      "api": "POST /v1/org-units",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/org-units has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5."
+    },
+    {
+      "action_key": "createPerformanceFeedback",
+      "capability_code": "performance.feedback.manage",
+      "api": "POST /v1/performance/feedback",
+      "reason": "No page action is exposed; POST /v1/performance/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "createPerformanceGoal",
+      "capability_code": "performance.goal.manage",
+      "api": "POST /v1/performance/goals",
+      "reason": "No page action is exposed; POST /v1/performance/goals has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "createPerformanceIndicator",
+      "capability_code": "performance.indicator.manage",
+      "api": "POST /v1/performance/indicators",
+      "reason": "No page action is exposed; POST /v1/performance/indicators has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "createPerson",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/persons",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/persons has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 1."
+    },
+    {
+      "action_key": "createUserBinding",
+      "capability_code": "iam.binding.manage",
+      "api": "POST /v1/users/{id}/bindings",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/users/{id}/bindings has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 6."
+    },
+    {
+      "action_key": "deleteBinding",
+      "capability_code": "iam.binding.manage",
+      "api": "DELETE /v1/bindings/{id}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; DELETE /v1/bindings/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 6."
+    },
+    {
+      "action_key": "deleteDocument",
+      "capability_code": "people.employee.manage",
+      "api": "DELETE /v1/documents/{document_id}",
+      "reason": "No page action is exposed; DELETE /v1/documents/{document_id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "dispatchNotification",
+      "capability_code": "notification.delivery.manage",
+      "api": "POST /v1/notifications/dispatch",
+      "reason": "Internal authentication or delivery flow; POST /v1/notifications/dispatch has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "engagementNoticesAcknowledge",
+      "capability_code": "engagement.notice.read",
+      "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+      "reason": "No page action is exposed; POST /v1/engagement/notices/{notice}/acknowledge has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "engagementNoticesRetract",
+      "capability_code": "engagement.notice.manage",
+      "api": "POST /v1/engagement/notices/{notice}/retract",
+      "reason": "No page action is exposed; POST /v1/engagement/notices/{notice}/retract has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "engagementNotificationsRead",
+      "capability_code": "notification.read",
+      "api": "POST /v1/engagement/notifications/{notification}/read",
+      "reason": "No page action is exposed; POST /v1/engagement/notifications/{notification}/read has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "leaveRequestsCancelAlias",
+      "capability_code": "time.leave.request.cancel",
+      "api": "POST /v1/leave/requests/{caseId}/cancel",
+      "reason": "Deprecated compatibility or alias endpoint; POST /v1/leave/requests/{caseId}/cancel has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 10."
+    },
+    {
+      "action_key": "leaveRequestsStoreAlias",
+      "capability_code": "time.leave.request",
+      "api": "POST /v1/leave/requests",
+      "reason": "Deprecated compatibility or alias endpoint; POST /v1/leave/requests has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 10."
+    },
+    {
+      "action_key": "lifecycleContractRenewalStore",
+      "capability_code": "lifecycle.contract.manage",
+      "api": "POST /v1/lifecycle/contract-renewals",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/lifecycle/contract-renewals has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7."
+    },
+    {
+      "action_key": "lifecycleRehireStore",
+      "capability_code": "lifecycle.rehire.manage",
+      "api": "POST /v1/lifecycle/rehires",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/lifecycle/rehires has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7."
+    },
+    {
+      "action_key": "logout",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/logout",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/logout has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "mfaStepUp",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/mfa/step-up",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/mfa/step-up has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "moveOrgUnit",
+      "capability_code": "org.unit.manage",
+      "api": "POST /v1/org-units/{id}/move",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/org-units/{id}/move has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5."
+    },
+    {
+      "action_key": "onboardEmployee",
+      "capability_code": "people.employee.manage,lifecycle.onboarding.manage",
+      "api": "POST /v1/employees/onboard",
+      "reason": "Service-only operation used by an owning backend/UI workflow; Onboarding command lands before the employee list workspace exposes the action button."
+    },
+    {
+      "action_key": "payrollAdjustmentsStore",
+      "capability_code": "payroll.salary-adjustment.manage",
+      "api": "POST /v1/payroll/adjustments",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/payroll/adjustments has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 12."
+    },
+    {
+      "action_key": "payrollv1_payroll_statutory_parameters_post",
+      "capability_code": "payroll.parameters.manage",
+      "api": "POST /v1/payroll/statutory-parameters",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/payroll/statutory-parameters has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 12."
+    },
+    {
+      "action_key": "performanceReviewsStore",
+      "capability_code": "performance.review.manage",
+      "api": "POST /v1/performance/reviews",
+      "reason": "No page action is exposed; POST /v1/performance/reviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "performanceReviewsSubmit",
+      "capability_code": "performance.review.submit",
+      "api": "POST /v1/performance/reviews/{id}/submit",
+      "reason": "No page action is exposed; POST /v1/performance/reviews/{id}/submit has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "publishContractTemplate",
+      "capability_code": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates/{id}/publish",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/contract-templates/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8."
+    },
+    {
+      "action_key": "publishPerformanceTemplate",
+      "capability_code": "performance.cycle.manage",
+      "api": "POST /v1/performance/templates",
+      "reason": "No page action is exposed; POST /v1/performance/templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13."
+    },
+    {
+      "action_key": "publishRequisitionOpening",
+      "capability_code": "recruitment.requisition.manage",
+      "api": "POST /v1/recruitment/requisitions/{id}/openings",
+      "reason": "No page action is exposed; POST /v1/recruitment/requisitions/{id}/openings has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14."
+    },
+    {
+      "action_key": "recruitmentCandidateCommunicationsStore",
+      "capability_code": "recruitment.communication.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/communications",
+      "reason": "No page action is exposed; POST /v1/recruitment/candidates/{id}/communications has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14."
+    },
+    {
+      "action_key": "recruitmentCandidateEvaluationsStore",
+      "capability_code": "recruitment.evaluation.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+      "reason": "No page action is exposed; POST /v1/recruitment/candidates/{id}/evaluations has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14."
+    },
+    {
+      "action_key": "recruitmentCandidatesStore",
+      "capability_code": "recruitment.candidate.manage",
+      "api": "POST /v1/recruitment/candidates",
+      "reason": "No page action is exposed; POST /v1/recruitment/candidates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14."
+    },
+    {
+      "action_key": "recruitmentInterviewsStore",
+      "capability_code": "recruitment.interview.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/interviews",
+      "reason": "No page action is exposed; POST /v1/recruitment/candidates/{id}/interviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14."
+    },
+    {
+      "action_key": "replaceRoleCapabilities",
+      "capability_code": "iam.role.manage",
+      "api": "PUT /v1/roles/{id}/capabilities",
+      "reason": "Deprecated compatibility or alias endpoint; 角色动作授权已折叠到原子授权端点；此兼容写端点不挂独立页面动作。"
+    },
+    {
+      "action_key": "replaceRolePages",
+      "capability_code": "iam.role.manage",
+      "api": "PUT /v1/roles/{id}/pages",
+      "reason": "Deprecated compatibility or alias endpoint; 角色页面授权已折叠到原子授权端点；此兼容写端点不挂独立页面动作。"
+    },
+    {
+      "action_key": "reportingDefinitionsStore",
+      "capability_code": "reporting.definition.manage",
+      "api": "POST /v1/reporting/definitions",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/definitions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "reportingExportsStore",
+      "capability_code": "reporting.export",
+      "api": "POST /v1/reporting/exports",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/exports has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "reportingRun",
+      "capability_code": "reporting.report.read",
+      "api": "POST /v1/reporting/run",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/run has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "reportingSubscriptionsDelete",
+      "capability_code": "reporting.subscription.manage",
+      "api": "DELETE /v1/reporting/subscriptions/{subscriptionId}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; DELETE /v1/reporting/subscriptions/{subscriptionId} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "reportingSubscriptionsStore",
+      "capability_code": "reporting.subscription.manage",
+      "api": "POST /v1/reporting/subscriptions",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/subscriptions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "reportingSubscriptionsUpdate",
+      "capability_code": "reporting.subscription.manage",
+      "api": "PATCH /v1/reporting/subscriptions/{subscriptionId}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; PATCH /v1/reporting/subscriptions/{subscriptionId} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16."
+    },
+    {
+      "action_key": "restoreEmploymentContract",
+      "capability_code": "people.contract.restore",
+      "api": "POST /v1/employment-contracts/{id}/restore",
+      "reason": "No page action is exposed; POST /v1/employment-contracts/{id}/restore has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8."
+    },
+    {
+      "action_key": "revokeBreakGlass",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/break-glass/{id}/revoke",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/break-glass/{id}/revoke has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "revokeRole",
+      "capability_code": "iam.role.manage",
+      "api": "DELETE /v1/users/{id}/roles/{roleCode}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; DELETE /v1/users/{id}/roles/{roleCode} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 7."
+    },
+    {
+      "action_key": "softDeleteEmploymentContract",
+      "capability_code": "people.contract.delete",
+      "api": "DELETE /v1/employment-contracts/{id}",
+      "reason": "No page action is exposed; DELETE /v1/employment-contracts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8."
+    },
+    {
+      "action_key": "timeLeavePreview",
+      "capability_code": "time.leave.read",
+      "api": "POST /v1/time/leave/preview",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/time/leave/preview has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 10."
+    },
+    {
+      "action_key": "timePunchesImport",
+      "capability_code": "time.punch.import",
+      "api": "POST /v1/time/punches/import",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/time/punches/import has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 9."
+    },
+    {
+      "action_key": "trainingCoursesStore",
+      "capability_code": "training.course.manage",
+      "api": "POST /v1/training/courses",
+      "reason": "No page action is exposed; POST /v1/training/courses has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingEnrollmentsComplete",
+      "capability_code": "training.completion.manage",
+      "api": "POST /v1/training/enrollments/{id}/complete",
+      "reason": "No page action is exposed; POST /v1/training/enrollments/{id}/complete has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingEnrollmentsStore",
+      "capability_code": "training.enrollment.manage",
+      "api": "POST /v1/training/enrollments",
+      "reason": "No page action is exposed; POST /v1/training/enrollments has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingExamsPublish",
+      "capability_code": "training.exam.manage",
+      "api": "POST /v1/training/exams/{id}/publish",
+      "reason": "No page action is exposed; POST /v1/training/exams/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingExamsStore",
+      "capability_code": "training.exam.manage",
+      "api": "POST /v1/training/exams",
+      "reason": "No page action is exposed; POST /v1/training/exams has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingFeedbackStore",
+      "capability_code": "training.feedback.manage",
+      "api": "POST /v1/training/feedback",
+      "reason": "No page action is exposed; POST /v1/training/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingPlansStore",
+      "capability_code": "training.plan.manage",
+      "api": "POST /v1/training/plans",
+      "reason": "No page action is exposed; POST /v1/training/plans has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingSessionCheckinsStore",
+      "capability_code": "training.checkin.manage",
+      "api": "POST /v1/training/sessions/{id}/checkins",
+      "reason": "No page action is exposed; POST /v1/training/sessions/{id}/checkins has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "trainingSessionsStore",
+      "capability_code": "training.session.manage",
+      "api": "POST /v1/training/sessions",
+      "reason": "No page action is exposed; POST /v1/training/sessions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15."
+    },
+    {
+      "action_key": "transferEmploymentLegalEntity",
+      "capability_code": "people.employee.manage",
+      "api": "POST /v1/employments/{employment_id}/transfer",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/employments/{employment_id}/transfer has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7."
+    },
+    {
+      "action_key": "updateDataScopePolicy",
+      "capability_code": "iam.scope.manage",
+      "api": "PUT /v1/system/data-scopes/{id}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; 全局数据范围模板由角色工作台的“数据范围”页签承载，旧独立页面已删除。"
+    },
+    {
+      "action_key": "updateEmployeeCertificates",
+      "capability_code": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+      "reason": "No page action is exposed; PATCH /v1/employees/{employmentId}/certificates/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "updateEmployeeChangeRequests",
+      "capability_code": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+      "reason": "No page action is exposed; PATCH /v1/employees/{employmentId}/change_requests/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "updateEmployeeContacts",
+      "capability_code": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+      "reason": "No page action is exposed; PATCH /v1/employees/{employmentId}/contacts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "updateEmployeeEducation",
+      "capability_code": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+      "reason": "No page action is exposed; PATCH /v1/employees/{employmentId}/education/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "updateEmployeeExperiences",
+      "capability_code": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+      "reason": "No page action is exposed; PATCH /v1/employees/{employmentId}/experiences/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "updateFieldPolicy",
+      "capability_code": "iam.field.manage",
+      "api": "PUT /v1/system/field-policies/{field_key}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; 全局字段上限由角色工作台的“字段权限”页签承载，旧独立页面已删除。"
+    },
+    {
+      "action_key": "uploadEmploymentDocumentFile",
+      "capability_code": "people.document.read",
+      "api": "POST /v1/employments/{employment_id}/document-files",
+      "reason": "No page action is exposed; POST /v1/employments/{employment_id}/document-files has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4."
+    },
+    {
+      "action_key": "webauthnAssertOptions",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/webauthn/assert/options",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/webauthn/assert/options has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "webauthnRegisterOptions",
+      "capability_code": "iam.session.manage",
+      "api": "POST /v1/auth/webauthn/register/options",
+      "reason": "Internal authentication or delivery flow; POST /v1/auth/webauthn/register/options has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9."
+    },
+    {
+      "action_key": "workflowCasesStore",
+      "capability_code": "workflow.case.create",
+      "api": "POST /v1/cases",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/cases has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17."
+    },
+    {
+      "action_key": "workflowCasesSubmit",
+      "capability_code": "workflow.case.create",
+      "api": "POST /v1/cases/{id}/submit",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/cases/{id}/submit has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17."
+    },
+    {
+      "action_key": "workflowDelegationsDestroy",
+      "capability_code": "workflow.case.decide",
+      "api": "DELETE /v1/delegations/{id}",
+      "reason": "Service-only operation used by an owning backend/UI workflow; DELETE /v1/delegations/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17."
+    },
+    {
+      "action_key": "workflowDelegationsStore",
+      "capability_code": "workflow.case.decide",
+      "api": "POST /v1/delegations",
+      "reason": "Service-only operation used by an owning backend/UI workflow; POST /v1/delegations has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17."
+    }
+  ]
+}

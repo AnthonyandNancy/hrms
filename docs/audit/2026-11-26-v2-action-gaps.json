@@ -20,6 +20,14 @@
     "writeGapsNow": 149,
     "writeGapsClosedByThisTask": 3
   },
+  "dispositionArtifact": "docs/implementation/v27/action-disposition.csv",
+  "pageGaps": [
+    {
+      "page": "system-permissions",
+      "owner": "Volume 2 Task 12",
+      "reason": "system-permissions is intentionally absent from PAGE_REGISTRY until Step 12 lands; it is a pending page gap, not an accepted omission."
+    }
+  ],
   "gaps": [
     {
       "api": "DELETE /v1/bindings/{id}",
