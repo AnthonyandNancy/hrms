@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
@@ -47,6 +50,8 @@ const overrides = ref<MenuOverride[]>([])
 const capabilities = ref<PlatformRow[]>([])
 const menuDrafts = ref<Record<string, MenuDraft>>({})
 const savingPageCode = ref('')
+/** Page whose menu display override is being edited in the dialog. */
+const menuEditorPageCode = ref('')
 const technicalOpen = ref(false)
 
 const overrideByPage = computed(() => new Map(overrides.value.map((override) => [override.page_code, override])))
@@ -363,52 +368,13 @@ onMounted(load)
             </template>
           </template>
           <template #cell-menu="{ row }">
-            <div class="menu-override-grid">
-              <el-input
-                v-model="draftFor(String(row.page_code)).label"
-                :disabled="!canManageMenu"
-                :data-testid="`menu-label-${String(row.page_code)}`"
-                maxlength="160"
-                placeholder="显示名称"
-              />
-              <el-checkbox
-                v-model="draftFor(String(row.page_code)).visible"
-                :disabled="!canManageMenu"
-                :data-testid="`menu-visible-${String(row.page_code)}`"
-              >
-                {{ draftFor(String(row.page_code)).visible ? '显示' : '隐藏' }}
-              </el-checkbox>
-              <el-input-number
-                v-model="draftFor(String(row.page_code)).sortOrder"
-                :min="0"
-                :max="100000"
-                :disabled="!canManageMenu"
-                controls-position="right"
-                :data-testid="`menu-order-${String(row.page_code)}`"
-              />
-              <el-button
-                type="primary"
-                size="small"
-                :loading="savingPageCode === String(row.page_code)"
-                :disabled="!canManageMenu || savingPageCode !== ''"
-                :data-testid="`menu-override-save-${String(row.page_code)}`"
-                @click="saveMenu(String(row.page_code))"
-              >
-                保存展示
-              </el-button>
-              <el-button
-                size="small"
-                plain
-                :disabled="!canManageMenu || !hasOverride(String(row.page_code)) || savingPageCode !== ''"
-                :data-testid="`menu-override-reset-${String(row.page_code)}`"
-                @click="resetMenu(String(row.page_code))"
-              >
-                恢复默认
-              </el-button>
-              <el-button size="small" text :disabled="savingPageCode !== ''" @click="resetDraft(String(row.page_code))">
-                撤销未保存修改
-              </el-button>
-            </div>
+            <el-button
+              size="small"
+              :data-testid="`menu-edit-${String(row.page_code)}`"
+              @click="menuEditorPageCode = String(row.page_code)"
+            >
+              编辑展示
+            </el-button>
           </template>
         </DataTable>
         <div class="panel__body">
@@ -456,19 +422,69 @@ onMounted(load)
         </DataTable>
       </section>
     </template>
+
+    <FormDialog
+      :model-value="menuEditorPageCode !== ''"
+      title="编辑菜单展示"
+      size="sm"
+      :data-testid="`menu-override-dialog-${menuEditorPageCode}`"
+      @update:model-value="(open: boolean) => { if (!open) menuEditorPageCode = '' }"
+    >
+      <BusinessForm :model="{ pageCode: menuEditorPageCode }" :columns="1">
+        <BusinessField label="显示名称" prop="label">
+          <el-input
+            v-model="draftFor(menuEditorPageCode).label"
+            :disabled="!canManageMenu"
+            :data-testid="`menu-label-${menuEditorPageCode}`"
+            maxlength="160"
+            placeholder="显示名称"
+          />
+        </BusinessField>
+        <BusinessField label="可见性" prop="visible">
+          <el-checkbox
+            v-model="draftFor(menuEditorPageCode).visible"
+            :disabled="!canManageMenu"
+            :data-testid="`menu-visible-${menuEditorPageCode}`"
+          >
+            {{ draftFor(menuEditorPageCode).visible ? '显示' : '隐藏' }}
+          </el-checkbox>
+        </BusinessField>
+        <BusinessField label="排序" prop="sortOrder">
+          <el-input-number
+            v-model="draftFor(menuEditorPageCode).sortOrder"
+            :min="0"
+            :max="100000"
+            :disabled="!canManageMenu"
+            controls-position="right"
+            :data-testid="`menu-order-${menuEditorPageCode}`"
+          />
+        </BusinessField>
+      </BusinessForm>
+      <template #footer>
+        <el-button size="small" text :disabled="savingPageCode !== ''" @click="resetDraft(menuEditorPageCode)">撤销未保存修改</el-button>
+        <el-button
+          size="small"
+          plain
+          :disabled="!canManageMenu || !hasOverride(menuEditorPageCode) || savingPageCode !== ''"
+          :data-testid="`menu-override-reset-${menuEditorPageCode}`"
+          @click="resetMenu(menuEditorPageCode)"
+        >
+          恢复默认
+        </el-button>
+        <el-button
+          type="primary"
+          size="small"
+          :loading="savingPageCode === menuEditorPageCode"
+          :disabled="!canManageMenu || savingPageCode !== ''"
+          :data-testid="`menu-override-save-${menuEditorPageCode}`"
+          @click="saveMenu(menuEditorPageCode)"
+        >
+          保存展示
+        </el-button>
+      </template>
+    </FormDialog>
   </PageShell>
 </template>
 
 <style scoped>
-.menu-override-grid {
-  display: grid;
-  grid-template-columns: minmax(150px, 1fr) auto minmax(100px, 120px);
-  gap: 8px;
-  align-items: center;
-}
-@media (max-width: 900px) {
-  .menu-override-grid {
-    grid-template-columns: 1fr;
-  }
-}
 </style>

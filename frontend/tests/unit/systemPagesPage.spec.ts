@@ -82,6 +82,12 @@ beforeEach(() => {
   resource.delete.mockResolvedValue({ page_code: 'hr-employees', deleted: true })
 })
 
+/** The menu override editor is a dialog opened from the row action. */
+async function openMenuEditor(wrapper: { get: (selector: string) => { trigger: (event: string) => Promise<void> } }): Promise<void> {
+  await wrapper.get('[data-testid="menu-edit-hr-employees"]').trigger('click')
+  await flushPromises()
+}
+
 describe('page catalogue and menu override workspace', () => {
   it('loads the code-owned catalogue and updates an existing override only once', async () => {
     const wrapper = mountWith(['iam.permission.read', 'iam.menu.manage'])
@@ -92,6 +98,7 @@ describe('page catalogue and menu override workspace', () => {
     expect(wrapper.text()).not.toContain('/v1/')
     expect(wrapper.text()).not.toContain('hr-employees')
 
+    await openMenuEditor(wrapper)
     await wrapper.findComponent('[data-testid="menu-visible-hr-employees"]').setValue(false)
     await wrapper.get('[data-testid="menu-override-save-hr-employees"]').trigger('click')
     await flushPromises()
@@ -115,6 +122,7 @@ describe('page catalogue and menu override workspace', () => {
     const wrapper = mountWith(['iam.permission.read', 'iam.menu.manage'])
     await flushPromises()
 
+    await openMenuEditor(wrapper)
     await wrapper.get('[data-testid="menu-label-hr-employees"]').setValue('员工名册')
     await wrapper.get('[data-testid="menu-override-save-hr-employees"]').trigger('click')
     await flushPromises()
@@ -147,6 +155,7 @@ describe('page catalogue and menu override workspace', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="system-pages-readonly"]').exists()).toBe(true)
+    await openMenuEditor(wrapper)
     expect(wrapper.get('[data-testid="menu-override-save-hr-employees"]').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[data-testid="page-catalog-table"]').text()).toContain('员工档案')
   })

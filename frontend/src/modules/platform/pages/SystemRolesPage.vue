@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost, resourcePut } from '@/api/resourceClient'
@@ -953,60 +954,73 @@ onMounted(load)
         </div>
       </section>
 
-      <section v-if="formMode && formMode !== 'delete'" class="panel" data-testid="role-create-form">
-        <div class="panel__header">
-          <h2 class="panel__title">
-            {{ formMode === 'create' ? '新增角色' : formMode === 'rename' ? '重命名角色' : '复制角色' }}
-          </h2>
-        </div>
-        <div class="panel__body stack">
-          <p v-if="formError" class="inline-error" role="alert">{{ formError }}</p>
-          <BusinessForm :model="form" :columns="1" @submit="submitForm">
-            <BusinessField v-if="formMode !== 'rename'" label="角色代码" prop="code">
-              <el-input v-model="form.code" data-testid="role-form-code" maxlength="64" placeholder="例如 HR_SPECIALIST" />
-            </BusinessField>
-            <BusinessField label="角色名称" prop="name">
-              <el-input v-model="form.name" data-testid="role-form-name" maxlength="120" />
-            </BusinessField>
-            <BusinessField label="用途说明（至少 8 个字符）" prop="purpose">
-              <el-input v-model="form.purpose" data-testid="role-form-purpose" type="textarea" :rows="3" maxlength="255" />
-            </BusinessField>
-            <BusinessField v-if="formMode === 'create'" label="能力来源角色" prop="sourceCode">
-              <el-select v-model="form.sourceCode" data-testid="role-form-source">
-                <el-option value="" label="请选择来源角色" />
-                <el-option
-                  v-for="role in roles.filter((item) => roleCapabilityCount(item) > 0)"
-                  :key="rowText(role, 'code')"
-                  :value="rowText(role, 'code')"
-                  :label="`${rowText(role, 'name')}（${rowText(role, 'code')}）`"
-                />
-              </el-select>
-            </BusinessField>
-          </BusinessForm>
-          <p class="small muted">新角色页面授权默认留空，请在创建后进入页面权限配置；动作授权从所选来源角色复制。</p>
-          <div class="platform-inline-actions">
-            <el-button native-type="button" :disabled="formSubmitting" :data-testid="formMode === 'copy' ? 'role-copy-submit' : 'role-form-submit'" @click="submitForm">{{ formSubmitting ? '提交中…' : '提交' }}</el-button>
-            <el-button text native-type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
-          </div>
-        </div>
-      </section>
-
-      <section v-if="formMode === 'delete' && deleteTarget" class="panel" data-testid="role-delete-form">
-        <div class="panel__header"><h2 class="panel__title">删除角色</h2></div>
-        <div class="panel__body stack">
-          <p v-if="formError" class="inline-error" role="alert">{{ formError }}</p>
-          <p>
-            确认删除角色 <strong>{{ rowText(deleteTarget, 'name') }}</strong>
-            （<span class="mono">{{ rowText(deleteTarget, 'code') }}</span>）？
-            删除后现有成员将失去该角色授予的页面与动作。
-          </p>
-          <div class="platform-inline-actions">
-            <el-button native-type="button" :disabled="formSubmitting" @click="confirmDelete">{{ formSubmitting ? '删除中…' : '确认删除' }}</el-button>
-            <el-button text native-type="button" class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
-          </div>
-        </div>
-      </section>
     </template>
+
+    <FormDialog
+      :model-value="formMode !== null && formMode !== 'delete'"
+      :title="formMode === 'create' ? '新增角色' : formMode === 'rename' ? '重命名角色' : '复制角色'"
+      size="md"
+      data-testid="role-create-form"
+      @update:model-value="(open: boolean) => { if (!open) closeForm() }"
+    >
+      <p v-if="formError" class="inline-error" role="alert">{{ formError }}</p>
+      <BusinessForm :model="form" :columns="1" @submit="submitForm">
+        <BusinessField v-if="formMode !== 'rename'" label="角色代码" prop="code">
+          <el-input v-model="form.code" data-testid="role-form-code" maxlength="64" placeholder="例如 HR_SPECIALIST" />
+        </BusinessField>
+        <BusinessField label="角色名称" prop="name">
+          <el-input v-model="form.name" data-testid="role-form-name" maxlength="120" />
+        </BusinessField>
+        <BusinessField label="用途说明（至少 8 个字符）" prop="purpose">
+          <el-input v-model="form.purpose" data-testid="role-form-purpose" type="textarea" :rows="3" maxlength="255" />
+        </BusinessField>
+        <BusinessField v-if="formMode === 'create'" label="能力来源角色" prop="sourceCode">
+          <el-select v-model="form.sourceCode" data-testid="role-form-source">
+            <el-option value="" label="请选择来源角色" />
+            <el-option
+              v-for="role in roles.filter((item) => roleCapabilityCount(item) > 0)"
+              :key="rowText(role, 'code')"
+              :value="rowText(role, 'code')"
+              :label="`${rowText(role, 'name')}（${rowText(role, 'code')}）`"
+            />
+          </el-select>
+        </BusinessField>
+      </BusinessForm>
+      <p class="small muted">新角色页面授权默认留空，请在创建后进入页面权限配置；动作授权从所选来源角色复制。</p>
+      <template #footer>
+        <el-button native-type="button" text class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
+        <el-button
+          native-type="button"
+          type="primary"
+          :loading="formSubmitting"
+          :data-testid="formMode === 'copy' ? 'role-copy-submit' : 'role-form-submit'"
+          @click="submitForm"
+        >
+          {{ formSubmitting ? '提交中…' : '提交' }}
+        </el-button>
+      </template>
+    </FormDialog>
+
+    <FormDialog
+      :model-value="formMode === 'delete' && deleteTarget !== null"
+      title="删除角色"
+      size="sm"
+      data-testid="role-delete-form"
+      @update:model-value="(open: boolean) => { if (!open) closeForm() }"
+    >
+      <p v-if="formError" class="inline-error" role="alert">{{ formError }}</p>
+      <p v-if="deleteTarget">
+        确认删除角色 <strong>{{ rowText(deleteTarget, 'name') }}</strong>
+        （<span class="mono">{{ rowText(deleteTarget, 'code') }}</span>）？
+        删除后现有成员将失去该角色授予的页面与动作。
+      </p>
+      <template #footer>
+        <el-button native-type="button" text class="plain-chip" :disabled="formSubmitting" @click="closeForm">取消</el-button>
+        <el-button native-type="button" type="danger" :loading="formSubmitting" data-testid="role-delete-submit" @click="confirmDelete">
+          {{ formSubmitting ? '删除中…' : '确认删除' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </div>
 </template>
 
