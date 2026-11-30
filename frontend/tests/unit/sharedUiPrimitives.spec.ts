@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick, resolveComponent } from 'vue'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -443,5 +445,58 @@ describe('SearchPanel contract', () => {
     expect(item.props('label')).toBe('状态')
     expect(item.props('prop')).toBe('status')
     expect(item.props('labelWidth')).toBe('80px')
+  })
+})
+
+describe('shared field layout contracts', () => {
+  const sourceOf = (file: string): string =>
+    readFileSync(resolve(process.cwd(), 'src/shared/ui', file), 'utf8')
+
+  it('makes every control inside a business field fill the field content area', () => {
+    const source = sourceOf('BusinessField.vue')
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*width:\s*100%/s)
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.el-date-editor[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.object-picker[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.el-input-number[\s\S]{0,400}?width:\s*100%/)
+  })
+
+  it('makes every control inside a search field fill the field content area', () => {
+    const source = sourceOf('SearchField.vue')
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.el-date-editor[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.object-picker[\s\S]{0,400}?width:\s*100%/)
+  })
+
+  it('collapses business form columns by the form width, not the viewport', () => {
+    const source = sourceOf('BusinessForm.vue')
+    expect(source).toMatch(/container-type:\s*inline-size/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*759px\)/)
+    expect(source).toMatch(/@media\s*\(max-width:\s*879px\)/)
+  })
+
+  it('collapses the search panel grid by the panel width and aligns actions with controls', () => {
+    const source = sourceOf('SearchPanel.vue')
+    expect(source).toMatch(/container-type:\s*inline-size/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*1199px\)/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*839px\)/)
+    expect(source).toMatch(/search-panel__actions[\s\S]{0,200}?min-height:\s*var\(--v25-control-height\)/)
+  })
+
+  it('keeps the business date picker root full width', () => {
+    const source = sourceOf('BusinessDatePicker.vue')
+    expect(source).toMatch(/width:\s*100%/)
+  })
+
+  it('keeps every object picker root full width', () => {
+    for (const file of [
+      'pickers/EmployeePicker.vue',
+      'pickers/DepartmentPicker.vue',
+      'pickers/PositionPicker.vue',
+      'pickers/ContractPicker.vue',
+      'pickers/SalarySchemePicker.vue',
+    ]) {
+      expect(sourceOf(file), file).toMatch(/\.object-picker\s*\{[^}]*width:\s*100%/s)
+    }
   })
 })

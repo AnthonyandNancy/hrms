@@ -94,6 +94,9 @@ defineExpose({ validate, formRef })
   display: flex;
   flex-direction: column;
   gap: var(--v25-space-4);
+  /* Two-column forms must collapse on the form's own width. A 640px drawer in
+     a 1920px viewport is still a single-column form. */
+  container-type: inline-size;
 }
 
 .business-form__grid {
@@ -133,6 +136,16 @@ defineExpose({ validate, formRef })
   display: flex;
   justify-content: flex-end;
   gap: var(--v25-space-2);
+}
+
+@container (max-width: 759px) {
+  .business-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .business-form :deep(.business-field--span-2) {
+    grid-column: span 1;
+  }
 }
 
 @media (max-width: 879px) {

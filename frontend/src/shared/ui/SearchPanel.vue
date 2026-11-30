@@ -105,6 +105,9 @@ function reset(): void {
   background: var(--v25-surface);
   border: 1px solid var(--v25-border);
   border-radius: var(--v25-radius-card);
+  /* The panel may render narrower than the viewport (Drawer, split pane), so
+     its grid follows the panel width instead of the window width. */
+  container-type: inline-size;
 }
 
 .search-panel__grid {
@@ -128,6 +131,22 @@ function reset(): void {
 .search-panel :deep(.el-form-item__content) {
   min-width: 0;
   width: 100%;
+}
+
+.search-panel__actions :deep(.el-button) {
+  min-height: var(--v25-control-height);
+}
+
+@container (max-width: 1199px) {
+  .search-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 839px) {
+  .search-panel__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 1199px) {

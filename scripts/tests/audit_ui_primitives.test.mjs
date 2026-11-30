@@ -221,3 +221,80 @@ test('main.css keeps its tracked palette debt but not legacy layout debt', () =>
 
   assert.deepEqual(result, { ok: true, failures: [] })
 })
+
+test('rejects custom pickers and date controls wrapped in hand-written labels', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/example/CustomPickerLabel.vue',
+        nodes: [
+          node('label', [], 2, [
+            node('employee-picker', [directive('model', 'employmentId')], 3),
+          ]),
+          node('label', [], 4, [
+            node('business-date-picker', [directive('model', 'startDate')], 5),
+          ]),
+          node('label', [], 6, [
+            node('attendance-date-time-picker', [directive('model', 'clockIn')], 7),
+          ]),
+          node('label', [], 8, [
+            node('department-picker', [directive('model', 'orgUnitId')], 9),
+          ]),
+          node('label', [], 10, [
+            node('el-checkbox', [directive('model', 'enabled')], 11),
+          ]),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const text = result.failures.join('\n')
+  assert.ok(text.includes('employee-picker'))
+  assert.ok(text.includes('business-date-picker'))
+  assert.ok(text.includes('attendance-date-time-picker'))
+  assert.ok(text.includes('department-picker'))
+  assert.ok(!text.includes('el-checkbox'))
+})
+
+test('rejects custom pickers placed directly inside BusinessForm without a field', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/example/BarePickerForm.vue',
+        nodes: [
+          node('business-form', [], 1, [
+            node('employee-picker', [directive('model', 'employmentId')], 2),
+            node('business-date-picker', [directive('model', 'startDate')], 3),
+          ]),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const text = result.failures.join('\n')
+  assert.ok(text.includes('must be wrapped in BusinessField/ElFormItem'))
+})
+
+test('accepts custom pickers wrapped in BusinessField with a prop', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/example/GoodPickerForm.vue',
+        nodes: [
+          node('business-form', [], 1, [
+            node('el-form-item', [attribute('prop', 'employmentId')], 2, [
+              node('employee-picker', [directive('model', 'employmentId')], 3),
+            ]),
+            node('el-form-item', [attribute('prop', 'startDate')], 4, [
+              node('business-date-picker', [directive('model', 'startDate')], 5),
+            ]),
+          ]),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, true, result.failures.join('\n'))
+})

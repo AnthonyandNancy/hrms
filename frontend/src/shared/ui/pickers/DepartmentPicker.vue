@@ -27,7 +27,6 @@ const rows = ref<DepartmentPickerRow[]>([])
 const loading = ref(false)
 const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
-const q = ref('')
 
 const excludedIds = computed(() => {
   const excluded = new Set<number>()
@@ -49,11 +48,7 @@ const excludedIds = computed(() => {
 })
 
 const treeData = computed<DepartmentNode[]>(() => {
-  const keyword = q.value.trim()
-  const visible = rows.value.filter((row) =>
-    !excludedIds.value.has(row.id)
-    && (keyword === '' || row.name.includes(keyword) || row.code.includes(keyword) || row.fullPath.includes(keyword)),
-  )
+  const visible = rows.value.filter((row) => !excludedIds.value.has(row.id))
   const byId = new Map(visible.map((row) => [row.id, {
     id: row.id,
     label: row.fullPath || row.name,
@@ -103,6 +98,19 @@ function ensureLoaded(): void {
   void load()
 }
 
+/**
+ * ElTreeSelect owns the keyword so a closed picker stays a single row. The
+ * full path is matched through the raw row because the tree label is the path.
+ */
+function filterNode(value: string, data: DepartmentNode): boolean {
+  const keyword = value.trim().toLowerCase()
+  if (keyword === '') return true
+  const row = rows.value.find((entry) => entry.id === data.id)
+  return data.label.toLowerCase().includes(keyword)
+    || data.code.toLowerCase().includes(keyword)
+    || (row?.fullPath.toLowerCase().includes(keyword) ?? false)
+}
+
 function onVisibleChange(visible: boolean): void {
   if (visible) ensureLoaded()
 }
@@ -128,6 +136,7 @@ watch(() => props.excludeSubtreeOf, () => {
       :loading="loading"
       check-strictly
       filterable
+      :filter-node-method="filterNode"
       clearable
       default-expand-all
       node-key="id"
@@ -143,7 +152,6 @@ watch(() => props.excludeSubtreeOf, () => {
         </span>
       </template>
     </el-tree-select>
-    <el-input v-model="q" aria-label="搜索部门" clearable placeholder="按名称或代码筛选" :disabled="props.disabled" @input="ensureLoaded" />
     <p v-if="historicalRow !== null" class="object-picker__state">当前项为历史部门，仅用于回显</p>
     <p v-if="error !== null" class="object-picker__state" role="alert">
       {{ error === 'forbidden' ? '没有读取组织结构的权限' : '无法加载部门' }}
@@ -160,6 +168,7 @@ watch(() => props.excludeSubtreeOf, () => {
   flex-direction: column;
   gap: var(--v25-space-2);
   min-width: 0;
+  width: 100%;
 }
 
 .object-picker__control {

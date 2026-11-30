@@ -43,8 +43,36 @@ const props = withDefaults(
 }
 
 .business-field :deep(.el-form-item__content) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   min-width: 0;
   width: 100%;
+}
+
+/* The field content is the single owner of the control width. A date wrapper
+   span or a picker root that keeps its intrinsic width overflows a 176px
+   content area, so constrain the control wrappers themselves rather than
+   resetting Element Plus internals globally. */
+.business-field :deep(.el-form-item__content > .el-input),
+.business-field :deep(.el-form-item__content > .el-select),
+.business-field :deep(.el-form-item__content > .el-date-editor),
+.business-field :deep(.el-form-item__content > .el-input-number),
+.business-field :deep(.el-form-item__content > .object-picker) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.business-field :deep(.el-date-editor),
+.business-field :deep(.el-input-number),
+.business-field :deep(.el-select),
+.business-field :deep(.object-picker) {
+  width: 100%;
+}
+
+.business-field :deep(.el-select__wrapper) {
+  min-height: var(--v25-control-height);
 }
 
 .business-field--span-2 {

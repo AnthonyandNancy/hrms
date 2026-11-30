@@ -103,7 +103,25 @@ const STYLE_FORBIDDEN = [
 
 const MANUAL_ID = /^(?:employment|employee|person|assignment|orgUnit|org_unit|department|position|contract|scheme|shift|policy|benefit|plan|approver|user|role|manager|owner)(?:_?id|_?code)$/i
 const PERMANENT_PICKER_SELECTORS = ['ul[role="listbox"]', 'ul[role="listbox"]', '[role="listbox"]']
-const FORM_CONTROL_SELECTORS = ['el-input', 'el-select', 'el-date-picker', 'el-input-number', 'el-checkbox', 'el-radio-group', 'el-switch']
+const FORM_CONTROL_SELECTORS = [
+  'el-input',
+  'el-select',
+  'el-date-picker',
+  'el-input-number',
+  'el-checkbox',
+  'el-radio-group',
+  'el-switch',
+  // Compact object pickers and date wrappers are field controls too. Without
+  // them a hand-written <label> around <EmployeePicker> passed the audit even
+  // though it bypasses ElFormItem labels, props and field errors.
+  'employee-picker',
+  'department-picker',
+  'position-picker',
+  'contract-picker',
+  'salary-scheme-picker',
+  'business-date-picker',
+  'attendance-date-time-picker',
+]
 
 function toPosix(value) {
   return value.replaceAll('\\', '/')
