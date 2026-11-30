@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -136,8 +137,7 @@ async function submit(): Promise<void> {
           <span>业务日期</span>
           <AttendanceDateTimePicker v-model="form.businessDate" type="date" data-testid="attendance-schedule-date" />
         </label>
-        <label>
-          <span>班次</span>
+        <BusinessField label="班次" prop="shiftTemplateId">
           <el-select v-model="form.shiftTemplateId" data-testid="attendance-schedule-template" placeholder="选择班次">
             <el-option
               v-for="shift in shifts"
@@ -146,7 +146,7 @@ async function submit(): Promise<void> {
               :value="String(shift.id)"
             />
           </el-select>
-        </label>
+        </BusinessField>
         <div class="attendance-schedules__actions">
           <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-schedule-submit">
             {{ saving ? '保存中…' : '保存排班' }}

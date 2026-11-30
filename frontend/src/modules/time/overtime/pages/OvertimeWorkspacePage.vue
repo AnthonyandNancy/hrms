@@ -402,7 +402,7 @@ onMounted(() => {
           <header class="overtime-workspace__panel-header">
             <div>
               <h2>加班台账</h2>
-              <p>按授权范围读取；选择员工可缩小范围。SELF 仅本人，MANAGED 仅直属，COMPANY 全量。</p>
+              <p>按授权范围读取；选择员工可缩小范围。本人范围仅含当前员工，直属范围仅含直接下属，公司范围覆盖全部授权员工。</p>
             </div>
             <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
           </header>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { formatBusinessDate, parseYuanToCents } from '@/utils/format'
@@ -615,37 +617,39 @@ onMounted(() => {
       :confirm-loading="saving"
       data-testid="payroll-item-dialog"
     >
-      <label class="payroll-config__field">项目编码
-        <el-input v-model="itemForm.code" data-testid="payroll-item-code" placeholder="例如 PERFORMANCE_BONUS" maxlength="64" />
-      </label>
-      <label class="payroll-config__field">中文名称
-        <el-input v-model="itemForm.name" data-testid="payroll-item-name" maxlength="160" />
-      </label>
-      <label class="payroll-config__field">类别
-        <el-select v-model="itemForm.type" data-testid="payroll-item-type">
-          <el-option label="收入" value="EARNING" />
-          <el-option label="扣减" value="DEDUCTION" />
-          <el-option label="单位成本" value="EMPLOYER_COST" />
-          <el-option label="信息项" value="INFO" />
-        </el-select>
-      </label>
-      <label class="payroll-config__field">计算方式
-        <el-select v-model="itemForm.calculation" data-testid="payroll-item-calculation">
-          <el-option label="固定金额" value="FIXED" />
-          <el-option label="按出勤折算" value="ATTENDANCE_PRORATE" />
-          <el-option label="按比例" value="PERCENT" />
-          <el-option label="受限公式" value="FORMULA_LIMITED" />
-        </el-select>
-      </label>
-      <label class="payroll-config__field">生效日
-        <span class="payroll-config__date" @input.capture="captureDateInput(itemForm, 'effectiveFrom', $event)">
-          <BusinessDatePicker v-model="itemForm.effectiveFrom" data-testid="payroll-item-effective-from" />
-        </span>
-      </label>
-      <div class="payroll-config__checks">
-        <el-checkbox v-model="itemForm.taxable">计税</el-checkbox>
-        <el-checkbox v-model="itemForm.insurable">计社保</el-checkbox>
-      </div>
+      <BusinessForm :model="itemForm" :columns="1" @submit="saveItem">
+        <BusinessField label="项目编码" prop="code">
+          <el-input v-model="itemForm.code" data-testid="payroll-item-code" placeholder="例如 PERFORMANCE_BONUS" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="中文名称" prop="name">
+          <el-input v-model="itemForm.name" data-testid="payroll-item-name" maxlength="160" />
+        </BusinessField>
+        <BusinessField label="类别" prop="type">
+          <el-select v-model="itemForm.type" data-testid="payroll-item-type">
+            <el-option label="收入" value="EARNING" />
+            <el-option label="扣减" value="DEDUCTION" />
+            <el-option label="单位成本" value="EMPLOYER_COST" />
+            <el-option label="信息项" value="INFO" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="计算方式" prop="calculation">
+          <el-select v-model="itemForm.calculation" data-testid="payroll-item-calculation">
+            <el-option label="固定金额" value="FIXED" />
+            <el-option label="按出勤折算" value="ATTENDANCE_PRORATE" />
+            <el-option label="按比例" value="PERCENT" />
+            <el-option label="受限公式" value="FORMULA_LIMITED" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="生效日" prop="effectiveFrom">
+          <span class="payroll-config__date" @input.capture="captureDateInput(itemForm, 'effectiveFrom', $event)">
+            <BusinessDatePicker v-model="itemForm.effectiveFrom" data-testid="payroll-item-effective-from" />
+          </span>
+        </BusinessField>
+        <div class="payroll-config__checks">
+          <el-checkbox v-model="itemForm.taxable">计税</el-checkbox>
+          <el-checkbox v-model="itemForm.insurable">计社保</el-checkbox>
+        </div>
+      </BusinessForm>
       <p class="payroll-config__muted">项目金额、工资与费率不在本表单保存；金额只以整数分由服务端持有。</p>
       <template #footer>
         <el-button @click="itemDialogOpen = false">取消</el-button>
@@ -661,14 +665,16 @@ onMounted(() => {
       data-testid="payroll-item-version-dialog"
     >
       <p class="payroll-config__muted">当前版本：{{ selectedItem?.code }} v{{ selectedItem?.version }}。保存会追加新版本，旧版本业务字段不改写。</p>
-      <label class="payroll-config__field">中文名称
-        <el-input v-model="versionForm.name" data-testid="payroll-item-version-name" maxlength="160" />
-      </label>
-      <label class="payroll-config__field">生效日
-        <span class="payroll-config__date" @input.capture="captureDateInput(versionForm, 'effectiveFrom', $event)">
-          <BusinessDatePicker v-model="versionForm.effectiveFrom" data-testid="payroll-item-version-effective-from" />
-        </span>
-      </label>
+      <BusinessForm :model="versionForm" :columns="1" @submit="saveVersion">
+        <BusinessField label="中文名称" prop="name">
+          <el-input v-model="versionForm.name" data-testid="payroll-item-version-name" maxlength="160" />
+        </BusinessField>
+        <BusinessField label="生效日" prop="effectiveFrom">
+          <span class="payroll-config__date" @input.capture="captureDateInput(versionForm, 'effectiveFrom', $event)">
+            <BusinessDatePicker v-model="versionForm.effectiveFrom" data-testid="payroll-item-version-effective-from" />
+          </span>
+        </BusinessField>
+      </BusinessForm>
       <div class="payroll-config__checks">
         <el-checkbox v-model="versionForm.taxable">计税</el-checkbox>
         <el-checkbox v-model="versionForm.insurable">计社保</el-checkbox>
@@ -689,9 +695,11 @@ onMounted(() => {
       <p class="payroll-config__muted">
         停用后该项目不能用于新方案或新批次；历史工资条与已冻结批次保持原值。被未来方案引用时服务端会拒绝。
       </p>
-      <label class="payroll-config__field">停用原因
-        <el-input v-model="retireReason" type="textarea" data-testid="payroll-item-retire-reason" maxlength="500" />
-      </label>
+      <BusinessForm :model="({ retireReason } as unknown as Record<string, unknown>)" :columns="1" @submit="confirmRetire">
+        <BusinessField label="停用原因" prop="retireReason">
+          <el-input v-model="retireReason" type="textarea" data-testid="payroll-item-retire-reason" maxlength="500" />
+        </BusinessField>
+      </BusinessForm>
       <template #footer>
         <el-button @click="retireDialogOpen = false">取消</el-button>
         <el-button type="danger" :loading="saving" data-testid="payroll-item-retire-confirm" @click="confirmRetire">确认停用</el-button>
@@ -707,23 +715,25 @@ onMounted(() => {
       :confirm-loading="saving"
       data-testid="payroll-scheme-dialog"
     >
-      <label class="payroll-config__field">方案编码
-        <el-input v-model="schemeForm.code" data-testid="payroll-scheme-code" maxlength="64" />
-      </label>
-      <label class="payroll-config__field">方案名称
-        <el-input v-model="schemeForm.name" data-testid="payroll-scheme-name" maxlength="160" />
-      </label>
-      <label class="payroll-config__field">币种
-        <el-input v-model="schemeForm.currency" data-testid="payroll-scheme-currency" maxlength="3" />
-      </label>
-      <label class="payroll-config__field">生效日
-        <span class="payroll-config__date" @input.capture="captureDateInput(schemeForm, 'validFrom', $event)">
-          <BusinessDatePicker v-model="schemeForm.validFrom" data-testid="payroll-scheme-valid-from" />
-        </span>
-      </label>
-      <label class="payroll-config__field">加班倍率（十进制字符串）
-        <el-input v-model="schemeForm.overtimeMultiplier" data-testid="payroll-scheme-multiplier" />
-      </label>
+      <BusinessForm :model="schemeForm" :columns="1" @submit="saveScheme">
+        <BusinessField label="方案编码" prop="code">
+          <el-input v-model="schemeForm.code" data-testid="payroll-scheme-code" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="方案名称" prop="name">
+          <el-input v-model="schemeForm.name" data-testid="payroll-scheme-name" maxlength="160" />
+        </BusinessField>
+        <BusinessField label="币种" prop="currency">
+          <el-input v-model="schemeForm.currency" data-testid="payroll-scheme-currency" maxlength="3" />
+        </BusinessField>
+        <BusinessField label="生效日" prop="validFrom">
+          <span class="payroll-config__date" @input.capture="captureDateInput(schemeForm, 'validFrom', $event)">
+            <BusinessDatePicker v-model="schemeForm.validFrom" data-testid="payroll-scheme-valid-from" />
+          </span>
+        </BusinessField>
+        <BusinessField label="加班倍率（十进制字符串）" prop="overtimeMultiplier">
+          <el-input v-model="schemeForm.overtimeMultiplier" data-testid="payroll-scheme-multiplier" />
+        </BusinessField>
+      </BusinessForm>
       <p class="payroll-config__muted">版本号由服务端锁内自增；客户端不提交金额浮点。</p>
       <template #footer>
         <el-button @click="schemeDialogOpen = false">取消</el-button>
@@ -738,39 +748,41 @@ onMounted(() => {
       :confirm-loading="saving"
       data-testid="payroll-compensation-dialog"
     >
-      <label class="payroll-config__field">员工
-        <EmployeePicker
-          v-model="compensationForm.employmentId"
-          :as-of="compensationPickerDate"
-          data-testid="payroll-compensation-employment-picker"
-          label="选择薪资档案员工"
-        />
-      </label>
-      <label class="payroll-config__field">劳动合同
-        <ContractPicker
-          v-model="compensationForm.contractVersionId"
-          :employment-id="compensationForm.employmentId"
-          :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
-          data-testid="payroll-compensation-contract-picker"
-          label="选择劳动合同版本"
-        />
-      </label>
-      <label class="payroll-config__field">生效日
-        <span class="payroll-config__date" @input.capture="captureDateInput(compensationForm, 'effectiveFrom', $event)">
-          <BusinessDatePicker v-model="compensationForm.effectiveFrom" data-testid="payroll-compensation-effective-from" />
-        </span>
-      </label>
-      <label class="payroll-config__field">基本工资（元）
-        <el-input v-model="compensationForm.baseSalaryYuan" data-testid="payroll-compensation-salary" placeholder="例如 8000.00" />
-      </label>
-      <label class="payroll-config__field">薪酬方案
-        <SalarySchemePicker
-          v-model="compensationForm.salarySchemeId"
-          :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
-          data-testid="payroll-compensation-scheme-picker"
-          label="选择薪酬方案"
-        />
-      </label>
+      <BusinessForm :model="compensationForm" :columns="1" @submit="saveCompensation">
+        <BusinessField label="员工" prop="employmentId">
+          <EmployeePicker
+            v-model="compensationForm.employmentId"
+            :as-of="compensationPickerDate"
+            data-testid="payroll-compensation-employment-picker"
+            label="选择薪资档案员工"
+          />
+        </BusinessField>
+        <BusinessField label="劳动合同" prop="contractVersionId">
+          <ContractPicker
+            v-model="compensationForm.contractVersionId"
+            :employment-id="compensationForm.employmentId"
+            :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
+            data-testid="payroll-compensation-contract-picker"
+            label="选择劳动合同版本"
+          />
+        </BusinessField>
+        <BusinessField label="生效日" prop="effectiveFrom">
+          <span class="payroll-config__date" @input.capture="captureDateInput(compensationForm, 'effectiveFrom', $event)">
+            <BusinessDatePicker v-model="compensationForm.effectiveFrom" data-testid="payroll-compensation-effective-from" />
+          </span>
+        </BusinessField>
+        <BusinessField label="基本工资（元）" prop="baseSalaryYuan">
+          <el-input v-model="compensationForm.baseSalaryYuan" data-testid="payroll-compensation-salary" placeholder="例如 8000.00" />
+        </BusinessField>
+        <BusinessField label="薪酬方案" prop="salarySchemeId">
+          <SalarySchemePicker
+            v-model="compensationForm.salarySchemeId"
+            :as-of="compensationForm.effectiveFrom === '' ? compensationPickerDate : compensationForm.effectiveFrom"
+            data-testid="payroll-compensation-scheme-picker"
+            label="选择薪酬方案"
+          />
+        </BusinessField>
+      </BusinessForm>
       <p class="payroll-config__muted">页面只把元转换为整数分提交；调薪必须走已批准审批案例，不在此直接改历史工资。</p>
       <template #footer>
         <el-button @click="compensationDialogOpen = false">取消</el-button>

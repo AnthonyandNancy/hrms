@@ -14,7 +14,7 @@ import EmployeeProfileSection from '../components/EmployeeProfileSection.vue'
 import EmployeeFileList from '../components/EmployeeFileList.vue'
 import EmployeeChangeList from '../components/EmployeeChangeList.vue'
 import MovementFormDrawer from '@/modules/people/lifecycle/components/MovementFormDrawer.vue'
-import { allowedMovementKinds, listEmployees, listOrgUnits, movementKindLabel, type EmployeeOption, type MovementCreateResult, type MovementKind, type OrgUnitOption } from '@/modules/people/lifecycle/api'
+import { allowedMovementKinds, listEmployees, listOrgUnits, type EmployeeOption, type MovementCreateResult, type OrgUnitOption } from '@/modules/people/lifecycle/api'
 import {
   archiveEmployee,
   getEmployee,
@@ -90,7 +90,6 @@ const canArchive = computed(() => session.can('people.employee.archive'))
 const canRestore = computed(() => session.can('people.employee.restore'))
 const movementKinds = computed(() => allowedMovementKinds(session.capabilities))
 const movementOpen = ref(false)
-const movementKind = ref<MovementKind>('transfer')
 const movementEmployees = ref<EmployeeOption[]>([])
 const movementOrgUnits = ref<OrgUnitOption[]>([])
 
@@ -126,9 +125,8 @@ function movementOption(): EmployeeOption | null {
   }
 }
 
-async function openMovement(kind: MovementKind): Promise<void> {
-  if (!movementKinds.value.includes(kind) || movementOption() === null) return
-  movementKind.value = kind
+async function openMovement(): Promise<void> {
+  if (movementKinds.value.length === 0 || movementOption() === null) return
   const own = movementOption()
   movementEmployees.value = own === null ? [] : [own]
   movementOrgUnits.value = []
@@ -148,7 +146,7 @@ function onMovementCreated(result: MovementCreateResult): void {
   actionError.value = null
   if (result.caseNo !== '') {
     actionError.value = null
-    message.value = `${movementKindLabel(movementKind.value)}已提交：${result.caseNo}`
+    message.value = `员工异动已提交：${result.caseNo}`
   }
   void load()
 }
@@ -365,7 +363,6 @@ watch(
         :can-archive="canArchive"
         :can-restore="canRestore"
         :busy="busy"
-        :movement-kinds="movementKinds"
         :can-move="canMove"
         @edit="editEmployee"
         @archive="archive"

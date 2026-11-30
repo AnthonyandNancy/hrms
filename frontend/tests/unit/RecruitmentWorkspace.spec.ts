@@ -378,7 +378,7 @@ describe('candidate pipeline', () => {
     const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
 
     const text = wrapper.text()
-    for (const label of ['新简历', '筛选', '面试', 'offer', '已入职', '已淘汰']) {
+    for (const label of ['新简历', '筛选', '面试', 'Offer', '已入职', '已淘汰']) {
       expect(text).toContain(label)
     }
     expect(wrapper.get('[data-testid="pipeline-column-NEW"]').text()).toContain('合成候选人')
@@ -387,8 +387,8 @@ describe('candidate pipeline', () => {
     expect(wrapper.find('[data-testid="candidate-requisition-filter"]').exists()).toBe(true)
 
     const requisitionFilter = wrapper.findComponent('[data-testid="candidate-requisition-filter"]') as VueWrapper
-    await requisitionFilter.setValue('11')
-    emitFrom(requisitionFilter, 'change', '11')
+    emitFrom(requisitionFilter, 'update:modelValue', '11')
+    await wrapper.get('form[role="search"]').trigger('submit')
     await flushPromises()
     await flushPromises()
     await flushPromises()
@@ -419,7 +419,7 @@ describe('candidate pipeline', () => {
 
     const dialog = wrapper.get('[data-testid="candidate-stage-dialog"]')
     expect(dialog.text()).toContain('合成候选人')
-    expect(dialog.text()).toContain('offer')
+    expect(dialog.text()).toContain('Offer')
     expect(resource.patch).not.toHaveBeenCalled()
 
     await wrapper.get('[data-testid="candidate-stage-confirm"]').trigger('click')

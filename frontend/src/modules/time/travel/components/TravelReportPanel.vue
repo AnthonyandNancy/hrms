@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref } from 'vue'
 import { ApiError } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -111,8 +112,7 @@ function openDetail(row: TravelReportRow): void {
       data-testid="travel-report-filters"
       @submit="load"
     >
-      <label>
-        <span>开始日期</span>
+      <BusinessField label="开始日期" prop="fromFilter">
         <el-date-picker
           v-model="fromFilter"
           data-testid="travel-report-from"
@@ -120,9 +120,8 @@ function openDetail(row: TravelReportRow): void {
           value-format="YYYY-MM-DD"
           placeholder="选择开始日期"
         />
-      </label>
-      <label>
-        <span>结束日期</span>
+      </BusinessField>
+      <BusinessField label="结束日期" prop="toFilter">
         <el-date-picker
           v-model="toFilter"
           data-testid="travel-report-to"
@@ -130,7 +129,7 @@ function openDetail(row: TravelReportRow): void {
           value-format="YYYY-MM-DD"
           placeholder="选择结束日期"
         />
-      </label>
+      </BusinessField>
       <template #actions>
         <el-button type="primary" native-type="submit" :loading="loading" :disabled="loading" data-testid="travel-report-load">查询</el-button>
       </template>

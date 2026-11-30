@@ -5,6 +5,7 @@ import type { UploadFile } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import {
   commitImportJob,
   downloadImportTemplate,
@@ -316,25 +317,28 @@ onBeforeUnmount(() => {
       <el-alert v-else-if="types.length === 0" type="info" :closable="false" show-icon title="当前没有可用的导入类型。" />
 
       <template v-else>
-        <label class="import-wizard__label" for="import-type">导入类型</label>
-        <ElSelect id="import-type" v-model="selectedType" class="import-wizard__control" placeholder="选择导入类型">
-          <ElOption v-for="entry in types" :key="entry.type" :label="`${entry.label}（${entry.schemaVersion}）`" :value="entry.type" />
-        </ElSelect>
+        <BusinessField label="导入类型" prop="importType">
+          <ElSelect id="import-type" v-model="selectedType" class="import-wizard__control" placeholder="选择导入类型">
+            <ElOption v-for="entry in types" :key="entry.type" :label="`${entry.label}（${entry.schemaVersion}）`" :value="entry.type" />
+          </ElSelect>
+        </BusinessField>
 
-        <label class="import-wizard__label" for="import-mode">导入模式</label>
-        <ElSelect id="import-mode" v-model="mode" class="import-wizard__control" data-testid="import-mode">
-          <ElOption label="新增" value="create" />
-          <ElOption label="更新" value="update" />
-        </ElSelect>
+        <BusinessField label="导入模式" prop="importMode">
+          <ElSelect id="import-mode" v-model="mode" class="import-wizard__control" data-testid="import-mode">
+            <ElOption label="新增" value="create" />
+            <ElOption label="更新" value="update" />
+          </ElSelect>
+        </BusinessField>
         <p v-if="mode === 'update'" class="import-wizard__hint">
           更新模式：空白单元格表示不修改；填写 __CLEAR__ 表示清空可空字段。
         </p>
 
-        <label class="import-wizard__label" for="import-format">模板格式</label>
-        <ElSelect id="import-format" v-model="format" class="import-wizard__control">
-          <ElOption label="Excel (.xlsx)" value="xlsx" />
-          <ElOption label="UTF-8 CSV" value="csv" />
-        </ElSelect>
+        <BusinessField label="模板格式" prop="importFormat">
+          <ElSelect id="import-format" v-model="format" class="import-wizard__control">
+            <ElOption label="Excel (.xlsx)" value="xlsx" />
+            <ElOption label="UTF-8 CSV" value="csv" />
+          </ElSelect>
+        </BusinessField>
 
         <ElButton :loading="templateLoading" data-testid="import-download-template" @click="downloadTemplate">
           下载导入模板
@@ -502,10 +506,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--v25-space-3);
-}
-
-.import-wizard__label {
-  font-weight: 600;
 }
 
 .import-wizard__control {

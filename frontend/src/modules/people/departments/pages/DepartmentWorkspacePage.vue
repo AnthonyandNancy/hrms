@@ -31,6 +31,8 @@ import {
   type OrgTreeNode,
 } from '../api'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import DepartmentTree from '../components/DepartmentTree.vue'
 import DepartmentFormDrawer from '../components/DepartmentFormDrawer.vue'
@@ -128,6 +130,15 @@ const moveError = ref('')
 const movePreview = ref<DepartmentMoveImpact | null>(null)
 const movePreviewing = ref(false)
 const moveIdempotencyKey = ref('')
+const asOfFormModel = computed<Record<string, unknown>>(() => ({ asOf: asOf.value }))
+const moveFormModel = computed<Record<string, unknown>>(() => ({
+  parentId: moveParentId.value,
+  effectiveDate: moveDate.value,
+}))
+const headcountFormModel = computed<Record<string, unknown>>(() => ({
+  headcountLimit: headcountLimit.value,
+  effectiveDate: headcountDate.value,
+}))
 
 const tree = computed<DepartmentNode[]>(() => buildDepartmentTree(treeRows.value, departments.value))
 const sortedDepartments = computed(() => flattenDepartments(departments.value))
@@ -562,18 +573,13 @@ watch(
         </p>
       </div>
       <div class="page-header__actions">
-        <label class="department-asof">
-          <span>业务日期</span>
-          <span data-testid="department-as-of" class="department-field__control">
-            <el-date-picker
-              v-model="asOf"
-              type="date"
-              value-format="YYYY-MM-DD"
-              aria-label="业务日期"
-              @change="loadWorkspace"
-            />
-          </span>
-        </label>
+        <BusinessForm class="department-asof-form" :model="asOfFormModel" :columns="1" label-width="64px">
+          <BusinessField label="业务日期" prop="asOf">
+            <span data-testid="department-as-of">
+              <el-date-picker v-model="asOf" type="date" value-format="YYYY-MM-DD" aria-label="业务日期" @change="loadWorkspace" />
+            </span>
+          </BusinessField>
+        </BusinessForm>
         <el-button :disabled="loading" @click="loadWorkspace">刷新</el-button>
         <el-button
           v-if="canManage && !forbidden"
@@ -959,32 +965,29 @@ watch(
           将 <strong>{{ selectedNode.name }}</strong> 迁移到新的上级部门。系统会先校验目标，若目标为当前部门或其后代则拒绝提交。
         </p>
 
-        <label class="department-field">
-          <span>新的上级部门</span>
-          <el-select v-model="moveParentId" data-testid="move-parent" :disabled="moveStep === 'confirm'">
-            <el-option value="" label="请选择上级部门" />
-            <el-option
-              v-for="candidate in moveCandidateParents"
-              :key="candidate.id"
-              :value="String(candidate.id)"
-              :label="`${candidate.name}（${candidate.code}）`"
-            />
-          </el-select>
-          <small>当前部门及其下级部门不会出现在可选项；后端也会以 422 拒绝成环。</small>
-        </label>
+        <BusinessForm :model="moveFormModel" :columns="1" @submit="enterMoveConfirmation">
+          <BusinessField
+            label="新的上级部门"
+            prop="parentId"
+            help="当前部门及其下级部门不会出现在可选项；后端也会以 422 拒绝成环。"
+          >
+            <el-select v-model="moveParentId" data-testid="move-parent" :disabled="moveStep === 'confirm'">
+              <el-option value="" label="请选择上级部门" />
+              <el-option
+                v-for="candidate in moveCandidateParents"
+                :key="candidate.id"
+                :value="String(candidate.id)"
+                :label="`${candidate.name}（${candidate.code}）`"
+              />
+            </el-select>
+          </BusinessField>
 
-        <label class="department-field">
-          <span>生效日期</span>
-          <span data-testid="move-effective-date" class="department-field__control">
-            <el-date-picker
-              v-model="moveDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              aria-label="迁移生效日期"
-              :disabled="moveStep === 'confirm'"
-            />
-          </span>
-        </label>
+          <BusinessField label="迁移生效日期" prop="effectiveDate">
+            <span data-testid="move-effective-date">
+              <el-date-picker v-model="moveDate" type="date" value-format="YYYY-MM-DD" aria-label="迁移生效日期" :disabled="moveStep === 'confirm'" />
+            </span>
+          </BusinessField>
+        </BusinessForm>
 
         <p
           v-if="moveStep === 'confirm'"
@@ -1047,21 +1050,16 @@ watch(
     >
       <div class="department-move">
         <p>编制上限会作为新的历史版本追加；在岗人数仍由有效任职实时计算，不会被手工写入。</p>
-        <label class="department-field">
-          <span>编制上限 *</span>
-          <el-input v-model="headcountLimit" inputmode="numeric" data-testid="headcount-limit" />
-        </label>
-        <label class="department-field">
-          <span>版本生效日期 *</span>
-          <span data-testid="headcount-effective-date" class="department-field__control">
-            <el-date-picker
-              v-model="headcountDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              aria-label="编制版本生效日期"
-            />
-          </span>
-        </label>
+        <BusinessForm :model="headcountFormModel" :columns="1" @submit="submitHeadcount">
+          <BusinessField label="编制上限 *" prop="headcountLimit">
+            <el-input v-model="headcountLimit" inputmode="numeric" data-testid="headcount-limit" />
+          </BusinessField>
+          <BusinessField label="编制版本生效日期" prop="effectiveDate">
+            <span data-testid="headcount-effective-date">
+              <el-date-picker v-model="headcountDate" type="date" value-format="YYYY-MM-DD" aria-label="编制版本生效日期" />
+            </span>
+          </BusinessField>
+        </BusinessForm>
         <p v-if="headcountError !== ''" class="department-form__error" role="alert" data-testid="headcount-error">
           {{ headcountError }}
         </p>
@@ -1082,12 +1080,11 @@ watch(
 </template>
 
 <style scoped>
-.department-asof {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  color: var(--color-ink-muted);
-  font-size: 11px;
+.department-asof-form {
+  width: 220px;
+}
+.department-asof-form :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .department-tabs {
   display: flex;
@@ -1214,16 +1211,8 @@ watch(
   background: var(--color-brand-soft);
   border-radius: var(--radius-sm);
 }
-.department-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-.department-field > span {
-  font-weight: 600;
+.department-move :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .department-field__control {
   display: flex;
@@ -1231,10 +1220,6 @@ watch(
 }
 .department-field__control :deep(.el-date-editor) {
   width: 100%;
-}
-.department-field small {
-  color: var(--color-ink-muted);
-  font-size: 10px;
 }
 .department-form__error {
   padding: 8px 10px;

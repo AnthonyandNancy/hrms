@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -127,26 +128,23 @@ async function submit(): Promise<void> {
         @submit="submit"
       >
         <h3 class="attendance-rules__form-title">发布新规则版本</h3>
-        <label>
-          <span>版本号</span>
+        <BusinessField label="版本号" prop="version">
           <el-input v-model="form.version" data-testid="attendance-rule-version" maxlength="32" />
-        </label>
+        </BusinessField>
         <label>
           <span>生效日</span>
           <AttendanceDateTimePicker v-model="form.effectiveFrom" type="date" data-testid="attendance-rule-effective-from" />
         </label>
-        <label>
-          <span>迟到宽限来源</span>
+        <BusinessField label="迟到宽限来源" prop="lateGraceSource">
           <el-select v-model="form.lateGraceSource" data-testid="attendance-rule-grace-source">
             <el-option label="班次" value="SHIFT" />
             <el-option label="公司" value="COMPANY" />
             <el-option label="无" value="NONE" />
           </el-select>
-        </label>
-        <label>
-          <span>不完整阈值（分钟）</span>
+        </BusinessField>
+        <BusinessField label="不完整阈值（分钟）" prop="incompleteThresholdMinutes">
           <el-input v-model="form.incompleteThresholdMinutes" data-testid="attendance-rule-threshold" inputmode="numeric" />
-        </label>
+        </BusinessField>
         <el-checkbox v-model="form.countBreak" class="attendance-rules__check">计入休息扣除</el-checkbox>
         <el-checkbox v-model="form.overtimeAfterScheduled" class="attendance-rules__check">排班后计加班</el-checkbox>
         <div class="attendance-rules__actions">

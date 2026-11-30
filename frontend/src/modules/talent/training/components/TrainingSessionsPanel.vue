@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -320,18 +321,18 @@ onMounted(load)
     <FormDialog v-model="formOpen" :title="formMode === 'create' ? '新建培训场次' : '编辑培训场次'" size="sm" data-testid="training-session-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
         <p v-if="programId !== null" class="training-panel__meta">培训项目 #{{ programId }}</p>
-        <label>关联课程
+        <BusinessField label="关联课程" prop="courseId">
           <el-select v-model="draft.courseId" clearable data-testid="training-session-course">
             <el-option value="" label="不关联课程" />
             <el-option v-for="course in courses" :key="course.id" :value="String(course.id)" :label="`${course.code} · ${course.title}`" />
           </el-select>
-        </label>
+        </BusinessField>
         <label>开始日期<BusinessDatePicker v-model="draft.startsOn" data-testid="training-session-starts-on" /></label>
         <label>结束日期<BusinessDatePicker v-model="draft.endsOn" data-testid="training-session-ends-on" /></label>
         <label>开始时间<el-time-picker v-model="draft.startsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-starts-at" /></label>
         <label>结束时间<el-time-picker v-model="draft.endsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-ends-at" /></label>
-        <label>容量<el-input v-model.number="draft.capacity" type="number" data-testid="training-session-capacity" /></label>
-        <label>地点<el-input v-model="draft.location" maxlength="160" data-testid="training-session-location" /></label>
+        <BusinessField label="容量" prop="capacity"><el-input v-model.number="draft.capacity" type="number" data-testid="training-session-capacity" /></BusinessField>
+        <BusinessField label="地点" prop="location"><el-input v-model="draft.location" maxlength="160" data-testid="training-session-location" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-session-error">{{ formError }}</p>
       </BusinessForm>
       <template #footer>

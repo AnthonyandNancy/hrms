@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, reactive } from 'vue'
 import {
   MOVABLE_STAGES,
   PIPELINE_STAGES,
+  offerStatusLabel,
   type Candidate,
   type PipelineStage,
 } from '../api'
@@ -95,21 +98,22 @@ const grouped = computed(() =>
             员工编号 {{ candidate.convertedEmployeeNo }}
           </p>
           <p v-else-if="candidate.offerStatus !== null" class="pipeline-card__meta">
-            Offer {{ candidate.offerStatus }}
+            Offer {{ offerStatusLabel(candidate.offerStatus) }}
           </p>
 
           <div v-if="canMove && candidate.stage !== 'HIRED'" class="pipeline-card__move">
-            <label>
-              <span class="visually-hidden">移动到阶段</span>
-              <el-select
-                :model-value="targetFor(candidate)"
-                :data-testid="`candidate-target-${candidate.id}`"
-                size="small"
-                @update:model-value="(value: string) => setTarget(candidate, value)"
-              >
-                <el-option v-for="option in MOVABLE_STAGES" :key="option.key" :value="option.key" :label="option.label" />
-              </el-select>
-            </label>
+            <BusinessForm :model="targets" :columns="1">
+              <BusinessField label="移动到阶段" prop="field">
+                <el-select
+                  :model-value="targetFor(candidate)"
+                  :data-testid="`candidate-target-${candidate.id}`"
+                  size="small"
+                  @update:model-value="(value: string) => setTarget(candidate, value)"
+                >
+                  <el-option v-for="option in MOVABLE_STAGES" :key="option.key" :value="option.key" :label="option.label" />
+                </el-select>
+              </BusinessField>
+            </BusinessForm>
             <el-button
               type="primary"
               size="small"

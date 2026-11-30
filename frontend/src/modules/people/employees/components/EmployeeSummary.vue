@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { EmployeeRecord } from '../detailApi'
-import type { MovementKind } from '@/modules/people/lifecycle/api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 
 const props = withDefaults(
@@ -11,7 +10,6 @@ const props = withDefaults(
     canArchive?: boolean
     canRestore?: boolean
     busy?: boolean
-    movementKinds?: readonly MovementKind[]
     canMove?: boolean
   }>(),
   {
@@ -19,7 +17,6 @@ const props = withDefaults(
     canArchive: false,
     canRestore: false,
     busy: false,
-    movementKinds: () => [],
     canMove: false,
   },
 )
@@ -28,15 +25,8 @@ const emit = defineEmits<{
   edit: []
   archive: []
   restore: []
-  move: [kind: MovementKind]
+  move: []
 }>()
-
-const MOVEMENT_LABELS: Partial<Record<MovementKind, string>> = {
-  probation: '转正',
-  transfer: '调岗',
-  salary: '调薪',
-  offboarding: '离职',
-}
 
 const UNKNOWN = '未知状态'
 const HIDDEN = '无权查看'
@@ -183,17 +173,16 @@ const fields = computed(() => [
         >
           编辑
         </el-button>
-        <template v-if="!archived && canMove">
-          <el-button
-            v-for="kind in movementKinds"
-            :key="kind"
-            :disabled="busy"
-            :data-testid="`employee-move-${kind}`"
-            @click="emit('move', kind)"
-          >
-            {{ MOVEMENT_LABELS[kind] ?? kind }}
-          </el-button>
-        </template>
+        <el-button
+          v-if="!archived && canMove"
+          type="primary"
+          plain
+          :disabled="busy"
+          data-testid="employee-move-open"
+          @click="emit('move')"
+        >
+          发起异动
+        </el-button>
         <el-button
           v-if="!archived && canArchive"
           type="danger"

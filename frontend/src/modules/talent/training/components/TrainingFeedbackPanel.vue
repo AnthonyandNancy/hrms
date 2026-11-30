@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -194,14 +195,14 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
 
     <FormDialog v-model="formOpen" title="追加培训反馈" size="sm" data-testid="training-feedback-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
-        <label>报名记录
+        <BusinessField label="报名记录" prop="enrollmentId">
           <el-select v-model="draft.enrollmentId" filterable data-testid="training-feedback-enrollment">
             <el-option :value="null" disabled label="请选择报名" />
             <el-option v-for="row in enrollments" :key="row.id" :value="row.id" :label="`报名 #${row.id} · 任职 #${row.employmentId} · ${row.status}`" />
           </el-select>
-        </label>
-        <label>评分（1–5，可留空）<el-input v-model="draft.rating" type="number" min="1" max="5" data-testid="training-feedback-rating" /></label>
-        <label>反馈内容<el-input v-model="draft.comments" type="textarea" maxlength="10000" data-testid="training-feedback-comments" /></label>
+        </BusinessField>
+        <BusinessField label="评分（1–5，可留空）" prop="rating"><el-input v-model="draft.rating" type="number" min="1" max="5" data-testid="training-feedback-rating" /></BusinessField>
+        <BusinessField label="反馈内容" prop="comments"><el-input v-model="draft.comments" type="textarea" maxlength="10000" data-testid="training-feedback-comments" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-feedback-error">{{ formError }}</p>
       </BusinessForm>
       <template #footer>

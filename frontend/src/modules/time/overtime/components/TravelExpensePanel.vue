@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -204,8 +205,7 @@ async function submit(): Promise<void> {
       >
         <h4>登记费用</h4>
 
-        <label class="travel-expenses__field">
-          <span>出差申请</span>
+        <BusinessField label="出差申请" prop="travelId">
           <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
             <el-option
               v-for="request in claimableRequests"
@@ -217,18 +217,16 @@ async function submit(): Promise<void> {
           <small v-if="claimableRequests.length === 0" class="travel-expenses__muted">
             当前没有审批通过的出差申请，费用登记在审批通过后开放。
           </small>
-        </label>
+        </BusinessField>
 
         <div class="travel-expenses__field-row">
-          <label class="travel-expenses__field">
-            <span>费用类别</span>
+          <BusinessField label="费用类别" prop="category">
             <el-select v-model="form.category" data-testid="travel-expense-category">
               <el-option v-for="category in categories" :key="category.value" :value="category.value" :label="category.label" />
             </el-select>
-          </label>
+          </BusinessField>
 
-          <label class="travel-expenses__field">
-            <span>金额（整数分）</span>
+          <BusinessField label="金额（整数分）" prop="amountCents">
             <el-input
               v-model="form.amountCents"
               data-testid="travel-expense-amount-cents"
@@ -238,13 +236,12 @@ async function submit(): Promise<void> {
             />
             <small class="travel-expenses__muted">显示：{{ formattedAmount }}</small>
             <small v-if="amountFieldError" class="travel-expenses__field-error">{{ amountFieldError }}</small>
-          </label>
+          </BusinessField>
         </div>
 
-        <label class="travel-expenses__field">
-          <span>备注</span>
+        <BusinessField label="备注" prop="note">
           <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
-        </label>
+        </BusinessField>
 
         <p v-if="validationMessage" class="travel-expenses__error" role="alert" data-testid="travel-expense-validation">
           {{ validationMessage }}

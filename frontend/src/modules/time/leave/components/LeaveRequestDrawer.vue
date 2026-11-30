@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -360,8 +361,7 @@ watch(
       class="leave-drawer__form"
       @submit="submit"
     >
-      <label class="leave-drawer__field">
-        <span>假期类型</span>
+      <BusinessField label="假期类型" prop="leaveTypeCode">
         <el-select v-model="form.leaveTypeCode" data-testid="leave-type" required>
           <el-option v-if="props.types.length === 0" value="" disabled label="暂无可用假期类型" />
           <el-option
@@ -373,7 +373,7 @@ watch(
         </el-select>
         <small v-if="selectedType?.requiresAttachment" class="leave-drawer__hint">该假期类型需要证明材料，审批时补充。</small>
         <small v-else-if="selectedType?.allowNegative === false" class="leave-drawer__hint">不允许负余额；提交前必须满足可用余额。</small>
-      </label>
+      </BusinessField>
 
       <div class="leave-drawer__field">
         <span>当前余额</span>
@@ -405,8 +405,7 @@ watch(
         </el-checkbox>
       </label>
 
-      <label class="leave-drawer__field leave-drawer__field--wide">
-        <span>请假事由</span>
+      <BusinessField label="请假事由" prop="reason">
         <el-input
           v-model="form.reason"
           data-testid="leave-reason"
@@ -416,7 +415,7 @@ watch(
           placeholder="请填写审批人可见的具体事由"
         />
         <small class="leave-drawer__hint">必填，至少 {{ REASON_MIN_LENGTH }} 个字（与接口校验一致）。</small>
-      </label>
+      </BusinessField>
 
       <section class="leave-drawer__preview leave-drawer__field--wide" aria-live="polite" aria-label="请假预览" data-testid="leave-preview">
         <header class="leave-drawer__preview-head">

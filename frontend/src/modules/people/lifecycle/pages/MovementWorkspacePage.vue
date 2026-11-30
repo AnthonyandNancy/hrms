@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
@@ -258,6 +260,18 @@ async function loadRows(): Promise<void> {
   }
 }
 
+function resetFiltersAndLoad(): void {
+  typeFilter.value = 'all'
+  statusFilter.value = ''
+  employeeFilter.value = ''
+  search.value = ''
+  effectiveFrom.value = ''
+  effectiveTo.value = ''
+  page.value = 1
+  syncRoute()
+  void loadRows()
+}
+
 async function load(): Promise<void> {
   if (readOnly.value) {
     loaded.value = true
@@ -401,68 +415,43 @@ onMounted(() => {
           </el-button>
         </div>
 
-        <section class="movement-filters" aria-label="异动筛选">
-          <label>
-            <span>异动类型</span>
-            <el-select v-model="typeFilter" data-testid="movement-type-filter" @change="resetPageAndLoad">
+        <SearchPanel
+          :model-value="{ typeFilter, statusFilter, employeeFilter, search, effectiveFrom, effectiveTo }"
+          :defaults="{ typeFilter: 'all', statusFilter: '', employeeFilter: '', search: '', effectiveFrom: '', effectiveTo: '' }"
+          :whitelist="['typeFilter', 'statusFilter', 'employeeFilter', 'search', 'effectiveFrom', 'effectiveTo']"
+          :loading="loading"
+          aria-label="异动筛选"
+          data-testid="movement-filters"
+          @query="resetPageAndLoad"
+          @reset="resetFiltersAndLoad"
+        >
+          <SearchField label="异动类型" prop="typeFilter">
+            <el-select v-model="typeFilter" data-testid="movement-type-filter">
               <el-option value="all" label="全部类型" />
-              <el-option
-                v-for="type in MOVEMENT_TYPES"
-                :key="type.value"
-                :value="type.value"
-                :label="type.label"
-              />
+              <el-option v-for="type in MOVEMENT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
             </el-select>
-          </label>
-          <label>
-            <span>案例状态</span>
-            <el-select v-model="statusFilter" data-testid="movement-status-filter" @change="resetPageAndLoad">
-              <el-option
-                v-for="option in STATUS_OPTIONS"
-                :key="option.value"
-                :value="option.value"
-                :label="option.label"
-              />
+          </SearchField>
+          <SearchField label="案例状态" prop="statusFilter">
+            <el-select v-model="statusFilter" data-testid="movement-status-filter">
+              <el-option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
             </el-select>
-          </label>
-          <label>
-            <span>员工</span>
-            <el-select v-model="employeeFilter" data-testid="movement-employee-filter" clearable @change="resetPageAndLoad">
+          </SearchField>
+          <SearchField label="员工" prop="employeeFilter">
+            <el-select v-model="employeeFilter" data-testid="movement-employee-filter" clearable>
               <el-option value="" label="全部员工" />
-              <el-option
-                v-for="employee in employees"
-                :key="employee.employmentId"
-                :value="String(employee.employmentId)"
-                :label="`${employee.name}（${employee.employeeNo}）`"
-              />
+              <el-option v-for="employee in employees" :key="employee.employmentId" :value="String(employee.employmentId)" :label="`${employee.name}（${employee.employeeNo}）`" />
             </el-select>
-          </label>
-          <label>
-            <span>生效日期从</span>
-            <BusinessDatePicker
-              v-model="effectiveFrom"
-              data-testid="movement-effective-from"
-              @change="resetPageAndLoad"
-            />
-          </label>
-          <label>
-            <span>生效日期至</span>
-            <BusinessDatePicker
-              v-model="effectiveTo"
-              data-testid="movement-effective-to"
-              @change="resetPageAndLoad"
-            />
-          </label>
-          <label class="movement-filters__search">
-            <span>搜索</span>
-            <el-input
-              v-model="search"
-              data-testid="movement-search"
-              placeholder="案例编号、员工姓名或工号"
-              @input="resetPageAndLoad"
-            />
-          </label>
-        </section>
+          </SearchField>
+          <SearchField label="生效日期从" prop="effectiveFrom">
+            <BusinessDatePicker v-model="effectiveFrom" data-testid="movement-effective-from" />
+          </SearchField>
+          <SearchField label="生效日期至" prop="effectiveTo">
+            <BusinessDatePicker v-model="effectiveTo" data-testid="movement-effective-to" />
+          </SearchField>
+          <SearchField label="搜索" prop="search">
+            <el-input v-model="search" data-testid="movement-search" placeholder="案例编号、员工姓名或工号" />
+          </SearchField>
+        </SearchPanel>
 
         <EmptyState
           v-if="total === 0"

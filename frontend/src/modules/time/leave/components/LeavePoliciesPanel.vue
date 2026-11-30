@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, reactive, ref } from 'vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
@@ -305,12 +306,11 @@ async function confirmRetire(): Promise<void> {
         data-testid="leave-policy-form"
         @submit="save"
       >
-        <label class="leave-policies__field leave-policies__field--wide">
-          <span>关联假期类型 *</span>
+        <BusinessField label="关联假期类型 *" prop="leaveTypeId">
           <el-select v-model="form.leaveTypeId" data-testid="leave-policy-type" placeholder="请选择假期类型">
             <el-option v-for="type in activeTypes" :key="type.id" :label="type.name" :value="type.id" />
           </el-select>
-        </label>
+        </BusinessField>
         <label class="leave-policies__field">
           <span>生效日 *</span>
           <BusinessDatePicker v-model="form.effectiveFrom" data-testid="leave-policy-effective-from" />
@@ -319,14 +319,12 @@ async function confirmRetire(): Promise<void> {
           <span>失效日 *</span>
           <BusinessDatePicker v-model="form.effectiveTo" data-testid="leave-policy-effective-to" />
         </label>
-        <label class="leave-policies__field leave-policies__field--wide">
-          <span>发放周期</span>
+        <BusinessField label="发放周期" prop="accrualMode">
           <el-select v-model="form.accrualMode" data-testid="leave-policy-accrual-mode">
             <el-option v-for="(label, mode) in ACCRUAL_MODE_LABEL" :key="mode" :label="label" :value="mode" />
           </el-select>
-        </label>
-        <label class="leave-policies__field">
-          <span>年度额度（天） *</span>
+        </BusinessField>
+        <BusinessField label="年度额度（天） *" prop="entitlementDays">
           <el-input-number
             v-model="form.entitlementDays"
             :min="0"
@@ -336,13 +334,11 @@ async function confirmRetire(): Promise<void> {
             data-testid="leave-policy-entitlement"
           />
           <small class="leave-policies__hint">以天录入，保存为整数分钟；服务端按公司标准工作日折算。</small>
-        </label>
-        <label class="leave-policies__field">
-          <span>提前申请天数</span>
+        </BusinessField>
+        <BusinessField label="提前申请天数" prop="minNoticeDays">
           <el-input-number v-model="form.minNoticeDays" :min="0" :max="365" data-testid="leave-policy-notice" />
-        </label>
-        <label class="leave-policies__field">
-          <span>连续请假上限（天）</span>
+        </BusinessField>
+        <BusinessField label="连续请假上限（天）" prop="maxConsecutiveDays">
           <el-input-number
             v-model="form.maxConsecutiveDays"
             :min="1"
@@ -350,9 +346,8 @@ async function confirmRetire(): Promise<void> {
             :value-on-clear="''"
             data-testid="leave-policy-max-consecutive"
           />
-        </label>
-        <label class="leave-policies__field">
-          <span>超过多少天需附件</span>
+        </BusinessField>
+        <BusinessField label="超过多少天需附件" prop="attachmentOverDays">
           <el-input-number
             v-model="form.attachmentOverDays"
             :min="1"
@@ -360,14 +355,13 @@ async function confirmRetire(): Promise<void> {
             :value-on-clear="''"
             data-testid="leave-policy-attachment-over"
           />
-        </label>
+        </BusinessField>
         <label class="leave-policies__check leave-policies__field--wide">
           <el-checkbox v-model="form.allowHalfDay">允许半天请假</el-checkbox>
         </label>
-        <label class="leave-policies__field leave-policies__field--wide">
-          <span>备注 / 法律依据</span>
+        <BusinessField label="备注 / 法律依据" prop="legalBasis">
           <el-input v-model="form.legalBasis" type="textarea" :rows="3" maxlength="255" />
-        </label>
+        </BusinessField>
         <el-alert v-if="formError" class="leave-policies__field--wide" type="error" :closable="false" show-icon :title="formError" />
       </BusinessForm>
       <template #footer="{ cancel }">
@@ -392,8 +386,7 @@ async function confirmRetire(): Promise<void> {
         @submit="confirmRetire"
       >
         <p>停用只适用于尚未生效的版本；已生效规则需新增后续版本覆盖。</p>
-        <label class="leave-policies__field">
-          <span>停用原因 *</span>
+        <BusinessField label="停用原因 *" prop="reason">
           <el-input
             v-model="retireForm.reason"
             type="textarea"
@@ -402,7 +395,7 @@ async function confirmRetire(): Promise<void> {
             placeholder="请填写停用原因（至少 3 个字）"
             data-testid="leave-policy-retire-reason"
           />
-        </label>
+        </BusinessField>
         <el-alert v-if="formError" type="error" :closable="false" show-icon :title="formError" />
       </BusinessForm>
       <template #footer="{ cancel }">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -260,18 +261,17 @@ onMounted(load)
 
     <FormDialog v-model="drawerOpen" :title="drawerMode === 'create' ? '新建课程' : '编辑课程'" size="sm" data-testid="training-course-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
-        <label v-if="drawerMode === 'create'">课程编码<el-input v-model="draft.code" maxlength="64" data-testid="training-course-code" /></label>
-        <label>课程名称<el-input v-model="draft.title" maxlength="160" data-testid="training-course-title" /></label>
-        <label>讲师<el-input v-model="draft.instructor" maxlength="120" data-testid="training-course-instructor" /></label>
-        <label v-if="drawerMode === 'create'">
-          交付形式
+        <BusinessField v-if="drawerMode === 'create'" label="课程编码" prop="code"><el-input v-model="draft.code" maxlength="64" data-testid="training-course-code" /></BusinessField>
+        <BusinessField label="课程名称" prop="title"><el-input v-model="draft.title" maxlength="160" data-testid="training-course-title" /></BusinessField>
+        <BusinessField label="讲师" prop="instructor"><el-input v-model="draft.instructor" maxlength="120" data-testid="training-course-instructor" /></BusinessField>
+        <BusinessField v-if="drawerMode === 'create'" label="交付形式" prop="deliveryMode">
           <el-select v-model="draft.deliveryMode" data-testid="training-course-delivery-mode">
             <el-option v-for="(label, value) in DELIVERY_MODE_LABELS" :key="value" :value="value" :label="label" />
           </el-select>
-        </label>
-        <label>时长（分钟）<el-input v-model.number="draft.durationMinutes" type="number" data-testid="training-course-duration" /></label>
-        <label v-if="drawerMode === 'create'">成本（整数分）<el-input v-model.number="draft.costCents" type="number" data-testid="training-course-cost" /></label>
-        <label>资源说明<el-input v-model="draft.materials" type="textarea" data-testid="training-course-materials" /></label>
+        </BusinessField>
+        <BusinessField label="时长（分钟）" prop="durationMinutes"><el-input v-model.number="draft.durationMinutes" type="number" data-testid="training-course-duration" /></BusinessField>
+        <BusinessField v-if="drawerMode === 'create'" label="成本（整数分）" prop="costCents"><el-input v-model.number="draft.costCents" type="number" data-testid="training-course-cost" /></BusinessField>
+        <BusinessField label="资源说明" prop="materials"><el-input v-model="draft.materials" type="textarea" data-testid="training-course-materials" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-course-error">{{ formError }}</p>
       </BusinessForm>
       <template #footer>

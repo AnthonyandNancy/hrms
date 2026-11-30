@@ -10,6 +10,8 @@ import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
   exportManagementPayslips,
@@ -108,6 +110,13 @@ async function load(): Promise<void> {
   }
 }
 
+function resetFilters(): void {
+  employmentId.value = null
+  runId.value = null
+  period.value = ''
+  void load()
+}
+
 async function loadPublishedRuns(): Promise<void> {
   if (!canRunRead.value) return
   try {
@@ -185,32 +194,34 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <section class="payroll-payslips__filters" aria-label="管理工资条筛选">
-        <label>
-          <span>员工</span>
+      <SearchPanel
+        :model-value="{ employmentId, runId, period }"
+        :defaults="{ employmentId: null, runId: null, period: '' }"
+        :whitelist="['employmentId', 'runId', 'period']"
+        :loading="loading"
+        aria-label="管理工资条筛选"
+        data-testid="payroll-payslip-filters"
+        @query="load"
+        @reset="resetFilters"
+      >
+        <SearchField label="员工" prop="employmentId">
           <EmployeePicker v-model="employmentId" :as-of="pickerDate" data-testid="payroll-payslip-employee" label="筛选工资条员工" />
-        </label>
-        <label>
-          <span>已发布批次</span>
+        </SearchField>
+        <SearchField label="已发布批次" prop="runId">
           <el-select v-model="runId" clearable placeholder="全部已发布批次" data-testid="payroll-payslip-run">
             <el-option v-for="option in runOptions" :key="option.value" :value="option.value" :label="option.label" />
           </el-select>
-        </label>
-        <label>
-          <span>期间</span>
+        </SearchField>
+        <SearchField label="期间" prop="period">
           <el-input v-model="period" placeholder="例如 2026-11" data-testid="payroll-payslip-period" />
-        </label>
+        </SearchField>
+      </SearchPanel>
+      <div class="payroll-payslips__actions">
         <el-button :disabled="runId === null" data-testid="payroll-payslip-open-run" @click="openRun">打开批次</el-button>
-        <el-button
-          v-if="canExport"
-          :disabled="runId === null || exporting"
-          :loading="exporting"
-          data-testid="payroll-payslip-export"
-          @click="exportRun"
-        >
+        <el-button v-if="canExport" :disabled="runId === null || exporting" :loading="exporting" data-testid="payroll-payslip-export" @click="exportRun">
           导出批次工资条
         </el-button>
-      </section>
+      </div>
 
       <p v-if="exportMessage" class="payroll-payslips__success" role="status" data-testid="payroll-payslip-export-success">{{ exportMessage }}</p>
       <p v-if="exportError" class="payroll-payslips__error" role="alert" data-testid="payroll-payslip-export-error">{{ exportError }}</p>

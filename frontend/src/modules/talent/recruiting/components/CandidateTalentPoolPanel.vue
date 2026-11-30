@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -87,14 +88,12 @@ onMounted(load)
       @submit="submit"
     >
       <h4>加入人才库</h4>
-      <label>
-        <span>标签</span>
+      <BusinessField label="标签" prop="tag">
         <el-input v-model="form.tag" data-testid="talent-pool-tag" maxlength="64" />
-      </label>
-      <label>
-        <span>原因（可选）</span>
+      </BusinessField>
+      <BusinessField label="原因（可选）" prop="reason">
         <el-input v-model="form.reason" data-testid="talent-pool-reason" type="textarea" :rows="2" maxlength="500" />
-      </label>
+      </BusinessField>
       <label>
         <span>保留至（可选）</span>
         <BusinessDatePicker v-model="form.retentionUntil" data-testid="talent-pool-retention" />

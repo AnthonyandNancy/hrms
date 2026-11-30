@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -232,12 +233,10 @@ onMounted(() => {
         data-testid="travel-policy-form"
         @submit="submit"
       >
-        <label>
-          <span>城市档位</span>
+        <BusinessField label="城市档位" prop="cityTier">
           <el-input v-model="form.cityTier" data-testid="travel-policy-city-tier" maxlength="8" />
-        </label>
-        <label>
-          <span>生效日期</span>
+        </BusinessField>
+        <BusinessField label="生效日期" prop="effectiveFrom">
           <el-date-picker
             v-model="form.effectiveFrom"
             data-testid="travel-policy-effective-from"
@@ -245,15 +244,13 @@ onMounted(() => {
             value-format="YYYY-MM-DD"
             placeholder="选择生效日期"
           />
-        </label>
-        <label>
-          <span>住宿上限（整数分）</span>
+        </BusinessField>
+        <BusinessField label="住宿上限（整数分）" prop="hotelCapCents">
           <el-input v-model="form.hotelCapCents" data-testid="travel-policy-hotel-cents" inputmode="numeric" />
-        </label>
-        <label>
-          <span>交通上限（整数分）</span>
+        </BusinessField>
+        <BusinessField label="交通上限（整数分）" prop="transportCapCents">
           <el-input v-model="form.transportCapCents" data-testid="travel-policy-transport-cents" inputmode="numeric" />
-        </label>
+        </BusinessField>
         <p v-if="actionError" class="travel-policies__error" role="alert" data-testid="travel-policy-error">{{ actionError }}</p>
       </BusinessForm>
       <template #footer>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, reactive, ref } from 'vue'
 import { errorCopy } from '@/api/errors'
@@ -280,40 +281,34 @@ async function retire(): Promise<void> {
         data-testid="overtime-policy-editor"
         @submit="submit"
       >
-        <label class="overtime-policy-panel__field">
-          <span>生效开始</span>
+        <BusinessField label="生效开始" prop="effectiveFrom">
           <el-date-picker
             v-model="form.effectiveFrom"
             type="date"
             value-format="YYYY-MM-DD"
             data-testid="overtime-policy-effective-from"
           />
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>生效结束</span>
+        </BusinessField>
+        <BusinessField label="生效结束" prop="effectiveTo">
           <el-date-picker
             v-model="form.effectiveTo"
             type="date"
             value-format="YYYY-MM-DD"
             data-testid="overtime-policy-effective-to"
           />
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>时间单位（分钟）</span>
+        </BusinessField>
+        <BusinessField label="时间单位（分钟）" prop="timeUnitMinutes">
           <el-select v-model="form.timeUnitMinutes">
             <el-option v-for="unit in TIME_UNITS" :key="unit" :value="unit" :label="String(unit)" />
           </el-select>
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>工作日倍率</span>
+        </BusinessField>
+        <BusinessField label="工作日倍率" prop="multiplier">
           <el-input v-model="form.multiplier" class="mono" />
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>法定节假日倍率</span>
+        </BusinessField>
+        <BusinessField label="法定节假日倍率" prop="statutoryHolidayMultiplier">
           <el-input v-model="form.statutoryHolidayMultiplier" class="mono" />
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>补偿分配</span>
+        </BusinessField>
+        <BusinessField label="补偿分配" prop="allocation">
           <el-select v-model="form.allocation">
             <el-option
               v-for="allocation in ALLOCATIONS"
@@ -322,9 +317,8 @@ async function retire(): Promise<void> {
               :label="overtimeAllocationLabel(allocation)"
             />
           </el-select>
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>舍入方式</span>
+        </BusinessField>
+        <BusinessField label="舍入方式" prop="rounding">
           <el-select v-model="form.rounding">
             <el-option
               v-for="rounding in ROUNDINGS"
@@ -333,11 +327,10 @@ async function retire(): Promise<void> {
               :label="overtimeRoundingLabel(rounding)"
             />
           </el-select>
-        </label>
-        <label class="overtime-policy-panel__field">
-          <span>法律依据</span>
+        </BusinessField>
+        <BusinessField label="法律依据" prop="legalBasis">
           <el-input v-model="form.legalBasis" maxlength="255" placeholder="可选" />
-        </label>
+        </BusinessField>
         <div class="overtime-policy-panel__checks">
           <el-checkbox v-model="form.allowPay">允许折算加班费</el-checkbox>
           <el-checkbox v-model="form.allowTimeoff">允许调休</el-checkbox>

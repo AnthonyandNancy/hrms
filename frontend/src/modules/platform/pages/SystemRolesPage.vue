@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost, resourcePut } from '@/api/resourceClient'
@@ -844,18 +846,19 @@ onMounted(load)
             </template>
 
             <template v-else-if="activeTab === 'actions'">
-              <label class="platform-field">
-                <span>选择页面以查看动作</span>
-                <el-select v-model="pageForActions" data-testid="action-page-select" :disabled="selectedRoleIsTemplate">
-                  <el-option value="" label="请选择页面" />
-                  <el-option
-                    v-for="page in actionPageOptions"
-                    :key="page.page_code"
-                    :value="page.page_code"
-                    :label="`${page.menu_label}（${page.page_code}）`"
-                  />
-                </el-select>
-              </label>
+              <BusinessForm :model="({ pageForActions } as unknown as Record<string, unknown>)" :columns="1">
+                <BusinessField label="选择页面以查看动作" prop="pageForActions">
+                  <el-select v-model="pageForActions" data-testid="action-page-select" :disabled="selectedRoleIsTemplate">
+                    <el-option value="" label="请选择页面" />
+                    <el-option
+                      v-for="page in actionPageOptions"
+                      :key="page.page_code"
+                      :value="page.page_code"
+                      :label="`${page.menu_label}（${page.page_code}）`"
+                    />
+                  </el-select>
+                </BusinessField>
+              </BusinessForm>
               <p v-if="actionPageOptions.length === 0" class="empty-inline">请先授予至少一个页面，再配置按钮动作。</p>
               <RoleActionMatrix
                 :key="pageForActions"
@@ -958,30 +961,28 @@ onMounted(load)
         </div>
         <div class="panel__body stack">
           <p v-if="formError" class="inline-error" role="alert">{{ formError }}</p>
-          <label v-if="formMode !== 'rename'" class="platform-field">
-            <span>角色代码</span>
-            <el-input v-model="form.code" data-testid="role-form-code" maxlength="64" placeholder="例如 HR_SPECIALIST" />
-          </label>
-          <label class="platform-field">
-            <span>角色名称</span>
-            <el-input v-model="form.name" data-testid="role-form-name" maxlength="120" />
-          </label>
-          <label class="platform-field">
-            <span>用途说明（至少 8 个字符）</span>
-            <el-input v-model="form.purpose" data-testid="role-form-purpose" type="textarea" :rows="3" maxlength="255" />
-          </label>
-          <label v-if="formMode === 'create'" class="platform-field">
-            <span>能力来源角色</span>
-            <el-select v-model="form.sourceCode" data-testid="role-form-source">
-              <el-option value="" label="请选择来源角色" />
-              <el-option
-                v-for="role in roles.filter((item) => roleCapabilityCount(item) > 0)"
-                :key="rowText(role, 'code')"
-                :value="rowText(role, 'code')"
-                :label="`${rowText(role, 'name')}（${rowText(role, 'code')}）`"
-              />
-            </el-select>
-          </label>
+          <BusinessForm :model="form" :columns="1" @submit="submitForm">
+            <BusinessField v-if="formMode !== 'rename'" label="角色代码" prop="code">
+              <el-input v-model="form.code" data-testid="role-form-code" maxlength="64" placeholder="例如 HR_SPECIALIST" />
+            </BusinessField>
+            <BusinessField label="角色名称" prop="name">
+              <el-input v-model="form.name" data-testid="role-form-name" maxlength="120" />
+            </BusinessField>
+            <BusinessField label="用途说明（至少 8 个字符）" prop="purpose">
+              <el-input v-model="form.purpose" data-testid="role-form-purpose" type="textarea" :rows="3" maxlength="255" />
+            </BusinessField>
+            <BusinessField v-if="formMode === 'create'" label="能力来源角色" prop="sourceCode">
+              <el-select v-model="form.sourceCode" data-testid="role-form-source">
+                <el-option value="" label="请选择来源角色" />
+                <el-option
+                  v-for="role in roles.filter((item) => roleCapabilityCount(item) > 0)"
+                  :key="rowText(role, 'code')"
+                  :value="rowText(role, 'code')"
+                  :label="`${rowText(role, 'name')}（${rowText(role, 'code')}）`"
+                />
+              </el-select>
+            </BusinessField>
+          </BusinessForm>
           <p class="small muted">新角色页面授权默认留空，请在创建后进入页面权限配置；动作授权从所选来源角色复制。</p>
           <div class="platform-inline-actions">
             <el-button native-type="button" :disabled="formSubmitting" :data-testid="formMode === 'copy' ? 'role-copy-submit' : 'role-form-submit'" @click="submitForm">{{ formSubmitting ? '提交中…' : '提交' }}</el-button>

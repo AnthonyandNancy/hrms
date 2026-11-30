@@ -17,7 +17,12 @@ export const FORBIDDEN = [
   { pattern: /\b(ACTIVE|INACTIVE|PROBATION|TERMINATED|FULL_TIME|PART_TIME|MINOR_UNITS)\b/, label: 'English enum' },
   { pattern: /\b(Wave|TODO|TBD)\b/, label: 'development marker' },
   { pattern: /P[0-3]_(PUBLIC|INTERNAL|SENSITIVE|RESTRICTED)/, label: 'field profile code' },
+  { pattern: /(?<![\w.-])(onboarding|probation|transfer|salary|secondment|offboarding)(?![\w.-])/, label: 'lifecycle enum as user copy' },
+  { pattern: /\ballowed_actions\b/, label: 'internal action-list term' },
+  { pattern: /\bLifecycle\b/, label: 'internal lifecycle term' },
+  { pattern: /\b(SELF|MANAGED|COMPANY)\b/, label: 'English scope explanation' },
 ]
+
 
 function toPosix(value) {
   return value.replaceAll('\\', '/')
@@ -34,10 +39,18 @@ export function auditUserCopy({ files = [] } = {}) {
     const path = toPosix(file.path)
     if (!path.endsWith('.vue')) continue
     if (path.includes('/tests/') || path.includes('/shared/ui/')) continue
+    const template = file.source.match(/<template[\s>][\s\S]*<\/template>/)?.[0] ?? ''
+    // Only static text and interpolations are user copy. Attribute values keep
+    // API keys, query parameters and component props out of this gate.
+    const visibleCopy = [...template.matchAll(/>([^<>]+)</g)]
+      .map((match) => match[1])
+      .map((text) => text.replace(/\{\{[\s\S]*?\}\}/g, ' '))
+      .filter((text) => text.trim() !== '')
+      .join(String.fromCharCode(10))
     for (const rule of FORBIDDEN) {
-      const match = rule.pattern.exec(file.source)
+      const match = rule.pattern.exec(visibleCopy)
       if (match !== null) {
-        failures.push(`${path}: ${rule.label} '${match[0]}' (line ${lineOf(file.source, match.index)})`)
+        failures.push(`${path}: ${rule.label} '${match[0]}'`)
       }
     }
   }

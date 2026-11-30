@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import {
@@ -352,17 +353,16 @@ onMounted(() => {
                 {{ type.label }}
               </el-button>
             </div>
-            <label class="workspace-filter-date">
-              <span class="workspace-filter-label">业务日期</span>
+            <SearchField label="业务日期" prop="businessDate" label-width="60px" class="workspace-filter-date">
               <el-date-picker
                 v-model="filters.businessDate"
                 type="date"
                 value-format="YYYY-MM-DD"
                 placeholder="按业务日期筛选"
                 data-testid="workflow-business-date"
-                @change="applyFilters"
               />
-            </label>
+            </SearchField>
+            <el-button class="workspace-filter-button" data-testid="workflow-filter-apply" @click="applyFilters">查询</el-button>
           </template>
         </div>
       </section>
@@ -544,7 +544,12 @@ onMounted(() => {
 .workspace-filter-date {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  margin: 0;
+}
+.workspace-filter-button {
+  height: 28px;
+  padding: 4px 10px;
+  font-size: 11px;
 }
 .workspace-link {
   color: var(--color-brand);

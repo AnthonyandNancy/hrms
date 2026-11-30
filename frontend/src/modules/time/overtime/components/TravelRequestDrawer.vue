@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
@@ -164,13 +165,11 @@ async function submit(): Promise<void> {
         </label>
       </div>
 
-      <label class="travel-drawer__field travel-drawer__field--wide">
-        <span>目的地</span>
+      <BusinessField label="目的地" prop="destination">
         <el-input v-model="form.destination" data-testid="travel-destination" maxlength="160" />
-      </label>
+      </BusinessField>
 
-      <label class="travel-drawer__field travel-drawer__field--wide">
-        <span>出差事由</span>
+      <BusinessField label="出差事由" prop="purpose">
         <el-input
           v-model="form.purpose"
           data-testid="travel-purpose"
@@ -179,10 +178,9 @@ async function submit(): Promise<void> {
           maxlength="500"
           placeholder="请说明出差事项"
         />
-      </label>
+      </BusinessField>
 
-      <label class="travel-drawer__field travel-drawer__field--wide">
-        <span>预估费用（整数最小货币单位）</span>
+      <BusinessField label="预估费用（整数最小货币单位）" prop="estimatedCost">
         <el-input
           v-model="form.estimatedCost"
           data-testid="travel-estimated-cost-cents"
@@ -193,7 +191,7 @@ async function submit(): Promise<void> {
           预估：{{ estimatedCostLabel }}
           <template v-if="props.currency === ''">（币种尚未由公司档案或费用接口返回，暂不展示货币符号）</template>
         </small>
-      </label>
+      </BusinessField>
 
       <p class="travel-drawer__disclosure travel-drawer__field--wide" data-testid="travel-estimated-disclosure">
         申请接口当前仅持久化目的地、日期与事由；预估费用不会随申请提交，需在审批通过后按实际费用登记。

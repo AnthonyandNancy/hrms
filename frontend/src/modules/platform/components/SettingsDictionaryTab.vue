@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -143,8 +144,8 @@ onMounted(load)
     >
       <BusinessForm v-if="editing !== null" :model="draft" :columns="1" @submit="save">
         <p class="muted small">{{ editing.type }} · {{ editing.code }}</p>
-        <label class="settings-field"><span>字典名称 *</span><el-input v-model="draft.label" data-testid="dictionary-label" maxlength="160" /></label>
-        <label class="settings-field"><span>排序</span><el-input-number v-model="draft.sortOrder" :min="0" :max="100000" data-testid="dictionary-sort-order" /></label>
+        <BusinessField label="字典名称 *" prop="label"><el-input v-model="draft.label" data-testid="dictionary-label" maxlength="160" /></BusinessField>
+        <BusinessField label="排序" prop="sortOrder"><el-input-number v-model="draft.sortOrder" :min="0" :max="100000" data-testid="dictionary-sort-order" /></BusinessField>
         <el-checkbox :model-value="draft.active" data-testid="dictionary-active" @change="draft.active = Boolean($event)">启用该字典项</el-checkbox>
       </BusinessForm>
       <template #footer="{ cancel, loading: confirmBusy }">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, reactive, ref } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -266,8 +267,7 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
         data-testid="leave-type-form"
         @submit="save"
       >
-        <label class="leave-types__field">
-          <span>假期编码 *</span>
+        <BusinessField label="假期编码 *" prop="code">
           <el-input
             v-model="form.code"
             :disabled="editing !== null"
@@ -276,19 +276,17 @@ async function toggleStatus(type: LeaveTypeOption): Promise<void> {
             placeholder="例如 ANNUAL"
           />
           <small class="leave-types__hint">创建后不可修改，用于接口与流水稳定引用。</small>
-        </label>
-        <label class="leave-types__field">
-          <span>中文名称 *</span>
+        </BusinessField>
+        <BusinessField label="中文名称 *" prop="name">
           <el-input v-model="form.name" maxlength="128" data-testid="leave-type-name" />
-        </label>
-        <label class="leave-types__field">
-          <span>计量单位</span>
+        </BusinessField>
+        <BusinessField label="计量单位" prop="unit">
           <el-select v-model="form.unit" :disabled="editing !== null" data-testid="leave-type-unit">
             <el-option label="天" value="DAY" />
             <el-option label="小时" value="HOUR" />
           </el-select>
           <small class="leave-types__hint">单位影响余额与流水展示，创建后不可修改。</small>
-        </label>
+        </BusinessField>
         <div class="leave-types__checks">
           <el-checkbox v-model="form.is_statutory">法定假期</el-checkbox>
           <el-checkbox v-model="form.is_annual">年假</el-checkbox>

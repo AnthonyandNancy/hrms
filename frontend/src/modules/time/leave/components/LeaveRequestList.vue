@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -382,15 +383,14 @@ async function confirmCancel(): Promise<void> {
           （{{ cancelTarget.fromDate }} 至 {{ cancelTarget.toDate }}）将被{{ cancelRevoke ? '销假，已结算额度将冲正返还' : '撤回，服务端预占余额会释放' }}。
         </p>
 
-        <label class="leave-cancel-dialog__field">
-          <span>撤回原因</span>
+        <BusinessField label="撤回原因" prop="reason">
           <el-input
             v-model="cancelReason"
             data-testid="leave-cancel-reason"
             maxlength="500"
             :placeholder="cancelRevoke ? '请填写销假原因（至少 3 个字）' : '可选，将记录在审批时间线'"
           />
-        </label>
+        </BusinessField>
 
         <p v-if="cancelError" class="leave-cancel-dialog__error" role="alert" data-testid="leave-cancel-error">
           {{ cancelError.message }}
@@ -596,14 +596,6 @@ async function confirmCancel(): Promise<void> {
   color: var(--color-ink-muted);
   font-size: 11.5px;
   text-align: center;
-}
-
-.leave-cancel-dialog__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 10.5px;
 }
 
 .leave-cancel-dialog__error {

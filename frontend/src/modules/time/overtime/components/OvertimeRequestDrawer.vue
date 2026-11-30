@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -248,15 +249,14 @@ async function submit(): Promise<void> {
         申报计划时段与原因；实际分钟由有确认权限的审批人单独确认。
       </p>
 
-      <label class="overtime-drawer__field">
-        <span>加班员工</span>
+      <BusinessField label="加班员工" prop="employmentId">
         <EmployeePicker
           v-model="form.employmentId"
           :as-of="pickerDate"
           data-testid="overtime-request-employee"
           label="选择加班员工"
         />
-      </label>
+      </BusinessField>
 
       <section class="overtime-drawer__policy" data-testid="overtime-policy" aria-label="当前适用加班政策">
         <div class="overtime-drawer__policy-head">
@@ -280,29 +280,25 @@ async function submit(): Promise<void> {
         </p>
       </section>
 
-      <label class="overtime-drawer__field">
-        <span>加班日期</span>
+      <BusinessField label="加班日期" prop="businessDate" :error="declaredFieldError">
         <BusinessDatePicker v-model="form.businessDate" data-testid="overtime-date" />
-        <small v-if="declaredFieldError">{{ declaredFieldError }}</small>
-      </label>
+      </BusinessField>
 
       <div class="overtime-drawer__field-row">
-        <label class="overtime-drawer__field">
-          <span>计划开始</span>
+        <BusinessField label="计划开始" prop="startTime">
           <BusinessTimePicker
             v-model="form.startTime"
             placeholder="18:00"
             data-testid="overtime-start"
           />
-        </label>
-        <label class="overtime-drawer__field">
-          <span>计划结束</span>
+        </BusinessField>
+        <BusinessField label="计划结束" prop="endTime">
           <BusinessTimePicker
             v-model="form.endTime"
             placeholder="20:00"
             data-testid="overtime-end"
           />
-        </label>
+        </BusinessField>
       </div>
 
       <p class="overtime-drawer__minutes" data-testid="overtime-planned-minutes">
@@ -310,8 +306,7 @@ async function submit(): Promise<void> {
         <span class="overtime-drawer__muted">（{{ minutesLabel(plannedMinutes) }}，整数分钟）</span>
       </p>
 
-      <label class="overtime-drawer__field">
-        <span>补偿偏好</span>
+      <BusinessField label="补偿偏好" prop="compensation">
         <el-select v-model="form.compensation" data-testid="overtime-compensation">
           <el-option
             v-for="option in preferenceOptions"
@@ -324,10 +319,9 @@ async function submit(): Promise<void> {
         <small class="overtime-drawer__muted">
           偏好仅供申报参考；实际补偿方式在加班记录结算时明确选择“调休”或“折算加班费”。
         </small>
-      </label>
+      </BusinessField>
 
-      <label class="overtime-drawer__field overtime-drawer__field--wide">
-        <span>加班原因</span>
+      <BusinessField label="加班原因" prop="reason">
         <el-input
           v-model="form.reason"
           data-testid="overtime-reason"
@@ -337,7 +331,7 @@ async function submit(): Promise<void> {
           placeholder="请说明加班事项与必要性"
         />
         <small v-if="reasonFieldError">{{ reasonFieldError }}</small>
-      </label>
+      </BusinessField>
 
       <p v-if="validationMessage" class="overtime-drawer__error overtime-drawer__field--wide" role="alert" data-testid="overtime-request-validation">
         {{ validationMessage }}

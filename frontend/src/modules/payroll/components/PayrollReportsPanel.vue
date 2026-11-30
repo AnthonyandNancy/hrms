@@ -7,6 +7,8 @@ import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { getPayrollReportSummary, type PayrollReportSummary } from '../api'
 
 defineOptions({ name: 'PayrollReportsPanel' })
@@ -81,6 +83,12 @@ function refreshSummary(): void {
   void load()
 }
 
+function resetFilters(): void {
+  period.value = ''
+  groupBy.value = 'period'
+  refreshSummary()
+}
+
 onMounted(() => {
   void load()
 })
@@ -104,20 +112,26 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <section class="payroll-reports__filters" aria-label="薪资报表筛选">
-        <label>
-          <span>期间（可选）</span>
-          <el-input v-model="period" placeholder="2026-11" data-testid="payroll-report-period" @keyup.enter="refreshSummary" />
-        </label>
-        <label>
-          <span>分组</span>
-          <el-select v-model="groupBy" data-testid="payroll-report-group" @change="refreshSummary">
+      <SearchPanel
+        :model-value="{ period, groupBy }"
+        :defaults="{ period: '', groupBy: 'period' }"
+        :whitelist="['period', 'groupBy']"
+        :loading="loading"
+        aria-label="薪资报表筛选"
+        data-testid="payroll-report-filters"
+        @query="refreshSummary"
+        @reset="resetFilters"
+      >
+        <SearchField label="期间（可选）" prop="period">
+          <el-input v-model="period" placeholder="2026-11" data-testid="payroll-report-period" />
+        </SearchField>
+        <SearchField label="分组" prop="groupBy">
+          <el-select v-model="groupBy" data-testid="payroll-report-group">
             <el-option label="按期间" value="period" />
             <el-option label="按部门" value="department" />
           </el-select>
-        </label>
-        <el-button type="primary" :disabled="loading" data-testid="payroll-report-query" @click="refreshSummary">查询</el-button>
-      </section>
+        </SearchField>
+      </SearchPanel>
 
       <ErrorState
         v-if="errorMessage !== ''"

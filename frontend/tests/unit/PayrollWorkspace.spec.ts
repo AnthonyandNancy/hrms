@@ -202,10 +202,10 @@ describe('payroll workspace list', () => {
     const wrapper = await mountAt(PayrollWorkspacePage, '/payroll')
 
     await wrapper.get('[data-testid="payroll-period-filter"]').setValue('2026-11')
-    await flushPromises()
-    const statusFilter = wrapper.getComponent('[data-testid="payroll-status-filter"]') as VueWrapper
-    await statusFilter.setValue('REVIEWED')
-    statusFilter.vm.$emit('change', 'REVIEWED')
+    const statusFilter = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((select) => select.attributes('data-testid') === 'payroll-status-filter')
+    statusFilter!.vm.$emit('update:modelValue', 'REVIEWED')
+    await wrapper.get('form[role="search"]').trigger('submit')
     await flushPromises()
 
     expect(resource.get).toHaveBeenLastCalledWith(

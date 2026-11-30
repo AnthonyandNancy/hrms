@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
@@ -50,6 +51,10 @@ const removing = ref(false)
 
 const fieldErrors = computed<Record<string, string[]>>(() => addError.value?.fieldErrors ?? {})
 const addFormModel = computed<Record<string, unknown>>(() => ({ ...draft }))
+const removalFormModel = computed<Record<string, unknown>>(() => ({
+  effective_from: removalDate.value,
+  reason: removalReason.value,
+}))
 
 const countLabel = computed(() => {
   if (props.loading || props.error !== '') return '—'
@@ -247,34 +252,22 @@ function memberLabel(member: DepartmentMember | null): string {
         :columns="2"
         @submit="submitAdd"
       >
-        <label class="department-field department-field--picker">
-          <span>员工</span>
+        <BusinessField label="员工" prop="employment_id" :error="firstFieldError('employment_id')" data-testid="member-field-error-employment">
           <EmployeePicker
             v-model="draft.employmentId"
             :as-of="pickerDate"
             data-testid="member-employment-picker"
             label="选择调入员工"
           />
-          <small v-if="firstFieldError('employment_id')" class="department-field__error" data-testid="member-field-error-employment">
-            {{ firstFieldError('employment_id') }}
-          </small>
-        </label>
-        <label class="department-field">
-          <span>生效日期</span>
-          <span data-testid="member-effective-date" class="department-field__control">
+        </BusinessField>
+        <BusinessField label="成员生效日期" prop="effective_from" :error="firstFieldError('effective_from')" data-testid="member-field-error-date">
+          <span data-testid="member-effective-date">
             <el-date-picker v-model="draft.effectiveFrom" type="date" value-format="YYYY-MM-DD" aria-label="成员生效日期" />
           </span>
-          <small v-if="firstFieldError('effective_from')" class="department-field__error" data-testid="member-field-error-date">
-            {{ firstFieldError('effective_from') }}
-          </small>
-        </label>
-        <label class="department-field department-field--reason">
-          <span>调整原因</span>
+        </BusinessField>
+        <BusinessField label="调整原因" prop="reason" :error="firstFieldError('reason')" :span="2" data-testid="member-field-error-reason">
           <el-input v-model="draft.reason" maxlength="255" data-testid="member-reason" autocomplete="off" />
-          <small v-if="firstFieldError('reason')" class="department-field__error" data-testid="member-field-error-reason">
-            {{ firstFieldError('reason') }}
-          </small>
-        </label>
+        </BusinessField>
         <el-button type="primary" :loading="adding" :disabled="adding" data-testid="member-add" @click="submitAdd">
           {{ adding ? '提交中…' : '调入成员' }}
         </el-button>
@@ -303,16 +296,16 @@ function memberLabel(member: DepartmentMember | null): string {
           将从当前部门移除 <strong>{{ memberLabel(pendingRemoval) }}</strong>。
           历史任职记录会按生效日期结束，不会物理删除。
         </p>
-        <label class="department-field">
-          <span>生效日期 *</span>
-          <span data-testid="member-remove-effective-date" class="department-field__control">
-            <el-date-picker v-model="removalDate" type="date" value-format="YYYY-MM-DD" aria-label="移除生效日期" />
-          </span>
-        </label>
-        <label class="department-field">
-          <span>移除原因 *</span>
-          <el-input v-model="removalReason" maxlength="255" data-testid="member-remove-reason" />
-        </label>
+        <BusinessForm :model="removalFormModel" :columns="1" @submit="confirmRemoval">
+          <BusinessField label="移除生效日期" prop="effective_from">
+            <span data-testid="member-remove-effective-date">
+              <el-date-picker v-model="removalDate" type="date" value-format="YYYY-MM-DD" aria-label="移除生效日期" />
+            </span>
+          </BusinessField>
+          <BusinessField label="移除原因 *" prop="reason">
+            <el-input v-model="removalReason" maxlength="255" data-testid="member-remove-reason" />
+          </BusinessField>
+        </BusinessForm>
         <p v-if="removalError !== ''" class="department-form__error" role="alert" data-testid="member-remove-error">
           {{ removalError }}
         </p>
@@ -375,22 +368,9 @@ function memberLabel(member: DepartmentMember | null): string {
 .department-member-form :deep(.business-form__grid) {
   align-items: end;
 }
-.department-field--reason {
-  grid-column: 1 / -1;
-}
-.department-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 150px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-.department-field--reason {
-  flex: 1;
-}
-.department-field > span {
-  font-weight: 600;
+.department-member-form :deep(.el-form-item),
+.department-confirm :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .department-field__control {
   display: flex;
@@ -398,10 +378,6 @@ function memberLabel(member: DepartmentMember | null): string {
 }
 .department-field__control :deep(.el-date-editor) {
   width: 100%;
-}
-.department-field__error {
-  color: var(--color-danger);
-  font-size: 10px;
 }
 .department-form__error {
   flex-basis: 100%;

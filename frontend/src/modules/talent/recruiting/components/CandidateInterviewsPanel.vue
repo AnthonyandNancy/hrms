@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -122,8 +123,7 @@ onMounted(load)
     >
       <h4>安排面试</h4>
       <p v-if="approvedApplications.length === 0" class="panel-muted">没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。</p>
-      <label>
-        <span>应聘需求</span>
+      <BusinessField label="应聘需求" prop="requisitionId">
         <el-select v-model="form.requisitionId" data-testid="interview-requisition">
           <el-option value="" label="请选择" />
           <el-option
@@ -133,9 +133,8 @@ onMounted(load)
             :label="`${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`"
           />
         </el-select>
-      </label>
-      <label>
-        <span>面试时间</span>
+      </BusinessField>
+      <BusinessField label="面试时间" prop="scheduledAt">
         <el-date-picker
           v-model="form.scheduledAt"
           data-testid="interview-scheduled-at"
@@ -143,23 +142,20 @@ onMounted(load)
           value-format="YYYY-MM-DD HH:mm:ss"
           placeholder="选择面试时间"
         />
-      </label>
-      <label>
-        <span>面试官</span>
+      </BusinessField>
+      <BusinessField label="面试官" prop="interviewer">
         <el-input v-model="form.interviewer" data-testid="interview-interviewer" maxlength="120" />
-      </label>
-      <label>
-        <span>时长（分钟）</span>
+      </BusinessField>
+      <BusinessField label="时长（分钟）" prop="durationMinutes">
         <el-input v-model="form.durationMinutes" data-testid="interview-duration" inputmode="numeric" />
-      </label>
-      <label>
-        <span>方式</span>
+      </BusinessField>
+      <BusinessField label="方式" prop="mode">
         <el-select v-model="form.mode" data-testid="interview-mode">
           <el-option value="VIDEO" label="视频" />
           <el-option value="ONSITE" label="现场" />
           <el-option value="PHONE" label="电话" />
         </el-select>
-      </label>
+      </BusinessField>
       <el-button
         type="primary"
         native-type="submit"

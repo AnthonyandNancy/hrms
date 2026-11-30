@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -294,10 +295,10 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
       </DataTable>
     </template>
 
-    <FormDialog v-model="attemptOpen" title="提交考试尝试" size="sm" data-testid="training-attempt-dialog">
+    <FormDialog v-model="attemptOpen" title="提交考试成绩" size="sm" data-testid="training-attempt-dialog">
       <BusinessForm :model="attemptDraft" :columns="1" @submit="submitAttempt">
         <p class="training-panel__meta">考试 #{{ attemptExam?.id }} · {{ attemptExam?.title }} · 满分 {{ attemptExam?.maxScore }}</p>
-        <label>报名记录
+        <BusinessField label="报名记录" prop="enrollmentId">
           <el-select
             v-model="attemptDraft.enrollmentId"
             :loading="attemptEnrollmentsLoading"
@@ -312,9 +313,9 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
               :label="`报名 #${enrollment.id} · 任职 #${enrollment.employmentId} · ${enrollment.status}`"
             />
           </el-select>
-        </label>
-        <label>得分<el-input v-model="attemptDraft.score" inputmode="numeric" data-testid="training-attempt-score" /></label>
-        <p class="training-panel__meta">只有有效报名且已签到的学员可以提交；成绩来源固定为本次 attempt。</p>
+        </BusinessField>
+        <BusinessField label="得分" prop="score"><el-input v-model="attemptDraft.score" inputmode="numeric" data-testid="training-attempt-score" /></BusinessField>
+        <p class="training-panel__meta">只有有效报名且已签到的学员可以提交；成绩来源固定为本次考试记录。</p>
         <p v-if="attemptError !== ''" class="training-panel__error" role="alert" data-testid="training-attempt-error">{{ attemptError }}</p>
         <p v-if="attemptResult !== null" class="training-panel__success" role="status" data-testid="training-attempt-result">
           尝试 #{{ attemptResult.attemptNo }} · {{ attemptResult.score }} 分 · {{ attemptResult.passed ? '通过' : '未通过' }} · 摘要 {{ attemptResult.sourceHash.slice(0, 12) }}
@@ -329,10 +330,10 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
     <FormDialog v-model="formOpen" title="新建考试" size="sm" data-testid="training-exam-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
         <p class="training-panel__meta">场次 #{{ sessionId ?? '未选择' }} · 课程 #{{ courseId ?? '未设置' }}</p>
-        <label>考试编码<el-input v-model="draft.code" maxlength="64" data-testid="training-exam-code" /></label>
-        <label>考试名称<el-input v-model="draft.title" maxlength="200" data-testid="training-exam-title" /></label>
-        <label>及格分<el-input v-model.number="draft.passingScore" type="number" data-testid="training-exam-passing" /></label>
-        <label>满分<el-input v-model.number="draft.maxScore" type="number" data-testid="training-exam-max" /></label>
+        <BusinessField label="考试编码" prop="code"><el-input v-model="draft.code" maxlength="64" data-testid="training-exam-code" /></BusinessField>
+        <BusinessField label="考试名称" prop="title"><el-input v-model="draft.title" maxlength="200" data-testid="training-exam-title" /></BusinessField>
+        <BusinessField label="及格分" prop="passingScore"><el-input v-model.number="draft.passingScore" type="number" data-testid="training-exam-passing" /></BusinessField>
+        <BusinessField label="满分" prop="maxScore"><el-input v-model.number="draft.maxScore" type="number" data-testid="training-exam-max" /></BusinessField>
         <el-checkbox v-model="draft.publish" data-testid="training-exam-publish-on-save">保存后立即发布</el-checkbox>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-exam-error">{{ formError }}</p>
       </BusinessForm>

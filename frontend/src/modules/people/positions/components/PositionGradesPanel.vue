@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError, errorCopy } from '@/api/errors'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   listPositionGrades,
@@ -39,6 +41,7 @@ const draft = reactive<GradeDraft>({
   level: '',
   active: true,
 })
+const gradeFormModel = computed<Record<string, unknown>>(() => ({ ...draft }))
 
 let requestSequence = 0
 
@@ -256,9 +259,8 @@ onBeforeUnmount(() => {
         @update:model-value="(open: boolean) => { if (!open) editorOpen = false }"
         @confirm="save"
       >
-        <div class="grades-panel__editor">
-          <label class="grades-panel__field">
-            <span>职级代码 *</span>
+        <BusinessForm class="grades-panel__editor" :model="gradeFormModel" :columns="1" @submit="save">
+          <BusinessField label="职级代码 *" prop="code" :error="firstFieldError('code')">
             <el-input
               v-model="draft.code"
               data-testid="position-grade-code"
@@ -266,28 +268,16 @@ onBeforeUnmount(() => {
               :disabled="editorMode === 'edit'"
               autocomplete="off"
             />
-            <small v-if="firstFieldError('code') !== ''" class="grades-panel__error">
-              {{ firstFieldError('code') }}
-            </small>
-          </label>
-          <label class="grades-panel__field">
-            <span>名称 *</span>
+          </BusinessField>
+          <BusinessField label="名称 *" prop="name" :error="firstFieldError('name')">
             <el-input v-model="draft.name" data-testid="position-grade-name" maxlength="120" autocomplete="off" />
-            <small v-if="firstFieldError('name') !== ''" class="grades-panel__error">
-              {{ firstFieldError('name') }}
-            </small>
-          </label>
-          <label class="grades-panel__field">
-            <span>序号 *</span>
+          </BusinessField>
+          <BusinessField label="序号 *" prop="level" :error="firstFieldError('level')">
             <el-input v-model="draft.level" data-testid="position-grade-level" inputmode="numeric" autocomplete="off" />
-            <small v-if="firstFieldError('level') !== ''" class="grades-panel__error">
-              {{ firstFieldError('level') }}
-            </small>
-          </label>
-          <label class="grades-panel__field grades-panel__field--inline">
+          </BusinessField>
+          <BusinessField label="启用" prop="active">
             <el-switch v-model="draft.active" data-testid="position-grade-active" />
-            <span>启用</span>
-          </label>
+          </BusinessField>
 
           <p v-if="localError !== ''" class="grades-panel__state grades-panel__state--error" role="alert">
             {{ localError }}
@@ -295,7 +285,7 @@ onBeforeUnmount(() => {
           <p v-if="saveError !== null" class="grades-panel__state grades-panel__state--error" role="alert">
             提交内容未通过校验：{{ saveError.message }}
           </p>
-        </div>
+        </BusinessForm>
         <template #footer="{ confirm, cancel, loading: confirmLoading }">
           <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
           <el-button
@@ -373,7 +363,6 @@ onBeforeUnmount(() => {
 }
 
 .grades-panel__editor {
-  display: grid;
   gap: 10px;
   padding: 12px;
   background: var(--color-canvas);
@@ -385,22 +374,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.grades-panel__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.grades-panel__field--inline {
-  flex-direction: row;
-  gap: 6px;
-  align-items: center;
-}
-
-.grades-panel__error {
-  color: var(--color-danger);
-  font-size: 11px;
+.grades-panel__editor :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 </style>

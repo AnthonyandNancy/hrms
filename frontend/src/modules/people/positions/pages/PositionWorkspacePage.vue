@@ -36,6 +36,8 @@ import PositionRequirementsPanel from '../components/PositionRequirementsPanel.v
 import PositionStaffPanel from '../components/PositionStaffPanel.vue'
 import PositionGradesPanel from '../components/PositionGradesPanel.vue'
 import ImportWizard from '@/shared/ui/ImportWizard.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 
 defineOptions({ name: 'PositionWorkspacePage' })
@@ -320,14 +322,18 @@ function applyServerFilters(): void {
   void loadWorkspace()
 }
 
+function resetFilters(): void {
+  qInput.value = ''
+  asOfInput.value = todayBusinessDate()
+  statusFilter.value = 'ALL'
+  orgUnitFilter.value = ''
+  sort.value = 'code'
+  applyServerFilters()
+}
+
 function onPageChange(next: number): void {
   if (next < 1 || next === page.value) return
   page.value = next
-  void loadWorkspace()
-}
-
-function onSortChange(): void {
-  page.value = 1
   void loadWorkspace()
 }
 
@@ -537,62 +543,41 @@ onBeforeUnmount(() => {
       </nav>
 
       <template v-if="activeTab !== 'grades'">
-        <section class="position-filter" aria-label="岗位筛选">
-          <label class="position-filter__field position-filter__field--wide">
-            <span>搜索</span>
-            <el-input
-              v-model="qInput"
-              type="search"
-              data-testid="position-filter-q"
-              aria-label="搜索岗位"
-              placeholder="岗位编码或名称"
-            />
-          </label>
-          <label class="position-filter__field">
-            <span>业务日期</span>
-            <span data-testid="position-filter-as-of" class="position-filter__control">
-              <el-date-picker
-                v-model="asOfInput"
-                type="date"
-                value-format="YYYY-MM-DD"
-                aria-label="业务日期"
-              />
-            </span>
-          </label>
-          <label class="position-filter__field">
-            <span>状态</span>
+        <SearchPanel
+          :model-value="{ qInput, asOfInput, statusFilter, orgUnitFilter, sort }"
+          :defaults="{ qInput: '', asOfInput: todayBusinessDate(), statusFilter: 'ALL', orgUnitFilter: '', sort: 'code' }"
+          :whitelist="['qInput', 'asOfInput', 'statusFilter', 'orgUnitFilter', 'sort']"
+          :loading="state === 'loading'"
+          aria-label="岗位筛选"
+          data-testid="position-filter"
+          @query="applyServerFilters"
+          @reset="resetFilters"
+        >
+          <SearchField label="搜索" prop="qInput">
+            <el-input v-model="qInput" type="search" data-testid="position-filter-q" aria-label="搜索岗位" placeholder="岗位编码或名称" />
+          </SearchField>
+          <SearchField label="业务日期" prop="asOfInput">
+            <el-date-picker v-model="asOfInput" type="date" value-format="YYYY-MM-DD" aria-label="业务日期" data-testid="position-filter-as-of" />
+          </SearchField>
+          <SearchField label="状态" prop="statusFilter">
             <el-select v-model="statusFilter" data-testid="position-filter-status" aria-label="按状态筛选">
               <el-option value="ALL" label="全部状态" />
               <el-option :value="DISPLAY_CODES.positionStatus.active" label="启用" />
               <el-option :value="DISPLAY_CODES.positionStatus.disabled" label="停用" />
             </el-select>
-          </label>
-          <label class="position-filter__field">
-            <span>部门</span>
+          </SearchField>
+          <SearchField label="部门" prop="orgUnitFilter">
             <el-select v-model="orgUnitFilter" data-testid="position-filter-org-unit" aria-label="按部门筛选">
               <el-option value="" label="全部部门" />
-              <el-option
-                v-for="unit in orgUnits"
-                :key="unit.id"
-                :value="String(unit.id)"
-                :label="`${unit.name}（${unit.code}）`"
-              />
+              <el-option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)" :label="`${unit.name}（${unit.code}）`" />
             </el-select>
-          </label>
-          <label class="position-filter__field">
-            <span>排序</span>
-            <el-select v-model="sort" data-testid="position-filter-sort" aria-label="排序" @change="onSortChange">
+          </SearchField>
+          <SearchField label="排序" prop="sort">
+            <el-select v-model="sort" data-testid="position-filter-sort" aria-label="排序">
               <el-option v-for="item in SORTS" :key="item.value" :value="item.value" :label="item.label" />
             </el-select>
-          </label>
-          <el-button
-            type="primary"
-            data-testid="position-filter-submit"
-            @click="applyServerFilters"
-          >
-            查询
-          </el-button>
-        </section>
+          </SearchField>
+        </SearchPanel>
 
         <p
           v-if="orgUnitsUnavailable"

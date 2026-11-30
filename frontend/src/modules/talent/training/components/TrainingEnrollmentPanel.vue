@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -319,17 +320,17 @@ watch(() => props.selectedProgramId, () => void load())
         <p v-if="completeTarget !== null" class="training-panel__meta">
           员工：{{ completeTarget.employeeName }}（{{ completeTarget.employeeNo || `#${completeTarget.employmentId}` }}）
         </p>
-        <label>完成结果
+        <BusinessField label="完成结果" prop="completeResult">
           <el-select v-model="completeResult" data-testid="training-complete-result">
             <el-option value="PASS" label="通过" />
             <el-option value="FAIL" label="未通过" />
             <el-option value="ATTENDED" label="仅出席" />
           </el-select>
-        </label>
+        </BusinessField>
         <label>完成日期
           <BusinessDatePicker v-model="completeDate" data-testid="training-complete-date" placeholder="选择完成日期" />
         </label>
-        <label>考试分数（0–100，可留空）<el-input v-model="completeScore" type="number" min="0" max="100" data-testid="training-complete-score" /></label>
+        <BusinessField label="考试分数（0–100，可留空）" prop="completeScore"><el-input v-model="completeScore" type="number" min="0" max="100" data-testid="training-complete-score" /></BusinessField>
         <el-checkbox v-model="completeAttended" data-testid="training-complete-attended">本人实际出席</el-checkbox>
         <p v-if="completeError !== ''" class="training-panel__error" role="alert" data-testid="training-complete-error">{{ completeError }}</p>
       </BusinessForm>
@@ -344,7 +345,7 @@ watch(() => props.selectedProgramId, () => void load())
         <p v-if="cancelTarget !== null" class="training-panel__meta">
           确认取消 {{ cancelTarget.employeeName }}（{{ cancelTarget.employeeNo || `#${cancelTarget.employmentId}` }}）的报名？
         </p>
-        <label>取消原因<el-input v-model="cancelReason" maxlength="500" data-testid="training-cancel-reason" /></label>
+        <BusinessField label="取消原因" prop="cancelReason"><el-input v-model="cancelReason" maxlength="500" data-testid="training-cancel-reason" /></BusinessField>
         <p v-if="cancelError !== ''" class="training-panel__error" role="alert" data-testid="training-cancel-error">{{ cancelError }}</p>
       </BusinessForm>
       <template #footer>

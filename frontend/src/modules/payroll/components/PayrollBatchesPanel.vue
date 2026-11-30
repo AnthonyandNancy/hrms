@@ -8,6 +8,10 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import PayrollRunTable from './PayrollRunTable.vue'
 import {
@@ -264,35 +268,26 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <section class="payroll-filters" aria-label="工资批次筛选">
-        <label>
-          <span>期间</span>
-          <el-input
-            v-model="periodFilter"
-            type="text"
-            inputmode="numeric"
-            placeholder="2026-11"
-            data-testid="payroll-period-filter"
-            @keyup.enter="applyFilters"
-          />
-        </label>
-        <label>
-          <span>状态</span>
-          <el-select v-model="statusFilter" data-testid="payroll-status-filter" @change="applyFilters">
-            <el-option
-              v-for="option in STATUS_OPTIONS"
-              :key="option.value"
-              :label="option.label"
-              :value="option.value"
-            />
+      <SearchPanel
+        :model-value="{ periodFilter, statusFilter }"
+        :defaults="{ periodFilter: '', statusFilter: '' }"
+        :whitelist="['periodFilter', 'statusFilter']"
+        :loading="loading"
+        aria-label="工资批次筛选"
+        data-testid="payroll-filters"
+        @query="applyFilters"
+        @reset="clearFilters"
+      >
+        <SearchField label="期间" prop="periodFilter">
+          <el-input v-model="periodFilter" type="text" inputmode="numeric" placeholder="2026-11" data-testid="payroll-period-filter" />
+        </SearchField>
+        <SearchField label="状态" prop="statusFilter">
+          <el-select v-model="statusFilter" data-testid="payroll-status-filter">
+            <el-option v-for="option in STATUS_OPTIONS" :key="option.value" :label="option.label" :value="option.value" />
           </el-select>
-        </label>
-        <div class="payroll-filters__actions">
-          <el-button type="primary" :disabled="loading" @click="applyFilters">查询</el-button>
-          <el-button :disabled="loading || !filtersActive" @click="clearFilters">清除筛选</el-button>
-        </div>
-        <p v-if="periodError !== ''" class="payroll-filters__error" role="alert">{{ periodError }}</p>
-      </section>
+        </SearchField>
+      </SearchPanel>
+      <p v-if="periodError !== ''" class="payroll-filters__error" role="alert">{{ periodError }}</p>
 
       <p v-if="canPrepare" class="payroll-batches__hint" role="note">
         当前账号可准备批次；试算、复核、批准与发布仍由服务端按批次成员与职责分离校验。
@@ -353,26 +348,28 @@ onMounted(() => {
       data-testid="payroll-run-dialog"
       @update:model-value="onCreateOpenChange"
     >
-      <label class="payroll-batches__field">期间
-        <el-input v-model="createPeriod" placeholder="2026-11" data-testid="payroll-run-period" />
-      </label>
-      <label class="payroll-batches__field">薪酬方案
-        <el-select v-model="createSchemeId" data-testid="payroll-run-scheme">
-          <el-option
-            v-for="scheme in activeSchemes"
-            :key="scheme.id"
-            :label="`${scheme.name}（${scheme.code} v${scheme.version}）`"
-            :value="String(scheme.id)"
+      <BusinessForm :model="({ period: createPeriod, schemeId: createSchemeId, payDate: createPayDate } as Record<string, unknown>)" :columns="1">
+        <BusinessField label="期间" prop="period">
+          <el-input v-model="createPeriod" placeholder="2026-11" data-testid="payroll-run-period" />
+        </BusinessField>
+        <BusinessField label="薪酬方案" prop="schemeId">
+          <el-select v-model="createSchemeId" data-testid="payroll-run-scheme">
+            <el-option
+              v-for="scheme in activeSchemes"
+              :key="scheme.id"
+              :label="`${scheme.name}（${scheme.code} v${scheme.version}）`"
+              :value="String(scheme.id)"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="发放日" prop="payDate" help="可选；留空则由服务端按工资期间规则处理。">
+          <BusinessDatePicker
+            v-model="createPayDate"
+            placeholder="选择发放日（可选）"
+            data-testid="payroll-run-pay-date"
           />
-        </el-select>
-      </label>
-      <label class="payroll-batches__field">发放日（可选）
-        <BusinessDatePicker
-          v-model="createPayDate"
-          placeholder="选择发放日（可选）"
-          data-testid="payroll-run-pay-date"
-        />
-      </label>
+        </BusinessField>
+      </BusinessForm>
       <p v-if="activeSchemes.length === 0" class="payroll-batches__warning" role="status">
         尚无可用薪酬方案，请先在“配置”中创建方案。
       </p>

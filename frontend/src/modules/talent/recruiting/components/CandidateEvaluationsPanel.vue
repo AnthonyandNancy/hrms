@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -116,8 +117,7 @@ onMounted(load)
       @submit="submit"
     >
       <h4>记录评价</h4>
-      <label>
-        <span>关联面试</span>
+      <BusinessField label="关联面试" prop="interviewId">
         <el-select v-model="form.interviewId" data-testid="evaluation-interview">
           <el-option value="" label="请选择面试" />
           <el-option
@@ -127,32 +127,27 @@ onMounted(load)
             :label="`#${interview.id} · ${interview.interviewer} · ${formatDateTimeInTimezone(interview.scheduledAt)}`"
           />
         </el-select>
-      </label>
-      <label>
-        <span>评分（1-5）</span>
+      </BusinessField>
+      <BusinessField label="评分（1-5）" prop="rating">
         <el-input v-model="form.rating" data-testid="evaluation-rating" inputmode="numeric" />
-      </label>
-      <label>
-        <span>建议</span>
+      </BusinessField>
+      <BusinessField label="建议" prop="recommendation">
         <el-select v-model="form.recommendation" data-testid="evaluation-recommendation">
           <el-option value="STRONG_YES" label="强烈推荐" />
           <el-option value="YES" label="推荐" />
           <el-option value="NO" label="不推荐" />
           <el-option value="STRONG_NO" label="强烈不推荐" />
         </el-select>
-      </label>
-      <label>
-        <span>优势</span>
+      </BusinessField>
+      <BusinessField label="优势" prop="strengths">
         <el-input v-model="form.strengths" data-testid="evaluation-strengths" type="textarea" :rows="2" maxlength="4000" />
-      </label>
-      <label>
-        <span>顾虑</span>
+      </BusinessField>
+      <BusinessField label="顾虑" prop="concerns">
         <el-input v-model="form.concerns" data-testid="evaluation-concerns" type="textarea" :rows="2" maxlength="4000" />
-      </label>
-      <label>
-        <span>意见</span>
+      </BusinessField>
+      <BusinessField label="意见" prop="comments">
         <el-input v-model="form.comments" data-testid="evaluation-comments" type="textarea" :rows="2" maxlength="4000" />
-      </label>
+      </BusinessField>
       <el-button
         type="primary"
         native-type="submit"

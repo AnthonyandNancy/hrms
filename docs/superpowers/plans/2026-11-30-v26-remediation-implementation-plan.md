@@ -1529,3 +1529,13 @@ pnpm openapi:validate
 ## Execution Handoff
 
 本计划已按 Step 1–13 完成 Coding Execution。实际 Changed Files 与逐 Step Execution Log 见第 4 节；最终验证与未执行项见第 5 节。
+
+---
+
+## V2.6 全项目 UI 一致性扩展执行记录（2026-11-30）
+
+- 范围扩展：在既有 V2.6 整改之上，按用户确认执行全项目后台搜索/表单左 label 与“发起异动”统一入口整改。详细步骤见 `docs/superpowers/plans/2026-11-30-v26-full-ui-conformance-implementation-plan.md`。
+- 完成内容：`SearchPanel + SearchField` 覆盖全部后台筛选；业务字段迁移到 `BusinessForm + BusinessField`；员工详情统一单一“发起异动”入口；招聘 Offer 阶段与状态改为规范中文/产品术语。
+- 防线：`audit_ui_primitives.mjs` 新增手写字段 label 规则，`audit_user_copy.mjs` 新增 lifecycle 枚举与说明性英文规则；两份审计当前均为 `ok: true`。
+- 验证事实：前端单测 776/776 通过；`vue-tsc`、`eslint --max-warnings=0`、`VITE_API_MODE=http pnpm build` 通过。后端无改动。
+- NOT RUN：`pnpm gate:all`、全量 37 路由 Playwright 矩阵、全量像素视觉基线、后端 PHPUnit/Pint/PHPStan（本次无后端改动）。

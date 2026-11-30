@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import {
@@ -186,13 +187,11 @@ async function confirmPublish(): Promise<void> {
       class="panel__body notice-composer__form"
       @submit="requestPublish"
     >
-      <label class="composer-field">
-        <span>标题</span>
+      <BusinessField label="标题" prop="title">
         <el-input v-model="title" data-testid="notice-title" maxlength="200" placeholder="例：十一月薪酬发放安排" />
-      </label>
+      </BusinessField>
 
-      <label class="composer-field">
-        <span>正文</span>
+      <BusinessField label="正文" prop="body">
         <el-input
           v-model="body"
           type="textarea"
@@ -201,20 +200,18 @@ async function confirmPublish(): Promise<void> {
           maxlength="20000"
           placeholder="填写员工实际看到的公告正文"
         />
-      </label>
+      </BusinessField>
 
       <div class="composer-row">
-        <label class="composer-field">
-          <span>发布范围</span>
+        <BusinessField label="发布范围" prop="audience">
           <el-select v-model="audience" data-testid="notice-audience" @change="refreshAudiencePreview">
             <el-option label="全体员工" value="ALL" />
             <el-option label="指定组织" value="ORG" />
             <el-option label="指定角色" value="ROLE" />
           </el-select>
-        </label>
+        </BusinessField>
 
-        <label v-if="audience === 'ORG'" class="composer-field">
-          <span>组织单位</span>
+        <BusinessField v-if="audience === 'ORG'" label="组织单位" prop="orgUnitValue">
           <el-select
             v-model="orgUnitValue"
             data-testid="notice-org-unit"
@@ -223,10 +220,9 @@ async function confirmPublish(): Promise<void> {
           >
             <el-option v-for="unit in orgUnits" :key="unit.id" :label="unit.name" :value="unit.id" />
           </el-select>
-        </label>
+        </BusinessField>
 
-        <label v-if="audience === 'ROLE'" class="composer-field">
-          <span>角色目录</span>
+        <BusinessField v-if="audience === 'ROLE'" label="角色目录" prop="roleCodes">
           <el-select
             v-model="roleCodes"
             multiple
@@ -245,7 +241,7 @@ async function confirmPublish(): Promise<void> {
             当前账号没有角色目录读取能力，无法按角色发布；请改用组织或全员范围。
           </em>
           <em v-else-if="roles.length === 0" class="composer-hint">角色目录为空，无法按角色发布。</em>
-        </label>
+        </BusinessField>
 
         <div class="composer-field">
           <span>受众人数</span>

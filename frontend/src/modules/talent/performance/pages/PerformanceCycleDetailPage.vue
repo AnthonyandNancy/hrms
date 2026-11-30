@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -920,14 +922,12 @@ onMounted(() => {
         data-testid="performance-calibration-dialog"
       >
         <p>校准只写入校准等级和原因，不覆盖自评或主管原始分数。</p>
-        <label class="performance-dialog__field">
-          <span>校准等级</span>
+        <BusinessField label="校准等级" prop="calibrationRating">
           <el-input v-model="calibrationRating" type="text" maxlength="16" placeholder="例如 MEETS" data-testid="performance-calibration-rating" />
-        </label>
-        <label class="performance-dialog__field">
-          <span>校准原因</span>
+        </BusinessField>
+        <BusinessField label="校准原因" prop="calibrationReason">
           <el-input v-model="calibrationReason" type="textarea" :rows="3" maxlength="4000" data-testid="performance-calibration-reason" />
-        </label>
+        </BusinessField>
         <p v-if="calibrationError !== ''" class="performance-dialog__error" role="alert">{{ calibrationError }}</p>
         <template #footer>
           <el-button data-testid="performance-calibration-cancel" @click="calibrationOpen = false">取消</el-button>
@@ -944,10 +944,9 @@ onMounted(() => {
         data-testid="performance-appeal-dialog"
       >
         <p>申诉将创建审批案例，原评估保持只读。</p>
-        <label class="performance-dialog__field">
-          <span>申诉原因</span>
+        <BusinessField label="申诉原因" prop="appealReason">
           <el-input v-model="appealReason" type="textarea" :rows="3" maxlength="4000" data-testid="performance-appeal-reason" />
-        </label>
+        </BusinessField>
         <p v-if="appealError !== ''" class="performance-dialog__error" role="alert">{{ appealError }}</p>
         <template #footer>
           <el-button data-testid="performance-appeal-cancel" @click="appealOpen = false">取消</el-button>
@@ -974,27 +973,25 @@ onMounted(() => {
       </FormDialog>
 
       <FormDialog v-model="participantOpen" title="添加绩效参与者" size="sm" data-testid="performance-participant-dialog">
-        <div class="performance-create-form">
-          <label>
-            <span>员工 *</span>
+        <BusinessForm :model="participantForm as unknown as Record<string, unknown>" :columns="1" class="performance-create-form">
+          <BusinessField label="员工" prop="employmentId">
             <EmployeePicker
               v-model="participantForm.employmentId"
               :as-of="participantAsOf"
               data-testid="performance-participant-employment"
               label="选择绩效员工"
             />
-          </label>
-          <label>
-            <span>主管（可选）</span>
+          </BusinessField>
+          <BusinessField label="主管" prop="managerEmploymentId">
             <EmployeePicker
               v-model="participantForm.managerEmploymentId"
               :as-of="participantAsOf"
               data-testid="performance-participant-manager"
               label="选择主管"
             />
-          </label>
+          </BusinessField>
           <p v-if="participantError" class="inline-error" role="alert" data-testid="performance-participant-error">{{ participantError }}</p>
-        </div>
+        </BusinessForm>
         <template #footer>
           <el-button @click="participantOpen = false">取消</el-button>
           <el-button type="primary" :loading="participantSaving" data-testid="performance-participant-submit" @click="createParticipantReview">添加</el-button>

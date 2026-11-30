@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { computed } from 'vue'
 import { filterLabel, reportDomainLabel, type OrgUnitOption, type ReportDefinition } from '../api'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
@@ -55,19 +58,17 @@ function orgUnitOf(key: string): number | null {
       </div>
     </div>
 
-    <div class="panel__body report-parameters">
-      <label class="report-parameter">
-        <span>业务日期</span>
+    <BusinessForm :model="({ asOf: asOfModel, ...filters } as Record<string, unknown>)" :columns="1" class="panel__body report-parameters" @submit="emit('run')">
+      <SearchField label="业务日期" prop="asOf">
         <BusinessDatePicker
           v-model="asOfModel"
           data-testid="report-as-of"
           aria-label="业务日期"
           placeholder="选择业务日期"
         />
-      </label>
+      </SearchField>
 
-      <label v-for="filter in filterRows" :key="filter.key" class="report-parameter">
-        <span>{{ filterLabel(filter.key, filter.label) }}</span>
+      <BusinessField v-for="filter in filterRows" :key="filter.key" :label="filterLabel(filter.key, filter.label)" prop="field">
         <DepartmentPicker
           v-if="filter.type === 'ORG'"
           :model-value="orgUnitOf(filter.key)"
@@ -95,7 +96,7 @@ function orgUnitOf(key: string): number | null {
           :aria-label="filterLabel(filter.key, filter.label)"
           @update:model-value="setFilter(filter.key, $event)"
         />
-      </label>
+      </BusinessField>
 
       <el-button
         type="primary"
@@ -106,7 +107,7 @@ function orgUnitOf(key: string): number | null {
       >
         {{ running ? '正在查询' : '运行报表' }}
       </el-button>
-    </div>
+    </BusinessForm>
   </section>
 </template>
 

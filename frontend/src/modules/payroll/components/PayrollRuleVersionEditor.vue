@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, ref, watch } from 'vue'
 import { errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -176,25 +178,27 @@ watch(() => props.modelValue, (open) => {
       只接受白名单 AST JSON（const/var/算术/比较/IF/MIN/MAX/ROUND/TIER），不执行任意 JavaScript。
       DRAFT 不进入工资快照；发布前所有依赖规则版本必须已发布。
     </p>
-    <div class="rule-editor__toolbar">
-      <label>方案项目编号<el-input v-model="schemeItemId" inputmode="numeric" data-testid="payroll-rule-item-id" /></label>
+    <BusinessForm :model="({ schemeItemId } as unknown as Record<string, unknown>)" :columns="1" class="rule-editor__toolbar">
+      <BusinessField label="方案项目编号" prop="schemeItemId"><el-input v-model="schemeItemId" inputmode="numeric" data-testid="payroll-rule-item-id" /></BusinessField>
       <el-button :loading="loading" :disabled="!canPrepare" data-testid="payroll-rule-load" @click="load">加载版本</el-button>
-    </div>
+    </BusinessForm>
 
-    <div v-if="canPrepare" class="rule-editor__form">
+    <BusinessForm v-if="canPrepare" :model="({ stage, roundingMode, dependenciesText, astText } as unknown as Record<string, unknown>)" :columns="1" class="rule-editor__form">
       <div class="rule-editor__form-row">
-        <label>阶段<el-input v-model="stage" maxlength="24" data-testid="payroll-rule-stage" /></label>
-        <label>取整<el-select v-model="roundingMode" data-testid="payroll-rule-rounding">
-          <el-option label="HALF_UP" value="HALF_UP" />
-          <el-option label="HALF_EVEN" value="HALF_EVEN" />
-          <el-option label="DOWN" value="DOWN" />
-          <el-option label="UP" value="UP" />
-        </el-select></label>
-        <label>依赖规则版本编号（逗号分隔）<el-input v-model="dependenciesText" data-testid="payroll-rule-dependencies" /></label>
+        <BusinessField label="阶段" prop="stage"><el-input v-model="stage" maxlength="24" data-testid="payroll-rule-stage" /></BusinessField>
+        <BusinessField label="取整" prop="roundingMode">
+          <el-select v-model="roundingMode" data-testid="payroll-rule-rounding">
+            <el-option label="HALF_UP" value="HALF_UP" />
+            <el-option label="HALF_EVEN" value="HALF_EVEN" />
+            <el-option label="DOWN" value="DOWN" />
+            <el-option label="UP" value="UP" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="依赖规则版本编号（逗号分隔）" prop="dependenciesText"><el-input v-model="dependenciesText" data-testid="payroll-rule-dependencies" /></BusinessField>
       </div>
-      <label>AST JSON<el-input v-model="astText" type="textarea" :rows="10" data-testid="payroll-rule-ast" /></label>
+      <BusinessField label="AST JSON" prop="astText"><el-input v-model="astText" type="textarea" :rows="10" data-testid="payroll-rule-ast" /></BusinessField>
       <el-button type="primary" :loading="saving" data-testid="payroll-rule-create" @click="create">创建草稿</el-button>
-    </div>
+    </BusinessForm>
     <p v-else class="rule-editor__note">当前账号没有 payroll.run.prepare 能力，只读显示。</p>
 
     <p v-if="errorMessage" class="rule-editor__error" role="alert" data-testid="payroll-rule-error">{{ errorMessage }}</p>
@@ -233,9 +237,11 @@ watch(() => props.modelValue, (open) => {
         </el-button>
       </template>
     </DataTable>
-    <label v-if="canPrepare" class="rule-editor__retire">退役原因
-      <el-input v-model="retireReason" maxlength="500" data-testid="payroll-rule-retire-reason" />
-    </label>
+    <BusinessForm v-if="canPrepare" :model="({ retireReason } as unknown as Record<string, unknown>)" :columns="1">
+      <BusinessField label="退役原因" prop="retireReason">
+        <el-input v-model="retireReason" maxlength="500" data-testid="payroll-rule-retire-reason" />
+      </BusinessField>
+    </BusinessForm>
 
     <template #footer>
       <el-button @click="close">关闭</el-button>

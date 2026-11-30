@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -186,14 +187,12 @@ async function disable(shift: ShiftTemplate): Promise<void> {
         @submit="submit"
       >
         <h3 class="attendance-shifts__form-title">{{ mode === 'create' ? '新建班次' : `编辑班次 #${editingId}` }}</h3>
-        <label>
-          <span>编码</span>
+        <BusinessField label="编码" prop="code">
           <el-input v-model="form.code" data-testid="attendance-shift-code" maxlength="32" />
-        </label>
-        <label>
-          <span>名称</span>
+        </BusinessField>
+        <BusinessField label="名称" prop="name">
           <el-input v-model="form.name" data-testid="attendance-shift-name" maxlength="128" />
-        </label>
+        </BusinessField>
         <label>
           <span>上班时间</span>
           <AttendanceDateTimePicker v-model="form.startLocalTime" type="time" data-testid="attendance-shift-start" />
@@ -205,10 +204,9 @@ async function disable(shift: ShiftTemplate): Promise<void> {
         <el-checkbox v-model="form.crossesMidnight" class="attendance-shifts__check" data-testid="attendance-shift-crosses">
           下班时刻在次日
         </el-checkbox>
-        <label>
-          <span>休息分钟</span>
+        <BusinessField label="休息分钟" prop="breakMinutes">
           <el-input-number v-model="form.breakMinutes" data-testid="attendance-shift-break" :min="0" :max="1440" />
-        </label>
+        </BusinessField>
         <label>
           <span>生效日</span>
           <AttendanceDateTimePicker v-model="form.validFrom" type="date" data-testid="attendance-shift-valid-from" />

@@ -318,7 +318,7 @@ const CANDIDATE_STATUS_LABELS: Readonly<Record<string, string>> = {
   NEW: '新简历',
   SCREENING: '筛选',
   INTERVIEW: '面试',
-  OFFER: 'offer',
+  OFFER: 'Offer',
   OFFER_ACCEPTED: '已接受 Offer',
   CONVERTED: '已入职',
   HIRED: '已入职',
@@ -344,7 +344,7 @@ export const PIPELINE_STAGES: ReadonlyArray<{ key: PipelineStage; label: string 
   { key: 'NEW', label: '新简历' },
   { key: 'SCREENING', label: '筛选' },
   { key: 'INTERVIEW', label: '面试' },
-  { key: 'OFFER', label: 'offer' },
+  { key: 'OFFER', label: 'Offer' },
   { key: 'HIRED', label: '已入职' },
   { key: 'REJECTED', label: '已淘汰' },
 ]
@@ -354,7 +354,7 @@ export const MOVABLE_STAGES: ReadonlyArray<{ key: string; label: string }> = [
   { key: 'NEW', label: '新简历' },
   { key: 'SCREENING', label: '筛选' },
   { key: 'INTERVIEW', label: '面试' },
-  { key: 'OFFER', label: 'offer' },
+  { key: 'OFFER', label: 'Offer' },
   { key: 'OFFER_ACCEPTED', label: '已接受 Offer' },
   { key: 'REJECTED', label: '已淘汰' },
 ]

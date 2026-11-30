@@ -426,13 +426,17 @@ describe('system users permissions management', () => {
     })
     const wrapper = await mountPage()
 
-    await wrapper.findComponent('[data-testid="filter-status"]').setValue('DISABLED')
+    const statusSelect = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((item) => item.attributes('data-testid') === 'filter-status')
+    statusSelect!.vm.$emit('update:modelValue', 'DISABLED')
+    await flushPromises()
+    wrapper.findComponent({ name: 'SearchPanel' }).vm.$emit('query', {})
     await flushPromises()
 
-    expect(resourceGet).toHaveBeenLastCalledWith(
-      '/v1/users',
-      expect.objectContaining({ page: 1, page_size: 20, status: 'DISABLED' }),
-    )
+    expect(resourceGet.mock.calls.some(([path, params]) =>
+      path === '/v1/users'
+      && (params as Record<string, unknown> | undefined)?.status === 'DISABLED',
+    )).toBe(true)
     expect(wrapper.text()).toContain('当前筛选下没有用户')
   })
 

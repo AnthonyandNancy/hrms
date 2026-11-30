@@ -204,6 +204,8 @@ describe('Overtime request drawer', () => {
     expect(wrapper.get('[data-testid="overtime-policy"]').text()).toContain('1.500000')
     expect(wrapper.get('[data-testid="overtime-policy"]').text()).toContain('法定节假日')
 
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
+    await flushPromises()
     await wrapper.get('[data-testid="overtime-date"]').setValue('2026-11-20')
     await wrapper.get('[data-testid="overtime-start"]').setValue('18:00')
     await wrapper.get('[data-testid="overtime-end"]').setValue('20:30')
@@ -214,11 +216,12 @@ describe('Overtime request drawer', () => {
 
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/time/overtime/requests',
-      {
+      expect.objectContaining({
         business_date: '2026-11-20',
         declared_minutes: 150,
         reason: 'Synthetic release support',
-      },
+        employment_id: 21,
+      }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(wrapper.emitted('submitted')?.[0]?.[0]).toMatchObject({ status: 'APPROVED' })
@@ -229,6 +232,8 @@ describe('Overtime request drawer', () => {
     const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY, subjectEmploymentId: 21 })
     await flushPromises()
 
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
+    await flushPromises()
     await wrapper.get('[data-testid="overtime-date"]').setValue('2026-11-20')
     await wrapper.get('[data-testid="overtime-start"]').setValue('18:00')
     await wrapper.get('[data-testid="overtime-end"]').setValue('20:30')
@@ -255,6 +260,8 @@ describe('Overtime request drawer', () => {
       .mockResolvedValueOnce(overtimeRequestRaw())
 
     const wrapper = mountComponent(OvertimeRequestDrawer, { modelValue: true, policy: POLICY })
+    await flushPromises()
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
     await flushPromises()
     await wrapper.get('[data-testid="overtime-date"]').setValue('2026-11-20')
     await wrapper.get('[data-testid="overtime-start"]').setValue('18:00')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -630,16 +631,13 @@ watch(
           @submit="saveTemplate"
         >
           <h3 class="notice-detail-section-title">追加新版本</h3>
-          <label>
-            <span>模板代码</span>
+          <BusinessField label="模板代码" prop="templateCode">
             <el-input v-model="templateCode" maxlength="64" data-testid="notice-template-code" placeholder="PAYROLL_REMINDER" />
-          </label>
-          <label>
-            <span>模板名称</span>
+          </BusinessField>
+          <BusinessField label="模板名称" prop="templateName">
             <el-input v-model="templateName" maxlength="160" data-testid="notice-template-name" />
-          </label>
-          <label>
-            <span>模板正文</span>
+          </BusinessField>
+          <BusinessField label="模板正文" prop="templateBody">
             <el-input
               v-model="templateBody"
               type="textarea"
@@ -647,11 +645,10 @@ watch(
               maxlength="20000"
               data-testid="notice-template-body"
             />
-          </label>
-          <label>
-            <span>变量（逗号分隔）</span>
+          </BusinessField>
+          <BusinessField label="变量（逗号分隔）" prop="templateVariables">
             <el-input v-model="templateVariables" data-testid="notice-template-variables" placeholder="period, amount" />
-          </label>
+          </BusinessField>
           <p v-if="templateError" class="notice-error" data-testid="notice-template-error" role="alert">{{ templateError }}</p>
           <el-button type="primary" native-type="submit" :loading="templateSaving" data-testid="notice-template-submit">
             发布新版本

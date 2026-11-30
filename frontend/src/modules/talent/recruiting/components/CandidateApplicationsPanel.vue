@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -144,8 +145,7 @@ onMounted(load)
       @submit="submit"
     >
       <h4>新增应聘申请</h4>
-      <label>
-        <span>招聘需求</span>
+      <BusinessField label="招聘需求" prop="requisitionId">
         <el-select v-model="form.requisitionId" data-testid="application-requisition">
           <el-option value="" label="请选择已批准需求" />
           <el-option
@@ -156,9 +156,8 @@ onMounted(load)
             :disabled="requisition.status !== 'APPROVED'"
           />
         </el-select>
-      </label>
-      <label>
-        <span>岗位开放（可选）</span>
+      </BusinessField>
+      <BusinessField label="岗位开放（可选）" prop="openingId">
         <el-select v-model="form.openingId" data-testid="application-opening" clearable placeholder="请选择该需求的岗位渠道">
           <el-option
             v-for="opening in openings"
@@ -167,11 +166,10 @@ onMounted(load)
             :label="`${opening.channel} · ${opening.status}`"
           />
         </el-select>
-      </label>
-      <label>
-        <span>来源（可选）</span>
+      </BusinessField>
+      <BusinessField label="来源（可选）" prop="source">
         <el-input v-model="form.source" data-testid="application-source" maxlength="32" />
-      </label>
+      </BusinessField>
       <el-button type="primary" native-type="submit" :loading="saving" data-testid="application-submit" @click.prevent="submit">
         {{ saving ? '提交中…' : '新增申请' }}
       </el-button>

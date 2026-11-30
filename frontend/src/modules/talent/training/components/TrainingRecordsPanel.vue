@@ -6,6 +6,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   businessDate,
@@ -41,6 +43,7 @@ const columns: DataTableColumn[] = [
   { key: 'latestExamVersion', label: '考试版本', width: '100px' },
 ]
 const employmentId = ref<number | null>(null)
+const employmentFilter = ref<number | null>(null)
 const exporting = ref(false)
 const exportError = ref('')
 const exportFields = ref<RecordExportField[]>([
@@ -90,6 +93,17 @@ async function load(): Promise<void> {
   }
 }
 
+function applyEmploymentFilter(): void {
+  employmentId.value = employmentFilter.value
+  void load()
+}
+
+function resetEmploymentFilter(): void {
+  employmentFilter.value = null
+  employmentId.value = null
+  void load()
+}
+
 async function exportRecords(): Promise<void> {
   exportError.value = ''
   if (exportFields.value.length === 0) {
@@ -133,17 +147,26 @@ onMounted(load)
       <p>当前账号缺少 training.record.read 能力，不会发起档案读取或导出。</p>
     </section>
     <template v-else>
-      <div class="training-panel__filters">
-        <label>员工
+      <SearchPanel
+        :model-value="{ employmentId: employmentFilter }"
+        :defaults="{ employmentId: null }"
+        :whitelist="['employmentId']"
+        :loading="loading"
+        class="training-panel__filters"
+        aria-label="筛选培训档案"
+        submit-test-id="training-record-query"
+        @query="applyEmploymentFilter"
+        @reset="resetEmploymentFilter"
+      >
+        <SearchField label="员工" prop="employmentId">
           <EmployeePicker
-            v-model="employmentId"
+            v-model="employmentFilter"
             :as-of="businessDate()"
             data-testid="training-record-employment"
             label="筛选培训档案员工"
           />
-        </label>
-        <el-button class="training-panel__secondary" @click="load">查询</el-button>
-      </div>
+        </SearchField>
+      </SearchPanel>
       <p v-if="exportError !== ''" class="training-panel__warning" role="status" data-testid="training-record-export-status">{{ exportError }}</p>
       <LoadingState v-if="loading" :rows="5" label="正在加载培训档案" />
       <ErrorState
@@ -210,8 +233,7 @@ onMounted(load)
 .training-panel__header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .training-panel__header h2 { margin: 0 0 4px; font-size: 15px; color: #0f172a; }
 .training-panel__header p { margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; }
-.training-panel__filters { display: flex; gap: 8px; align-items: flex-end; }
-.training-panel__filters label { display: flex; flex-direction: column; gap: 5px; min-width: 200px; color: #334155; font-size: 12px; }
+.training-panel__filters { padding: 0; border: 0; background: transparent; }
 .training-panel__secondary { padding: 6px 11px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1d4ed8; font-size: 12px; cursor: pointer; }
 .training-panel__table-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
 .training-panel__summary { margin: 0; padding: 8px 11px; border-bottom: 1px solid #e2e8f0; color: #475569; font-size: 11.5px; }

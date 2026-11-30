@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourcePost } from '@/api/resourceClient'
@@ -289,13 +291,17 @@ async function save(): Promise<void> {
         </ul>
       </section>
 
-      <section v-if="anchorInputsForAddedRoles().length > 0" data-testid="role-anchor-inputs">
+      <BusinessForm
+        v-if="anchorInputsForAddedRoles().length > 0"
+        :model="({ anchorValues } as unknown as Record<string, unknown>)"
+        :columns="1"
+        data-testid="role-anchor-inputs"
+      >
         <h3 class="section-title">新增角色的授权锚点</h3>
         <p class="muted">角色包含组织/案例/工资批次锚点时，必须在这里填写真实编号；服务端会再次校验。</p>
         <div v-for="input in anchorInputsForAddedRoles()" :key="input.role.code" class="role-anchor-group">
           <h4>{{ input.role.name }}（{{ input.role.code }}）</h4>
-          <label v-for="anchor in input.anchors" :key="anchor" class="platform-field">
-            <span>{{ ANCHOR_LABELS[anchor] ?? anchor }}</span>
+          <BusinessField v-for="anchor in input.anchors" :key="anchor" :label="ANCHOR_LABELS[anchor] ?? anchor" prop="codeanchor">
             <el-input
               v-model="anchorValues[anchorKey(input.role.code, anchor)]"
               type="number"
@@ -303,9 +309,9 @@ async function save(): Promise<void> {
               :data-testid="`role-anchor-${input.role.code}-${anchor}`"
               placeholder="必填编号"
             />
-          </label>
+          </BusinessField>
         </div>
-      </section>
+      </BusinessForm>
 
       <section data-testid="role-diff">
         <h3 class="section-title">变更差异</h3>
@@ -329,10 +335,11 @@ async function save(): Promise<void> {
         <p v-for="message in riskWarnings" :key="message">{{ message }}</p>
       </section>
 
-      <label class="platform-field">
-        <span>变更原因 *</span>
-        <el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符，例如：岗位调整" />
-      </label>
+      <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1">
+        <BusinessField label="变更原因 *" prop="reason">
+          <el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符，例如：岗位调整" />
+        </BusinessField>
+      </BusinessForm>
     </div>
   </FormDrawer>
 </template>

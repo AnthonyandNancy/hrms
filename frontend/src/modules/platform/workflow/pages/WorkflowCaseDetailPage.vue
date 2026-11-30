@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -581,29 +583,29 @@ onMounted(() => {
           </span>
         </div>
         <div class="panel__body decision-body">
-          <label class="decision-comment">
-            <span>审批意见 *</span>
-            <el-input
-              v-model="comment"
-              data-testid="workflow-decision-comment"
-              type="textarea"
-              :rows="3"
-              maxlength="1000"
-              show-word-limit
-              placeholder="请说明同意、驳回或退回补充的依据"
-            />
-          </label>
-          <label v-if="isAdminOverride" class="decision-comment">
-            <span>管理员覆盖理由 *（至少 10 个字符）</span>
-            <el-input
-              v-model="adminOverrideReason"
-              data-testid="workflow-admin-override-reason"
-              type="textarea"
-              :rows="2"
-              maxlength="2000"
-              placeholder="直属主管长期休假，由管理员按制度代批"
-            />
-          </label>
+          <BusinessForm :model="({ comment, adminOverrideReason } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="审批意见 *" prop="comment">
+              <el-input
+                v-model="comment"
+                data-testid="workflow-decision-comment"
+                type="textarea"
+                :rows="3"
+                maxlength="1000"
+                show-word-limit
+                placeholder="请说明同意、驳回或退回补充的依据"
+              />
+            </BusinessField>
+            <BusinessField v-if="isAdminOverride" label="管理员覆盖理由 *（至少 10 个字符）" prop="adminOverrideReason">
+              <el-input
+                v-model="adminOverrideReason"
+                data-testid="workflow-admin-override-reason"
+                type="textarea"
+                :rows="2"
+                maxlength="2000"
+                placeholder="直属主管长期休假，由管理员按制度代批"
+              />
+            </BusinessField>
+          </BusinessForm>
           <p v-if="isAdminOverride && showOverrideReason && adminOverrideReason.trim().length < 10" class="inline-warning">
             管理员覆盖需填写至少 10 个字符的理由
           </p>
@@ -754,17 +756,18 @@ onMounted(() => {
         data-testid="workflow-withdraw-drawer"
         @confirm="submitWithdraw"
       >
-        <label class="decision-comment">
-          <span>撤回原因 *</span>
-          <el-input
-            v-model="withdrawComment"
-            data-testid="workflow-withdraw-comment"
-            type="textarea"
-            :rows="3"
-            maxlength="2000"
-            placeholder="请说明撤回原因"
-          />
-        </label>
+        <BusinessForm :model="({ withdrawComment } as unknown as Record<string, unknown>)" :columns="1" @submit="submitWithdraw">
+          <BusinessField label="撤回原因 *" prop="withdrawComment">
+            <el-input
+              v-model="withdrawComment"
+              data-testid="workflow-withdraw-comment"
+              type="textarea"
+              :rows="3"
+              maxlength="2000"
+              placeholder="请说明撤回原因"
+            />
+          </BusinessField>
+        </BusinessForm>
         <template #footer>
           <el-button @click="withdrawOpen = false">取消</el-button>
           <el-button
@@ -791,17 +794,18 @@ onMounted(() => {
           <p class="muted small">
             重试会按效果编号重新执行业务处理；不会重复写入审批决定。原因至少 10 个字符并写入审计。
           </p>
-          <label class="decision-comment">
-            <span>重试原因 *</span>
-            <el-input
-              v-model="retryReason"
-              data-testid="workflow-effect-retry-reason"
-              type="textarea"
-              :rows="3"
-              maxlength="2000"
-              placeholder="已修复下游服务，按幂等键重试"
-            />
-          </label>
+          <BusinessForm :model="({ retryReason } as unknown as Record<string, unknown>)" :columns="1" @submit="submitRetry">
+            <BusinessField label="重试原因 *" prop="retryReason">
+              <el-input
+                v-model="retryReason"
+                data-testid="workflow-effect-retry-reason"
+                type="textarea"
+                :rows="3"
+                maxlength="2000"
+                placeholder="已修复下游服务，按幂等键重试"
+              />
+            </BusinessField>
+          </BusinessForm>
           <p v-if="retryError" class="inline-error" role="alert">{{ retryError }}</p>
           <p v-if="retryMessage" class="inline-success" data-testid="workflow-effect-retry-message">{{ retryMessage }}</p>
         </div>

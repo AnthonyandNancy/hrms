@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -520,17 +521,15 @@ onMounted(() => {
           版本提交后会同时写入参数行、审计记录与生效日期。页面不会根据福利方案或历史数据推断费率。
         </p>
 
-        <label class="statutory-field">
-          <span>参数集</span>
+        <BusinessField label="参数集" prop="parameterSet">
           <el-select v-model="form.parameterSet" data-testid="statutory-parameter-set" aria-label="参数集">
             <el-option v-for="option in PARAMETER_SET_OPTIONS" :key="option.value" :label="option.label" :value="option.value" />
           </el-select>
-        </label>
+        </BusinessField>
 
-        <label class="statutory-field">
-          <span>版本标识</span>
+        <BusinessField label="版本标识" prop="version">
           <el-input v-model="form.version" data-testid="statutory-version" maxlength="64" placeholder="例如 SI-2026.2" />
-        </label>
+        </BusinessField>
 
         <div class="statutory-form__pair">
           <label class="statutory-field">
@@ -551,55 +550,48 @@ onMounted(() => {
           </label>
         </div>
 
-        <label class="statutory-field">
-          <span>证据引用</span>
+        <BusinessField label="证据引用" prop="evidenceRef">
           <el-input
             v-model="form.evidenceRef"
             data-testid="statutory-evidence-ref"
             maxlength="255"
             placeholder="例如公司薪酬委员会 2026 年 6 月决议编号"
           />
-        </label>
+        </BusinessField>
 
         <el-checkbox v-model="form.isDemo" data-testid="statutory-is-demo">这是演示数据，不可作为正式参数</el-checkbox>
 
         <template v-if="isInsurance">
           <div class="statutory-form__pair">
-            <label class="statutory-field">
-              <span>缴费基数下限（元）</span>
+            <BusinessField label="缴费基数下限（元）" prop="minBaseYuan">
               <el-input v-model="form.minBaseYuan" data-testid="statutory-min-base" inputmode="decimal" placeholder="0.00" />
-            </label>
-            <label class="statutory-field">
-              <span>缴费基数上限（元）</span>
+            </BusinessField>
+            <BusinessField label="缴费基数上限（元）" prop="maxBaseYuan">
               <el-input v-model="form.maxBaseYuan" data-testid="statutory-max-base" inputmode="decimal" placeholder="0.00" />
-            </label>
+            </BusinessField>
           </div>
           <div class="statutory-form__pair">
-            <label class="statutory-field">
-              <span>个人比例（%）</span>
+            <BusinessField label="个人比例（%）" prop="employeePercent">
               <el-input v-model="form.employeePercent" data-testid="statutory-employee-rate" inputmode="decimal" placeholder="例如 8" />
-            </label>
-            <label class="statutory-field">
-              <span>公司比例（%）</span>
+            </BusinessField>
+            <BusinessField label="公司比例（%）" prop="employerPercent">
               <el-input v-model="form.employerPercent" data-testid="statutory-employer-rate" inputmode="decimal" placeholder="例如 16" />
-            </label>
+            </BusinessField>
           </div>
         </template>
 
         <template v-else-if="isRounding">
-          <label class="statutory-field">
-            <span>取整方式</span>
+          <BusinessField label="取整方式" prop="mode">
             <el-select v-model="form.mode" data-testid="statutory-mode" aria-label="取整方式">
               <el-option v-for="(label, value) in MODE_LABELS" :key="value" :label="label" :value="value" />
             </el-select>
-          </label>
+          </BusinessField>
         </template>
 
         <template v-else>
-          <label class="statutory-field">
-            <span>起征点（元）</span>
+          <BusinessField label="起征点（元）" prop="thresholdYuan">
             <el-input v-model="form.thresholdYuan" data-testid="statutory-threshold" inputmode="decimal" placeholder="0.00" />
-          </label>
+          </BusinessField>
 
           <section class="statutory-brackets" aria-labelledby="statutory-brackets-title">
             <div class="statutory-brackets__header">
@@ -630,24 +622,20 @@ onMounted(() => {
             </DataTable>
 
             <div class="statutory-form__pair">
-              <label class="statutory-field">
-                <span>级距下限（元）</span>
+              <BusinessField label="级距下限（元）" prop="lowerBoundYuan">
                 <el-input v-model="bracketDraft.lowerBoundYuan" data-testid="statutory-bracket-lower" inputmode="decimal" />
-              </label>
-              <label class="statutory-field">
-                <span>级距上限（元，留空表示无上限）</span>
+              </BusinessField>
+              <BusinessField label="级距上限（元，留空表示无上限）" prop="upperBoundYuan">
                 <el-input v-model="bracketDraft.upperBoundYuan" data-testid="statutory-bracket-upper" inputmode="decimal" />
-              </label>
+              </BusinessField>
             </div>
             <div class="statutory-form__pair">
-              <label class="statutory-field">
-                <span>税率（%）</span>
+              <BusinessField label="税率（%）" prop="ratePercent">
                 <el-input v-model="bracketDraft.ratePercent" data-testid="statutory-bracket-rate" inputmode="decimal" />
-              </label>
-              <label class="statutory-field">
-                <span>速算扣除数（元）</span>
+              </BusinessField>
+              <BusinessField label="速算扣除数（元）" prop="quickDeductionYuan">
                 <el-input v-model="bracketDraft.quickDeductionYuan" data-testid="statutory-bracket-quick-deduction" inputmode="decimal" />
-              </label>
+              </BusinessField>
             </div>
             <el-button data-testid="statutory-bracket-add" @click="addBracket">添加税率级距</el-button>
           </section>

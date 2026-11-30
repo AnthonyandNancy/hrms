@@ -3,6 +3,7 @@ import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
+import { ElFormItem } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import EmptyState from '@/components/EmptyState.vue'
@@ -638,8 +639,7 @@ onMounted(() => {
             <h2>撤回申请</h2>
             <p>撤回只关闭尚未审批完成的案例，不产生任何 People 变更。</p>
           </header>
-          <label>
-            <span>撤回原因</span>
+          <ElFormItem label="撤回原因" prop="withdrawComment">
             <el-input
               v-model="comment"
               data-testid="movement-withdraw-comment"
@@ -648,7 +648,7 @@ onMounted(() => {
               maxlength="2000"
               placeholder="必填：说明撤回原因"
             />
-          </label>
+          </ElFormItem>
           <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
           <div class="movement-detail__decision-actions">
             <el-button
@@ -673,8 +673,7 @@ onMounted(() => {
             <h2>待我审批</h2>
             <p>批准后仍按生效日期执行；驳回会结束该案例。</p>
           </header>
-          <label>
-            <span>审批意见</span>
+          <ElFormItem label="审批意见" prop="decisionComment">
             <el-input
               v-model="comment"
               data-testid="movement-decision-comment"
@@ -683,7 +682,7 @@ onMounted(() => {
               maxlength="4000"
               placeholder="可选：填写本次审批意见"
             />
-          </label>
+          </ElFormItem>
           <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
           <p v-if="decisionSuccess !== ''" class="movement-detail__success" role="status">{{ decisionSuccess }}</p>
           <div class="movement-detail__decision-actions">

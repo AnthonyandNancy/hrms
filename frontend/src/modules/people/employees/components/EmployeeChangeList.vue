@@ -9,6 +9,7 @@ import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 
@@ -583,37 +584,31 @@ watch(
       @update:model-value="formOpen = false"
       @confirm="submitDraftForm"
     >
-      <BusinessForm :model="draft" :columns="1" :disabled="submitting" data-testid="change-form">
-        <label class="change-form__field">
-          <span>变更类型 *</span>
+      <BusinessForm :model="draft" :columns="1" :disabled="submitting" class="change-form" data-testid="change-form">
+        <BusinessField label="变更类型 *" prop="changeType">
           <el-select v-model="draft.changeType" aria-label="变更类型" data-testid="change-form-type">
             <el-option v-for="type in CHANGE_TYPES" :key="type.value" :label="type.label" :value="type.value" />
           </el-select>
-        </label>
-        <label class="change-form__field">
-          <span>目标子档案 *</span>
+        </BusinessField>
+        <BusinessField label="目标子档案 *" prop="resource">
           <el-select v-model="draft.resource" aria-label="目标子档案" data-testid="change-form-resource">
             <el-option v-for="item in CHANGE_RESOURCES" :key="item.value" :value="item.value" :label="item.label" />
           </el-select>
-        </label>
-        <label class="change-form__field">
-          <span>记录编号 *</span>
+        </BusinessField>
+        <BusinessField label="记录编号 *" prop="recordId">
           <el-input-number v-model="draft.recordId" :min="1" aria-label="记录编号" data-testid="change-form-record" />
-        </label>
-        <label class="change-form__field">
-          <span>变更字段 *</span>
+        </BusinessField>
+        <BusinessField label="变更字段 *" prop="field">
           <el-select v-model="draft.field" aria-label="变更字段" data-testid="change-form-field">
             <el-option v-for="item in CHANGE_FIELDS[draft.resource] ?? []" :key="item.value" :value="item.value" :label="item.label" />
           </el-select>
-        </label>
-        <label class="change-form__field">
-          <span>新值 *</span>
+        </BusinessField>
+        <BusinessField label="新值 *" prop="newValue">
           <el-input v-model="draft.newValue" aria-label="新值" data-testid="change-form-value" />
-        </label>
-        <label class="change-form__field">
-          <span>变更原因 *</span>
+        </BusinessField>
+        <BusinessField label="变更原因 *" prop="reason">
           <el-input v-model="draft.reason" type="textarea" :rows="4" aria-label="变更原因" data-testid="change-form-reason" placeholder="请说明需要更正或变更的内容" />
-        </label>
+        </BusinessField>
         <p v-if="formError" class="change-form__error" role="alert" data-testid="change-form-error">
           {{ formError }}
         </p>
@@ -778,17 +773,8 @@ watch(
 .change-detail__link {
   color: var(--color-brand, #2563eb);
 }
-.change-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--color-ink-secondary, #4b5563);
-  font-size: 12px;
-}
-.change-form__field span {
-  font-weight: 600;
-}
-.change-form__field :deep(.el-select) {
+.change-form :deep(.el-select),
+.change-form :deep(.el-input-number) {
   width: 100%;
 }
 .change-form__error {

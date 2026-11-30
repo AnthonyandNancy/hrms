@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { errorCopy } from '@/api/errors'
@@ -136,15 +138,16 @@ async function submit(request: OvertimeRequest): Promise<void> {
       <template #cell-status="{ row }">{{ overtimeStatusLabel(String(row.status)) }}</template>
       <template #cell-confirm="{ row }">
         <div v-if="activeId === Number(row.id)" class="overtime-confirm-panel__form">
-          <label>
-            <span>确认分钟</span>
-            <el-input
-              v-model="minutes"
-              :data-testid="`overtime-confirm-minutes-${String(row.id)}`"
-              inputmode="numeric"
-              maxlength="5"
-            />
-          </label>
+          <BusinessForm :model="({ minutes } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="确认分钟" prop="minutes">
+              <el-input
+                v-model="minutes"
+                :data-testid="`overtime-confirm-minutes-${String(row.id)}`"
+                inputmode="numeric"
+                maxlength="5"
+              />
+            </BusinessField>
+          </BusinessForm>
           <p v-if="validation" class="overtime-confirm-panel__error" role="alert">{{ validation }}</p>
           <div class="overtime-confirm-panel__actions">
             <el-button size="small" :disabled="submitting" @click="cancel">取消</el-button>

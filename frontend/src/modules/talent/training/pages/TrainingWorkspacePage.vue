@@ -7,6 +7,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import TrainingProgramDrawer from '../components/TrainingProgramDrawer.vue'
 import TrainingPlansPanel from '../components/TrainingPlansPanel.vue'
 import TrainingCoursesPanel from '../components/TrainingCoursesPanel.vue'
@@ -82,6 +84,7 @@ const plans = ref<TrainingPlan[]>([])
 const programs = ref<TrainingProgram[]>([])
 const sessions = ref<TrainingSession[]>([])
 const selectedProgramId = ref<number | null>(parseId(route.query.program))
+const programFilter = ref<number | null>(selectedProgramId.value)
 const selectedSessionId = ref<number | null>(parseId(route.query.session))
 
 const drawerOpen = computed({
@@ -239,7 +242,17 @@ async function reloadSessions(): Promise<void> {
   }
 }
 
+function applyProgramFilter(): void {
+  selectProgram(programFilter.value)
+}
+
+function resetProgramFilter(): void {
+  programFilter.value = null
+  selectProgram(null)
+}
+
 function selectProgram(id: number | null): void {
+  programFilter.value = id
   selectedProgramId.value = id
   sessions.value = []
   if (activeTab.value === 'plans' || activeTab.value === 'courses' || activeTab.value === 'records' || activeTab.value === 'reports') {
@@ -363,25 +376,31 @@ onMounted(async () => {
       <LoadingState v-else-if="loading" :rows="6" label="正在加载培训工作台" />
 
       <template v-else>
-        <section class="training-workspace__filters" aria-label="培训筛选">
-          <label>
-            <span>培训项目</span>
+        <SearchPanel
+          :model-value="{ programFilter }"
+          :defaults="{ programFilter: null }"
+          :whitelist="['programFilter']"
+          :loading="loading"
+          class="training-workspace__filters"
+          aria-label="培训筛选"
+          @query="applyProgramFilter"
+          @reset="resetProgramFilter"
+        >
+          <SearchField label="培训项目" prop="programFilter">
             <el-select
-              :model-value="selectedProgramId === null ? '' : String(selectedProgramId)"
+              v-model="programFilter"
               data-testid="training-program-filter"
-              @update:model-value="(value: string | number) => selectProgram(value === '' ? null : Number(value))"
             >
-              <el-option value="" label="全部项目" />
-              <el-option v-for="program in programs" :key="program.id" :value="String(program.id)" :label="`${program.code} · ${program.title}`" />
+              <el-option :value="null" label="全部项目" />
+              <el-option v-for="program in programs" :key="program.id" :value="program.id" :label="`${program.code} · ${program.title}`" />
             </el-select>
-          </label>
-          <label>
-            <span>培训计划</span>
+          </SearchField>
+          <SearchField label="培训计划" prop="plan">
             <el-select :model-value="selectedProgram?.code ?? ''" disabled placeholder="项目关联的计划由课程与场次事实派生">
               <el-option :value="selectedProgram?.code ?? ''" :label="selectedProgram === null ? '未选择项目' : `${selectedProgram.code} · ${programStatusLabel(selectedProgram.status)}`" />
             </el-select>
-          </label>
-        </section>
+          </SearchField>
+        </SearchPanel>
 
         <el-tabs :model-value="activeTab" data-testid="training-workspace-tabs" @tab-change="changeTab">
           <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name" />
@@ -471,22 +490,5 @@ onMounted(async () => {
   background: #ecfdf5;
   color: #166534;
   font-size: 12.5px;
-}
-.training-workspace__filters {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
-}
-.training-workspace__filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 220px;
-  font-size: 12px;
-  color: #334155;
 }
 </style>

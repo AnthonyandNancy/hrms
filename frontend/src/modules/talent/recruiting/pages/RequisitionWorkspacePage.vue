@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -419,10 +421,9 @@ onBeforeUnmount(() => {
         历史审批与候选人记录会保留；此操作不可在原页面撤销。
       </p>
       <BusinessForm :model="({ closeReason } as unknown as Record<string, unknown>)" :columns="1">
-        <label>
-          <span>关闭原因</span>
+        <BusinessField label="关闭原因" prop="closeReason">
           <el-input v-model="closeReason" type="textarea" :rows="3" maxlength="500" placeholder="例如：编制取消、需求合并" />
-        </label>
+        </BusinessField>
       </BusinessForm>
       <template #footer="{ cancel }">
         <el-button :disabled="closing" @click="cancel">取消</el-button>

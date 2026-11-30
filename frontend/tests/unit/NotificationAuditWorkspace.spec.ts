@@ -283,7 +283,7 @@ describe('audit log workspace', () => {
     const datePickers = wrapper.findAllComponents({ name: 'ElDatePicker' })
     datePickers[0]?.vm.$emit('update:modelValue', '2026-11-01')
     datePickers[1]?.vm.$emit('update:modelValue', '2026-11-30')
-    await wrapper.get('[data-testid="audit-filter-apply"]').trigger('click')
+    await wrapper.get('form[role="search"]').trigger('submit')
     await flushPromises()
 
     expect(resource.get).toHaveBeenLastCalledWith('/v1/audit/events', expect.objectContaining({

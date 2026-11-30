@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -599,7 +601,7 @@ onMounted(() => {
       />
 
       <section v-if="hasMoreActions" class="panel payroll-detail__more-actions" data-testid="payroll-more-actions">
-        <div class="panel__header"><div><h2 class="panel__title">其他批次操作</h2><p class="panel__subtitle">按钮来自服务端 allowed_actions。</p></div></div>
+        <div class="panel__header"><div><h2 class="panel__title">其他批次操作</h2><p class="panel__subtitle">按钮由服务端返回的可用动作列表控制。</p></div></div>
         <div class="payroll-detail__more-buttons">
           <el-button v-if="allows('payroll.run.detail.cancel')" type="danger" plain data-testid="payroll-more-cancel" @click="openMore('cancel')">取消批次</el-button>
           <el-button v-if="allows('payroll.run.detail.reopen')" type="danger" plain data-testid="payroll-more-reopen" @click="openMore('reopen')">重开批次</el-button>
@@ -615,19 +617,19 @@ onMounted(() => {
         :confirm-loading="moreSaving"
         data-testid="payroll-more-dialog"
       >
-        <div class="payroll-detail__more-form">
-          <label v-if="moreAction === 'correction'">更正期间<el-input v-model="morePeriod" maxlength="7" placeholder="YYYY-MM" data-testid="payroll-more-period" /></label>
-          <label v-if="moreAction === 'reopen'">审批人用户编号（逗号分隔，至少两人）<el-input v-model="moreApprovers" data-testid="payroll-more-approvers" /></label>
-          <label v-if="moreAction === 'assign-member'">成员用户编号<el-input v-model="moreUserId" inputmode="numeric" data-testid="payroll-more-user" /></label>
-          <label v-if="moreAction === 'assign-member'">成员角色
+        <BusinessForm :model="({ morePeriod, moreApprovers, moreUserId, moreRole, moreReason } as unknown as Record<string, unknown>)" :columns="1" class="payroll-detail__more-form" @submit="submitMore">
+          <BusinessField v-if="moreAction === 'correction'" label="更正期间" prop="morePeriod"><el-input v-model="morePeriod" maxlength="7" placeholder="YYYY-MM" data-testid="payroll-more-period" /></BusinessField>
+          <BusinessField v-if="moreAction === 'reopen'" label="审批人用户编号（逗号分隔，至少两人）" prop="moreApprovers"><el-input v-model="moreApprovers" data-testid="payroll-more-approvers" /></BusinessField>
+          <BusinessField v-if="moreAction === 'assign-member'" label="成员用户编号" prop="moreUserId"><el-input v-model="moreUserId" inputmode="numeric" data-testid="payroll-more-user" /></BusinessField>
+          <BusinessField v-if="moreAction === 'assign-member'" label="成员角色" prop="moreRole">
             <el-select v-model="moreRole" data-testid="payroll-more-role">
               <el-option label="复核人" value="REVIEWER" /><el-option label="批准人" value="APPROVER" />
               <el-option label="发布人" value="PUBLISHER" /><el-option label="发放人" value="DISBURSER" />
             </el-select>
-          </label>
-          <label>原因<el-input v-model="moreReason" type="textarea" maxlength="1000" data-testid="payroll-more-reason" /></label>
+          </BusinessField>
+          <BusinessField label="原因" prop="moreReason"><el-input v-model="moreReason" type="textarea" maxlength="1000" data-testid="payroll-more-reason" /></BusinessField>
           <p v-if="moreError" class="payroll-detail__error" role="alert" data-testid="payroll-more-error">{{ moreError }}</p>
-        </div>
+        </BusinessForm>
         <template #footer><el-button @click="closeMore">取消</el-button><el-button type="primary" :loading="moreSaving" data-testid="payroll-more-submit" @click="submitMore">确认</el-button></template>
       </FormDialog>
 

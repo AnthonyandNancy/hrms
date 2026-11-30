@@ -2,8 +2,12 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { resourceGet, resourcePatch } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -360,10 +364,16 @@ watch(search, () => {
   }, 250)
 })
 
-watch([() => filters.status, () => filters.roleCode], () => {
+function applyUserFilters(): void {
   page.value = 1
   void loadUsers()
-})
+}
+
+function resetUserFilters(): void {
+  filters.status = ''
+  filters.roleCode = ''
+  applyUserFilters()
+}
 
 watch([page, pageSize], () => void loadUsers())
 
@@ -405,30 +415,30 @@ onMounted(async () => {
         <span class="muted small">共 {{ total }} 个账号</span>
       </div>
 
-      <div class="user-filters" data-testid="user-filters">
-        <label class="platform-field user-filter">
-          <span>状态</span>
+      <SearchPanel
+        :model-value="{ status: filters.status, roleCode: filters.roleCode }"
+        :defaults="{ status: '', roleCode: '' }"
+        :whitelist="['status', 'roleCode']"
+        :loading="loading"
+        data-testid="user-filters"
+        @query="applyUserFilters"
+        @reset="resetUserFilters"
+      >
+        <SearchField label="状态" prop="status">
           <el-select v-model="filters.status" data-testid="filter-status">
             <el-option value="" label="全部状态" />
             <el-option :value="DISPLAY_CODES.userStatus.active" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.active).label" />
             <el-option :value="DISPLAY_CODES.userStatus.locked" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.locked).label" />
             <el-option :value="DISPLAY_CODES.userStatus.disabled" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.disabled).label" />
           </el-select>
-        </label>
-        <label class="platform-field user-filter">
-          <span>角色</span>
+        </SearchField>
+        <SearchField label="角色" prop="roleCode">
           <el-select v-model="filters.roleCode" data-testid="filter-role">
             <el-option value="" label="全部角色" />
-            <el-option
-              v-for="role in roleChoices"
-              :key="role.code"
-              :value="role.code"
-              :label="role.name"
-            />
+            <el-option v-for="role in roleChoices" :key="role.code" :value="role.code" :label="role.name" />
           </el-select>
-        </label>
-        <el-button text @click="loadUsers">刷新</el-button>
-      </div>
+        </SearchField>
+      </SearchPanel>
 
       <DataTable
         v-model:search-value="search"
@@ -554,10 +564,11 @@ onMounted(async () => {
     >
       <div data-testid="confirm-message">
         <p>{{ confirmMessage }}</p>
-        <label class="platform-field">
-          <span>操作原因 *</span>
-          <el-input v-model="statusReason" data-testid="confirm-reason" maxlength="255" placeholder="至少 3 个字符" />
-        </label>
+        <BusinessForm :model="({ statusReason } as unknown as Record<string, unknown>)" :columns="1">
+          <BusinessField label="操作原因" prop="statusReason">
+            <el-input v-model="statusReason" data-testid="confirm-reason" maxlength="255" placeholder="至少 3 个字符" />
+          </BusinessField>
+        </BusinessForm>
         <p v-if="actionError" class="inline-error" role="alert" data-testid="role-error">{{ actionError }}</p>
       </div>
       <template #footer="{ confirm, cancel, loading: confirmBusy }">
@@ -570,11 +581,7 @@ onMounted(async () => {
 
 <style scoped>
 .user-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px 12px;
+  display: block;
 }
 .user-actions {
   display: flex;

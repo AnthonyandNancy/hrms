@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -171,11 +172,11 @@ onMounted(load)
 
     <FormDialog v-model="formOpen" title="新建培训计划" size="sm" data-testid="training-plan-dialog">
       <BusinessForm :model="draft" :columns="1" @submit="submit">
-        <label>计划编码<el-input v-model="draft.code" maxlength="64" data-testid="training-plan-code" /></label>
-        <label>计划名称<el-input v-model="draft.title" maxlength="160" data-testid="training-plan-title" /></label>
-        <label>年度<el-input v-model.number="draft.year" type="number" data-testid="training-plan-year" /></label>
-        <label>预算（整数分）<el-input v-model.number="draft.budgetCents" type="number" data-testid="training-plan-budget" /></label>
-        <label>币种<el-input v-model="draft.currency" maxlength="3" data-testid="training-plan-currency" /></label>
+        <BusinessField label="计划编码" prop="code"><el-input v-model="draft.code" maxlength="64" data-testid="training-plan-code" /></BusinessField>
+        <BusinessField label="计划名称" prop="title"><el-input v-model="draft.title" maxlength="160" data-testid="training-plan-title" /></BusinessField>
+        <BusinessField label="年度" prop="year"><el-input v-model.number="draft.year" type="number" data-testid="training-plan-year" /></BusinessField>
+        <BusinessField label="预算（整数分）" prop="budgetCents"><el-input v-model.number="draft.budgetCents" type="number" data-testid="training-plan-budget" /></BusinessField>
+        <BusinessField label="币种" prop="currency"><el-input v-model="draft.currency" maxlength="3" data-testid="training-plan-currency" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-plan-error">{{ formError }}</p>
       </BusinessForm>
       <template #footer>

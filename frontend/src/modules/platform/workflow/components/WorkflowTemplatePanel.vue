@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -258,40 +260,36 @@ onMounted(load)
       @confirm="submit"
     >
       <div class="workflow-template-form">
-        <label class="workflow-template-field">
-          <span>模板代码 *</span>
-          <el-input
-            v-model="draft.code"
-            data-testid="workflow-template-code"
-            maxlength="64"
-            placeholder="例如 leave.request"
-            @change="onCodeChange"
-          />
-        </label>
-        <label class="workflow-template-field">
-          <span>模板名称 *</span>
-          <el-input v-model="draft.name" data-testid="workflow-template-name" maxlength="128" />
-        </label>
-        <label class="workflow-template-field">
-          <span>版本号 *</span>
-          <el-input-number v-model="draft.version" :min="1" :max="100000" data-testid="workflow-template-version-input" />
-        </label>
-        <label class="workflow-template-field">
-          <span>状态</span>
-          <el-select v-model="draft.status" data-testid="workflow-template-status">
-            <el-option label="草稿" value="DRAFT" />
-            <el-option label="已发布" value="PUBLISHED" />
-            <el-option label="已归档" value="ARCHIVED" />
-          </el-select>
-        </label>
-        <label class="workflow-template-field">
-          <span>节点结构（只读摘要）</span>
-          <el-input v-model="draft.nodeSummary" disabled />
-        </label>
-        <label class="workflow-template-field">
-          <span>生效声明类型</span>
-          <el-input v-model="draft.effectSummary" maxlength="64" placeholder="留空表示无生效声明" />
-        </label>
+        <BusinessForm :model="draft" :columns="1" @submit="submit">
+          <BusinessField label="模板代码 *" prop="code">
+            <el-input
+              v-model="draft.code"
+              data-testid="workflow-template-code"
+              maxlength="64"
+              placeholder="例如 leave.request"
+              @change="onCodeChange"
+            />
+          </BusinessField>
+          <BusinessField label="模板名称 *" prop="name">
+            <el-input v-model="draft.name" data-testid="workflow-template-name" maxlength="128" />
+          </BusinessField>
+          <BusinessField label="版本号 *" prop="version">
+            <el-input-number v-model="draft.version" :min="1" :max="100000" data-testid="workflow-template-version-input" />
+          </BusinessField>
+          <BusinessField label="状态" prop="status">
+            <el-select v-model="draft.status" data-testid="workflow-template-status">
+              <el-option label="草稿" value="DRAFT" />
+              <el-option label="已发布" value="PUBLISHED" />
+              <el-option label="已归档" value="ARCHIVED" />
+            </el-select>
+          </BusinessField>
+          <BusinessField label="节点结构（只读摘要）" prop="nodeSummary">
+            <el-input v-model="draft.nodeSummary" disabled />
+          </BusinessField>
+          <BusinessField label="生效声明类型" prop="effectSummary">
+            <el-input v-model="draft.effectSummary" maxlength="64" placeholder="留空表示无生效声明" />
+          </BusinessField>
+        </BusinessForm>
         <p class="muted small">
           新版本创建后只对新案例生效；相同代码与版本的重复提交按幂等键返回原结果。业务用户看不到原始 JSON。
         </p>

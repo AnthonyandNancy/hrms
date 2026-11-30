@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -151,12 +152,11 @@ async function submit(): Promise<void> {
         <AttendanceDateTimePicker v-model="form.date" type="date" data-testid="correction-date" />
       </label>
 
-      <label class="attendance-correction__field">
-        <span>更正类型</span>
+      <BusinessField label="更正类型" prop="correctionType">
         <el-select v-model="form.correctionType" data-testid="correction-type">
           <el-option v-for="item in CORRECTION_TYPES" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-      </label>
+      </BusinessField>
 
       <label class="attendance-correction__field">
         <span>上班时间</span>
@@ -168,8 +168,7 @@ async function submit(): Promise<void> {
         <AttendanceDateTimePicker v-model="form.lastOut" type="time" data-testid="correction-last-out" />
       </label>
 
-      <label class="attendance-correction__field attendance-correction__field--wide">
-        <span>原因</span>
+      <BusinessField label="原因" prop="reason">
         <el-input
           v-model="form.reason"
           data-testid="correction-reason"
@@ -179,7 +178,7 @@ async function submit(): Promise<void> {
           aria-describedby="attendance-correction-reason-help"
         />
         <small id="attendance-correction-reason-help" class="muted">必填，至少 5 个字符。</small>
-      </label>
+      </BusinessField>
 
       <p v-if="validationMessage" class="attendance-correction__error" role="alert" data-testid="correction-validation">
         {{ validationMessage }}

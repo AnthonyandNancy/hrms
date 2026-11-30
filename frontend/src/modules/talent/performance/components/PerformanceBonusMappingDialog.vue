@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { errorCopy } from '@/api/errors'
@@ -158,26 +159,21 @@ watch(canApprove, (allowed) => {
     </p>
 
     <BusinessForm v-if="canApprove" :model="form" :columns="2" class="bonus-mapping__form" @submit="submit">
-      <label class="bonus-mapping__field">
-        <span>绩效快照编号</span>
+      <BusinessField label="绩效快照编号" prop="snapshotId">
         <el-input v-model="form.snapshotId" inputmode="numeric" data-testid="bonus-mapping-snapshot" />
-      </label>
-      <label class="bonus-mapping__field">
-        <span>工资项编码</span>
+      </BusinessField>
+      <BusinessField label="工资项编码" prop="payrollItemCode">
         <el-input v-model="form.payrollItemCode" maxlength="64" data-testid="bonus-mapping-item" />
-      </label>
-      <label class="bonus-mapping__field">
-        <span>计薪期间</span>
+      </BusinessField>
+      <BusinessField label="计薪期间" prop="period">
         <el-input v-model="form.period" maxlength="7" placeholder="YYYY-MM" data-testid="bonus-mapping-period" />
-      </label>
-      <label class="bonus-mapping__field">
-        <span>奖金金额（元）</span>
+      </BusinessField>
+      <BusinessField label="奖金金额（元）" prop="amountYuan">
         <el-input v-model="form.amountYuan" inputmode="decimal" data-testid="bonus-mapping-amount" />
-      </label>
-      <label class="bonus-mapping__field">
-        <span>映射版本</span>
+      </BusinessField>
+      <BusinessField label="映射版本" prop="mappingVersion">
         <el-input v-model="form.mappingVersion" maxlength="32" data-testid="bonus-mapping-version" />
-      </label>
+      </BusinessField>
       <div class="bonus-mapping__actions">
         <el-button type="primary" :loading="saving" data-testid="bonus-mapping-submit" @click="submit">
           创建草稿

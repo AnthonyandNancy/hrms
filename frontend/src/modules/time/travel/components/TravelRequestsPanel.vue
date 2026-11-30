@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -508,16 +510,17 @@ onMounted(() => {
       <p class="travel-requests__muted">
         取消将提交服务端命令并保留审批与审计记录；已批准行程的考勤关联由服务端按规则处理。
       </p>
-      <label class="travel-requests__cancel-box">
-        <span>取消原因</span>
-        <el-input
-          v-model="cancelReason"
-          :data-testid="cancelTarget ? `travel-cancel-reason-${cancelTarget.travelId}` : 'travel-cancel-reason'"
-          maxlength="500"
-          type="textarea"
-          :rows="3"
-        />
-      </label>
+      <BusinessForm :model="({ cancelReason } as unknown as Record<string, unknown>)" :columns="1" @submit="cancelTarget !== null && submitCancel(cancelTarget)">
+        <BusinessField label="取消原因" prop="cancelReason">
+          <el-input
+            v-model="cancelReason"
+            :data-testid="cancelTarget ? `travel-cancel-reason-${cancelTarget.travelId}` : 'travel-cancel-reason'"
+            maxlength="500"
+            type="textarea"
+            :rows="3"
+          />
+        </BusinessField>
+      </BusinessForm>
     </FormDialog>
 
     <TravelRequestDrawer

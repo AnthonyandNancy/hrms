@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -184,8 +185,7 @@ onMounted(load)
       @submit="submit"
     >
       <h4>创建 Offer</h4>
-      <label>
-        <span>应聘需求</span>
+      <BusinessField label="应聘需求" prop="requisitionId">
         <el-select v-model="form.requisitionId" data-testid="offer-requisition">
           <el-option value="" label="请选择已批准需求" />
           <el-option
@@ -196,17 +196,14 @@ onMounted(load)
             :disabled="application.requisitionStatus !== 'APPROVED'"
           />
         </el-select>
-      </label>
-      <label>
-        <span>基本薪资（最小单位）</span>
+      </BusinessField>
+      <BusinessField label="基本薪资（最小单位）" prop="baseSalaryMinor">
         <el-input v-model="form.baseSalaryMinor" data-testid="offer-salary-minor" inputmode="numeric" />
-      </label>
-      <label>
-        <span>币种</span>
+      </BusinessField>
+      <BusinessField label="币种" prop="salaryCurrency">
         <el-input v-model="form.salaryCurrency" data-testid="offer-currency" maxlength="3" />
-      </label>
-      <label>
-        <span>预计入职日期</span>
+      </BusinessField>
+      <BusinessField label="预计入职日期" prop="startDate">
         <span data-testid="offer-start-date">
           <el-date-picker
             v-model="form.startDate"
@@ -215,7 +212,7 @@ onMounted(load)
             placeholder="选择预计入职日期"
           />
         </span>
-      </label>
+      </BusinessField>
       <el-button type="primary" native-type="submit" :loading="saving" data-testid="offer-submit" @click.prevent="submit">
         {{ saving ? '提交中…' : '提交 Offer 审批' }}
       </el-button>
@@ -245,16 +242,14 @@ onMounted(load)
               label="选择目标组织单元"
             />
           </label>
-          <label>
-            <span>员工编号</span>
+          <BusinessField label="员工编号" prop="employeeNo">
             <el-input v-model="acceptForm.employeeNo" data-testid="offer-accept-employee-no" maxlength="64" />
-          </label>
-          <label>
-            <span>入职日期</span>
+          </BusinessField>
+          <BusinessField label="入职日期" prop="hireDate">
             <span data-testid="offer-accept-hire-date">
               <el-date-picker v-model="acceptForm.hireDate" type="date" value-format="YYYY-MM-DD" />
             </span>
-          </label>
+          </BusinessField>
         </BusinessForm>
       </template>
       <template #footer="{ cancel }">

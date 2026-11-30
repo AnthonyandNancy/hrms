@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -398,10 +400,11 @@ onMounted(() => {
                   </el-button>
                 </div>
               </label>
-              <label class="calendar-field">
-                <span>标准工作日分钟</span>
-                <el-input-number v-model="form.standardDayMinutes" :min="1" :max="1440" :step="30" data-testid="calendar-standard-minutes" />
-              </label>
+              <BusinessForm :model="form" :columns="1" class="calendar-editor__form">
+                <BusinessField label="标准工作日分钟" prop="standardDayMinutes">
+                  <el-input-number v-model="form.standardDayMinutes" :min="1" :max="1440" :step="30" data-testid="calendar-standard-minutes" />
+                </BusinessField>
+              </BusinessForm>
             </div>
 
             <fieldset class="calendar-workweek">

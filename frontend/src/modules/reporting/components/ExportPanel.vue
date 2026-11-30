@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   EXPORT_PURPOSE_OPTIONS,
@@ -137,12 +139,13 @@ onBeforeUnmount(stopPolling)
     </div>
 
     <div class="panel__body export-panel__body">
-      <label class="export-field">
-        <span>导出目的</span>
-        <el-select v-model="purpose" data-testid="export-purpose" aria-label="导出目的" style="width: 240px">
-          <el-option v-for="option in EXPORT_PURPOSE_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
-        </el-select>
-      </label>
+      <BusinessForm :model="({ purpose } as unknown as Record<string, unknown>)" :columns="1">
+        <BusinessField label="导出目的" prop="purpose">
+          <el-select v-model="purpose" data-testid="export-purpose" aria-label="导出目的" style="width: 240px">
+            <el-option v-for="option in EXPORT_PURPOSE_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
+          </el-select>
+        </BusinessField>
+      </BusinessForm>
 
       <fieldset class="export-fields">
         <legend>可导出字段</legend>

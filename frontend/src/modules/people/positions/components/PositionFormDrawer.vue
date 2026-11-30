@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import { todayBusinessDate } from '@/utils/format'
@@ -218,8 +219,12 @@ function submit(): void {
       :columns="2"
       @submit="submit"
     >
-      <label class="position-field">
-        <span>岗位编码 *</span>
+      <BusinessField
+        label="岗位编码 *"
+        prop="code"
+        :error="localCodeError !== '' ? localCodeError : duplicateCodeMessage !== '' ? duplicateCodeMessage : firstFieldError('code')"
+        data-testid="field-error-code"
+      >
         <el-input
           v-model="draft.code"
           data-testid="position-code"
@@ -227,39 +232,13 @@ function submit(): void {
           :disabled="mode === 'edit'"
           autocomplete="off"
         />
-        <small v-if="localCodeError !== ''" class="position-field__error" data-testid="field-error-code">
-          {{ localCodeError }}
-        </small>
-        <small
-          v-else-if="duplicateCodeMessage !== ''"
-          class="position-field__error"
-          data-testid="field-error-code"
-        >
-          {{ duplicateCodeMessage }}
-        </small>
-        <small
-          v-else-if="firstFieldError('code') !== ''"
-          class="position-field__error"
-          data-testid="field-error-code"
-        >
-          {{ firstFieldError('code') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>岗位名称 *</span>
+      <BusinessField label="岗位名称 *" prop="title" :error="firstFieldError('title')" data-testid="field-error-title">
         <el-input v-model="draft.title" data-testid="position-title" maxlength="160" autocomplete="off" />
-        <small
-          v-if="firstFieldError('title') !== ''"
-          class="position-field__error"
-          data-testid="field-error-title"
-        >
-          {{ firstFieldError('title') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>部门</span>
+      <BusinessField label="部门" prop="org_unit_id" :error="firstFieldError('org_unit_id')" data-testid="field-error-org-unit">
         <DepartmentPicker
           v-model="draft.orgUnitId"
           :as-of="draft.validFrom === '' ? todayBusinessDate() : draft.validFrom"
@@ -267,88 +246,42 @@ function submit(): void {
           data-testid="position-org-unit"
           label="选择所属部门"
         />
-        <small
-          v-if="firstFieldError('org_unit_id') !== ''"
-          class="position-field__error"
-          data-testid="field-error-org-unit"
-        >
-          {{ firstFieldError('org_unit_id') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>职级</span>
+      <BusinessField label="职级" prop="grade" :error="firstFieldError('grade')" data-testid="field-error-grade">
         <el-select v-model="draft.grade" data-testid="position-grade">
           <el-option value="" label="未设置" />
           <el-option v-for="grade in grades" :key="grade.id" :value="grade.code" :label="`${grade.name}（${grade.code}）`" />
           <el-option v-if="draft.grade !== '' && !grades.some((grade) => grade.code === draft.grade)" :value="draft.grade" :label="draft.grade" />
         </el-select>
-        <small
-          v-if="firstFieldError('grade') !== ''"
-          class="position-field__error"
-          data-testid="field-error-grade"
-        >
-          {{ firstFieldError('grade') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>核定编制</span>
+      <BusinessField label="核定编制" prop="headcount_limit" :error="firstFieldError('headcount_limit')" data-testid="field-error-headcount-limit">
         <el-input
           v-model="draft.headcountLimit"
           data-testid="position-headcount-limit"
           inputmode="numeric"
           autocomplete="off"
         />
-        <small
-          v-if="firstFieldError('headcount_limit') !== ''"
-          class="position-field__error"
-          data-testid="field-error-headcount-limit"
-        >
-          {{ firstFieldError('headcount_limit') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>生效日期</span>
-        <span data-testid="position-valid-from" class="position-field__control">
-          <el-date-picker
-            v-model="draft.validFrom"
-            type="date"
-            value-format="YYYY-MM-DD"
-            aria-label="岗位生效日期"
-            :disabled="mode === 'edit'"
-          />
+      <BusinessField label="岗位生效日期" prop="valid_from" :error="firstFieldError('valid_from')" data-testid="field-error-valid-from">
+        <span data-testid="position-valid-from">
+          <el-date-picker v-model="draft.validFrom" type="date" value-format="YYYY-MM-DD" aria-label="岗位生效日期" :disabled="mode === 'edit'" />
         </span>
-        <small
-          v-if="firstFieldError('valid_from') !== ''"
-          class="position-field__error"
-          data-testid="field-error-valid-from"
-        >
-          {{ firstFieldError('valid_from') }}
-        </small>
-      </label>
+      </BusinessField>
 
-      <label class="position-field">
-        <span>失效日期</span>
-        <span data-testid="position-valid-to" class="position-field__control">
-          <el-date-picker
-            v-model="draft.validTo"
-            type="date"
-            value-format="YYYY-MM-DD"
-            aria-label="岗位失效日期"
-            :disabled="mode === 'edit'"
-          />
+      <BusinessField
+        label="岗位失效日期"
+        prop="valid_to"
+        :error="firstFieldError('valid_to')"
+        help="失效日当天不再生效；留空表示长期有效。"
+        data-testid="field-error-valid-to"
+      >
+        <span data-testid="position-valid-to">
+          <el-date-picker v-model="draft.validTo" type="date" value-format="YYYY-MM-DD" aria-label="岗位失效日期" :disabled="mode === 'edit'" />
         </span>
-        <small class="position-field__hint">失效日当天不再生效；留空表示长期有效。</small>
-        <small
-          v-if="firstFieldError('valid_to') !== ''"
-          class="position-field__error"
-          data-testid="field-error-valid-to"
-        >
-          {{ firstFieldError('valid_to') }}
-        </small>
-      </label>
+      </BusinessField>
 
       <p
         v-if="mode === 'edit'"
@@ -415,17 +348,8 @@ function submit(): void {
   gap: 12px;
 }
 
-.position-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.position-field > span {
-  font-weight: 600;
+.position-form :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .position-field__control {
   display: flex;
@@ -433,16 +357,6 @@ function submit(): void {
 }
 .position-field__control :deep(.el-date-editor) {
   width: 100%;
-}
-
-.position-field__error {
-  color: var(--color-danger);
-  font-size: 11px;
-}
-
-.position-field__hint {
-  color: var(--color-ink-muted);
-  font-size: 10px;
 }
 
 .position-form__note {

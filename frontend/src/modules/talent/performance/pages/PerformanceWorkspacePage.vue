@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -379,10 +380,9 @@ onMounted(() => {
       data-testid="performance-cycle-create-dialog"
     >
       <BusinessForm :model="createFormModel" :columns="1" @submit="submitCreateCycle">
-        <label class="performance-create-form">
-          <span>周期名称 *</span>
+        <BusinessField label="周期名称 *" prop="name">
           <el-input v-model="cycleForm.name" data-testid="performance-cycle-name" maxlength="120" placeholder="例如 2026 年度绩效" />
-        </label>
+        </BusinessField>
         <label class="performance-create-form">
           <span>开始日期 *</span>
           <BusinessDatePicker v-model="cycleForm.periodFrom" data-testid="performance-cycle-from" aria-label="周期开始日期" placeholder="选择周期开始日期" />

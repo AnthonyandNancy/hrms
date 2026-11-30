@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -137,24 +138,20 @@ onMounted(load)
       <p v-if="saveMessage" class="inline-success" data-testid="settings-company-success">{{ saveMessage }}</p>
       <p v-if="saveError" class="inline-error" role="alert" data-testid="settings-company-error-message">{{ saveError }}</p>
 
-      <label class="settings-field">
-        <span>公司名称 *</span>
+      <BusinessField label="公司名称 *" prop="name">
         <el-input v-model="draft.name" maxlength="160" data-testid="settings-company-name" />
-      </label>
-      <label class="settings-field">
-        <span>国家代码 *</span>
+      </BusinessField>
+      <BusinessField label="国家代码 *" prop="countryCode">
         <el-input v-model="draft.countryCode" maxlength="2" data-testid="settings-company-country" placeholder="CN" />
-      </label>
-      <label class="settings-field">
-        <span>时区 *</span>
+      </BusinessField>
+      <BusinessField label="时区 *" prop="timezone">
         <el-select v-model="draft.timezone" data-testid="settings-company-timezone">
           <el-option v-for="zone in TIMEZONE_OPTIONS" :key="zone.value" :label="zone.label" :value="zone.value" />
         </el-select>
-      </label>
-      <label class="settings-field">
-        <span>币种 *</span>
+      </BusinessField>
+      <BusinessField label="币种 *" prop="currencyCode">
         <el-input v-model="draft.currencyCode" maxlength="3" data-testid="settings-company-currency" placeholder="CNY" />
-      </label>
+      </BusinessField>
 
       <div class="settings-tab__actions">
         <el-button

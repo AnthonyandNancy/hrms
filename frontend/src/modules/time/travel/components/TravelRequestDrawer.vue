@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -212,8 +213,7 @@ async function submit(): Promise<void> {
       </p>
 
       <div class="travel-drawer__field-row">
-        <label class="travel-drawer__field">
-          <span>出发日期</span>
+        <BusinessField label="出发日期" prop="fromDate">
           <el-date-picker
             v-model="form.fromDate"
             data-testid="travel-from-date"
@@ -221,9 +221,8 @@ async function submit(): Promise<void> {
             value-format="YYYY-MM-DD"
             placeholder="选择出发日期"
           />
-        </label>
-        <label class="travel-drawer__field">
-          <span>返回日期</span>
+        </BusinessField>
+        <BusinessField label="返回日期" prop="toDate">
           <el-date-picker
             v-model="form.toDate"
             data-testid="travel-to-date"
@@ -231,16 +230,14 @@ async function submit(): Promise<void> {
             value-format="YYYY-MM-DD"
             placeholder="选择返回日期"
           />
-        </label>
+        </BusinessField>
       </div>
 
-      <label class="travel-drawer__field">
-        <span>目的地</span>
+      <BusinessField label="目的地" prop="destination">
         <el-input v-model="form.destination" data-testid="travel-destination" maxlength="160" placeholder="填写出差目的地" />
-      </label>
+      </BusinessField>
 
-      <label class="travel-drawer__field">
-        <span>出差事由</span>
+      <BusinessField label="出差事由" prop="purpose">
         <el-input
           v-model="form.purpose"
           data-testid="travel-purpose"
@@ -249,10 +246,9 @@ async function submit(): Promise<void> {
           maxlength="500"
           placeholder="请说明出差事项"
         />
-      </label>
+      </BusinessField>
 
-      <label v-if="isChange" class="travel-drawer__field">
-        <span>变更原因</span>
+      <BusinessField v-if="isChange" label="变更原因" prop="reason">
         <el-input
           v-model="form.reason"
           data-testid="travel-change-reason"
@@ -261,7 +257,7 @@ async function submit(): Promise<void> {
           maxlength="500"
           placeholder="请说明变更原因，将与审批案例一起留痕"
         />
-      </label>
+      </BusinessField>
 
       <p v-if="!isChange" class="travel-drawer__disclosure" data-testid="travel-expense-disclosure">
         申请接口仅持久化目的地、日期与事由；费用需在审批通过后按实际金额登记，金额以整数分保存。

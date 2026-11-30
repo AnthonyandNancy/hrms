@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError } from '@/api/errors'
@@ -179,12 +180,11 @@ function channelLabel(value: string): string {
           data-testid="opening-form"
           @submit="publishOpening"
         >
-          <label>
-            <span>渠道</span>
+          <BusinessField label="渠道" prop="openingChannel">
             <el-select v-model="openingChannel" data-testid="opening-channel">
               <el-option v-for="channel in OPENING_CHANNELS" :key="channel.value" :value="channel.value" :label="channel.label" />
             </el-select>
-          </label>
+          </BusinessField>
           <el-button
             type="primary"
             native-type="submit"

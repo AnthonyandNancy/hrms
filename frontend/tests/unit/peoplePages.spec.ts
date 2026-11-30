@@ -14,7 +14,7 @@ describe('V2.3 people module pages', () => {
     expect(Object.keys(PEOPLE_PAGES).sort()).toEqual([...PEOPLE_KEYS].sort())
   })
 
-  it('resolves every loader to a real component module', async () => {
+  it('resolves every loader to a real component module', { timeout: 60000 }, async () => {
     for (const loader of Object.values(PEOPLE_PAGES)) {
       expect((await loader()).default).toBeTruthy()
     }

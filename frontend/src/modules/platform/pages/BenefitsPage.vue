@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { errorCopy } from '@/api/errors'
@@ -888,22 +889,18 @@ onMounted(() => {
               <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
               <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
               <BusinessForm :model="form" :columns="2" class="panel__body benefit-form" @submit="submitPlan">
-                <label class="benefit-field">
-                  <span>方案代码</span>
+                <BusinessField label="方案代码" prop="code">
                   <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
-                </label>
-                <label class="benefit-field">
-                  <span>方案名称</span>
+                </BusinessField>
+                <BusinessField label="方案名称" prop="name">
                   <el-input v-model="form.name" data-testid="benefit-plan-name" maxlength="160" />
-                </label>
-                <label class="benefit-field">
-                  <span>公司比例（%）</span>
+                </BusinessField>
+                <BusinessField label="公司比例（%）" prop="employerRate">
                   <el-input v-model="form.employerRate" data-testid="benefit-plan-employer-rate" inputmode="decimal" placeholder="例如 16" />
-                </label>
-                <label class="benefit-field">
-                  <span>个人比例（%）</span>
+                </BusinessField>
+                <BusinessField label="个人比例（%）" prop="employeeRate">
                   <el-input v-model="form.employeeRate" data-testid="benefit-plan-employee-rate" inputmode="decimal" placeholder="例如 8" />
-                </label>
+                </BusinessField>
                 <label class="benefit-field">
                   <span>生效日</span>
                   <BusinessDatePicker
@@ -973,15 +970,14 @@ onMounted(() => {
               <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
               <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
               <div class="panel__body benefit-filter">
-                <label class="benefit-field benefit-field--filter">
-                  <span>按员工筛选</span>
+                <BusinessField label="按员工筛选" prop="enrollmentFilter">
                   <el-input
                     v-model="enrollmentFilter"
                     data-testid="benefit-enrollment-filter"
                     clearable
                     placeholder="输入任职编号、方案编号或名称"
                   />
-                </label>
+                </BusinessField>
               </div>
               <DataTable
                 :columns="enrollmentColumns"
@@ -1012,8 +1008,7 @@ onMounted(() => {
                     label="选择参保员工"
                   />
                 </label>
-                <label class="benefit-field">
-                  <span>福利方案</span>
+                <BusinessField label="福利方案" prop="planId">
                   <el-select
                     v-model="enrollmentForm.planId"
                     data-testid="benefit-enrollment-plan"
@@ -1028,12 +1023,11 @@ onMounted(() => {
                       :value="option.id"
                     />
                   </el-select>
-                </label>
+                </BusinessField>
                 <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
-                <label class="benefit-field">
-                  <span>参保基数（元）</span>
+                <BusinessField label="参保基数（元）" prop="baseYuan">
                   <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
-                </label>
+                </BusinessField>
                 <label class="benefit-field">
                   <span>生效日</span>
                   <BusinessDatePicker
@@ -1149,8 +1143,7 @@ onMounted(() => {
                     label="选择台账员工"
                   />
                 </label>
-                <label class="benefit-field">
-                  <span>参保版本</span>
+                <BusinessField label="参保版本" prop="enrollmentId">
                   <el-select
                     v-model="transactionForm.enrollmentId"
                     data-testid="benefit-transaction-enrollment"
@@ -1164,15 +1157,13 @@ onMounted(() => {
                       :value="option.id"
                     />
                   </el-select>
-                </label>
-                <label class="benefit-field">
-                  <span>计费期间</span>
+                </BusinessField>
+                <BusinessField label="计费期间" prop="period">
                   <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
-                </label>
-                <label class="benefit-field">
-                  <span>工资批次编号（可选）</span>
+                </BusinessField>
+                <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
                   <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
-                </label>
+                </BusinessField>
                 <el-button type="primary" :loading="transactionSaving" data-testid="benefit-transaction-submit" @click="submitTransaction">
                   登记缴费台账
                 </el-button>

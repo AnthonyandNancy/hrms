@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -209,8 +210,8 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
           />
         </label>
         <p class="training-panel__hint">员工来自授权目录；只有本场次有效报名的员工可以登记签到。</p>
-        <label>签到时间<el-date-picker v-model="checkedInAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-in" /></label>
-        <label>签退时间<el-date-picker v-model="checkedOutAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-out" /></label>
+        <BusinessField label="签到时间" prop="checkedInAt"><el-date-picker v-model="checkedInAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-in" /></BusinessField>
+        <BusinessField label="签退时间" prop="checkedOutAt"><el-date-picker v-model="checkedOutAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" data-testid="training-checkin-out" /></BusinessField>
         <p class="training-panel__hint">保留空值时由服务端时钟记录；签退前学时为 0。</p>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-checkin-error">{{ formError }}</p>
       </BusinessForm>

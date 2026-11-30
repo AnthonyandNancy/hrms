@@ -13,6 +13,8 @@
 - 页面结构固定为：面包屑 → 页面标题与一句业务说明 → 操作区 → 筛选区 → 数据/工作区。`.main-content` 是唯一的外层 padding 所有者，页面不再重复添加容器边距。
 - 筛选区使用 `SearchPanel` + `SearchField`：左侧 label、显式“查询/重置”，状态等筛选控件改变时不自动请求。重置恢复默认快照并只触发一次列表查询。
 - 业务表单使用 `BusinessForm` + `BusinessField`（真实 `ElFormItem`）：默认左侧 label、单列起点，字段声明 `prop` 与 `rules`，服务端字段错误在对应字段旁显示。旧的顶部 label 表单为 superseded。
+- 手写 `<label>` 不再作为业务字段的合规实现；字段必须进入真实 `ElFormItem`。仅纯语义 checkbox/radio 的可访问名称 label 例外，登录页原生表单作为 hydration 例外保留。
+- `SearchPanel + SearchField` 是后台业务筛选的唯一契约；`BusinessForm + BusinessField` 是后台业务表单的唯一契约。静态审计 `scripts/audit_ui_primitives.mjs` 对这两项做全项目扫描。
 - 对象引用使用紧凑的远程选择器，首次展开才加载；禁止常驻 `ul/listbox` 铺开目录。历史失效值只读回显为“未知选项 #id”或历史节点，不伪造姓名。
 - 浮层统一使用 `FormDrawer`/`FormDialog`：body 是唯一滚动区；错误在 body 内；X、Esc、遮罩和取消走同一关闭路径；关闭后焦点归还。
 - 布局与动效：路由切换使用 `v25-rise`，以路由身份（name/path）而不是 `fullPath` 作为重挂载键，纯 query 变化不重载页面；`prefers-reduced-motion` 下动效时长压缩。

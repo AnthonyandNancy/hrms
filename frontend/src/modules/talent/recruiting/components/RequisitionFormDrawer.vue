@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -268,8 +269,7 @@ function submit(): void {
         <small v-if="firstFieldError('position_id')" class="requisition-drawer__error">{{ firstFieldError('position_id') }}</small>
       </label>
 
-      <label class="requisition-drawer__field">
-        <span>招聘岗位名称 *</span>
+      <BusinessField label="招聘岗位名称 *" prop="title">
         <el-input
           v-model="draft.title"
           data-testid="requisition-title"
@@ -277,7 +277,7 @@ function submit(): void {
           placeholder="例如：合成工程师"
         />
         <small v-if="firstFieldError('title')" class="requisition-drawer__error">{{ firstFieldError('title') }}</small>
-      </label>
+      </BusinessField>
 
       <label class="requisition-drawer__field">
         <span>需求负责人</span>
@@ -291,8 +291,7 @@ function submit(): void {
         <small v-if="firstFieldError('owner_employment_id')" class="requisition-drawer__error">{{ firstFieldError('owner_employment_id') }}</small>
       </label>
 
-      <label class="requisition-drawer__field">
-        <span>需求编号</span>
+      <BusinessField label="需求编号" prop="requisitionNo">
         <el-input
           v-model="draft.requisitionNo"
           data-testid="requisition-no"
@@ -301,16 +300,14 @@ function submit(): void {
           :placeholder="mode === 'edit' ? '' : '留空自动生成'"
         />
         <small v-if="firstFieldError('requisition_no')" class="requisition-drawer__error">{{ firstFieldError('requisition_no') }}</small>
-      </label>
+      </BusinessField>
 
-      <label class="requisition-drawer__field">
-        <span>编制人数 *</span>
+      <BusinessField label="编制人数 *" prop="headcount">
         <el-input v-model="draft.headcount" data-testid="requisition-headcount" type="number" min="1" max="1000" />
         <small v-if="firstFieldError('headcount')" class="requisition-drawer__error">{{ firstFieldError('headcount') }}</small>
-      </label>
+      </BusinessField>
 
-      <label class="requisition-drawer__field">
-        <span>预算（分）</span>
+      <BusinessField label="预算（分）" prop="budgetMinor">
         <el-input
           v-model="draft.budgetMinor"
           data-testid="requisition-budget-minor"
@@ -319,12 +316,11 @@ function submit(): void {
         />
         <small class="requisition-drawer__hint">{{ budgetPreview }}</small>
         <small v-if="firstFieldError('budget_minor')" class="requisition-drawer__error">{{ firstFieldError('budget_minor') }}</small>
-      </label>
+      </BusinessField>
 
-      <label class="requisition-drawer__field">
-        <span>币种</span>
+      <BusinessField label="币种" prop="budgetCurrency">
         <el-input v-model="draft.budgetCurrency" data-testid="requisition-budget-currency" maxlength="3" placeholder="CNY" />
-      </label>
+      </BusinessField>
 
       <label class="requisition-drawer__field requisition-drawer__field--wide">
         <span>目标到岗日期</span>

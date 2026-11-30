@@ -116,6 +116,7 @@ describe('management payslip panel', () => {
     const runSelect = wrapper.findAllComponents({ name: 'ElSelect' })
       .find((select) => select.attributes('data-testid') === 'payroll-payslip-run')
     runSelect?.vm.$emit('update:modelValue', 7)
+    await wrapper.get('form[role="search"]').trigger('submit')
     await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith(

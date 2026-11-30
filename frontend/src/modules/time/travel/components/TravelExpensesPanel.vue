@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -248,8 +249,7 @@ onMounted(() => {
         @submit="submit"
       >
         <h3>登记费用</h3>
-        <label>
-          <span>出差申请</span>
+        <BusinessField label="出差申请" prop="travelId">
           <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
             <el-option
               v-for="request in approvedRequests"
@@ -261,24 +261,21 @@ onMounted(() => {
           <small v-if="approvedRequests.length === 0" class="travel-expenses__muted">
             当前没有审批通过的出差申请，费用登记在审批通过后开放。
           </small>
-        </label>
+        </BusinessField>
         <div class="travel-expenses__field-row">
-          <label>
-            <span>费用类别</span>
+          <BusinessField label="费用类别" prop="category">
             <el-select v-model="form.category" data-testid="travel-expense-category">
               <el-option v-for="category in categories" :key="category.value" :label="category.label" :value="category.value" />
             </el-select>
-          </label>
-          <label>
-            <span>金额（整数分）</span>
+          </BusinessField>
+          <BusinessField label="金额（整数分）" prop="amountCents">
             <el-input v-model="form.amountCents" data-testid="travel-expense-amount-cents" inputmode="numeric" placeholder="例如 5000" />
             <small class="travel-expenses__muted">显示：{{ formattedAmount }}</small>
-          </label>
+          </BusinessField>
         </div>
-        <label>
-          <span>备注</span>
+        <BusinessField label="备注" prop="note">
           <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
-        </label>
+        </BusinessField>
         <template #actions>
           <el-button :disabled="submitting" @click="resetClaim">清空</el-button>
           <el-button type="primary" native-type="submit" :loading="submitting" :disabled="submitting" data-testid="travel-expense-submit">

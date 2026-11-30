@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -81,28 +82,25 @@ function close(): void {
           默认容量只作为新场次的建议值，实际名额以每个场次返回的容量为准。
         </p>
 
-        <label class="training-program-drawer__field">
-          <span>项目编码</span>
+        <BusinessField label="项目编码" prop="code">
           <el-input
             v-model="draft.code"
             maxlength="64"
             data-testid="training-program-code"
             autocomplete="off"
           />
-        </label>
+        </BusinessField>
 
-        <label class="training-program-drawer__field">
-          <span>项目名称</span>
+        <BusinessField label="项目名称" prop="title">
           <el-input
             v-model="draft.title"
             maxlength="160"
             data-testid="training-program-title"
             autocomplete="off"
           />
-        </label>
+        </BusinessField>
 
-        <label class="training-program-drawer__field">
-          <span>默认容量</span>
+        <BusinessField label="默认容量" prop="defaultCapacity">
           <el-input
             v-model="draft.defaultCapacity"
             type="number"
@@ -110,7 +108,7 @@ function close(): void {
             max="10000"
             data-testid="training-program-capacity"
           />
-        </label>
+        </BusinessField>
 
         <p v-if="localError !== ''" class="training-program-drawer__error" role="alert" data-testid="training-program-form-error">
           {{ localError }}

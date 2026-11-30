@@ -5,6 +5,8 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import { useSessionStore } from '@/stores/session'
 import { ApiError } from '@/api/errors'
 import { formatDateTimeInTimezone } from '@/utils/format'
@@ -272,18 +274,25 @@ onMounted(() => {
           </div>
           <el-button text @click="resetFilters">清除筛选</el-button>
         </div>
-        <div class="audit-filters">
-          <label class="audit-field">
-            <span>操作人用户编号</span>
+        <SearchPanel
+          :model-value="filters"
+          :defaults="{ actor: '', action: '', result: '', from: '', to: '' }"
+          :whitelist="['actor', 'action', 'result', 'from', 'to']"
+          :loading="loading"
+          class="audit-filters"
+          aria-label="审计事件筛选"
+          submit-test-id="audit-filter-apply"
+          @query="applyFilters"
+          @reset="resetFilters"
+        >
+          <SearchField label="操作人编号" prop="actor">
             <el-input v-model="filters.actor" data-testid="audit-filter-actor" placeholder="例如 15" clearable />
-          </label>
-          <label class="audit-field">
-            <span>动作代码</span>
+          </SearchField>
+          <SearchField label="动作代码" prop="action">
             <el-input v-model="filters.action" data-testid="audit-filter-action" placeholder="例如 login" clearable />
-          </label>
-          <div class="audit-field" role="group" aria-label="按结果筛选">
-            <span>结果</span>
-            <div class="audit-result-chips">
+          </SearchField>
+          <SearchField label="结果" prop="result">
+            <div class="audit-result-chips" role="group" aria-label="按结果筛选">
               <el-button
                 v-for="option in RESULT_FILTERS"
                 :key="option.value"
@@ -298,20 +307,14 @@ onMounted(() => {
                 {{ option.label }}
               </el-button>
             </div>
-          </div>
-          <label class="audit-field">
-            <span>开始日期</span>
+          </SearchField>
+          <SearchField label="开始日期" prop="from">
             <BusinessDatePicker v-model="filters.from" data-testid="audit-filter-from" placeholder="开始日期" />
-          </label>
-          <label class="audit-field">
-            <span>结束日期</span>
+          </SearchField>
+          <SearchField label="结束日期" prop="to">
             <BusinessDatePicker v-model="filters.to" data-testid="audit-filter-to" placeholder="结束日期" />
-          </label>
-          <div class="audit-field audit-field--action">
-            <span>&nbsp;</span>
-            <el-button type="primary" data-testid="audit-filter-apply" @click="applyFilters">应用服务端筛选</el-button>
-          </div>
-        </div>
+          </SearchField>
+        </SearchPanel>
       </section>
 
       <p v-if="exportMessage" class="inline-success" data-testid="audit-export-message">{{ exportMessage }}</p>
@@ -462,9 +465,6 @@ onMounted(() => {
 
 <style scoped>
 .audit-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
   padding: 0 16px 16px;
 }
 .audit-result-chips {
@@ -477,17 +477,6 @@ onMounted(() => {
   padding: 0 10px;
   font-size: 12px;
   border-radius: 999px;
-}
-.audit-field {
-  display: flex;
-  flex: 1 1 150px;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.audit-field--action {
-  flex: 0 0 auto;
 }
 .audit-detail {
   display: flex;

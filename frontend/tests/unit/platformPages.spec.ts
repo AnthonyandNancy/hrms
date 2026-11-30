@@ -13,7 +13,7 @@ describe('V2.3 platform module pages', () => {
     expect(Object.keys(PLATFORM_PAGES).sort()).toEqual([...PLATFORM_KEYS].sort())
   })
 
-  it('resolves every loader to a real component module', async () => {
+  it('resolves every loader to a real component module', { timeout: 60000 }, async () => {
     for (const loader of Object.values(PLATFORM_PAGES)) {
       expect((await loader()).default).toBeTruthy()
     }

@@ -10,10 +10,14 @@ const props = withDefaults(
     defaults: SearchModel
     whitelist?: string[]
     loading?: boolean
+    submitTestId?: string
+    resetTestId?: string
   }>(),
   {
     whitelist: () => [],
     loading: false,
+    submitTestId: '',
+    resetTestId: '',
   },
 )
 
@@ -72,8 +76,23 @@ function reset(): void {
       <slot />
     </div>
     <div class="search-panel__actions">
-      <el-button type="primary" native-type="submit" :icon="Search" :loading="props.loading">查询</el-button>
-      <el-button :icon="RefreshLeft" :disabled="props.loading" @click="reset">重置</el-button>
+      <el-button
+        type="primary"
+        native-type="submit"
+        :icon="Search"
+        :loading="props.loading"
+        :data-testid="props.submitTestId || undefined"
+      >
+        查询
+      </el-button>
+      <el-button
+        :icon="RefreshLeft"
+        :disabled="props.loading"
+        :data-testid="props.resetTestId || undefined"
+        @click="reset"
+      >
+        重置
+      </el-button>
     </div>
   </el-form>
 </template>

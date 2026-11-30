@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 defineOptions({ name: 'UserCreateDialog' })
 
 import { reactive, ref, watch } from 'vue'
@@ -186,69 +188,67 @@ async function submit(): Promise<void> {
         {{ generalError }}
       </p>
 
-      <div class="platform-form-grid">
-        <label class="platform-field">
-          <span>用户名 *</span>
+      <BusinessForm :model="form" :columns="1" @submit="submit">
+        <div class="platform-form-grid">
+          <BusinessField label="用户名 *" prop="username">
+            <el-input
+              v-model="form.username"
+              data-testid="user-username"
+              autocomplete="off"
+              maxlength="80"
+              placeholder="例如 demo.hr"
+              :aria-invalid="fieldErrors.username !== undefined"
+            />
+            <small v-if="fieldErrors.username" class="field-error" data-testid="field-error-username">
+              {{ fieldErrors.username }}
+            </small>
+          </BusinessField>
+
+          <BusinessField label="邮箱" prop="email">
+            <el-input
+              v-model="form.email"
+              data-testid="user-email"
+              type="email"
+              autocomplete="off"
+              placeholder="可选，用于登录通知"
+              :aria-invalid="fieldErrors.email !== undefined"
+            />
+            <small v-if="fieldErrors.email" class="field-error" data-testid="field-error-email">
+              {{ fieldErrors.email }}
+            </small>
+          </BusinessField>
+        </div>
+
+        <BusinessField label="显示名称 *" prop="displayName">
           <el-input
-            v-model="form.username"
-            data-testid="user-username"
+            v-model="form.displayName"
+            data-testid="user-display-name-input"
             autocomplete="off"
-            maxlength="80"
-            placeholder="例如 demo.hr"
-            :aria-invalid="fieldErrors.username !== undefined"
+            maxlength="120"
+            placeholder="例如 王小明"
+            :aria-invalid="fieldErrors.display_name !== undefined"
           />
-          <small v-if="fieldErrors.username" class="field-error" data-testid="field-error-username">
-            {{ fieldErrors.username }}
+          <small v-if="fieldErrors.display_name" class="field-error" data-testid="field-error-display-name">
+            {{ fieldErrors.display_name }}
           </small>
-        </label>
+        </BusinessField>
 
-        <label class="platform-field">
-          <span>邮箱</span>
+        <BusinessField label="初始密码 *" prop="password">
           <el-input
-            v-model="form.email"
-            data-testid="user-email"
-            type="email"
-            autocomplete="off"
-            placeholder="可选，用于登录通知"
-            :aria-invalid="fieldErrors.email !== undefined"
+            v-model="form.password"
+            data-testid="user-password"
+            type="password"
+            autocomplete="new-password"
+            show-password
+            maxlength="1024"
+            :aria-invalid="fieldErrors.password !== undefined"
           />
-          <small v-if="fieldErrors.email" class="field-error" data-testid="field-error-email">
-            {{ fieldErrors.email }}
+          <small class="muted small">至少 {{ PASSWORD_MIN_LENGTH }} 位，建议同时包含大小写字母、数字与符号。</small>
+          <small v-if="fieldErrors.password" class="field-error" data-testid="field-error-password">
+            {{ fieldErrors.password }}
           </small>
-        </label>
-      </div>
-
-      <label class="platform-field">
-        <span>显示名称 *</span>
-        <el-input
-          v-model="form.displayName"
-          data-testid="user-display-name-input"
-          autocomplete="off"
-          maxlength="120"
-          placeholder="例如 王小明"
-          :aria-invalid="fieldErrors.display_name !== undefined"
-        />
-        <small v-if="fieldErrors.display_name" class="field-error" data-testid="field-error-display-name">
-          {{ fieldErrors.display_name }}
-        </small>
-      </label>
-
-      <label class="platform-field">
-        <span>初始密码 *</span>
-        <el-input
-          v-model="form.password"
-          data-testid="user-password"
-          type="password"
-          autocomplete="new-password"
-          show-password
-          maxlength="1024"
-          :aria-invalid="fieldErrors.password !== undefined"
-        />
-        <small class="muted small">至少 {{ PASSWORD_MIN_LENGTH }} 位，建议同时包含大小写字母、数字与符号。</small>
-        <small v-if="fieldErrors.password" class="field-error" data-testid="field-error-password">
-          {{ fieldErrors.password }}
-        </small>
-      </label>
+        </BusinessField>
+      </BusinessForm>
 
       <div class="platform-field" data-testid="user-employment-picker">
         <span>员工任职绑定（可选）</span>

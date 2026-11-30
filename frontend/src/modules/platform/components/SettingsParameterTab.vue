@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -348,8 +349,7 @@ onMounted(reload)
           将{{ selectedFlag.enabled ? '停用' : '启用' }}
           <strong>{{ featureFlagLabel(selectedFlag.flag) }}</strong>。该变更立即生效并写入审计。
         </p>
-        <label class="settings-field">
-          <span>变更原因 *</span>
+        <BusinessField label="变更原因 *" prop="flagReason">
           <el-input
             v-model="flagReason"
             data-testid="settings-flag-reason"
@@ -359,7 +359,7 @@ onMounted(reload)
             show-word-limit
             placeholder="至少 8 个字符，例如：季度发布窗口已批准"
           />
-        </label>
+        </BusinessField>
       </BusinessForm>
       <template #footer="{ cancel, loading: confirmBusy }">
         <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
@@ -380,8 +380,7 @@ onMounted(reload)
       <BusinessForm v-if="editing !== null" :model="({ parameterDraft } as unknown as Record<string, unknown>)" :columns="1" @submit="saveParameter">
         <p class="muted small">{{ editing.key }} · {{ parameterScopeLabel(editing.scope) }}</p>
         <p class="settings-dialog__title">{{ parameterLabel(editing.key) }}</p>
-        <label v-if="editingKind === 'boolean'" class="settings-field">
-          <span>参数值</span>
+        <BusinessField v-if="editingKind === 'boolean'" label="参数值" prop="parameter_value_boolean">
           <el-switch
             :model-value="parameterDraft.value === 'true'"
             active-text="开启"
@@ -389,13 +388,11 @@ onMounted(reload)
             data-testid="parameter-value-boolean"
             @change="parameterDraft.value = $event ? 'true' : 'false'"
           />
-        </label>
-        <label v-else-if="editingKind === 'number'" class="settings-field">
-          <span>参数值（数值）</span>
+        </BusinessField>
+        <BusinessField v-else-if="editingKind === 'number'" label="参数值（数值）" prop="value">
           <el-input v-model="parameterDraft.value" data-testid="parameter-value" inputmode="decimal" />
-        </label>
-        <label v-else class="settings-field">
-          <span>{{ editing.masked ? '设置新值（当前值已加密）' : '参数值' }}</span>
+        </BusinessField>
+        <BusinessField v-else :label="editing.masked ? '设置新值（当前值已加密）' : '参数值'" prop="value">
           <el-input
             v-model="parameterDraft.value"
             data-testid="parameter-value"
@@ -403,7 +400,7 @@ onMounted(reload)
             show-password
             autocomplete="new-password"
           />
-        </label>
+        </BusinessField>
         <el-checkbox
           v-if="!editing.sensitive"
           :model-value="parameterDraft.sensitive"

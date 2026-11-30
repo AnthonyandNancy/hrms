@@ -3,8 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -82,8 +85,6 @@ const templateDialogOpen = ref(false)
 const templateSaving = ref(false)
 const templateError = ref<ApiError | null>(null)
 const templateDraft = ref({ code: '', name: '', body: '' })
-const searchFormModel = computed<Record<string, unknown>>(() => ({ search: search.value }))
-const templateSearchFormModel = computed<Record<string, unknown>>(() => ({ templateSearch: templateSearch.value }))
 
 const drawerOpen = ref(false)
 const drawerMode = ref<'create' | 'renew'>('create')
@@ -265,6 +266,18 @@ function submitSearch(): void {
   appliedSearch.value = search.value.trim()
   page.value = 1
   void load()
+}
+
+function resetSearch(): void {
+  search.value = ''
+  appliedSearch.value = ''
+  page.value = 1
+  void load()
+}
+
+function resetTemplateSearch(): void {
+  templateSearch.value = ''
+  void loadTemplates()
 }
 
 function setExpiryWindow(window: ExpiryWindow): void {
@@ -516,15 +529,19 @@ onBeforeUnmount(() => {
 
         <section v-if="activeTab !== 'templates'" class="panel contract-toolbar" aria-label="合同筛选">
           <div class="panel__body contract-toolbar__body">
-            <BusinessForm
+            <SearchPanel
               v-if="activeTab === 'ledger'"
-              :model="searchFormModel"
-              :columns="1"
+              :model-value="{ search }"
+              :defaults="{ search: '' }"
+              :whitelist="['search']"
+              :loading="loading"
               class="contract-toolbar__search"
-              @submit="submitSearch"
+              aria-label="搜索劳动合同"
+              submit-test-id="contract-search-submit"
+              @query="submitSearch"
+              @reset="resetSearch"
             >
-              <span>搜索</span>
-              <div class="contract-toolbar__search-row">
+              <SearchField label="搜索" prop="search">
                 <el-input
                   v-model="search"
                   clearable
@@ -532,10 +549,8 @@ onBeforeUnmount(() => {
                   aria-label="搜索劳动合同"
                   data-testid="contract-search"
                 />
-                <el-button native-type="submit" class="contract-filter" data-testid="contract-search-submit">搜索</el-button>
-              </div>
-              <small>筛选由服务端执行，翻页后仍保持。</small>
-            </BusinessForm>
+              </SearchField>
+            </SearchPanel>
             <div v-if="activeTab === 'expiry'" class="contract-toolbar__filters">
               <span class="contract-toolbar__label">到期窗口</span>
               <el-button
@@ -555,14 +570,18 @@ onBeforeUnmount(() => {
 
         <section v-else class="panel contract-toolbar" aria-label="模板筛选">
           <div class="panel__body contract-toolbar__body">
-            <BusinessForm
-              :model="templateSearchFormModel"
-              :columns="1"
+            <SearchPanel
+              :model-value="{ templateSearch }"
+              :defaults="{ templateSearch: '' }"
+              :whitelist="['templateSearch']"
+              :loading="templatesState === 'loading'"
               class="contract-toolbar__search"
-              @submit="loadTemplates"
+              aria-label="搜索合同模板"
+              submit-test-id="contract-template-search-submit"
+              @query="loadTemplates"
+              @reset="resetTemplateSearch"
             >
-              <span>搜索模板</span>
-              <div class="contract-toolbar__search-row">
+              <SearchField label="搜索模板" prop="templateSearch">
                 <el-input
                   v-model="templateSearch"
                   clearable
@@ -570,9 +589,8 @@ onBeforeUnmount(() => {
                   aria-label="搜索合同模板"
                   data-testid="contract-template-search"
                 />
-                <el-button native-type="submit" class="contract-filter" data-testid="contract-template-search-submit">搜索</el-button>
-              </div>
-            </BusinessForm>
+              </SearchField>
+            </SearchPanel>
             <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
         </section>
@@ -734,16 +752,13 @@ onBeforeUnmount(() => {
         class="contract-template-form"
         @submit="saveTemplate"
       >
-        <label>
-          <span>模板编码 *</span>
+        <BusinessField label="模板编码" prop="code">
           <el-input v-model="templateDraft.code" data-testid="contract-template-code" maxlength="64" placeholder="例如 CN-FIXED" />
-        </label>
-        <label>
-          <span>模板名称 *</span>
+        </BusinessField>
+        <BusinessField label="模板名称" prop="name">
           <el-input v-model="templateDraft.name" data-testid="contract-template-name" maxlength="160" placeholder="例如 固定期限劳动合同" />
-        </label>
-        <label>
-          <span>模板正文 *</span>
+        </BusinessField>
+        <BusinessField label="模板正文" prop="body">
           <el-input
             v-model="templateDraft.body"
             data-testid="contract-template-body"
@@ -752,7 +767,7 @@ onBeforeUnmount(() => {
             maxlength="20000"
             placeholder="输入合同条款正文"
           />
-        </label>
+        </BusinessField>
         <p v-if="templateError !== null" class="contract-form__error" role="alert">
           {{ templateError.message }}
           <span v-if="templateError.requestId">（请求编号 {{ templateError.requestId }}）</span>
@@ -804,20 +819,8 @@ onBeforeUnmount(() => {
   align-items: flex-end;
 }
 .contract-toolbar__search {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex: 1 1 520px;
   min-width: min(360px, 100%);
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-.contract-toolbar__search-row {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.contract-toolbar__search-row :deep(.el-input) {
-  flex: 1;
 }
 .contract-toolbar__filters {
   display: flex;
@@ -900,13 +903,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   font-size: 12px;
-}
-.contract-template-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
 }
 @media (max-width: 760px) {
   .contract-toolbar__asof {

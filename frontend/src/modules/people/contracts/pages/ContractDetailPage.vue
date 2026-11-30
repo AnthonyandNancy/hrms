@@ -8,6 +8,7 @@ import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -551,14 +552,12 @@ onBeforeUnmount(() => {
           <p class="contract-terminate__warning">
             激活后合同进入生效流程，生效日期会写入版本历史；请确认与签署起始日期一致。
           </p>
-          <label class="contract-terminate__field">
-            <span>激活生效日期 *</span>
+          <BusinessField label="激活生效日期 *" prop="effectiveDate">
             <BusinessDatePicker v-model="activateDate" data-testid="activate-date" aria-label="激活生效日期" />
-          </label>
-          <label class="contract-terminate__field">
-            <span>激活原因</span>
+          </BusinessField>
+          <BusinessField label="激活原因" prop="reason">
             <el-input v-model="activateReason" data-testid="activate-reason" type="textarea" :rows="3" maxlength="500" aria-label="激活原因" />
-          </label>
+          </BusinessField>
           <p v-if="activateError !== ''" class="contract-terminate__error" role="alert">{{ activateError }}</p>
         </div>
       </BusinessForm>
@@ -596,14 +595,12 @@ onBeforeUnmount(() => {
           <p class="contract-terminate__warning">
             终止不可撤销。提交后该合同状态变为“已终止”，历史版本会保留，不会删除既有签署记录。
           </p>
-          <label class="contract-terminate__field">
-            <span>终止生效日期 *</span>
+          <BusinessField label="终止生效日期 *" prop="effectiveDate">
             <BusinessDatePicker v-model="terminateDate" data-testid="terminate-date" aria-label="终止生效日期" />
-          </label>
-          <label class="contract-terminate__field">
-            <span>终止原因 *</span>
+          </BusinessField>
+          <BusinessField label="终止原因 *" prop="reason">
             <el-input v-model="terminateReason" data-testid="terminate-reason" type="textarea" :rows="3" maxlength="500" aria-label="终止原因" />
-          </label>
+          </BusinessField>
           <p v-if="terminateError !== ''" class="contract-terminate__error" role="alert">{{ terminateError }}</p>
         </div>
       </BusinessForm>
@@ -706,24 +703,8 @@ onBeforeUnmount(() => {
   background: var(--color-danger-soft);
   border-radius: var(--radius-sm);
 }
-.contract-terminate__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-.contract-terminate__field > span {
-  font-weight: 600;
-}
-.contract-terminate__field input,
-.contract-terminate__field textarea {
-  width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
+.contract-terminate :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .contract-terminate__error {
   margin: 0;

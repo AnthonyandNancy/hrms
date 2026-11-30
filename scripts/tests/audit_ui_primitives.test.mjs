@@ -144,6 +144,33 @@ test('allows raw hex only in the shared token source', () => {
   assert.ok(result.failures.join('\n').includes('frontend/src/shared/ui/Example.vue'))
 })
 
+test('rejects hand-written field labels that wrap form controls', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/example/LegacyForm.vue',
+        nodes: [
+          node('label', [], 2, [
+            node('span', [], 3),
+            node('el-input', [directive('model', 'name')], 4),
+          ]),
+        ],
+      },
+      {
+        path: 'frontend/src/modules/example/SemanticCheckbox.vue',
+        nodes: [
+          node('label', [], 2, [node('el-checkbox', [directive('model', 'enabled')], 3, [])]),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const text = result.failures.join('\n')
+  assert.ok(text.includes('hand-written <label> must use BusinessField'))
+  assert.ok(!text.includes('SemanticCheckbox.vue'))
+})
+
 test('rejects permanent picker listboxes and forms without field props', () => {
   const result = auditUiPrimitives({
     files: [

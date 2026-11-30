@@ -130,6 +130,14 @@ function walk(node, visitor, parent = null) {
   if (node.type === 11 && node.source) walk(node.source, visitor, node)
 }
 
+function walkChildren(node, visitor) {
+  for (const child of node.children ?? []) {
+    if (child === null || typeof child !== 'object') continue
+    visitor(child)
+    walkChildren(child, visitor)
+  }
+}
+
 function attrValue(node, names) {
   for (const prop of node.props ?? []) {
     const propName = typeof prop.name === 'string' ? prop.name.toLowerCase() : ''
@@ -225,6 +233,22 @@ export function auditUiPrimitives({ files = [] } = {}) {
           const prop = attrValue(parent, ['prop'])
           if (prop === undefined || prop === null || String(prop).trim() === '') {
             failures.push(`${path}:${line}: ElFormItem must declare a prop for its form control`)
+          }
+        }
+
+        // Legacy business forms wrapped a field control in a hand-written
+        // label. That bypasses ElFormItem labels, props and field errors.
+        // Pure semantic labels (checkbox/radio naming) remain valid.
+        if (tag === 'label') {
+          const controls = []
+          walkChildren(node, (child) => {
+            const childTag = tagOf(child)
+            if (FORM_CONTROL_SELECTORS.includes(childTag)) controls.push(childTag)
+          })
+          const semanticOnly = controls.length > 0
+            && controls.every((control) => control === 'el-checkbox' || control === 'el-radio-group')
+          if (controls.length > 0 && !semanticOnly && !isException(path, 'label')) {
+            failures.push(`${path}:${line}: hand-written <label> must use BusinessField for form controls (${[...new Set(controls)].join(', ')})`)
           }
         }
 

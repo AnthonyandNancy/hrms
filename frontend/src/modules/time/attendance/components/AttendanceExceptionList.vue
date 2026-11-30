@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, ref, watch } from 'vue'
 import type { AttendanceExceptionRow } from '../api'
 
@@ -102,17 +104,18 @@ watch(
 
         <div v-if="activeKey === exceptionKey(exception)" class="attendance-exception__resolve">
           <p class="attendance-exception__confirm-copy">确认提交异常修正？处理说明将作为更正原因写入审批记录。</p>
-          <label class="attendance-exception__field">
-            <span>处理说明</span>
-            <el-input
-              v-model="note"
-              type="textarea"
-              :rows="2"
-              maxlength="500"
-              :data-testid="`exception-note-${exceptionKey(exception)}`"
-              placeholder="请填写核实结论或处理依据"
-            />
-          </label>
+          <BusinessForm :model="({ note } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="处理说明" prop="note">
+              <el-input
+                v-model="note"
+                type="textarea"
+                :rows="2"
+                maxlength="500"
+                :data-testid="`exception-note-${exceptionKey(exception)}`"
+                placeholder="请填写核实结论或处理依据"
+              />
+            </BusinessField>
+          </BusinessForm>
           <p v-if="validationMessage" class="attendance-exception__error" role="alert">
             {{ validationMessage }}
           </p>

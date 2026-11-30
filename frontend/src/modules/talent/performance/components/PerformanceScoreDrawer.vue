@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
@@ -215,8 +216,7 @@ function confirmSubmit(): void {
           <section class="score-drawer__section score-drawer__section--wide">
             <h3>评分</h3>
             <div class="score-drawer__score-grid">
-              <label>
-                <span>自评分数</span>
+              <BusinessField label="自评分数" prop="selfRating">
                 <el-input
                   v-model="selfRating"
                   type="text"
@@ -229,9 +229,8 @@ function confirmSubmit(): void {
                 <small v-if="validateScoreInput(selfRating)" class="score-drawer__error">
                   {{ validateScoreInput(selfRating) }}
                 </small>
-              </label>
-              <label>
-                <span>主管分数</span>
+              </BusinessField>
+              <BusinessField label="主管分数" prop="managerRating">
                 <el-input
                   v-model="managerRating"
                   type="text"
@@ -244,11 +243,10 @@ function confirmSubmit(): void {
                 <small v-if="validateScoreInput(managerRating)" class="score-drawer__error">
                   {{ validateScoreInput(managerRating) }}
                 </small>
-              </label>
+              </BusinessField>
             </div>
 
-            <label class="score-drawer__assessment">
-              <span>自评说明</span>
+            <BusinessField label="自评说明" prop="selfAssessment">
               <el-input
                 v-model="selfAssessment"
                 type="textarea"
@@ -257,9 +255,8 @@ function confirmSubmit(): void {
                 :disabled="readOnly || !canManage"
                 data-testid="performance-self-assessment"
               />
-            </label>
-            <label class="score-drawer__assessment">
-              <span>主管评语</span>
+            </BusinessField>
+            <BusinessField label="主管评语" prop="managerAssessment">
               <el-input
                 v-model="managerAssessment"
                 type="textarea"
@@ -268,7 +265,7 @@ function confirmSubmit(): void {
                 :disabled="readOnly || !canManage"
                 data-testid="performance-manager-assessment"
               />
-            </label>
+            </BusinessField>
           </section>
 
           <section class="score-drawer__section score-drawer__section--wide">

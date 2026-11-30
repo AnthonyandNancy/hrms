@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -154,26 +156,26 @@ async function confirmSettle(record: OvertimeRecord): Promise<void> {
       </template>
       <template #cell-nextStep="{ row }">
         <div v-if="activeRecordId === Number(row.id)" class="overtime-records__form">
-          <label>
-            <span>结算方式</span>
-            <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(row.id)}`">
-              <el-option
-                v-for="option in methodOptions"
-                :key="option.value"
-                :value="option.value"
-                :label="option.label"
+          <BusinessForm :model="({ method, reason } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="结算方式" prop="method">
+              <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(row.id)}`">
+                <el-option
+                  v-for="option in methodOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  :label="option.label"
+                />
+              </el-select>
+            </BusinessField>
+            <BusinessField label="结算原因" prop="reason">
+              <el-input
+                v-model="reason"
+                :data-testid="`overtime-settlement-reason-${String(row.id)}`"
+                maxlength="255"
+                placeholder="例如：本月选择调休"
               />
-            </el-select>
-          </label>
-          <label>
-            <span>结算原因</span>
-            <el-input
-              v-model="reason"
-              :data-testid="`overtime-settlement-reason-${String(row.id)}`"
-              maxlength="255"
-              placeholder="例如：本月选择调休"
-            />
-          </label>
+            </BusinessField>
+          </BusinessForm>
           <p v-if="validationMessage" class="overtime-records__error" role="alert">
             {{ validationMessage }}
           </p>

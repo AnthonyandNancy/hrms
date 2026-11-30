@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '@/api/errors'
 import { formatBusinessDate } from '@/utils/format'
@@ -183,15 +185,16 @@ onMounted(() => {
       <template #cell-applicationStatus="{ row }">{{ applicationStatusLabel((row.applicationStatus as string | null) ?? null) }}</template>
       <template #cell-actions="{ row }">
         <div v-if="decidingId === row.travelId" class="travel-approval__decision">
-          <label>
-            <span>审批意见</span>
-            <el-input
-              v-model="comment"
-              :data-testid="`travel-decision-comment-${String(row.travelId)}`"
-              maxlength="4000"
-              placeholder="可填写审批说明"
-            />
-          </label>
+          <BusinessForm :model="({ comment } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="审批意见" prop="comment">
+              <el-input
+                v-model="comment"
+                :data-testid="`travel-decision-comment-${String(row.travelId)}`"
+                maxlength="4000"
+                placeholder="可填写审批说明"
+              />
+            </BusinessField>
+          </BusinessForm>
           <div class="travel-approval__decision-actions">
             <el-button size="small" :disabled="submitting" @click="stopDecision">返回</el-button>
             <el-button

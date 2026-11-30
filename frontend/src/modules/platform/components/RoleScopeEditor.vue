@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed } from 'vue'
 
 export type ScopeGrant = {
@@ -158,46 +160,45 @@ function onOrgUnit(grant: ScopeGrant, raw: string | number | null): void {
 
     <div v-for="grant in props.grants" :key="grant.capability" class="role-scope-editor__row" :data-scope-capability="grant.capability">
       <div class="role-scope-editor__capability">{{ capabilityLabel(grant.capability) }}</div>
-      <label class="platform-field">
-        <span>数据锚点</span>
-        <el-select
-          :data-testid="`scope-anchor-${grant.capability}`"
-          class="role-scope-editor__select"
-          :model-value="grant.anchor_type"
-          :disabled="props.disabled"
-          @update:model-value="(value: string) => onAnchor(grant, value)"
-        >
-          <el-option v-for="anchor in anchorsFor(grant.capability)" :key="anchor" :value="anchor" :label="ANCHOR_LABELS[anchor] ?? anchor" />
-        </el-select>
-      </label>
+      <BusinessForm :model="({ anchorType: grant.anchor_type, anchorId: grant.anchor_id } as unknown as Record<string, unknown>)" :columns="1" class="role-scope-editor__form">
+        <BusinessField label="数据锚点" prop="field">
+          <el-select
+            :data-testid="`scope-anchor-${grant.capability}`"
+            class="role-scope-editor__select"
+            :model-value="grant.anchor_type"
+            :disabled="props.disabled"
+            @update:model-value="(value: string) => onAnchor(grant, value)"
+          >
+            <el-option v-for="anchor in anchorsFor(grant.capability)" :key="anchor" :value="anchor" :label="ANCHOR_LABELS[anchor] ?? anchor" />
+          </el-select>
+        </BusinessField>
 
-      <label v-if="showsPicker(grant.anchor_type)" class="platform-field">
-        <span>组织单元</span>
-        <el-select
-          :data-testid="`org-unit-picker-${grant.capability}`"
-          :model-value="grant.anchor_id ?? null"
-          :disabled="props.disabled || props.orgUnitsUnavailable === true"
-          clearable
-          placeholder="请选择组织单元"
-          @update:model-value="(value: string | number | null) => onOrgUnit(grant, value)"
-        >
-          <el-option v-for="entry in flatOrgUnits" :key="entry.unit.id" :value="entry.unit.id" :label="`${'· '.repeat(entry.depth)}${unitLabel(entry.unit)}`" />
-        </el-select>
-        <span v-if="props.orgUnitsUnavailable === true" class="inline-warning">组织树暂时不可用，请稍后重试。</span>
-        <span v-else-if="flatOrgUnits.length === 0" class="muted small">组织树没有返回组织单元。</span>
-      </label>
+        <BusinessField v-if="showsPicker(grant.anchor_type)" label="组织单元" prop="field">
+          <el-select
+            :data-testid="`org-unit-picker-${grant.capability}`"
+            :model-value="grant.anchor_id ?? null"
+            :disabled="props.disabled || props.orgUnitsUnavailable === true"
+            clearable
+            placeholder="请选择组织单元"
+            @update:model-value="(value: string | number | null) => onOrgUnit(grant, value)"
+          >
+            <el-option v-for="entry in flatOrgUnits" :key="entry.unit.id" :value="entry.unit.id" :label="`${'· '.repeat(entry.depth)}${unitLabel(entry.unit)}`" />
+          </el-select>
+          <span v-if="props.orgUnitsUnavailable === true" class="inline-warning">组织树暂时不可用，请稍后重试。</span>
+          <span v-else-if="flatOrgUnits.length === 0" class="muted small">组织树没有返回组织单元。</span>
+        </BusinessField>
 
-      <label v-if="showsIdInput(grant.anchor_type)" class="platform-field" :data-testid="`anchor-id-${grant.capability}`">
-        <span>{{ grant.anchor_type === 'CASE' ? '案例编号' : '工资批次编号' }}</span>
-        <el-input
-          type="number"
-          min="1"
-          class="role-scope-editor__input"
-          :model-value="grant.anchor_id ?? ''"
-          :disabled="props.disabled"
-          @update:model-value="(value: string | number) => onAnchorId(grant, value)"
-        />
-      </label>
+        <BusinessField v-if="showsIdInput(grant.anchor_type)" :data-testid="`anchor-id-${grant.capability}`" :label="grant.anchor_type === 'CASE' ? '案例编号' : '工资批次编号'" prop="field">
+          <el-input
+            type="number"
+            min="1"
+            class="role-scope-editor__input"
+            :model-value="grant.anchor_id ?? ''"
+            :disabled="props.disabled"
+            @update:model-value="(value: string | number) => onAnchorId(grant, value)"
+          />
+        </BusinessField>
+      </BusinessForm>
 
       <p
         v-if="showsExplanation(grant.anchor_type)"

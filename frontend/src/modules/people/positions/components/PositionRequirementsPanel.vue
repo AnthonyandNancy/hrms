@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import {
   REQUIRED_REQUIREMENT_FIELDS,
   listPositionRequirements,
@@ -226,34 +227,25 @@ onBeforeUnmount(() => {
           :columns="2"
           @submit="save"
         >
-          <label
+          <BusinessField
             v-for="row in draftRows"
             :key="row.key"
-            class="requirements-panel__field"
+            :label="row.label"
+            :prop="row.key"
           >
-            <span>{{ row.label }}</span>
             <el-input
               v-model="row.value"
               :data-testid="`requirement-input-${row.key}`"
               autocomplete="off"
             />
             <small v-if="row.value !== row.baseline" class="requirements-panel__changed">已修改</small>
-          </label>
+          </BusinessField>
 
-          <label class="requirements-panel__field">
-            <span>生效日期 *</span>
-            <span data-testid="position-requirement-effective-from" class="requirements-panel__control">
-              <el-date-picker
-                v-model="effectiveFrom"
-                type="date"
-                value-format="YYYY-MM-DD"
-                aria-label="任职资格生效日期"
-              />
+          <BusinessField label="任职资格生效日期" prop="effective_from" :error="firstFieldError('effective_from')">
+            <span data-testid="position-requirement-effective-from">
+              <el-date-picker v-model="effectiveFrom" type="date" value-format="YYYY-MM-DD" aria-label="任职资格生效日期" />
             </span>
-            <small v-if="firstFieldError('effective_from') !== ''" class="requirements-panel__error">
-              {{ firstFieldError('effective_from') }}
-            </small>
-          </label>
+          </BusinessField>
 
           <div class="requirements-panel__actions">
             <span class="requirements-panel__changed-count" data-testid="requirements-changed-count">
@@ -356,17 +348,8 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
 }
 
-.requirements-panel__field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.requirements-panel__field > span {
-  font-weight: 600;
+.requirements-panel__editor :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .requirements-panel__control {
   display: flex;

@@ -3,8 +3,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -59,6 +62,8 @@ const requisitionLookupError = ref('')
 const pageError = ref<unknown>(null)
 const requisitionFilter = ref('')
 const search = ref('')
+const appliedRequisitionFilter = ref('')
+const appliedSearch = ref('')
 const movingId = ref<number | null>(null)
 const viewMode = ref<'list' | 'pipeline'>('pipeline')
 const talentPoolOnly = ref(false)
@@ -107,8 +112,8 @@ async function load(): Promise<void> {
   const [requisitionPage, candidatePage] = await Promise.allSettled([
     requisitionRead,
     listCandidates({
-      requisitionId: requisitionFilter.value === '' ? null : Number(requisitionFilter.value),
-      search: search.value,
+      requisitionId: appliedRequisitionFilter.value === '' ? null : Number(appliedRequisitionFilter.value),
+      search: appliedSearch.value,
       talentPool: talentPoolOnly.value,
     }),
   ])
@@ -136,6 +141,17 @@ async function load(): Promise<void> {
 }
 
 function applyFilters(): void {
+  appliedRequisitionFilter.value = requisitionFilter.value
+  appliedSearch.value = search.value.trim()
+  void load()
+}
+
+function resetFilters(): void {
+  requisitionFilter.value = ''
+  search.value = ''
+  appliedRequisitionFilter.value = ''
+  appliedSearch.value = ''
+  talentPoolOnly.value = false
   void load()
 }
 
@@ -291,14 +307,21 @@ onBeforeUnmount(() => {
         {{ requisitionLookupError }}
       </p>
 
-      <section class="candidate-workspace__filters" aria-label="候选人筛选">
-        <label>
-          <span>招聘需求</span>
+      <SearchPanel
+        :model-value="{ requisitionFilter, search, talentPoolOnly }"
+        :defaults="{ requisitionFilter: '', search: '', talentPoolOnly: false }"
+        :whitelist="['requisitionFilter', 'search', 'talentPoolOnly']"
+        :loading="loading"
+        class="candidate-workspace__filters"
+        aria-label="候选人筛选"
+        @query="applyFilters"
+        @reset="resetFilters"
+      >
+        <SearchField label="招聘需求" prop="requisitionFilter">
           <el-select
             v-model="requisitionFilter"
             data-testid="candidate-requisition-filter"
             :disabled="!canReadRequisitions"
-            @change="applyFilters"
           >
             <el-option value="" label="全部需求" />
             <el-option
@@ -308,22 +331,18 @@ onBeforeUnmount(() => {
               :label="`${requisition.requisitionNo} · ${requisition.title}`"
             />
           </el-select>
-        </label>
-        <label>
-          <span>搜索</span>
+        </SearchField>
+        <SearchField label="搜索" prop="search">
           <el-input
             v-model="search"
             data-testid="candidate-search"
             placeholder="候选人姓名"
-            @keyup.enter="applyFilters"
           />
-        </label>
-        <label class="candidate-workspace__checkbox">
-          <el-checkbox v-model="talentPoolOnly" data-testid="candidate-talent-pool-filter" @change="applyFilters">只看人才库</el-checkbox>
-          <span>仅看人才库</span>
-        </label>
-        <el-button class="candidate-workspace__secondary" @click="applyFilters">查询</el-button>
-      </section>
+        </SearchField>
+        <SearchField label="人才库" prop="talentPoolOnly">
+          <el-checkbox v-model="talentPoolOnly" data-testid="candidate-talent-pool-filter">仅看人才库</el-checkbox>
+        </SearchField>
+      </SearchPanel>
 
       <EmptyState
         v-if="isEmpty"
@@ -384,10 +403,9 @@ onBeforeUnmount(() => {
         该动作会写入审计，并从服务端重新读取管道。
       </p>
       <BusinessForm :model="({ moveReason } as unknown as Record<string, unknown>)" :columns="1">
-        <label>
-          <span>移动原因（可选）</span>
+        <BusinessField label="移动原因" prop="moveReason" help="可选；将记录在候选人阶段变更审计中。">
           <el-input v-model="moveReason" type="textarea" :rows="2" maxlength="500" placeholder="例如：初筛通过" />
-        </label>
+        </BusinessField>
       </BusinessForm>
       <template #footer="{ cancel }">
         <el-button :disabled="moving" @click="cancel">取消</el-button>
@@ -440,25 +458,6 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
 }
 
-.candidate-workspace__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.candidate-workspace__filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #475569;
-  font-size: 12px;
-}
-
 .candidate-workspace__note {
   margin: 0;
   color: #64748b;
@@ -467,8 +466,6 @@ onBeforeUnmount(() => {
 
 .candidate-workspace__views { display: inline-flex; gap: 6px; }
 .candidate-workspace__secondary--active { border-color: #1d4ed8; color: #1d4ed8; background: #eff6ff; }
-.candidate-workspace__checkbox { flex-direction: row !important; align-items: center; gap: 6px !important; height: 32px; }
-.candidate-workspace__checkbox input { width: 14px; height: 14px; }
 .candidate-workspace__list { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
 .candidate-workspace__list table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .candidate-workspace__list th, .candidate-workspace__list td { padding: 9px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }

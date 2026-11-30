@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ApiError } from '@/api/errors'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import {
@@ -331,8 +332,12 @@ function submit(): void {
       </div>
 
       <div class="contract-form__grid">
-        <label class="contract-field">
-          <span>员工 *</span>
+        <BusinessField
+          label="员工 *"
+          prop="employment_id"
+          :error="firstFieldError('employment_id')"
+          help="员工来自服务端授权目录；目录不可读时不能手工输入编号。"
+        >
           <el-input
             v-if="mode !== 'create'"
             :model-value="employeeLabel"
@@ -347,12 +352,9 @@ function submit(): void {
             label="选择合同员工"
             @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
           />
-          <small class="contract-field__hint">员工来自服务端授权目录；目录不可读时不能手工输入编号。</small>
-          <small v-if="firstFieldError('employment_id')" class="contract-field__error">{{ firstFieldError('employment_id') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>合同编号 *</span>
+        <BusinessField label="合同编号 *" prop="contract_no" :error="firstFieldError('contract_no')" data-testid="contract-no-error">
           <el-input
             v-model="draft.contractNo"
             data-testid="contract-no"
@@ -360,87 +362,71 @@ function submit(): void {
             :disabled="mode === 'edit'"
             autocomplete="off"
           />
-          <small v-if="firstFieldError('contract_no')" class="contract-field__error" data-testid="contract-no-error">{{ firstFieldError('contract_no') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>合同类型 *</span>
+        <BusinessField label="合同类型 *" prop="contract_type" :error="firstFieldError('contract_type')">
           <el-select v-model="draft.contractType" data-testid="contract-type">
             <el-option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
           </el-select>
-          <small v-if="firstFieldError('contract_type')" class="contract-field__error">{{ firstFieldError('contract_type') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>开始日期 *</span>
+        <BusinessField label="开始日期 *" prop="start_date" :error="firstFieldError('start_date')">
           <BusinessDatePicker
             v-model="draft.startDate"
             data-testid="contract-start"
             :disabled="mode !== 'create'"
           />
-          <small v-if="firstFieldError('start_date')" class="contract-field__error">{{ firstFieldError('start_date') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>结束日期</span>
+        <BusinessField label="结束日期" prop="end_date" :error="firstFieldError('end_date')" help="无固定期限时可留空。">
           <BusinessDatePicker
             v-model="draft.endDate"
             data-testid="contract-end"
           />
-          <small class="contract-field__hint">无固定期限时可留空。</small>
-          <small v-if="firstFieldError('end_date')" class="contract-field__error">{{ firstFieldError('end_date') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>试用期结束</span>
+        <BusinessField label="试用期结束" prop="probation_end_date" :error="firstFieldError('probation_end_date')" help="不得超过六个月且须在合同期限内。">
           <BusinessDatePicker
             v-model="draft.probationEndDate"
             data-testid="contract-probation"
           />
-          <small class="contract-field__hint">不得超过六个月且须在合同期限内。</small>
-          <small v-if="firstFieldError('probation_end_date')" class="contract-field__error">{{ firstFieldError('probation_end_date') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>工作地点</span>
+        <BusinessField label="工作地点" prop="work_location" :error="firstFieldError('work_location')" help="工作地点随版本快照保存。">
           <el-input
             v-model="draft.workLocation"
             data-testid="contract-location"
             maxlength="160"
           />
-          <small class="contract-field__hint">工作地点随版本快照保存。</small>
-          <small v-if="firstFieldError('work_location')" class="contract-field__error">{{ firstFieldError('work_location') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field">
-          <span>签署日期</span>
+        <BusinessField label="签署日期" prop="signed_on" :error="firstFieldError('signed_on')">
           <BusinessDatePicker
             v-model="draft.signedOn"
             data-testid="contract-signed"
           />
-          <small v-if="firstFieldError('signed_on')" class="contract-field__error">{{ firstFieldError('signed_on') }}</small>
-        </label>
+        </BusinessField>
 
-        <label v-if="mode === 'edit'" class="contract-field">
-          <span>变更生效日期 *</span>
+        <BusinessField v-if="mode === 'edit'" label="变更生效日期 *" prop="effective_date" :error="firstFieldError('effective_date')">
           <BusinessDatePicker
             v-model="draft.effectiveDate"
             data-testid="contract-effective"
           />
-          <small v-if="firstFieldError('effective_date')" class="contract-field__error">{{ firstFieldError('effective_date') }}</small>
-        </label>
+        </BusinessField>
 
-        <label v-if="mode !== 'create'" class="contract-field contract-field--wide">
-          <span>{{ mode === 'renew' ? '续签原因 *' : '变更原因 *' }}</span>
+        <BusinessField
+          v-if="mode !== 'create'"
+          :label="mode === 'renew' ? '续签原因 *' : '变更原因 *'"
+          prop="reason"
+          :error="firstFieldError('reason')"
+          :span="2"
+        >
           <el-input v-model="draft.reason" data-testid="contract-reason" maxlength="500" />
-          <small v-if="firstFieldError('reason')" class="contract-field__error">{{ firstFieldError('reason') }}</small>
-        </label>
+        </BusinessField>
 
-        <label class="contract-field contract-field--wide">
-          <span>条款摘要</span>
+        <BusinessField label="条款摘要" prop="terms_summary" :error="firstFieldError('terms_summary')" :span="2">
           <el-input v-model="draft.termsSummary" data-testid="contract-terms" type="textarea" :rows="3" maxlength="2000" />
-          <small v-if="firstFieldError('terms_summary')" class="contract-field__error">{{ firstFieldError('terms_summary') }}</small>
-        </label>
+        </BusinessField>
       </div>
 
       <p v-if="mode === 'edit'" class="contract-form__gap" data-testid="contract-edit-gap">
@@ -453,12 +439,17 @@ function submit(): void {
       </p>
       <p v-else-if="idempotencyHint !== ''" class="contract-form__hint">{{ idempotencyHint }}</p>
 
-      <label v-if="mode === 'create'" class="contract-field contract-field--wide">
+      <BusinessField
+        v-if="mode === 'create'"
+        label="立即生效"
+        prop="activateImmediately"
+        :span="2"
+        help="生效合同会进入有效期与到期管理；草稿不会。"
+      >
         <el-checkbox v-model="draft.activateImmediately" data-testid="contract-activate-immediately">
           保存后立即生效（不保留草稿）
         </el-checkbox>
-        <span class="contract-field__hint">生效合同会进入有效期与到期管理；草稿不会。</span>
-      </label>
+      </BusinessField>
     </BusinessForm>
 
     <template #footer="{ cancel }">
@@ -488,38 +479,8 @@ function submit(): void {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.contract-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-}
-.contract-field--wide {
-  grid-column: 1 / -1;
-}
-.contract-field > span {
-  font-weight: 600;
-}
-.contract-field input,
-.contract-field select,
-.contract-field textarea {
-  width: 100%;
-  padding: 7px 9px;
-  color: var(--color-ink);
-  font-size: 12px;
-  background: #fff;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-}
-.contract-field__hint {
-  color: var(--color-ink-muted);
-  font-size: 10px;
-}
-.contract-field__error {
-  color: var(--color-danger);
-  font-size: 10.5px;
+.contract-form__grid :deep(.el-form-item) {
+  margin-bottom: 0;
 }
 .contract-form__comparison {
   padding: 10px 12px;

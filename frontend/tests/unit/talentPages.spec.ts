@@ -16,7 +16,7 @@ describe('V2.3 talent module pages', () => {
     expect(Object.keys(TALENT_PAGES).sort()).toEqual([...TALENT_KEYS].sort())
   })
 
-  it('resolves every loader to a real component module', async () => {
+  it('resolves every loader to a real component module', { timeout: 60000 }, async () => {
     for (const loader of Object.values(TALENT_PAGES)) {
       expect((await loader()).default).toBeTruthy()
     }

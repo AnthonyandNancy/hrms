@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
@@ -156,9 +158,8 @@ onMounted(syncRowAttributes)
       <span class="leave-ledger__readonly">只读</span>
     </header>
 
-    <div class="leave-ledger__toolbar">
-      <label class="leave-ledger__field">
-        <span>假期类型</span>
+    <BusinessForm :model="({ selectedCode } as unknown as Record<string, unknown>)" :columns="1" class="leave-ledger__toolbar">
+      <BusinessField label="假期类型" prop="selectedCode">
         <el-select v-model="selectedCode" data-testid="leave-ledger-type" @change="selectType(selectedCode)">
           <el-option
             v-for="balance in props.balances"
@@ -167,7 +168,7 @@ onMounted(syncRowAttributes)
             :value="balance.leaveTypeCode"
           />
         </el-select>
-      </label>
+      </BusinessField>
       <el-button
         data-testid="leave-ledger-refresh"
         :disabled="selectedCode === '' || current.loading"
@@ -175,7 +176,7 @@ onMounted(syncRowAttributes)
       >
         刷新账本
       </el-button>
-    </div>
+    </BusinessForm>
 
     <p v-if="selectedCode === ''" class="leave-ledger__empty">暂无可查看的假期账户。</p>
 
