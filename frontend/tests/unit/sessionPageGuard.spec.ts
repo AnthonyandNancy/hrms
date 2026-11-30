@@ -95,7 +95,6 @@ describe('session page grant projection', () => {
     auth.bootstrap.mockResolvedValue(authenticated)
     auth.permissions.mockResolvedValue({
       pages: [{ page_code: 'hr-employees', path: '/hr/employees' }],
-      menus: [],
       actions: ['people.employee.read'],
       field_capabilities: [],
       scope_labels: [],
@@ -107,6 +106,7 @@ describe('session page grant projection', () => {
     await session.bootstrap()
 
     expect(session.catalogVersion).toBe(0)
+    expect(session.canonicalMenusPresent).toBe(false)
     expect(session.pages).toEqual([{ pageCode: 'hr-employees', path: '/hr/employees' }])
     expect(session.canPage('hr-employees')).toBe(true)
     expect(session.pageActions).toEqual({})
