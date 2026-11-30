@@ -391,7 +391,6 @@ function sectionLabel(key: string): string {
           :loading="loading"
           submit-test-id="leave-subject-submit"
           reset-test-id="leave-subject-reset"
-          class="leave-workspace__subject"
           data-testid="leave-subject-search"
           @query="applySubjectSearch"
           @reset="applySubjectSearch"
@@ -600,25 +599,7 @@ function sectionLabel(key: string): string {
   border-radius: 6px;
 }
 
-.leave-workspace__subject {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px 14px;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-}
 
-.leave-workspace__subject label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--color-ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-}
 
 .leave-workspace__hint {
   color: var(--color-ink-muted);

@@ -91,11 +91,13 @@ const ASSIGNMENT_LABELS: Record<string, string> = {
   PROJECT: '项目任职',
 }
 
-const defaultSearch = { asOf: businessDateToday() }
-/** Draft edited by the business-date control; it never loads by itself. */
-const searchDraft = reactive<{ asOf: string }>({ ...defaultSearch })
+const defaultSearch = { asOf: businessDateToday(), q: '' }
+/** Draft edited by the search panel; it never loads by itself. */
+const searchDraft = reactive<{ asOf: string; q: string }>({ ...defaultSearch })
 /** Applied business date read by every department query. */
 const asOf = ref(defaultSearch.asOf)
+/** Applied keyword used to filter the organisation tree. */
+const appliedQuery = ref(defaultSearch.q)
 const loading = ref(true)
 const forbidden = ref(false)
 const loadError = ref('')
@@ -148,7 +150,9 @@ function resetSearch(value: Record<string, unknown>): void {
 /** Query and reset each load the workspace exactly once. */
 function applySearch(value: Record<string, unknown>): void {
   asOf.value = typeof value.asOf === 'string' && value.asOf !== '' ? value.asOf : defaultSearch.asOf
+  appliedQuery.value = typeof value.q === 'string' ? value.q : ''
   searchDraft.asOf = asOf.value
+  searchDraft.q = appliedQuery.value
   void loadWorkspace()
 }
 const moveFormModel = computed<Record<string, unknown>>(() => ({
@@ -616,6 +620,9 @@ watch(
       @query="querySearch"
       @reset="resetSearch"
     >
+      <SearchField label="搜索部门" prop="q">
+        <el-input v-model="searchDraft.q" data-testid="department-search" clearable placeholder="部门名称或编码" aria-label="搜索部门" />
+      </SearchField>
       <SearchField label="业务日期" prop="asOf">
         <BusinessDatePicker v-model="searchDraft.asOf" data-testid="department-as-of" aria-label="业务日期" placeholder="选择业务日期" />
       </SearchField>
@@ -714,6 +721,7 @@ watch(
               v-else
               :nodes="tree"
               :selected-id="selectedId"
+              :filter="appliedQuery"
               @select="selectDepartment"
             />
           </div>
@@ -1109,9 +1117,6 @@ watch(
 </template>
 
 <style scoped>
-.department-asof-form {
-  width: 220px;
-}
 .department-asof-form :deep(.el-form-item) {
   margin-bottom: 0;
 }

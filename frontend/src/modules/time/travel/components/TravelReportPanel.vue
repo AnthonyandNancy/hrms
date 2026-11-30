@@ -123,7 +123,6 @@ function openDetail(row: TravelReportRow): void {
       :model-value="searchDraft"
       :defaults="defaultSearch"
       :loading="loading"
-      class="travel-report__filters"
       submit-test-id="travel-report-load"
       data-testid="travel-report-filters"
       @query="applySearch"
@@ -220,9 +219,6 @@ function openDetail(row: TravelReportRow): void {
 .travel-report__header h2 { margin: 0; font-size: 18px; }
 .travel-report__muted { margin: 3px 0 0; color: #64748b; font-size: 11.5px; line-height: 1.5; }
 .travel-report__badge { padding: 3px 8px; color: #1d4ed8; font-size: 10.5px; background: #eff6ff; border-radius: 999px; }
-.travel-report__filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
-.travel-report__filters label { display: flex; flex-direction: column; gap: 3px; font-size: 11px; }
-.travel-report__filters input { min-width: 150px; padding: 6px 8px; font: inherit; font-size: 11.5px; border: 1px solid #cbd5e1; border-radius: 6px; }
 .travel-report__metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
 .travel-report__metrics span { color: #64748b; font-size: 10.5px; }
 .travel-report__metrics strong { display: block; margin-top: 3px; font-size: 16px; }

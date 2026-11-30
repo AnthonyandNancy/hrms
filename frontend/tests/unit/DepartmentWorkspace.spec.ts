@@ -242,13 +242,19 @@ describe('department workspace', () => {
     expect(wrapper.find('[data-testid="dept-node-2"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="dept-node-2"]').text()).toContain('在编 3 人')
 
-    const search = wrapper.get('[data-testid="dept-search"]')
+    // The keyword is a search-panel condition: typing is draft-only and the
+    // query action applies it to the tree.
+    const search = wrapper.get('[data-testid="department-search"]')
     await search.setValue('TA')
+    await wrapper.get('.department-asof-form').trigger('submit')
+    await flushPromises()
     expect(wrapper.find('[data-testid="dept-node-3"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="dept-node-3"]').text()).toContain('在编 1 人')
     expect(wrapper.find('[data-testid="dept-node-1"]').exists()).toBe(false)
 
-    await search.setValue('运营')
+    await wrapper.get('[data-testid="department-search"]').setValue('运营')
+    await wrapper.get('.department-asof-form').trigger('submit')
+    await flushPromises()
     expect(wrapper.find('[data-testid="dept-node-4"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="dept-node-3"]').exists()).toBe(false)
   })

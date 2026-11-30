@@ -2,8 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick, resolveComponent } from 'vue'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -486,6 +486,38 @@ describe('shared field layout contracts', () => {
   it('keeps the business date picker root full width', () => {
     const source = sourceOf('BusinessDatePicker.vue')
     expect(source).toMatch(/width:\s*100%/)
+  })
+
+  it('keeps the search panel as the only layout owner for its grid and actions', () => {
+    const panel = sourceOf('SearchPanel.vue')
+    expect(panel).toMatch(/\.search-panel\s*\{[^}]*display:\s*grid/s)
+    expect(panel).toMatch(/\.search-panel\s*\{[^}]*width:\s*100%/s)
+    expect(panel).toContain('search-panel__actions')
+
+    // A caller class that declares display:flex on <SearchPanel> overrides the
+    // panel grid and makes the actions row overlap the fields. Plain string
+    // scanning keeps the check readable and avoids nested-regex escaping.
+    const modules = readdirSync(resolve(process.cwd(), 'src/modules'), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.vue'))
+      .map((entry) => join(entry.parentPath ?? '', entry.name))
+    const offenders: string[] = []
+    for (const file of modules) {
+      const source = readFileSync(file, 'utf8')
+      const openTag = source.match(/<SearchPanel[\s\S]*?>/)
+      if (openTag === null) continue
+      const classAttr = openTag[0].match(/class="([^"]+)"/)
+      if (classAttr === null) continue
+      for (const cls of (classAttr[1] ?? '').split(/\s+/).filter(Boolean)) {
+        const ruleStart = source.indexOf('.' + cls + ' {')
+        if (ruleStart === -1) continue
+        const ruleEnd = source.indexOf('}', ruleStart)
+        const rule = source.slice(ruleStart, ruleEnd)
+        if (rule.includes('display: flex') || rule.includes('display: flex;')) {
+          offenders.push(file + ': .' + cls)
+        }
+      }
+    }
+    expect(offenders).toEqual([])
   })
 
   it('keeps FormDrawer and FormDialog as the only overlay body padding owners', () => {

@@ -460,7 +460,6 @@ function closeTemplatesView(): void {
         :loading="loading"
         submit-test-id="notice-filter-submit"
         reset-test-id="notice-filter-reset"
-        class="notice-toolbar"
         @query="querySearch"
         @reset="resetSearch"
       >
@@ -623,12 +622,6 @@ function closeTemplatesView(): void {
 </template>
 
 <style scoped>
-.notice-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
 .notice-filters {
   display: flex;

@@ -424,7 +424,6 @@ onMounted(() => {
             :loading="loading"
             submit-test-id="overtime-subject-submit"
             reset-test-id="overtime-subject-reset"
-            class="overtime-workspace__subject"
             data-testid="overtime-subject-search"
             @query="applySubjectSearch"
             @reset="applySubjectSearch"
@@ -617,15 +616,6 @@ onMounted(() => {
   opacity: 0.55;
 }
 
-.overtime-workspace__subject {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-}
 
 .overtime-workspace__hint {
   color: #64748b;

@@ -100,11 +100,20 @@ function reset(): void {
 <style scoped>
 .search-panel {
   display: grid;
+  /* Conditions first, actions on their own row below: the panel is the layout
+     owner so no caller has to reorder or re-wrap the buttons. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--v25-space-3);
   padding: var(--v25-space-4);
   background: var(--v25-surface);
   border: 1px solid var(--v25-border);
   border-radius: var(--v25-radius-card);
+  /* Fill the content column by default. A caller that nests the panel in a
+     narrow slot (header action, side pane) must opt in explicitly, so the
+     filter area never silently collapses to a squeezed column. */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   /* The panel may render narrower than the viewport (Drawer, split pane), so
      its grid follows the panel width instead of the window width. */
   container-type: inline-size;
@@ -117,10 +126,19 @@ function reset(): void {
   min-width: 0;
 }
 
+/* A field that is the only child of a multi-column grid should not be
+   stretched to a third of the row and then squeezed by its own label; give a
+   lone condition the full row so the label and control keep their rhythm. */
+.search-panel__grid > :only-child {
+  grid-column: 1 / -1;
+}
+
 .search-panel__actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: var(--v25-space-2);
+  min-height: var(--v25-control-height);
 }
 
 .search-panel :deep(.el-form-item__label) {

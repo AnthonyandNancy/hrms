@@ -320,7 +320,6 @@ onMounted(() => {
         submit-test-id="notification-filter-submit"
         reset-test-id="notification-filter-reset"
         data-testid="notification-filters"
-        class="notification-toolbar"
         @query="querySearch"
         @reset="resetSearch"
       >
@@ -458,12 +457,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.notification-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-}
 .notification-filter-group {
   display: inline-flex;
   flex-wrap: wrap;

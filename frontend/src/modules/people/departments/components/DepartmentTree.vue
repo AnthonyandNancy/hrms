@@ -2,11 +2,12 @@
 import { computed, ref } from 'vue'
 import type { DepartmentNode } from '../api'
 import { departmentTypeLabel } from '../api'
-import SearchField from '@/shared/ui/SearchField.vue'
 
 const props = defineProps<{
   nodes: DepartmentNode[]
   selectedId: number | null
+  /** Keyword applied by the page search panel; the tree only renders it. */
+  filter?: string
 }>()
 
 const emit = defineEmits<{
@@ -20,10 +21,9 @@ type VisibleNode = {
   depth: number
 }
 
-const query = ref('')
 const expanded = ref<Set<number>>(new Set())
 
-const normalizedQuery = computed(() => query.value.trim().toLowerCase())
+const normalizedQuery = computed(() => (props.filter ?? '').trim().toLowerCase())
 
 function flatten(nodes: readonly DepartmentNode[], depth = 0): VisibleNode[] {
   const rows: VisibleNode[] = []
@@ -75,18 +75,6 @@ function headcountLabel(value: number | null): string {
 
 <template>
   <section class="department-tree" aria-label="组织架构树">
-    <!-- The tree search filters locally and instantly; it is a field, not a
-         query/reset search panel, so it only needs real ElFormItem structure. -->
-    <SearchField class="department-tree__search" label="搜索部门" prop="deptSearch" label-width="64px">
-      <el-input
-        v-model="query"
-        data-testid="dept-search"
-        clearable
-        placeholder="按部门名称或编码搜索"
-        aria-label="搜索部门"
-      />
-    </SearchField>
-
     <div v-if="normalizedQuery !== ''" class="department-tree__hint" data-testid="dept-search-hint">
       全树匹配 {{ rows.length }} 个节点；清空搜索后按层级展开。
     </div>
@@ -131,7 +119,7 @@ function headcountLabel(value: number | null): string {
     </ul>
 
     <p v-else class="department-tree__empty" data-testid="dept-tree-empty">
-      没有匹配“{{ query }}”的部门。可按部门名称或编码重试。
+      没有匹配“{{ props.filter }}”的部门。可按部门名称或编码重试。
     </p>
   </section>
 </template>
