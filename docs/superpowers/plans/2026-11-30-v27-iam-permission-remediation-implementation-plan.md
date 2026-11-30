@@ -2235,3 +2235,18 @@ Verification:
 - 新增修改范围：
   - `backend/tests/Unit/Authorization/CapabilityCatalogTest.php`
 - 风险与验证：只更新新增读取能力的预期和断言；运行 targeted capability catalog test、`actions:check` 与 PHP contract tests。
+
+### Adjustment 5 — Step 4 旧基线测试同步
+
+- 原计划：Step 4 只更新 `SyncCapabilitiesPreservesCustomGrantsTest` 一个旧测试。
+- 新发现：7 个现有测试文件仍断言 `SYSTEM_ADMIN` wildcard、`roles.is_template`、旧同步命令隐式 seed 角色/page grants、安装器绑定 `SYSTEM_ADMIN` 等已废弃语义，产生 11 个已知失败。
+- 为什么需要调整：这些测试直接耦合 Step 4 已批准的新合同；不更新会留下已知红灯，或诱使实现回退到旧双轨语义。
+- 新增修改范围：
+  - `backend/tests/Unit/Authorization/CapabilityCatalogCoverageTest.php`
+  - `backend/tests/Unit/Authorization/RoleTemplateCoverageTest.php`
+  - `backend/tests/Feature/IAM/RolePagesTest.php`
+  - `backend/tests/Feature/IAM/SuperadminBaselineTest.php`
+  - `backend/tests/Feature/Install/InstallCommandTest.php`
+  - `backend/tests/Unit/IAM/IamCommandsTest.php`
+  - `backend/tests/Feature/Authorization/RoleAssignmentTest.php`
+- 风险与验证：只更新 fixture/断言到 `kind/status`、`SUPER_ADMIN` 和独立 `iam:seed-role-presets`，不放宽安全断言；运行这 7 个测试及 Step 4 targeted matrix。其余 `is_template` 生产读写点按既有 Step 6/8/9/10 范围处理。
