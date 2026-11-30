@@ -54,7 +54,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, API capabilities, service APIs and service actions.');
     }
 
-    public function test_contract_records_37_pages_150_page_actions_85_service_actions_and_no_system_permissions_yet(): void
+    public function test_contract_records_37_pages_150_page_actions_92_service_actions_and_no_system_permissions_yet(): void
     {
         $root = $this->repositoryRoot();
         /** @var array<string, mixed> $resources */
@@ -72,7 +72,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertCount(37, $pages);
         $this->assertCount(150, $pageActions);
-        $this->assertCount(85, $serviceActions);
+        $this->assertCount(92, $serviceActions);
         $this->assertArrayNotHasKey('system-permissions', $pages, 'system-permissions must remain absent until Step 12.');
     }
 
@@ -232,7 +232,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(243, $rows);
+        $this->assertCount(250, $rows);
         $this->assertCount(150, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
@@ -251,7 +251,7 @@ final class V27RegisteredResourceContractTest extends TestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $this->assertCount(85, $gapDocument['gaps']);
+        $this->assertCount(92, $gapDocument['gaps']);
         $this->assertCount(8, $gapDocument['capabilityGaps']);
         $nonPageDispositions = ['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'];
         foreach (array_merge($gapDocument['gaps'], $gapDocument['capabilityGaps']) as $gap) {
@@ -262,17 +262,17 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertArrayHasKey('historical', $gapDocument['measurement']);
         $this->assertSame([
             'measuredAt' => '2026-12-01',
-            'capabilityGuardedWrites' => 231,
-            'labelledWrites' => 231,
+            'capabilityGuardedWrites' => 238,
+            'labelledWrites' => 238,
             'unlabelledWrites' => 0,
             'unguardedPublicWrites' => ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
             'registeredPages' => 37,
             'pageActions' => 150,
             'uniquePageActionApis' => 146,
-            'serviceActions' => 85,
-            'writeGaps' => 85,
+            'serviceActions' => 92,
+            'writeGaps' => 92,
             'capabilityGaps' => 8,
-            'dispositionRows' => 243,
+            'dispositionRows' => 250,
         ], $gapDocument['measurement']['current']);
     }
 

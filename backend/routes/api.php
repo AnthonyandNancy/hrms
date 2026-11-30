@@ -9,6 +9,7 @@ use App\Modules\IAM\Http\Controllers\AccessReviewController;
 use App\Modules\IAM\Http\Controllers\AuditQueryController;
 use App\Modules\IAM\Http\Controllers\AuthController;
 use App\Modules\IAM\Http\Controllers\AuthorizationAdminController;
+use App\Modules\IAM\Http\Controllers\AuthorizationPreviewController;
 use App\Modules\IAM\Http\Controllers\BreakGlassController;
 use App\Modules\IAM\Http\Controllers\DataScopeAdminController;
 use App\Modules\IAM\Http\Controllers\FieldPolicyAdminController;
@@ -16,6 +17,7 @@ use App\Modules\IAM\Http\Controllers\MeController;
 use App\Modules\IAM\Http\Controllers\MenuAdminController;
 use App\Modules\IAM\Http\Controllers\MfaController;
 use App\Modules\IAM\Http\Controllers\PageAdminController;
+use App\Modules\IAM\Http\Controllers\PermissionAdminController;
 use App\Modules\IAM\Http\Controllers\PermissionPreviewController;
 use App\Modules\IAM\Http\Controllers\RegisteredResourceController;
 use App\Modules\IAM\Http\Controllers\RoleAdminController;
@@ -202,6 +204,39 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::post('/system/pages/{pageCode}/disable', [PageAdminController::class, 'disable'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.disable,COMPANY'])->name('system.pages.disable');
     Route::delete('/system/pages/{pageCode}', [PageAdminController::class, 'destroy'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.delete,COMPANY'])->name('system.pages.destroy');
     Route::get('/system/registered-resources', [RegisteredResourceController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('system.registered-resources.index');
+
+    Route::get('/system/pages/{pageCode}/permissions', [PermissionAdminController::class, 'pagePermissions'])
+        ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
+        ->name('system.pages.permissions.show');
+    Route::put('/system/pages/{pageCode}/permissions', [PermissionAdminController::class, 'replacePagePermissions'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.bind-permission,COMPANY'])
+        ->name('system.pages.permissions.replace');
+
+    Route::get('/system/permissions', [PermissionAdminController::class, 'index'])
+        ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
+        ->name('system.permissions.index');
+    Route::post('/system/permissions', [PermissionAdminController::class, 'store'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.create,COMPANY'])
+        ->name('system.permissions.store');
+    Route::get('/system/permissions/{code}', [PermissionAdminController::class, 'show'])
+        ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
+        ->name('system.permissions.show');
+    Route::patch('/system/permissions/{code}', [PermissionAdminController::class, 'update'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.update,COMPANY'])
+        ->name('system.permissions.update');
+    Route::post('/system/permissions/{code}/retire', [PermissionAdminController::class, 'retire'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.retire,COMPANY'])
+        ->name('system.permissions.retire');
+    Route::post('/system/permissions/{code}/activate', [PermissionAdminController::class, 'activate'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.activate,COMPANY'])
+        ->name('system.permissions.activate');
+    Route::delete('/system/permissions/{code}', [PermissionAdminController::class, 'destroy'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.retire,COMPANY'])
+        ->name('system.permissions.destroy');
+
+    Route::post('/system/authorization/preview-change', [AuthorizationPreviewController::class, 'preview'])
+        ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
+        ->name('system.authorization.preview-change');
 
     Route::get('/system/menus', [MenuAdminController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.menu.manage,COMPANY'])->name('system.menus.index');
     Route::post('/system/menus', [MenuAdminController::class, 'store'])->middleware(['mfa.enrolled', 'capability:iam.menu.manage,COMPANY'])->name('system.menus.store');

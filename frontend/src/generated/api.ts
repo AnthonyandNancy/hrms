@@ -4828,6 +4828,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List database-published permission metadata and lifecycle state
+         * @description Returns code-owned capability semantics joined to database-owned Chinese metadata, lifecycle state, related pages and reverse role/user usage. DRAFT and RETIRED rows are visible to the manager but never become role-authorization choices.
+         */
+        get: operations["listAdminPermissions"];
+        put?: never;
+        /**
+         * Register a compiled capability as a DRAFT permission row
+         * @description Only a capability code already owned by CapabilityCatalog may be registered. API, actions, anchor types, field ceiling, risk and implementation identity are read from the compiled contract. New rows default to DRAFT, are not authorizable in DRAFT, and may start ACTIVE only when a compiled implementation exists.
+         */
+        post: operations["createAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read permission metadata, implementation and reverse usage */
+        get: operations["showAdminPermission"];
+        put?: never;
+        post?: never;
+        /**
+         * Physically delete an unreferenced DRAFT permission
+         * @description A referenced or non-DRAFT capability is rejected with 409. Published capabilities use POST /v1/system/permissions/{code}/retire.
+         */
+        delete: operations["deleteAdminPermissionDraft"];
+        options?: never;
+        head?: never;
+        /**
+         * Update database-owned Chinese permission metadata
+         * @description Only name_zh, module_code and description_zh are editable. Lifecycle transitions use activate/retire; compiled code, API, actions, anchors, field ceiling, risk and registry identity are immutable.
+         */
+        patch: operations["updateAdminPermission"];
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a capability while preserving grants and reverse references
+         * @description Protected recovery-governance capabilities are rejected. Retirement immediately removes the capability from runtime authorization without deleting historical role grants. The response includes role, user and page impact.
+         */
+        post: operations["retireAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate a permission after revalidating its compiled implementation
+         * @description Activation never recreates role grants. A capability without a real registered API implementation returns 409 CAPABILITY_NOT_IMPLEMENTED.
+         */
+        post: operations["activateAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read page read/action permission relations and impact
+         * @description Shared by the page drawer and permission drawer. The response exposes only compiled page actions plus database publication state and impact.
+         */
+        get: operations["showPagePermissions"];
+        /**
+         * Replace page read/action permission relations from the compiled contract
+         * @description Accepts only registered page action_key values and their exact compiled capability_code. Adding a relation never grants any role. Removing the final use of a page-owned capability requires explicit confirmation before orphaned role grants are removed and affected users are rebuilt.
+         */
+        put: operations["replacePagePermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/authorization/preview-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview page, permission, role or user authorization impact
+         * @description Returns the proposed diff, scope/field deltas, affected roles/users and blocker list without writing any business table, bumping auth_version or publishing a catalog revision.
+         */
+        post: operations["previewAuthorizationChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/system/pages": {
         parameters: {
             query?: never;
@@ -7920,6 +8053,278 @@ export interface components {
                 diff: {
                     [key: string]: unknown;
                 };
+            };
+        };
+        PermissionCapabilitySummary: {
+            code: string;
+            name_zh: string;
+            exists: boolean;
+            state: string;
+            risk?: string | null;
+            field_profile_max?: string | null;
+            protected?: boolean;
+            implemented?: boolean;
+        };
+        PermissionAdminImpact: {
+            role_count: number;
+            role_codes: string[];
+            user_count: number;
+            user_ids: number[];
+            page_count: number;
+            page_codes: string[];
+            action_count: number;
+            direct_binding_count: number;
+        };
+        PermissionRelatedPage: {
+            page_code: string;
+            name_zh: string;
+            state: string;
+            /** @enum {string} */
+            source: "PUBLISHED" | "COMPILED";
+            relations: ("READ" | "ACTION")[];
+            read_capability: boolean;
+            action_keys: string[];
+            action_count: number;
+        };
+        PermissionApiDetail: {
+            api: string;
+            method: string;
+            path: string;
+            implemented: boolean;
+        };
+        PermissionAdminPage: {
+            code: string;
+            name_zh: string;
+            name?: string;
+            module_code: string | null;
+            module?: string | null;
+            description_zh?: string | null;
+            description?: string | null;
+            resource: string;
+            actions: string[];
+            action_types?: string[];
+            anchor_types: ("SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY")[];
+            /** @enum {string} */
+            field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
+            /** @enum {string} */
+            risk: "low" | "medium" | "high" | "critical";
+            sod_group?: string | null;
+            /** @enum {string} */
+            state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            status: string;
+            protected: boolean;
+            version: number;
+            registry_ref?: string | null;
+            related_pages: components["schemas"]["PermissionRelatedPage"][];
+            related_page_count: number;
+            additional_page_count?: number;
+            related_page_codes?: string[];
+            role_count: number;
+            role_codes?: string[];
+            user_count: number;
+            user_ids?: number[];
+            direct_binding_count?: number;
+            references?: {
+                [key: string]: unknown;
+            };
+            apis: string[];
+            api_details: components["schemas"]["PermissionApiDetail"][];
+            implemented?: boolean;
+            /** @enum {string} */
+            implementation_state: "IMPLEMENTED" | "UNIMPLEMENTED";
+            catalog_version: number;
+            can_activate?: boolean;
+            can_retire?: boolean;
+            can_delete?: boolean;
+            /** Format: date-time */
+            synced_at?: string | null;
+            impact?: components["schemas"]["PermissionAdminImpact"];
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        PermissionAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: components["schemas"]["PermissionAdminPage"];
+        };
+        PermissionAdminListEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                items: components["schemas"]["PermissionAdminPage"][];
+                page: number;
+                page_size: number;
+                total: number;
+                catalog_version: number;
+                sort?: string;
+                /** @enum {string} */
+                direction?: "asc" | "desc";
+                source_hash: string;
+                /** Format: date */
+                as_of?: string;
+                /** @enum {string} */
+                freshness: "LIVE" | "MATERIALIZED" | "STALE";
+                partial: boolean;
+                partial_reason?: string | null;
+                drilldown?: {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        PermissionCreateRequest: {
+            code: string;
+            name_zh?: string | null;
+            module_code?: string | null;
+            description_zh?: string | null;
+            catalog_version: number;
+            reason?: string | null;
+            /**
+             * @default DRAFT
+             * @enum {string}
+             */
+            state: "DRAFT" | "ACTIVE";
+        };
+        PermissionUpdateRequest: {
+            expected_version: number;
+            catalog_version: number;
+            name_zh?: string;
+            module_code?: string | null;
+            description_zh?: string | null;
+            reason?: string | null;
+        };
+        PermissionTransitionRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PermissionDeleteRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PermissionDeleteEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                code: string;
+                /** @constant */
+                deleted: true;
+                state: null;
+                version: number;
+                catalog_version: number;
+            };
+        };
+        PagePermissionAction: {
+            action_key: string;
+            capability_code: string;
+            label_zh: string;
+            label?: string;
+            api?: string;
+            sort_order: number;
+            /** @enum {string} */
+            state: "ACTIVE" | "RETIRED";
+            registry_ref: string;
+            version: number;
+            capability?: components["schemas"]["PermissionCapabilitySummary"];
+            shared_page_codes?: string[];
+            shared_page_count?: number;
+        };
+        PagePermissionAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                page: {
+                    id?: number;
+                    page_code: string;
+                    name_zh: string;
+                    node_type?: string;
+                    route_key?: string | null;
+                    path?: string | null;
+                    component_key?: string | null;
+                    required_read_code?: string | null;
+                    /** @enum {string} */
+                    state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                    protected?: boolean;
+                    version: number;
+                    catalog_version: number;
+                    updated_by?: number | null;
+                    /** Format: date-time */
+                    updated_at?: string | null;
+                };
+                read_capability: components["schemas"]["PermissionCapabilitySummary"];
+                actions: components["schemas"]["PagePermissionAction"][];
+                available_actions: {
+                    [key: string]: unknown;
+                }[];
+                impact: {
+                    [key: string]: unknown;
+                };
+                shared_page_count: number;
+                shared_capabilities?: {
+                    [key: string]: unknown;
+                }[];
+                orphan_removal?: {
+                    [key: string]: unknown;
+                };
+                catalog_version: number;
+                version: number;
+            };
+        };
+        PagePermissionReplaceRequest: {
+            expected_version: number;
+            catalog_version: number;
+            read_capability: string;
+            actions: {
+                action_key: string;
+                capability_code: string;
+                sort_order?: number;
+                /** @enum {string} */
+                state?: "ACTIVE" | "RETIRED";
+            }[];
+            reason: string;
+            /** @default false */
+            confirm_remove_orphans: boolean;
+        };
+        AuthorizationPreviewRequest: {
+            /** @enum {string} */
+            change_type: "PAGE" | "PERMISSION" | "ROLE" | "USER" | "page" | "permission" | "role" | "user";
+            catalog_version?: number;
+            target?: {
+                [key: string]: unknown;
+            } | null;
+            proposed?: {
+                [key: string]: unknown;
+            } | null;
+            page_code?: string | null;
+            capability_code?: string | null;
+            permission_code?: string | null;
+            role_code?: string | null;
+            user_id?: number | null;
+        };
+        AuthorizationPreviewEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                /** @enum {string} */
+                change_type: "PAGE" | "PERMISSION" | "ROLE" | "USER";
+                target?: {
+                    [key: string]: unknown;
+                };
+                diff: {
+                    [key: string]: unknown;
+                };
+                scope_delta: {
+                    [key: string]: unknown;
+                }[];
+                field_delta: {
+                    [key: string]: unknown;
+                }[];
+                affected_role_count: number;
+                affected_user_count: number;
+                affected_roles?: string[];
+                affected_users?: number[];
+                blockers: {
+                    [key: string]: unknown;
+                }[];
+                warnings?: {
+                    [key: string]: unknown;
+                }[];
+                catalog_version: number;
+                /** @constant */
+                read_only: true;
+                /** @constant */
+                writes_performed: false;
             };
         };
         RegisteredResourceAction: {
@@ -20127,6 +20532,345 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminPermissions: {
+        parameters: {
+            query?: {
+                code?: string;
+                name?: string;
+                module?: string;
+                state?: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                risk?: "low" | "medium" | "high" | "critical";
+                resource?: string;
+                action?: string;
+                related_page?: string;
+                page_code?: string;
+                role?: string;
+                implemented?: boolean;
+                sort?: "code" | "name" | "name_zh" | "module" | "module_code" | "state" | "status" | "risk" | "role_count" | "user_count" | "version";
+                direction?: "asc" | "desc";
+                page?: number;
+                page_size?: number;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated permission catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminListEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft capability metadata created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Permission detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteAdminPermissionDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeleteEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Permission metadata updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    retireAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Capability retired with impact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    activateAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Capability activated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showPagePermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page permission detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagePermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replacePagePermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagePermissionReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Page permission relations replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagePermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    previewAuthorizationChange: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizationPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Read-only authorization impact preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationPreviewEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];

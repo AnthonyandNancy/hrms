@@ -1,0 +1,751 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\IAM;
+
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\FieldProfile;
+use App\Shared\Time\Clock;
+use App\Shared\Time\FrozenClock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsCapabilityStates;
+use Tests\TestCase;
+
+/**
+ * V2.7 Step 8 shared page-permission relation API and authorization preview.
+ */
+final class V27PagePermissionApiTest extends TestCase
+{
+    use AuthenticatesRequests;
+    use RefreshDatabase;
+    use SeedsCapabilityStates;
+
+    private FrozenClock $clock;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('hrms.default_timezone', 'Asia/Shanghai');
+        config()->set('iam.mfa.enabled', false);
+        $this->clock = new FrozenClock('2026-12-01T02:00:00Z');
+        $this->app->instance(Clock::class, $this->clock);
+        $this->seedActiveCapabilityStates();
+        $this->seedPageAdminBootstrap();
+    }
+
+    public function test_show_and_replace_use_the_compiled_action_contract_without_granting_any_role(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $resource = app(RegisteredResourceCatalog::class)->find('attendance');
+        $this->assertNotNull($resource);
+
+        $show = $this->getJson('/v1/system/pages/attendance/permissions', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.page.page_code', 'attendance')
+            ->assertJsonPath('data.read_capability.code', 'time.attendance.read')
+            ->json('data');
+
+        $this->assertCount(count($resource['actions']), $show['available_actions']);
+        $this->assertCount(count($resource['actions']), $show['actions']);
+        $this->assertSame((int) $published['version'], (int) $show['page']['version']);
+
+        $compiled = $this->compiledAction($resource, 'attendance.shift.create');
+        $replaced = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => $published['version'],
+            'catalog_version' => $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => (string) $compiled['capability_code'],
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '只保留合成排班创建动作。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-replace'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.actions')
+            ->assertJsonPath('data.actions.0.action_key', 'attendance.shift.create')
+            ->assertJsonPath('data.actions.0.capability_code', 'time.shift.manage')
+            ->assertJsonPath('data.page.version', (int) $published['version'] + 1)
+            ->json('data');
+
+        $this->assertSame(1, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $this->assertDatabaseHas('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+            'capability_code' => 'time.shift.manage',
+            'state' => 'ACTIVE',
+            'sort_order' => 10,
+        ]);
+        $this->assertSame(0, RoleCapability::query()->count());
+        $this->assertGreaterThan((int) $published['catalog_version'], (int) $replaced['catalog_version']);
+        $this->assertDatabaseHas('audit_events', [
+            'actor_user_id' => (int) $actor->id,
+            'action' => 'iam.page.permissions.changed',
+            'aggregate_type' => 'iam_page',
+            'aggregate_id' => 'attendance',
+        ]);
+
+        $this->getJson('/v1/system/pages/attendance/permissions', $headers)
+            ->assertOk()
+            ->assertJsonCount(1, 'data.actions');
+    }
+
+    public function test_replace_rejects_unknown_actions_capability_substitution_and_arbitrary_api_fields_atomically(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $resource = app(RegisteredResourceCatalog::class)->find('attendance');
+        $this->assertNotNull($resource);
+        $actionCount = IamPageAction::query()->where('page_code', 'attendance')->count();
+        $revisionCount = IamCatalogRevision::query()->count();
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+        $validAction = $this->compiledAction($resource, 'attendance.shift.create');
+        $base = [
+            'expected_version' => $published['version'],
+            'catalog_version' => $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'reason' => '非法页面动作合同必须整体回滚。',
+            'confirm_remove_orphans' => false,
+        ];
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$base,
+            'actions' => [[
+                'action_key' => 'not.registered',
+                'capability_code' => 'iam.permission.read',
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+        ], $this->writeHeaders($headers, 'page-permission-unknown-action'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_ACTION');
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$base,
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => 'iam.permission.read',
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+        ], $this->writeHeaders($headers, 'page-permission-capability-substitution'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ACTION_CAPABILITY_NOT_ALLOWED');
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$base,
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => (string) $validAction['capability_code'],
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+                'api' => 'DELETE /v1/arbitrary',
+            ]],
+        ], $this->writeHeaders($headers, 'page-permission-arbitrary-api'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ACTION_IDENTITY_IMMUTABLE');
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$base,
+            'read_capability' => 'iam.permission.read',
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => (string) $validAction['capability_code'],
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+        ], $this->writeHeaders($headers, 'page-permission-read-substitution'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'PAGE_READ_CAPABILITY_IMMUTABLE');
+
+        $this->assertSame($actionCount, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'attendance',
+            'version' => (int) $published['version'],
+        ]);
+    }
+
+    public function test_removing_a_shared_capability_keeps_the_other_page_relation_and_role_grant(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $employees = $this->createAndPublishPage($headers, 'hr-employees', 0);
+        $detail = $this->createAndPublishPage($headers, 'employee-detail', $employees['catalog_version']);
+        $employeeResource = app(RegisteredResourceCatalog::class)->find('hr-employees');
+        $detailResource = app(RegisteredResourceCatalog::class)->find('employee-detail');
+        $this->assertNotNull($employeeResource);
+        $this->assertNotNull($detailResource);
+
+        $employeeAction = $this->compiledAction($employeeResource, 'hr.employees.create.employment');
+        $detailAction = $this->compiledAction($detailResource, 'employee.change.submit');
+        $this->assertSame('people.employee.manage', $employeeAction['capability_code']);
+        $this->assertSame('people.employee.manage', $detailAction['capability_code']);
+
+        $employeeConfigured = $this->putJson('/v1/system/pages/hr-employees/permissions', [
+            'expected_version' => $employees['version'],
+            'catalog_version' => $detail['catalog_version'],
+            'read_capability' => 'people.employee.read',
+            'actions' => [[
+                'action_key' => 'hr.employees.create.employment',
+                'capability_code' => 'people.employee.manage',
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '共享动作配置一。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-shared-first'))
+            ->assertOk()
+            ->json('data');
+
+        $detailConfigured = $this->putJson('/v1/system/pages/employee-detail/permissions', [
+            'expected_version' => $detail['version'],
+            'catalog_version' => $employeeConfigured['catalog_version'],
+            'read_capability' => 'people.employee.read',
+            'actions' => [[
+                'action_key' => 'employee.change.submit',
+                'capability_code' => 'people.employee.manage',
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '共享动作配置二。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-shared-second'))
+            ->assertOk()
+            ->json('data');
+
+        $role = $this->role('SHARED_PAGE_ROLE');
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'people.employee.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        foreach (['hr-employees', 'employee-detail'] as $pageCode) {
+            RolePage::query()->create([
+                'role_code' => (string) $role->code,
+                'page_code' => $pageCode,
+                'created_at' => $this->clock->now(),
+            ]);
+        }
+        UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic shared page relation.',
+            'auth_version' => (int) $actor->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+        $authVersion = (int) $actor->auth_version;
+
+        $removed = $this->putJson('/v1/system/pages/hr-employees/permissions', [
+            'expected_version' => $employeeConfigured['page']['version'],
+            'catalog_version' => $detailConfigured['catalog_version'],
+            'read_capability' => 'people.employee.read',
+            'actions' => [],
+            'reason' => '解除一个共享页面关系。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-shared-remove'))
+            ->assertOk()
+            ->assertJsonPath('data.orphan_removal.role_count', 0)
+            ->json('data');
+
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => (string) $role->code,
+            'capability_code' => 'people.employee.manage',
+        ]);
+        $this->assertDatabaseHas('iam_page_actions', [
+            'page_code' => 'employee-detail',
+            'action_key' => 'employee.change.submit',
+            'capability_code' => 'people.employee.manage',
+            'state' => 'ACTIVE',
+        ]);
+        $this->assertSame($authVersion, (int) $actor->fresh()->auth_version);
+        $this->assertNotEmpty($removed['shared_capabilities']);
+        $this->getJson('/v1/system/pages/employee-detail/permissions', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.actions.0.capability_code', 'people.employee.manage');
+    }
+
+    public function test_orphaned_role_grants_require_confirmation_then_are_removed_and_users_rebuilt_atomically(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $resource = app(RegisteredResourceCatalog::class)->find('attendance');
+        $this->assertNotNull($resource);
+        $action = $this->compiledAction($resource, 'attendance.shift.create');
+
+        $configured = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => $published['version'],
+            'catalog_version' => $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => 'time.shift.manage',
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '配置唯一页面动作。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-orphan-configure'))
+            ->assertOk()
+            ->json('data');
+
+        $role = $this->role('ORPHAN_GRANT_ROLE');
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.shift.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RolePage::query()->create([
+            'role_code' => (string) $role->code,
+            'page_code' => 'attendance',
+            'created_at' => $this->clock->now(),
+        ]);
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic orphan role grant.',
+            'auth_version' => (int) $actor->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+        $binding = AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, (int) $actor->auth_version)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'time.shift.manage',
+                'source_type' => 'ROLE',
+                'source_id' => (int) $userRole->id,
+                'source_binding_key' => (string) $userRole->binding_key,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        $versionBefore = (int) $configured['page']['version'];
+        $catalogBefore = (int) $configured['catalog_version'];
+        $revisionBefore = IamCatalogRevision::query()->count();
+        $authVersionBefore = (int) $actor->auth_version;
+
+        $rejected = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => $configured['page']['version'],
+            'catalog_version' => $configured['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [],
+            'reason' => '未确认时不得清理角色授权。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-orphan-reject'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED')
+            ->assertJsonPath('data.orphaned_capabilities.0', 'time.shift.manage')
+            ->json('data');
+
+        $this->assertContains((string) $role->code, $rejected['affected_roles']);
+        $this->assertContains((int) $actor->id, $rejected['affected_users']);
+        $this->assertDatabaseHas('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+            'state' => 'ACTIVE',
+        ]);
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.shift.manage',
+        ]);
+        $this->assertDatabaseHas('authority_bindings', ['id' => (int) $binding->id]);
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'attendance',
+            'version' => $versionBefore,
+        ]);
+        $this->assertSame($revisionBefore, IamCatalogRevision::query()->count());
+        $this->assertSame($authVersionBefore, (int) $actor->fresh()->auth_version);
+        $this->assertSame($catalogBefore, $this->catalogVersion());
+
+        $confirmed = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => $configured['page']['version'],
+            'catalog_version' => $configured['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [],
+            'reason' => '确认清理失去用途的角色授权。',
+            'confirm_remove_orphans' => true,
+        ], $this->writeHeaders($headers, 'page-permission-orphan-confirm'))
+            ->assertOk()
+            ->assertJsonPath('data.orphan_removal.role_count', 1)
+            ->assertJsonPath('data.orphan_removal.user_count', 1)
+            ->json('data');
+
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.shift.manage',
+        ]);
+        $this->assertDatabaseMissing('authority_bindings', ['id' => (int) $binding->id]);
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+        ]);
+        $this->assertSame($authVersionBefore + 1, (int) $actor->fresh()->auth_version);
+        $this->assertSame($versionBefore + 1, (int) $confirmed['page']['version']);
+        $this->assertGreaterThan($catalogBefore, (int) $confirmed['catalog_version']);
+        $this->assertDatabaseHas('audit_events', [
+            'actor_user_id' => (int) $actor->id,
+            'action' => 'iam.page.permissions.changed',
+            'aggregate_type' => 'iam_page',
+            'aggregate_id' => 'attendance',
+        ]);
+    }
+
+    public function test_page_and_catalog_version_conflicts_return_409_without_writing(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $resource = app(RegisteredResourceCatalog::class)->find('attendance');
+        $this->assertNotNull($resource);
+        $action = $this->compiledAction($resource, 'attendance.shift.create');
+        $actionCount = IamPageAction::query()->where('page_code', 'attendance')->count();
+        $revisionCount = IamCatalogRevision::query()->count();
+        $payload = [
+            'catalog_version' => $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => (string) $action['capability_code'],
+                'sort_order' => 10,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '并发冲突测试。',
+            'confirm_remove_orphans' => false,
+        ];
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$payload,
+            'expected_version' => (int) $published['version'] + 1,
+        ], $this->writeHeaders($headers, 'page-permission-version-conflict'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'PAGE_VERSION_CONFLICT');
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            ...$payload,
+            'expected_version' => $published['version'],
+            'catalog_version' => (int) $published['catalog_version'] - 1,
+        ], $this->writeHeaders($headers, 'page-permission-catalog-conflict'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT');
+
+        $this->assertSame($actionCount, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+    }
+
+    public function test_authorization_preview_covers_page_and_permission_changes_without_writing(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $role = $this->role('PAGE_PREVIEW_ROLE');
+        RolePage::query()->create([
+            'role_code' => (string) $role->code,
+            'page_code' => 'attendance',
+            'created_at' => $this->clock->now(),
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.attendance.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic page preview role assignment.',
+            'auth_version' => (int) $actor->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+        $actionCount = IamPageAction::query()->where('page_code', 'attendance')->count();
+        $capabilityVersion = (int) Capability::query()->whereKey('time.attendance.manage')->value('version');
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+
+        $pagePreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PAGE',
+            'page_code' => 'attendance',
+            'catalog_version' => $published['catalog_version'],
+            'proposed' => [
+                'actions' => [],
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.affected_role_count', 1)
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->json('data');
+
+        $this->assertCount(9, $pagePreview['diff']['actions_removed']);
+
+        $permissionPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PERMISSION',
+            'capability_code' => 'time.attendance.manage',
+            'catalog_version' => $published['catalog_version'],
+            'proposed' => [
+                'state' => 'RETIRED',
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.diff.state.from', 'ACTIVE')
+            ->assertJsonPath('data.diff.state.to', 'RETIRED')
+            ->assertJsonPath('data.affected_role_count', 1)
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->json('data');
+
+        $this->assertSame('RETIRED', $permissionPreview['diff']['state']['to']);
+        $this->assertSame($actionCount, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $this->assertSame($capabilityVersion, (int) Capability::query()->whereKey('time.attendance.manage')->value('version'));
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+    }
+
+    public function test_authorization_preview_reports_role_and_user_deltas_without_writing(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $this->createAndPublishPage($headers, 'attendance', 0);
+        $role = $this->role('PREVIEW_ROLE');
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.attendance.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $reader = $this->role('PREVIEW_READER');
+        UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic preview role assignment.',
+            'auth_version' => (int) $actor->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+        $roleGrantCount = RoleCapability::query()->count();
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+        $authVersion = (int) $actor->auth_version;
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'ROLE',
+            'role_code' => (string) $role->code,
+            'catalog_version' => $this->catalogVersion(),
+            'proposed' => [
+                'pages' => ['attendance'],
+                'grants' => [
+                    [
+                        'capability' => 'time.attendance.manage',
+                        'anchor_type' => 'ORG_UNIT',
+                        'anchor_id' => 5,
+                        'field_profile' => 'P2_SENSITIVE',
+                    ],
+                    [
+                        'capability' => 'time.attendance.read',
+                        'anchor_type' => 'COMPANY',
+                        'anchor_id' => null,
+                        'field_profile' => 'P1_INTERNAL',
+                    ],
+                ],
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.read_only', true)
+            ->assertJsonPath('data.writes_performed', false)
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->json('data');
+
+        $this->assertContains('attendance', $preview['diff']['pages_added']);
+        $this->assertNotSame([], $preview['scope_delta']);
+        $this->assertNotSame([], $preview['field_delta']);
+        $this->assertSame('P1_INTERNAL', $preview['field_delta'][0]['from'] ?? null);
+        $this->assertSame('P2_SENSITIVE', $preview['field_delta'][0]['to'] ?? null);
+
+        $userPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $actor->id,
+            'catalog_version' => $this->catalogVersion(),
+            'proposed' => [
+                'roles' => [(string) $role->code, (string) $reader->code],
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->assertJsonPath('data.affected_role_count', 1)
+            ->json('data');
+
+        $this->assertContains((string) $reader->code, $userPreview['diff']['roles_added']);
+        $this->assertSame($roleGrantCount, RoleCapability::query()->count());
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+        $this->assertSame($authVersion, (int) $actor->fresh()->auth_version);
+    }
+
+    /**
+     * @return array{0: User, 1: array<string, string>}
+     */
+    private function wildcardActor(): array
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        $auth = $this->loginAs($actor);
+
+        return [$actor, ['X-CSRF-Token' => $auth['csrf']]];
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
+    private function writeHeaders(array $headers, string $key): array
+    {
+        return [...$headers, 'Idempotency-Key' => $key];
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, mixed>
+     */
+    private function createAndPublishPage(array $headers, string $pageCode, int $catalogVersion): array
+    {
+        $resource = app(RegisteredResourceCatalog::class)->find($pageCode);
+        $this->assertNotNull($resource, "Registered resource {$pageCode} is missing.");
+
+        $type = match ((string) $resource['kind']) {
+            'detail' => 'DETAIL',
+            'base' => 'SYSTEM',
+            default => 'PAGE',
+        };
+        $created = $this->postJson('/v1/system/pages', [
+            'type' => $type,
+            'page_code' => $pageCode,
+            'route_key' => (string) $resource['route_key'],
+            'component_key' => (string) $resource['component_key'],
+            'required_read_code' => (string) $resource['required_read_code'],
+            'name_zh' => '合成页面权限关系',
+            'sort_order' => 10,
+            'menu_visible' => false,
+            'catalog_version' => $catalogVersion,
+        ], $this->writeHeaders($headers, 'page-permission-create-'.$pageCode))
+            ->assertCreated()
+            ->json('data');
+
+        return $this->postJson('/v1/system/pages/'.$pageCode.'/publish', [
+            'expected_version' => $created['version'],
+            'catalog_version' => $created['catalog_version'],
+        ], $this->writeHeaders($headers, 'page-permission-publish-'.$pageCode))
+            ->assertOk()
+            ->json('data');
+    }
+
+    /**
+     * The integration base enforces exact published page/action ownership on
+     * every capability-guarded API. Bootstrap the code-owned page-management
+     * surface so Step 8 fixtures exercise the real page administrator rather
+     * than weakening that runtime gate.
+     */
+    private function seedPageAdminBootstrap(): void
+    {
+        $resource = app(RegisteredResourceCatalog::class)->find('system-pages');
+        $this->assertNotNull($resource);
+
+        IamPage::query()->create([
+            'page_code' => 'system-pages',
+            'node_type' => (string) $resource['kind'],
+            'parent_id' => null,
+            'route_key' => (string) $resource['route_key'],
+            'component_key' => (string) $resource['component_key'],
+            'name_zh' => '页面目录管理',
+            'icon_key' => 'Lock',
+            'description' => null,
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => (string) $resource['required_read_code'],
+            'detail_of' => null,
+            'protected' => true,
+            'version' => 1,
+            'created_by' => null,
+            'updated_by' => null,
+        ]);
+
+        foreach ($resource['actions'] as $index => $action) {
+            IamPageAction::query()->create([
+                'page_code' => 'system-pages',
+                'action_key' => (string) $action['action_key'],
+                'capability_code' => (string) $action['capability_code'],
+                'label_zh' => (string) $action['label'],
+                'sort_order' => $index + 1,
+                'state' => 'ACTIVE',
+                'registry_ref' => 'system-pages@'.(string) $action['action_key'],
+                'version' => 1,
+            ]);
+        }
+    }
+
+    private function role(string $code): Role
+    {
+        return Role::query()->create([
+            'code' => $code,
+            'name' => '合成页面权限角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic page permission role fixture.',
+            'expires_at' => null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $resource
+     * @return array<string, mixed>
+     */
+    private function compiledAction(array $resource, string $actionKey): array
+    {
+        foreach ($resource['actions'] as $action) {
+            if ((string) ($action['action_key'] ?? '') === $actionKey) {
+                return $action;
+            }
+        }
+
+        $this->fail("Compiled action {$actionKey} is missing from {$resource['page_code']}.");
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+    }
+}

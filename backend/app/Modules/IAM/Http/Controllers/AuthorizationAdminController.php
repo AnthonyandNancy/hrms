@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\PermissionAdminService;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -33,40 +34,16 @@ final class AuthorizationAdminController
         private readonly SecurityEventService $events,
         private readonly Clock $clock,
         private readonly AuthorizationSnapshot $snapshot,
+        private readonly PermissionAdminService $permissions,
     ) {}
 
     public function roles(): JsonResponse
     {
         $roles = Role::query()
-            ->orderBy('is_template', 'desc')
+            ->orderByDesc('kind')
             ->orderBy('code')
             ->get()
-            ->map(function (Role $role): array {
-                /** @var Role $role */
-                $grants = RoleCapability::query()
-                    ->where('role_code', $role->code)
-                    ->orderBy('capability_code')
-                    ->get()
-                    ->map(static fn (RoleCapability $grant): array => [
-                        'capability' => $grant->capability_code,
-                        'anchor_type' => $grant->anchor_type,
-                        'field_profile' => $grant->field_profile,
-                    ])->all();
-
-                return [
-                    'code' => $role->code,
-                    'name' => $role->name,
-                    'is_template' => (bool) $role->is_template,
-                    'purpose' => $role->purpose,
-                    'expires_at' => $role->expires_at instanceof \Carbon\CarbonInterface ? $role->expires_at->toIso8601ZuluString() : null,
-                    'capabilities' => $grants,
-                    'page_count' => RolePage::query()->where('role_code', $role->code)->count(),
-                    'member_count' => UserRole::query()
-                        ->where('role_code', $role->code)
-                        ->distinct()
-                        ->count('user_id'),
-                ];
-            })
+            ->map(fn (Role $role): array => $this->roleRow($role))
             ->all();
 
         return ApiResponse::ok(['roles' => $roles]);
@@ -74,22 +51,153 @@ final class AuthorizationAdminController
 
     public function capabilities(): JsonResponse
     {
-        $capabilities = Capability::query()
-            ->orderBy('code')
-            ->get()
-            ->map(static fn (Capability $capability): array => [
-                'code' => $capability->code,
-                'resource' => $capability->resource,
-                'actions' => $capability->actions_json,
-                'anchor_types' => $capability->anchor_types_json,
-                'field_profile_max' => $capability->field_profile_max,
-                'risk' => $capability->risk,
-                'sod_group' => $capability->sod_group,
-                'description' => $capability->description,
-            ])
-            ->all();
+        $catalogVersion = (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+        $capabilities = array_map(static fn (array $row): array => [
+            'code' => $row['code'],
+            'resource' => $row['resource'],
+            'actions' => $row['actions'],
+            'anchor_types' => $row['anchor_types'],
+            'field_profile_max' => $row['field_profile_max'],
+            'risk' => $row['risk'],
+            'sod_group' => $row['sod_group'],
+            'description' => $row['description'],
+            'name_zh' => $row['name_zh'],
+            'module_code' => $row['module_code'],
+            'description_zh' => $row['description_zh'],
+            'state' => $row['state'],
+            'protected' => $row['protected'],
+            'version' => $row['version'],
+            'registry_ref' => $row['registry_ref'],
+            'apis' => $row['apis'],
+            'api_details' => $row['api_details'],
+            'implementation_state' => $row['implementation_state'],
+            'related_pages' => $row['related_pages'],
+            'related_page_count' => $row['related_page_count'],
+            'role_count' => $row['role_count'],
+            'user_count' => $row['user_count'],
+        ], $this->permissions->publishedCatalog());
 
-        return ApiResponse::ok(['capabilities' => $capabilities, 'read_only' => true]);
+        return ApiResponse::ok([
+            'capabilities' => $capabilities,
+            'read_only' => true,
+            'catalog_version' => $catalogVersion,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function roleRow(Role $role): array
+    {
+        $roleCode = (string) $role->code;
+        $protected = (string) $role->kind === 'PROTECTED' || $roleCode === 'SUPER_ADMIN';
+        $grants = RoleCapability::query()
+            ->where('role_code', $roleCode)
+            ->orderBy('capability_code')
+            ->orderBy('anchor_type')
+            ->orderBy('anchor_id')
+            ->get()
+            ->map(static fn (RoleCapability $grant): array => [
+                'capability' => (string) $grant->capability_code,
+                'anchor_type' => (string) $grant->anchor_type,
+                'anchor_mode' => (string) $grant->anchor_mode,
+                'anchor_key' => (string) $grant->anchor_key,
+                'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                'field_profile' => (string) $grant->field_profile,
+            ])->all();
+
+        $now = $this->clock->now();
+        $userRoles = UserRole::query()
+            ->where('role_code', $roleCode)
+            ->orderBy('id')
+            ->get();
+        $memberIds = $userRoles
+            ->pluck('user_id')
+            ->map(static fn (mixed $value): int => (int) $value)
+            ->unique()
+            ->values();
+        $activeMemberIds = $userRoles
+            ->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
+                && $assignment->revoked_at === null
+                && $assignment->valid_from <= $now
+                && ($assignment->valid_to === null || $assignment->valid_to > $now))
+            ->pluck('user_id')
+            ->map(static fn (mixed $value): int => (int) $value)
+            ->unique()
+            ->values();
+        $enabledMemberCount = \App\Modules\IAM\Models\User::query()
+            ->whereIn('id', $activeMemberIds->all())
+            ->where('status', \App\Modules\IAM\Models\User::STATUS_ACTIVE)
+            ->count();
+        $isSuperAdmin = $roleCode === 'SUPER_ADMIN';
+        $isLastSuperAdmin = $isSuperAdmin && $enabledMemberCount <= 1;
+        $deleteBlocked = $protected || $memberIds->isNotEmpty();
+        $blockers = [];
+        if ($protected) {
+            $blockers[] = [
+                'reason' => 'PROTECTED_ROLE_IMMUTABLE',
+                'message' => 'Only the protected SUPER_ADMIN role remains immutable.',
+            ];
+        }
+        if ($memberIds->isNotEmpty()) {
+            $blockers[] = [
+                'reason' => 'ROLE_IN_USE',
+                'message' => 'The role has user assignments and cannot be deleted.',
+                'member_count' => $memberIds->count(),
+            ];
+        }
+        if ($isLastSuperAdmin) {
+            $blockers[] = [
+                'reason' => 'LAST_SUPER_ADMIN_PROTECTED',
+                'message' => 'At least one enabled super-administrator must remain available.',
+            ];
+        }
+
+        $pageCount = RolePage::query()->where('role_code', $roleCode)->count();
+
+        return [
+            'code' => $roleCode,
+            'name' => (string) $role->name,
+            'kind' => (string) $role->kind,
+            'status' => (string) $role->status,
+            'protected' => $protected,
+            'version' => (int) $role->version,
+            // Transitional compatibility for clients that still read the
+            // former is_template flag. Protection now comes only from kind.
+            'is_template' => $protected,
+            'purpose' => $role->purpose,
+            'expires_at' => $role->expires_at instanceof \Carbon\CarbonInterface ? $role->expires_at->toIso8601ZuluString() : null,
+            'capabilities' => $grants,
+            'capability_count' => count($grants),
+            'page_count' => $pageCount,
+            'member_count' => $memberIds->count(),
+            'active_member_count' => $enabledMemberCount,
+            'counts' => [
+                'capabilities' => count($grants),
+                'pages' => $pageCount,
+                'members' => $memberIds->count(),
+                'active_members' => $enabledMemberCount,
+            ],
+            'last_superadmin_safe' => [
+                'is_super_admin' => $isSuperAdmin,
+                'is_last_super_admin' => $isLastSuperAdmin,
+                'can_assign_users' => ! $protected,
+                'can_edit' => ! $protected,
+                'can_disable' => ! $protected,
+                'can_delete' => ! $deleteBlocked,
+            ],
+            'actions' => [
+                'edit' => ! $protected,
+                'copy' => true,
+                'disable' => ! $protected && (string) $role->status === 'ACTIVE',
+                'activate' => ! $protected && (string) $role->status !== 'ACTIVE',
+                'delete' => ! $deleteBlocked,
+                'assign_users' => ! $protected,
+            ],
+            'blockers' => $blockers,
+        ];
     }
 
     public function bindings(Request $request, int $userId): JsonResponse

@@ -2381,3 +2381,20 @@ Verification:
   - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/OpenApiSchemaContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`docs/audit/2026-11-26-v2-action-gaps.json`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs` — 新路由/生成资源/负向矩阵/current counts/410 no-2xx contract；同时补齐既有 `GET /v1/travel/requests/{id}` 缺失的 kernel ledger 行（该缺口由 contract gate 暴露）。
   - Regenerate tracked page-action and registered-resource artifacts (`docs/generated/*`, `backend/.../pageActions.generated.php`, `registeredResources.generated.php`, `frontend/src/generated/pageActions.ts`, `docs/implementation/v27/*`) from the route/OpenAPI changes.
 - 风险与验证：不新增 Step 8 权限关系 API、不恢复菜单覆写、不改变既有业务路由；运行 Step 7 targeted tests、`capability:audit`、OpenAPI lint/validate、`actions:check`、`page-components:check`、`arch:test`、Pint/PHPStan 与 `git diff --check`。全量 `gate:all` 仍标记 NOT RUN。
+
+### Adjustment 12 — Step 8 direct-coupled services, generated resources and contract tests
+
+- 状态：用户已预先批准本 Step 的必要 Plan Adjustment，要求记录后继续。
+- 原计划：Step 8 只新增/修改两个服务、两个控制器、`AuthorizationAdminController`、路由、OpenAPI 与两份 feature tests。
+- 新发现：
+  - `system-permissions` 页面按计划在 Step 12 才进入 `PAGE_REGISTRY`，因此 Step 8 的七个 capability-guarded 写 operation 必须登记为显式 `SERVICE_ACTION` 写缺口，不能伪造页面动作。
+  - 新 operation 会改变 canonical/historical OpenAPI、generated registered-resource 合同、action disposition、negative-test matrix 与 legacy route ledger。
+  - “角色页面树只展示可授权业务页面”要求运行态角色页面 catalog 排除 `login/forbidden/not-found/workspace/account`，同时保留 `/me`、菜单和会话的运行时可达性。
+  - Step 6 已移除 `roles.is_template`；Step 8 读取角色列表和角色页面关系时必须使用 `kind`/`status`/`protected`/`version`，并让既有并发授权测试改用业务页面而非 base route。
+- 为什么需要调整：不补齐会让 Step 8 的路由/OpenAPI/生成资源/route ledger 漂移，或让数据库字段/角色模型语义停留在已删除的 `is_template` 双轨上。
+- 新增/修改范围：
+  - Modify `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php`、`backend/app/Modules/IAM/Services/RolePageService.php` — 提供并强制可授权业务页面集合，排除 base/public/account 入口。
+  - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`backend/tests/Feature/IAM/RoleAuthorizationConcurrencyTest.php` — 同步 92 service actions / 92 write gaps / 250 disposition rows，补齐 Step 8 负向矩阵，并把 base route fixture 改为业务页面。
+  - Modify `docs/audit/2026-11-26-v2-action-gaps.json`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs`、`scripts/tests/audit_action_manifest.test.mjs` — 登记七个 service action 写缺口、kernel ledger 行与 current counts。
+  - Regenerate `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`frontend/src/generated/api.ts`。
+- 风险与验证：不新增 `system-permissions` 页面动作，不改变 Step 9 角色写事务，不恢复 base route 作为 role grant 选项；运行 Step 8 targeted tests、generated action/resource tests、`actions:check`、OpenAPI lint/validate/check、`capability:audit`、`arch:test`、Pint/PHPStan、typecheck/lint 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN。
