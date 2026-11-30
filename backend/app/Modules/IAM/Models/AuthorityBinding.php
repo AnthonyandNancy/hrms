@@ -7,6 +7,7 @@ namespace App\Modules\IAM\Models;
 use Database\Factories\AuthorityBindingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $anchor_type
  * @property int|null $anchor_id
  * @property string $field_profile
+ * @property string $source_binding_key
  * @property int $auth_version
  * @property \Carbon\CarbonImmutable $valid_from
  * @property \Carbon\CarbonImmutable $valid_to
@@ -43,6 +45,7 @@ final class AuthorityBinding extends Model
         'valid_to',
         'source_type',
         'source_id',
+        'source_binding_key',
         'auth_version',
         'last_used_at',
         'created_at',
@@ -69,5 +72,17 @@ final class AuthorityBinding extends Model
     protected static function newFactory(): AuthorityBindingFactory
     {
         return AuthorityBindingFactory::new();
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'principal_id');
+    }
+
+    /** @return BelongsTo<Capability, $this> */
+    public function capability(): BelongsTo
+    {
+        return $this->belongsTo(Capability::class, 'capability_code', 'code');
     }
 }
