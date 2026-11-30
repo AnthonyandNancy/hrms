@@ -273,6 +273,9 @@ describe('settings workspace', () => {
     await flushPromises()
     await wrapper.get('[data-testid="settings-calendar-year-input"] input').setValue('2027')
     await flushPromises()
+    // Typing a year is draft-only; 查询 applies it and loads once.
+    await wrapper.get('.calendar-year-search').trigger('submit')
+    await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith('/v1/time/calendars', { year: 2027 })
     const text = wrapper.text()

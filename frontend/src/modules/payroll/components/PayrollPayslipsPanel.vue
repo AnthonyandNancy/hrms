@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -166,9 +166,8 @@ function openRun(): void {
   void router.push(`/payroll/runs/${runId.value}?tab=payslips`)
 }
 
-watch([employmentId, runId, period], () => {
-  void load()
-})
+// The picker, batch and period are drafts; @query/@reset on the search panel
+// are the only paths that load, so editing a field never issues a request.
 
 onMounted(() => {
   void loadPublishedRuns()

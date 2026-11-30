@@ -6,6 +6,8 @@ import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
@@ -24,7 +26,11 @@ const session = useSessionStore()
 const canRead = computed(() => session.can('time.calendar.read'))
 const canManage = computed(() => session.can('time.calendar.manage'))
 
-const year = ref(new Date().getFullYear())
+const currentYear = new Date().getFullYear()
+/** Applied calendar year read by the calendar query. */
+const year = ref(currentYear)
+/** Draft year typed into the field; only 查询 applies it. */
+const yearDraft = ref(currentYear)
 const loading = ref(true)
 const loadError = ref<unknown>(null)
 const calendar = ref<CompanyCalendar | null>(null)
@@ -122,14 +128,21 @@ async function loadCalendar(): Promise<void> {
   }
 }
 
-function changeYear(delta: number): void {
-  year.value = Math.min(9999, Math.max(1970, year.value + delta))
+/**
+ * The arrow buttons stay explicit navigation and load once. The number field is
+ * a draft, so typing never requests: 查询/重置 apply it and load once.
+ */
+function applyYearSearch(value: Record<string, unknown>): void {
+  const next = value.year
+  const parsed = typeof next === 'number' ? next : Number(next)
+  year.value = Number.isSafeInteger(parsed) ? Math.min(9999, Math.max(1970, parsed)) : currentYear
+  yearDraft.value = year.value
   void loadCalendar()
 }
 
-function setYear(value: number | null | undefined): void {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value)) return
-  year.value = Math.min(9999, Math.max(1970, value))
+function changeYear(delta: number): void {
+  year.value = Math.min(9999, Math.max(1970, year.value + delta))
+  yearDraft.value = year.value
   void loadCalendar()
 }
 
@@ -291,17 +304,29 @@ onMounted(() => {
               <el-button text :disabled="year <= 1970" aria-label="上一年" @click="changeYear(-1)">←</el-button>
               <strong data-testid="settings-calendar-year-label">{{ year }} 年</strong>
               <el-button text :disabled="year >= 9999" aria-label="下一年" @click="changeYear(1)">→</el-button>
-              <el-input-number
-                v-model="year"
-                :min="1970"
-                :max="9999"
-                :controls="false"
-                size="small"
-                data-testid="settings-calendar-year-input"
-                aria-label="日历年份"
-                @change="setYear"
-              />
             </div>
+            <SearchPanel
+              :model-value="{ year: yearDraft }"
+              :defaults="{ year: currentYear }"
+              :loading="loading"
+              class="calendar-year-search"
+              aria-label="日历年份筛选"
+              submit-test-id="calendar-year-submit"
+              reset-test-id="calendar-year-reset"
+              @query="applyYearSearch"
+              @reset="applyYearSearch"
+            >
+              <SearchField label="年份" prop="year">
+                <el-input-number
+                  v-model="yearDraft"
+                  :min="1970"
+                  :max="9999"
+                  :controls="false"
+                  data-testid="settings-calendar-year-input"
+                  aria-label="日历年份"
+                />
+              </SearchField>
+            </SearchPanel>
             <span class="plain-chip plain-chip--info" data-testid="settings-calendar-version">当前版本 v{{ calendar.version }}</span>
             <span class="muted small" data-testid="calendar-timezone">{{ timezoneLabel(calendar.timezone) }}</span>
             <span class="muted small">标准工作日 {{ Math.floor(calendar.standardDayMinutes / 60) }} 小时 {{ calendar.standardDayMinutes % 60 }} 分钟</span>

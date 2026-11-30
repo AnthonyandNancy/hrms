@@ -355,24 +355,21 @@ async function confirmPending(): Promise<void> {
   }
 }
 
-let searchTimer: ReturnType<typeof setTimeout> | undefined
-watch(search, () => {
-  clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    page.value = 1
-    void loadUsers()
-  }, 250)
-})
-
-function applyUserFilters(): void {
+// The keyword, status and role are drafts owned by the search panel. Typing
+// never requests; 查询/重置 apply the whole draft once. Pagination still loads
+// on its own because it reads the applied values.
+function applyUserFilters(value: Record<string, unknown>): void {
+  // The panel emits the normalised draft; a missing key means "unchanged", so
+  // the bound draft remains the source of truth for that field.
+  if (typeof value.q === 'string') search.value = value.q
+  if (typeof value.status === 'string') filters.status = value.status
+  if (typeof value.roleCode === 'string') filters.roleCode = value.roleCode
   page.value = 1
   void loadUsers()
 }
 
-function resetUserFilters(): void {
-  filters.status = ''
-  filters.roleCode = ''
-  applyUserFilters()
+function resetUserFilters(value: Record<string, unknown>): void {
+  applyUserFilters(value)
 }
 
 watch([page, pageSize], () => void loadUsers())
@@ -416,14 +413,19 @@ onMounted(async () => {
       </div>
 
       <SearchPanel
-        :model-value="{ status: filters.status, roleCode: filters.roleCode }"
-        :defaults="{ status: '', roleCode: '' }"
-        :whitelist="['status', 'roleCode']"
+        :model-value="{ q: search, status: filters.status, roleCode: filters.roleCode }"
+        :defaults="{ q: '', status: '', roleCode: '' }"
+        :whitelist="['q', 'status', 'roleCode']"
         :loading="loading"
+        submit-test-id="user-filter-submit"
+        reset-test-id="user-filter-reset"
         data-testid="user-filters"
         @query="applyUserFilters"
         @reset="resetUserFilters"
       >
+        <SearchField label="搜索" prop="q">
+          <el-input v-model="search" clearable placeholder="用户名或邮箱" data-testid="user-search" />
+        </SearchField>
         <SearchField label="状态" prop="status">
           <el-select v-model="filters.status" data-testid="filter-status">
             <el-option value="" label="全部状态" />
@@ -441,7 +443,6 @@ onMounted(async () => {
       </SearchPanel>
 
       <DataTable
-        v-model:search-value="search"
         v-model:page="page"
         v-model:page-size="pageSize"
         :columns="columns"
@@ -449,8 +450,6 @@ onMounted(async () => {
         :total="total"
         :loading="loading"
         :error="loadError !== null ? friendlyError(loadError) : null"
-        show-search
-        search-placeholder="搜索用户名或邮箱"
         empty-title="当前筛选下没有用户"
         @retry="loadUsers"
       >
