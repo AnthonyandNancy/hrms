@@ -683,7 +683,9 @@ final class V27CatalogSyncTest extends TestCase
             ->first();
         $this->assertNotNull($audit);
         $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame([(int) $activeUser->id], $metadata['user_ids']);
+        $this->assertSame([(int) $activeUser->id, (int) $disabledUser->id], $metadata['affected_user_ids']);
+        $this->assertSame([(int) $activeUser->id], $metadata['replayed_user_ids']);
+        $this->assertSame(2, $metadata['affected_users']);
         $this->assertSame(1, $metadata['replayed_users']);
     }
 
@@ -706,7 +708,9 @@ final class V27CatalogSyncTest extends TestCase
             ->first();
         $this->assertNotNull($audit);
         $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame([(int) $first->id, (int) $second->id], $metadata['user_ids']);
+        $this->assertSame([(int) $first->id, (int) $second->id], $metadata['affected_user_ids']);
+        $this->assertSame([(int) $first->id, (int) $second->id], $metadata['replayed_user_ids']);
+        $this->assertSame(2, $metadata['affected_users']);
         $this->assertSame(2, $metadata['replayed_users']);
         $this->assertSame(2, (int) $first->fresh()->auth_version);
         $this->assertSame(2, (int) $second->fresh()->auth_version);
@@ -893,7 +897,9 @@ final class V27CatalogSyncTest extends TestCase
             ->first();
         $this->assertNotNull($audit);
         $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame([], $metadata['user_ids']);
+        $this->assertSame([(int) $user->id], $metadata['affected_user_ids']);
+        $this->assertSame([], $metadata['replayed_user_ids']);
+        $this->assertSame(1, $metadata['affected_users']);
         $this->assertSame(0, $metadata['replayed_users']);
     }
 
@@ -944,14 +950,77 @@ final class V27CatalogSyncTest extends TestCase
             ->first();
         $this->assertNotNull($audit);
         $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame([], $metadata['user_ids']);
+        $this->assertSame([], $metadata['affected_user_ids']);
+        $this->assertSame([], $metadata['replayed_user_ids']);
+        $this->assertSame(0, $metadata['affected_users']);
         $this->assertSame(0, $metadata['replayed_users']);
+    }
+
+    public function test_draft_and_disabled_role_definitions_are_scanned_for_reductions(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
+
+        foreach (['DRAFT', 'DISABLED'] as $status) {
+            $role = Role::query()->create([
+                'code' => $status.'_REDUCTION_ROLE',
+                'name' => 'Synthetic '.$status.' reduction role',
+                'kind' => 'NORMAL',
+                'status' => $status,
+                'owner' => null,
+                'purpose' => 'Synthetic '.$status.' role proving definition scanning.',
+                'expires_at' => null,
+            ]);
+            RoleCapability::query()->create([
+                'role_code' => $role->code,
+                'capability_code' => 'platform.settings.read',
+                'anchor_type' => 'COMPANY',
+                'anchor_mode' => 'FIXED',
+                'anchor_id' => null,
+                'anchor_key' => '0',
+                'field_profile' => FieldProfile::P3_RESTRICTED->value,
+            ]);
+        }
+
+        $retired = Role::query()->create([
+            'code' => 'RETIRED_REDUCTION_ROLE',
+            'name' => 'Synthetic retired reduction role',
+            'kind' => 'NORMAL',
+            'status' => 'RETIRED',
+            'owner' => null,
+            'purpose' => 'Retired role must not be scanned.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $retired->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect inactive roles'])
+            ->expectsOutputToContain('security reduction: 2 role grant(s) and 0 authority binding(s)')
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'trim inactive role definitions',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(2, RoleCapability::query()
+            ->whereIn('role_code', ['DRAFT_REDUCTION_ROLE', 'DISABLED_REDUCTION_ROLE'])
+            ->where('field_profile', FieldProfile::P1_INTERNAL->value)
+            ->count());
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) RoleCapability::query()
+            ->where('role_code', 'RETIRED_REDUCTION_ROLE')
+            ->sole()
+            ->field_profile);
     }
 
     public function test_catalog_publishes_menu_directories_and_page_hierarchy(): void
     {
-        $this->artisan('iam:sync-catalog', ['--reason' => 'menu baseline'])->assertExitCode(0);
-
         $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
         $permissionPages = (new PermissionResourceCatalog)->pages();
         $permissionPagesByCode = [];
@@ -961,9 +1030,42 @@ final class V27CatalogSyncTest extends TestCase
         }
 
         $groups = $this->expectedMenuGroups($resources['pages']);
+        $directoryCount = count($groups);
+        $publishedNodeCount = count($resources['pages']) + $directoryCount;
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'menu baseline dry run'])
+            ->expectsOutputToContain('pages added=37 changed=0 retired=0')
+            ->expectsOutputToContain('dry-run directories: added='.$directoryCount.' changed=0 retired=0')
+            ->expectsOutputToContain('dry-run published_nodes='.$publishedNodeCount)
+            ->expectsOutputToContain('menu_digest=')
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'menu baseline'])
+            ->expectsOutputToContain('published-node summary: pages=37 directories='.$directoryCount.' total='.$publishedNodeCount)
+            ->assertExitCode(0);
+
+        $firstRevision = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
+        $firstDiff = $firstRevision->diff_json;
+        $this->assertCount($directoryCount, $firstDiff['directories']['added']);
+        $this->assertSame([], $firstDiff['directories']['changed']);
+        $this->assertSame([], $firstDiff['directories']['retired']);
+        $this->assertSame($publishedNodeCount, $firstDiff['node_counts']['published_nodes']);
+        $this->assertSame($directoryCount, $firstDiff['node_counts']['directories']);
+        $this->assertSame($directoryCount, $firstDiff['menu']['directory_count']);
+        $this->assertSame(26, $firstDiff['menu']['menu_page_count']);
+        $this->assertSame(11, $firstDiff['menu']['hidden_page_count']);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $firstDiff['menu']['digest']);
+        $this->assertCount($directoryCount, $firstDiff['menu']['directories']);
+        $this->assertCount(37, $firstDiff['menu']['page_nodes']);
+        $pageNodes = array_column($firstDiff['menu']['page_nodes'], null, 'page_code');
+        $this->assertTrue($pageNodes['dashboard']['menu_visible']);
+        $this->assertSame('hr-employees', $pageNodes['employee-detail']['detail_of']);
+        $this->assertFalse($pageNodes['employee-detail']['menu_visible']);
+        $this->assertNull($pageNodes['employee-detail']['directory_page_code']);
+
         $directories = IamPage::query()->where('node_type', 'DIRECTORY')->get()->keyBy('name_zh');
-        $this->assertCount(count($groups), $directories);
-        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+        $this->assertCount($directoryCount, $directories);
+        $this->assertSame($publishedNodeCount, IamPage::query()->count());
 
         $pages = IamPage::query()
             ->whereIn('page_code', array_keys($resources['pages']))
@@ -1022,6 +1124,43 @@ final class V27CatalogSyncTest extends TestCase
             ->all();
         $this->assertSame(0, RolePage::query()->whereIn('page_code', $directoryCodes)->count());
         $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+
+        $changedDirectory = IamPage::query()
+            ->where('page_code', $directoryCodes[0])
+            ->sole();
+        $changedOrder = (int) $changedDirectory->sort_order;
+        $changedDirectory->forceFill(['sort_order' => -99])->save();
+        $obsoleteDirectory = IamPage::query()->create([
+            'page_code' => 'menu-group-obsolete',
+            'node_type' => 'DIRECTORY',
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => 'Synthetic obsolete directory',
+            'sort_order' => 999,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => null,
+            'protected' => false,
+            'version' => 1,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'directory delta dry run'])
+            ->expectsOutputToContain('dry-run directories: added=0 changed=1 retired=1')
+            ->expectsOutputToContain('dry-run published_nodes='.$publishedNodeCount)
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'directory delta apply'])
+            ->expectsOutputToContain('published-node summary: pages=37 directories='.$directoryCount.' total='.$publishedNodeCount)
+            ->assertExitCode(0);
+
+        $this->assertSame($changedOrder, (int) $changedDirectory->fresh()->sort_order);
+        $this->assertSame('RETIRED', (string) $obsoleteDirectory->fresh()->state);
+        $secondRevision = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
+        $secondDiff = $secondRevision->diff_json;
+        $this->assertSame([(string) $changedDirectory->page_code], $secondDiff['directories']['changed']);
+        $this->assertSame(['menu-group-obsolete'], $secondDiff['directories']['retired']);
+        $this->assertSame($publishedNodeCount, $secondDiff['node_counts']['published_nodes']);
+        $this->assertSame($firstDiff['menu']['digest'], $secondDiff['menu']['digest']);
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void

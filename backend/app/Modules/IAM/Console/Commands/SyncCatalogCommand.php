@@ -97,12 +97,23 @@ final class SyncCatalogCommand extends Command
         $publicationPages = $this->publicationPages($resources['pages'], $permissionCatalog);
         $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
         $directories = $this->menuDirectories($publicationPages);
-        $pagePlan = $this->pagePlan($resources['pages'], $existingPages, array_column($directories, 'page_code'));
+        $directoryPlan = $this->directoryPlan($directories, $existingPages);
+        $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
+        $menuEvidence = $this->menuEvidence($publicationPages, $directories);
+        $publishedNodeCount = (int) $menuEvidence['published_nodes'];
 
         if ($dryRun) {
             $reduction = $this->currentSecurityReduction($definitions, $now, false);
-            $this->printPlan($capabilityPlan, $pagePlan, $actionPlan, $reduction, (string) $resources['registry_digest'], true);
+            $this->printPlan(
+                $capabilityPlan,
+                $pagePlan,
+                $directoryPlan,
+                $actionPlan,
+                $reduction,
+                (string) $resources['registry_digest'],
+                $menuEvidence,
+            );
             $this->info('iam:sync-catalog dry run completed; zero database writes were made.');
 
             return self::SUCCESS;
@@ -117,8 +128,11 @@ final class SyncCatalogCommand extends Command
             $capabilityPlan,
             $publicationPages,
             $directories,
+            $directoryPlan,
             $pagePlan,
             $actionPlan,
+            $menuEvidence,
+            $publishedNodeCount,
             $acceptedReduction,
             $reason,
             $now,
@@ -141,7 +155,8 @@ final class SyncCatalogCommand extends Command
             $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
             $affects = [
                 'role_codes' => $reduction['role_codes'],
-                'user_ids' => $reduction['user_ids'],
+                'affected_user_ids' => $reduction['affected_user_ids'],
+                'replayed_user_ids' => $reduction['replayed_user_ids'],
             ];
 
             foreach ($capabilityPlan['create'] as $row) {
@@ -173,38 +188,64 @@ final class SyncCatalogCommand extends Command
 
             $directoryIds = [];
 
-            foreach ($directories as $directory) {
-                $directoryPage = $existingPages->get((string) $directory['page_code']);
+            foreach ($directoryPlan['create'] as $directory) {
+                IamPage::query()->create([
+                    'page_code' => (string) $directory['page_code'],
+                    'node_type' => 'DIRECTORY',
+                    'parent_id' => null,
+                    'route_key' => null,
+                    'component_key' => null,
+                    'name_zh' => (string) $directory['label'],
+                    'icon_key' => null,
+                    'sort_order' => (int) $directory['order'],
+                    'menu_visible' => true,
+                    'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
+                    'required_read_code' => null,
+                    'detail_of' => null,
+                    'protected' => false,
+                    'version' => 1,
+                    'created_by' => null,
+                    'updated_by' => null,
+                ]);
+            }
+
+            foreach ($directoryPlan['update'] as $update) {
+                $directoryPage = $existingPages->get((string) $update['page_code']);
 
                 if (! $directoryPage instanceof IamPage) {
-                    $directoryPage = IamPage::query()->create([
-                        'page_code' => (string) $directory['page_code'],
-                        'node_type' => 'DIRECTORY',
-                        'parent_id' => null,
-                        'route_key' => null,
-                        'component_key' => null,
-                        'name_zh' => (string) $directory['label'],
-                        'icon_key' => null,
-                        'sort_order' => (int) $directory['order'],
-                        'menu_visible' => true,
-                        'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
-                        'required_read_code' => null,
-                        'detail_of' => null,
-                        'protected' => false,
-                        'version' => 1,
-                        'created_by' => null,
-                        'updated_by' => null,
-                    ]);
-                } else {
-                    $directoryPage->forceFill([
-                        'node_type' => 'DIRECTORY',
-                        'route_key' => null,
-                        'component_key' => null,
-                        'required_read_code' => null,
-                    ])->save();
+                    continue;
                 }
 
-                $directoryIds[(string) $directory['label']] = (int) $directoryPage->id;
+                $directoryPage->forceFill([
+                    ...$update['changes'],
+                    'version' => (int) $directoryPage->version + 1,
+                ])->save();
+            }
+
+            foreach ($directoryPlan['retire'] as $pageCode) {
+                $directoryPage = $existingPages->get($pageCode);
+
+                if ($directoryPage instanceof IamPage && $directoryPage->state !== 'RETIRED') {
+                    $directoryPage->forceFill([
+                        'state' => 'RETIRED',
+                        'version' => (int) $directoryPage->version + 1,
+                    ])->save();
+                }
+            }
+
+            $directoryNodes = IamPage::query()
+                ->whereIn('page_code', array_column($directories, 'page_code'))
+                ->get()
+                ->keyBy('page_code');
+
+            foreach ($directories as $directory) {
+                $directoryNode = $directoryNodes->get((string) $directory['page_code']);
+
+                if (! $directoryNode instanceof IamPage) {
+                    throw new \LogicException('Published menu directory disappeared during transaction.');
+                }
+
+                $directoryIds[(string) $directory['label']] = (int) $directoryNode->id;
             }
 
             $overrides = [];
@@ -365,9 +406,10 @@ final class SyncCatalogCommand extends Command
                 $binding->forceFill(['field_profile' => $definition->fieldProfileMax->value])->save();
             }
 
-            $replayed = $affects['user_ids'] !== []
-                ? $snapshot->replayUsers($affects['user_ids'], 'iam.catalog.security_reduction')
+            $replayed = $affects['replayed_user_ids'] !== []
+                ? $snapshot->replayUsers($affects['replayed_user_ids'], 'iam.catalog.security_reduction')
                 : 0;
+            $affectedUsers = count($affects['affected_user_ids']);
 
             IamCatalogRevision::query()
                 ->where('status', 'PUBLISHED')
@@ -387,6 +429,25 @@ final class SyncCatalogCommand extends Command
                     'changed' => $pagePlan['changed'],
                     'retired' => $pagePlan['retire'],
                 ],
+                'directories' => [
+                    'added' => $directoryPlan['added'],
+                    'changed' => $directoryPlan['changed'],
+                    'retired' => $directoryPlan['retire'],
+                    'published' => count($directories),
+                ],
+                'node_counts' => [
+                    'pages' => count($resources['pages']),
+                    'directories' => count($directories),
+                    'published_nodes' => $publishedNodeCount,
+                ],
+                'menu' => [
+                    'digest' => $menuEvidence['digest'],
+                    'directory_count' => $menuEvidence['directory_count'],
+                    'menu_page_count' => $menuEvidence['menu_page_count'],
+                    'hidden_page_count' => $menuEvidence['hidden_page_count'],
+                    'directories' => $menuEvidence['directories'],
+                    'page_nodes' => $menuEvidence['page_nodes'],
+                ],
                 'page_actions' => [
                     'added' => $actionPlan['added'],
                     'changed' => $actionPlan['changed'],
@@ -396,7 +457,9 @@ final class SyncCatalogCommand extends Command
                     'role_grants' => count($reduction['role_grants']),
                     'authority_bindings' => count($reduction['authority_bindings']),
                     'role_codes' => $affects['role_codes'],
-                    'user_ids' => $affects['user_ids'],
+                    'affected_user_ids' => $affects['affected_user_ids'],
+                    'replayed_user_ids' => $affects['replayed_user_ids'],
+                    'affected_users' => $affectedUsers,
                     'replayed_users' => $replayed,
                 ],
             ];
@@ -423,7 +486,9 @@ final class SyncCatalogCommand extends Command
                         'role_grants_trimmed' => $diff['security_reduction']['role_grants'],
                         'authority_bindings_trimmed' => $diff['security_reduction']['authority_bindings'],
                         'role_codes' => $affects['role_codes'],
-                        'user_ids' => $affects['user_ids'],
+                        'affected_user_ids' => $affects['affected_user_ids'],
+                        'replayed_user_ids' => $affects['replayed_user_ids'],
+                        'affected_users' => $affectedUsers,
                         'replayed_users' => $replayed,
                     ],
                 );
@@ -434,10 +499,13 @@ final class SyncCatalogCommand extends Command
                 'version' => (int) $revision->version,
                 'capabilities' => count($definitions),
                 'pages' => count($pageCodes),
+                'directories' => count($directories),
+                'published_nodes' => $publishedNodeCount,
                 'actions' => array_sum(array_map(
                     static fn (array $page): int => count($page['actions']),
                     $resources['pages'],
                 )),
+                'affected' => $affectedUsers,
                 'replayed' => $replayed,
             ];
         });
@@ -453,12 +521,21 @@ final class SyncCatalogCommand extends Command
         }
 
         $this->info(sprintf(
-            'Published catalog version %d: %d capabilities, %d pages, %d actions; replayed %d affected user(s).',
+            'Published catalog version %d: %d capabilities, %d pages, %d directories, %d published nodes, %d actions; affected %d user(s), replayed %d user(s).',
             $result['version'],
             $result['capabilities'],
             $result['pages'],
+            $result['directories'],
+            $result['published_nodes'],
             $result['actions'],
+            $result['affected'],
             $result['replayed'],
+        ));
+        $this->line(sprintf(
+            'published-node summary: pages=%d directories=%d total=%d',
+            $result['pages'],
+            $result['directories'],
+            $result['published_nodes'],
         ));
 
         return self::SUCCESS;
@@ -630,6 +707,7 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array<string, mixed>  $pages
      * @return array<string, array{
+     *     kind: string,
      *     menu: array{group: string, label: string, order: int, icon: string}|null,
      *     detail_of: string|null
      * }>
@@ -660,6 +738,7 @@ final class SyncCatalogCommand extends Command
             }
 
             $result[$pageCode] = [
+                'kind' => $kind,
                 'menu' => $menu,
                 'detail_of' => $kind === 'detail'
                     ? $this->inferDetailParent($pageCode, $registrations, $pages)
@@ -704,7 +783,157 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @param  array<string, array{menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
+     * @param  list<array{page_code: string, label: string, order: int}>  $directories
+     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @return array{
+     *     create: list<array{page_code: string, label: string, order: int}>,
+     *     update: list<array{page_code: string, changes: array<string, mixed>}>,
+     *     added: list<string>,
+     *     changed: list<string>,
+     *     retire: list<string>
+     * }
+     */
+    private function directoryPlan(array $directories, $existing): array
+    {
+        $create = [];
+        $update = [];
+        $added = [];
+        $changed = [];
+        $generated = [];
+        $existingDirectories = $existing->filter(
+            static fn (IamPage $page): bool => $page->node_type === 'DIRECTORY',
+        );
+
+        foreach ($directories as $directory) {
+            $pageCode = (string) $directory['page_code'];
+            $generated[$pageCode] = true;
+            $current = $existingDirectories->get($pageCode);
+
+            if (! $current instanceof IamPage) {
+                $added[] = $pageCode;
+                $create[] = $directory;
+
+                continue;
+            }
+
+            $expected = [
+                'node_type' => 'DIRECTORY',
+                'route_key' => null,
+                'component_key' => null,
+                'required_read_code' => null,
+                'name_zh' => (string) $directory['label'],
+                'sort_order' => (int) $directory['order'],
+            ];
+            $actual = [
+                'node_type' => (string) $current->node_type,
+                'route_key' => $current->route_key,
+                'component_key' => $current->component_key,
+                'required_read_code' => $current->required_read_code,
+                'name_zh' => (string) $current->name_zh,
+                'sort_order' => (int) $current->sort_order,
+            ];
+
+            if ($actual !== $expected) {
+                $changed[] = $pageCode;
+                $update[] = ['page_code' => $pageCode, 'changes' => $expected];
+            }
+        }
+
+        $retire = [];
+
+        foreach ($existingDirectories as $pageCode => $directory) {
+            if (! isset($generated[(string) $pageCode]) && $directory->state !== 'RETIRED') {
+                $retire[] = (string) $pageCode;
+            }
+        }
+
+        sort($added);
+        sort($changed);
+        sort($retire);
+
+        return [
+            'create' => $create,
+            'update' => $update,
+            'added' => $added,
+            'changed' => $changed,
+            'retire' => $retire,
+        ];
+    }
+
+    /**
+     * @param  array<string, array{kind: string, menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
+     * @param  list<array{page_code: string, label: string, order: int}>  $directories
+     * @return array{
+     *     digest: string,
+     *     directory_count: int,
+     *     menu_page_count: int,
+     *     hidden_page_count: int,
+     *     published_nodes: int,
+     *     directories: list<array{page_code: string, label: string, order: int}>,
+     *     page_nodes: list<array{
+     *         page_code: string,
+     *         node_type: string,
+     *         directory_page_code: string|null,
+     *         menu_visible: bool,
+     *         detail_of: string|null,
+     *         sort_order: int|null
+     *     }>
+     * }
+     */
+    private function menuEvidence(array $pages, array $directories): array
+    {
+        ksort($pages);
+        $menuPageCount = 0;
+        $hiddenPageCount = 0;
+        $directoryByGroup = [];
+
+        foreach ($directories as $directory) {
+            $directoryByGroup[(string) $directory['label']] = (string) $directory['page_code'];
+        }
+
+        $pageNodes = [];
+
+        foreach ($pages as $pageCode => $page) {
+            if ($page['menu'] === null) {
+                $hiddenPageCount++;
+                $directoryPageCode = null;
+                $menuVisible = false;
+                $sortOrder = null;
+            } else {
+                $menuPageCount++;
+                $directoryPageCode = $directoryByGroup[(string) $page['menu']['group']] ?? null;
+                $menuVisible = true;
+                $sortOrder = (int) $page['menu']['order'];
+            }
+
+            $pageNodes[] = [
+                'page_code' => (string) $pageCode,
+                'node_type' => (string) $page['kind'],
+                'directory_page_code' => $directoryPageCode,
+                'menu_visible' => $menuVisible,
+                'detail_of' => $page['detail_of'],
+                'sort_order' => $sortOrder,
+            ];
+        }
+
+        $payload = [
+            'directories' => $directories,
+            'pages' => $pages,
+        ];
+
+        return [
+            'digest' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)),
+            'directory_count' => count($directories),
+            'menu_page_count' => $menuPageCount,
+            'hidden_page_count' => $hiddenPageCount,
+            'published_nodes' => count($directories) + count($pages),
+            'directories' => $directories,
+            'page_nodes' => $pageNodes,
+        ];
+    }
+
+    /**
+     * @param  array<string, array{kind: string, menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
      * @return list<array{page_code: string, label: string, order: int}>
      */
     private function menuDirectories(array $pages): array
@@ -742,10 +971,9 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array<string, mixed>  $pages
      * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
-     * @param  list<string>  $directoryCodes
      * @return array{added: list<string>, changed: list<string>, retire: list<string>}
      */
-    private function pagePlan(array $pages, $existing, array $directoryCodes): array
+    private function pagePlan(array $pages, $existing): array
     {
         $added = [];
         $changed = [];
@@ -772,11 +1000,11 @@ final class SyncCatalogCommand extends Command
         $retire = [];
         $generatedPageCodes = array_fill_keys(array_map('strval', array_keys($pages)), true);
 
-        foreach ($directoryCodes as $directoryCode) {
-            $generatedPageCodes[(string) $directoryCode] = true;
-        }
-
         foreach ($existing as $code => $page) {
+            if ($page->node_type === 'DIRECTORY') {
+                continue;
+            }
+
             if (! isset($generatedPageCodes[(string) $code]) && $page->state !== 'RETIRED') {
                 $retire[] = (string) $code;
             }
@@ -850,18 +1078,19 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * Calculate reductions from current authority definitions only. All
-     * active, non-expired role definitions are scanned even when unassigned.
-     * Historical snapshots and stale bindings are never trimmed. Current
-     * bindings for disabled users are trimmed as latent authority, but only
-     * active users with live current role assignments are replayed.
+     * Calculate reductions from current authority definitions only. Every
+     * non-RETIRED role definition is scanned even when unassigned. Historical
+     * snapshots and stale bindings are never trimmed. Current bindings for
+     * disabled users are trimmed as latent authority; only ACTIVE users with
+     * current live role assignments are replayed.
      *
      * @param  array<string, CapabilityDefinition>  $definitions
      * @return array{
      *     role_grants: list<RoleCapability>,
      *     authority_bindings: list<AuthorityBinding>,
      *     role_codes: list<string>,
-     *     user_ids: list<int>
+     *     affected_user_ids: list<int>,
+     *     replayed_user_ids: list<int>
      * }
      */
     private function currentSecurityReduction(array $definitions, \Carbon\CarbonImmutable $now, bool $lock): array
@@ -870,22 +1099,31 @@ final class SyncCatalogCommand extends Command
         $authorityBindings = [];
         $affectedRoleCodes = [];
         $affectedUserIds = [];
+        $replayedUserIds = [];
         /** @var array<string, array<int, true>> $roleUserIds */
         $roleUserIds = [];
+        /** @var array<string, array<int, true>> $activeRoleUserIds */
+        $activeRoleUserIds = [];
 
-        $currentRoles = Role::query()
+        $roleDefinitions = Role::query()
+            ->where('status', '!=', 'RETIRED')
+            ->orderBy('code')
+            ->when($lock, static fn ($query) => $query->lockForUpdate())
+            ->get();
+        $definitionRoleCodes = $roleDefinitions
+            ->pluck('code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $replayRoleCodes = Role::query()
             ->where('status', 'ACTIVE')
             ->where(static fn ($query) => $query
                 ->whereNull('expires_at')
                 ->orWhere('expires_at', '>', $now))
             ->orderBy('code')
             ->when($lock, static fn ($query) => $query->lockForUpdate())
-            ->get();
-        $currentRoleCodes = $currentRoles
             ->pluck('code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
-        $currentRoleSet = array_fill_keys($currentRoleCodes, true);
 
         $users = User::query()
             ->orderBy('id')
@@ -897,11 +1135,11 @@ final class SyncCatalogCommand extends Command
             $authVersion = (int) $user->auth_version;
             $isActive = $user->status === User::STATUS_ACTIVE;
 
-            if ($isActive && $currentRoleCodes !== []) {
+            if ($replayRoleCodes !== []) {
                 $userRoles = UserRole::query()
                     ->where('user_id', $userId)
                     ->where('auth_version', $authVersion)
-                    ->whereIn('role_code', $currentRoleCodes)
+                    ->whereIn('role_code', $replayRoleCodes)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
                     ->where('valid_from', '<=', $now)
@@ -913,7 +1151,12 @@ final class SyncCatalogCommand extends Command
                     ->get();
 
                 foreach ($userRoles as $userRole) {
-                    $roleUserIds[(string) $userRole->role_code][$userId] = true;
+                    $roleCode = (string) $userRole->role_code;
+                    $roleUserIds[$roleCode][$userId] = true;
+
+                    if ($isActive) {
+                        $activeRoleUserIds[$roleCode][$userId] = true;
+                    }
                 }
             }
 
@@ -935,16 +1178,17 @@ final class SyncCatalogCommand extends Command
                 }
 
                 $authorityBindings[] = $binding;
+                $affectedUserIds[$userId] = true;
 
                 if ($isActive) {
-                    $affectedUserIds[$userId] = true;
+                    $replayedUserIds[$userId] = true;
                 }
             }
         }
 
-        if ($currentRoleCodes !== []) {
+        if ($definitionRoleCodes !== []) {
             $grants = RoleCapability::query()
-                ->whereIn('role_code', $currentRoleCodes)
+                ->whereIn('role_code', $definitionRoleCodes)
                 ->orderBy('id')
                 ->when($lock, static fn ($query) => $query->lockForUpdate())
                 ->get();
@@ -958,29 +1202,31 @@ final class SyncCatalogCommand extends Command
 
                 $roleGrants[] = $grant;
                 $roleCode = (string) $grant->role_code;
-
-                if (! isset($currentRoleSet[$roleCode])) {
-                    continue;
-                }
-
                 $affectedRoleCodes[$roleCode] = true;
 
                 foreach (array_keys($roleUserIds[$roleCode] ?? []) as $userId) {
                     $affectedUserIds[(int) $userId] = true;
+                }
+
+                foreach (array_keys($activeRoleUserIds[$roleCode] ?? []) as $userId) {
+                    $replayedUserIds[(int) $userId] = true;
                 }
             }
         }
 
         $roleCodes = array_keys($affectedRoleCodes);
         sort($roleCodes);
-        $userIds = array_keys($affectedUserIds);
-        sort($userIds);
+        $affected = array_keys($affectedUserIds);
+        sort($affected);
+        $replayed = array_keys($replayedUserIds);
+        sort($replayed);
 
         return [
             'role_grants' => $roleGrants,
             'authority_bindings' => $authorityBindings,
             'role_codes' => $roleCodes,
-            'user_ids' => $userIds,
+            'affected_user_ids' => $affected,
+            'replayed_user_ids' => $replayed,
         ];
     }
 
@@ -1117,25 +1363,47 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array{create: list<array<string, mixed>>, update: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}  $capabilityPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $pagePlan
+     * @param  array{create: list<array{page_code: string, label: string, order: int}>, update: list<array{page_code: string, changes: array<string, mixed>}>, added: list<string>, changed: list<string>, retire: list<string>}  $directoryPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $actionPlan
-     * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, user_ids: list<int>}  $reduction
+     * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, affected_user_ids: list<int>, replayed_user_ids: list<int>}  $reduction
+     * @param  array{digest: string, directory_count: int, menu_page_count: int, hidden_page_count: int, published_nodes: int, directories: list<array{page_code: string, label: string, order: int}>}  $menuEvidence
      */
-    private function printPlan(array $capabilityPlan, array $pagePlan, array $actionPlan, array $reduction, string $digest, bool $dryRun): void
-    {
+    private function printPlan(
+        array $capabilityPlan,
+        array $pagePlan,
+        array $directoryPlan,
+        array $actionPlan,
+        array $reduction,
+        string $digest,
+        array $menuEvidence,
+    ): void {
         $this->line(sprintf(
-            ($dryRun ? 'dry run: ' : 'planned publication: ')
-            .'capabilities added=%d changed=%d retired=%d; pages added=%d changed=%d retired=%d; actions added=%d changed=%d retired=%d; digest=%s',
+            'dry run: capabilities added=%d changed=%d retired=%d; pages added=%d changed=%d retired=%d; directories added=%d changed=%d retired=%d; actions added=%d changed=%d retired=%d; published_nodes=%d; digest=%s; menu_digest=%s',
             count($capabilityPlan['added']),
             count($capabilityPlan['changed']),
             count($capabilityPlan['retire']),
             count($pagePlan['added']),
             count($pagePlan['changed']),
             count($pagePlan['retire']),
+            count($directoryPlan['added']),
+            count($directoryPlan['changed']),
+            count($directoryPlan['retire']),
             count($actionPlan['added']),
             count($actionPlan['changed']),
             count($actionPlan['retire']),
+            $menuEvidence['published_nodes'],
             $digest,
+            $menuEvidence['digest'],
         ));
+
+        $this->line(sprintf(
+            'dry-run directories: added=%d changed=%d retired=%d',
+            count($directoryPlan['added']),
+            count($directoryPlan['changed']),
+            count($directoryPlan['retire']),
+        ));
+        $this->line(sprintf('dry-run published_nodes=%d', $menuEvidence['published_nodes']));
+        $this->line('menu_digest='.$menuEvidence['digest']);
 
         if ($capabilityPlan['added'] !== []) {
             $this->line('added capabilities: '.implode(', ', $capabilityPlan['added']));
@@ -1155,6 +1423,15 @@ final class SyncCatalogCommand extends Command
         if ($pagePlan['retire'] !== []) {
             $this->line('retired pages: '.implode(', ', $pagePlan['retire']));
         }
+        if ($directoryPlan['added'] !== []) {
+            $this->line('new directories: '.implode(', ', $directoryPlan['added']));
+        }
+        if ($directoryPlan['changed'] !== []) {
+            $this->line('changed directories: '.implode(', ', $directoryPlan['changed']));
+        }
+        if ($directoryPlan['retire'] !== []) {
+            $this->line('retired directories: '.implode(', ', $directoryPlan['retire']));
+        }
         if ($actionPlan['added'] !== []) {
             $this->line('new page actions: '.implode(', ', $actionPlan['added']));
         }
@@ -1167,11 +1444,11 @@ final class SyncCatalogCommand extends Command
 
         if ($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== []) {
             $this->warn(sprintf(
-                'security reduction: %d role grant(s) and %d authority binding(s) exceed the compiled ceiling; affected roles=%s users=%s',
+                'security reduction: %d role grant(s) and %d authority binding(s); affected_users=%s replayed_users=%s',
                 count($reduction['role_grants']),
                 count($reduction['authority_bindings']),
-                $reduction['role_codes'] === [] ? '(none)' : implode(', ', $reduction['role_codes']),
-                $reduction['user_ids'] === [] ? '(none)' : implode(', ', array_map('strval', $reduction['user_ids'])),
+                $reduction['affected_user_ids'] === [] ? '(none)' : implode(', ', array_map('strval', $reduction['affected_user_ids'])),
+                $reduction['replayed_user_ids'] === [] ? '(none)' : implode(', ', array_map('strval', $reduction['replayed_user_ids'])),
             ));
         }
     }
