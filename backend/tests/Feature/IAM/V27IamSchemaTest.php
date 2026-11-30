@@ -17,6 +17,7 @@ use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Shared\Architecture\ModuleBoundaryScanner;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -211,6 +212,29 @@ final class V27IamSchemaTest extends TestCase
         $this->assertSame('ACTIVE', (string) $first->fresh()->state);
         $this->assertSame(1, (int) $first->fresh()->row_version);
         $this->assertNotNull($first->fresh()->updated_at);
+    }
+
+    public function test_user_role_generates_a_ulid_binding_key_when_omitted(): void
+    {
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) User::factory()->create()->id,
+            'role_code' => 'TEMP_GENERATED_BINDING',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => null,
+            'granted_by' => null,
+            'reason' => 'Synthetic omitted binding key',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+
+        $bindingKey = (string) $userRole->fresh()->binding_key;
+
+        $this->assertSame(26, strlen($bindingKey));
+        $this->assertTrue(Str::isUlid($bindingKey));
+        $this->assertDatabaseHas('user_roles', [
+            'id' => (int) $userRole->id,
+            'binding_key' => $bindingKey,
+        ]);
     }
 
     public function test_user_role_anchors_cascade_when_the_user_role_is_deleted(): void
@@ -494,6 +518,83 @@ final class V27IamSchemaTest extends TestCase
         $user = DB::table('users')->where('id', $userId)->firstOrFail();
         $this->assertNull($user->display_name);
         $this->assertSame(1, (int) $user->row_version);
+    }
+
+    public function test_evolution_up_preflights_duplicate_keys_before_any_ddl(): void
+    {
+        $migration = require database_path('migrations/2026_11_30_100100_evolve_v27_iam_authorization.php');
+        $migration->down();
+
+        // Remove the legacy guards only inside this isolated test so duplicate
+        // future keys can be presented to the migration's preflight.
+        Schema::table('role_capabilities', static function (Blueprint $table): void {
+            $table->dropUnique('role_capability_anchor_unique');
+        });
+        Schema::table('authority_bindings', static function (Blueprint $table): void {
+            $table->dropUnique('authority_binding_version_unique');
+        });
+
+        $grant = [
+            'role_code' => 'TEMP_PREFLIGHT',
+            'capability_code' => 'org.unit.manage',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_id' => 501,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'created_at' => '2026-01-01 00:00:00',
+            'updated_at' => '2026-01-01 00:00:00',
+        ];
+        DB::table('role_capabilities')->insert([$grant, $grant]);
+
+        $authority = [
+            'principal_id' => 42,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_id' => null,
+            'anchor_key' => 0,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'purpose_code' => 'TEST',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'source_type' => 'TEST',
+            'source_id' => null,
+            'auth_version' => 1,
+            'last_used_at' => null,
+            'created_at' => '2026-01-01 00:00:00',
+        ];
+        DB::table('authority_bindings')->insert([$authority, $authority]);
+
+        try {
+            $migration->up();
+            $this->fail('The migration must preflight duplicate future keys before DDL.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('role_capabilities', $exception->getMessage());
+            $this->assertStringContainsString('authority_bindings', $exception->getMessage());
+        }
+
+        $this->assertTrue(Schema::hasColumn('roles', 'is_template'));
+        $this->assertFalse(Schema::hasColumn('capabilities', 'name_zh'));
+        $this->assertFalse(Schema::hasColumn('role_capabilities', 'anchor_mode'));
+        $this->assertFalse(Schema::hasColumn('authority_bindings', 'source_binding_key'));
+        $this->assertSame(2, DB::table('role_capabilities')->where('role_code', 'TEMP_PREFLIGHT')->count());
+        $this->assertSame(2, DB::table('authority_bindings')->where('principal_id', 42)->count());
+    }
+
+    public function test_evolution_down_uses_a_mysql_safe_valid_to_sentinel(): void
+    {
+        $userRole = $this->userRole(User::factory()->create(), null);
+        $migration = require database_path('migrations/2026_11_30_100100_evolve_v27_iam_authorization.php');
+
+        $migration->down();
+
+        $this->assertFalse(Schema::hasColumn('user_roles', 'binding_key'));
+        $this->assertSame(
+            '2038-01-19 03:14:06',
+            (string) DB::table('user_roles')->where('id', (int) $userRole->id)->value('valid_to'),
+        );
+        $this->assertSame(
+            'Synthetic schema test',
+            (string) DB::table('user_roles')->where('id', (int) $userRole->id)->value('reason'),
+        );
     }
 
     public function test_evolution_down_refuses_to_collapse_distinct_org_unit_grants(): void

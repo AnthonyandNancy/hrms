@@ -7,6 +7,7 @@ namespace App\Modules\IAM\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 final class UserRole extends Model
 {
@@ -65,5 +66,14 @@ final class UserRole extends Model
     public function anchors(): HasMany
     {
         return $this->hasMany(UserRoleAnchor::class, 'user_role_id');
+    }
+
+    protected static function booted(): void
+    {
+        self::creating(function (self $userRole): void {
+            if ($userRole->binding_key === null || $userRole->binding_key === '') {
+                $userRole->binding_key = (string) Str::ulid();
+            }
+        });
     }
 }

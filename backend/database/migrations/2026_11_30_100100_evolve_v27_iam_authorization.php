@@ -14,11 +14,39 @@ use Illuminate\Support\Str;
  * Existing rows and history are preserved while grants become anchor-key
  * specific, user-role bindings gain stable identities and source bindings gain
  * an independent traceability key.
+ *
+ * Run this migration in maintenance/offline mode. MySQL auto-commits DDL, so
+ * while user_roles.binding_key is added nullable and then made non-null, a
+ * writer that bypasses the UserRole model could insert NULL. All current
+ * Eloquent writers generate the key in UserRole's creating hook.
  */
 return new class extends Migration
 {
     public function up(): void
     {
+        /*
+         * Compute the post-upgrade uniqueness keys before the first DDL. MySQL
+         * cannot roll DDL back, so a late duplicate failure would leave a
+         * partially upgraded schema.
+         */
+        $duplicateRoleGrants = $this->duplicateFutureRoleGrantKeys();
+        $duplicateAuthorityBindings = $this->duplicateFutureAuthorityBindingKeys();
+        $conflicts = [
+            ...array_map(
+                static fn (string $key): string => 'role_capabilities:'.$key,
+                $duplicateRoleGrants,
+            ),
+            ...array_map(
+                static fn (string $key): string => 'authority_bindings:'.$key,
+                $duplicateAuthorityBindings,
+            ),
+        ];
+        if ($conflicts !== []) {
+            throw new RuntimeException(
+                'Cannot add the V2.7 uniqueness keys because future keys would duplicate: '.implode('; ', $conflicts),
+            );
+        }
+
         Schema::table('capabilities', function (Blueprint $table): void {
             $table->string('name_zh', 160)->nullable();
             $table->string('module_code', 64)->nullable()->index();
@@ -64,16 +92,6 @@ return new class extends Migration
             ->whereNull('anchor_id')
             ->update(['anchor_key' => '0']);
 
-        $duplicateRoleGrants = $this->duplicateKeys(
-            'role_capabilities',
-            ['role_code', 'capability_code', 'anchor_type', 'anchor_mode', 'anchor_key'],
-        );
-        if ($duplicateRoleGrants !== []) {
-            throw new RuntimeException(
-                'Cannot add the V2.7 role grant uniqueness key; duplicate grants: '.implode('; ', $duplicateRoleGrants),
-            );
-        }
-
         Schema::table('role_capabilities', function (Blueprint $table): void {
             $table->dropUnique('role_capability_anchor_unique');
             $table->unique(
@@ -111,16 +129,6 @@ return new class extends Migration
         Schema::table('authority_bindings', function (Blueprint $table): void {
             $table->string('source_binding_key', 26)->default('');
         });
-
-        $duplicateAuthorityBindings = $this->duplicateKeys(
-            'authority_bindings',
-            ['principal_id', 'capability_code', 'anchor_type', 'anchor_key', 'valid_from', 'auth_version', 'source_binding_key'],
-        );
-        if ($duplicateAuthorityBindings !== []) {
-            throw new RuntimeException(
-                'Cannot add the V2.7 source binding uniqueness key; duplicate bindings: '.implode('; ', $duplicateAuthorityBindings),
-            );
-        }
 
         Schema::table('authority_bindings', function (Blueprint $table): void {
             $table->dropUnique('authority_binding_version_unique');
@@ -174,7 +182,7 @@ return new class extends Migration
 
         DB::table('user_roles')
             ->whereNull('valid_to')
-            ->update(['valid_to' => '9999-12-31 23:59:59']);
+            ->update(['valid_to' => '2038-01-19 03:14:06']);
 
         Schema::table('user_roles', function (Blueprint $table): void {
             $table->dropIndex('user_roles_binding_version_idx');
@@ -226,6 +234,97 @@ return new class extends Migration
                 'registry_ref',
             ]);
         });
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function duplicateFutureRoleGrantKeys(): array
+    {
+        $seen = [];
+        $duplicates = [];
+
+        foreach (DB::table('role_capabilities')
+            ->select(['role_code', 'capability_code', 'anchor_type', 'anchor_id'])
+            ->orderBy('id')
+            ->cursor() as $row) {
+            $anchorKey = $row->anchor_id === null ? '0' : (string) $row->anchor_id;
+            $parts = [
+                (string) $row->role_code,
+                (string) $row->capability_code,
+                (string) $row->anchor_type,
+                'FIXED',
+                $anchorKey,
+            ];
+            $signature = implode("\0", $parts);
+
+            if (isset($seen[$signature])) {
+                $duplicates[$signature] = sprintf(
+                    'role_code=%s,capability_code=%s,anchor_type=%s,anchor_mode=FIXED,anchor_key=%s',
+                    $parts[0],
+                    $parts[1],
+                    $parts[2],
+                    $parts[4],
+                );
+
+                if (count($duplicates) >= 10) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $seen[$signature] = true;
+        }
+
+        return array_values($duplicates);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function duplicateFutureAuthorityBindingKeys(): array
+    {
+        $seen = [];
+        $duplicates = [];
+
+        foreach (DB::table('authority_bindings')
+            ->select(['principal_id', 'capability_code', 'anchor_type', 'anchor_key', 'valid_from', 'auth_version'])
+            ->orderBy('id')
+            ->cursor() as $row) {
+            $parts = [
+                (string) $row->principal_id,
+                (string) $row->capability_code,
+                (string) $row->anchor_type,
+                (string) ($row->anchor_key ?? 0),
+                (string) $row->valid_from,
+                (string) $row->auth_version,
+                '',
+            ];
+            $signature = implode("\0", $parts);
+
+            if (isset($seen[$signature])) {
+                $duplicates[$signature] = sprintf(
+                    'principal_id=%s,capability_code=%s,anchor_type=%s,anchor_key=%s,valid_from=%s,auth_version=%s,source_binding_key=',
+                    $parts[0],
+                    $parts[1],
+                    $parts[2],
+                    $parts[3],
+                    $parts[4],
+                    $parts[5],
+                );
+
+                if (count($duplicates) >= 10) {
+                    break;
+                }
+
+                continue;
+            }
+
+            $seen[$signature] = true;
+        }
+
+        return array_values($duplicates);
     }
 
     /**
