@@ -52,3 +52,4 @@ test-results/
 /frontend/playwright-report-real/
 /frontend/test-results/
 /.scratch/
+backups/
