@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
@@ -9,8 +10,12 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
 import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import { normalisePermissionsProjection } from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+
+const dataTableSource = readFileSync('src/components/DataTable.vue', 'utf8')
+const formDrawerSource = readFileSync('src/shared/ui/FormDrawer.vue', 'utf8')
 
 const auth = vi.hoisted(() => ({
   bootstrap: vi.fn(),
@@ -204,6 +209,35 @@ const payrollPage = {
   total: 1,
 }
 
+function caseRows(start: number, count: number): Array<Record<string, unknown>> {
+  return Array.from({ length: count }, (_, index) => {
+    const id = start + index
+    return {
+      id,
+      case_no: `CASE-${String(id).padStart(4, '0')}`,
+      title: `合成案例 ${id}`,
+      type: 'TRANSFER',
+      application_status: 'IN_APPROVAL',
+      effect_status: 'NONE',
+    }
+  })
+}
+
+function payrollRows(start: number, count: number): Array<Record<string, unknown>> {
+  return Array.from({ length: count }, (_, index) => {
+    const id = start + index
+    return {
+      id,
+      period: '2026-11',
+      run_type: 'REGULAR',
+      status: 'REVIEWED',
+      pay_date: '2026-12-10',
+      employee_count: 12,
+      created_at: '2026-11-20T00:00:00Z',
+    }
+  })
+}
+
 describe('V2.7 permission projection', () => {
   it('stores the catalog snapshot and supports page and action identities', async () => {
     setActivePinia(createPinia())
@@ -257,6 +291,59 @@ describe('V2.7 permission projection', () => {
     expect(session.canPage('/draft')).toBe(false)
   })
 
+  it('uses canonical server menus for the sidebar while hidden pages remain deep-linkable', async () => {
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue(authenticated)
+    auth.permissions.mockResolvedValue(permissions({
+      accessible_pages: [
+        employeePage,
+        {
+          ...employeePage,
+          page_code: 'payroll',
+          path: '/payroll',
+          menu_group: '薪资管理',
+          menu_label: '薪资概览',
+          label: '薪资概览',
+          name_zh: '薪资概览',
+          required_read_code: 'payroll.run.read',
+          required_capability: 'payroll.run.read',
+          menu_visible: false,
+        },
+      ],
+    }))
+
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    const paths = session.navigation.flatMap((group) => group.children.map((child) => child.path))
+    expect(paths).toContain('/hr/employees')
+    expect(paths).not.toContain('/payroll')
+    expect(session.canPage('payroll')).toBe(true)
+    expect(session.canPage('/payroll')).toBe(true)
+  })
+
+  it('fails closed when the canonical accessible_pages field is present but malformed', () => {
+    const projection = normalisePermissionsProjection({
+      catalog_version: 1,
+      auth_version: 1,
+      accessible_pages: null,
+      pages: [{ page_code: 'legacy-active-page', path: '/legacy' }],
+      menus: [],
+      page_actions: {},
+      grants: [],
+      action_codes: [],
+      actions: [],
+      denied: [],
+      field_capabilities: [],
+      scope_labels: [],
+      action_definitions: {},
+      wildcard: false,
+    })
+
+    expect(projection.accessible_pages).toEqual([])
+    expect(projection.pages).toEqual([])
+  })
+
   it('migrates legacy pages/actions compatibility fields into the V2.7 projection', async () => {
     setActivePinia(createPinia())
     auth.bootstrap.mockResolvedValue(authenticated)
@@ -280,6 +367,8 @@ describe('V2.7 permission projection', () => {
     expect(session.grants).toEqual([])
     expect(session.canPage('hr-employees')).toBe(true)
     expect(session.canAction('hr-employees', 'hr.employees.create.employment')).toBe(false)
+    expect(session.navigation.flatMap((group) => group.children.map((child) => child.path)))
+      .toContain('/hr/employees')
   })
 })
 
@@ -348,6 +437,32 @@ describe('V2.7 action-aware Can and ActionGate', () => {
     expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.text()).toContain('缺少动作权限 payroll.run.publish')
   })
+
+  it('fails closed when no identity or only a partial action identity is supplied', () => {
+    setSession({
+      capabilities: ['people.employee.manage'],
+      pageActions: { 'hr-employees': ['hr.employees.create.employment'] },
+    })
+    const slot = { default: '<button data-testid="create">新增</button>' }
+
+    for (const props of [
+      {},
+      { pageCode: 'hr-employees' },
+      { actionKey: 'hr.employees.create.employment' },
+      { allowedActions: ['hr.employees.create.employment'] },
+      { capability: 'people.employee.manage', pageCode: 'hr-employees' },
+      { capability: 'people.employee.manage', actionKey: 'hr.employees.create.employment' },
+    ]) {
+      const wrapper = mount(Can, { props, slots: slot })
+      expect(wrapper.find('button').exists(), JSON.stringify(props)).toBe(false)
+    }
+
+    const gate = mount(ActionGate, { props: {}, slots: slot })
+    expect(gate.find('button').exists()).toBe(false)
+    expect(useSessionStore().canAction('', 'hr.employees.create.employment', [
+      'hr.employees.create.employment',
+    ])).toBe(false)
+  })
 })
 
 describe('V2.7 shared table and drawer primitives', () => {
@@ -378,7 +493,10 @@ describe('V2.7 shared table and drawer primitives', () => {
   it('allows governance pages to opt into a fixed layout without changing the default', async () => {
     const wrapper = mountWithElement(DataTable, {
       props: {
-        columns: [{ key: 'name', label: '姓名', width: 180 }],
+        columns: [
+          { key: 'name', label: '姓名', width: 180 },
+          { key: 'actions', label: '操作', width: 120, fixed: 'right' },
+        ],
         rows: [{ id: 1, name: '合成员工' }],
         total: 1,
         page: 1,
@@ -389,25 +507,36 @@ describe('V2.7 shared table and drawer primitives', () => {
     await flushPromises()
 
     expect(wrapper.findComponent({ name: 'ElTable' }).props('tableLayout')).toBe('fixed')
+    const columnsRendered = wrapper.findAllComponents({ name: 'ElTableColumn' })
+    expect(columnsRendered[1]?.props('fixed')).toBe('right')
     expect(wrapper.find('.data-table__scroller').exists()).toBe(true)
+    expect(dataTableSource).toMatch(/\.data-table__scroller\s*\{[^}]*overflow-x:\s*auto/)
+    expect(dataTableSource).toMatch(/\.data-table,\s*\n\.data-table__scroller\s*\{[^}]*min-width:\s*0[^}]*max-width:\s*100%/)
   })
 
-  it('adds the xl authorization drawer width while preserving the body and footer regions', async () => {
+  it('adds a responsive xl drawer width and keeps footer outside the sole scrolling body', async () => {
     mountWithElement(FormDrawer, {
       props: { modelValue: true, title: '角色授权', size: 'xl' },
       slots: { default: '<p>authorization body</p>' },
     })
     await flushPromises()
 
-    expect(document.querySelector('.form-drawer__body')?.textContent).toContain('authorization body')
-    expect(document.querySelector('.form-drawer__footer')).not.toBeNull()
+    const body = document.querySelector('.form-drawer__body')
+    const footer = document.querySelector('.form-drawer__footer')
+    expect(body?.textContent).toContain('authorization body')
+    expect(footer).not.toBeNull()
+    expect(body?.contains(footer)).toBe(false)
+    expect(document.querySelector('.el-drawer__footer .form-drawer__footer')).toBe(footer)
+    expect(formDrawerSource).toMatch(/\.form-drawer__body\s*\{[^}]*overflow-y:\s*auto/)
+    expect(formDrawerSource).toMatch(/\.form-drawer \.el-drawer__body\s*\{[^}]*overflow:\s*hidden/)
     const drawer = mount(FormDrawer, {
       global: { plugins: [ElementPlus] },
       props: { modelValue: true, title: '角色授权', size: 'xl' },
       attachTo: document.body,
     })
     await flushPromises()
-    expect(drawer.findComponent({ name: 'ElDrawer' }).props('size')).toBe('1100px')
+    expect(drawer.findComponent({ name: 'ElDrawer' }).props('size'))
+      .toBe('min(1100px, calc(100vw - 32px))')
   })
 })
 
@@ -442,6 +571,39 @@ describe('CasePicker', () => {
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe(71)
     expect(wrapper.text()).toContain('CASE-0071')
+  })
+
+  it('loads later pages on demand instead of fetching the whole visible case set eagerly', async () => {
+    resource.get
+      .mockResolvedValueOnce({ items: caseRows(1, 50), page: 1, page_size: 50, total: 75 })
+      .mockResolvedValueOnce({ items: caseRows(51, 25), page: 2, page_size: 50, total: 75 })
+    const wrapper = mountWithElement(CasePicker, { props: { modelValue: null } })
+    await openPicker(wrapper)
+
+    expect(resource.get).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('加载更多')
+    const more = wrapper.findAllComponents({ name: 'ElButton' }).find((button) => button.text().includes('加载更多'))
+    await more?.trigger('click')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(resource.get).toHaveBeenNthCalledWith(2, '/v1/cases', { page: 2, page_size: 50 })
+    expect(wrapper.text()).not.toContain('加载更多')
+  })
+
+  it('normalises a select clear value to null instead of an undefined identity', async () => {
+    const wrapper: ReturnType<typeof mount> = mountWithElement(CasePicker, {
+      props: {
+        modelValue: 71,
+        'onUpdate:modelValue': (value: number | null) => wrapper.setProps({ modelValue: value }),
+      },
+    })
+    await flushPromises()
+    wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', undefined)
+    await flushPromises()
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBeNull()
+    expect(wrapper.text()).not.toContain('#undefined')
   })
 
   it('shows a forbidden state without falling back to manual identifiers', async () => {
@@ -505,6 +667,38 @@ describe('PayrollRunPicker', () => {
     wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 81)
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe(81)
+  })
+
+  it('traverses later payroll run pages only when load-more is requested', async () => {
+    resource.get
+      .mockResolvedValueOnce({ items: payrollRows(1, 50), page: 1, page_size: 50, total: 60 })
+      .mockResolvedValueOnce({ items: payrollRows(51, 10), page: 2, page_size: 50, total: 60 })
+    const wrapper = mountWithElement(PayrollRunPicker, { props: { modelValue: null } })
+    await openPicker(wrapper)
+
+    expect(resource.get).toHaveBeenCalledTimes(1)
+    const more = wrapper.findAllComponents({ name: 'ElButton' }).find((button) => button.text().includes('加载更多'))
+    expect(more).toBeTruthy()
+    await more?.trigger('click')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenNthCalledWith(2, '/v1/payroll/runs', { page: 2, page_size: 50 })
+    expect(wrapper.text()).not.toContain('加载更多')
+  })
+
+  it('normalises a cleared payroll run selection to null', async () => {
+    const wrapper: ReturnType<typeof mount> = mountWithElement(PayrollRunPicker, {
+      props: {
+        modelValue: 81,
+        'onUpdate:modelValue': (value: number | null) => wrapper.setProps({ modelValue: value }),
+      },
+    })
+    await flushPromises()
+    wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', undefined)
+    await flushPromises()
+
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBeNull()
+    expect(wrapper.text()).not.toContain('#undefined')
   })
 
   it('shows forbidden, empty and retryable error states', async () => {

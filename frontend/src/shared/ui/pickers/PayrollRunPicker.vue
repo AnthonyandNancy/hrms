@@ -20,9 +20,19 @@ const emit = defineEmits<{
 
 const rows = ref<PayrollRunPickerRow[]>([])
 const loading = ref(false)
+const loadingMore = ref(false)
 const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
+const page = ref(1)
+const total = ref(0)
 let sequence = 0
+
+const canLoadMore = computed(() =>
+  loaded.value
+  && !loading.value
+  && !loadingMore.value
+  && rows.value.length < total.value,
+)
 
 function unknownRow(id: number): PayrollRunPickerRow {
   return {
@@ -70,21 +80,31 @@ function statusLabel(status: string): string {
   } as Record<string, string>)[status] ?? status
 }
 
-async function load(): Promise<void> {
+async function load(targetPage: number, append: boolean): Promise<void> {
   const requestId = ++sequence
-  loading.value = true
+  if (append) loadingMore.value = true
+  else loading.value = true
   error.value = null
   try {
-    const result = await listPayrollRunPickerRows({ page: 1, pageSize: 50 })
+    const result = await listPayrollRunPickerRows({ page: targetPage, pageSize: 50 })
     if (requestId !== sequence) return
-    rows.value = result.items
+    if (append) {
+      const merged = new Map(rows.value.map((row) => [row.id, row]))
+      for (const row of result.items) merged.set(row.id, row)
+      rows.value = Array.from(merged.values())
+    } else {
+      rows.value = result.items
+    }
+    page.value = result.page
+    total.value = result.total
   } catch (caught) {
     if (requestId !== sequence) return
     error.value = pickerError(caught).kind
-    rows.value = []
+    if (!append) rows.value = []
   } finally {
     if (requestId === sequence) {
       loading.value = false
+      loadingMore.value = false
       loaded.value = true
     }
   }
@@ -93,15 +113,28 @@ async function load(): Promise<void> {
 function ensureLoaded(): void {
   if (loaded.value) return
   loaded.value = true
-  void load()
+  void load(1, false)
+}
+
+function loadMore(): void {
+  if (!canLoadMore.value) return
+  void load(page.value + 1, true)
+}
+
+function retry(): void {
+  if (rows.value.length === 0) void load(1, false)
+  else if (canLoadMore.value) loadMore()
 }
 
 function onVisibleChange(visible: boolean): void {
   if (visible) ensureLoaded()
 }
 
-function emitValue(value: number | null): void {
-  emit('update:modelValue', value)
+function emitValue(value: number | null | undefined): void {
+  emit(
+    'update:modelValue',
+    typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null,
+  )
 }
 
 onBeforeUnmount(() => {
@@ -140,10 +173,19 @@ onBeforeUnmount(() => {
 
     <p v-if="error !== null" class="object-picker__state" role="alert">
       {{ error === 'forbidden' ? '没有读取工资批次的权限' : '无法加载工资批次' }}
-      <el-button v-if="error === 'error'" size="small" :disabled="loading" @click="load">重试</el-button>
+      <el-button v-if="error === 'error'" size="small" :disabled="loading" @click="retry">重试</el-button>
     </p>
     <p v-else-if="loading" class="object-picker__state" role="status">正在加载工资批次</p>
     <p v-else-if="loaded && options.length === 0" class="object-picker__state">没有符合条件的工资批次</p>
+    <el-button
+      v-if="canLoadMore"
+      class="object-picker__more"
+      size="small"
+      :loading="loadingMore"
+      @click="loadMore"
+    >
+      加载更多（{{ rows.length }} / {{ total }}）
+    </el-button>
     <p v-if="selectedLabel !== ''" class="object-picker__selection">{{ selectedLabel }}</p>
   </section>
 </template>
@@ -173,5 +215,9 @@ onBeforeUnmount(() => {
 
 .object-picker__state {
   margin: 0;
+}
+
+.object-picker__more {
+  align-self: flex-start;
 }
 </style>

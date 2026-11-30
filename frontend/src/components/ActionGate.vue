@@ -13,11 +13,13 @@ const props = withDefaults(
   { mode: 'default' },
 )
 
-const deniedLabel = computed(() =>
-  props.actionKey
-    ? `缺少动作权限 ${props.actionKey}`
-    : `缺少动作能力 ${props.capability ?? ''}`,
-)
+const deniedLabel = computed(() => {
+  if (props.actionKey) return `缺少动作权限 ${props.actionKey}`
+  if (props.pageCode !== undefined || props.allowedActions !== undefined) {
+    return '缺少完整的页面动作标识'
+  }
+  return props.capability ? `缺少动作能力 ${props.capability}` : '未提供可用的页面动作标识'
+})
 </script>
 
 <template>

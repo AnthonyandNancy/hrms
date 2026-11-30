@@ -8,7 +8,9 @@ import {
   firstAllowedPath,
   visibleCaseActions,
   visibleNavigation,
+  visibleNavigationFromProjection,
 } from '@/router/navigation'
+import { normalisePermissionsProjection } from '@/api/contracts'
 import type { PageSpec } from '@/shared/navigation/pageModel'
 
 function menuPage(overrides: Pick<PageSpec, 'name' | 'path' | 'menu'> & Partial<PageSpec>): PageSpec {
@@ -259,5 +261,127 @@ describe('menu-only navigation model', () => {
     expect(menu).toHaveLength(17)
     expect(new Set(children.map((page) => page.name)).size).toBe(children.length)
     expect(children.every((page) => page.menu !== null)).toBe(true)
+  })
+})
+
+describe('canonical V2.7 menu projection', () => {
+  it('preserves mixed directory/page identity and canonical order', () => {
+    const page = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      id: order,
+      page_code: pageCode,
+      path,
+      label,
+      name_zh: label,
+      menu_group: '系统管理',
+      menu_label: label,
+      icon: 'Lock',
+      order,
+      sort_order: order,
+      menu_visible: true,
+      state: 'ACTIVE',
+      required_read_code: capability,
+      required_capability: capability,
+    })
+    const child = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      key: pageCode,
+      page_code: pageCode,
+      path,
+      label,
+      icon: 'Lock',
+      order,
+      capability,
+    })
+
+    const projection = normalisePermissionsProjection({
+      catalog_version: 5,
+      auth_version: 2,
+      accessible_pages: [
+        page('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
+        page('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101),
+        page('system-audit', '/system/audit', '审计日志', 'iam.audit.read', 104),
+      ],
+      menus: [{
+        key: 'SYSTEM',
+        label: '系统管理',
+        path: '/system/users',
+        icon: 'Lock',
+        order: 100,
+        expandable: true,
+        pages: [child('system-users', '/system/users', '用户管理', 'iam.user.read', 100)],
+        children: [
+          child('system-audit', '/system/audit', '审计日志', 'iam.audit.read', 104),
+          {
+            key: 'SYSTEM_SECURITY',
+            label: '安全管理',
+            path: '/system/roles',
+            icon: 'Lock',
+            order: 101,
+            expandable: true,
+            pages: [child('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101)],
+            children: [child('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101)],
+          },
+          child('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
+        ],
+      }],
+      page_actions: {},
+      grants: [],
+      action_codes: ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
+      actions: ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
+      denied: [],
+      field_capabilities: [],
+      scope_labels: [],
+      action_definitions: {},
+      wildcard: false,
+    })
+
+    const directory = projection.menus[0]
+    expect(directory?.kind).toBe('directory')
+    if (directory?.kind !== 'directory') throw new Error('expected a canonical menu directory')
+    const nested = directory.children.find((entry) => entry.kind === 'directory' && entry.key === 'SYSTEM_SECURITY')
+    expect(nested?.kind).toBe('directory')
+    const audit = directory.children.find((entry) => entry.kind === 'page' && entry.page_code === 'system-audit')
+    expect(audit).toMatchObject({
+      kind: 'page',
+      page_code: 'system-audit',
+      path: '/system/audit',
+      capability: 'iam.audit.read',
+      order: 104,
+    })
+
+    const all = visibleNavigationFromProjection(
+      ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    const system = all.find((item) => item.group === 'system')
+    expect(system?.children.map((entry) => ({
+      key: entry.key,
+      path: entry.path,
+      capability: entry.capability,
+    }))).toEqual([
+      { key: 'system-users', path: '/system/users', capability: 'iam.user.read' },
+      { key: 'system-roles', path: '/system/roles', capability: 'iam.role.manage' },
+      { key: 'system-audit', path: '/system/audit', capability: 'iam.audit.read' },
+    ])
+
+    const auditOnly = visibleNavigationFromProjection(
+      ['iam.audit.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    expect(auditOnly.find((item) => item.group === 'system')?.children.map((entry) => entry.key))
+      .toEqual(['system-audit'])
   })
 })

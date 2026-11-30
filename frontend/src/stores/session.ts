@@ -12,7 +12,7 @@ import type {
 } from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { getApi } from '@/api'
-import { visibleCaseActions, visibleNavigation } from '@/router/navigation'
+import { visibleCaseActions, visibleNavigation, visibleNavigationFromProjection } from '@/router/navigation'
 
 export type SessionStatus = 'idle' | 'bootstrapping' | 'anonymous' | 'mfa_required' | 'authenticated' | 'expired'
 
@@ -43,7 +43,17 @@ export const useSessionStore = defineStore('session', () => {
   const unauthorizedMessage = ref<string | null>(null)
 
   const isAuthenticated = computed(() => status.value === 'authenticated' && principal.value !== null)
-  const navigation = computed(() => visibleNavigation(capabilities.value, pages.value))
+  const navigation = computed(() => {
+    if (accessiblePages.value.length > 0 || serverMenus.value.length > 0) {
+      return visibleNavigationFromProjection(
+        capabilities.value,
+        accessiblePages.value,
+        serverMenus.value,
+      )
+    }
+    // V2.6 compatibility when only the legacy page list was projected.
+    return visibleNavigation(capabilities.value, pages.value)
+  })
   const can = (capability: string | undefined): boolean =>
     !capability || capabilities.value.includes(capability)
   const canPage = (pageCodeOrPath: string | undefined): boolean => {
@@ -62,9 +72,11 @@ export const useSessionStore = defineStore('session', () => {
     actionKey: string | undefined,
     allowedActions?: readonly string[],
   ): boolean => {
-    if (!actionKey) return false
-    const actionKeys = allowedActions ?? pageActions.value[pageCode] ?? []
-    return actionKeys.includes(actionKey)
+    const normalizedPageCode = pageCode.trim()
+    const normalizedActionKey = actionKey?.trim() ?? ''
+    if (normalizedPageCode === '' || normalizedActionKey === '') return false
+    const actionKeys = allowedActions ?? pageActions.value[normalizedPageCode] ?? []
+    return actionKeys.includes(normalizedActionKey)
   }
   const caseActions = (actions: Parameters<typeof visibleCaseActions>[1]) =>
     visibleCaseActions(capabilities.value, actions)

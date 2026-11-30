@@ -44,7 +44,7 @@ let closeAccepted = false
 const drawerSize = computed(() => {
   if (props.size === 'sm') return '480px'
   if (props.size === 'lg') return '800px'
-  if (props.size === 'xl') return '1100px'
+  if (props.size === 'xl') return 'min(1100px, calc(100vw - 32px))'
   return '640px'
 })
 
