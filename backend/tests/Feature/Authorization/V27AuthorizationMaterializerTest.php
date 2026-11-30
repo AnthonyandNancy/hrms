@@ -46,8 +46,9 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
 
         $this->assertSame(1, $rebuilt);
         $this->assertSame(2, (int) $user->fresh()->auth_version);
-        $this->assertDatabaseMissing('authority_bindings', [
+        $this->assertDatabaseHas('authority_bindings', [
             'id' => (int) $stale->id,
+            'auth_version' => 1,
         ]);
         $this->assertDatabaseHas('authority_bindings', [
             'principal_id' => (int) $user->id,
@@ -215,8 +216,13 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
         $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.inactive-role');
 
         $this->assertSame(0, $rebuilt);
-        $this->assertDatabaseMissing('authority_bindings', ['id' => (int) $stale->id]);
+        $this->assertDatabaseHas('authority_bindings', ['id' => (int) $stale->id, 'auth_version' => 1]);
         $this->assertDatabaseHas('authority_bindings', ['id' => (int) $historical->id]);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'auth_version' => 2,
+            'source_type' => 'ROLE',
+        ]);
 
         $role->forceFill(['status' => 'ACTIVE'])->save();
         $this->grantRoleCapability($role->code, 'org.unit.read', AnchorType::COMPANY);
@@ -477,6 +483,63 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
         $this->assertCount(1, $rows);
         $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $rows->first()->field_profile);
         $this->assertSame(10, (int) $rows->first()->anchor_id);
+    }
+
+    public function test_materializer_and_direct_snapshot_produce_identical_role_authority(): void
+    {
+        $role = $this->createRole('SHARED_PLANNER_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $this->grantRoleCapability(
+            $role->code,
+            'workflow.case.decide',
+            AnchorType::CASE,
+            FieldProfile::P2_SENSITIVE,
+            null,
+            'BINDING',
+            'case',
+        );
+
+        $materializedUser = User::factory()->create(['auth_version' => 1]);
+        $replayedUser = User::factory()->create(['auth_version' => 1]);
+        $materializedRole = $this->assignRole($materializedUser, $role);
+        $replayedRole = $this->assignRole($replayedUser, $role);
+
+        foreach ([$materializedRole, $replayedRole] as $userRole) {
+            UserRoleAnchor::query()->create([
+                'user_role_id' => (int) $userRole->id,
+                'parameter_key' => 'case',
+                'anchor_type' => AnchorType::CASE->value,
+                'anchor_id' => 60,
+                'anchor_key' => '60',
+                'created_at' => $this->clock->now(),
+            ]);
+        }
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($materializedUser->fresh(), 'test.planner.materializer');
+        app(\App\Shared\Authorization\AuthorizationSnapshot::class)->replay($replayedUser->fresh(), 'test.planner.snapshot');
+
+        $normalize = static function (int $userId): array {
+            return AuthorityBinding::query()
+                ->where('principal_id', $userId)
+                ->where('auth_version', 2)
+                ->where('source_type', 'ROLE')
+                ->orderBy('capability_code')
+                ->orderBy('anchor_type')
+                ->get()
+                ->map(static fn (AuthorityBinding $binding): array => [
+                    'capability_code' => (string) $binding->capability_code,
+                    'anchor_type' => (string) $binding->anchor_type,
+                    'anchor_id' => $binding->anchor_id === null ? null : (int) $binding->anchor_id,
+                    'anchor_key' => (int) $binding->anchor_key,
+                    'field_profile' => (string) $binding->field_profile,
+                    'purpose_code' => (string) $binding->purpose_code,
+                    'valid_from' => $binding->valid_from->format('Y-m-d H:i:s'),
+                    'valid_to' => $binding->valid_to->format('Y-m-d H:i:s'),
+                ])
+                ->all();
+        };
+
+        $this->assertSame($normalize((int) $materializedUser->id), $normalize((int) $replayedUser->id));
     }
 
     /**

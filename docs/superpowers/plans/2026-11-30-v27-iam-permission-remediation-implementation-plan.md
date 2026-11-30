@@ -2353,3 +2353,13 @@ Verification:
   - `backend/tests/Feature/Authorization/V27AdminProtectionTest.php` — empty-source wildcard positive/negative。
   - `backend/tests/Feature/IAM/RoleAdminTest.php` — reserved code test。
 - 风险与验证：只复制能由当前角色定义重新证明的 legacy authority；源身份不可推导时 fail closed。运行 exact Step 6、完整 Step 6 matrix、whole Authorization suite、Pint/PHPStan、`arch:test`、`capability:audit`、`actions:check`、`git diff --check`。既有 BLOCKED 保持不变。
+
+### Adjustment 12 — Structural snapshot role projection
+
+- 审查结论：继续修补 legacy ROLE 行仍是启发式，无法保证 snapshot 的权威性与 temporal 正确性。改为单一纯投影模型。
+- 新增 `backend/app/Shared/Authorization/RoleAuthorityPlanner.php`：从目标 auth_version 的 effective `user_roles` + `user_role_anchors` + CURRENT `role_capabilities` + role status/expiry 生成 role authority；统一处理 FIXED/BINDING anchor、field profile、user-role/role-expiry 交集、source keys、持久化唯一键去重与普通角色 wildcard 拒绝。
+- `backend/app/Modules/IAM/Services/AuthorizationMaterializer.php`：删除本地 role grant/anchor/validity 逻辑；active user 通过 snapshot replay 在目标 generation 重新生成，disabled user 才在当前 generation 原地 reconcile；二者均调用同一个 planner。
+- `backend/app/Shared/Authorization/AuthorizationSnapshot.php`：不再复制任何 ROLE 行；仅复制 effective user_roles/anchors 和 non-ROLE direct bindings，再由 planner 生成目标 generation 的 ROLE authority。MANUAL empty-key 仍使用确定性 26 字符 reconciliation。
+- `backend/app/Modules/IAM/Services/AdminProtectionGuard.php`：空 source-key wildcard 的 purpose 必须匹配当前 active PROTECTED/SUPER_ADMIN assignment，普通 role 的 malformed wildcard 不因存在其他 protected assignment 而生效。
+- 测试调整：`AuthorizationSnapshotReplayTest` 重写为结构投影测试（stale 非空/空 source ROLE 不复制、当前 grant 重新生成、user-role window clamp/drop、no-current-grant 不生成、malformed ordinary wildcard、MANUAL stability）；`V27AuthorizationMaterializerTest` 增加 materializer/snapshot 一致性测试并替换 deletion-only 断言；`V27AdminProtectionTest` 增加 mixed wildcard provenance；`UserRoleAssignmentApiTest` 与 `V27CatalogSyncTest` 改为断言 current-generation 结果而非历史行删除。
+- 风险与验证：ROLE authority 只有一个 planner 来源；snapshot 不再信任 persisted ROLE rows；历史行保留。运行 exact Step 6、full coupled Step 6、whole Authorization、affected IAM catalog/user-role tests、Pint/PHPStan、`arch:test`、`capability:audit`、`actions:check`、`git diff --check`。既有 BLOCKED 保持不变。

@@ -565,6 +565,33 @@ final class V27CatalogSyncTest extends TestCase
         $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
 
         $activeUser = User::factory()->create(['auth_version' => 2]);
+        $activeRole = Role::query()->create([
+            'code' => 'ACTIVE_REDUCTION_ROLE',
+            'name' => 'Synthetic active reduction role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic active role that must be regenerated after reduction.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $activeRole->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $activeUser->id,
+            'role_code' => $activeRole->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic active role assignment.',
+            'auth_version' => 2,
+            'state' => 'ACTIVE',
+            'revoked_at' => null,
+        ]);
         $this->authorityBinding($activeUser, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED, 2);
         $historicalBinding = $this->authorityBinding(
             $activeUser,
@@ -766,11 +793,12 @@ final class V27CatalogSyncTest extends TestCase
         ])->assertExitCode(0);
 
         $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+        $currentVersion = (int) $user->fresh()->auth_version;
+        $this->assertSame(2, $currentVersion);
         $this->assertDatabaseMissing('authority_bindings', [
             'principal_id' => (int) $user->id,
-            'auth_version' => 1,
+            'auth_version' => $currentVersion,
         ]);
-        $this->assertSame(2, (int) $user->fresh()->auth_version);
     }
 
     public function test_template_role_anchor_placeholders_are_not_treated_as_security_reductions(): void
