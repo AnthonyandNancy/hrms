@@ -348,7 +348,6 @@ async function submit(): Promise<void> {
 .travel-drawer__form {
   display: grid;
   gap: 14px;
-  padding: 18px 22px 24px;
 }
 
 .travel-drawer__reference {

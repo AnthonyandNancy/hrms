@@ -488,6 +488,22 @@ describe('shared field layout contracts', () => {
     expect(source).toMatch(/width:\s*100%/)
   })
 
+  it('keeps FormDrawer and FormDialog as the only overlay body padding owners', () => {
+    const drawer = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDrawer.vue'), 'utf8')
+    const dialog = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDialog.vue'), 'utf8')
+    expect(drawer).toMatch(/\.form-drawer__body\s*\{[^}]*padding:/s)
+    expect(dialog).toMatch(/\.form-dialog__body\s*\{[^}]*padding:/s)
+
+    // Callers must not re-add a full four-side page padding on the outer form.
+    for (const file of [
+      'modules/time/leave/components/LeaveRequestDrawer.vue',
+      'modules/time/travel/components/TravelRequestDrawer.vue',
+    ]) {
+      const source = readFileSync(resolve(process.cwd(), 'src', file), 'utf8')
+      expect(source, file).not.toMatch(/^\.(leave|travel)-drawer__form \{[^}]*padding:\s*\d+px\s+\d+px/sm)
+    }
+  })
+
   it('keeps every object picker root full width', () => {
     for (const file of [
       'pickers/EmployeePicker.vue',

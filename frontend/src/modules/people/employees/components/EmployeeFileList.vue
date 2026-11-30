@@ -8,6 +8,7 @@ import { resourceDelete, resourceGet } from '@/api/resourceClient'
 import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -71,6 +72,8 @@ const requestId = ref<string | null>(null)
 const busyId = ref<number | null>(null)
 const uploadRef = ref<UploadInstance | null>(null)
 
+/** The attachment form is a dialog, not a permanent page section. */
+const uploadOpen = ref(false)
 const upload = ref<UploadedFileInput>({
   file: null,
   category: 'OTHER',
@@ -323,6 +326,7 @@ async function submitUpload(): Promise<void> {
       localError: '',
     }
     uploadRef.value?.clearFiles()
+    uploadOpen.value = false
     await reload(false)
   } catch (reason) {
     upload.value.localError = errorCopy(reason)
@@ -469,63 +473,64 @@ watch(
       </DataTable>
 
       <ActionGate capability="people.document.read">
-        <section class="file-upload" data-testid="file-upload">
-          <h4>上传附件</h4>
-          <BusinessForm class="file-upload__form" :model="uploadFormModel" :columns="1" @submit="submitUpload">
-            <div class="file-upload__row">
-              <div class="file-upload__field">
-                <span>文件 *</span>
-                <el-upload
-                  ref="uploadRef"
-                  :auto-upload="false"
-                  :limit="1"
-                  :disabled="upload.uploading"
-                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
-                  data-testid="file-upload-input"
-                  :on-change="onUploadChange"
-                  :on-remove="onUploadRemove"
-                >
-                  <el-button :disabled="upload.uploading">选择文件</el-button>
-                </el-upload>
-              </div>
-              <BusinessField label="分类" prop="category">
-                <el-select v-model="upload.category" data-testid="file-upload-category" :disabled="upload.uploading">
-                  <el-option v-for="category in DOCUMENT_CATEGORIES" :key="category.value" :label="category.label" :value="category.value" />
-                </el-select>
-              </BusinessField>
-              <BusinessField label="保留类别" prop="retentionClass">
-                <el-select v-model="upload.retentionClass" data-testid="file-upload-retention" :disabled="upload.uploading">
-                  <el-option label="通用 2 年" value="GENERAL_2Y" />
-                  <el-option label="合同 7 年" value="CONTRACT_7Y" />
-                  <el-option label="身份证明 10 年" value="IDENTITY_10Y" />
-                </el-select>
-              </BusinessField>
-              <el-button
-                type="primary"
-                :loading="upload.uploading"
-                :disabled="upload.uploading"
-                data-testid="file-upload-submit"
-                @click="submitUpload"
-              >
-                {{ upload.uploading ? '上传中…' : '上传' }}
-              </el-button>
-            </div>
-            <p v-if="upload.file" class="file-upload__hint">
-              已选择：{{ upload.file.name }}（{{ sizeLabel(upload.file.size) }}）
-            </p>
-            <div v-if="upload.uploading" class="file-upload__progress" role="status" data-testid="file-upload-progress">
-              <label>
-                上传进度
-                <progress :value="upload.progress" max="100">{{ upload.progress }}%</progress>
-              </label>
-              <span>{{ upload.progress }}%</span>
-            </div>
-            <p v-if="upload.localError" class="file-upload__error" role="alert" data-testid="file-upload-error">
-              {{ upload.localError }}
-            </p>
-          </BusinessForm>
-        </section>
+        <div class="file-upload__entry">
+          <el-button type="primary" data-testid="file-upload-open" @click="uploadOpen = true">上传附件</el-button>
+        </div>
       </ActionGate>
+
+      <FormDialog v-model="uploadOpen" title="上传附件" size="sm" :data-testid="'file-upload'">
+        <BusinessForm class="file-upload__form" :model="uploadFormModel" :columns="1" @submit="submitUpload">
+          <BusinessField label="文件" prop="file">
+            <el-upload
+              ref="uploadRef"
+              :auto-upload="false"
+              :limit="1"
+              :disabled="upload.uploading"
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+              data-testid="file-upload-input"
+              :on-change="onUploadChange"
+              :on-remove="onUploadRemove"
+            >
+              <el-button :disabled="upload.uploading">选择文件</el-button>
+            </el-upload>
+          </BusinessField>
+          <BusinessField label="分类" prop="category">
+            <el-select v-model="upload.category" data-testid="file-upload-category" :disabled="upload.uploading">
+              <el-option v-for="category in DOCUMENT_CATEGORIES" :key="category.value" :label="category.label" :value="category.value" />
+            </el-select>
+          </BusinessField>
+          <BusinessField label="保留类别" prop="retentionClass">
+            <el-select v-model="upload.retentionClass" data-testid="file-upload-retention" :disabled="upload.uploading">
+              <el-option label="通用 2 年" value="GENERAL_2Y" />
+              <el-option label="合同 7 年" value="CONTRACT_7Y" />
+              <el-option label="身份证明 10 年" value="IDENTITY_10Y" />
+            </el-select>
+          </BusinessField>
+          <p v-if="upload.file" class="file-upload__hint">
+            已选择：{{ upload.file.name }}（{{ sizeLabel(upload.file.size) }}）
+          </p>
+          <div v-if="upload.uploading" class="file-upload__progress" role="status" data-testid="file-upload-progress">
+            <span>上传进度</span>
+            <progress :value="upload.progress" max="100">{{ upload.progress }}%</progress>
+            <span>{{ upload.progress }}%</span>
+          </div>
+          <p v-if="upload.localError" class="file-upload__error" role="alert" data-testid="file-upload-error">
+            {{ upload.localError }}
+          </p>
+          <template #actions>
+            <el-button :disabled="upload.uploading" @click="uploadOpen = false">取消</el-button>
+            <el-button
+              type="primary"
+              :loading="upload.uploading"
+              :disabled="upload.uploading"
+              data-testid="file-upload-submit"
+              @click="submitUpload"
+            >
+              {{ upload.uploading ? '上传中…' : '上传' }}
+            </el-button>
+          </template>
+        </BusinessForm>
+      </FormDialog>
 
       <p class="file-list__retention-note">
         法律保留、保留期限与分类以服务端返回为准；任意分类（{{ categoryLabel('OTHER') }} 等）不会在客户端推断。

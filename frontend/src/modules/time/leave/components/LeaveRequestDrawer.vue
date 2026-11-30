@@ -517,7 +517,6 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 13px;
-  padding: 18px 22px 26px;
 }
 
 .leave-drawer__row {
