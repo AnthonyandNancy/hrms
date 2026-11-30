@@ -1488,6 +1488,40 @@ textarea {
   background: transparent;
 }
 
+/*
+ * Element Plus wraps <el-button> slot content in an inner <span>. That wrapper
+ * shrinks to content, so the row's gap and the label's flex sizing never reach
+ * the real icon/label/chevron children and the button falls back to centered
+ * alignment. Keep the wrapper full-width while labels are visible so a group
+ * starts on the same vertical line as the top-level workspace link. The
+ * collapsed desktop rail must keep its centered icon, hence the guard.
+ */
+.app-shell:not(.app-shell--collapsed) .nav-link--group > span {
+  flex: 1;
+  min-width: 0;
+  gap: var(--v25-space-2);
+}
+
+.app-shell:not(.app-shell--collapsed) .nav-link--group .nav-link__icon + .nav-link__label {
+  margin-left: 0;
+}
+
+@media (max-width: 960px) {
+  /*
+   * The mobile drawer restores labels even when the desktop rail was
+   * collapsed, so the same wrapper sizing must apply there.
+   */
+  .app-shell--collapsed .nav-link--group > span {
+    flex: 1;
+    min-width: 0;
+    gap: var(--v25-space-2);
+  }
+
+  .app-shell--collapsed .nav-link--group .nav-link__icon + .nav-link__label {
+    margin-left: 0;
+  }
+}
+
 .nav-link--group-active {
   color: var(--v25-primary);
   background: var(--v25-primary-soft);

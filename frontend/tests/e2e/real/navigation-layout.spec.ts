@@ -1,0 +1,121 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/**
+ * Sidebar group indentation regression.
+ *
+ * Runs against the real stack so the shell's registry resource calls resolve
+ * with a real session. A mock-only variant is not sufficient: in mock mode the
+ * Vite dev server proxies `/v1` to a real backend, so `/v1/me/workspace`
+ * returns 401 and the shell redirects to `/login` before the assertion.
+ *
+ * The assertions measure real computed geometry because jsdom does not run flex
+ * layout; a DOM-structure assertion would pass while the visual bug remained.
+ */
+
+async function openWorkspace(page: Page): Promise<void> {
+  await page.goto('/workspace', { waitUntil: 'load' })
+  await expect(page.getByRole('heading', { name: '管理工作台' })).toBeVisible({ timeout: 20_000 })
+}
+
+type NavGeometry = {
+  workspaceIconX: number
+  groupIconX: number
+  groupLabelX: number
+  childIconX: number
+  childLabelX: number
+  groupRight: number
+  sidebarRight: number
+  pageScrollWidth: number
+  viewportWidth: number
+}
+
+async function openDashboardGroup(page: Page): Promise<void> {
+  const dashboard = page.locator('button.nav-link--group', { hasText: '仪表盘' }).first()
+  await dashboard.click()
+  await expect(page.locator('#nav-group-dashboard')).toBeVisible()
+}
+
+async function readNavGeometry(page: Page): Promise<NavGeometry> {
+  return page.evaluate(() => {
+    const workspaceIcon = document.querySelector('a.nav-link[href="/workspace"] .nav-link__icon')
+    const group = document.querySelector('button.nav-link--group[aria-controls="nav-group-dashboard"]')
+    const groupIcon = group?.querySelector('.nav-link__icon')
+    const groupLabel = group?.querySelector('.nav-link__label')
+    const child = document.querySelector('#nav-group-dashboard .nav-link--child')
+    const childIcon = child?.querySelector('.nav-link__child-icon')
+    const childLabel = child?.querySelector('.nav-link__label')
+    const sidebar = document.querySelector('.sidebar')
+
+    if (!workspaceIcon || !group || !groupIcon || !groupLabel || !childIcon || !childLabel || !sidebar) {
+      throw new Error('sidebar navigation geometry is incomplete')
+    }
+
+    return {
+      workspaceIconX: workspaceIcon.getBoundingClientRect().x,
+      groupIconX: groupIcon.getBoundingClientRect().x,
+      groupLabelX: groupLabel.getBoundingClientRect().x,
+      childIconX: childIcon.getBoundingClientRect().x,
+      childLabelX: childLabel.getBoundingClientRect().x,
+      groupRight: group.getBoundingClientRect().right,
+      sidebarRight: sidebar.getBoundingClientRect().right,
+      pageScrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+    }
+  })
+}
+
+test('@real sidebar groups share the top-level baseline and indent their children', async ({ page }) => {
+  await openWorkspace(page)
+  await openDashboardGroup(page)
+
+  const desktop = await readNavGeometry(page)
+  expect(Math.abs(desktop.groupIconX - desktop.workspaceIconX)).toBeLessThanOrEqual(1)
+  expect(desktop.groupLabelX).toBeGreaterThan(desktop.groupIconX)
+  expect(desktop.childIconX).toBeGreaterThan(desktop.groupIconX)
+  expect(desktop.childLabelX).toBeGreaterThan(desktop.childIconX)
+  expect(desktop.groupRight).toBeLessThanOrEqual(desktop.sidebarRight)
+  expect(desktop.pageScrollWidth).toBeLessThanOrEqual(desktop.viewportWidth)
+
+  // Collapse the desktop rail through the real toggle, then prove the group
+  // icon still shares the centred icon lane with the top-level entry.
+  await page.getByRole('button', { name: '收起侧边栏' }).click()
+  await expect(page.locator('.app-shell')).toHaveClass(/app-shell--collapsed/)
+
+  const collapsed = await page.evaluate(() => {
+    const group = document.querySelector('button.nav-link--group[aria-controls="nav-group-dashboard"]')
+    const groupIcon = group?.querySelector('.nav-link__icon')
+    const workspaceIcon = document.querySelector('a.nav-link[href="/workspace"] .nav-link__icon')
+
+    if (!group || !groupIcon || !workspaceIcon) {
+      throw new Error('collapsed sidebar navigation is incomplete')
+    }
+
+    const groupBox = group.getBoundingClientRect()
+    const iconBox = groupIcon.getBoundingClientRect()
+
+    return {
+      laneDelta: Math.abs(iconBox.x - workspaceIcon.getBoundingClientRect().x),
+      iconCenterDelta: Math.abs((iconBox.x + iconBox.width / 2) - (groupBox.x + groupBox.width / 2)),
+    }
+  })
+
+  expect(collapsed.laneDelta).toBeLessThanOrEqual(1)
+  expect(collapsed.iconCenterDelta).toBeLessThanOrEqual(1)
+})
+
+test('@real sidebar groups stay aligned in the mobile drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openWorkspace(page)
+
+  await page.getByRole('button', { name: '打开主导航' }).click()
+  await expect(page.locator('.sidebar')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+  await openDashboardGroup(page)
+
+  const mobile = await readNavGeometry(page)
+  expect(Math.abs(mobile.groupIconX - mobile.workspaceIconX)).toBeLessThanOrEqual(1)
+  expect(mobile.groupLabelX).toBeGreaterThan(mobile.groupIconX)
+  expect(mobile.childIconX).toBeGreaterThan(mobile.groupIconX)
+  expect(mobile.childLabelX).toBeGreaterThan(mobile.childIconX)
+  expect(mobile.groupRight).toBeLessThanOrEqual(mobile.sidebarRight)
+  expect(mobile.pageScrollWidth).toBeLessThanOrEqual(mobile.viewportWidth)
+})
