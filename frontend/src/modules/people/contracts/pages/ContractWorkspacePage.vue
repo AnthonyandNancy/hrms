@@ -571,7 +571,7 @@ onBeforeUnmount(() => {
             </SearchPanel>
             <SearchPanel
               v-if="activeTab === 'expiry'"
-              :model-value="{ expiryWindow: expiryWindowDraft.value ?? '' }"
+              :model-value="{ expiryWindow: expiryWindowDraft }"
               :defaults="{ expiryWindow: defaultExpirySearch.expiryWindow }"
               :loading="loading"
               class="contract-toolbar__filters"

@@ -362,7 +362,7 @@ function applyUserFilters(value: Record<string, unknown>): void {
   // The panel emits the normalised draft; a missing key means "unchanged", so
   // the bound draft remains the source of truth for that field.
   if (typeof value.q === 'string') search.value = value.q
-  if (typeof value.status === 'string') filters.status = value.status
+  if (typeof value.status === 'string') filters.status = value.status as Status
   if (typeof value.roleCode === 'string') filters.roleCode = value.roleCode
   page.value = 1
   void loadUsers()

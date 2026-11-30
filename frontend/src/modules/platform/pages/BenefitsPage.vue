@@ -8,6 +8,8 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { useSessionStore } from '@/stores/session'
@@ -112,6 +114,9 @@ const enrollmentSaving = ref(false)
 const enrollmentError = ref('')
 const enrollmentMessage = ref('')
 
+const planEditorOpen = ref(false)
+const enrollmentEditorOpen = ref(false)
+const transactionEditorOpen = ref(false)
 const form = reactive({
   code: '',
   name: '',
@@ -550,6 +555,7 @@ async function submitEnrollment(): Promise<void> {
     enrollmentMessage.value = '参保版本已登记，并已写入审计记录。'
     ElMessage.success(enrollmentMessage.value)
     resetEnrollmentForm()
+    enrollmentEditorOpen.value = false
     await loadEnrollments(true)
     if (plans.value.length === 0) await loadPlans()
   } catch (error) {
@@ -641,6 +647,7 @@ async function submitTransaction(): Promise<void> {
       period: transactionForm.period.trim(),
       payrollRunId: payrollText === '' ? null : Number(payrollText),
     }, nextIdempotencyKey('benefit-transaction'))
+    transactionEditorOpen.value = false
     transactionMessage.value = '缴费台账已登记，并已写入审计记录。'
     ElMessage.success(transactionMessage.value)
     resetTransactionForm()
@@ -717,6 +724,7 @@ async function submitPlan(): Promise<void> {
     actionMessage.value = '福利方案版本已创建，并已写入审计记录。'
     ElMessage.success(actionMessage.value)
     resetForm()
+    planEditorOpen.value = false
     await loadTab('plans')
   } catch (error) {
     actionError.value = planErrorCopy(error)
@@ -897,51 +905,9 @@ onMounted(() => {
               </p>
             </section>
 
-            <section v-if="canManage" class="panel" data-testid="benefit-plan-editor">
-              <div class="panel__header">
-                <div>
-                  <h2 class="panel__title">新增方案版本</h2>
-                  <p class="panel__subtitle">输入百分比后由页面换算为服务端要求的定点小数字符串；不会自动填入法定费率。</p>
-                </div>
-              </div>
-              <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
-              <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
-              <BusinessForm :model="form" :columns="2" class="panel__body benefit-form" @submit="submitPlan">
-                <BusinessField label="方案代码" prop="code">
-                  <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
-                </BusinessField>
-                <BusinessField label="方案名称" prop="name">
-                  <el-input v-model="form.name" data-testid="benefit-plan-name" maxlength="160" />
-                </BusinessField>
-                <BusinessField label="公司比例（%）" prop="employerRate">
-                  <el-input v-model="form.employerRate" data-testid="benefit-plan-employer-rate" inputmode="decimal" placeholder="例如 16" />
-                </BusinessField>
-                <BusinessField label="个人比例（%）" prop="employeeRate">
-                  <el-input v-model="form.employeeRate" data-testid="benefit-plan-employee-rate" inputmode="decimal" placeholder="例如 8" />
-                </BusinessField>
-                <label class="benefit-field">
-                  <span>生效日</span>
-                  <BusinessDatePicker
-                    v-model="form.effectiveFrom"
-                    class="benefit-field__date"
-                    data-testid="benefit-plan-effective-from"
-                    aria-label="生效日"
-                  />
-                </label>
-                <label class="benefit-field">
-                  <span>失效日（可选）</span>
-                  <BusinessDatePicker
-                    v-model="form.effectiveTo"
-                    class="benefit-field__date"
-                    data-testid="benefit-plan-effective-to"
-                    aria-label="失效日"
-                  />
-                </label>
-                <el-button type="primary" :loading="saving" data-testid="benefit-plan-submit" @click="submitPlan">
-                  创建方案版本
-                </el-button>
-              </BusinessForm>
-            </section>
+            <div v-if="canManage" class="benefit-editor-entry">
+              <el-button type="primary" data-testid="benefit-plan-create" @click="planEditorOpen = true">新增方案版本</el-button>
+            </div>
           </template>
         </template>
 
@@ -1016,67 +982,9 @@ onMounted(() => {
                 empty-title="当前没有参保版本"
               />
             </section>
-            <section v-if="canManage" class="panel" data-testid="benefit-enrollment-editor-panel">
-              <BusinessForm
-                v-if="canManage"
-                :model="enrollmentForm"
-                :columns="2"
-                class="panel__body benefit-form"
-                data-testid="benefit-enrollment-editor"
-                @submit="submitEnrollment"
-              >
-                <label class="benefit-field">
-                  <span>员工</span>
-                  <EmployeePicker
-                    v-model="enrollmentForm.employmentId"
-                    :as-of="enrollmentForm.effectiveFrom"
-                    data-testid="benefit-enrollment-employment"
-                    label="选择参保员工"
-                  />
-                </label>
-                <BusinessField label="福利方案" prop="planId">
-                  <el-select
-                    v-model="enrollmentForm.planId"
-                    data-testid="benefit-enrollment-plan"
-                    aria-label="福利方案"
-                    :loading="enrollmentOptionsLoading"
-                    placeholder="请选择适用于该员工的方案"
-                  >
-                    <el-option
-                      v-for="option in planOptionsForEmployee"
-                      :key="option.id"
-                      :label="`${option.code} · ${option.name} · V${option.version}`"
-                      :value="option.id"
-                    />
-                  </el-select>
-                </BusinessField>
-                <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
-                <BusinessField label="参保基数（元）" prop="baseYuan">
-                  <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
-                </BusinessField>
-                <label class="benefit-field">
-                  <span>生效日</span>
-                  <BusinessDatePicker
-                    v-model="enrollmentForm.effectiveFrom"
-                    class="benefit-field__date"
-                    data-testid="benefit-enrollment-effective-from"
-                    aria-label="参保生效日"
-                  />
-                </label>
-                <label class="benefit-field">
-                  <span>失效日（可选）</span>
-                  <BusinessDatePicker
-                    v-model="enrollmentForm.effectiveTo"
-                    class="benefit-field__date"
-                    data-testid="benefit-enrollment-effective-to"
-                    aria-label="参保失效日"
-                  />
-                </label>
-                <el-button type="primary" :loading="enrollmentSaving" data-testid="benefit-enrollment-submit" @click="submitEnrollment">
-                  登记参保版本
-                </el-button>
-              </BusinessForm>
-            </section>
+            <div v-if="canManage" class="benefit-editor-entry">
+              <el-button type="primary" data-testid="benefit-enrollment-create" @click="enrollmentEditorOpen = true">登记参保版本</el-button>
+            </div>
           </template>
         </template>
 
@@ -1151,54 +1059,137 @@ onMounted(() => {
                 已发布、已发放或已关闭的工资批次处于冻结状态；登记新台账时会由服务端拒绝并提示联系工资管理员通过更正批次处理。
               </p>
             </section>
-            <section v-if="canManage" class="panel" data-testid="benefit-transaction-editor-panel">
-              <BusinessForm
-                v-if="canManage"
-                :model="transactionForm"
-                :columns="2"
-                class="panel__body benefit-form"
-                data-testid="benefit-transaction-editor"
-                @submit="submitTransaction"
-              >
-                <label class="benefit-field">
-                  <span>员工</span>
-                  <EmployeePicker
-                    v-model="transactionEmployeeId"
-                    :as-of="todayBusinessDate()"
-                    data-testid="benefit-transaction-employment"
-                    label="选择台账员工"
-                  />
-                </label>
-                <BusinessField label="参保版本" prop="enrollmentId">
-                  <el-select
-                    v-model="transactionForm.enrollmentId"
-                    data-testid="benefit-transaction-enrollment"
-                    aria-label="参保版本"
-                    placeholder="请选择参保版本"
-                  >
-                    <el-option
-                      v-for="option in enrollmentOptions"
-                      :key="option.id"
-                      :label="`${option.planName} · 员工 #${option.employmentId} · ${option.effectiveFrom}`"
-                      :value="option.id"
-                    />
-                  </el-select>
-                </BusinessField>
-                <BusinessField label="计费期间" prop="period">
-                  <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
-                </BusinessField>
-                <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
-                  <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
-                </BusinessField>
-                <el-button type="primary" :loading="transactionSaving" data-testid="benefit-transaction-submit" @click="submitTransaction">
-                  登记缴费台账
-                </el-button>
-              </BusinessForm>
-            </section>
+            <div v-if="canManage" class="benefit-editor-entry">
+              <el-button type="primary" data-testid="benefit-transaction-create" @click="transactionEditorOpen = true">登记缴费台账</el-button>
+            </div>
           </template>
         </template>
       </template>
     </template>
+
+    <FormDrawer v-model="planEditorOpen" title="新增方案版本" size="md" data-testid="benefit-plan-editor">
+      <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
+      <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
+      <BusinessForm :model="form" :columns="2" @submit="submitPlan">
+        <BusinessField label="方案代码" prop="code">
+          <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="方案名称" prop="name">
+          <el-input v-model="form.name" data-testid="benefit-plan-name" maxlength="160" />
+        </BusinessField>
+        <BusinessField label="公司比例（%）" prop="employerRate">
+          <el-input v-model="form.employerRate" data-testid="benefit-plan-employer-rate" inputmode="decimal" placeholder="例如 16" />
+        </BusinessField>
+        <BusinessField label="个人比例（%）" prop="employeeRate">
+          <el-input v-model="form.employeeRate" data-testid="benefit-plan-employee-rate" inputmode="decimal" placeholder="例如 8" />
+        </BusinessField>
+        <BusinessField label="生效日" prop="effectiveFrom">
+          <BusinessDatePicker v-model="form.effectiveFrom" data-testid="benefit-plan-effective-from" aria-label="生效日" />
+        </BusinessField>
+        <BusinessField label="失效日（可选）" prop="effectiveTo">
+          <BusinessDatePicker v-model="form.effectiveTo" data-testid="benefit-plan-effective-to" aria-label="失效日" />
+        </BusinessField>
+        <template #actions>
+          <el-button :disabled="saving" @click="planEditorOpen = false">取消</el-button>
+          <el-button type="primary" :loading="saving" data-testid="benefit-plan-submit" @click="submitPlan">创建方案版本</el-button>
+        </template>
+      </BusinessForm>
+    </FormDrawer>
+
+    <FormDrawer v-model="enrollmentEditorOpen" title="登记参保版本" size="md" data-testid="benefit-enrollment-editor-panel">
+      <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
+      <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
+      <BusinessForm
+        :model="enrollmentForm"
+        :columns="2"
+        data-testid="benefit-enrollment-editor"
+        @submit="submitEnrollment"
+      >
+        <BusinessField label="员工" prop="employmentId">
+          <EmployeePicker
+            v-model="enrollmentForm.employmentId"
+            :as-of="enrollmentForm.effectiveFrom"
+            data-testid="benefit-enrollment-employment"
+            label="选择参保员工"
+          />
+        </BusinessField>
+        <BusinessField label="福利方案" prop="planId">
+          <el-select
+            v-model="enrollmentForm.planId"
+            data-testid="benefit-enrollment-plan"
+            aria-label="福利方案"
+            :loading="enrollmentOptionsLoading"
+            placeholder="请选择适用于该员工的方案"
+          >
+            <el-option
+              v-for="option in planOptionsForEmployee"
+              :key="option.id"
+              :label="`${option.code} · ${option.name} · V${option.version}`"
+              :value="option.id"
+            />
+          </el-select>
+        </BusinessField>
+        <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
+        <BusinessField label="参保基数（元）" prop="baseYuan">
+          <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
+        </BusinessField>
+        <BusinessField label="生效日" prop="effectiveFrom">
+          <BusinessDatePicker v-model="enrollmentForm.effectiveFrom" data-testid="benefit-enrollment-effective-from" aria-label="参保生效日" />
+        </BusinessField>
+        <BusinessField label="失效日（可选）" prop="effectiveTo">
+          <BusinessDatePicker v-model="enrollmentForm.effectiveTo" data-testid="benefit-enrollment-effective-to" aria-label="参保失效日" />
+        </BusinessField>
+        <template #actions>
+          <el-button :disabled="enrollmentSaving" @click="enrollmentEditorOpen = false">取消</el-button>
+          <el-button type="primary" :loading="enrollmentSaving" data-testid="benefit-enrollment-submit" @click="submitEnrollment">登记参保版本</el-button>
+        </template>
+      </BusinessForm>
+    </FormDrawer>
+
+    <FormDialog v-model="transactionEditorOpen" title="登记缴费台账" size="md" data-testid="benefit-transaction-editor-panel">
+      <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
+      <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
+      <BusinessForm
+        :model="transactionForm"
+        :columns="2"
+        data-testid="benefit-transaction-editor"
+        @submit="submitTransaction"
+      >
+        <BusinessField label="员工" prop="employmentId">
+          <EmployeePicker
+            v-model="transactionEmployeeId"
+            :as-of="todayBusinessDate()"
+            data-testid="benefit-transaction-employment"
+            label="选择台账员工"
+          />
+        </BusinessField>
+        <BusinessField label="参保版本" prop="enrollmentId">
+          <el-select
+            v-model="transactionForm.enrollmentId"
+            data-testid="benefit-transaction-enrollment"
+            aria-label="参保版本"
+            placeholder="请选择参保版本"
+          >
+            <el-option
+              v-for="option in enrollmentOptions"
+              :key="option.id"
+              :label="`${option.planName} · 员工 #${option.employmentId} · ${option.effectiveFrom}`"
+              :value="option.id"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="计费期间" prop="period">
+          <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
+        </BusinessField>
+        <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
+          <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
+        </BusinessField>
+        <template #actions>
+          <el-button :disabled="transactionSaving" @click="transactionEditorOpen = false">取消</el-button>
+          <el-button type="primary" :loading="transactionSaving" data-testid="benefit-transaction-submit" @click="submitTransaction">登记缴费台账</el-button>
+        </template>
+      </BusinessForm>
+    </FormDialog>
   </PageShell>
 </template>
 
@@ -1206,34 +1197,16 @@ onMounted(() => {
 .benefits-tabs {
   padding: 0 4px;
 }
-.benefit-form {
+.benefit-editor-entry {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: flex-end;
-}
-.benefit-field {
-  display: flex;
-  flex: 1 1 180px;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
 }
 .benefit-field--filter {
   max-width: 360px;
 }
 .benefit-filter {
   padding-bottom: 0;
-}
-.benefit-field__date {
-  min-height: 32px;
-  padding: 4px 8px;
-  color: var(--color-ink);
-  font: inherit;
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 6px;
 }
 .inline-warning {
   padding: 9px 12px;

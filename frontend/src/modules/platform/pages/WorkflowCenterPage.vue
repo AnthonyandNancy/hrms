@@ -255,14 +255,6 @@ function changeView(view: ViewKey): void {
   applyFilters()
 }
 
-function setStatus(status: WorkflowCaseStatus | ''): void {
-  searchDraft.status = status
-}
-
-function setType(type: string): void {
-  searchDraft.type = type
-}
-
 /** Query and reset are the only paths that load; both apply the whole draft. */
 function querySearch(value: Record<string, unknown>): void {
   applySearch(value)

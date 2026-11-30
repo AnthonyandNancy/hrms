@@ -190,6 +190,8 @@ describe('settings workspace', () => {
     expect(wrapper.find('[data-testid="benefit-plans-panel"]').text()).not.toContain('0.160000')
     expect(wrapper.find('[data-testid="benefit-plans-panel"]').text()).toContain('1 人')
 
+    await wrapper.get('[data-testid="benefit-plan-create"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="benefit-plan-code"]').setValue('HOUSING_FUND')
     await wrapper.get('[data-testid="benefit-plan-name"]').setValue('住房公积金')
     await wrapper.get('[data-testid="benefit-plan-employer-rate"]').setValue('16')
@@ -218,6 +220,8 @@ describe('settings workspace', () => {
     })
 
     const wrapper = await mountPage(BenefitsPage, ['benefit.read', 'benefit.manage'])
+    await flushPromises()
+    await wrapper.get('[data-testid="benefit-plan-create"]').trigger('click')
     await flushPromises()
     await wrapper.get('[data-testid="benefit-plan-code"]').setValue('HOUSING_FUND')
     await wrapper.get('[data-testid="benefit-plan-name"]').setValue('住房公积金')

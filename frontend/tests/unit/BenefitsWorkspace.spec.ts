@@ -97,6 +97,12 @@ async function mountBenefits(path: string, capabilities: string[], component: ob
   })
 }
 
+/** Opens a benefit editor overlay by its entry button and waits for the body. */
+async function openEditor(wrapper: { get: (selector: string) => { trigger: (event: string) => Promise<void> } }, testId: string): Promise<void> {
+  await wrapper.get(`[data-testid="${testId}"]`).trigger('click')
+  await flushPromises()
+}
+
 function listResponse(items: unknown[], overrides: Record<string, unknown> = {}) {
   return { items, page: 1, page_size: 100, total: items.length, ...overrides }
 }
@@ -475,6 +481,7 @@ describe('benefits workspace', () => {
 
     const wrapper = await mountBenefits('/benefits?tab=plans', ['benefit.read', 'benefit.manage'])
     await flushPromises()
+    await openEditor(wrapper, 'benefit-plan-create')
     await wrapper.get('[data-testid="benefit-plan-code"]').setValue('SUPPLEMENTARY_MEDICAL')
     await wrapper.get('[data-testid="benefit-plan-name"]').setValue('补充医疗')
     await wrapper.get('[data-testid="benefit-plan-employer-rate"]').setValue('16')
@@ -495,6 +502,7 @@ describe('benefits workspace', () => {
     resource.post.mockClear()
     const enrollmentWrapper = await mountBenefits('/benefits?tab=enrollments', ['benefit.read', 'benefit.manage'])
     await flushPromises()
+    await openEditor(enrollmentWrapper, 'benefit-enrollment-create')
     await vi.waitFor(() => {
       expect(enrollmentWrapper.find('[data-testid="benefit-enrollment-employment"]').exists()).toBe(true)
     })
@@ -557,6 +565,7 @@ describe('benefits workspace', () => {
 
     const wrapper = await mountBenefits('/benefits?tab=transactions', ['benefit.read', 'benefit.manage'])
     await flushPromises()
+    await openEditor(wrapper, 'benefit-transaction-create')
     const transactionEmployee = wrapper.findComponent({ name: 'EmployeePicker' })
     transactionEmployee.vm.$emit('update:modelValue', 1001)
     await flushPromises()
@@ -600,6 +609,7 @@ describe('benefits workspace', () => {
     mockBenefitsAndStatutory()
     const wrapper = await mountBenefits('/benefits?tab=plans', ['benefit.read', 'benefit.manage'])
     await flushPromises()
+    await openEditor(wrapper, 'benefit-plan-create')
     await wrapper.get('[data-testid="benefit-plan-code"]').setValue('SUPPLEMENTARY_MEDICAL')
     await wrapper.get('[data-testid="benefit-plan-name"]').setValue('补充医疗')
     await wrapper.get('[data-testid="benefit-plan-employer-rate"]').setValue('abc')
