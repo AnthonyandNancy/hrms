@@ -2407,7 +2407,7 @@ Verification:
 - 风险与验证：ROLE authority 只由 `RoleAuthorityPlanner` 从当前角色定义/有效 user_role/anchor 生成；snapshot 不复制持久化 ROLE 行；manual/direct/history、disabled/enable、exactly-once replay、actual anchor/validity、reserved role code 与 wildcard provenance 均有负向测试。运行 Step 6 exact/coupled/whole Authorization、arch:test、capability:audit、actions:check、Pint/PHPStan、diff check。
 - 明确 BLOCKED：MySQL 真实并发锁交错证据、COMPANY 持有者下 CASE/PAYROLL 独立存在性（Shared contract 限制）、OpenAPI/frontend 角色响应迁移（Step 9/12）。
 
-### Adjustment 13 — Step 7 re-review: atomic catalog apply, retirement safety and origin backfill
+### Adjustment 13a — Step 7 re-review: atomic catalog apply, retirement safety and origin backfill
 
 - 状态：Step 7 re-review 后按用户指示执行；UI 仍交 Step 12。
 - 新增/修改范围：
@@ -2427,3 +2427,20 @@ Verification:
   - Step 7 tests 增加 held-lock seam（页面写与 sync 共用同一锁）、stale conflict 409/no-write、MANUAL menu-key repair target 的 atomic state promotion、cycle tree payload 覆盖。
   - `SyncCatalogCommand` apply 对 MANUAL repair target 仅更新 `state=ACTIVE`，保留 name/order/icon/visibility；cycle members 在 `tree()` 中作为 roots 输出。
 - 验证：运行 Step7 exact/coupled/full Contract/OpenAPI/actions/page-components/typecheck/Pint/PHPStan/arch/capability/diff；full `gate:all` 仍为 **NOT RUN**。
+
+### Adjustment 15 — Step 8 direct-coupled services, generated resources and contract tests
+
+- 状态：用户已预先批准本 Step 的必要 Plan Adjustment，要求记录后继续。
+- 原计划：Step 8 只新增/修改两个服务、两个控制器、`AuthorizationAdminController`、路由、OpenAPI 与两份 feature tests。
+- 新发现：
+  - `system-permissions` 页面按计划在 Step 12 才进入 `PAGE_REGISTRY`，因此 Step 8 的七个 capability-guarded 写 operation 必须登记为显式 `SERVICE_ACTION` 写缺口，不能伪造页面动作。
+  - 新 operation 会改变 canonical/historical OpenAPI、generated registered-resource 合同、action disposition、negative-test matrix 与 legacy route ledger。
+  - “角色页面树只展示可授权业务页面”要求运行态角色页面 catalog 排除 `login/forbidden/not-found/workspace/account`，同时保留 `/me`、菜单和会话的运行时可达性。
+  - Step 6 已移除 `roles.is_template`；Step 8 读取角色列表和角色页面关系时必须使用 `kind`/`status`/`protected`/`version`，并让既有并发授权测试改用业务页面而非 base route。
+- 为什么需要调整：不补齐会让 Step 8 的路由/OpenAPI/生成资源/route ledger 漂移，或让数据库字段/角色模型语义停留在已删除的 `is_template` 双轨上。
+- 新增/修改范围：
+  - Modify `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php`、`backend/app/Modules/IAM/Services/RolePageService.php` — 提供并强制可授权业务页面集合，排除 base/public/account 入口。
+  - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`backend/tests/Feature/IAM/RoleAuthorizationConcurrencyTest.php` — 同步 92 service actions / 92 write gaps / 250 disposition rows，补齐 Step 8 负向矩阵，并把 base route fixture 改为业务页面。
+  - Modify `docs/audit/2026-11-26-v2-action-gaps.json`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs`、`scripts/tests/audit_action_manifest.test.mjs` — 登记七个 service action 写缺口、kernel ledger 行与 current counts。
+  - Regenerate `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`frontend/src/generated/api.ts`。
+- 风险与验证：不新增 `system-permissions` 页面动作，不改变 Step 9 角色写事务，不恢复 base route 作为 role grant 选项；运行 Step 8 targeted tests、generated action/resource tests、`actions:check`、OpenAPI lint/validate/check、`capability:audit`、`arch:test`、Pint/PHPStan、typecheck/lint 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN。

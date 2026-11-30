@@ -2267,7 +2267,7 @@ export function runCli() {
       actions: dispositions,
       gaps: gapDocument,
       resources,
-      expectedCounts: { pageActions: 150, writeGaps: 85, capabilityGaps: 8 },
+      expectedCounts: { pageActions: 150, writeGaps: 92, capabilityGaps: 8 },
     })
     const errors = [
       ...validation.errors,

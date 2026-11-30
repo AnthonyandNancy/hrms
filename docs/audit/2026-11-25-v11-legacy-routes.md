@@ -4,8 +4,8 @@
 > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
 > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
 
-- v1 操作总数：**338**
-- 有能力的操作：**332**
+- v1 操作总数：**423**
+- 有能力的操作：**417**
 - 公共白名单操作：**6**
 - kernel 操作：**169**
 
@@ -449,3 +449,13 @@
 | 416 | `DELETE` | `/v1/system/pages/{pageCode}` | `iam.page.delete` | `COMPANY` | kernel | — |
 | 417 | `GET` | `/v1/system/registered-resources` | `iam.page.read` | `COMPANY` | kernel | — |
 | 418 | `GET` | `/v1/travel/requests/{id}` | `time.travel.read` | `—` | kernel | — |
+| 419 | `GET` | `/v1/system/permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 420 | `POST` | `/v1/system/permissions` | `iam.permission.create` | `COMPANY` | kernel | — |
+| 421 | `GET` | `/v1/system/permissions/{code}` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 422 | `PATCH` | `/v1/system/permissions/{code}` | `iam.permission.update` | `COMPANY` | kernel | — |
+| 423 | `POST` | `/v1/system/permissions/{code}/retire` | `iam.permission.retire` | `COMPANY` | kernel | — |
+| 424 | `POST` | `/v1/system/permissions/{code}/activate` | `iam.permission.activate` | `COMPANY` | kernel | — |
+| 425 | `DELETE` | `/v1/system/permissions/{code}` | `iam.permission.retire` | `COMPANY` | kernel | — |
+| 426 | `GET` | `/v1/system/pages/{pageCode}/permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 427 | `PUT` | `/v1/system/pages/{pageCode}/permissions` | `iam.page.bind-permission` | `COMPANY` | kernel | — |
+| 428 | `POST` | `/v1/system/authorization/preview-change` | `iam.permission.read` | `COMPANY` | kernel | — |

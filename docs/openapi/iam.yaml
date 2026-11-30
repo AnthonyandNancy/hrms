@@ -504,6 +504,441 @@ paths:
       x-capability: iam.page.read
       x-action-label: 读取页面目录
       parameters: []
+  /system/permissions:
+    get:
+      operationId: listAdminPermissions
+      tags:
+        - IAM Administration
+      summary: List database-published permission metadata and lifecycle state
+      description: >
+        Returns code-owned capability semantics joined to database-owned
+        Chinese metadata, lifecycle state, related pages and reverse role/user
+        usage. DRAFT and RETIRED rows are visible to the manager but never
+        become role-authorization choices.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - name: code
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: name
+          in: query
+          schema: { type: string, maxLength: 160 }
+        - name: module
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: state
+          in: query
+          schema: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        - name: risk
+          in: query
+          schema: { type: string, enum: [low, medium, high, critical] }
+        - name: resource
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: action
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: related_page
+          in: query
+          schema: { type: string, maxLength: 160 }
+        - name: page_code
+          in: query
+          schema: { type: string, maxLength: 160 }
+        - name: role
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: implemented
+          in: query
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [code, name, name_zh, module, module_code, state, status, risk, role_count, user_count, version] }
+        - name: direction
+          in: query
+          schema: { type: string, enum: [asc, desc] }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Paginated permission catalogue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.read
+      x-action-label: 读取权限目录
+    post:
+      operationId: createAdminPermission
+      tags:
+        - IAM Administration
+      summary: Register a compiled capability as a DRAFT permission row
+      description: >
+        Only a capability code already owned by CapabilityCatalog may be
+        registered. API, actions, anchor types, field ceiling, risk and
+        implementation identity are read from the compiled contract. New rows
+        default to DRAFT, are not authorizable in DRAFT, and may start ACTIVE
+        only when a compiled implementation exists.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionCreateRequest"
+      responses:
+        "201":
+          description: Draft capability metadata created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.create
+      x-action-label: 新增权限资源
+  /system/permissions/{code}:
+    get:
+      operationId: showAdminPermission
+      tags:
+        - IAM Administration
+      summary: Read permission metadata, implementation and reverse usage
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Permission detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.read
+      x-action-label: 查看权限详情
+    patch:
+      operationId: updateAdminPermission
+      tags:
+        - IAM Administration
+      summary: Update database-owned Chinese permission metadata
+      description: >
+        Only name_zh, module_code and description_zh are editable. Lifecycle
+        transitions use activate/retire; compiled code, API, actions, anchors,
+        field ceiling, risk and registry identity are immutable.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionUpdateRequest"
+      responses:
+        "200":
+          description: Permission metadata updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.update
+      x-action-label: 编辑权限元数据
+    delete:
+      operationId: deleteAdminPermissionDraft
+      tags:
+        - IAM Administration
+      summary: Physically delete an unreferenced DRAFT permission
+      description: >
+        A referenced or non-DRAFT capability is rejected with 409. Published
+        capabilities use POST /system/permissions/{code}/retire.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionDeleteRequest"
+      responses:
+        "200":
+          description: Draft deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionDeleteEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.retire
+      x-action-label: 删除权限草稿
+  /system/permissions/{code}/retire:
+    post:
+      operationId: retireAdminPermission
+      tags:
+        - IAM Administration
+      summary: Retire a capability while preserving grants and reverse references
+      description: >
+        Protected recovery-governance capabilities are rejected. Retirement
+        immediately removes the capability from runtime authorization without
+        deleting historical role grants. The response includes role, user and
+        page impact.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionTransitionRequest"
+      responses:
+        "200":
+          description: Capability retired with impact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.retire
+      x-action-label: 退役权限资源
+  /system/permissions/{code}/activate:
+    post:
+      operationId: activateAdminPermission
+      tags:
+        - IAM Administration
+      summary: Activate a permission after revalidating its compiled implementation
+      description: >
+        Activation never recreates role grants. A capability without a real
+        registered API implementation returns 409 CAPABILITY_NOT_IMPLEMENTED.
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, maxLength: 120 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PermissionTransitionRequest"
+      responses:
+        "200":
+          description: Capability activated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.activate
+      x-action-label: 启用权限资源
+  /system/pages/{pageCode}/permissions:
+    get:
+      operationId: showPagePermissions
+      tags:
+        - IAM Administration
+      summary: Read page read/action permission relations and impact
+      description: >
+        Shared by the page drawer and permission drawer. The response exposes
+        only compiled page actions plus database publication state and impact.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Page permission detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagePermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.read
+      x-action-label: 查看页面权限关系
+    put:
+      operationId: replacePagePermissions
+      tags:
+        - IAM Administration
+      summary: Replace page read/action permission relations from the compiled contract
+      description: >
+        Accepts only registered page action_key values and their exact compiled
+        capability_code. Adding a relation never grants any role. Removing the
+        final use of a page-owned capability requires explicit confirmation
+        before orphaned role grants are removed and affected users are rebuilt.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PagePermissionReplaceRequest"
+      responses:
+        "200":
+          description: Page permission relations replaced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagePermissionAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.bind-permission
+      x-action-label: 配置页面权限关系
+  /system/authorization/preview-change:
+    post:
+      operationId: previewAuthorizationChange
+      tags:
+        - IAM Administration
+      summary: Preview page, permission, role or user authorization impact
+      description: >
+        Returns the proposed diff, scope/field deltas, affected roles/users and
+        blocker list without writing any business table, bumping auth_version
+        or publishing a catalog revision.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorizationPreviewRequest"
+      responses:
+        "200":
+          description: Read-only authorization impact preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthorizationPreviewEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.permission.read
+      x-action-label: 预览授权变更影响
   /system/pages:
     get:
       operationId: listAdminPages
@@ -1432,6 +1867,375 @@ components:
         catalog_version:
           type: integer
           minimum: 0
+    PermissionCapabilitySummary:
+      type: object
+      required: [code, name_zh, exists, state]
+      properties:
+        code: { type: string }
+        name_zh: { type: string }
+        exists: { type: boolean }
+        state: { type: string }
+        risk: { type: [string, 'null'] }
+        field_profile_max: { type: [string, 'null'] }
+        protected: { type: boolean }
+        implemented: { type: boolean }
+    PermissionAdminImpact:
+      type: object
+      required: [role_count, role_codes, user_count, user_ids, page_count, page_codes, action_count, direct_binding_count]
+      properties:
+        role_count: { type: integer, minimum: 0 }
+        role_codes:
+          type: array
+          items: { type: string }
+        user_count: { type: integer, minimum: 0 }
+        user_ids:
+          type: array
+          items: { type: integer, minimum: 1 }
+        page_count: { type: integer, minimum: 0 }
+        page_codes:
+          type: array
+          items: { type: string }
+        action_count: { type: integer, minimum: 0 }
+        direct_binding_count: { type: integer, minimum: 0 }
+    PermissionRelatedPage:
+      type: object
+      required: [page_code, name_zh, state, source, relations, read_capability, action_keys, action_count]
+      properties:
+        page_code: { type: string }
+        name_zh: { type: string }
+        state: { type: string }
+        source: { type: string, enum: [PUBLISHED, COMPILED] }
+        relations:
+          type: array
+          items: { type: string, enum: [READ, ACTION] }
+        read_capability: { type: boolean }
+        action_keys:
+          type: array
+          items: { type: string }
+        action_count: { type: integer, minimum: 0 }
+    PermissionApiDetail:
+      type: object
+      required: [api, method, path, implemented]
+      properties:
+        api: { type: string }
+        method: { type: string }
+        path: { type: string }
+        implemented: { type: boolean }
+    PermissionAdminPage:
+      type: object
+      required:
+        - code
+        - name_zh
+        - module_code
+        - state
+        - status
+        - protected
+        - version
+        - resource
+        - actions
+        - anchor_types
+        - field_profile_max
+        - risk
+        - related_pages
+        - related_page_count
+        - role_count
+        - user_count
+        - apis
+        - api_details
+        - implementation_state
+        - catalog_version
+      properties:
+        code: { type: string }
+        name_zh: { type: string }
+        name: { type: string }
+        module_code: { type: [string, 'null'] }
+        module: { type: [string, 'null'] }
+        description_zh: { type: [string, 'null'] }
+        description: { type: [string, 'null'] }
+        resource: { type: string }
+        actions:
+          type: array
+          items: { type: string }
+        action_types:
+          type: array
+          items: { type: string }
+        anchor_types:
+          type: array
+          items: { type: string, enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN, COMPANY] }
+        field_profile_max: { type: string, enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED] }
+        risk: { type: string, enum: [low, medium, high, critical] }
+        sod_group: { type: [string, 'null'] }
+        state: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        status: { type: string }
+        protected: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        registry_ref: { type: [string, 'null'] }
+        related_pages:
+          type: array
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/PermissionRelatedPage"
+        related_page_count: { type: integer, minimum: 0 }
+        additional_page_count: { type: integer, minimum: 0 }
+        related_page_codes:
+          type: array
+          items: { type: string }
+        role_count: { type: integer, minimum: 0 }
+        role_codes:
+          type: array
+          items: { type: string }
+        user_count: { type: integer, minimum: 0 }
+        user_ids:
+          type: array
+          items: { type: integer }
+        direct_binding_count: { type: integer, minimum: 0 }
+        references: { type: object, additionalProperties: true }
+        apis:
+          type: array
+          items: { type: string }
+        api_details:
+          type: array
+          items:
+            $ref: "#/components/schemas/PermissionApiDetail"
+        implemented: { type: boolean }
+        implementation_state: { type: string, enum: [IMPLEMENTED, UNIMPLEMENTED] }
+        catalog_version: { type: integer, minimum: 0 }
+        can_activate: { type: boolean }
+        can_retire: { type: boolean }
+        can_delete: { type: boolean }
+        synced_at: { type: [string, 'null'], format: date-time }
+        impact:
+          $ref: "#/components/schemas/PermissionAdminImpact"
+        usage: { type: object, additionalProperties: true }
+    PermissionAdminEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/PermissionAdminPage"
+    PermissionAdminListEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [items, page, page_size, total, catalog_version, source_hash, freshness, partial]
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PermissionAdminPage"
+                page: { type: integer, minimum: 1 }
+                page_size: { type: integer, minimum: 1, maximum: 100 }
+                total: { type: integer, minimum: 0 }
+                catalog_version: { type: integer, minimum: 0 }
+                sort: { type: string }
+                direction: { type: string, enum: [asc, desc] }
+                source_hash:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+                as_of: { type: string, format: date }
+                freshness: { type: string, enum: [LIVE, MATERIALIZED, STALE] }
+                partial: { type: boolean }
+                partial_reason: { type: [string, 'null'] }
+                drilldown: { type: [object, 'null'], additionalProperties: true }
+    PermissionCreateRequest:
+      type: object
+      required: [code, catalog_version]
+      additionalProperties: false
+      properties:
+        code: { type: string, minLength: 1, maxLength: 120 }
+        name_zh: { type: [string, 'null'], maxLength: 160 }
+        module_code: { type: [string, 'null'], maxLength: 64 }
+        description_zh: { type: [string, 'null'], maxLength: 2000 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+        state: { type: string, enum: [DRAFT, ACTIVE], default: DRAFT }
+    PermissionUpdateRequest:
+      type: object
+      required: [expected_version, catalog_version]
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        name_zh: { type: string, maxLength: 160 }
+        module_code: { type: [string, 'null'], maxLength: 64 }
+        description_zh: { type: [string, 'null'], maxLength: 2000 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+    PermissionTransitionRequest:
+      type: object
+      required: [expected_version, catalog_version]
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'], minLength: 3, maxLength: 255 }
+    PermissionDeleteRequest:
+      type: object
+      required: [expected_version, catalog_version]
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+    PermissionDeleteEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [code, deleted, state, version, catalog_version]
+              properties:
+                code: { type: string }
+                deleted: { type: boolean, const: true }
+                state: { type: 'null' }
+                version: { type: integer, minimum: 1 }
+                catalog_version: { type: integer, minimum: 1 }
+    PagePermissionAction:
+      type: object
+      required: [action_key, capability_code, label_zh, sort_order, state, registry_ref, version]
+      properties:
+        action_key: { type: string }
+        capability_code: { type: string }
+        label_zh: { type: string }
+        label: { type: string }
+        api: { type: string }
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        state: { type: string, enum: [ACTIVE, RETIRED] }
+        registry_ref: { type: string }
+        version: { type: integer, minimum: 1 }
+        capability:
+          $ref: "#/components/schemas/PermissionCapabilitySummary"
+        shared_page_codes:
+          type: array
+          items: { type: string }
+        shared_page_count: { type: integer, minimum: 0 }
+    PagePermissionAdminEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [page, read_capability, actions, available_actions, impact, shared_page_count, catalog_version, version]
+              properties:
+                page:
+                  type: object
+                  required: [page_code, name_zh, state, version, catalog_version]
+                  properties:
+                    id: { type: integer, minimum: 1 }
+                    page_code: { type: string }
+                    name_zh: { type: string }
+                    node_type: { type: string }
+                    route_key: { type: [string, 'null'] }
+                    path: { type: [string, 'null'] }
+                    component_key: { type: [string, 'null'] }
+                    required_read_code: { type: [string, 'null'] }
+                    state: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+                    protected: { type: boolean }
+                    version: { type: integer, minimum: 1 }
+                    catalog_version: { type: integer, minimum: 0 }
+                    updated_by: { type: [integer, 'null'] }
+                    updated_at: { type: [string, 'null'], format: date-time }
+                read_capability:
+                  $ref: "#/components/schemas/PermissionCapabilitySummary"
+                actions:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/PagePermissionAction"
+                available_actions:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                impact:
+                  type: object
+                  additionalProperties: true
+                shared_page_count: { type: integer, minimum: 0 }
+                shared_capabilities:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                orphan_removal:
+                  type: object
+                  additionalProperties: true
+                catalog_version: { type: integer, minimum: 0 }
+                version: { type: integer, minimum: 1 }
+    PagePermissionReplaceRequest:
+      type: object
+      required: [expected_version, catalog_version, read_capability, actions, reason]
+      additionalProperties: false
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        read_capability: { type: string, minLength: 1, maxLength: 120 }
+        actions:
+          type: array
+          maxItems: 160
+          items:
+            type: object
+            required: [action_key, capability_code]
+            additionalProperties: false
+            properties:
+              action_key: { type: string, maxLength: 120 }
+              capability_code: { type: string, maxLength: 120 }
+              sort_order: { type: integer, minimum: 0, maximum: 100000 }
+              state: { type: string, enum: [ACTIVE, RETIRED] }
+        reason: { type: string, minLength: 3, maxLength: 255 }
+        confirm_remove_orphans: { type: boolean, default: false }
+    AuthorizationPreviewRequest:
+      type: object
+      required: [change_type]
+      properties:
+        change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
+        catalog_version: { type: integer, minimum: 0 }
+        target: { type: [object, 'null'], additionalProperties: true }
+        proposed: { type: [object, 'null'], additionalProperties: true }
+        page_code: { type: [string, 'null'] }
+        capability_code: { type: [string, 'null'] }
+        permission_code: { type: [string, 'null'] }
+        role_code: { type: [string, 'null'] }
+        user_id: { type: [integer, 'null'], minimum: 1 }
+    AuthorizationPreviewEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [change_type, diff, scope_delta, field_delta, affected_role_count, affected_user_count, blockers, catalog_version, read_only, writes_performed]
+              properties:
+                change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER] }
+                target: { type: object, additionalProperties: true }
+                diff: { type: object, additionalProperties: true }
+                scope_delta:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                field_delta:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                affected_role_count: { type: integer, minimum: 0 }
+                affected_user_count: { type: integer, minimum: 0 }
+                affected_roles:
+                  type: array
+                  items: { type: string }
+                affected_users:
+                  type: array
+                  items: { type: integer }
+                blockers:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                warnings:
+                  type: array
+                  items: { type: object, additionalProperties: true }
+                catalog_version: { type: integer, minimum: 0 }
+                read_only: { type: boolean, const: true }
+                writes_performed: { type: boolean, const: false }
     LegacyWriteRetiredEnvelope:
       type: object
       required:

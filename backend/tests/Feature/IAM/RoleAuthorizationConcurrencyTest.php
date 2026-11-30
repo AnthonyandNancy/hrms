@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\PageActionCatalog;
+use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
@@ -26,7 +27,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
         $this->customRole('TEMP_VERSIONED');
 
         $first = $this->putJson('/v1/roles/TEMP_VERSIONED/authorization', [
-            'pages' => ['workspace'],
+            'pages' => ['hr-employees'],
             'capabilities' => [],
             'expected_version' => 1,
             'reason' => 'First versioned authorization save.',
@@ -36,7 +37,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('roles', ['code' => 'TEMP_VERSIONED', 'version' => 2]);
 
         $this->putJson('/v1/roles/TEMP_VERSIONED/authorization', [
-            'pages' => ['account'],
+            'pages' => ['hr-departments'],
             'capabilities' => [],
             'expected_version' => 1,
             'reason' => 'Stale tab must not overwrite the first save.',
@@ -44,7 +45,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'ROLE_AUTHORIZATION_VERSION_CONFLICT');
 
-        $this->assertSame(['workspace'], RolePage::query()
+        $this->assertSame(['hr-employees'], RolePage::query()
             ->where('role_code', 'TEMP_VERSIONED')
             ->pluck('page_code')
             ->all());
@@ -58,11 +59,16 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
 
         /** @var PageActionCatalog $catalog */
         $catalog = app(PageActionCatalog::class);
-        $pages = array_keys($catalog->all());
+        $pages = app(PermissionResourceCatalog::class)->assignablePageCodes();
+        $assignable = array_fill_keys($pages, true);
         $grants = [];
         $seen = [];
 
-        foreach ($catalog->all() as $actions) {
+        foreach ($catalog->all() as $pageCode => $actions) {
+            if (! isset($assignable[(string) $pageCode])) {
+                continue;
+            }
+
             foreach ($actions as $action) {
                 foreach ((array) $action['anchorTypes'] as $anchorValue) {
                     $anchor = AnchorType::from((string) $anchorValue);

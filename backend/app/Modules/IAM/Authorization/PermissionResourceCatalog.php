@@ -22,6 +22,14 @@ final class PermissionResourceCatalog
 
     private const NEGATIVE_TESTS = ['unauthenticated', 'no_capability', 'cross_anchor', 'field_or_export'];
 
+    /**
+     * Base/login/error/account/workspace nodes remain runtime routes but are
+     * never business role-authorization choices.
+     *
+     * @var list<string>
+     */
+    private const NON_ASSIGNABLE_PAGE_CODES = ['login', 'forbidden', 'not-found', 'workspace', 'account'];
+
     /** @var list<array<string, mixed>>|null */
     private ?array $pages = null;
 
@@ -44,6 +52,47 @@ final class PermissionResourceCatalog
     public function pageCodes(): array
     {
         return array_map(static fn (array $page): string => (string) $page['page_code'], $this->pages());
+    }
+
+    /**
+     * Pages that may be selected by the role-authorization workbench. Public,
+     * terminal and self-account/base routes are intentionally excluded even
+     * though they remain executable runtime routes.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function assignablePages(): array
+    {
+        return array_values(array_filter(
+            $this->pages(),
+            fn (array $page): bool => $this->isAssignablePage($page),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function assignablePageCodes(): array
+    {
+        return array_map(
+            static fn (array $page): string => (string) $page['page_code'],
+            $this->assignablePages(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     */
+    private function isAssignablePage(array $page): bool
+    {
+        $pageCode = (string) ($page['page_code'] ?? '');
+        $kind = (string) ($page['kind'] ?? '');
+        $required = (string) ($page['required_capability'] ?? $page['required_read_code'] ?? '');
+
+        return $pageCode !== ''
+            && ! in_array($pageCode, self::NON_ASSIGNABLE_PAGE_CODES, true)
+            && $kind !== 'base'
+            && $required !== 'public';
     }
 
     /**

@@ -1,0 +1,893 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\IAM\Services;
+
+use App\Modules\IAM\Authorization\CapabilityAvailability;
+use App\Modules\IAM\Authorization\CapabilityCatalog;
+use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\AuthorizationSnapshot;
+use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\Clock;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Shared page-to-permission relation service used by both the page drawer and
+ * the permission drawer. Only compiled page actions may be persisted, and the
+ * service never grants a capability to a role when a relation is added.
+ */
+final class PagePermissionService
+{
+    /** @var list<string> */
+    private const ACTION_STATES = ['ACTIVE', 'RETIRED'];
+
+    /** @var list<string> */
+    private const ACTION_FIELDS = ['action_key', 'capability_code', 'sort_order', 'state'];
+
+    public function __construct(
+        private readonly RegisteredResourceCatalog $registered,
+        private readonly CapabilityCatalog $catalog,
+        private readonly CapabilityAvailability $availability,
+        private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuditRecorder $audit,
+        private readonly Clock $clock,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function show(string $pageCode): array
+    {
+        $page = IamPage::query()->where('page_code', $pageCode)->first();
+
+        if (! $page instanceof IamPage) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return $this->detail($page);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function replace(string $pageCode, array $data, int $expectedVersion, int $actorId): array
+    {
+        return DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
+            $page = IamPage::query()->where('page_code', $pageCode)->lockForUpdate()->first();
+
+            if (! $page instanceof IamPage) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
+            $this->assertPageVersion($page, $expectedVersion);
+
+            $resource = $this->registered->find($pageCode);
+
+            if ($resource === null) {
+                throw new ConflictException(
+                    'The page is no longer present in the compiled resource contract.',
+                    ['reason' => 'PAGE_RESOURCE_UNREGISTERED', 'page_code' => $pageCode],
+                );
+            }
+
+            if ((string) $page->node_type === 'DIRECTORY') {
+                throw new ValidationException(
+                    ['page_code' => ['Directory nodes do not own page read or action permissions.']],
+                    'The given data was invalid.',
+                    ['reason' => 'PAGE_PERMISSIONS_NOT_APPLICABLE'],
+                );
+            }
+
+            $readCapability = trim((string) ($data['read_capability'] ?? ''));
+            if ($readCapability !== (string) $page->required_read_code) {
+                throw new ValidationException(
+                    ['read_capability' => ['The compiled page read capability is immutable.']],
+                    'The given data was invalid.',
+                    [
+                        'reason' => 'PAGE_READ_CAPABILITY_IMMUTABLE',
+                        'expected_read_capability' => $page->required_read_code,
+                    ],
+                );
+            }
+
+            if ($readCapability !== 'public'
+                && $readCapability !== ''
+                && ! $this->availability->isActive($readCapability)) {
+                throw new ConflictException(
+                    'The compiled page read capability is not active.',
+                    [
+                        'reason' => 'PAGE_READ_CAPABILITY_NOT_ACTIVE',
+                        'capability' => $readCapability,
+                    ],
+                );
+            }
+
+            $requested = $this->validateActions((array) ($data['actions'] ?? []), $resource);
+            $existing = IamPageAction::query()
+                ->where('page_code', $pageCode)
+                ->orderBy('id')
+                ->get()
+                ->keyBy('action_key');
+            $before = $this->detail($page);
+            [$orphanCapabilities, $sharedImpact, $affectedRoleCodes, $affectedUsers] = $this->removalImpact(
+                $page,
+                $existing,
+                $requested,
+                $readCapability,
+            );
+            $confirm = (bool) ($data['confirm_remove_orphans'] ?? false);
+
+            if ($orphanCapabilities !== [] && $affectedRoleCodes !== [] && ! $confirm) {
+                throw new ValidationException(
+                    ['actions' => ['Removing these relations orphans role capability grants; confirm the security reduction.']],
+                    'The given data was invalid.',
+                    [
+                        'reason' => 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED',
+                        'orphaned_capabilities' => $orphanCapabilities,
+                        'affected_roles' => $affectedRoleCodes,
+                        'affected_users' => $affectedUsers,
+                        'shared_pages' => $sharedImpact,
+                        'page_version' => (int) $page->version,
+                        'catalog_version' => $this->catalogVersion(),
+                    ],
+                );
+            }
+
+            $orphanRemoval = $this->removeOrphans(
+                capabilities: $orphanCapabilities,
+                roleCodes: $affectedRoleCodes,
+                userIds: $affectedUsers,
+                confirmed: $confirm,
+            );
+
+            $added = [];
+            $removed = [];
+            $changed = [];
+
+            foreach ($existing as $actionKey => $row) {
+                if (! isset($requested[$actionKey])) {
+                    $row->delete();
+                    $removed[] = (string) $actionKey;
+
+                    continue;
+                }
+
+                $target = $requested[$actionKey];
+                $changes = [
+                    'capability_code' => $target['capability_code'],
+                    'label_zh' => $target['label_zh'],
+                    'sort_order' => $target['sort_order'],
+                    'state' => $target['state'],
+                    'registry_ref' => $target['registry_ref'],
+                ];
+
+                if ($this->relationChanged($row, $changes)) {
+                    $changes['version'] = (int) $row->version + 1;
+                    $row->forceFill($changes)->save();
+                    $changed[] = (string) $actionKey;
+                }
+            }
+
+            foreach ($requested as $actionKey => $target) {
+                if ($existing->has($actionKey)) {
+                    continue;
+                }
+
+                IamPageAction::query()->create([
+                    'page_code' => $pageCode,
+                    'action_key' => (string) $actionKey,
+                    'capability_code' => $target['capability_code'],
+                    'label_zh' => $target['label_zh'],
+                    'sort_order' => $target['sort_order'],
+                    'state' => $target['state'],
+                    'registry_ref' => $target['registry_ref'],
+                    'version' => 1,
+                ]);
+                $added[] = (string) $actionKey;
+            }
+
+            $page->forceFill([
+                'version' => (int) $page->version + 1,
+                'updated_by' => $actorId,
+            ])->save();
+
+            $catalogVersion = $this->appendRevision(
+                actorId: $actorId,
+                reason: (string) ($data['reason'] ?? 'Replace page permissions '.$pageCode),
+                diff: [
+                    'action' => 'replace_permissions',
+                    'page_code' => $pageCode,
+                    'read_capability' => $readCapability,
+                    'added_action_keys' => $added,
+                    'removed_action_keys' => $removed,
+                    'changed_action_keys' => $changed,
+                    'shared_impact' => $sharedImpact,
+                    'orphan_removal' => $orphanRemoval,
+                ],
+            );
+
+            $after = $this->detail($page->fresh() ?? $page);
+            $after['orphan_removal'] = $orphanRemoval;
+            $after['shared_capabilities'] = $sharedImpact;
+            $after['catalog_version'] = $catalogVersion;
+
+            $this->audit->record(
+                actorUserId: $actorId,
+                action: 'iam.page.permissions.changed',
+                aggregateType: 'iam_page',
+                aggregateId: $pageCode,
+                before: $before,
+                after: $after,
+                metadata: [
+                    'reason' => $data['reason'] ?? null,
+                    'catalog_version' => $catalogVersion,
+                    'added_action_keys' => $added,
+                    'removed_action_keys' => $removed,
+                    'changed_action_keys' => $changed,
+                    'orphan_removal' => $orphanRemoval,
+                ],
+            );
+
+            return $after;
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function detail(IamPage $page): array
+    {
+        $pageCode = (string) $page->page_code;
+        $resource = $this->registered->find($pageCode);
+        $compiled = [];
+
+        if ($resource !== null) {
+            foreach ($resource['actions'] as $action) {
+                $compiled[(string) $action['action_key']] = $action;
+            }
+        }
+
+        $rows = IamPageAction::query()
+            ->where('page_code', $pageCode)
+            ->orderBy('sort_order')
+            ->orderBy('action_key')
+            ->get();
+        $selected = [];
+        $actions = [];
+
+        foreach ($rows as $row) {
+            $selected[(string) $row->action_key] = true;
+            $actions[] = $this->actionRow($row, $compiled[(string) $row->action_key] ?? null);
+        }
+
+        $available = [];
+        foreach ($compiled as $actionKey => $action) {
+            $capability = $this->capabilitySummary((string) $action['capability_code']);
+            $available[] = [
+                'action_key' => (string) $actionKey,
+                'capability_code' => (string) $action['capability_code'],
+                'label' => (string) ($action['label'] ?? ''),
+                'api' => (string) ($action['api'] ?? ''),
+                'selected' => isset($selected[(string) $actionKey]),
+                'allowed' => ($capability['state'] ?? null) === 'ACTIVE',
+                'capability' => $capability,
+            ];
+        }
+
+        $impact = $this->pageImpact($page);
+
+        return [
+            'page' => $this->pageSummary($page),
+            'read_capability' => $this->capabilitySummary((string) ($page->required_read_code ?? '')),
+            'actions' => $actions,
+            'available_actions' => $available,
+            'impact' => $impact,
+            'shared_page_count' => $impact['shared_page_count'],
+            'shared_capabilities' => $impact['shared_capabilities'],
+            'catalog_version' => $this->catalogVersion(),
+            'version' => (int) $page->version,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $resource
+     * @param  array<int|string, mixed>  $rawActions
+     * @return array<string, array{capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}>
+     */
+    private function validateActions(array $rawActions, array $resource): array
+    {
+        $compiled = [];
+        foreach ($resource['actions'] as $action) {
+            $compiled[(string) $action['action_key']] = $action;
+        }
+
+        $requested = [];
+        foreach (array_values($rawActions) as $index => $row) {
+            if (! is_array($row)) {
+                throw new ValidationException(
+                    ["actions.{$index}" => ['Each page action must be an object.']],
+                    'The given data was invalid.',
+                    ['reason' => 'PAGE_ACTION_INVALID'],
+                );
+            }
+
+            foreach (array_keys($row) as $field) {
+                if (! in_array((string) $field, self::ACTION_FIELDS, true)) {
+                    throw new ValidationException(
+                        ["actions.{$index}.{$field}" => ['Page action API, method, route and label are code-owned.']],
+                        'The given data was invalid.',
+                        ['reason' => 'ACTION_IDENTITY_IMMUTABLE', 'field' => (string) $field],
+                    );
+                }
+            }
+
+            $actionKey = trim((string) ($row['action_key'] ?? ''));
+            if ($actionKey === '' || ! isset($compiled[$actionKey])) {
+                throw new ValidationException(
+                    ["actions.{$index}.action_key" => ['The action key is not present in the compiled page contract.']],
+                    'The given data was invalid.',
+                    ['reason' => 'UNKNOWN_PAGE_ACTION', 'action_key' => $actionKey],
+                );
+            }
+            if (isset($requested[$actionKey])) {
+                throw new ValidationException(
+                    ["actions.{$index}.action_key" => ['The same page action may appear only once.']],
+                    'The given data was invalid.',
+                    ['reason' => 'DUPLICATE_PAGE_ACTION', 'action_key' => $actionKey],
+                );
+            }
+
+            $compiledAction = $compiled[$actionKey];
+            $capabilityCode = (string) ($row['capability_code'] ?? '');
+            $expectedCapability = (string) ($compiledAction['capability_code'] ?? '');
+            if ($capabilityCode !== $expectedCapability) {
+                throw new ValidationException(
+                    ["actions.{$index}.capability_code" => ['The capability is not the compiled capability for this action.']],
+                    'The given data was invalid.',
+                    [
+                        'reason' => 'ACTION_CAPABILITY_NOT_ALLOWED',
+                        'action_key' => $actionKey,
+                        'expected_capability' => $expectedCapability,
+                    ],
+                );
+            }
+
+            $state = strtoupper(trim((string) ($row['state'] ?? 'ACTIVE')));
+            if (! in_array($state, self::ACTION_STATES, true)) {
+                throw new ValidationException(
+                    ["actions.{$index}.state" => ['Action relation state must be ACTIVE or RETIRED.']],
+                    'The given data was invalid.',
+                    ['reason' => 'PAGE_ACTION_STATE_INVALID'],
+                );
+            }
+
+            if ($state === 'ACTIVE' && ! $this->availability->isActive($expectedCapability)) {
+                throw new ValidationException(
+                    ["actions.{$index}.capability_code" => ['The compiled action capability is not active.']],
+                    'The given data was invalid.',
+                    ['reason' => 'PAGE_ACTION_CAPABILITY_NOT_ACTIVE', 'capability' => $expectedCapability],
+                );
+            }
+
+            $sortOrder = array_key_exists('sort_order', $row)
+                ? (int) $row['sort_order']
+                : ($index + 1) * 10;
+
+            if ($sortOrder < 0 || $sortOrder > 100000) {
+                throw new ValidationException(
+                    ["actions.{$index}.sort_order" => ['Sort order must be between 0 and 100000.']],
+                    'The given data was invalid.',
+                    ['reason' => 'PAGE_ACTION_SORT_INVALID'],
+                );
+            }
+
+            $requested[$actionKey] = [
+                'capability_code' => $expectedCapability,
+                'label_zh' => (string) ($compiledAction['label'] ?? $actionKey),
+                'sort_order' => $sortOrder,
+                'state' => $state,
+                'registry_ref' => (string) $resource['page_code'].'@'.$actionKey,
+            ];
+        }
+
+        return $requested;
+    }
+
+    /**
+     * @param  array<string, array{capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}>  $requested
+     * @return array{0: list<string>, 1: list<array<string, mixed>>, 2: list<string>, 3: list<int>}
+     */
+    private function removalImpact(IamPage $page, mixed $existing, array $requested, string $readCapability): array
+    {
+        $remaining = [];
+        foreach ($requested as $row) {
+            if ((string) $row['state'] === 'ACTIVE') {
+                $remaining[(string) $row['capability_code']] = true;
+            }
+        }
+
+        $candidates = [];
+        foreach ($existing as $row) {
+            $capability = (string) $row->capability_code;
+            if ((string) $row->state === 'ACTIVE' && ! isset($remaining[$capability])) {
+                $candidates[$capability] = true;
+            }
+        }
+
+        $serviceOwned = $this->serviceOwnedCapabilities();
+        $pageOwned = $this->pageOwnedCapabilities();
+        $orphanCapabilities = [];
+        $sharedImpact = [];
+
+        foreach (array_keys($candidates) as $capability) {
+            $otherPages = IamPageAction::query()
+                ->where('capability_code', $capability)
+                ->where('page_code', '!=', (string) $page->page_code)
+                ->where('state', 'ACTIVE')
+                ->orderBy('page_code')
+                ->pluck('page_code')
+                ->map(static fn (mixed $value): string => (string) $value)
+                ->all();
+            $readPages = IamPage::query()
+                ->where('required_read_code', $capability)
+                ->orderBy('page_code')
+                ->pluck('page_code')
+                ->map(static fn (mixed $value): string => (string) $value)
+                ->all();
+            $readUse = in_array($readCapability, [$capability], true) || $readPages !== [];
+            $isServiceOwned = isset($serviceOwned[$capability]) || ! isset($pageOwned[$capability]);
+            $usedElsewhere = $otherPages !== [] || $readUse || $isServiceOwned;
+
+            $sharedImpact[] = [
+                'capability_code' => $capability,
+                'page_codes' => $otherPages,
+                'read_use' => $readUse,
+                'service_owned' => $isServiceOwned,
+                'orphan' => ! $usedElsewhere,
+            ];
+
+            if (! $usedElsewhere) {
+                $orphanCapabilities[] = $capability;
+            }
+        }
+
+        sort($orphanCapabilities);
+        $roleCodes = $orphanCapabilities === []
+            ? []
+            : RoleCapability::query()
+                ->whereIn('capability_code', $orphanCapabilities)
+                ->distinct()
+                ->orderBy('role_code')
+                ->pluck('role_code')
+                ->map(static fn (mixed $value): string => (string) $value)
+                ->all();
+        $userIds = $roleCodes === []
+            ? []
+            : UserRole::query()
+                ->whereIn('role_code', $roleCodes)
+                ->distinct()
+                ->orderBy('user_id')
+                ->pluck('user_id')
+                ->map(static fn (mixed $value): int => (int) $value)
+                ->all();
+
+        return [$orphanCapabilities, $sharedImpact, $roleCodes, $userIds];
+    }
+
+    /**
+     * @param  list<string>  $capabilities
+     * @param  list<string>  $roleCodes
+     * @param  list<int>  $userIds
+     * @return array<string, mixed>
+     */
+    private function removeOrphans(array $capabilities, array $roleCodes, array $userIds, bool $confirmed): array
+    {
+        $result = [
+            'capabilities' => $capabilities,
+            'role_count' => count($roleCodes),
+            'role_codes' => $roleCodes,
+            'user_count' => count($userIds),
+            'user_ids' => $userIds,
+            'role_grants_deleted' => 0,
+            'authority_bindings_deleted' => 0,
+            'users_rebuilt' => 0,
+            'confirmed' => $confirmed,
+        ];
+
+        if (! $confirmed || $capabilities === [] || $roleCodes === []) {
+            return $result;
+        }
+
+        $userRoleRows = UserRole::query()
+            ->whereIn('role_code', $roleCodes)
+            ->orderBy('user_id')
+            ->get();
+        $sourceKeys = $userRoleRows
+            ->pluck('binding_key')
+            ->filter(static fn (mixed $value): bool => is_string($value) && trim($value) !== '')
+            ->map(static fn (mixed $value): string => (string) $value)
+            ->values()
+            ->all();
+        $rebuildUserIds = $userRoleRows
+            ->pluck('user_id')
+            ->map(static fn (mixed $value): int => (int) $value)
+            ->unique()
+            ->values()
+            ->all();
+
+        $result['role_grants_deleted'] = RoleCapability::query()
+            ->whereIn('capability_code', $capabilities)
+            ->whereIn('role_code', $roleCodes)
+            ->delete();
+
+        $bindingQuery = AuthorityBinding::query()
+            ->whereIn('principal_id', $rebuildUserIds)
+            ->whereIn('capability_code', $capabilities);
+        if ($sourceKeys === []) {
+            $bindingQuery->where('source_type', 'ROLE');
+        } else {
+            $bindingQuery->where(static function ($query) use ($sourceKeys): void {
+                $query->whereIn('source_binding_key', $sourceKeys)
+                    ->orWhere('source_type', 'ROLE');
+            });
+        }
+        $result['authority_bindings_deleted'] = $bindingQuery->delete();
+
+        if ($rebuildUserIds !== []) {
+            $result['users_rebuilt'] = $this->snapshot->replayUsers(
+                $rebuildUserIds,
+                'iam.page.permissions.orphans.removed',
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    private function relationChanged(IamPageAction $row, array $changes): bool
+    {
+        foreach ($changes as $field => $value) {
+            if ((string) $row->getAttribute($field) !== (string) $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $compiled
+     * @return array<string, mixed>
+     */
+    private function actionRow(IamPageAction $row, ?array $compiled): array
+    {
+        $capability = $this->capabilitySummary((string) $row->capability_code);
+        $otherPages = IamPageAction::query()
+            ->where('capability_code', (string) $row->capability_code)
+            ->where('page_code', '!=', (string) $row->page_code)
+            ->where('state', 'ACTIVE')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $value): string => (string) $value)
+            ->all();
+
+        return [
+            'action_key' => (string) $row->action_key,
+            'capability_code' => (string) $row->capability_code,
+            'label_zh' => (string) $row->label_zh,
+            'label' => (string) $row->label_zh,
+            'api' => $compiled !== null ? (string) ($compiled['api'] ?? '') : '',
+            'sort_order' => (int) $row->sort_order,
+            'state' => (string) $row->state,
+            'registry_ref' => (string) $row->registry_ref,
+            'version' => (int) $row->version,
+            'capability' => $capability,
+            'shared_page_codes' => $otherPages,
+            'shared_page_count' => count($otherPages),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function capabilitySummary(string $code): array
+    {
+        $capability = $code === '' ? null : Capability::query()->whereKey($code)->first();
+        $definition = $code === '' ? null : $this->catalog->find($code);
+
+        $nameZh = $capability instanceof Capability ? $capability->name_zh : null;
+        if ($nameZh === null || $nameZh === '') {
+            $nameZh = $definition instanceof CapabilityDefinition && $definition->nameZh !== null
+                ? $definition->nameZh
+                : $code;
+        }
+        $risk = $capability instanceof Capability
+            ? $capability->risk
+            : ($definition instanceof CapabilityDefinition ? $definition->risk : null);
+        $fieldProfileMax = $capability instanceof Capability
+            ? $capability->field_profile_max
+            : ($definition instanceof CapabilityDefinition ? $definition->fieldProfileMax->value : null);
+
+        return [
+            'code' => $code,
+            'name_zh' => $nameZh,
+            'exists' => $capability instanceof Capability,
+            'state' => $capability instanceof Capability ? (string) $capability->state : 'UNKNOWN',
+            'risk' => $risk,
+            'field_profile_max' => $fieldProfileMax,
+            'protected' => (bool) ($capability instanceof Capability
+                ? $capability->protected
+                : ($definition instanceof CapabilityDefinition && $definition->protected)),
+            'implemented' => $definition instanceof CapabilityDefinition,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pageSummary(IamPage $page): array
+    {
+        $resource = $this->registered->find((string) $page->page_code);
+
+        return [
+            'id' => (int) $page->id,
+            'page_code' => (string) $page->page_code,
+            'name_zh' => (string) $page->name_zh,
+            'node_type' => (string) $page->node_type,
+            'route_key' => $page->route_key,
+            'path' => $resource !== null ? (string) $resource['path'] : null,
+            'component_key' => $page->component_key,
+            'required_read_code' => $page->required_read_code,
+            'state' => (string) $page->state,
+            'protected' => (bool) $page->protected,
+            'version' => (int) $page->version,
+            'catalog_version' => $this->catalogVersion(),
+            'updated_by' => $page->updated_by === null ? null : (int) $page->updated_by,
+            'updated_at' => $page->updated_at?->utc()->toIso8601ZuluString(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pageImpact(IamPage $page): array
+    {
+        $pageCode = (string) $page->page_code;
+        $roleCodes = RolePage::query()
+            ->where('page_code', $pageCode)
+            ->distinct()
+            ->orderBy('role_code')
+            ->pluck('role_code')
+            ->map(static fn (mixed $value): string => (string) $value)
+            ->all();
+        $now = $this->clock->now();
+        $userIds = $roleCodes === []
+            ? []
+            : UserRole::query()
+                ->whereIn('role_code', $roleCodes)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where('valid_from', '<=', $now)
+                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+                ->distinct()
+                ->orderBy('user_id')
+                ->pluck('user_id')
+                ->map(static fn (mixed $value): int => (int) $value)
+                ->all();
+
+        $capabilities = IamPageAction::query()
+            ->where('page_code', $pageCode)
+            ->where('state', 'ACTIVE')
+            ->distinct()
+            ->orderBy('capability_code')
+            ->pluck('capability_code')
+            ->map(static fn (mixed $value): string => (string) $value)
+            ->all();
+        $serviceOwned = $this->serviceOwnedCapabilities();
+        $sharedCapabilities = [];
+        $sharedPages = [];
+
+        foreach ($capabilities as $capability) {
+            $otherPages = IamPageAction::query()
+                ->where('capability_code', $capability)
+                ->where('page_code', '!=', $pageCode)
+                ->where('state', 'ACTIVE')
+                ->orderBy('page_code')
+                ->pluck('page_code')
+                ->map(static fn (mixed $value): string => (string) $value)
+                ->all();
+            $isServiceOwned = isset($serviceOwned[$capability]);
+
+            if ($otherPages === [] && ! $isServiceOwned) {
+                continue;
+            }
+
+            foreach ($otherPages as $otherPage) {
+                $sharedPages[$otherPage] = true;
+            }
+
+            $sharedCapabilities[] = [
+                'capability_code' => $capability,
+                'page_codes' => $otherPages,
+                'service_owned' => $isServiceOwned,
+                'shared_page_count' => count($otherPages),
+            ];
+        }
+
+        $compiledKeys = [];
+        $resource = $this->registered->find($pageCode);
+        foreach ($resource['actions'] ?? [] as $action) {
+            $compiledKeys[(string) $action['action_key']] = true;
+        }
+        $missingCompiledActions = [];
+        foreach (IamPageAction::query()->where('page_code', $pageCode)->get() as $action) {
+            if (! isset($compiledKeys[(string) $action->action_key])) {
+                $missingCompiledActions[] = (string) $action->action_key;
+            }
+        }
+
+        return [
+            'role_count' => count($roleCodes),
+            'role_codes' => $roleCodes,
+            'user_count' => count($userIds),
+            'user_ids' => $userIds,
+            'shared_page_count' => count($sharedPages),
+            'shared_page_codes' => array_keys($sharedPages),
+            'shared_capabilities' => $sharedCapabilities,
+            'dependency_count' => count($missingCompiledActions),
+            'unregistered_action_keys' => $missingCompiledActions,
+            'role_pages_retained' => true,
+        ];
+    }
+
+    /**
+     * Capabilities that are used by compiled page actions or page reads.
+     *
+     * @return array<string, true>
+     */
+    private function pageOwnedCapabilities(): array
+    {
+        $owned = [];
+
+        foreach ($this->registered->pages() as $page) {
+            $read = (string) ($page['required_read_code'] ?? '');
+            if ($read !== '' && $read !== 'public') {
+                $owned[$read] = true;
+            }
+
+            foreach ($page['actions'] as $action) {
+                $capability = (string) ($action['capability_code'] ?? '');
+                if ($capability !== '') {
+                    $owned[$capability] = true;
+                }
+            }
+        }
+
+        return $owned;
+    }
+
+    /**
+     * Capabilities with a real service-only operation in the compiled contract.
+     *
+     * @return array<string, true>
+     */
+    private function serviceOwnedCapabilities(): array
+    {
+        $owned = [];
+
+        foreach ($this->registered->serviceActions() as $action) {
+            foreach (preg_split('/\s*,\s*/', (string) ($action['capability_code'] ?? '')) ?: [] as $capability) {
+                if ($capability !== '') {
+                    $owned[$capability] = true;
+                }
+            }
+        }
+
+        foreach ($this->registered->serviceApis() as $api) {
+            foreach ($api['capability_codes'] as $capability) {
+                $owned[(string) $capability] = true;
+            }
+        }
+
+        return $owned;
+    }
+
+    private function assertPageVersion(IamPage $page, int $expectedVersion): void
+    {
+        if ((int) $page->version !== $expectedVersion) {
+            throw new ConflictException(
+                'The page changed since it was loaded.',
+                [
+                    'reason' => 'PAGE_VERSION_CONFLICT',
+                    'expected_version' => $expectedVersion,
+                    'current_version' => (int) $page->version,
+                ],
+            );
+        }
+    }
+
+    private function assertCatalogVersion(?int $expected, bool $lock): void
+    {
+        if ($expected === null) {
+            return;
+        }
+
+        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED');
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        $current = (int) ($query->max('version') ?? 0);
+        if ($current !== $expected) {
+            throw new ConflictException(
+                'The IAM catalog changed since it was loaded.',
+                [
+                    'reason' => 'CATALOG_VERSION_CONFLICT',
+                    'expected_catalog_version' => $expected,
+                    'current_catalog_version' => $current,
+                ],
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function expectedCatalogVersion(array $data): ?int
+    {
+        return array_key_exists('catalog_version', $data) ? (int) $data['catalog_version'] : null;
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+    }
+
+    /**
+     * @param  array<string, mixed>  $diff
+     */
+    private function appendRevision(int $actorId, string $reason, array $diff): int
+    {
+        $now = $this->clock->now();
+        $registryDigest = (string) (IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->latest('version')
+            ->value('registry_digest') ?? $this->registered->registryDigest());
+
+        IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
+
+        $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        IamCatalogRevision::query()->create([
+            'version' => $version,
+            'registry_digest' => $registryDigest,
+            'status' => 'PUBLISHED',
+            'actor_user_id' => $actorId,
+            'diff_json' => $diff,
+            'reason' => mb_substr(trim($reason), 0, 255),
+            'published_at' => $now,
+        ]);
+
+        return $version;
+    }
+}

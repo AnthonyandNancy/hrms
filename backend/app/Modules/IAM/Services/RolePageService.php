@@ -27,16 +27,20 @@ final class RolePageService
     public function show(string $roleCode): array
     {
         $role = $this->roleOrFail($roleCode);
+        $assignablePageCodes = $this->catalog->assignablePageCodes();
+        $assignable = array_fill_keys($assignablePageCodes, true);
         $pageCodes = RolePage::query()
             ->where('role_code', (string) $role->code)
             ->orderBy('page_code')
             ->pluck('page_code')
             ->map(static fn (mixed $code): string => (string) $code)
+            ->filter(static fn (string $code): bool => isset($assignable[$code]))
+            ->values()
             ->all();
         $set = array_fill_keys($pageCodes, true);
 
         $pages = array_values(array_filter(
-            $this->catalog->pages(),
+            $this->catalog->assignablePages(),
             static fn (array $page): bool => isset($set[(string) $page['page_code']]),
         ));
 
@@ -62,7 +66,7 @@ final class RolePageService
             );
         }
 
-        $known = array_column($this->catalog->pages(), 'page_code');
+        $known = $this->catalog->assignablePageCodes();
         $unknown = array_values(array_diff($pageCodes, $known));
 
         if ($unknown !== []) {
