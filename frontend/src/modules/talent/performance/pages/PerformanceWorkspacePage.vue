@@ -6,7 +6,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import PerformanceBonusMappingDialog from '../components/PerformanceBonusMappingDialog.vue'
@@ -41,6 +42,7 @@ const bonusDialogOpen = ref(false)
 
 const statusFilter = ref('')
 const nameFilter = ref('')
+const searchModel = ref<Record<string, unknown>>({ name: '', status: '' })
 const createOpen = ref(false)
 const createSaving = ref(false)
 const createError = ref('')
@@ -124,15 +126,24 @@ async function load(): Promise<void> {
 }
 
 function applyFilters(): void {
+  const name = typeof searchModel.value.name === 'string' ? searchModel.value.name : ''
+  const status = typeof searchModel.value.status === 'string' ? searchModel.value.status : ''
+  nameFilter.value = name
+  statusFilter.value = status
   page.value = 1
   void load()
 }
 
 function clearFilters(): void {
-  statusFilter.value = ''
+  searchModel.value = { name: '', status: '' }
   nameFilter.value = ''
+  statusFilter.value = ''
   page.value = 1
   void load()
+}
+
+function resetFilters(): void {
+  clearFilters()
 }
 
 function changePage(next: number): void {
@@ -242,21 +253,27 @@ onMounted(() => {
     </section>
 
     <template v-else>
-      <section class="performance-filters" aria-label="绩效周期筛选">
-        <label>
-          <span>周期名称</span>
+      <SearchPanel
+        v-model="searchModel"
+        :defaults="{ name: '', status: '' }"
+        :whitelist="['name', 'status']"
+        :loading="loading"
+        aria-label="绩效周期筛选"
+        data-testid="performance-filters"
+        @query="applyFilters"
+        @reset="resetFilters"
+      >
+        <SearchField label="周期名称" prop="name">
           <el-input
-            v-model="nameFilter"
+            v-model="searchModel.name as string"
             type="text"
             maxlength="120"
             placeholder="例如 2026"
             data-testid="performance-name-filter"
-            @keyup.enter="applyFilters"
           />
-        </label>
-        <label>
-          <span>状态</span>
-          <el-select v-model="statusFilter" data-testid="performance-status-filter" @change="applyFilters">
+        </SearchField>
+        <SearchField label="状态" prop="status">
+          <el-select v-model="searchModel.status as string" data-testid="performance-status-filter">
             <el-option
               v-for="option in STATUS_OPTIONS"
               :key="option.value"
@@ -264,16 +281,8 @@ onMounted(() => {
               :label="option.label"
             />
           </el-select>
-        </label>
-        <div class="performance-filters__actions">
-          <el-button type="primary" :disabled="loading" data-testid="performance-filter-submit" @click="applyFilters">
-            查询
-          </el-button>
-          <el-button :disabled="loading || !filtersActive" @click="clearFilters">
-            清除筛选
-          </el-button>
-        </div>
-      </section>
+        </SearchField>
+      </SearchPanel>
 
       <ErrorState
         v-if="errorMessage !== ''"
@@ -473,35 +482,6 @@ onMounted(() => {
   background: var(--v25-info-soft);
   color: var(--v25-info);
   font-size: var(--v25-font-size-small);
-}
-
-.performance-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--v25-space-3);
-  padding: var(--v25-space-3) var(--v25-space-4);
-  border: 1px solid var(--v25-border);
-  border-radius: var(--v25-radius-card);
-  background: var(--v25-surface);
-}
-
-.performance-filters label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--v25-space-1);
-  color: var(--v25-text-muted);
-  font-size: var(--v25-font-size-small);
-}
-
-.performance-filters :deep(.el-input),
-.performance-filters :deep(.el-select) {
-  min-width: 160px;
-}
-
-.performance-filters__actions {
-  display: flex;
-  gap: var(--v25-space-2);
 }
 
 .performance-stage {

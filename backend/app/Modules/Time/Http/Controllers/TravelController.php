@@ -127,6 +127,24 @@ final class TravelController
         return $this->projections->ok($result);
     }
 
+    public function show(Request $request, int $id): JsonResponse
+    {
+        $actor = $this->scope->actor($request);
+        $record = \App\Modules\Time\Models\BusinessTripRecord::query()->whereKey($id)->first();
+
+        if ($record === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $this->scope->employment(
+            $actor,
+            (int) $record->employment_id,
+            $record->from_date->format('Y-m-d'),
+        );
+
+        return ApiResponse::ok($this->travel->requestDetail($record));
+    }
+
     public function change(Request $request, int $id): JsonResponse
     {
         $actor = $this->scope->actor($request);

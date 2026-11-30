@@ -8,7 +8,6 @@ import { useSessionStore } from '@/stores/session'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
-import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
 import LeaveBalanceCards from '../components/LeaveBalanceCards.vue'
 import LeaveRequestDrawer from '../components/LeaveRequestDrawer.vue'
 import LeaveRequestList from '../components/LeaveRequestList.vue'
@@ -33,7 +32,7 @@ import {
 
 defineOptions({ name: 'LeaveWorkspacePage' })
 
-type TabKey = 'mine' | 'requests' | 'types' | 'policies' | 'balances' | 'calendar' | 'reports'
+type TabKey = 'requests' | 'types' | 'policies' | 'balances' | 'calendar' | 'reports'
 type PageState = 'loading' | 'empty' | 'unconfigured' | 'forbidden' | 'error' | 'success'
 
 const session = useSessionStore()
@@ -55,7 +54,6 @@ const canAdmin = computed(() => session.can('time.leave.admin'))
 const hasManagedSubject = computed(() => canOnBehalf.value || canAdmin.value)
 
 const TABS: Array<{ key: TabKey; label: string; capability?: string }> = [
-  { key: 'mine', label: '员工请假' },
   { key: 'requests', label: '请假台账', capability: 'time.leave.admin' },
   { key: 'types', label: '假期类型', capability: 'time.leave.type.manage' },
   { key: 'policies', label: '假期规则' },
@@ -67,7 +65,7 @@ const TABS: Array<{ key: TabKey; label: string; capability?: string }> = [
 const validTabs = new Set(TABS.map((tab) => tab.key))
 const route = useRoute()
 const router = useRouter()
-const activeTab = ref<TabKey>('mine')
+const activeTab = ref<TabKey>('requests')
 
 const balances = ref<LeaveBalance[]>([])
 const selfBalances = ref<LeaveBalance[]>([])
@@ -132,7 +130,7 @@ const pageState = computed<PageState>(() => {
 })
 
 function selectTab(tab: TabKey): void {
-  if (!validTabs.has(tab) || !visibleTabs.value.some((item) => item.key === tab)) tab = 'mine'
+  if (!validTabs.has(tab) || !visibleTabs.value.some((item) => item.key === tab)) tab = 'requests'
   activeTab.value = tab
   void router.replace({ query: { ...route.query, tab } })
   if (!loaded.value) void load()
@@ -178,22 +176,18 @@ async function load(): Promise<void> {
   partialSections.value = []
 
   const calls: Array<Promise<{ key: string; ok: boolean; value?: unknown; reason?: unknown }>> = [
-    (hasManagedSubject.value
-      ? (selectedEmploymentId.value !== null
-          ? getLeaveBalances(selectedEmploymentId.value)
-          : Promise.resolve([]))
-      : hasEmployment.value
+    (selectedEmploymentId.value !== null
+      ? getLeaveBalances(selectedEmploymentId.value)
+      : !hasManagedSubject.value && hasEmployment.value
         ? getLeaveBalances()
         : Promise.resolve([])).then((value) => ({ key: 'balances', ok: true as const, value })).catch((reason: unknown) => ({ key: 'balances', ok: false as const, reason })),
     getLeaveTypes().then((value) => ({ key: 'types', ok: true as const, value })).catch((reason: unknown) => ({ key: 'types', ok: false as const, reason })),
     (hasManagedSubject.value
-      ? (selectedEmploymentId.value !== null
-          ? getLeaveRequests({
-              scope: 'all',
-              employment_id: selectedEmploymentId.value,
-              page_size: 100,
-            })
-          : Promise.resolve([]))
+      ? getLeaveRequests({
+          scope: 'all',
+          ...(selectedEmploymentId.value !== null ? { employment_id: selectedEmploymentId.value } : {}),
+          page_size: 100,
+        })
       : hasEmployment.value
         ? getLeaveRequests()
         : Promise.resolve([])).then((value) => ({ key: 'requests', ok: true as const, value })).catch((reason: unknown) => ({ key: 'requests', ok: false as const, reason })),
@@ -272,7 +266,7 @@ onMounted(() => {
   const requested = typeof route.query.tab === 'string' ? route.query.tab : ''
   const allowed = validTabs.has(requested as TabKey)
     && visibleTabs.value.some((item) => item.key === requested)
-  activeTab.value = allowed ? requested as TabKey : 'mine'
+  activeTab.value = allowed ? requested as TabKey : 'requests'
   if (canRead.value) void load()
   else loaded.value = true
 })
@@ -300,7 +294,7 @@ function sectionLabel(key: string): string {
         <p class="leave-workspace__breadcrumb">假勤管理</p>
         <h1 class="leave-workspace__title">请假与假期余额</h1>
         <p class="leave-workspace__description">
-          配置假期类型与规则、提交本人或代员工申请、核对余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。
+          配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。
         </p>
       </div>
       <div class="leave-workspace__header-actions">
@@ -377,12 +371,7 @@ function sectionLabel(key: string): string {
         部分数据暂时无法加载：{{ partialSections.map(sectionLabel).join('、') }}。其余模块仍按服务端返回结果展示。
       </div>
 
-      <NoActiveEmploymentState
-        v-if="activeTab === 'mine' && !hasEmployment && !hasManagedSubject"
-        title="当前账号未绑定员工"
-        description="本人请假和假期余额需要员工任职绑定；管理登记请使用授权范围内的员工选择器。"
-      />
-      <section v-show="activeTab === 'mine'" role="tabpanel" aria-label="员工请假" class="leave-workspace__panel">
+      <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
         <div v-if="hasManagedSubject" class="leave-workspace__subject">
           <label>
             <span>申请员工</span>
@@ -402,55 +391,40 @@ function sectionLabel(key: string): string {
             为员工登记请假
           </el-button>
         </div>
+        <p class="leave-workspace__hint">
+          台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。
+        </p>
         <section class="leave-workspace__meta" aria-label="请假数据业务日期">
           <span data-testid="leave-as-of">余额截至：{{ asOfLabel }}</span>
           <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
           <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
         </section>
         <EmptyState
-          v-if="selectedEmploymentId === null && hasManagedSubject"
-          title="请选择员工"
-          description="管理视角不会默认使用登录账号本人；请先选择要查看请假与余额的员工。"
-        />
-        <EmptyState
-          v-else-if="mineEmpty"
+          v-if="mineEmpty"
           title="暂无请假数据"
-          description="服务端未返回假期余额或请假申请。若已入职，请联系人力资源确认假期账户。"
+          description="服务端未返回当前授权范围的请假台账。可调整员工筛选或联系人力资源确认配置。"
         />
         <template v-else>
-          <LeaveBalanceCards :balances="balances" :loading="loading" />
+          <LeaveBalanceCards v-if="selectedEmploymentId !== null || (!hasManagedSubject && hasEmployment)" :balances="balances" :loading="loading" />
           <div class="leave-workspace__split">
             <LeaveRequestList
               :requests="requests"
               :types="types"
               :balances="balances"
               :can-cancel="canCancel"
-              :can-revoke="true"
-              title="员工请假申请"
+              :can-revoke="false"
+              :can-admin-revoke="canAdmin"
+              :can-on-behalf="canOnBehalf"
+              title="请假台账"
+              show-employee
               @cancel="onCancelled($event, false)"
               @revoke="onCancelled($event, true)"
             />
-            <LeaveLedgerPanel v-if="canReadLedger" :balances="balances" />
+            <LeaveLedgerPanel v-if="canReadLedger && selectedEmploymentId !== null" :balances="balances" />
           </div>
         </template>
       </section>
 
-      <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
-        <p class="leave-workspace__hint">操作者与申请员工分别记录；员工必须在你的授权范围内，可选择本人但审批仍走独立工作流。</p>
-        <LeaveRequestList
-          :requests="requests"
-          :types="types"
-          :balances="balances"
-          :can-cancel="canCancel"
-          :can-revoke="false"
-          :can-admin-revoke="canAdmin"
-          :can-on-behalf="canOnBehalf"
-          title="请假台账"
-          show-employee
-          @cancel="onCancelled($event, false)"
-          @revoke="onCancelled($event, true)"
-        />
-      </section>
 
       <section v-show="activeTab === 'types'" role="tabpanel" aria-label="假期类型" class="leave-workspace__panel">
         <LeaveTypesPanel

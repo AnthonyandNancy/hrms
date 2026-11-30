@@ -315,6 +315,34 @@ describe('requisition workspace', () => {
     expect(partial.text()).toContain('合成工程师')
   })
 
+  it('queries once on submit, resets once, and does not reload the org directory for filters', async () => {
+    mockRequisitionLoads(() => [requisition()])
+    const wrapper = await mountAt(RequisitionWorkspacePage, '/recruitment/requests')
+
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/org-units/tree')).toHaveLength(1)
+
+    const status = wrapper.getComponent('[data-testid="requisition-status-filter"]') as VueWrapper
+    await status.setValue('APPROVED')
+    await wrapper.get('[data-testid="requisition-search"]').setValue('合成')
+    await flushPromises()
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/recruitment/requisitions')).toHaveLength(1)
+
+    await wrapper.get('.search-panel').trigger('submit')
+    await flushPromises()
+    expect(resource.get).toHaveBeenLastCalledWith(
+      '/v1/recruitment/requisitions',
+      expect.objectContaining({ status: 'APPROVED', search: '合成' }),
+    )
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/org-units/tree')).toHaveLength(1)
+
+    const requisitionCalls = resource.get.mock.calls.filter(([path]) => path === '/v1/recruitment/requisitions').length
+    const reset = wrapper.findAll('button').find((button) => button.text() === '重置')
+    await reset!.trigger('click')
+    await flushPromises()
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/recruitment/requisitions')).toHaveLength(requisitionCalls + 1)
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/org-units/tree')).toHaveLength(1)
+  })
+
   it('renders the loading state until the requisition read resolves', async () => {
     resource.get.mockReturnValue(new Promise(() => undefined))
     const wrapper = await mountAt(RequisitionWorkspacePage, '/recruitment/requests', CAPABILITIES, false)

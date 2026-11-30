@@ -1,77 +1,86 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { toRaw } from 'vue'
 import { Search, RefreshLeft } from '@element-plus/icons-vue'
+
+export type SearchModel = Record<string, unknown>
 
 const props = withDefaults(
   defineProps<{
-    modelValue: Record<string, string>
+    modelValue: SearchModel
+    defaults: SearchModel
     whitelist?: string[]
     loading?: boolean
-    queryText?: string
   }>(),
   {
     whitelist: () => [],
     loading: false,
-    queryText: '',
   },
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: Record<string, string>]
-  query: [value: Record<string, string>]
-  reset: []
+  'update:modelValue': [value: SearchModel]
+  query: [value: SearchModel]
+  reset: [value: SearchModel]
 }>()
 
-const draft = ref<Record<string, string>>({ ...props.modelValue })
-
-watch(
-  () => props.modelValue,
-  (value) => {
-    draft.value = { ...value }
-  },
-  { deep: true },
-)
-
-function serialized(value: Record<string, string>): Record<string, string> {
+function normalise(value: SearchModel): SearchModel {
   const allowed = props.whitelist.length === 0 ? undefined : new Set(props.whitelist)
+
   return Object.fromEntries(
-    Object.entries(value)
-      .map(([key, entry]) => [key, entry.trim()] as const)
-      .filter(([key, entry]) => entry !== '' && (allowed === undefined || allowed.has(key))),
+    Object.entries(value).filter(([key, entry]) => {
+      if (allowed !== undefined && !allowed.has(key)) return false
+      return entry !== undefined && entry !== null && entry !== ''
+    }),
   )
 }
 
+function cloneDefaults(): SearchModel {
+  const plain = toRaw(props.defaults) as SearchModel
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(plain)
+    } catch {
+      // Vue reactive proxies and DOM-backed values can reject structuredClone;
+      // the search contract uses plain JSON-safe values.
+    }
+  }
+  return JSON.parse(JSON.stringify(plain)) as SearchModel
+}
+
 function query(): void {
-  const value = serialized(draft.value)
+  const value = normalise(props.modelValue)
   emit('update:modelValue', value)
   emit('query', value)
 }
 
 function reset(): void {
-  draft.value = {}
-  emit('update:modelValue', {})
-  emit('reset')
+  const value = normalise(cloneDefaults())
+  emit('update:modelValue', value)
+  emit('reset', value)
 }
 </script>
 
 <template>
-  <form class="search-panel" role="search" @submit.prevent="query">
-    <div class="search-panel__filters">
+  <el-form
+    :model="props.modelValue"
+    label-position="left"
+    class="search-panel"
+    role="search"
+    @submit.prevent="query"
+  >
+    <div class="search-panel__grid">
       <slot />
     </div>
     <div class="search-panel__actions">
       <el-button type="primary" native-type="submit" :icon="Search" :loading="props.loading">查询</el-button>
       <el-button :icon="RefreshLeft" :disabled="props.loading" @click="reset">重置</el-button>
     </div>
-    <p v-if="props.queryText" class="search-panel__query">{{ props.queryText }}</p>
-  </form>
+  </el-form>
 </template>
 
 <style scoped>
 .search-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
   gap: var(--v25-space-3);
   padding: var(--v25-space-4);
   background: var(--v25-surface);
@@ -79,23 +88,38 @@ function reset(): void {
   border-radius: var(--v25-radius-card);
 }
 
-.search-panel__filters {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--v25-space-3);
+.search-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--v25-space-3) var(--v25-space-4);
   min-width: 0;
 }
 
 .search-panel__actions {
   display: flex;
+  justify-content: flex-end;
   gap: var(--v25-space-2);
 }
 
-.search-panel__query {
-  flex-basis: 100%;
-  color: var(--v25-text-muted);
-  font-size: var(--v25-font-size-small);
+.search-panel :deep(.el-form-item__label) {
+  width: 80px;
+  padding-right: var(--v25-space-2);
+}
+
+.search-panel :deep(.el-form-item__content) {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1199px) {
+  .search-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 839px) {
+  .search-panel__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

@@ -6,6 +6,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   modelValue: string
   disabled?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
@@ -43,6 +44,7 @@ onUpdated(syncAfterRender)
   <div ref="root" class="business-date-picker">
     <el-date-picker
       v-bind="$attrs"
+      :class="{ 'is-error': Boolean(props.error) }"
       :model-value="props.modelValue"
       :disabled="props.disabled"
       type="date"
@@ -50,6 +52,7 @@ onUpdated(syncAfterRender)
       @update:model-value="emitValue"
       @change="emitChange"
     />
+    <p v-if="props.error" class="business-date-picker__error" role="alert">{{ props.error }}</p>
   </div>
 </template>
 
@@ -60,5 +63,11 @@ onUpdated(syncAfterRender)
 
 .business-date-picker :deep(.el-date-editor) {
   width: 100%;
+}
+
+.business-date-picker__error {
+  margin: var(--v25-space-1) 0 0;
+  color: var(--v25-danger);
+  font-size: var(--v25-font-size-small);
 }
 </style>

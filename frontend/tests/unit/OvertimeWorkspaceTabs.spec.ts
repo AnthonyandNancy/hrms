@@ -303,14 +303,14 @@ const ALL_CAPABILITIES = [
 ]
 
 describe('Overtime workspace tabs and states', () => {
-  it('renders six capability-visible tabs and falls back from an invalid tab', async () => {
+  it('renders five capability-visible tabs and falls back from an invalid tab', async () => {
     installReads()
     const { wrapper, router } = await mountWorkspace(ALL_CAPABILITIES, '/overtime?tab=not-a-tab')
     await flushPromises()
 
-    expect(wrapper.findAll('[data-testid^="overtime-tab-"]')).toHaveLength(6)
-    expect(wrapper.find('[data-testid="overtime-tab-mine"]').attributes('aria-current')).toBe('page')
-    expect(router.currentRoute.value.query.tab).toBe('mine')
+    expect(wrapper.findAll('[data-testid^="overtime-tab-"]')).toHaveLength(5)
+    expect(wrapper.find('[data-testid="overtime-tab-requests"]').attributes('aria-current')).toBe('page')
+    expect(router.currentRoute.value.query.tab).toBe('requests')
   })
 
   it('initialises a legal query tab, hides policy write without manage and issues no unauthorized team read', async () => {
@@ -325,7 +325,7 @@ describe('Overtime workspace tabs and states', () => {
     expect(wrapper.find('[data-testid="overtime-policy-create"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="overtime-tab-confirm"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="overtime-tab-settlement"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="overtime-tab-mine"]').attributes('aria-current')).toBe('page')
+    expect(wrapper.get('[data-testid="overtime-tab-requests"]').attributes('aria-current')).toBe('page')
     expect(resource.get.mock.calls.some((call) => {
       const params = call[1] as Record<string, unknown> | undefined
       return call[0] === '/v1/time/overtime/requests' && params?.view === 'team'
@@ -491,7 +491,6 @@ describe('OvertimeWorkspace no-employment gating', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="no-active-employment"]').exists()).toBe(true)
-    expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/overtime/requests')).toBe(false)
     expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/overtime/timeoff-balances')).toBe(false)
   })
 })

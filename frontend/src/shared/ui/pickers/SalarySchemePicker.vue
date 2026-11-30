@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { listSalarySchemePickerRows, pickerError, type SalarySchemePickerRow } from './lookups'
 
 const props = withDefaults(
@@ -14,52 +14,110 @@ const props = withDefaults(
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 
 const rows = ref<SalarySchemePickerRow[]>([])
+const selectedRow = ref<SalarySchemePickerRow | null>(null)
 const loading = ref(false)
+const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
-const availableRows = computed(() => rows.value.filter((row) =>
-  row.status === 'ACTIVE'
-  && (row.effectiveFrom === '' || row.effectiveFrom <= props.asOf)
-  && (row.effectiveTo === null || row.effectiveTo >= props.asOf),
-))
+let sequence = 0
+
+const availableRows = computed(() =>
+  rows.value.filter((row) =>
+    row.status === 'ACTIVE'
+    && (row.effectiveFrom === '' || row.effectiveFrom <= props.asOf)
+    && (row.effectiveTo === null || row.effectiveTo >= props.asOf),
+  ),
+)
+
+const options = computed<SalarySchemePickerRow[]>(() => {
+  const known = new Map(availableRows.value.map((row) => [row.id, row]))
+  if (selectedRow.value !== null) known.set(selectedRow.value.id, selectedRow.value)
+  if (props.modelValue !== null && !known.has(props.modelValue)) {
+    known.set(props.modelValue, {
+      id: props.modelValue,
+      code: '',
+      name: `未知选项 #${props.modelValue}`,
+      version: 0,
+      status: 'UNKNOWN',
+      effectiveFrom: '',
+      effectiveTo: null,
+    })
+  }
+  return Array.from(known.values())
+})
 
 async function load(): Promise<void> {
+  const requestId = ++sequence
   loading.value = true
   error.value = null
   try {
-    rows.value = await listSalarySchemePickerRows(props.asOf)
+    const result = await listSalarySchemePickerRows(props.asOf)
+    if (requestId !== sequence) return
+    rows.value = result
+    selectedRow.value = result.find((row) => row.id === props.modelValue) ?? selectedRow.value
   } catch (caught) {
+    if (requestId !== sequence) return
     error.value = pickerError(caught).kind
   } finally {
-    loading.value = false
+    if (requestId === sequence) loading.value = false
   }
 }
 
-watch(() => props.asOf, () => { void load() })
-onMounted(() => { void load() })
+function ensureLoaded(): void {
+  if (loaded.value) return
+  loaded.value = true
+  void load()
+}
+
+function onVisibleChange(visible: boolean): void {
+  if (visible) ensureLoaded()
+}
+
+watch(() => props.asOf, () => {
+  sequence += 1
+  rows.value = []
+  selectedRow.value = null
+  loaded.value = false
+  error.value = null
+})
+
+onBeforeUnmount(() => {
+  sequence += 1
+})
 </script>
 
 <template>
   <section class="object-picker scheme-picker" :aria-label="props.label">
+    <el-select
+      :model-value="props.modelValue"
+      :disabled="props.disabled"
+      :loading="loading"
+      filterable
+      clearable
+      placeholder="选择薪酬方案"
+      class="object-picker__control"
+      @visible-change="onVisibleChange"
+      @update:model-value="(value: number | null) => emit('update:modelValue', value)"
+    >
+      <el-option
+        v-for="row in options"
+        :key="row.id"
+        :data-testid="`scheme-option-${row.id}`"
+        :value="row.id"
+        :label="`${row.code} · ${row.name}`"
+        :disabled="row.status === 'UNKNOWN'"
+      >
+        <span class="object-picker__title">{{ row.code }} · {{ row.name }}</span>
+        <small v-if="row.status !== 'UNKNOWN'" class="object-picker__meta">
+          版本 {{ row.version }} · {{ row.effectiveFrom }} 至 {{ row.effectiveTo ?? '长期' }}
+        </small>
+      </el-option>
+    </el-select>
     <p v-if="error !== null" class="object-picker__state" role="alert">
       {{ error === 'forbidden' ? '没有读取薪酬方案的权限' : '无法加载薪酬方案' }}
       <el-button size="small" @click="load">重试</el-button>
     </p>
     <p v-else-if="loading" class="object-picker__state" role="status">正在加载薪酬方案</p>
-    <p v-else-if="availableRows.length === 0" class="object-picker__state">没有可用薪酬方案</p>
-    <ul v-else class="object-picker__list" role="listbox">
-      <li
-        v-for="row in availableRows"
-        :key="row.id"
-        :data-testid="`scheme-option-${row.id}`"
-        role="option"
-        :aria-selected="props.modelValue === row.id"
-        class="object-picker__option"
-        @click="!props.disabled && emit('update:modelValue', row.id)"
-      >
-        <strong>{{ row.code }} · {{ row.name }}</strong>
-        <span class="object-picker__meta">版本 {{ row.version }} · {{ row.effectiveFrom }} 至 {{ row.effectiveTo ?? '长期' }}</span>
-      </li>
-    </ul>
+    <p v-else-if="loaded && options.length === 0" class="object-picker__state">没有可用薪酬方案</p>
   </section>
 </template>
 
@@ -67,35 +125,25 @@ onMounted(() => { void load() })
 .object-picker {
   display: flex;
   flex-direction: column;
-  gap: var(--v25-space-3);
+  gap: var(--v25-space-2);
+  min-width: 0;
 }
 
-.object-picker__list {
-  max-height: 240px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  border: 1px solid var(--v25-border);
-  border-radius: var(--v25-radius-card);
+.object-picker__control {
+  width: 100%;
 }
 
-.object-picker__option {
-  display: flex;
-  flex-direction: column;
-  gap: var(--v25-space-1);
-  padding: var(--v25-space-2) var(--v25-space-3);
-  cursor: pointer;
-  border-bottom: 1px solid var(--v25-border);
-}
-
-.object-picker__option[aria-selected='true'] {
-  background: var(--v25-primary-soft);
+.object-picker__title {
+  font-weight: 500;
 }
 
 .object-picker__meta,
 .object-picker__state {
   color: var(--v25-text-muted);
   font-size: var(--v25-font-size-small);
+}
+
+.object-picker__state {
+  margin: 0;
 }
 </style>

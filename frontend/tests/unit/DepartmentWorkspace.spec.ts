@@ -288,7 +288,7 @@ describe('department workspace', () => {
     drawer.get('[data-testid="department-valid-from"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
     drawer.get('[data-testid="department-valid-to"]').findComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-12-01')
     await flushPromises()
-    await drawer.get('[data-testid="employee-option-88"]').trigger('click')
+    drawer.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 88)
     await drawer.get('[data-testid="department-save"]').trigger('click')
 
     expect(wrapper.get('[data-testid="department-date-range-error"]').text()).toContain('晚于')
@@ -328,17 +328,19 @@ describe('department workspace', () => {
     expect((drawer.get('[data-testid="department-name"]').element as HTMLInputElement).value).toBe('人力资源部')
 
     await flushPromises()
-    const parentIds = drawer
-      .findAll('[data-testid="department-parent"] [data-testid^="department-option-"]')
-      .map((option) => option.attributes('data-testid'))
-    expect(parentIds).not.toContain('department-option-2')
-    expect(parentIds).not.toContain('department-option-3')
-    expect(parentIds).toContain('department-option-1')
-    expect(parentIds).toContain('department-option-4')
+    const parentPicker = drawer.find('[data-testid="department-parent"]').findComponent({ name: 'DepartmentPicker' })
+    await parentPicker.findComponent({ name: 'ElTreeSelect' }).vm.$emit('visible-change', true)
+    await flushPromises()
+    const nodes = parentPicker.findComponent({ name: 'ElTreeSelect' }).props('data') as Array<{ id: number; children: Array<{ id: number }> }>
+    const ids = nodes.flatMap((node) => [node.id, ...node.children.map((child) => child.id)])
+    expect(ids).not.toContain(2)
+    expect(ids).not.toContain(3)
+    expect(ids).toContain(1)
+    expect(ids).toContain(4)
 
     await drawer.get('[data-testid="department-name"]').setValue('人力资源与行政部')
-    await drawer.get('[data-testid="department-option-4"]').trigger('click')
-    await drawer.get('[data-testid="employee-option-88"]').trigger('click')
+    parentPicker.findComponent({ name: 'ElTreeSelect' }).vm.$emit('update:modelValue', 4)
+    drawer.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 88)
     await drawer.get('[data-testid="department-save"]').trigger('click')
     await flushPromises()
 
@@ -414,7 +416,7 @@ describe('department workspace', () => {
     expect(panel.text()).toContain('主任职')
 
     await flushPromises()
-    await panel.get('[data-testid="employee-option-44"]').trigger('click')
+    panel.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 44)
     const datePicker = panel.findComponent({ name: 'ElDatePicker' })
     datePicker.vm.$emit('update:modelValue', '2026-12-01')
     await flushPromises()

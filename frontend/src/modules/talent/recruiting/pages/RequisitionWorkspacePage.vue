@@ -6,7 +6,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
@@ -42,6 +43,8 @@ const orgLookupError = ref('')
 const pageError = ref<unknown>(null)
 const statusFilter = ref('')
 const search = ref('')
+const searchModel = ref<Record<string, unknown>>({ status: '', search: '' })
+const orgUnitsLoaded = ref(false)
 
 const drawerOpen = ref(false)
 const drawerMode = ref<'create' | 'edit'>('create')
@@ -94,15 +97,21 @@ async function load(): Promise<void> {
   pageError.value = null
   orgLookupError.value = ''
 
-  const [requisitions, units] = await Promise.allSettled([
-    listRequisitions({ status: statusFilter.value, search: search.value }),
-    listOrgUnits(),
-  ])
+  const requisitions = await listRequisitions({ status: statusFilter.value, search: search.value })
+    .then((value) => ({ status: 'fulfilled' as const, value }))
+    .catch((reason: unknown) => ({ status: 'rejected' as const, reason }))
 
   if (sequence !== requestSequence) return
 
-  if (units.status === 'rejected') {
-    orgLookupError.value = '部分数据：组织单元目录加载失败，组织名称以“组织单元 #编号”展示，创建前需恢复目录读取。'
+  if (!orgUnitsLoaded.value) {
+    orgUnitsLoaded.value = true
+    const units = await listOrgUnits()
+      .then((value) => ({ status: 'fulfilled' as const, value }))
+      .catch((reason: unknown) => ({ status: 'rejected' as const, reason }))
+    if (sequence !== requestSequence) return
+    if (units.status === 'rejected') {
+      orgLookupError.value = '部分数据：组织单元目录加载失败，组织名称以“组织单元 #编号”展示，创建前需恢复目录读取。'
+    }
   }
 
   if (requisitions.status === 'rejected') {
@@ -202,6 +211,15 @@ function openedLabel(value: string | null): string {
 }
 
 function applyFilters(): void {
+  search.value = typeof searchModel.value.search === 'string' ? searchModel.value.search : ''
+  statusFilter.value = typeof searchModel.value.status === 'string' ? searchModel.value.status : ''
+  void load()
+}
+
+function resetFilters(): void {
+  searchModel.value = { status: '', search: '' }
+  search.value = ''
+  statusFilter.value = ''
   void load()
 }
 
@@ -255,10 +273,18 @@ onBeforeUnmount(() => {
         {{ orgLookupError }}
       </p>
 
-      <section class="requisition-workspace__filters" aria-label="招聘需求筛选">
-        <label>
-          <span>状态</span>
-          <el-select v-model="statusFilter" data-testid="requisition-status-filter" @change="applyFilters">
+      <SearchPanel
+        v-model="searchModel"
+        :defaults="{ status: '', search: '' }"
+        :whitelist="['status', 'search']"
+        :loading="loading"
+        aria-label="招聘需求筛选"
+        data-testid="requisition-filters"
+        @query="applyFilters"
+        @reset="resetFilters"
+      >
+        <SearchField label="状态" prop="status">
+          <el-select v-model="searchModel.status as string" data-testid="requisition-status-filter">
             <el-option
               v-for="option in REQUISITION_STATUS_OPTIONS"
               :key="option.value"
@@ -266,18 +292,15 @@ onBeforeUnmount(() => {
               :label="option.label"
             />
           </el-select>
-        </label>
-        <label>
-          <span>搜索</span>
+        </SearchField>
+        <SearchField label="搜索" prop="search">
           <el-input
-            v-model="search"
+            v-model="searchModel.search as string"
             data-testid="requisition-search"
             placeholder="岗位或需求编号"
-            @keyup.enter="applyFilters"
           />
-        </label>
-        <el-button class="requisition-workspace__secondary" @click="applyFilters">查询</el-button>
-      </section>
+        </SearchField>
+      </SearchPanel>
 
       <EmptyState
         v-if="isEmpty"
@@ -457,25 +480,6 @@ onBeforeUnmount(() => {
   background: #fff7ed;
   color: #9a3412;
   font-size: 12.5px;
-}
-
-.requisition-workspace__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px;
-  padding: 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #f8fafc;
-}
-
-.requisition-workspace__filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #475569;
-  font-size: 12px;
 }
 
 .requisition-workspace__table-wrap {

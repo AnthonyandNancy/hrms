@@ -49,6 +49,6 @@ describe('V1.1 controlled page registry', () => {
 
     // ADR-0035: detail routes are deep links with menu: null and must not
     // contribute an `undefined` menu group.
-    expect(groups.size).toBe(17)
+    expect(groups.size).toBe(16)
   })
 })

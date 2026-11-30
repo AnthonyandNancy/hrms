@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElDialog } from 'element-plus'
 
 type OverlaySize = 'sm' | 'md' | 'lg'
@@ -38,6 +38,8 @@ const emit = defineEmits<{
 
 const dirtyConfirmOpen = ref(false)
 const bodyRef = ref<HTMLElement | null>(null)
+const returnFocus = ref<HTMLElement | null>(null)
+let closeAccepted = false
 const dialogWidth = computed(() => {
   if (props.size === 'sm') return 'min(480px, calc(100vw - 32px))'
   if (props.size === 'lg') return 'min(800px, calc(100vw - 32px))'
@@ -45,14 +47,24 @@ const dialogWidth = computed(() => {
 })
 const errorEntries = computed(() => Object.entries(props.fieldErrors ?? {}).filter(([, message]) => message !== ''))
 
-function requestClose(): void {
+function requestClose(done?: () => void): void {
   if (props.confirmLoading) return
   if (props.dirty) {
     dirtyConfirmOpen.value = true
     emit('close-request')
     return
   }
+  closeAccepted = true
   emit('update:modelValue', false)
+  done?.()
+}
+
+function handleCloseEvent(): void {
+  if (closeAccepted) {
+    closeAccepted = false
+    return
+  }
+  requestClose()
 }
 
 function discardAndClose(): void {
@@ -64,14 +76,29 @@ function keepEditing(): void {
   dirtyConfirmOpen.value = false
 }
 
+function focusBody(): void {
+  void nextTick(() => bodyRef.value?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]')?.focus())
+}
+
 watch(
   () => props.modelValue,
   (open) => {
     if (!open) return
-    void nextTick(() => bodyRef.value?.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]')?.focus())
+    const active = document.activeElement
+    returnFocus.value = active instanceof HTMLElement && active !== document.body ? active : null
   },
   { immediate: true },
 )
+
+function restoreFocus(): void {
+  const target = returnFocus.value
+  returnFocus.value = null
+  if (target?.isConnected) target.focus({ preventScroll: true })
+}
+
+onBeforeUnmount(() => {
+  returnFocus.value = null
+})
 </script>
 
 <template>
@@ -83,32 +110,35 @@ watch(
     :close-on-click-modal="!props.confirmLoading"
     :close-on-press-escape="!props.confirmLoading"
     :show-close="!props.confirmLoading"
+    :before-close="requestClose"
     class="form-dialog"
-    @close="requestClose"
+    @open="focusBody"
+    @close="handleCloseEvent"
+    @closed="restoreFocus"
   >
     <div ref="bodyRef" class="form-dialog__body">
       <slot />
-    </div>
 
-    <div v-if="errorEntries.length > 0" class="form-dialog__errors" role="alert" aria-live="assertive">
-      <p class="form-dialog__error-title">请修正以下字段</p>
-      <ul>
-        <li v-for="[field, message] in errorEntries" :key="field">
-          <button type="button" class="form-dialog__error-link" @click="emit('field-error-focus', field)">
-            {{ message }}
-          </button>
-        </li>
-      </ul>
-    </div>
+      <div v-if="errorEntries.length > 0" class="form-dialog__errors" role="alert" aria-live="assertive">
+        <p class="form-dialog__error-title">请修正以下字段</p>
+        <ul>
+          <li v-for="[field, message] in errorEntries" :key="field">
+            <button type="button" class="form-dialog__error-link" @click="emit('field-error-focus', field)">
+              {{ message }}
+            </button>
+          </li>
+        </ul>
+      </div>
 
-    <el-alert v-if="props.submitError" type="error" :closable="false" show-icon class="form-dialog__alert">
-      <template #title>{{ props.submitError }}</template>
-    </el-alert>
+      <el-alert v-if="props.submitError" type="error" :closable="false" show-icon class="form-dialog__alert">
+        <template #title>{{ props.submitError }}</template>
+      </el-alert>
+    </div>
 
     <template #footer>
-      <slot name="footer" :confirm="() => emit('confirm')" :cancel="requestClose" :loading="props.confirmLoading">
+      <slot name="footer" :confirm="() => emit('confirm')" :cancel="() => requestClose()" :loading="props.confirmLoading">
         <div class="form-dialog__footer">
-          <el-button :disabled="props.confirmLoading" @click="requestClose">{{ props.cancelText }}</el-button>
+          <el-button :disabled="props.confirmLoading" @click="requestClose()">{{ props.cancelText }}</el-button>
           <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
             {{ props.confirmText }}
           </el-button>
@@ -139,12 +169,11 @@ watch(
   flex-direction: column;
   gap: var(--v25-space-4);
   max-height: min(60vh, 560px);
-  padding: 0 var(--v25-space-6);
+  padding: var(--v25-space-6);
   overflow-y: auto;
 }
 
 .form-dialog__errors {
-  margin: var(--v25-space-3) var(--v25-space-6) 0;
   padding: var(--v25-space-3);
   color: var(--v25-danger);
   background: var(--v25-danger-soft);
@@ -171,7 +200,7 @@ watch(
 }
 
 .form-dialog__alert {
-  margin: var(--v25-space-3) var(--v25-space-6) 0;
+  margin: 0;
 }
 
 .form-dialog__footer {
@@ -201,5 +230,15 @@ watch(
 
 .form-dialog .el-dialog__footer {
   padding: 0;
+}
+
+@media (max-width: 640px) {
+  .form-dialog__body {
+    padding: var(--v25-space-4);
+  }
+
+  .form-dialog__footer {
+    padding-inline: var(--v25-space-4);
+  }
 }
 </style>

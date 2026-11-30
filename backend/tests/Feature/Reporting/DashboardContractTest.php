@@ -96,15 +96,12 @@ final class DashboardContractTest extends ReportingTestCase
 
         foreach (['payroll_cost_by_entity', 'recruitment_funnel'] as $code) {
             $metric = $this->metric($body, $code);
-            $this->assertSame('UNCONFIGURED', $metric['status']);
-            $this->assertSame('UNCONFIGURED', $metric['availability']);
-            // The numeric transport value is still zero, but the status and
-            // reason are what stop the UI from presenting it as a real zero.
+            // The production directories are configured. With no source facts
+            // in this test scenario the truthful result is an available zero.
+            $this->assertSame('AVAILABLE', $metric['status']);
+            $this->assertSame('AVAILABLE', $metric['availability']);
             $this->assertSame(0, $metric['value']);
-            $this->assertIsString($metric['reason']);
-            $this->assertNotSame('', trim((string) $metric['reason']));
-            $this->assertMatchesRegularExpression('/[\x{3400}-\x{9fff}]/u', (string) $metric['reason']);
-            $this->assertStringNotContainsString('tables exist', (string) $metric['reason']);
+            $this->assertNull($metric['reason']);
         }
     }
 

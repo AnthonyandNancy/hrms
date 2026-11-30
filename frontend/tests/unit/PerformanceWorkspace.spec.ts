@@ -302,7 +302,8 @@ describe('performance workspace cycle list', () => {
     performanceStatus.vm.$emit('change', 'PUBLISHED')
     await wrapper.get('[data-testid="performance-name-filter"]').setValue('2026')
     await flushPromises()
-    await wrapper.get('[data-testid="performance-filter-submit"]').trigger('click')
+    expect(resource.get).toHaveBeenCalledTimes(1)
+    await wrapper.get('.search-panel').trigger('submit')
     await flushPromises()
 
     expect(resource.get).toHaveBeenLastCalledWith(

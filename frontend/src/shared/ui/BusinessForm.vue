@@ -18,9 +18,9 @@ const props = withDefaults(
   }>(),
   {
     rules: () => ({}),
-    labelPosition: 'top',
-    labelWidth: '120px',
-    columns: 2,
+    labelPosition: 'left',
+    labelWidth: '112px',
+    columns: 1,
     disabled: false,
     loading: false,
     submitError: null,
@@ -63,6 +63,7 @@ defineExpose({ validate, formRef })
     :disabled="props.disabled || props.loading"
     class="business-form"
     :class="`business-form--${props.columns}-column`"
+    :style="{ '--business-form-columns': props.columns }"
     @submit.prevent="emit('submit')"
   >
     <div class="business-form__grid">
@@ -97,12 +98,8 @@ defineExpose({ validate, formRef })
 
 .business-form__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--business-form-columns, 1), minmax(0, 1fr));
   gap: var(--v25-space-4);
-}
-
-.business-form--1-column .business-form__grid {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .business-form__errors {
@@ -138,7 +135,7 @@ defineExpose({ validate, formRef })
   gap: var(--v25-space-2);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 879px) {
   .business-form__grid {
     grid-template-columns: minmax(0, 1fr);
   }

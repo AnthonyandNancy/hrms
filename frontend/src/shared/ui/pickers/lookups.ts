@@ -64,8 +64,11 @@ export type SalarySchemePickerRow = {
   effectiveTo: string | null
 }
 
+export type LookupPurpose = 'filter' | 'write' | 'historical'
+
 export type EmployeeLookupQuery = {
   asOf: string
+  purpose?: LookupPurpose
   q?: string
   orgUnitId?: number | null
   status?: string | null
@@ -116,7 +119,7 @@ export async function listEmployeePickerRows(query: EmployeeLookupQuery): Promis
     status: query.status ?? undefined,
     page: query.page,
     page_size: query.pageSize,
-    include_archived: 0,
+    include_archived: query.purpose === 'historical' || query.purpose === 'filter' ? 1 : 0,
   })
 
   const items = itemsOf(raw)
@@ -210,26 +213,24 @@ export async function listContractPickerRows(query: {
   employmentId: number
   asOf: string
 }): Promise<ContractPickerRow[]> {
-  const raw = await resourceGet<unknown>('/v1/employments/contracts', {
-    employment_id: query.employmentId,
+  const raw = await resourceGet<unknown>(`/v1/employments/${query.employmentId}/contract-versions`, {
     as_of: query.asOf,
-    page: 1,
-    page_size: 100,
   })
   return itemsOf(raw)
     .map((row): ContractPickerRow | null => {
       const id = integer(row.id)
       const employmentId = integer(row.employment_id)
       if (id === null || employmentId === null) return null
+      const snapshot = isRecord(row.snapshot) ? row.snapshot : {}
       return {
         id,
         employmentId,
-        contractNo: text(row.contract_no) ?? `合同 #${id}`,
-        type: text(row.contract_type) ?? '',
-        version: integer(row.version) ?? 1,
+        contractNo: text(snapshot.contract_no) ?? text(row.contract_no) ?? `合同版本 #${id}`,
+        type: text(snapshot.contract_type) ?? text(row.contract_type) ?? text(row.change_type) ?? '',
+        version: integer(row.document_version) ?? integer(row.terms_version) ?? 1,
         status: text(row.status) ?? 'UNKNOWN',
-        effectiveFrom: text(row.start_date) ?? '',
-        effectiveTo: text(row.end_date),
+        effectiveFrom: text(row.effective_from) ?? '',
+        effectiveTo: text(row.effective_to),
       }
     })
     .filter((row): row is ContractPickerRow => row !== null)
@@ -243,19 +244,21 @@ export async function listSalarySchemePickerRows(asOf: string): Promise<SalarySc
       const id = integer(row.id)
       if (id === null) return null
       const status = text(row.status) ?? 'UNKNOWN'
-      if (status !== 'ACTIVE') return null
+      const effectiveFrom = text(row.valid_from) ?? text(row.effective_from) ?? ''
+      const effectiveTo = text(row.valid_to) ?? text(row.effective_to)
       return {
         id,
         code: text(row.code) ?? `方案 #${id}`,
         name: text(row.name) ?? '未命名方案',
         version: integer(row.version) ?? 1,
         status,
-        effectiveFrom: text(row.valid_from) ?? text(row.effective_from) ?? '',
-        effectiveTo: text(row.valid_to) ?? text(row.effective_to),
+        effectiveFrom,
+        effectiveTo,
       }
     })
     .filter((row): row is SalarySchemePickerRow => row !== null)
-    .filter((row) => (row.effectiveFrom === '' || row.effectiveFrom <= asOf)
+    .filter((row) => row.status === 'ACTIVE'
+      && (row.effectiveFrom === '' || row.effectiveFrom <= asOf)
       && (row.effectiveTo === null || row.effectiveTo >= asOf))
 }
 

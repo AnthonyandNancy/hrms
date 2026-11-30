@@ -62,6 +62,20 @@ const NativeOptionStub = defineComponent({
   template: `<option :value="value">{{ label }}</option>`,
 })
 
+const NativeTreeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: Number, default: null }, data: { type: Array, default: () => [] } },
+  emits: ['update:modelValue', 'visible-change'],
+  template: `<div v-bind="$attrs" @click="$emit('visible-change', true)"></div>`,
+})
+
+const WorkspaceTabsStub = defineComponent({
+  inheritAttrs: false,
+  props: { tabs: { type: Array, default: () => [] }, modelValue: { type: String, default: '' } },
+  emits: ['update:modelValue'],
+  template: `<nav v-bind="$attrs"><button v-for="tab in tabs" :key="tab.key" :data-testid="'travel-tab-' + tab.key" :aria-selected="modelValue === tab.key" @click="$emit('update:modelValue', tab.key)">{{ tab.label }}</button></nav>`,
+})
+
 const OverlayStub = defineComponent({
   inheritAttrs: false,
   props: { modelValue: Boolean, title: String },
@@ -149,6 +163,9 @@ function reportRow(overrides: Record<string, unknown> = {}): Record<string, unkn
 
 function installReads(): void {
   resource.get.mockImplementation((path: string) => {
+    if (path === '/v1/travel/requests/12') {
+      return Promise.resolve(travelRow({ status: 'APPROVED', application_status: 'APPROVED' }))
+    }
     if (path === '/v1/travel/requests') {
       return Promise.resolve({
         items: [travelRow({ status: 'APPROVED', application_status: 'APPROVED' })],
@@ -223,6 +240,8 @@ async function mountTravel(
         ElOption: NativeOptionStub,
         ElDrawer: OverlayStub,
         ElDialog: OverlayStub,
+        ElTreeSelect: NativeTreeSelectStub,
+        WorkspaceTabs: WorkspaceTabsStub,
         'el-alert': { template: '<div><slot /></div>' },
         'el-pagination': { template: '<div />' },
         teleport: true,
@@ -239,7 +258,7 @@ beforeEach(() => {
 })
 
 describe('Travel workspace tabs and capability guards', () => {
-  it('renders the five authorized tabs and hides approval without capability', async () => {
+  it('renders the four authorized tabs and hides approval without capability', async () => {
     installReads()
     const { wrapper } = await mountTravel('/travel?tab=reports', [
       'time.travel.read',
@@ -250,7 +269,7 @@ describe('Travel workspace tabs and capability guards', () => {
     ])
     await flushPromises()
 
-    expect(wrapper.findAll('[data-testid^="travel-tab-"]')).toHaveLength(5)
+    expect(wrapper.findAll('[data-testid^="travel-tab-"]')).toHaveLength(4)
     expect(wrapper.find('[data-testid="travel-tab-approval"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="travel-tab-reports"]').attributes('aria-selected')).toBe('true')
     expect(wrapper.find('[data-testid="travel-reports-panel"]').exists()).toBe(true)
@@ -262,19 +281,19 @@ describe('Travel workspace tabs and capability guards', () => {
     expect(wrapper.find('[data-testid="travel-report-table"]').exists()).toBe(true)
   })
 
-  it('renders all six tabs when every travel capability is granted', async () => {
+  it('renders all five tabs when every travel capability is granted', async () => {
     installReads()
     const { wrapper } = await mountTravel('/travel?tab=mine', ALL_CAPABILITIES)
     await flushPromises()
 
-    expect(wrapper.findAll('[data-testid^="travel-tab-"]')).toHaveLength(6)
+    expect(wrapper.findAll('[data-testid^="travel-tab-"]')).toHaveLength(5)
     expect(wrapper.find('[data-testid="travel-tab-approval"]').exists()).toBe(true)
   })
 
-  it('falls back to the management summary for an invalid tab query and shows a forbidden state without read', async () => {
+  it('falls back to the management ledger for an invalid tab query and shows a forbidden state without read', async () => {
     const fallback = await mountTravel('/travel?tab=unknown')
     await flushPromises()
-    expect(fallback.wrapper.find('[data-testid="travel-tab-summary"]').attributes('aria-selected')).toBe('true')
+    expect(fallback.wrapper.find('[data-testid="travel-tab-requests"]').exists()).toBe(true)
 
     resource.get.mockClear()
     const forbidden = await mountTravel('/travel?tab=reports', ['time.travel.request'])
@@ -319,6 +338,49 @@ describe('Travel request ledger rendering', () => {
     expect(wrapper.find('[data-testid="travel-attendance-link-12"]').text()).toContain('考勤关联生效')
     expect(wrapper.text()).toContain('已批准')
     expect(wrapper.text()).toContain('已通过')
+  })
+
+  it('reads the authorized ledger without a selected employee and opens detail by id', async () => {
+    installReads()
+    const { wrapper } = await mountTravel('/travel?tab=requests&travel_id=12')
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledWith('/v1/travel/requests/12')
+    expect(resource.get.mock.calls.some(([path, params]) => (
+      path === '/v1/travel/requests' && (params as Record<string, unknown>).view === 'team'
+    ))).toBe(true)
+    expect(wrapper.find('[data-testid="travel-detail-drawer"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="travel-subject"]').exists()).toBe(false)
+  })
+
+  it('keeps the ledger filter separate from the registration employee', async () => {
+    installReads()
+    resource.post.mockResolvedValue(travelRow({ travel_id: 44 }))
+    const { wrapper } = await mountTravel('/travel?tab=requests')
+    await flushPromises()
+
+    const ledgerPicker = wrapper.find('[data-testid="travel-employment-filter"]').findComponent({ name: 'EmployeePicker' })
+    ledgerPicker.vm.$emit('update:modelValue', 21)
+    await wrapper.find('[data-testid="travel-requests-filters"]').trigger('submit')
+    await flushPromises()
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/travel/requests', expect.objectContaining({ employment_id: 21 }))
+
+    await wrapper.find('[data-testid="travel-request-open"]').trigger('click')
+    await flushPromises()
+    const registration = wrapper.find('[data-testid="travel-request-employee"]').findComponent({ name: 'EmployeePicker' })
+    registration.vm.$emit('update:modelValue', 88)
+    await wrapper.find('[data-testid="travel-from-date"]').setValue('2026-12-10')
+    await wrapper.find('[data-testid="travel-to-date"]').setValue('2026-12-12')
+    await wrapper.find('[data-testid="travel-destination"]').setValue('南京')
+    await wrapper.find('[data-testid="travel-purpose"]').setValue('Synthetic customer visit')
+    await wrapper.find('[data-testid="travel-request-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/travel/requests',
+      expect.objectContaining({ employment_id: 88 }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
   })
 
   it('sends server-side filters for the ledger and opens detail via travel_id', async () => {
@@ -527,9 +589,9 @@ describe('TravelWorkspace no-employment gating', () => {
     const { wrapper } = await mountTravel('/travel', ['time.travel.read'], null)
     await flushPromises()
 
-    // Management travel no longer substitutes the signed-in account: with no
-    // explicit subject the picker is shown and no list read is issued.
-    expect(wrapper.find('[data-testid="travel-subject"]').exists()).toBe(true)
-    expect(resource.get.mock.calls.some(([path]) => path === '/v1/travel/requests')).toBe(false)
+    // Management travel never substitutes the signed-in account; the scoped
+    // team ledger is allowed without an employee and writes still require one.
+    expect(wrapper.find('[data-testid="travel-subject"]').exists()).toBe(false)
+    expect(resource.get).toHaveBeenCalledWith('/v1/travel/requests', expect.objectContaining({ view: 'team' }))
   })
 })

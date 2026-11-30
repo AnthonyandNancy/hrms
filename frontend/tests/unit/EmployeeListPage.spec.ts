@@ -122,11 +122,6 @@ async function mountPage(capabilities = ['people.employee.read']) {
   return { wrapper, router }
 }
 
-async function waitForDebounce(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 350))
-  await flushPromises()
-}
-
 async function fillDrawer(wrapper: ReturnType<typeof mount>): Promise<void> {
   await wrapper.get('input[aria-label="姓"]').setValue('合成')
   await wrapper.get('input[aria-label="名"]').setValue('员工')
@@ -217,7 +212,7 @@ describe('EmployeeListPage', () => {
     expect(router.currentRoute.value.path).toBe('/hr/employees/8')
   })
 
-  it('debounces filter changes, coalesces keystrokes and resets the request to page 1', async () => {
+  it('sends filter changes only on explicit query and resets the request to page 1', async () => {
     api.listEmployees.mockResolvedValue(list([employee()], { total: 40 }))
     const { wrapper } = await mountPage()
     await flushPromises()
@@ -233,13 +228,16 @@ describe('EmployeeListPage', () => {
     await search.setValue('Syn')
     await search.setValue('Synthetic')
     expect(api.listEmployees).toHaveBeenCalledTimes(2)
-    await waitForDebounce()
 
+    await wrapper.get('.search-panel').trigger('submit')
+    await flushPromises()
     expect(api.listEmployees).toHaveBeenCalledTimes(3)
     expect(api.listEmployees.mock.calls[2]?.[0]).toMatchObject({ page: 1, q: 'Synthetic' })
 
     await wrapper.get('[aria-label="包含已归档"] input').setValue(true)
-    await waitForDebounce()
+    expect(api.listEmployees).toHaveBeenCalledTimes(3)
+    await wrapper.get('.search-panel').trigger('submit')
+    await flushPromises()
     expect(api.listEmployees.mock.calls[3]?.[0]).toMatchObject({
       page: 1,
       q: 'Synthetic',

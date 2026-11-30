@@ -22,6 +22,7 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionWorkspacePage from '@/modules/people/positions/pages/PositionWorkspacePage.vue'
 
 const FULL_CAPABILITIES = [
@@ -230,9 +231,11 @@ async function fillCreateFields(
   await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-code"]').setValue(values.code)
   await wrapper.get('[data-testid="position-form-drawer"] [data-testid="position-title"]').setValue(values.title)
   await flushPromises()
-  await wrapper.get(`[data-testid="department-option-${values.orgUnitId}"]`).trigger('click')
+  await wrapper.get('[data-testid="position-form-drawer"]').findComponent(DepartmentPicker).findComponent({ name: 'ElTreeSelect' }).vm.$emit('visible-change', true)
+  await flushPromises()
+  wrapper.get('[data-testid="position-form-drawer"]').findComponent(DepartmentPicker).findComponent({ name: 'ElTreeSelect' }).vm.$emit('update:modelValue', Number(values.orgUnitId))
   const dialog = wrapper.get('[data-testid="position-form-drawer"]')
-  dialog.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', values.grade)
+  dialog.get('[data-testid="position-grade"]').findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', values.grade)
   await dialog.get('[data-testid="position-headcount-limit"]').setValue(values.headcount)
   const dates = dialog.findAll('.el-date-editor input')
   await dates[0]!.setValue(values.validFrom)

@@ -164,7 +164,7 @@ beforeEach(() => {
 })
 
 describe('Leave workspace seven-tab closure', () => {
-  it('renders the permitted tabs and falls back to mine for an invalid tab', async () => {
+  it('renders the permitted tabs and falls back to the ledger for an invalid tab', async () => {
     const wrapper = await mountPage(
       [
         'time.leave.read',
@@ -181,8 +181,8 @@ describe('Leave workspace seven-tab closure', () => {
     )
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="leave-tab-mine"]').attributes('aria-selected')).toBe('true')
-    for (const tab of ['mine', 'requests', 'types', 'policies', 'balances', 'calendar', 'reports']) {
+    expect(wrapper.get('[data-testid="leave-tab-requests"]').attributes('aria-selected')).toBe('true')
+    for (const tab of ['requests', 'types', 'policies', 'balances', 'calendar', 'reports']) {
       expect(wrapper.find(`[data-testid="leave-tab-${tab}"]`).exists()).toBe(true)
     }
   })
@@ -239,7 +239,7 @@ describe('Leave workspace seven-tab closure', () => {
     expect(wrapper.find('[data-testid="leave-form"]').exists()).toBe(false)
 
     await flushPromises()
-    await wrapper.get('[data-testid="employee-option-2"]').trigger('click')
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 2)
     await flushPromises()
     expect(wrapper.get('[data-testid="leave-on-behalf-open"]').attributes('disabled')).toBeUndefined()
   })
@@ -251,7 +251,7 @@ describe('Leave workspace seven-tab closure', () => {
     )
     await flushPromises()
 
-    await wrapper.get('[data-testid="employee-option-2"]').trigger('click')
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 2)
     await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith(
@@ -276,8 +276,9 @@ describe('Leave workspace seven-tab closure', () => {
       path === '/v1/time/leave/balances'
       || path === '/v1/time/leave/requests'
     ) && (params as Record<string, unknown> | undefined)?.employment_id === 2)).toBe(false)
-    expect(wrapper.find('[data-testid="leave-request-33"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('请选择员工')
+    // Clearing returns to the authorised scope-wide ledger; the important
+    // invariant is that the previous employee id is not reused.
+    expect(wrapper.findComponent({ name: 'EmployeePicker' }).props('modelValue')).toBeNull()
   })
 
   it('routes HTML never renders the seven folded leave URLs as menu points', async () => {

@@ -9,9 +9,9 @@ use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
 use App\Modules\Talent\Contracts\OfferIntegrityReader;
 use App\Modules\Talent\Contracts\RecruitmentFunnelDirectory;
 use App\Modules\Talent\Imports\CandidateImportHandler;
+use App\Modules\Talent\Services\EloquentRecruitmentFunnelDirectory;
 use App\Modules\Talent\Services\OfferIntegrityReaderService;
 use App\Modules\Talent\Services\PerformanceBonusDirectoryService;
-use App\Modules\Talent\Services\UnavailableRecruitmentFunnelDirectory;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use Illuminate\Support\ServiceProvider;
 
@@ -33,7 +33,7 @@ final class TalentServiceProvider extends ServiceProvider
     {
         $this->app->bind(OfferIntegrityReader::class, OfferIntegrityReaderService::class);
         $this->app->bind(PerformanceBonusDirectory::class, PerformanceBonusDirectoryService::class);
-        $this->app->bindIf(RecruitmentFunnelDirectory::class, UnavailableRecruitmentFunnelDirectory::class);
+        $this->app->bindIf(RecruitmentFunnelDirectory::class, EloquentRecruitmentFunnelDirectory::class);
 
         /** @var list<string> $existing */
         $existing = (array) config('workflow.domain_effect_handlers', []);

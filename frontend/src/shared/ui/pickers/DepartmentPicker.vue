@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { listDepartmentPickerRows, pickerError, type DepartmentPickerRow } from './lookups'
+
+type DepartmentNode = {
+  id: number
+  label: string
+  code: string
+  status: string
+  disabled: boolean
+  children: DepartmentNode[]
+}
 
 const props = withDefaults(
   defineProps<{
@@ -16,6 +25,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 
 const rows = ref<DepartmentPickerRow[]>([])
 const loading = ref(false)
+const loaded = ref(false)
 const error = ref<'forbidden' | 'error' | null>(null)
 const q = ref('')
 
@@ -38,11 +48,42 @@ const excludedIds = computed(() => {
   return excluded
 })
 
-const visibleRows = computed(() =>
-  rows.value.filter((row) => row.status === 'ACTIVE'
-    && !excludedIds.value.has(row.id)
-    && (q.value.trim() === '' || row.name.includes(q.value.trim()) || row.code.includes(q.value.trim()))),
-)
+const treeData = computed<DepartmentNode[]>(() => {
+  const keyword = q.value.trim()
+  const visible = rows.value.filter((row) =>
+    !excludedIds.value.has(row.id)
+    && (keyword === '' || row.name.includes(keyword) || row.code.includes(keyword) || row.fullPath.includes(keyword)),
+  )
+  const byId = new Map(visible.map((row) => [row.id, {
+    id: row.id,
+    label: row.fullPath || row.name,
+    code: row.code,
+    status: row.status,
+    disabled: row.status !== 'ACTIVE',
+    children: [] as DepartmentNode[],
+  }]))
+  const roots: DepartmentNode[] = []
+
+  for (const row of visible) {
+    const node = byId.get(row.id)
+    if (node === undefined) continue
+    const parent = row.parentId === null ? undefined : byId.get(row.parentId)
+    if (parent === undefined) roots.push(node)
+    else parent.children.push(node)
+  }
+
+  return roots
+})
+
+const selectableRows = computed(() => rows.value.filter((row) =>
+  row.status === 'ACTIVE' && !excludedIds.value.has(row.id),
+))
+
+const historicalRow = computed(() => {
+  if (props.modelValue === null) return null
+  const row = rows.value.find((entry) => entry.id === props.modelValue)
+  return row === undefined || row.status === 'ACTIVE' ? null : row
+})
 
 async function load(): Promise<void> {
   loading.value = true
@@ -56,33 +97,60 @@ async function load(): Promise<void> {
   }
 }
 
-watch(() => props.asOf, () => { void load() })
-onMounted(() => { void load() })
+function ensureLoaded(): void {
+  if (loaded.value) return
+  loaded.value = true
+  void load()
+}
+
+function onVisibleChange(visible: boolean): void {
+  if (visible) ensureLoaded()
+}
+
+watch(() => props.asOf, () => {
+  loaded.value = false
+  rows.value = []
+  error.value = null
+})
+
+watch(() => props.excludeSubtreeOf, () => {
+  if (props.modelValue !== null && excludedIds.value.has(props.modelValue)) emit('update:modelValue', null)
+})
 </script>
 
 <template>
   <section class="object-picker department-picker" :aria-label="props.label" :aria-disabled="props.disabled ? 'true' : undefined">
-    <el-input v-model="q" aria-label="搜索部门" clearable placeholder="搜索部门名称或代码" :disabled="props.disabled" />
+    <el-tree-select
+      :model-value="props.modelValue"
+      :data="treeData"
+      :props="{ value: 'id', label: 'label', children: 'children', disabled: 'disabled' }"
+      :disabled="props.disabled"
+      :loading="loading"
+      check-strictly
+      filterable
+      clearable
+      default-expand-all
+      node-key="id"
+      placeholder="搜索并选择部门"
+      class="object-picker__control"
+      @visible-change="onVisibleChange"
+      @update:model-value="(value: number | null) => emit('update:modelValue', value)"
+    >
+      <template #default="{ data }">
+        <span class="object-picker__node" :data-testid="`department-option-${data.id}`" :aria-disabled="data.disabled ? 'true' : undefined">
+          {{ data.label }}
+          <small class="object-picker__meta">{{ data.code }} · {{ data.status === 'ACTIVE' ? '可用' : '历史' }}</small>
+        </span>
+      </template>
+    </el-tree-select>
+    <el-input v-model="q" aria-label="搜索部门" clearable placeholder="按名称或代码筛选" :disabled="props.disabled" @input="ensureLoaded" />
+    <p v-if="historicalRow !== null" class="object-picker__state">当前项为历史部门，仅用于回显</p>
     <p v-if="error !== null" class="object-picker__state" role="alert">
       {{ error === 'forbidden' ? '没有读取组织结构的权限' : '无法加载部门' }}
       <el-button size="small" @click="load">重试</el-button>
     </p>
     <p v-else-if="loading" class="object-picker__state" role="status">正在加载部门</p>
-    <p v-else-if="visibleRows.length === 0" class="object-picker__state">没有可选部门</p>
-    <ul v-else class="object-picker__list" role="listbox">
-      <li
-        v-for="row in visibleRows"
-        :key="row.id"
-        :data-testid="`department-option-${row.id}`"
-        role="option"
-        :aria-selected="props.modelValue === row.id"
-        class="object-picker__option"
-        @click="!props.disabled && emit('update:modelValue', row.id)"
-      >
-        <strong>{{ row.fullPath }}</strong>
-        <span class="object-picker__meta">{{ row.code }} · {{ row.status }}</span>
-      </li>
-    </ul>
+    <p v-else-if="loaded && selectableRows.length === 0 && historicalRow === null" class="object-picker__state">没有可选部门</p>
   </section>
 </template>
 
@@ -90,35 +158,27 @@ onMounted(() => { void load() })
 .object-picker {
   display: flex;
   flex-direction: column;
-  gap: var(--v25-space-3);
+  gap: var(--v25-space-2);
+  min-width: 0;
 }
 
-.object-picker__list {
-  max-height: 280px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  border: 1px solid var(--v25-border);
-  border-radius: var(--v25-radius-card);
+.object-picker__control {
+  width: 100%;
 }
 
-.object-picker__option {
-  display: flex;
-  flex-direction: column;
-  gap: var(--v25-space-1);
-  padding: var(--v25-space-2) var(--v25-space-3);
-  cursor: pointer;
-  border-bottom: 1px solid var(--v25-border);
-}
-
-.object-picker__option[aria-selected='true'] {
-  background: var(--v25-primary-soft);
+.object-picker__node {
+  display: inline-flex;
+  gap: var(--v25-space-2);
+  align-items: baseline;
 }
 
 .object-picker__meta,
 .object-picker__state {
   color: var(--v25-text-muted);
   font-size: var(--v25-font-size-small);
+}
+
+.object-picker__state {
+  margin: 0;
 }
 </style>

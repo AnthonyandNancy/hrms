@@ -15,32 +15,20 @@ function mountFilter() {
   })
 }
 
-async function waitForDebounce(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 350))
-  await flushPromises()
-}
-
 describe('EmployeeFilter', () => {
-  it('keeps leading-zero search text and emits Element Plus date and department values together', async () => {
+  it('keeps leading-zero search text and emits Element Plus date and department values on explicit query', async () => {
     const wrapper = mountFilter()
 
-    const search = wrapper.get('input[aria-label="搜索员工"]')
-    await search.setValue('0007')
-    await search.trigger('input')
-
-    const datePicker = wrapper.getComponent({ name: 'ElDatePicker' })
-    datePicker.vm.$emit('update:modelValue', '2026-02-03')
-
-    const department = wrapper.getComponent({ name: 'ElSelect' })
-    department.vm.$emit('update:modelValue', '10')
+    await wrapper.get('input[aria-label="搜索员工"]').setValue('0007')
+    wrapper.getComponent({ name: 'ElDatePicker' }).vm.$emit('update:modelValue', '2026-02-03')
+    wrapper.getComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', '10')
     await flushPromises()
-    department.vm.$emit('change', '10')
 
-    await waitForDebounce()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
 
-    const events = wrapper.emitted('change')
-    expect(events).toBeDefined()
-    const last = events!.at(-1)?.[0] as EmployeeFilterValue
+    const last = wrapper.emitted('change')?.at(-1)?.[0] as EmployeeFilterValue
     expect(last).toMatchObject({
       as_of: '2026-02-03',
       q: '0007',
@@ -49,16 +37,13 @@ describe('EmployeeFilter', () => {
     })
   })
 
-  it('uses an Element Plus checkbox and resets every filter without changing the business date', async () => {
+  it('resets every filter through the explicit reset action without changing the business date', async () => {
     const wrapper = mountFilter()
 
-    const archived = wrapper.get('input[type="checkbox"]')
-    await archived.setValue(true)
-    await waitForDebounce()
-
-    const reset = wrapper.findAllComponents({ name: 'ElButton' }).find((button) => button.text() === '重置筛选')
+    await wrapper.get('input[type="checkbox"]').setValue(true)
+    const reset = wrapper.findAllComponents({ name: 'ElButton' }).find((button) => button.text() === '重置')
     await reset!.trigger('click')
-    await waitForDebounce()
+    await flushPromises()
 
     const last = wrapper.emitted('change')?.at(-1)?.[0] as EmployeeFilterValue
     expect(last).toMatchObject({

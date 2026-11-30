@@ -489,8 +489,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1480px;
-  margin: 0 auto;
 }
 
 .page-header {
@@ -578,35 +576,10 @@ textarea {
   background: #fafcfb;
 }
 
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.filters__field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 160px;
-}
-
-.filters__field > span {
-  color: var(--color-ink-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.filters__spacer {
-  flex: 1;
-}
-
 .metric-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .metric-card {
@@ -1302,12 +1275,12 @@ textarea {
 }
 
 .el-button--primary {
-  --el-button-bg-color: var(--color-brand);
-  --el-button-border-color: var(--color-brand);
-  --el-button-hover-bg-color: #176375;
-  --el-button-hover-border-color: #176375;
-  --el-button-active-bg-color: #0a3845;
-  --el-button-active-border-color: #0a3845;
+  --el-button-bg-color: var(--v25-primary);
+  --el-button-border-color: var(--v25-primary);
+  --el-button-hover-bg-color: var(--v25-primary-hover);
+  --el-button-hover-border-color: var(--v25-primary-hover);
+  --el-button-active-bg-color: var(--v25-primary-active);
+  --el-button-active-border-color: var(--v25-primary-active);
 }
 
 .el-tabs__item {
@@ -1334,12 +1307,26 @@ textarea {
 
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
+  .two-col,
+  .three-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1319px) {
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 919px) {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .two-col,
-  .three-col {
+@media (max-width: 599px) {
+  .metric-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1407,7 +1394,7 @@ textarea {
   }
 
   .main-content {
-    padding: 20px 16px 32px;
+    padding: var(--v25-space-4);
   }
 
   .app-footer {
@@ -1428,10 +1415,6 @@ textarea {
 }
 
 @media (max-width: 640px) {
-  .metric-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .page-header {
     flex-direction: column;
     align-items: stretch;
@@ -1560,4 +1543,19 @@ textarea {
 .app-shell--collapsed .nav-link__chevron,
 .app-shell--collapsed .nav-link__child-icon {
   display: none;
+}
+
+
+/* V2.6 route transition: query-only navigation does not remount the page. */
+.v25-rise-enter-active,
+.v25-rise-leave-active {
+  transition:
+    opacity var(--v25-motion-fade) var(--v25-ease-standard),
+    transform var(--v25-motion-fade) var(--v25-ease-standard);
+}
+
+.v25-rise-enter-from,
+.v25-rise-leave-to {
+  opacity: 0;
+  transform: translateY(4px);
 }

@@ -128,51 +128,64 @@ final class RolePageAssignmentCatalog
         $rolePages = [];
         $rolePages['SUPER_ADMIN'] = array_values($pageCodes);
         $rolePages['SYSTEM_ADMIN'] = array_values($pageCodes);
-        $rolePages['HR_ADMIN'] = $this->select($pages, [
-            '仪表盘', '报表中心', '员工档案', '部门管理', '岗位管理', '员工异动',
-            '劳动合同', '考勤打卡', '请假管理', '加班管理', '出差管理',
-            '绩效考核', '招聘需求', '候选人', '培训管理', '公告通知',
-        ], [
-            '/workflow', '/notifications', '/benefits', '/system/settings',
-        ]);
-        $rolePages['HR_SPECIALIST'] = $this->select($pages, [
-            '仪表盘', '报表中心', '员工档案', '部门管理', '岗位管理', '员工异动',
-            '劳动合同', '考勤打卡', '请假管理', '加班管理', '出差管理', '公告通知',
-        ], ['/notifications', '/system/settings']);
-        $rolePages['RECRUITER'] = $this->select($pages, [
-            '仪表盘', '报表中心', '招聘需求', '候选人', '公告通知',
-        ], ['/workflow', '/notifications']);
-        $rolePages['PAYROLL_SPECIALIST'] = $this->select($pages, [
-            '仪表盘', '报表中心', '薪资管理',
-        ], ['/notifications', '/benefits']);
-        $rolePages['PAYROLL_APPROVER'] = $this->select($pages, [
-            '仪表盘', '报表中心', '薪资管理',
-        ], ['/notifications']);
-        $rolePages['ATTENDANCE_SPECIALIST'] = $this->select($pages, [
-            '仪表盘', '报表中心', '考勤打卡', '请假管理', '加班管理', '出差管理',
-            '公告通知',
-        ], ['/notifications', '/system/settings']);
-        $rolePages['LINE_MANAGER'] = $this->select($pages, [
-            '仪表盘', '报表中心', '员工档案', '考勤打卡', '请假管理', '加班管理',
-            '出差管理', '绩效考核', '培训管理', '公告通知',
-        ], ['/workflow', '/notifications']);
+        $rolePages['HR_ADMIN'] = [
+            'account', 'attendance', 'benefits', 'dashboard', 'employee-detail',
+            'hr-contracts', 'hr-contracts-by-id', 'hr-departments', 'hr-employees', 'hr-movements',
+            'hr-movements-by-id', 'hr-positions', 'leave', 'notices', 'notifications',
+            'overtime', 'performance', 'performance-cycle-detail', 'recruitment-candidates', 'recruitment-candidates-by-id',
+            'recruitment-requests', 'reports', 'system-settings', 'training', 'travel',
+            'workflow', 'workflow-case-detail', 'workspace',
+        ];
+        $rolePages['HR_SPECIALIST'] = [
+            'account', 'attendance', 'dashboard', 'employee-detail', 'hr-contracts',
+            'hr-contracts-by-id', 'hr-departments', 'hr-employees', 'hr-movements', 'hr-movements-by-id',
+            'hr-positions', 'leave', 'notices', 'notifications', 'overtime',
+            'reports', 'system-settings', 'travel', 'workspace',
+        ];
+        $rolePages['RECRUITER'] = [
+            'account', 'dashboard', 'notices', 'notifications', 'recruitment-candidates',
+            'recruitment-candidates-by-id', 'recruitment-requests', 'reports', 'workflow', 'workflow-case-detail',
+            'workspace',
+        ];
+        $rolePages['PAYROLL_SPECIALIST'] = [
+            'account', 'benefits', 'dashboard', 'notifications', 'payroll',
+            'payroll-run-detail', 'reports', 'workspace',
+        ];
+        $rolePages['PAYROLL_APPROVER'] = [
+            'account', 'dashboard', 'notifications', 'payroll', 'payroll-run-detail',
+            'reports', 'workspace',
+        ];
+        $rolePages['ATTENDANCE_SPECIALIST'] = [
+            'account', 'attendance', 'dashboard', 'leave', 'notices',
+            'notifications', 'overtime', 'reports', 'system-settings', 'travel',
+            'workspace',
+        ];
+        $rolePages['LINE_MANAGER'] = [
+            'account', 'attendance', 'dashboard', 'employee-detail', 'hr-employees',
+            'leave', 'notices', 'notifications', 'overtime', 'performance',
+            'performance-cycle-detail', 'reports', 'training', 'travel', 'workflow',
+            'workflow-case-detail', 'workspace',
+        ];
         // Account-only template: business pages are management surfaces and
         // must be granted through an explicit management role. Keeping only
         // the two base-security pages prevents the shell from advertising a
         // self-service portal the backend no longer authorizes.
-        $rolePages['EMPLOYEE'] = $this->selectPaths($pages, ['/workspace', '/account']);
-        $rolePages['AUDITOR'] = $this->select($pages, [
-            '仪表盘', '报表中心', '公告通知',
-        ], ['/system/audit', '/system/pages', '/workflow', '/notifications']);
-        $rolePages['TRAINING_ADMIN'] = $this->select($pages, [
-            '仪表盘', '报表中心', '培训管理', '公告通知',
-        ], ['/notifications']);
-        $rolePages['BENEFITS_ADMIN'] = $this->select($pages, [
-            '仪表盘', '报表中心',
-        ], ['/benefits', '/notifications']);
-        $rolePages['REPORT_VIEWER'] = $this->select($pages, [
-            '仪表盘', '报表中心',
-        ], ['/notifications']);
+        $rolePages['EMPLOYEE'] = ['account', 'workspace'];
+        $rolePages['AUDITOR'] = [
+            'account', 'dashboard', 'notices', 'notifications', 'reports',
+            'system-audit', 'system-pages', 'workflow', 'workflow-case-detail', 'workspace',
+        ];
+        $rolePages['TRAINING_ADMIN'] = [
+            'account', 'dashboard', 'notices', 'notifications', 'reports',
+            'training', 'workspace',
+        ];
+        $rolePages['BENEFITS_ADMIN'] = [
+            'account', 'benefits', 'dashboard', 'notifications', 'reports',
+            'workspace',
+        ];
+        $rolePages['REPORT_VIEWER'] = [
+            'account', 'dashboard', 'notifications', 'reports', 'workspace',
+        ];
 
         $workflowCode = $byPath['/workflow'] ?? null;
         $workflowDetailCode = $byPath['/workflow/cases/:id'] ?? null;
@@ -213,51 +226,6 @@ final class RolePageAssignmentCatalog
         $this->assertEveryPageAssigned($assignments, $pages);
 
         return $assignments;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $pages
-     * @param  list<string>  $menuGroups
-     * @param  list<string>  $extraPaths
-     * @return list<string>
-     */
-    private function select(array $pages, array $menuGroups, array $extraPaths): array
-    {
-        $codes = [];
-
-        // Every authenticated role lands on /workspace and must be able to
-        // manage its own password, sessions and optional MFA. These two pages
-        // form the "工作台与安全" group, which is not a business menu group and
-        // is therefore never listed explicitly by role.
-        $baseSecurityPaths = ['/workspace', '/account'];
-
-        foreach ($pages as $page) {
-            $isBaseSecurity = in_array($page['path'], $baseSecurityPaths, true);
-
-            if ($isBaseSecurity || in_array($page['menu_group'], $menuGroups, true) || in_array($page['path'], $extraPaths, true)) {
-                $codes[] = $page['page_code'];
-            }
-        }
-
-        return $codes;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $pages
-     * @param  list<string>  $paths
-     * @return list<string>
-     */
-    private function selectPaths(array $pages, array $paths): array
-    {
-        $codes = [];
-
-        foreach ($pages as $page) {
-            if (in_array($page['path'], $paths, true)) {
-                $codes[] = $page['page_code'];
-            }
-        }
-
-        return $codes;
     }
 
     private function fieldProfileMax(RoleTemplate $template): FieldProfile

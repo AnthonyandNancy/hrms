@@ -9,6 +9,7 @@ import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { todayBusinessDate } from '@/utils/format'
@@ -548,7 +549,15 @@ watch(
       @confirm="submit"
     >
       <BusinessForm :model="draft" :columns="1" data-testid="profile-form">
-        <el-form-item v-for="field in config.fields" :key="field.key" :label="field.required ? `${field.label} *` : field.label">
+        <BusinessField
+          v-for="field in config.fields"
+          :key="field.key"
+          :label="field.label"
+          :prop="field.key"
+          :rules="field.required ? [{ required: true, message: `请填写${field.label}`, trigger: 'change' }] : []"
+          :help="field.hint"
+          :error="firstFieldError(field.key)"
+        >
           <el-select
             v-if="field.type === 'select'"
             :model-value="String(draft[field.key] ?? '')"
@@ -598,11 +607,7 @@ watch(
             :data-testid="`profile-field-${field.key}`"
             @update:model-value="setText(field.key, $event)"
           />
-          <small v-if="firstFieldError(field.key) !== ''" class="profile-form__field-error">
-            {{ firstFieldError(field.key) }}
-          </small>
-          <small v-else-if="field.hint" class="profile-form__hint">{{ field.hint }}</small>
-        </el-form-item>
+        </BusinessField>
         <p v-if="formError" class="profile-form__error" data-testid="profile-form-error">{{ formError }}</p>
       </BusinessForm>
     </FormDialog>

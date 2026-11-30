@@ -48,7 +48,7 @@ function reloadPage(): void {
 }
 
 watch(
-  () => route.fullPath,
+  () => route.name ?? route.path,
   () => {
     routeChunkLoadFailed.value = false
   },
@@ -325,15 +325,17 @@ onBeforeUnmount(() => {
           </div>
           <el-button type="primary" plain @click="reloadPage">刷新页面</el-button>
         </section>
-        <RouterView v-else v-slot="{ Component }">
-          <PageErrorBoundary :key="route.fullPath">
-            <Suspense>
-              <component :is="Component" v-if="Component" />
-              <template #fallback>
-                <div class="route-loading" role="status">正在加载页面…</div>
-              </template>
-            </Suspense>
-          </PageErrorBoundary>
+        <RouterView v-else v-slot="{ Component, route: currentRoute }">
+          <Transition name="v25-rise" mode="out-in">
+            <PageErrorBoundary :key="String(currentRoute.name ?? currentRoute.path)">
+              <Suspense>
+                <component :is="Component" v-if="Component" />
+                <template #fallback>
+                  <div class="route-loading" role="status">正在加载页面…</div>
+                </template>
+              </Suspense>
+            </PageErrorBoundary>
+          </Transition>
         </RouterView>
       </main>
 

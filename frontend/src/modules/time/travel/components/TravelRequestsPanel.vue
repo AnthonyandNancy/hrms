@@ -10,14 +10,17 @@ import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
 import { useSessionStore } from '@/stores/session'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
   applicationStatusLabel,
   attendanceLinkStatusLabel,
   cancelTravelRequest,
+  getTravelRequest,
   getTravelRequests,
   newIdempotencyKey,
   travelChangeStatusLabel,
@@ -33,9 +36,8 @@ const props = withDefaults(
     canChange: boolean
     canCancel: boolean
     openTravelId?: number | null
-    subjectEmploymentId?: number | null
   }>(),
-  { openTravelId: null, subjectEmploymentId: null },
+  { openTravelId: null },
 )
 
 const emit = defineEmits<{
@@ -48,6 +50,7 @@ const hasEmployment = computed(() => (session.principal?.employmentId ?? null) !
 
 const loading = ref(false)
 const loaded = ref(false)
+let loadSequence = 0
 const errorMessage = ref('')
 const errorRequestId = ref<string | null>(null)
 const errorCode = ref('')
@@ -64,12 +67,14 @@ const filterPickerDate = todayBusinessDate()
 
 const detail = ref<TravelRequest | null>(null)
 const detailOpen = ref(false)
+const detailLoading = ref(false)
 const changeTarget = ref<TravelRequest | null>(null)
 const changeOpen = ref(false)
-const cancellingId = ref<number | null>(null)
+const cancelTarget = ref<TravelRequest | null>(null)
 const cancelReason = ref('')
 const cancelling = ref(false)
 const actionError = ref('')
+const registrationEmploymentId = ref<number | null>(null)
 const cancelKeys = reactive<Record<number, { fingerprint: string; key: string } | null>>({})
 
 const columns: DataTableColumn[] = [
@@ -115,19 +120,7 @@ function captureError(reason: unknown): void {
 }
 
 async function load(): Promise<void> {
-  if (props.mode === 'requests' && props.subjectEmploymentId === null) {
-    // Management mode never defaults the subject to the signed-in account.
-    loading.value = false
-    loaded.value = true
-    rows.value = []
-    total.value = 0
-    errorMessage.value = ''
-    errorRequestId.value = null
-    errorCode.value = ''
-    actionError.value = ''
-    return
-  }
-
+  const requestId = ++loadSequence
   if (props.mode === 'mine' && !hasEmployment.value) {
     loading.value = false
     loaded.value = true
@@ -159,15 +152,19 @@ async function load(): Promise<void> {
       page: page.value,
       pageSize: pageSize.value,
     })
+    if (requestId !== loadSequence) return
     rows.value = result.items
     total.value = result.total
   } catch (reason) {
+    if (requestId !== loadSequence) return
     captureError(reason)
     rows.value = []
     total.value = 0
   } finally {
-    loading.value = false
-    loaded.value = true
+    if (requestId === loadSequence) {
+      loading.value = false
+      loaded.value = true
+    }
   }
 }
 
@@ -178,22 +175,17 @@ async function openDetail(row: TravelRequest): Promise<void> {
 
 async function openDetailById(id: number): Promise<void> {
   if (props.mode === 'mine' && !hasEmployment.value) return
-  const existing = rows.value.find((row) => row.travelId === id)
-  if (existing !== undefined) {
-    await openDetail(existing)
-    return
-  }
-
+  detail.value = null
+  detailOpen.value = true
+  detailLoading.value = true
+  actionError.value = ''
   try {
-    const result = await getTravelRequests({
-      view: props.mode === 'mine' ? 'my' : 'team',
-      page: 1,
-      pageSize: 100,
-    })
-    const found = result.items.find((row) => row.travelId === id)
-    if (found !== undefined) await openDetail(found)
+    detail.value = await getTravelRequest(id)
   } catch (reason) {
     captureError(reason)
+    detailOpen.value = false
+  } finally {
+    detailLoading.value = false
   }
 }
 
@@ -205,10 +197,7 @@ function closeDetail(): void {
 
 function openRequestDrawer(): void {
   if (!props.canRequest) return
-  if (props.mode === 'requests' && props.subjectEmploymentId === null) {
-    actionError.value = '请先选择员工；管理视角不会默认使用登录账号本人。'
-    return
-  }
+  registrationEmploymentId.value = employmentFilter.value
   changeTarget.value = null
   changeOpen.value = true
 }
@@ -216,12 +205,13 @@ function openRequestDrawer(): void {
 function startChange(row: TravelRequest): void {
   if (!props.canChange || !['PENDING_APPROVAL', 'APPROVED'].includes(row.status)) return
   changeTarget.value = row
+  registrationEmploymentId.value = row.employmentId
   changeOpen.value = true
 }
 
 function startCancel(row: TravelRequest): void {
   if (!props.canCancel || ['CANCELLED', 'COMPLETED', 'REJECTED'].includes(row.status)) return
-  cancellingId.value = row.travelId
+  cancelTarget.value = row
   cancelReason.value = ''
   actionError.value = ''
   cancelKeys[row.travelId] = null
@@ -229,7 +219,7 @@ function startCancel(row: TravelRequest): void {
 
 function stopCancel(): void {
   if (cancelling.value) return
-  cancellingId.value = null
+  cancelTarget.value = null
   cancelReason.value = ''
 }
 
@@ -251,7 +241,7 @@ async function submitCancel(row: TravelRequest): Promise<void> {
   actionError.value = ''
   try {
     const cancelled = await cancelTravelRequest(row.travelId, payload.reason, cancelKeys[row.travelId]!.key)
-    cancellingId.value = null
+    cancelTarget.value = null
     actionError.value = ''
     emit('success', `出差申请 #${row.travelId} 已取消（${travelStatusLabel(cancelled.status)}）。`)
     await load()
@@ -278,10 +268,22 @@ function applyFilters(): void {
     return
   }
 
-
   actionError.value = ''
   page.value = 1
   void load()
+}
+
+function onFiltersApplied(): void {
+  applyFilters()
+}
+
+function onFiltersReset(): void {
+  statusFilter.value = ''
+  fromFilter.value = ''
+  toFilter.value = ''
+  employmentFilter.value = null
+  departmentFilter.value = null
+  applyFilters()
 }
 
 function changePage(next: number): void {
@@ -294,16 +296,6 @@ function changePageSize(next: number): void {
   page.value = 1
   void load()
 }
-
-watch(
-  () => props.subjectEmploymentId,
-  (next, previous) => {
-    if (next === previous) return
-    rows.value = []
-    total.value = 0
-    void load()
-  },
-)
 
 watch(
   () => props.openTravelId,
@@ -341,43 +333,33 @@ onMounted(() => {
       </div>
     </header>
 
-    <BusinessForm
-      :model="{ statusFilter, fromFilter, toFilter, employmentFilter, departmentFilter }"
-      :columns="2"
-      class="travel-requests__filters"
-      data-testid="travel-ledger-filters"
-      @submit="applyFilters"
+    <SearchPanel
+      :model-value="{ statusFilter, fromFilter, toFilter, employmentFilter, departmentFilter }"
+      :defaults="{ statusFilter: '', fromFilter: '', toFilter: '', employmentFilter: null, departmentFilter: null }"
+      :whitelist="['statusFilter', 'fromFilter', 'toFilter', 'employmentFilter', 'departmentFilter']"
+      :loading="loading"
+      data-testid="travel-requests-filters"
+      @query="onFiltersApplied"
+      @reset="onFiltersReset"
     >
-      <label>
-        <span>状态</span>
-        <el-select v-model="statusFilter" data-testid="travel-status-filter">
+      <SearchField label="状态" prop="statusFilter">
+        <el-select v-model="statusFilter" data-testid="travel-status-filter" placeholder="全部状态">
           <el-option v-for="option in statusOptions" :key="option.value" :value="option.value" :label="option.label" />
         </el-select>
-      </label>
-      <label>
-        <span>开始日期</span>
+      </SearchField>
+      <SearchField label="开始日期" prop="fromFilter">
         <BusinessDatePicker v-model="fromFilter" data-testid="travel-from-filter" placeholder="选择开始日期" />
-      </label>
-      <label>
-        <span>结束日期</span>
+      </SearchField>
+      <SearchField label="结束日期" prop="toFilter">
         <BusinessDatePicker v-model="toFilter" data-testid="travel-to-filter" placeholder="选择结束日期" />
-      </label>
-      <label v-if="mode === 'requests'" class="travel-requests__picker">
-        <span>员工</span>
+      </SearchField>
+      <SearchField label="员工" prop="employmentFilter">
         <EmployeePicker v-model="employmentFilter" :as-of="filterPickerDate" data-testid="travel-employment-filter" label="筛选出差员工" />
-      </label>
-      <label v-if="mode === 'requests'" class="travel-requests__picker">
-        <span>部门</span>
+      </SearchField>
+      <SearchField label="部门" prop="departmentFilter">
         <DepartmentPicker v-model="departmentFilter" :as-of="filterPickerDate" data-testid="travel-department-filter" label="筛选出差部门" />
-      </label>
-      <template #actions>
-        <el-button native-type="submit" :disabled="loading">应用筛选</el-button>
-      </template>
-    </BusinessForm>
-
-    <section v-if="props.mode === 'requests' && $slots.subject" class="travel-requests__subject" data-testid="travel-subject-row">
-      <slot name="subject" />
-    </section>
+      </SearchField>
+    </SearchPanel>
     <p v-if="actionError" class="travel-requests__error" role="alert" data-testid="travel-requests-action-error">{{ actionError }}</p>
 
     <NoActiveEmploymentState
@@ -474,31 +456,12 @@ onMounted(() => {
             >
               取消
             </el-button>
-
-            <div v-if="cancellingId === row.travelId" class="travel-requests__cancel-box">
-              <label>
-                <span>取消原因</span>
-                <el-input v-model="cancelReason" :data-testid="`travel-cancel-reason-${String(row.travelId)}`" maxlength="500" />
-              </label>
-              <div class="travel-requests__row-actions">
-                <el-button size="small" :disabled="cancelling" @click="stopCancel">返回</el-button>
-                <el-button
-                  type="danger"
-                  size="small"
-                  :loading="cancelling"
-                  :disabled="cancelling"
-                  :data-testid="`travel-cancel-confirm-${String(row.travelId)}`"
-                  @click="submitCancel(row as unknown as TravelRequest)"
-                >
-                  {{ cancelling ? '取消中…' : '确认取消' }}
-                </el-button>
-              </div>
-            </div>
           </div>
         </template>
       </DataTable>
     </template>
 
+    <p v-if="detailOpen && detailLoading" class="travel-requests__muted" role="status">正在加载出差详情…</p>
     <FormDrawer
       v-if="detail"
       :model-value="detailOpen"
@@ -534,11 +497,34 @@ onMounted(() => {
       </template>
     </FormDrawer>
 
+    <FormDialog
+      :model-value="cancelTarget !== null"
+      title="取消出差申请"
+      :confirm-loading="cancelling"
+      confirm-text="确认取消"
+      @update:model-value="(open) => { if (!open) stopCancel() }"
+      @confirm="cancelTarget !== null && submitCancel(cancelTarget)"
+    >
+      <p class="travel-requests__muted">
+        取消将提交服务端命令并保留审批与审计记录；已批准行程的考勤关联由服务端按规则处理。
+      </p>
+      <label class="travel-requests__cancel-box">
+        <span>取消原因</span>
+        <el-input
+          v-model="cancelReason"
+          :data-testid="cancelTarget ? `travel-cancel-reason-${cancelTarget.travelId}` : 'travel-cancel-reason'"
+          maxlength="500"
+          type="textarea"
+          :rows="3"
+        />
+      </label>
+    </FormDialog>
+
     <TravelRequestDrawer
       v-model="changeOpen"
       :mode="changeTarget === null ? 'request' : 'change'"
       :request="changeTarget"
-      :subject-employment-id="props.mode === 'requests' ? props.subjectEmploymentId : null"
+      :subject-employment-id="registrationEmploymentId"
       @submitted="onSubmitted"
     />
   </section>

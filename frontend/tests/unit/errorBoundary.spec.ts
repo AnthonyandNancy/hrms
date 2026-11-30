@@ -233,6 +233,33 @@ describe('PageErrorBoundary', () => {
 })
 
 describe('App last-resort boundary', () => {
+  it('does not remount the page when only the query changes', async () => {
+    let mounts = 0
+    const QueryPage = defineComponent({
+      name: 'QueryPage',
+      setup() {
+        mounts += 1
+        return () => h('div', { 'data-testid': 'query-page' }, String(mounts))
+      },
+    })
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/query', name: 'query', component: QueryPage }],
+    })
+    await router.push('/query?tab=one')
+    await router.isReady()
+    const wrapper = mount(AppShell, {
+      global: { plugins: [createPinia(), router], stubs: componentStubs },
+    })
+    await flushPromises()
+    expect(mounts).toBe(1)
+
+    await router.push('/query?tab=two')
+    await flushPromises()
+    expect(mounts).toBe(1)
+    expect(wrapper.find('[data-testid="query-page"]').exists()).toBe(true)
+  })
+
   it('clears the boundary when the route changes', async () => {
     const router = createRouter({
       history: createMemoryHistory(),

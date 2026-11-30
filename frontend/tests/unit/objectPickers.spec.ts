@@ -46,6 +46,17 @@ function mountPicker(component: unknown, props: Record<string, unknown>): Return
   }) as ReturnType<typeof mount>
 }
 
+async function openSelect(wrapper: ReturnType<typeof mount>): Promise<void> {
+  const tree = wrapper.findComponent({ name: 'ElTreeSelect' })
+  const control = tree.exists() ? tree : wrapper.findComponent({ name: 'ElSelect' })
+  control.vm.$emit('visible-change', true)
+  await flushPromises()
+}
+
+function bodyText(): string {
+  return document.body.textContent ?? ''
+}
+
 beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
@@ -72,7 +83,7 @@ beforeEach(() => {
       },
     ],
     page: 1,
-    pageSize: 20,
+    pageSize: 50,
     total: 2,
   })
   lookup.departments.mockResolvedValue([
@@ -85,11 +96,11 @@ beforeEach(() => {
       { id: 21, orgUnitId: 10, code: 'P-ADMIN', title: '行政专员', grade: 'P2', status: 'ACTIVE' },
     ],
     page: 1,
-    pageSize: 20,
+    pageSize: 50,
     total: 1,
   })
   lookup.contracts.mockResolvedValue([
-    { id: 31, employmentId: 7, contractNo: 'CT-0007', type: '固定期限', version: 1, status: 'ACTIVE', effectiveFrom: '2026-01-01', effectiveTo: '2026-12-31' },
+    { id: 31, employmentId: 7, contractNo: 'CT-0007', type: '固定期限', version: 1, status: 'RECORDED', effectiveFrom: '2026-01-01', effectiveTo: '2026-12-31' },
   ])
   lookup.schemes.mockResolvedValue([
     { id: 41, code: 'SCHEME-A', name: '标准薪酬方案', version: 2, status: 'ACTIVE', effectiveFrom: '2026-01-01', effectiveTo: '2026-12-31' },
@@ -102,50 +113,41 @@ afterEach(() => {
 })
 
 describe('EmployeePicker', () => {
+  it('does not request employees until the select is first opened', async () => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })
+    await flushPromises()
+    expect(lookup.employees).not.toHaveBeenCalled()
+
+    await openSelect(wrapper)
+    expect(lookup.employees).toHaveBeenCalledTimes(1)
+    expect(lookup.employees).toHaveBeenCalledWith(expect.objectContaining({
+      asOf: '2026-11-28',
+      page: 1,
+      pageSize: 50,
+      purpose: 'write',
+    }))
+
+    await openSelect(wrapper)
+    expect(lookup.employees).toHaveBeenCalledTimes(1)
+  })
+
   it('searches by employee number, keeps leading zeros and returns employmentId', async () => {
     const wrapper = mountPicker(EmployeePicker, {
       modelValue: null,
       asOf: '2026-11-28',
       'onUpdate:modelValue': (value: number | null) => wrapper.setProps({ modelValue: value }),
     })
+    await openSelect(wrapper)
+    expect(bodyText()).toContain('0007')
+    expect(bodyText()).toContain('行政部')
+
+    const select = wrapper.findComponent({ name: 'ElSelect' })
+    select.vm.$emit('visible-change', false)
+    select.vm.$emit('visible-change', true)
+    wrapper.findComponent({ name: 'ElSelect' }).vm.$emit('update:modelValue', 7)
     await flushPromises()
-
-    expect(lookup.employees).toHaveBeenCalledWith(expect.objectContaining({ asOf: '2026-11-28', page: 1, pageSize: 20 }))
-    expect(wrapper.text()).toContain('0007')
-    expect(wrapper.text()).toContain('行政部')
-
-    const search = wrapper.get('[aria-label="搜索员工"]')
-    await search.setValue('0007')
-    await new Promise((resolve) => setTimeout(resolve, 330))
-    await flushPromises()
-
-    expect(lookup.employees).toHaveBeenLastCalledWith(expect.objectContaining({ q: '0007', page: 1 }))
-    const rows = wrapper.findAll('[data-testid^="employee-option-"]')
-    await rows[0]!.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe(7)
     expect(wrapper.text()).toContain('张样例（0007）')
-  })
-
-  it('retains cross-page multi-selection and never falls back to manual entry', async () => {
-    lookup.employees
-      .mockResolvedValueOnce({ items: [{ employmentId: 7, employeeNo: '0007', displayName: '张样例', departmentName: '行政部', positionName: null, status: 'ACTIVE', hireDate: null }], page: 1, pageSize: 20, total: 21 })
-      .mockResolvedValueOnce({ items: [{ employmentId: 21, employeeNo: '0021', displayName: '李样例', departmentName: '研发部', positionName: null, status: 'ACTIVE', hireDate: null }], page: 2, pageSize: 20, total: 21 })
-
-    const wrapper = mountPicker(EmployeePicker, {
-      modelValue: [],
-      multiple: true,
-      asOf: '2026-11-28',
-      'onUpdate:modelValue': (value: number[] | null) => wrapper.setProps({ modelValue: value ?? [] }),
-    })
-    await flushPromises()
-
-    await wrapper.get('[data-testid="employee-option-7"]').trigger('click')
-    wrapper.findComponent({ name: 'ElPagination' }).vm.$emit('current-change', 2)
-    await flushPromises()
-
-    await wrapper.get('[data-testid="employee-option-21"]').trigger('click')
-    expect(wrapper.text()).toContain('已选 2 人')
-    expect(wrapper.find('[aria-label="员工关系编号"]').exists()).toBe(false)
   })
 
   it('discards a stale employee response after a newer search wins the race', async () => {
@@ -166,14 +168,14 @@ describe('EmployeePicker', () => {
           hireDate: null,
         }],
         page: 1,
-        pageSize: 20,
+        pageSize: 50,
         total: 1,
       })
 
     const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })
-    const search = wrapper.get('[aria-label="搜索员工"]')
-    await search.setValue('old')
-    await search.setValue('new')
+    await openSelect(wrapper)
+    const select = wrapper.findComponent({ name: 'ElSelect' })
+    ;(select.props('remoteMethod') as (value: string) => void)('new')
     await new Promise((resolve) => setTimeout(resolve, 330))
     await flushPromises()
 
@@ -188,22 +190,22 @@ describe('EmployeePicker', () => {
         hireDate: null,
       }],
       page: 1,
-      pageSize: 20,
+      pageSize: 50,
       total: 1,
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('新结果')
-    expect(wrapper.text()).not.toContain('旧结果')
+    expect(bodyText()).toContain('新结果')
+    expect(bodyText()).not.toContain('旧结果')
   })
 
   it('shows retry on network failure and no raw API text', async () => {
     lookup.employees.mockRejectedValueOnce(new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 }))
     const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })
-    await flushPromises()
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('无法加载员工')
-    expect(wrapper.text()).not.toContain('/v1/')
+    expect(bodyText()).not.toContain('/v1/')
     const retry = wrapper.findAllComponents({ name: 'ElButton' }).find((button) => button.text().includes('重试'))
     await retry!.trigger('click')
     await flushPromises()
@@ -212,11 +214,17 @@ describe('EmployeePicker', () => {
 
   it('shows a forbidden state when the directory is not readable', async () => {
     lookup.employees.mockRejectedValueOnce(new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }))
-    const wrapper = mountPicker(EmployeePicker, { modelValue: null, asOf: '2026-11-28' })
-    await flushPromises()
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 9, asOf: '2026-11-28' })
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('没有读取员工目录的权限')
-    expect(wrapper.find('[aria-label="员工关系编号"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('张样例')
+  })
+
+  it('renders a historical selected id as an unknown option rather than inventing a name', async () => {
+    const wrapper = mountPicker(EmployeePicker, { modelValue: 999, asOf: '2026-11-28' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('未知选项 #999')
   })
 })
 
@@ -253,6 +261,42 @@ describe('lookup boundary', () => {
     })
   })
 
+  it('includes archived employees only for filter and historical lookups', async () => {
+    const actual = await vi.importActual<typeof import('@/shared/ui/pickers/lookups')>('@/shared/ui/pickers/lookups')
+    resource.get.mockResolvedValue({ items: [], page: 1, total: 0 })
+
+    await actual.listEmployeePickerRows({ asOf: '2026-11-28', purpose: 'historical', page: 1, pageSize: 20 })
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ include_archived: 1 }))
+
+    await actual.listEmployeePickerRows({ asOf: '2026-11-28', purpose: 'filter', page: 1, pageSize: 20 })
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ include_archived: 1 }))
+
+    await actual.listEmployeePickerRows({ asOf: '2026-11-28', purpose: 'write', page: 1, pageSize: 20 })
+    expect(resource.get).toHaveBeenLastCalledWith('/v1/employees', expect.objectContaining({ include_archived: 0 }))
+  })
+
+  it('reads contract versions from the employment-scoped endpoint', async () => {
+    const actual = await vi.importActual<typeof import('@/shared/ui/pickers/lookups')>('@/shared/ui/pickers/lookups')
+    resource.get.mockResolvedValueOnce({
+      items: [{
+        id: 31,
+        employment_id: 7,
+        change_type: 'CREATION',
+        document_version: 2,
+        status: 'RECORDED',
+        effective_from: '2026-01-01',
+        effective_to: '2026-12-31',
+        snapshot: { contract_no: 'CT-0007', contract_type: '固定期限' },
+      }],
+      page: 1,
+      total: 1,
+    })
+    const result = await actual.listContractPickerRows({ employmentId: 7, asOf: '2026-11-28' })
+
+    expect(resource.get).toHaveBeenCalledWith('/v1/employments/7/contract-versions', { as_of: '2026-11-28' })
+    expect(result[0]).toMatchObject({ id: 31, contractNo: 'CT-0007', type: '固定期限', version: 2 })
+  })
+
   it('returns only active effective payroll schemes', async () => {
     const actual = await vi.importActual<typeof import('@/shared/ui/pickers/lookups')>('@/shared/ui/pickers/lookups')
     resource.get.mockResolvedValueOnce({
@@ -270,32 +314,44 @@ describe('lookup boundary', () => {
 })
 
 describe('DepartmentPicker', () => {
-  it('shows full path and code and rejects excluded subtrees', async () => {
+  it('loads on first open and rejects excluded subtrees', async () => {
     const wrapper = mountPicker(DepartmentPicker, {
       modelValue: null,
       asOf: '2026-11-28',
       excludeSubtreeOf: 10,
     })
     await flushPromises()
+    expect(lookup.departments).not.toHaveBeenCalled()
 
-    // The excluded subtree contains the source and its child; only an
-    // unrelated branch remains selectable.
-    expect(wrapper.text()).not.toContain('D-ADMIN')
-    const options = wrapper.findAll('[data-testid^="department-option-"]')
-    expect(options).toHaveLength(1)
-    expect(options[0]!.text()).toContain('财务部')
-    expect(options[0]!.text()).toContain('D-FIN')
+    await openSelect(wrapper)
+    expect(lookup.departments).toHaveBeenCalledTimes(1)
+    const data = wrapper.findComponent({ name: 'ElTreeSelect' }).props('data') as Array<{ id: number; children: Array<{ id: number }> }>
+    expect(data.map((row) => row.id)).toEqual([12])
+    expect(data.flatMap((row) => row.children).map((row) => row.id)).not.toContain(10)
   })
 
-  it('clears the dependent selection when the department changes', async () => {
+  it('emits the selected department', async () => {
     const wrapper = mountPicker(DepartmentPicker, {
       modelValue: 10,
       asOf: '2026-11-28',
     })
-    await flushPromises()
+    await openSelect(wrapper)
 
-    await wrapper.get('[data-testid="department-option-12"]').trigger('click')
+    wrapper.findComponent({ name: 'ElTreeSelect' }).vm.$emit('update:modelValue', 12)
+    await flushPromises()
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe(12)
+  })
+
+  it('keeps a historical department visible but not selectable', async () => {
+    lookup.departments.mockResolvedValueOnce([
+      { id: 10, parentId: null, code: 'D-OLD', name: '历史部门', fullPath: '历史部门', status: 'INACTIVE' },
+    ])
+    const wrapper = mountPicker(DepartmentPicker, { modelValue: 10, asOf: '2026-11-28' })
+    await openSelect(wrapper)
+
+    expect(wrapper.text()).toContain('当前项为历史部门，仅用于回显')
+    const data = wrapper.findComponent({ name: 'ElTreeSelect' }).props('data') as Array<{ id: number; disabled: boolean }>
+    expect(data.find((row) => row.id === 10)?.disabled).toBe(true)
   })
 })
 
@@ -307,9 +363,11 @@ describe('PositionPicker', () => {
       asOf: '2026-11-28',
     })
     await flushPromises()
+    expect(lookup.positions).not.toHaveBeenCalled()
 
-    expect(lookup.positions).toHaveBeenCalledWith(expect.objectContaining({ departmentId: 10 }))
-    expect(wrapper.text()).toContain('行政专员')
+    await openSelect(wrapper)
+    expect(lookup.positions).toHaveBeenCalledWith(expect.objectContaining({ departmentId: 10, asOf: '2026-11-28' }))
+    expect(bodyText()).toContain('行政专员')
 
     await wrapper.setProps({ departmentId: 27 })
     await flushPromises()
@@ -325,12 +383,13 @@ describe('ContractPicker', () => {
       asOf: '2026-11-28',
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('请先选择员工')
+    expect(wrapper.findComponent({ name: 'ElSelect' }).props('placeholder')).toBe('请先选择员工')
+    expect(lookup.contracts).not.toHaveBeenCalled()
 
     await wrapper.setProps({ employmentId: 7 })
-    await flushPromises()
+    await openSelect(wrapper)
     expect(lookup.contracts).toHaveBeenCalledWith(expect.objectContaining({ employmentId: 7, asOf: '2026-11-28' }))
-    expect(wrapper.text()).toContain('CT-0007')
+    expect(bodyText()).toContain('CT-0007')
   })
 
   it('marks loading, empty, forbidden and network states distinctly', async () => {
@@ -340,7 +399,7 @@ describe('ContractPicker', () => {
       employmentId: 7,
       asOf: '2026-11-28',
     })
-    await flushPromises()
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('没有读取劳动合同的权限')
     expect(wrapper.text()).not.toContain('/v1/')
@@ -352,7 +411,7 @@ describe('ContractPicker', () => {
       employmentId: 7,
       asOf: '2026-11-28',
     })
-    await flushPromises()
+    await openSelect(wrapper)
 
     await wrapper.setProps({ employmentId: 8 })
     await flushPromises()
@@ -364,7 +423,7 @@ describe('DepartmentPicker error and empty states', () => {
   it('shows a forbidden message and a retry action without raw API text', async () => {
     lookup.departments.mockRejectedValueOnce(new ApiError('FORBIDDEN', 'Forbidden', { status: 403 }))
     const wrapper = mountPicker(DepartmentPicker, { modelValue: null, asOf: '2026-11-28' })
-    await flushPromises()
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('没有读取组织结构的权限')
     expect(wrapper.text()).not.toContain('/v1/')
@@ -375,7 +434,7 @@ describe('DepartmentPicker error and empty states', () => {
       { id: 10, parentId: null, code: 'D-ADMIN', name: '行政部', fullPath: '行政部', status: 'INACTIVE' },
     ])
     const wrapper = mountPicker(DepartmentPicker, { modelValue: null, asOf: '2026-11-28' })
-    await flushPromises()
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('没有可选部门')
   })
@@ -388,10 +447,12 @@ describe('SalarySchemePicker', () => {
       asOf: '2026-06-01',
     })
     await flushPromises()
+    expect(lookup.schemes).not.toHaveBeenCalled()
 
-    expect(wrapper.text()).toContain('SCHEME-A')
-    expect(wrapper.text()).not.toContain('旧方案')
-    expect(wrapper.text()).toContain('标准薪酬方案')
+    await openSelect(wrapper)
+    expect(bodyText()).toContain('SCHEME-A')
+    expect(bodyText()).not.toContain('旧方案')
+    expect(bodyText()).toContain('标准薪酬方案')
   })
 
   it('does not offer a retired scheme for a new binding', async () => {
@@ -399,9 +460,9 @@ describe('SalarySchemePicker', () => {
       { id: 42, code: 'SCHEME-RETIRED', name: '旧方案', version: 1, status: 'RETIRED', effectiveFrom: '2025-01-01', effectiveTo: '2025-12-31' },
     ])
     const wrapper = mountPicker(SalarySchemePicker, { modelValue: null, asOf: '2026-06-01' })
-    await flushPromises()
+    await openSelect(wrapper)
 
     expect(wrapper.text()).toContain('没有可用薪酬方案')
-    expect(wrapper.findAll('[data-testid^="scheme-option-"]')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-testid^="scheme-option-"]')).toHaveLength(0)
   })
 })

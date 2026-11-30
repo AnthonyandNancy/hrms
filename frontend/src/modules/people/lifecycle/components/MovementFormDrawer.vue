@@ -17,6 +17,7 @@ import {
 } from '../api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
@@ -30,6 +31,8 @@ const props = defineProps<{
   allowedKinds: readonly MovementKind[]
   employees: readonly EmployeeOption[]
   orgUnits: readonly OrgUnitOption[]
+  initialEmploymentId?: number | null
+  canReadUsers?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -73,6 +76,12 @@ const EMPLOYMENT_TYPES = [
   { value: DISPLAY_CODES.employmentType.fixedTerm, label: translate('people', 'employmentType', DISPLAY_CODES.employmentType.fixedTerm).label },
   { value: DISPLAY_CODES.employmentType.intern, label: translate('people', 'employmentType', DISPLAY_CODES.employmentType.intern).label },
   { value: DISPLAY_CODES.employmentType.contractor, label: translate('people', 'employmentType', DISPLAY_CODES.employmentType.contractor).label },
+]
+
+const WORK_SCHEDULES = [
+  { value: 'STANDARD', label: '标准工时' },
+  { value: 'FLEXIBLE', label: '弹性工时' },
+  { value: 'SHIFT', label: '轮班制' },
 ]
 
 const TERMINATION_TYPES = [
@@ -206,6 +215,9 @@ function resetDraft(): void {
     ? draft.kind
     : (props.allowedKinds[0] ?? 'transfer')
   Object.assign(draft, emptyDraft(nextKind))
+  if (props.initialEmploymentId !== null && props.initialEmploymentId !== undefined && props.initialEmploymentId > 0 && needsEmployment.value) {
+    draft.employmentId = String(props.initialEmploymentId)
+  }
   localError.value = ''
   serverError.value = ''
   serverRequestId.value = null
@@ -290,6 +302,10 @@ function firstFieldError(field: string): string {
   const messages = fieldErrors.value[field]
   if (!Array.isArray(messages) || messages.length === 0) return ''
   return serverFieldMessage(field, messages[0] ?? '')
+}
+
+function fieldRules(required: boolean, message: string): Array<Record<string, unknown>> {
+  return required ? [{ required: true, message, trigger: 'change' }] : []
 }
 
 function validateDateOrdering(): boolean {
@@ -549,297 +565,219 @@ function submitForApproval(): void {
         <p>{{ effectiveDisclosure }}</p>
       </section>
 
-      <div class="movement-form__grid">
-        <label class="movement-field">
-          <span>异动类型 *</span>
-          <el-select v-model="draft.kind" data-testid="movement-kind">
+      <BusinessField label="异动类型" prop="kind" :rules="fieldRules(true, '请选择异动类型')">
+        <el-select v-model="draft.kind" data-testid="movement-kind">
+          <el-option
+            v-for="option in kindOptions"
+            :key="option.value"
+            :value="option.value"
+            :label="option.label"
+          />
+        </el-select>
+      </BusinessField>
+
+      <BusinessField
+        v-if="needsEmployment"
+        label="员工"
+        prop="employment_id"
+        :rules="fieldRules(true, '请选择员工')"
+        :error="firstFieldError('employment_id')"
+        :help="selectedEmployee !== null ? `任职自 ${selectedEmployee.validFrom ?? '—'} 起` : ''"
+      >
+        <EmployeePicker
+          :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
+          :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+          data-testid="movement-employment"
+          label="选择异动员工"
+          @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
+        />
+      </BusinessField>
+
+      <template v-if="isOnboarding">
+        <BusinessField label="员工姓名" prop="person.legal_name" :rules="fieldRules(true, '请输入员工姓名')" :error="firstFieldError('person.legal_name')">
+          <el-input v-model="draft.personLegalName" data-testid="movement-person-name" maxlength="120" />
+        </BusinessField>
+        <BusinessField label="工号" prop="employee_no" :rules="fieldRules(true, '请输入工号')" :error="firstFieldError('employee_no')">
+          <el-input v-model="draft.employeeNo" data-testid="movement-employee-no" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="邮箱" prop="person.email">
+          <el-input v-model="draft.personEmail" type="email" maxlength="254" />
+        </BusinessField>
+        <BusinessField label="入职日期" prop="hire_date" :rules="fieldRules(true, '请选择入职日期')" :error="firstFieldError('hire_date')">
+          <BusinessDatePicker v-model="draft.effectiveDate" data-testid="movement-effective-date" />
+        </BusinessField>
+        <BusinessField label="用工类型" prop="employment_type" :rules="fieldRules(true, '请选择用工类型')">
+          <el-select v-model="draft.employmentType">
             <el-option
-              v-for="option in kindOptions"
+              v-for="option in EMPLOYMENT_TYPES"
               :key="option.value"
               :value="option.value"
               :label="option.label"
             />
           </el-select>
-        </label>
-
-        <label v-if="needsEmployment" class="movement-field">
-          <span>员工 *</span>
-          <EmployeePicker
-            :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
-            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
-            data-testid="movement-employment"
-            label="选择异动员工"
-            @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
-          />
-          <small v-if="selectedEmployee !== null" class="movement-field__hint">
-            任职自 {{ selectedEmployee.validFrom ?? '—' }} 起
-          </small>
-          <small v-if="firstFieldError('employment_id') !== ''" class="movement-field__error">
-            {{ firstFieldError('employment_id') }}
-          </small>
-        </label>
-
-        <template v-if="isOnboarding">
-          <label class="movement-field">
-            <span>员工姓名 *</span>
-            <el-input v-model="draft.personLegalName" data-testid="movement-person-name" maxlength="120" />
-            <small v-if="firstFieldError('person.legal_name') !== ''" class="movement-field__error">
-              {{ firstFieldError('person.legal_name') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>工号 *</span>
-            <el-input v-model="draft.employeeNo" data-testid="movement-employee-no" maxlength="64" />
-            <small v-if="firstFieldError('employee_no') !== ''" class="movement-field__error">
-              {{ firstFieldError('employee_no') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>邮箱</span>
-            <el-input v-model="draft.personEmail" type="email" maxlength="254" />
-          </label>
-          <label class="movement-field">
-            <span>入职日期 *</span>
-            <BusinessDatePicker
-              v-model="draft.effectiveDate"
-              data-testid="movement-effective-date"
-            />
-            <small v-if="firstFieldError('hire_date') !== ''" class="movement-field__error">
-              {{ firstFieldError('hire_date') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>用工类型 *</span>
-            <el-select v-model="draft.employmentType">
-              <el-option
-                v-for="option in EMPLOYMENT_TYPES"
-                :key="option.value"
-                :value="option.value"
-                :label="option.label"
-              />
-            </el-select>
-          </label>
-          <label class="movement-field">
-            <span>入职组织 *</span>
-            <DepartmentPicker
-              :model-value="draft.orgUnitId === '' ? null : Number(draft.orgUnitId)"
-              :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
-              data-testid="movement-target-org"
-              label="选择入职组织"
-              @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
-            />
-            <small v-if="firstFieldError('org_unit_id') !== ''" class="movement-field__error">
-              {{ firstFieldError('org_unit_id') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>工作地点 *</span>
-            <el-input v-model="draft.workLocation" data-testid="movement-work-location" maxlength="160" />
-          </label>
-          <label class="movement-field">
-            <span>工作安排 *</span>
-            <el-input v-model="draft.workSchedule" data-testid="movement-work-schedule" maxlength="80" />
-          </label>
-          <label class="movement-field">
-            <span>试用期结束日期</span>
-            <BusinessDatePicker
-              v-model="draft.probationEndDate"
-            />
-            <small v-if="firstFieldError('probation_end_date') !== ''" class="movement-field__error">
-              {{ firstFieldError('probation_end_date') }}
-            </small>
-          </label>
-        </template>
-
-        <template v-else>
-          <label class="movement-field">
-            <span>{{ isOffboarding ? '最后工作日 *' : '生效日期 *' }}</span>
-            <BusinessDatePicker
-              v-if="isOffboarding"
-              v-model="draft.lastWorkingDate"
-              data-testid="movement-last-working-date"
-            />
-            <BusinessDatePicker
-              v-else
-              v-model="draft.effectiveDate"
-              data-testid="movement-effective-date"
-            />
-            <small class="movement-field__hint">
-              {{ isSecondment ? '借调开始日（含）' : '变更从该日期开始生效，批准本身不改变入离职状态' }}
-            </small>
-            <small
-              v-if="isOffboarding ? firstFieldError('last_working_date') !== '' : firstFieldError('effective_date') !== ''"
-              class="movement-field__error"
-            >
-              {{ isOffboarding ? firstFieldError('last_working_date') : firstFieldError('effective_date') }}
-            </small>
-          </label>
-        </template>
-
-        <label v-if="isProbation" class="movement-field movement-field--wide">
-          <span>转正意见</span>
-          <el-input v-model="draft.comment" type="textarea" :rows="2" maxlength="1000" />
-          <small v-if="firstFieldError('comment') !== ''" class="movement-field__error">
-            {{ firstFieldError('comment') }}
-          </small>
-        </label>
-
-        <label v-if="isTransfer" class="movement-field">
-          <span>目标组织 *</span>
+        </BusinessField>
+        <BusinessField label="入职组织" prop="org_unit_id" :rules="fieldRules(true, '请选择入职组织')" :error="firstFieldError('org_unit_id')">
           <DepartmentPicker
             :model-value="draft.orgUnitId === '' ? null : Number(draft.orgUnitId)"
             :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
             data-testid="movement-target-org"
-            label="选择目标组织"
+            label="选择入职组织"
             @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
           />
-          <small v-if="firstFieldError('org_unit_id') !== ''" class="movement-field__error">
-            {{ firstFieldError('org_unit_id') }}
-          </small>
-        </label>
+        </BusinessField>
+        <BusinessField label="工作地点" prop="work_location" :rules="fieldRules(true, '请输入工作地点')" :error="firstFieldError('work_location')">
+          <el-input v-model="draft.workLocation" data-testid="movement-work-location" maxlength="160" />
+        </BusinessField>
+        <BusinessField label="工作安排" prop="work_schedule" :rules="fieldRules(true, '请选择工作安排')" :error="firstFieldError('work_schedule')">
+          <el-select v-model="draft.workSchedule" data-testid="movement-work-schedule">
+            <el-option v-for="option in WORK_SCHEDULES" :key="option.value" :value="option.value" :label="option.label" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="试用期结束日期" prop="probation_end_date" :error="firstFieldError('probation_end_date')">
+          <BusinessDatePicker v-model="draft.probationEndDate" />
+        </BusinessField>
+      </template>
 
-        <label v-if="isTransfer || isSecondment" class="movement-field">
-          <span>目标岗位（可选）</span>
-          <PositionPicker
-            :model-value="draft.positionId === '' ? null : Number(draft.positionId)"
-            :department-id="isSecondment ? (draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)) : (draft.orgUnitId === '' ? null : Number(draft.orgUnitId))"
-            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
-            label="选择目标岗位"
-            @update:model-value="(value) => (draft.positionId = value === null ? '' : String(value))"
+      <BusinessField
+        v-else
+        :label="isOffboarding ? '最后工作日' : '生效日期'"
+        :prop="isOffboarding ? 'last_working_date' : 'effective_date'"
+        :rules="fieldRules(true, isOffboarding ? '请选择最后工作日' : '请选择生效日期')"
+        :error="firstFieldError(isOffboarding ? 'last_working_date' : 'effective_date')"
+        :help="isSecondment ? '借调开始日（含）' : '变更从该日期开始生效，批准本身不改变入离职状态'"
+      >
+        <BusinessDatePicker
+          v-if="isOffboarding"
+          v-model="draft.lastWorkingDate"
+          data-testid="movement-last-working-date"
+        />
+        <BusinessDatePicker
+          v-else
+          v-model="draft.effectiveDate"
+          data-testid="movement-effective-date"
+        />
+      </BusinessField>
+
+      <BusinessField v-if="isProbation" label="转正意见" prop="comment" :span="2" :error="firstFieldError('comment')">
+        <el-input v-model="draft.comment" type="textarea" :rows="2" maxlength="1000" />
+      </BusinessField>
+
+      <BusinessField
+        v-if="isTransfer"
+        label="目标组织"
+        prop="org_unit_id"
+        :rules="fieldRules(true, '请选择目标组织')"
+        :error="firstFieldError('org_unit_id')"
+      >
+        <DepartmentPicker
+          :model-value="draft.orgUnitId === '' ? null : Number(draft.orgUnitId)"
+          :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+          data-testid="movement-target-org"
+          label="选择目标组织"
+          @update:model-value="(value) => (draft.orgUnitId = value === null ? '' : String(value))"
+        />
+      </BusinessField>
+
+      <BusinessField v-if="isTransfer || isSecondment" label="目标岗位（可选）" prop="position_id" :error="firstFieldError('position_id')">
+        <PositionPicker
+          :model-value="draft.positionId === '' ? null : Number(draft.positionId)"
+          :department-id="isSecondment ? (draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)) : (draft.orgUnitId === '' ? null : Number(draft.orgUnitId))"
+          :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+          label="选择目标岗位"
+          @update:model-value="(value) => (draft.positionId = value === null ? '' : String(value))"
+        />
+      </BusinessField>
+
+      <BusinessField
+        v-if="isTransfer"
+        label="直属主管任职（可选）"
+        prop="manager_assignment_id"
+        :error="firstFieldError('manager_assignment_id')"
+        help="主管任职来自授权员工目录，不能手工输入任职编号。"
+      >
+        <el-select v-model="draft.managerAssignmentId" clearable filterable placeholder="选择主管员工" aria-label="直属主管任职">
+          <el-option
+            v-for="option in managerAssignmentOptions"
+            :key="option.value"
+            :value="option.value"
+            :label="option.label"
           />
-          <small v-if="firstFieldError('position_id') !== ''" class="movement-field__error">
-            {{ firstFieldError('position_id') }}
-          </small>
-        </label>
+        </el-select>
+      </BusinessField>
 
-        <label v-if="isTransfer" class="movement-field">
-          <span>直属主管任职（可选）</span>
-          <el-select
-            v-model="draft.managerAssignmentId"
-            clearable
-            filterable
-            placeholder="选择主管员工"
-            aria-label="直属主管任职"
-          >
+      <template v-if="isSalary">
+        <BusinessField
+          label="新基本工资（最小货币单位）"
+          prop="base_salary_minor"
+          :rules="fieldRules(true, '请输入新基本工资')"
+          :error="firstFieldError('base_salary_minor')"
+          help="只接受整数最小货币单位，禁止小数与千分位输入。"
+        >
+          <el-input v-model="draft.salaryMinor" data-testid="movement-salary-minor" inputmode="numeric" placeholder="例如 123456 表示 ¥1,234.56" />
+        </BusinessField>
+        <BusinessField label="币种" prop="salary_currency" :rules="fieldRules(true, '请输入币种')" :error="firstFieldError('salary_currency')">
+          <el-input v-model="draft.salaryCurrency" maxlength="3" />
+        </BusinessField>
+        <BusinessField label="薪资方案代码（可选）" prop="salary_scheme_code" :help="selectedSchemeLabel()">
+          <el-select v-model="draft.salarySchemeCode" clearable filterable :loading="movementSchemeLoading" placeholder="选择薪资方案">
             <el-option
-              v-for="option in managerAssignmentOptions"
-              :key="option.value"
-              :value="option.value"
-              :label="option.label"
+              v-for="row in movementSchemeRows"
+              :key="row.id"
+              :label="`${row.code} · ${row.name}（v${row.version}）`"
+              :value="row.code"
             />
           </el-select>
-          <small class="movement-field__hint">主管任职来自授权员工目录，不能手工输入任职编号。</small>
-          <small v-if="firstFieldError('manager_assignment_id') !== ''" class="movement-field__error">
-            {{ firstFieldError('manager_assignment_id') }}
-          </small>
-        </label>
+        </BusinessField>
+        <p v-if="salaryPreview !== ''" class="movement-form__preview" data-testid="movement-salary-preview">
+          格式化预览：{{ salaryPreview }}
+        </p>
+      </template>
 
-        <template v-if="isSalary">
-          <label class="movement-field">
-            <span>新基本工资（最小货币单位）*</span>
-            <el-input
-              v-model="draft.salaryMinor"
-              data-testid="movement-salary-minor"
-              inputmode="numeric"
-              placeholder="例如 123456 表示 ¥1,234.56"
-            />
-            <small class="movement-field__hint">
-              只接受整数最小货币单位，禁止小数与千分位输入。
-            </small>
-            <small v-if="firstFieldError('base_salary_minor') !== ''" class="movement-field__error">
-              {{ firstFieldError('base_salary_minor') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>币种 *</span>
-            <el-input v-model="draft.salaryCurrency" maxlength="3" />
-            <small v-if="firstFieldError('salary_currency') !== ''" class="movement-field__error">
-              {{ firstFieldError('salary_currency') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>薪资方案代码（可选）</span>
-            <el-select v-model="draft.salarySchemeCode" clearable filterable :loading="movementSchemeLoading" placeholder="选择薪资方案">
-              <el-option
-                v-for="row in movementSchemeRows"
-                :key="row.id"
-                :label="`${row.code} · ${row.name}（v${row.version}）`"
-                :value="row.code"
-              />
-            </el-select>
-            <small v-if="selectedSchemeLabel() !== ''" class="movement-field__hint">{{ selectedSchemeLabel() }}</small>
-          </label>
-          <p v-if="salaryPreview !== ''" class="movement-form__preview" data-testid="movement-salary-preview">
-            格式化预览：{{ salaryPreview }}
-          </p>
-        </template>
+      <template v-if="isSecondment">
+        <BusinessField label="借调接收组织" prop="host_org_unit_id" :rules="fieldRules(true, '请选择借调接收组织')" :error="firstFieldError('host_org_unit_id')">
+          <DepartmentPicker
+            :model-value="draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)"
+            :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
+            data-testid="movement-host-org"
+            label="选择借调接收组织"
+            @update:model-value="(value) => (draft.hostOrgUnitId = value === null ? '' : String(value))"
+          />
+        </BusinessField>
+        <BusinessField label="借调结束日期" prop="effective_to" :rules="fieldRules(true, '请选择借调结束日期')" :error="firstFieldError('effective_to')">
+          <BusinessDatePicker v-model="draft.secondmentTo" data-testid="movement-secondment-to" />
+        </BusinessField>
+      </template>
 
-        <template v-if="isSecondment">
-          <label class="movement-field">
-            <span>借调接收组织 *</span>
-            <DepartmentPicker
-              :model-value="draft.hostOrgUnitId === '' ? null : Number(draft.hostOrgUnitId)"
-              :as-of="draft.effectiveDate === '' ? todayBusinessDate() : draft.effectiveDate"
-              data-testid="movement-host-org"
-              label="选择借调接收组织"
-              @update:model-value="(value) => (draft.hostOrgUnitId = value === null ? '' : String(value))"
-            />
-            <small v-if="firstFieldError('host_org_unit_id') !== ''" class="movement-field__error">
-              {{ firstFieldError('host_org_unit_id') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>借调结束日期 *</span>
-            <BusinessDatePicker
-              v-model="draft.secondmentTo"
-              data-testid="movement-secondment-to"
-            />
-            <small v-if="firstFieldError('effective_to') !== ''" class="movement-field__error">
-              {{ firstFieldError('effective_to') }}
-            </small>
-          </label>
-        </template>
+      <template v-if="isOffboarding">
+        <BusinessField label="离职类型" prop="termination_type" :rules="fieldRules(true, '请选择离职类型')" :error="firstFieldError('termination_type')">
+          <el-select v-model="draft.terminationType" data-testid="movement-termination-type">
+            <el-option v-for="option in TERMINATION_TYPES" :key="option.value" :value="option.value" :label="option.label" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="离职原因代码" prop="reason_code" :rules="fieldRules(true, '请输入离职原因代码')" :error="firstFieldError('reason_code')">
+          <el-input v-model="draft.reasonCode" data-testid="movement-reason-code" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="需要最终薪资结算" prop="final_payroll_required">
+          <el-select v-model="draft.finalPayrollRequired">
+            <el-option value="true" label="需要" />
+            <el-option value="false" label="不需要（需填豁免原因）" />
+          </el-select>
+        </BusinessField>
+        <BusinessField v-if="draft.finalPayrollRequired === 'false'" label="最终薪资豁免原因" prop="final_payroll_waiver_reason" :span="2">
+          <el-input v-model="draft.finalPayrollWaiverReason" maxlength="500" />
+        </BusinessField>
+      </template>
 
-        <template v-if="isOffboarding">
-          <label class="movement-field">
-            <span>离职类型 *</span>
-            <el-select v-model="draft.terminationType" data-testid="movement-termination-type">
-              <el-option
-                v-for="option in TERMINATION_TYPES"
-                :key="option.value"
-                :value="option.value"
-                :label="option.label"
-              />
-            </el-select>
-          </label>
-          <label class="movement-field">
-            <span>离职原因代码 *</span>
-            <el-input v-model="draft.reasonCode" data-testid="movement-reason-code" maxlength="64" />
-            <small v-if="firstFieldError('reason_code') !== ''" class="movement-field__error">
-              {{ firstFieldError('reason_code') }}
-            </small>
-          </label>
-          <label class="movement-field">
-            <span>需要最终薪资结算</span>
-            <el-select v-model="draft.finalPayrollRequired">
-              <el-option value="true" label="需要" />
-              <el-option value="false" label="不需要（需填豁免原因）" />
-            </el-select>
-          </label>
-          <label v-if="draft.finalPayrollRequired === 'false'" class="movement-field movement-field--wide">
-            <span>最终薪资豁免原因 *</span>
-            <el-input v-model="draft.finalPayrollWaiverReason" maxlength="500" />
-          </label>
-        </template>
-
-        <label v-if="isTransfer || isSalary || isSecondment" class="movement-field movement-field--wide">
-          <span>原因 *</span>
-          <el-input v-model="draft.reason" data-testid="movement-reason" type="textarea" :rows="2" maxlength="500" />
-          <small v-if="firstFieldError('reason') !== ''" class="movement-field__error">
-            {{ firstFieldError('reason') }}
-          </small>
-        </label>
-      </div>
+      <BusinessField
+        v-if="isTransfer || isSalary || isSecondment"
+        label="原因"
+        prop="reason"
+        :rules="fieldRules(true, '请输入原因')"
+        :error="firstFieldError('reason')"
+        :span="2"
+      >
+        <el-input v-model="draft.reason" data-testid="movement-reason" type="textarea" :rows="2" maxlength="500" />
+      </BusinessField>
 
       <p v-if="localError !== ''" class="movement-form__error" role="alert" data-testid="movement-validation-error">
         {{ localError }}
@@ -901,46 +839,6 @@ function submitForApproval(): void {
   line-height: 1.6;
 }
 
-.movement-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.movement-field {
-  display: grid;
-  gap: 4px;
-  color: #334155;
-  font-size: 11.5px;
-}
-
-.movement-field--wide {
-  grid-column: 1 / -1;
-}
-
-.movement-field input,
-.movement-field select,
-.movement-field textarea {
-  width: 100%;
-  padding: 7px 9px;
-  font: inherit;
-  font-size: 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-}
-
-.movement-field__hint {
-  color: #64748b;
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-
-.movement-field__error {
-  color: #b91c1c;
-  font-size: 10.5px;
-  line-height: 1.5;
-}
-
 .movement-form__preview {
   margin: 0;
   align-self: end;
@@ -992,9 +890,4 @@ function submitForApproval(): void {
   cursor: not-allowed;
 }
 
-@media (max-width: 640px) {
-  .movement-form__grid {
-    grid-template-columns: 1fr;
-  }
-}
 </style>

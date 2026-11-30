@@ -49,6 +49,22 @@ const NativeSelectStub = defineComponent({
 })
 
 // eslint-disable-next-line vue/one-component-per-file
+const NativeTreeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: Number, default: null }, data: { type: Array, default: () => [] } },
+  emits: ['update:modelValue', 'visible-change'],
+  setup(props) {
+    return { props }
+  },
+  template: `<div v-bind="$attrs" @click="$emit('visible-change', true)">
+    <template v-for="node in props.data" :key="node.id">
+      <span :data-testid="\`department-option-\${node.id}\`" @click.stop="$emit('update:modelValue', node.id)">{{ node.label }}</span>
+      <span v-for="child in node.children" :key="child.id" :data-testid="\`department-option-\${child.id}\`" @click.stop="$emit('update:modelValue', child.id)">{{ child.label }}</span>
+    </template>
+  </div>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
 const NativeOptionStub = defineComponent({
   props: { value: { type: String, default: '' }, label: { type: String, default: '' } },
   template: `<option :value="value">{{ label }}</option>`,
@@ -286,6 +302,7 @@ async function mountWorkspace(
         'el-alert': { template: '<div role="alert"><slot name="title" /><slot /></div>' },
         'el-select': NativeSelectStub,
         'el-option': NativeOptionStub,
+        'el-tree-select': NativeTreeSelectStub,
         'el-drawer': { props: ['modelValue'], template: '<section v-if="modelValue"><slot /></section>' },
       },
     },
@@ -366,6 +383,7 @@ async function mountDrawer(
         ElDatePicker: NativeInputStub,
         ElSelect: NativeSelectStub,
         ElOption: NativeOptionStub,
+        ElTreeSelect: NativeTreeSelectStub,
       },
     },
   })
@@ -632,8 +650,9 @@ describe('MovementFormDrawer', () => {
     setDomValue('movement-kind', 'transfer')
     await flushPromises()
     await new Promise((resolve) => setTimeout(resolve, 0))
-    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
-    document.querySelector<HTMLElement>('[data-testid="department-option-4"]')?.click()
+    wrapper.find('[data-testid="movement-employment"]').findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
+    const orgPickers = wrapper.findAllComponents({ name: 'DepartmentPicker' })
+    orgPickers[0]?.vm.$emit('update:modelValue', 4)
     await flushPromises()
     setDomValue('movement-effective-date', '2026-12-01')
     setDomValue('movement-reason', 'Synthetic department transfer')
@@ -668,10 +687,10 @@ describe('MovementFormDrawer', () => {
   })
 
   it('rejects decimal salary input, previews integer minor units and displays formatted currency', async () => {
-    await mountDrawer()
+    const { wrapper } = await mountDrawer()
     setDomValue('movement-kind', 'salary')
     await flushPromises()
-    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
+    wrapper.find('[data-testid="movement-employment"]').findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
     await flushPromises()
     setDomValue('movement-effective-date', '2027-01-01')
     setDomValue('movement-salary-minor', '12345.67')
@@ -710,8 +729,9 @@ describe('MovementFormDrawer', () => {
     const { wrapper } = await mountDrawer()
     setDomValue('movement-kind', 'secondment')
     await flushPromises()
-    document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')?.click()
-    document.querySelector<HTMLElement>('[data-testid="department-option-4"]')?.click()
+    wrapper.find('[data-testid="movement-employment"]').findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 21)
+    const orgPickers = wrapper.findAllComponents({ name: 'DepartmentPicker' })
+    orgPickers[0]?.vm.$emit('update:modelValue', 4)
     await flushPromises()
     setDomValue('movement-effective-date', '2027-03-31')
     setDomValue('movement-secondment-to', '2026-12-01')

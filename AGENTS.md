@@ -82,3 +82,10 @@ These rules are binding for the V2.5 remediation and refine, but do not replace,
     Unexecuted checks are `BLOCKED`, failed checks are `FAIL`, and neither may be reported as
     `PASS`. V2.4 payroll rules, rule versions, immutable snapshots, historical facts and account
     security must not be weakened.
+18. **V2.6 design-system and employee navigation.** Before changing shared UI primitives or the
+    employee/movement/approval navigation, read
+    `docs/superpowers/plans/2026-11-30-v26-remediation-implementation-plan.md`,
+    `docs/05-ui-guidelines.md` and ADR-0041. Search uses SearchPanel/SearchField, forms use
+    BusinessForm/BusinessField, and object references use compact lazy pickers. Menu grouping is
+    display-only; do not use a menu group as an authorization selector. The V2.6 remediation does
+    not add a full `gate:all` requirement.

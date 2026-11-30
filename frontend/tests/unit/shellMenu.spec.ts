@@ -28,7 +28,7 @@ const ALL_MENU_PAGES = PAGE_REGISTRY
   .filter((page) => page.menu !== null)
   .map((page) => ({ pageCode: page.name, path: page.path }))
 // Registry menu labels map to navigation groups; 岗位管理 folds into 组织与岗位.
-const EXPECTED_MENU_GROUPS = 17
+const EXPECTED_MENU_GROUPS = 16
 
 const PRINCIPAL: Principal = {
   userId: 101,
@@ -174,7 +174,6 @@ describe('V1.1 expandable shell menu', () => {
         'reports',
         'people',
         'organization',
-        'lifecycle',
         'contracts',
         'attendance',
         'leave',

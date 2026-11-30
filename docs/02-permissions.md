@@ -29,6 +29,23 @@ record.
 
 This decision is recorded in ADR-0040.
 
+## V2.6 menu display merge and authorization independence
+
+V2.6 changes only the sidebar information architecture:
+
+- The employee movement page (`hr-movements`) and its detail page (`hr-movements-by-id`) are
+  displayed under the `员工档案` menu group. Their stable page codes, paths, required capability
+  (`lifecycle.case.read`) and action capabilities are unchanged.
+- The approval/workflow center (`workflow`) is displayed under `系统管理`; it is not moved into
+  the movement group.
+- Role templates now declare explicit page-code sets instead of selecting pages by menu group.
+  Merging menu groups therefore cannot grant employee pages to a movement-only role, or grant
+  movement pages to an employee-read-only role.
+- Menu display is never authorization. The server still evaluates `role_pages` and every action
+  capability on each request; front-end navigation only filters the display.
+
+This decision is recorded in ADR-0041.
+
 ## Model
 
 Authorization is **Capability × Anchor × Field profile**:

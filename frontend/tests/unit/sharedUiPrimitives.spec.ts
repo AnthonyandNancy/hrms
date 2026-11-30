@@ -7,7 +7,10 @@ import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 
 const columns: DataTableColumn[] = [
   { key: 'employee_no', label: '员工编号', width: '120px' },
@@ -74,6 +77,39 @@ describe('FormDrawer lifecycle', () => {
     expect(document.body.textContent).toContain('放弃未保存的修改')
   })
 
+  it('does not close while loading and focuses the body once opened', async () => {
+    const trigger = document.createElement('button')
+    document.body.appendChild(trigger)
+    trigger.focus()
+
+    const wrapper = mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '加载中', confirmLoading: true },
+      slots: { default: '<input aria-label="姓名" />' },
+    })
+    await flushPromises()
+
+    const control = wrapper.findComponent({ name: 'ElDrawer' })
+    control.vm.$emit('open')
+    await nextTick()
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('姓名')
+    control.vm.$emit('close')
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('keeps field errors inside the single scrolling body', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '错误', fieldErrors: { name: '姓名必填' }, submitError: '保存失败' },
+      slots: { default: '<input />' },
+    })
+    await flushPromises()
+
+    const body = document.querySelector('.form-drawer__body')
+    expect(body?.querySelector('.form-drawer__errors')).not.toBeNull()
+    expect(body?.querySelector('.form-drawer__alert')).not.toBeNull()
+    expect(document.querySelectorAll('.form-drawer__body').length).toBe(1)
+  })
+
   it('supports a server field-error slot and retry-safe footer state', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: {
@@ -106,6 +142,25 @@ describe('FormDialog primitive', () => {
     expect(document.querySelector('.form-dialog__body')).not.toBeNull()
     expect(document.querySelector('.form-dialog__footer')).not.toBeNull()
     expect(document.body.textContent).toContain('确认操作')
+  })
+
+  it('guards dirty close and keeps errors in the scrolling body', async () => {
+    const wrapper = mountWithElement(FormDialog, {
+      props: { modelValue: true, title: '确认操作', dirty: true, fieldErrors: { name: '姓名必填' }, submitError: '保存失败' },
+      slots: { default: '<p>dialog body</p>' },
+    })
+    await flushPromises()
+
+    const control = wrapper.findComponent({ name: 'ElDialog' })
+    control.vm.$emit('close')
+    await nextTick()
+    await flushPromises()
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('close-request')).toHaveLength(1)
+    const body = document.querySelector('.form-dialog__body')
+    expect(body?.querySelector('.form-dialog__errors')).not.toBeNull()
+    expect(body?.querySelector('.form-dialog__alert')).not.toBeNull()
   })
 })
 
@@ -248,7 +303,7 @@ describe('PageShell state contract', () => {
     expect(wrapper.get('.page-shell__breadcrumb').text()).toContain('劳动合同')
     expect(wrapper.text()).toContain('合同模板服务暂不可用')
     expect(wrapper.text()).not.toContain('/v1/')
-    expect(wrapper.find('.page-shell__body').exists()).toBe(false)
+    expect(wrapper.get('.page-shell__body').text()).toContain('body')
   })
 
   it('renders loading, empty, error and forbidden states distinctly', async () => {
@@ -270,6 +325,34 @@ describe('PageShell state contract', () => {
 })
 
 describe('BusinessForm contract', () => {
+  it('defaults to left labels, one column and passes real form-item rules', async () => {
+    const wrapper = mountWithElement(BusinessForm, {
+      props: {
+        model: { name: '' },
+        rules: { name: [{ required: true, message: '请输入姓名', trigger: 'blur' }] },
+      },
+      slots: {
+        default: () => h(BusinessField, {
+          label: '姓名',
+          prop: 'name',
+          rules: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+        }, () => h(resolveComponent('el-input')!, { modelValue: '' })),
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const form = wrapper.findComponent({ name: 'ElForm' })
+    const item = wrapper.findComponent({ name: 'ElFormItem' })
+    expect(form.props('labelPosition')).toBe('left')
+    expect(form.props('labelWidth')).toBe('112px')
+    expect(wrapper.classes()).toContain('business-form--1-column')
+    expect(item.props('prop')).toBe('name')
+    expect(item.props('rules')).toHaveLength(1)
+
+    expect(item.props('rules')).toHaveLength(1)
+  })
+
   it('exposes Element Plus validation and renders server field errors', async () => {
     const wrapper = mountWithElement(BusinessForm, {
       props: {
@@ -294,22 +377,71 @@ describe('BusinessForm contract', () => {
   })
 })
 
+  it('renders a spanning field with help text and forwards date-picker error state', async () => {
+    const wrapper = mountWithElement(BusinessField, {
+      props: { label: '备注', prop: 'remark', span: 2, help: '最多 500 字' },
+      slots: { default: '<textarea />' },
+    })
+    expect(wrapper.classes()).toContain('business-field--span-2')
+    expect(wrapper.text()).toContain('最多 500 字')
+
+    const date = mountWithElement(BusinessDatePicker, {
+      props: { modelValue: '2026-01-01', error: '日期无效' },
+    })
+    expect(date.text()).toContain('日期无效')
+    expect(date.find('.is-error').exists()).toBe(true)
+  })
+
 describe('SearchPanel contract', () => {
-  it('serializes only whitelisted non-empty filters and resets to page one', async () => {
+  it('preserves typed values, drops empty values and only exposes whitelisted filters', async () => {
     const wrapper = mount(SearchPanel, {
       global: { plugins: [ElementPlus] },
       props: {
-        modelValue: { name: ' 员工 ', status: '', page: '2', rogue: 'x' },
-        whitelist: ['name', 'status', 'page'],
+        modelValue: { name: ' 员工 ', status: '', page: 2, enabled: false, empty: null, missing: undefined, range: ['2026-01-01', '2026-01-31'], rogue: 'x' },
+        defaults: {},
+        whitelist: ['name', 'status', 'page', 'enabled', 'empty', 'missing', 'range'],
       },
-      slots: { default: '<input aria-label="姓名" v-model="name" />' },
+      slots: { default: '<input aria-label="姓名" />' },
     })
 
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('query')?.at(-1)?.[0]).toEqual({ name: '员工', page: '2' })
+    expect(wrapper.emitted('query')?.at(-1)?.[0]).toEqual({
+      name: ' 员工 ',
+      page: 2,
+      enabled: false,
+      range: ['2026-01-01', '2026-01-31'],
+    })
+    expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+  })
+
+  it('resets to a cloned defaults snapshot and emits exactly one reset query', async () => {
+    const defaults = { status: 'OPEN', page: 1, range: ['2026-01-01', '2026-01-31'] }
+    const wrapper = mount(SearchPanel, {
+      global: { plugins: [ElementPlus] },
+      props: { modelValue: { status: 'CLOSED', page: 3 }, defaults },
+      slots: { default: '<input aria-label="姓名" />' },
+    })
 
     await wrapper.findAllComponents({ name: 'ElButton' })[1]!.trigger('click')
+    const resetValue = wrapper.emitted('reset')?.at(-1)?.[0]
+    expect(resetValue).toEqual(defaults)
+    expect(resetValue).not.toBe(defaults)
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual(defaults)
     expect(wrapper.emitted('reset')).toHaveLength(1)
-    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({})
+    expect(wrapper.emitted('query')).toBeUndefined()
+  })
+
+  it('renders a search field as a real left-label form item', async () => {
+    const wrapper = mount(SearchField, {
+      global: { plugins: [ElementPlus] },
+      props: { label: '状态', prop: 'status' },
+      slots: { default: '<input />' },
+    })
+
+    const item = wrapper.findComponent({ name: 'ElFormItem' })
+    expect(item.exists()).toBe(true)
+    expect(item.props('label')).toBe('状态')
+    expect(item.props('prop')).toBe('status')
+    expect(item.props('labelWidth')).toBe('80px')
   })
 })

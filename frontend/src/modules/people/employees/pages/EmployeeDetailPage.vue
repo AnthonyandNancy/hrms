@@ -13,6 +13,8 @@ import EmployeeTabs from '../components/EmployeeTabs.vue'
 import EmployeeProfileSection from '../components/EmployeeProfileSection.vue'
 import EmployeeFileList from '../components/EmployeeFileList.vue'
 import EmployeeChangeList from '../components/EmployeeChangeList.vue'
+import MovementFormDrawer from '@/modules/people/lifecycle/components/MovementFormDrawer.vue'
+import { allowedMovementKinds, listEmployees, listOrgUnits, movementKindLabel, type EmployeeOption, type MovementCreateResult, type MovementKind, type OrgUnitOption } from '@/modules/people/lifecycle/api'
 import {
   archiveEmployee,
   getEmployee,
@@ -61,6 +63,7 @@ const requestId = ref<string | null>(null)
 const employee = ref<EmployeeRecord | null>(null)
 const busy = ref(false)
 const actionError = ref<string | null>(null)
+const message = ref<string | null>(null)
 const tabOverride = ref<EmployeeTabKey | null>(null)
 
 function routeEmploymentId(): number | null {
@@ -85,6 +88,11 @@ const activeTab = computed<EmployeeTabKey>(() => {
 const canEdit = computed(() => session.can('people.employee.manage'))
 const canArchive = computed(() => session.can('people.employee.archive'))
 const canRestore = computed(() => session.can('people.employee.restore'))
+const movementKinds = computed(() => allowedMovementKinds(session.capabilities))
+const movementOpen = ref(false)
+const movementKind = ref<MovementKind>('transfer')
+const movementEmployees = ref<EmployeeOption[]>([])
+const movementOrgUnits = ref<OrgUnitOption[]>([])
 
 const displayName = computed(() => {
   const value = employee.value?.person_name
@@ -95,6 +103,55 @@ const displayEmployeeNo = computed(() => {
   const value = employee.value?.employee_no
   return typeof value === 'string' && value.trim() !== '' ? value : null
 })
+
+const canMove = computed(() => movementKinds.value.length > 0 && employee.value !== null && !isArchived.value)
+
+const isArchived = computed(() => {
+  const record = employee.value
+  if (record === null) return false
+  return record.archived_at !== null && record.archived_at !== undefined
+    || record.status === 'ARCHIVED'
+})
+
+function movementOption(): EmployeeOption | null {
+  const record = employee.value
+  if (record === null) return null
+  return {
+    employmentId: record.employment_id,
+    assignmentId: record.current_assignment?.id ?? null,
+    name: record.person_name ?? `员工 #${record.employment_id}`,
+    employeeNo: record.employee_no ?? '',
+    status: record.status,
+    validFrom: record.valid_from ?? null,
+  }
+}
+
+async function openMovement(kind: MovementKind): Promise<void> {
+  if (!movementKinds.value.includes(kind) || movementOption() === null) return
+  movementKind.value = kind
+  const own = movementOption()
+  movementEmployees.value = own === null ? [] : [own]
+  movementOrgUnits.value = []
+  movementOpen.value = true
+  const asOf = employee.value?.valid_from ?? undefined
+  const [employees, orgUnits] = await Promise.all([
+    listEmployees(asOf).catch(() => movementEmployees.value),
+    listOrgUnits(asOf).catch(() => []),
+  ])
+  movementEmployees.value = employees.some((row) => row.employmentId === own?.employmentId)
+    ? employees
+    : [...movementEmployees.value, ...employees]
+  movementOrgUnits.value = orgUnits
+}
+
+function onMovementCreated(result: MovementCreateResult): void {
+  actionError.value = null
+  if (result.caseNo !== '') {
+    actionError.value = null
+    message.value = `${movementKindLabel(movementKind.value)}已提交：${result.caseNo}`
+  }
+  void load()
+}
 
 const pageTitle = computed(() =>
   displayEmployeeNo.value === null ? displayName.value : `${displayName.value} · ${displayEmployeeNo.value}`,
@@ -301,15 +358,19 @@ watch(
 
     <template v-else-if="loaded && employee !== null">
       <div v-if="actionError" class="employee-detail__action-error" role="alert">{{ actionError }}</div>
+      <p v-if="message" class="employee-detail__action-success" role="status" data-testid="employee-movement-success">{{ message }}</p>
       <EmployeeSummary
         :employee="employee"
         :can-edit="canEdit"
         :can-archive="canArchive"
         :can-restore="canRestore"
         :busy="busy"
+        :movement-kinds="movementKinds"
+        :can-move="canMove"
         @edit="editEmployee"
         @archive="archive"
         @restore="restore"
+        @move="openMovement"
       />
       <EmployeeTabs
         :employment-id="employee.employment_id"
@@ -358,6 +419,16 @@ watch(
         :employment-id="employee.employment_id"
       />
     </template>
+
+    <MovementFormDrawer
+      v-if="movementOpen"
+      v-model="movementOpen"
+      :allowed-kinds="movementKinds"
+      :employees="movementEmployees"
+      :org-units="movementOrgUnits"
+      :initial-employment-id="employee?.employment_id ?? null"
+      @created="onMovementCreated"
+    />
   </PageShell>
 </template>
 
@@ -414,6 +485,15 @@ watch(
   font-size: 13px;
   background: #fef2f2;
   border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.employee-detail__action-success {
+  padding: 10px 12px;
+  color: #166534;
+  font-size: 13px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
   border-radius: 8px;
 }
 </style>

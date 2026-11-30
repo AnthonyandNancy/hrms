@@ -84,9 +84,8 @@ function alertSummary(alert: DashboardContractAlert): string {
       <div v-else-if="headcount?.status === 'AVAILABLE'" class="panel__body">
         <p class="empty-inline">当前授权范围没有可展示的部门人数。</p>
       </div>
-      <div v-else class="panel__body dashboard-unavailable" data-testid="dashboard-departments-unavailable">
-        <p><strong>{{ metricState(headcount) }}</strong></p>
-        <p class="small muted">{{ metricReason(headcount) }}</p>
+      <div v-else class="panel__body" data-testid="dashboard-departments-unavailable">
+        <p class="empty-inline">{{ metricState(headcount) }}；请查看页面顶部的指标说明。</p>
       </div>
     </section>
 
@@ -120,9 +119,8 @@ function alertSummary(alert: DashboardContractAlert): string {
       <div v-else-if="headcount?.status === 'AVAILABLE'" class="panel__body">
         <p class="empty-inline">当前授权范围没有可展示的员工状态构成。</p>
       </div>
-      <div v-else class="panel__body dashboard-unavailable" data-testid="dashboard-workforce-unavailable">
-        <p><strong>{{ metricState(headcount) }}</strong></p>
-        <p class="small muted">{{ metricReason(headcount) }}</p>
+      <div v-else class="panel__body" data-testid="dashboard-workforce-unavailable">
+        <p class="empty-inline">{{ metricState(headcount) }}；请查看页面顶部的指标说明。</p>
       </div>
     </section>
 
@@ -215,9 +213,8 @@ function alertSummary(alert: DashboardContractAlert): string {
       <div v-else-if="recruitmentMetric?.status === 'AVAILABLE'" class="panel__body">
         <p class="empty-inline">当前没有招聘阶段人数。</p>
       </div>
-      <div v-else class="panel__body dashboard-unavailable" data-testid="dashboard-recruitment-unavailable">
-        <p><strong>{{ metricState(recruitmentMetric) }}</strong></p>
-        <p class="small muted">{{ metricReason(recruitmentMetric) }}</p>
+      <div v-else class="panel__body" data-testid="dashboard-recruitment-unavailable">
+        <p class="empty-inline">{{ metricState(recruitmentMetric) }}；请查看页面顶部的指标说明。</p>
       </div>
     </section>
 
@@ -234,9 +231,8 @@ function alertSummary(alert: DashboardContractAlert): string {
         <strong class="tabular">{{ payrollAmount.value }} {{ payrollAmount.unit }}</strong>
         <RouterLink to="/payroll" class="small">进入薪资核算</RouterLink>
       </div>
-      <div v-else class="panel__body dashboard-unavailable" data-testid="dashboard-payroll-unavailable">
-        <p><strong>{{ metricState(payrollMetric) }}</strong></p>
-        <p class="small muted">{{ metricReason(payrollMetric) }}</p>
+      <div v-else class="panel__body" data-testid="dashboard-payroll-unavailable">
+        <p class="empty-inline">{{ metricState(payrollMetric) }}；请查看页面顶部的指标说明。</p>
       </div>
     </section>
   </div>

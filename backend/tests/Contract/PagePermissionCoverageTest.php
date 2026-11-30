@@ -306,7 +306,7 @@ final class PagePermissionCoverageTest extends TestCase
         return $operations;
     }
 
-    public function test_permission_catalog_is_deterministic_and_has_17_business_menu_groups(): void
+    public function test_permission_catalog_is_deterministic_and_has_16_business_menu_groups(): void
     {
         $first = (new PermissionResourceCatalog)->pages();
         $second = (new PermissionResourceCatalog)->pages();
@@ -321,6 +321,27 @@ final class PagePermissionCoverageTest extends TestCase
             }
         }
 
-        $this->assertCount(17, $businessGroups);
+        $this->assertCount(16, $businessGroups);
+        $this->assertArrayNotHasKey('员工异动', $businessGroups);
+        $this->assertArrayHasKey('员工档案', $businessGroups);
+    }
+
+    public function test_menu_merge_does_not_expand_role_page_assignments(): void
+    {
+        $assignments = new RolePageAssignmentCatalog;
+        $hrAdmin = array_column($assignments->pagesForRole('HR_ADMIN'), 'page_code');
+        $specialist = array_column($assignments->pagesForRole('HR_SPECIALIST'), 'page_code');
+        $lineManager = array_column($assignments->pagesForRole('LINE_MANAGER'), 'page_code');
+        $recruiter = array_column($assignments->pagesForRole('RECRUITER'), 'page_code');
+
+        foreach ([['HR_ADMIN', $hrAdmin], ['HR_SPECIALIST', $specialist], ['LINE_MANAGER', $lineManager]] as [$role, $codes]) {
+            $this->assertContains('hr-employees', $codes, $role);
+        }
+
+        $this->assertContains('hr-movements', $hrAdmin);
+        $this->assertContains('hr-movements', $specialist);
+        $this->assertNotContains('hr-movements', $lineManager);
+        $this->assertNotContains('hr-employees', $recruiter);
+        $this->assertNotContains('hr-movements', $recruiter);
     }
 }

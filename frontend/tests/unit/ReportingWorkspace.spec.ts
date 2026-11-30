@@ -286,7 +286,7 @@ describe('reporting workspace', () => {
     expect(wrapper.text()).not.toContain('MINOR_UNITS')
     expect(wrapper.text()).toContain('实时快照')
 
-    await wrapper.get('[data-testid="metric-card-headcount"]').trigger('click')
+    await wrapper.get('[data-testid="metric-drill-headcount"]').trigger('click')
     await flushPromises()
 
     const router = wrapper.vm.$router

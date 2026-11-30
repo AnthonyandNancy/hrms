@@ -2,7 +2,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ActionGate from '@/components/ActionGate.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import AttendanceDateTimePicker from '../components/AttendanceDateTimePicker.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
@@ -97,7 +98,8 @@ const selectedMonth = ref('')
 const employeeFilter = ref<number | null>(null)
 const orgUnitFilter = ref<number | null>(null)
 const filterPickerDate = todayBusinessDate()
-const filterForm = reactive({ month: '' })
+const filterForm = reactive({ month: '', employee: null as number | null, orgUnit: null as number | null })
+const appliedFilters = reactive({ month: '', employee: null as number | null, orgUnit: null as number | null })
 
 watch(
   () => filterForm.month,
@@ -105,6 +107,8 @@ watch(
     if (/^\d{4}-\d{2}$/.test(value)) selectedMonth.value = value
   },
 )
+watch(() => filterForm.employee, (value) => { employeeFilter.value = value })
+watch(() => filterForm.orgUnit, (value) => { orgUnitFilter.value = value })
 
 const recordsPage = ref<AttendancePage<AttendanceRecord> | null>(null)
 const punchesPage = ref<AttendancePage<AttendancePunch> | null>(null)
@@ -260,11 +264,10 @@ function syncMonthForm(): void {
 
 async function loadPeriod(): Promise<void> {
   if (!canRead.value) return
-  const needsSubject = activeTab.value === 'summary'
-    || (['calendar', 'exceptions', 'corrections'].includes(activeTab.value) && currentEmployeeId.value === null)
-  // Management actors must choose the subject explicitly. SELF actors keep
-  // reading their historical self projection without a picker.
-  if (!isSelfSubject.value && currentEmployeeId.value === null) {
+  // The month/calendar projection is inherently single-subject. Detail and
+  // punch tabs use their own authorized range reads and may omit a subject.
+  const monthTab = ['summary', 'calendar'].includes(activeTab.value)
+  if (monthTab && !isSelfSubject.value && currentEmployeeId.value === null) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null
@@ -272,7 +275,7 @@ async function loadPeriod(): Promise<void> {
     loaded.value = true
     return
   }
-  if (!hasEmployment.value && needsSubject) {
+  if (monthTab && !hasEmployment.value && currentEmployeeId.value === null) {
     period.value = null
     managementPeriod.value = null
     exceptions.value = null
@@ -391,7 +394,7 @@ async function loadRules(): Promise<void> {
   rulesLoading.value = true
   rulesError.value = ''
   try {
-    rules.value = await getAttendanceRules(activePeriod.value?.month ?? selectedMonth.value)
+    rules.value = await getAttendanceRules(activePeriod.value?.month ?? (selectedMonth.value === '' ? '' : `${selectedMonth.value}-01`))
   } catch (reason) {
     rules.value = []
     rulesError.value = `考勤规则加载失败：${errorCopy(reason)}`
@@ -478,7 +481,6 @@ async function loadActiveTab(): Promise<void> {
       await loadPeriod()
       break
     case 'punches':
-      if (hasEmployment.value) await loadPeriod()
       await Promise.all([loadRecords(), loadPunches()])
       break
     case 'calendar':
@@ -506,10 +508,23 @@ async function loadActiveTab(): Promise<void> {
 
 function applyFilters(): void {
   if (filterForm.month !== '') selectedMonth.value = filterForm.month
+  appliedFilters.month = selectedMonth.value
+  appliedFilters.employee = employeeFilter.value
+  appliedFilters.orgUnit = orgUnitFilter.value
   recordsPageNumber.value = 1
   schedulePageNumber.value = 1
   tabQuery(activeTab.value)
   void loadActiveTab()
+}
+
+function resetFilters(): void {
+  filterForm.month = ''
+  filterForm.employee = null
+  filterForm.orgUnit = null
+  employeeFilter.value = null
+  orgUnitFilter.value = null
+  selectedMonth.value = ''
+  applyFilters()
 }
 
 function openCorrection(businessDate = '', employmentId: number | null = null): void {
@@ -680,7 +695,7 @@ onMounted(async () => {
         <p class="page-header__breadcrumb">假勤与薪酬 · 考勤打卡</p>
         <h1 class="page-header__title">考勤工作台</h1>
         <p class="page-header__description">
-          本人打卡与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。
+          考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。
         </p>
       </div>
       <div class="page-header__actions">
@@ -723,29 +738,26 @@ onMounted(async () => {
         </el-button>
       </nav>
 
-      <BusinessForm
-        :model="filterForm"
-        :columns="2"
-        class="attendance-workspace__filters"
+      <SearchPanel
+        :model-value="filterForm"
+        :defaults="{ month: '', employee: null, orgUnit: null }"
+        :whitelist="['month', 'employee', 'orgUnit']"
+        :loading="loading"
         aria-label="考勤筛选"
-        @submit="applyFilters"
+        data-testid="attendance-filters"
+        @query="applyFilters"
+        @reset="resetFilters"
       >
-        <label class="attendance-workspace__field">
-          <span>业务月份</span>
+        <SearchField label="业务月份" prop="month">
           <AttendanceDateTimePicker v-model="filterForm.month" type="month" data-testid="attendance-month" />
-        </label>
-        <label class="attendance-workspace__picker">
-          <span>员工</span>
-          <EmployeePicker v-model="employeeFilter" :as-of="filterPickerDate" data-testid="attendance-employee-picker" label="筛选员工" />
-        </label>
-        <label class="attendance-workspace__picker">
-          <span>组织单元</span>
-          <DepartmentPicker v-model="orgUnitFilter" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
-        </label>
-        <div class="attendance-workspace__filter-actions">
-          <el-button type="primary" native-type="submit" :loading="loading">应用筛选</el-button>
-        </div>
-      </BusinessForm>
+        </SearchField>
+        <SearchField label="员工" prop="employee">
+          <EmployeePicker v-model="filterForm.employee" :as-of="filterPickerDate" data-testid="attendance-employee-picker" label="筛选员工" />
+        </SearchField>
+        <SearchField label="组织单元" prop="orgUnit">
+          <DepartmentPicker v-model="filterForm.orgUnit" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
+        </SearchField>
+      </SearchPanel>
 
       <p v-if="tabHint" class="attendance-workspace__hint" role="status">{{ tabHint }}</p>
       <p v-if="actionMessage" class="attendance-workspace__success" role="status">{{ actionMessage }}</p>

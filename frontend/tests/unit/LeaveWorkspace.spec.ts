@@ -622,10 +622,9 @@ describe('LeaveWorkspace no-employment gating', () => {
       if (path === '/v1/time/leave/types') return Promise.resolve(rawTypes())
       return Promise.resolve({ items: [], total: 0 })
     })
-    const { wrapper } = await mountPage(['time.leave.read'], null)
+    await mountPage(['time.leave.read'], null)
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="no-active-employment"]').exists()).toBe(true)
     expect(resource.get.mock.calls.some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
   })
 })

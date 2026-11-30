@@ -7,6 +7,8 @@ import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessTimePicker from './BusinessTimePicker.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import {
   COMPENSATION_PREFERENCE_LABELS,
   stableSubmissionKey,
@@ -67,6 +69,7 @@ const preferenceOptions = [
 ]
 
 const form = reactive({
+  employmentId: null as number | null,
   businessDate: '',
   startTime: '18:00',
   endTime: '20:00',
@@ -74,6 +77,7 @@ const form = reactive({
   compensation: 'TIMEOFF' as 'PAY' | 'TIMEOFF',
 })
 
+const pickerDate = todayBusinessDate()
 const submitting = ref(false)
 const validationMessage = ref('')
 const serverError = ref<{ message: string; requestId: string | null; fieldErrors: Record<string, string[]> } | null>(null)
@@ -134,6 +138,10 @@ function minutesLabel(minutes: number | null): string {
 }
 
 function validate(): boolean {
+  if (form.employmentId === null) {
+    validationMessage.value = '请选择加班员工。'
+    return false
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.businessDate)) {
     validationMessage.value = '请选择有效的加班日期。'
     return false
@@ -208,7 +216,7 @@ async function submit(): Promise<void> {
         businessDate: form.businessDate,
         declaredMinutes: plannedMinutes.value,
         reason: form.reason.trim(),
-        employmentId: props.subjectEmploymentId,
+        employmentId: form.employmentId,
       },
       submissionKey.value.key,
     )
@@ -239,6 +247,16 @@ async function submit(): Promise<void> {
       <p class="overtime-drawer__muted">
         申报计划时段与原因；实际分钟由有确认权限的审批人单独确认。
       </p>
+
+      <label class="overtime-drawer__field">
+        <span>加班员工</span>
+        <EmployeePicker
+          v-model="form.employmentId"
+          :as-of="pickerDate"
+          data-testid="overtime-request-employee"
+          label="选择加班员工"
+        />
+      </label>
 
       <section class="overtime-drawer__policy" data-testid="overtime-policy" aria-label="当前适用加班政策">
         <div class="overtime-drawer__policy-head">

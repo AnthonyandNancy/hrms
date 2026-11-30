@@ -261,6 +261,36 @@ describe('EmployeeDetailPage', () => {
     expect(actionButton(wrapper, '恢复')).toBeUndefined()
   })
 
+  it('shows movement quick actions only with their lifecycle capabilities', async () => {
+    const { wrapper } = await mountPage('/hr/employees/1', [
+      'people.employee.read',
+      'lifecycle.probation.manage',
+      'lifecycle.transfer.manage',
+      'lifecycle.terms.manage',
+      'lifecycle.offboard.manage',
+    ])
+
+    expect(wrapper.find('[data-testid="employee-move-probation"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="employee-move-transfer"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="employee-move-salary"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="employee-move-offboarding"]').exists()).toBe(true)
+
+    const readOnly = await mountPage('/hr/employees/1', ['people.employee.read'])
+    expect(readOnly.wrapper.find('[data-testid^="employee-move-"]').exists()).toBe(false)
+  })
+
+  it('prefills the movement drawer from the employee record', async () => {
+    const { wrapper } = await mountPage('/hr/employees/1', [
+      'people.employee.read',
+      'lifecycle.transfer.manage',
+    ])
+
+    await wrapper.get('[data-testid="employee-move-transfer"]').trigger('click')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('合成员工（E0001）')
+  })
+
   it('names the employee in the archive confirmation and calls the archive command', async () => {
     dialogs.prompt.mockResolvedValue({ value: '合成员工离职归档' })
     const { wrapper } = await mountPage()

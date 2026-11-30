@@ -341,7 +341,7 @@ describe('AttendanceWorkspace correction and exceptions', () => {
 
     // Management views never fall back to the logged-in employee; the subject
     // must be selected explicitly through the scoped EmployeePicker.
-    await wrapper.get('[data-testid="employee-option-1"]').trigger('click')
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 1)
     await flushPromises()
     await wrapper.get('[data-testid="attendance-tab-exceptions"]').trigger('click')
     await flushPromises()

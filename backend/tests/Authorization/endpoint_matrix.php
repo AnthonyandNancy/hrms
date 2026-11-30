@@ -1719,6 +1719,12 @@ return [
         'risk' => 'medium',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export'],
     ],
+    'GET /v1/travel/requests/{id}' => [
+        'capability' => 'time.travel.read',
+        'anchor' => 'COMPANY',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'field_or_export'],
+    ],
     'POST /v1/travel/requests' => [
         'capability' => 'time.travel.request',
         'anchor' => 'COMPANY',

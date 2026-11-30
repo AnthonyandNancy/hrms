@@ -628,6 +628,28 @@ final class TravelService
      * @param  list<int>  $managedEmploymentIds
      * @param  list<int>|null  $employmentScope
      */
+    /**
+     * Single authorized travel request projection. The caller has already
+     * resolved the employment scope; this method only composes the same
+     * payload used by the ledger and includes the pending change/link facts.
+     *
+     * @return array<string, mixed>
+     */
+    public function requestDetail(BusinessTripRecord $record): array
+    {
+        $change = TravelRequestChange::query()
+            ->where('travel_id', (int) $record->id)
+            ->where('status', TravelRequestChange::STATUS_PENDING)
+            ->first();
+
+        return $this->requestPayload(
+            $record,
+            $record->case_id !== null ? $this->workflow->case((int) $record->case_id) : null,
+            $change,
+            $this->activeAttendanceLink($record),
+        );
+    }
+
     public function requestProjection(
         int $selfEmploymentId,
         array $managedEmploymentIds,

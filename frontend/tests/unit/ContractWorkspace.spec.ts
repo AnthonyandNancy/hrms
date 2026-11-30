@@ -21,6 +21,7 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import ContractWorkspacePage from '@/modules/people/contracts/pages/ContractWorkspacePage.vue'
 import ContractDetailPage from '@/modules/people/contracts/pages/ContractDetailPage.vue'
 
@@ -57,15 +58,16 @@ const NativeInputStub = defineComponent({
 const NativeSelectStub = defineComponent({
   inheritAttrs: false,
   props: { modelValue: { type: String, default: '' } },
-  emits: ['update:modelValue'],
+  emits: ['update:modelValue', 'visible-change'],
   setup(_props, { emit }) {
     return {
       onChange: (event: Event) => {
         emit('update:modelValue', (event.target as HTMLSelectElement).value)
       },
+      onClick: () => emit('visible-change', true),
     }
   },
-  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange"><slot /></select>`,
+  template: `<select v-bind="$attrs" :value="modelValue" @change="onChange" @click="onClick"><slot /></select>`,
 })
 
 // eslint-disable-next-line vue/one-component-per-file
@@ -315,7 +317,7 @@ describe('contract workspace', () => {
 
     await wrapper.get('[data-testid="contract-create"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="employee-option-1"]').trigger('click')
+    wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 1)
     await wrapper.get('[data-testid="contract-no"]').setValue('CT-2027-0099')
     await wrapper.get('[data-testid="contract-start"]').setValue('2027-01-01')
     await wrapper.get('[data-testid="contract-end"]').setValue('2026-12-31')
@@ -510,6 +512,9 @@ describe('contract workspace', () => {
 
     const wrapper = await mountPage(ContractWorkspacePage, '/hr/contracts')
     await wrapper.get('[data-testid="contract-create"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.findComponent(EmployeePicker).find('select').trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="contract-employee-manual"]').exists()).toBe(false)

@@ -474,6 +474,14 @@ export async function getTravelRequests(filters: TravelRequestFilters = {}): Pro
   }
 }
 
+export async function getTravelRequest(travelId: number): Promise<TravelRequest> {
+  if (!Number.isSafeInteger(travelId) || travelId < 1) {
+    throw new ApiError('VALIDATION_FAILED', '请选择有效的出差申请。', { status: 422 })
+  }
+  const raw = await resourceGet<RawRecord>(`/v1/travel/requests/${travelId}`)
+  return normaliseTravelRequest(raw)
+}
+
 export async function submitTravelRequest(
   input: TravelRequestInput,
   idempotencyKey: string,

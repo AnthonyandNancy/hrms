@@ -143,3 +143,54 @@ test('allows raw hex only in the shared token source', () => {
   assert.equal(result.ok, false)
   assert.ok(result.failures.join('\n').includes('frontend/src/shared/ui/Example.vue'))
 })
+
+test('rejects permanent picker listboxes and forms without field props', () => {
+  const result = auditUiPrimitives({
+    files: [
+      {
+        path: 'frontend/src/modules/example/BadForm.vue',
+        nodes: [
+          node('business-form', [], 1, [node('el-input', [], 2)]),
+          node('el-form-item', [], 3, [node('el-select', [], 4)]),
+          node('ul', [attribute('role', 'listbox')], 5),
+        ],
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const text = result.failures.join('\n')
+  assert.ok(text.includes('must be wrapped in BusinessField/ElFormItem'))
+  assert.ok(text.includes('ElFormItem must declare a prop'))
+  assert.ok(text.includes('permanent picker listbox'))
+})
+
+test('enforces the V2.6 legacy layout and color selectors in main.css', () => {
+  const result = auditStyles({
+    files: [
+      {
+        path: 'frontend/src/styles/main.css',
+        source: '.page { max-width: 1480px; }\n.filters { display: flex; }\n.el-button--primary { --el-button-hover-bg-color: #176375; }\n',
+      },
+    ],
+  })
+
+  assert.equal(result.ok, false)
+  const text = result.failures.join('\n')
+  assert.ok(text.includes('legacy centered .page max-width'))
+  assert.ok(text.includes('legacy .filters layout owner'))
+  assert.ok(text.includes('legacy green primary hover'))
+})
+
+test('main.css keeps its tracked palette debt but not legacy layout debt', () => {
+  const result = auditStyles({
+    files: [
+      {
+        path: 'frontend/src/styles/main.css',
+        source: '.panel { background: #fafcfb; padding: 18px; }\n',
+      },
+    ],
+  })
+
+  assert.deepEqual(result, { ok: true, failures: [] })
+})

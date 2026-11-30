@@ -167,4 +167,57 @@ final class TravelRequestTest extends TimeHttpTestCase
             'reason' => 'Trying another employee trip.',
         ], ['Idempotency-Key' => 'travel-cancel-other'])->assertNotFound();
     }
+
+    public function test_travel_detail_reads_by_id_within_scope_and_hides_other_rows(): void
+    {
+        $this->people->add(TimeTestFixtures::employment(2));
+        $own = BusinessTripRecord::query()->create([
+            'employment_id' => 1,
+            'from_date' => '2026-12-05',
+            'to_date' => '2026-12-07',
+            'destination' => 'Synthetic Detail City',
+            'purpose' => 'Synthetic detail read.',
+            'status' => 'PENDING_APPROVAL',
+            'created_at' => $this->clock->now(),
+        ]);
+        $other = BusinessTripRecord::query()->create([
+            'employment_id' => 2,
+            'from_date' => '2026-12-08',
+            'to_date' => '2026-12-09',
+            'destination' => 'Synthetic Hidden City',
+            'purpose' => 'Synthetic hidden detail.',
+            'status' => 'PENDING_APPROVAL',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: [
+            'time.travel.read',
+        ]));
+
+        $this->getJson("/v1/travel/requests/{$own->id}")
+            ->assertOk()
+            ->assertJsonPath('data.travel_id', $own->id)
+            ->assertJsonPath('data.destination', 'Synthetic Detail City');
+
+        $this->getJson("/v1/travel/requests/{$other->id}")->assertNotFound();
+        $this->getJson('/v1/travel/requests/999999')->assertNotFound();
+    }
+
+    public function test_travel_detail_requires_the_read_capability(): void
+    {
+        $record = BusinessTripRecord::query()->create([
+            'employment_id' => 1,
+            'from_date' => '2026-12-05',
+            'to_date' => '2026-12-07',
+            'purpose' => 'Synthetic no capability detail.',
+            'status' => 'PENDING_APPROVAL',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->actAsHttp(TimeTestFixtures::actor(employmentId: 1, capabilities: [
+            'time.travel.request',
+        ]));
+
+        $this->getJson("/v1/travel/requests/{$record->id}")->assertForbidden();
+    }
 }

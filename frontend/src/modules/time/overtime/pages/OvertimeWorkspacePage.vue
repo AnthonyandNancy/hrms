@@ -7,8 +7,8 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, todayBusinessDate } from '@/utils/format'
 import ErrorState from '@/components/ErrorState.vue'
-import LoadingState from '@/components/LoadingState.vue'
 import NoActiveEmploymentState from '@/components/NoActiveEmploymentState.vue'
+import LoadingState from '@/components/LoadingState.vue'
 import OvertimeRequestDrawer from '../components/OvertimeRequestDrawer.vue'
 import OvertimePolicyPanel from '../components/OvertimePolicyPanel.vue'
 import OvertimeConfirmPanel from '../components/OvertimeConfirmPanel.vue'
@@ -30,10 +30,9 @@ import {
 
 defineOptions({ name: 'OvertimeWorkspacePage' })
 
-type TabName = 'mine' | 'requests' | 'policies' | 'confirm' | 'timeoff' | 'settlement'
+type TabName = 'requests' | 'policies' | 'confirm' | 'timeoff' | 'settlement'
 
 const TABS: Array<{ name: TabName; label: string }> = [
-  { name: 'mine', label: '员工加班' },
   { name: 'requests', label: '加班台账' },
   { name: 'policies', label: '加班规则' },
   { name: 'confirm', label: '加班确认' },
@@ -42,19 +41,6 @@ const TABS: Array<{ name: TabName; label: string }> = [
 ]
 
 
-const MINE_REQUEST_COLUMNS: DataTableColumn[] = [
-  { key: 'businessDateLabel', label: '业务日期' }, { key: 'minutesLabel', label: '申报 / 确认' },
-  { key: 'statusLabel', label: '状态' }, { key: 'reason', label: '原因' },
-  { key: 'policyVersionLabel', label: '规则版本' }, { key: 'settlementLabel', label: '结算' },
-]
-const mineRequestRows = computed<Array<Record<string, unknown>>>(() => mineRequests.value.map((request) => ({
-  ...request,
-  businessDateLabel: formatBusinessDate(request.businessDate),
-  minutesLabel: `${request.declaredMinutes} / ${request.confirmedMinutes ?? '待确认'} 分钟`,
-  statusLabel: overtimeStatusLabel(request.status),
-  policyVersionLabel: request.policyVersionId !== null ? `v${String(request.policySnapshot?.version ?? request.policyVersionId)}` : '确认时快照',
-  settlementLabel: request.settlementMethod === null ? '待结算' : request.settlementMethod === 'PAY' ? '折算加班费' : '调休',
-})))
 const LEDGER_REQUEST_COLUMNS: DataTableColumn[] = [
   { key: 'employeeLabel', label: '员工' }, { key: 'businessDateLabel', label: '业务日期' },
   { key: 'minutesLabel', label: '申报 / 确认' }, { key: 'statusLabel', label: '状态' },
@@ -94,7 +80,7 @@ const canSettle = computed(() => session.can('time.overtime.settle'))
 const canManagePolicy = computed(() => session.can('time.overtime.manage'))
 const canReadTimeoff = computed(() => session.can('time.timeoff.read'))
 
-const tab = ref<TabName>('mine')
+const tab = ref<TabName>('requests')
 const selectedEmploymentId = ref<number | null>(null)
 const subjectDate = ref(todayBusinessDate())
 const loading = ref(false)
@@ -126,8 +112,7 @@ const visibleTabs = computed(() =>
 )
 
 const teamView = computed(() => canConfirm.value || canManagePolicy.value || canSettle.value)
-const mineRequests = computed(() => selfRequests.value?.items ?? [])
-const ledgerRequests = computed(() => (teamView.value ? teamRequests.value?.items ?? [] : mineRequests.value))
+const ledgerRequests = computed<OvertimeRequest[]>(() => (teamView.value ? teamRequests.value?.items ?? [] : selfRequests.value?.items ?? []))
 const pendingConfirm = computed(() =>
   ledgerRequests.value.filter((request) => request.status === 'APPROVED'),
 )
@@ -141,12 +126,13 @@ const confirmedRows = computed(() =>
 const frozenRows = computed(() => settlements.value?.items.filter((row) => row.payrollPeriodFrozen === true) ?? [])
 
 function normaliseTab(value: unknown): TabName {
-  return TABS.some((candidate) => candidate.name === value) ? (value as TabName) : 'mine'
+  if (value === 'mine') return 'requests'
+  return TABS.some((candidate) => candidate.name === value) ? (value as TabName) : 'requests'
 }
 
 function syncTab(): void {
   const next = normaliseTab(route.query.tab)
-  tab.value = visibleTabs.value.some((candidate) => candidate.name === next) ? next : 'mine'
+  tab.value = visibleTabs.value.some((candidate) => candidate.name === next) ? next : 'requests'
   // An invalid query must be normalised in the URL as well as in local state;
   // otherwise a copied link keeps an unsupported tab forever.
   if (route.query.tab !== tab.value) {
@@ -196,18 +182,15 @@ async function load(): Promise<void> {
   const failures: string[] = []
   const partialReasons: string[] = []
   const subjectId = selectedEmploymentId.value
-  // A management change is always scoped to the explicitly selected employee.
-  // Without a management capability a SELF actor may still read their own
-  // historical projection; the server resolves that subject, never the client.
   const selfSubjectRead = subjectId !== null || (!teamView.value && hasEmployment.value)
   const [policyResult, requestResult, timeoffResult, settlementResult] = await Promise.all([
     getOvertimePolicies().then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason })),
     Promise.all([
-      (selfSubjectRead
-        ? getOvertimeRequests(subjectId !== null ? { employmentId: subjectId } : {})
-        : Promise.resolve(null)).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason })),
-      teamView.value && subjectId !== null
-        ? getOvertimeRequests({ view: 'team', employmentId: subjectId }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+      selfSubjectRead
+        ? getOvertimeRequests({ view: 'self', ...(subjectId !== null ? { employmentId: subjectId } : {}) }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
+        : Promise.resolve({ ok: true as const, value: null }),
+      teamView.value
+        ? getOvertimeRequests({ view: 'team', ...(subjectId !== null ? { employmentId: subjectId } : {}) }).then((value) => ({ ok: true as const, value })).catch((reason: unknown) => ({ ok: false as const, reason }))
         : Promise.resolve({ ok: true as const, value: null }),
     ]),
     canReadTimeoff.value && selfSubjectRead
@@ -294,10 +277,6 @@ watch(selectedEmploymentId, () => {
 
 function openDrawer(): void {
   if (!canRequest.value || !hasPolicy.value) return
-  if (selectedEmploymentId.value === null && teamView.value) {
-    actionError.value = '请先选择员工；管理视角不会默认使用登录账号本人。'
-    return
-  }
   actionMessage.value = ''
   actionError.value = ''
   drawerOpen.value = true
@@ -353,19 +332,6 @@ onMounted(() => {
         <el-button :disabled="loading || !canRead" @click="load">刷新</el-button>
       </div>
     </header>
-
-    <section v-if="canRead" class="overtime-workspace__subject">
-      <label>
-        <span>员工</span>
-        <EmployeePicker
-          v-model="selectedEmploymentId"
-          :as-of="subjectDate"
-          data-testid="overtime-subject"
-          label="选择加班员工"
-        />
-      </label>
-      <span class="overtime-workspace__hint">管理加班必须显式选择员工；员工可选择本人，但审批仍由独立工作流完成。</span>
-    </section>
 
     <p v-if="actionMessage" class="overtime-workspace__success" role="status" data-testid="overtime-success">
       {{ actionMessage }}
@@ -427,22 +393,34 @@ onMounted(() => {
         </section>
 
         <NoActiveEmploymentState
-          v-if="tab === 'mine' && selectedEmploymentId === null && (teamView || !hasEmployment)"
-          :title="teamView ? '请选择员工' : '当前账号未绑定员工'"
-          :description="teamView ? '管理加班必须显式选择员工；台账、规则、确认与结算仍按授权范围使用。' : '本人加班需要员工任职绑定；台账、规则、确认与结算仍按授权范围使用。'"
+          v-if="tab === 'requests' && selectedEmploymentId === null && !teamView && !hasEmployment"
+          title="当前账号未绑定员工"
+          description="本人加班需要员工任职绑定；管理账号仍可按授权范围查看团队台账与规则。"
         />
-        <section
-          v-if="tab === 'mine' && (selectedEmploymentId !== null || (!teamView && hasEmployment))"
-          class="overtime-workspace__panel"
-          data-testid="overtime-panel-mine"
-        >
+
+        <section v-if="tab === 'requests'" class="overtime-workspace__panel" data-testid="overtime-panel-requests">
           <header class="overtime-workspace__panel-header">
             <div>
-              <h2>员工加班</h2>
-              <p>本人申请与审批/确认进度；申报分钟和确认分钟分别保存。</p>
+              <h2>加班台账</h2>
+              <p>按授权范围读取；选择员工可缩小范围。SELF 仅本人，MANAGED 仅直属，COMPANY 全量。</p>
             </div>
-            <span class="overtime-workspace__badge">{{ mineRequests.length }} 条</span>
+            <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
           </header>
+
+          <div class="overtime-workspace__subject">
+            <label>
+              <span>员工</span>
+              <EmployeePicker
+                v-model="selectedEmploymentId"
+                :as-of="subjectDate"
+                data-testid="overtime-subject"
+                label="筛选加班员工"
+              />
+            </label>
+            <span class="overtime-workspace__hint">
+              留空查看授权范围台账；登记、调休与结算仍要求明确员工。
+            </span>
+          </div>
 
           <dl class="overtime-workspace__policy-summary">
             <div>
@@ -465,32 +443,6 @@ onMounted(() => {
               </dd>
             </div>
           </dl>
-
-          <p v-if="mineRequests.length === 0" class="overtime-workspace__empty" data-testid="overtime-mine-empty" role="status">
-            暂无本人加班申请。{{ canRequest && hasPolicy ? '点击“申请加班”提交计划时段。' : '当前账号仅可查看。' }}
-          </p>
-
-          <DataTable
-            v-else
-            :columns="MINE_REQUEST_COLUMNS"
-            :rows="mineRequestRows"
-            :total="mineRequestRows.length"
-            :page="1"
-            :page-size="Math.max(1, mineRequestRows.length)"
-            row-key="id"
-            data-testid="overtime-mine-table"
-            empty-title="暂无本人加班申请"
-          />
-        </section>
-
-        <section v-if="tab === 'requests'" class="overtime-workspace__panel" data-testid="overtime-panel-requests">
-          <header class="overtime-workspace__panel-header">
-            <div>
-              <h2>加班台账</h2>
-              <p>按授权范围查看加班申请；SELF 仅本人，MANAGED 仅直属，COMPANY 全量。</p>
-            </div>
-            <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
-          </header>
 
           <p v-if="ledgerRequests.length === 0" class="overtime-workspace__empty" role="status">
             当前授权范围内暂无可显示的加班申请。

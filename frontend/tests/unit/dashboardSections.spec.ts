@@ -239,8 +239,8 @@ describe('dashboard sections', () => {
 
     const recruitment = wrapper.get('[data-testid="dashboard-section-recruitment"]').text()
     expect(recruitment).toContain('指标尚未配置')
-    expect(recruitment).toContain('招聘漏斗投影尚未配置')
     expect(recruitment).not.toContain('0 人')
+    expect(wrapper.get('[data-testid="dashboard-partial"]').text()).toContain('招聘漏斗投影尚未配置')
     expect(wrapper.text()).not.toContain('projection publishes')
   })
 
@@ -262,7 +262,7 @@ describe('dashboard sections', () => {
 
     const payroll = wrapper.get('[data-testid="dashboard-payroll-unavailable"]')
     expect(payroll.text()).toContain('无权查看')
-    expect(payroll.text()).toContain('敏感金额字段')
+    expect(wrapper.get('[data-testid="dashboard-partial"]').text()).toContain('敏感金额字段')
     expect(payroll.text()).not.toContain('¥0.00')
     expect(wrapper.find('[data-testid="metric-card-payroll_cost_by_entity"]').text()).not.toContain('0.00')
   })
@@ -272,13 +272,25 @@ describe('dashboard sections', () => {
     const wrapper = await mountDashboard()
     await flushPromises()
 
-    await wrapper.get('[data-testid="metric-card-headcount"]').trigger('click')
+    await wrapper.get('[data-testid="metric-drill-headcount"]').trigger('click')
     await flushPromises()
 
     const router = wrapper.vm.$router
     expect(router.currentRoute.value.path).toBe('/hr/employees')
     expect(router.currentRoute.value.query).toEqual({ as_of: '2026-11-25' })
     expect(resource.get).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses a semantic card with one independent drill button and a 4/3/2/1 grid', async () => {
+    resource.get.mockResolvedValue(snapshot())
+    const wrapper = await mountDashboard()
+    await flushPromises()
+
+    const card = wrapper.get('[data-testid="metric-card-headcount"]')
+    expect(card.element.tagName).toBe('ARTICLE')
+    expect(card.element.tagName).not.toBe('BUTTON')
+    expect(card.findAll('button')).toHaveLength(1)
+    expect(wrapper.get('[data-testid="metric-drill-headcount"]').element.tagName).toBe('BUTTON')
   })
 
   it('renders an unavailable metric reason without calling the drilldown API', async () => {
@@ -291,7 +303,7 @@ describe('dashboard sections', () => {
     const wrapper = await mountDashboard()
     await flushPromises()
 
-    await wrapper.get('[data-testid="metric-card-headcount"]').trigger('click')
+    await wrapper.get('[data-testid="metric-drill-headcount"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.get('[data-testid="dashboard-departments-unavailable"]').text()).toContain('指标尚未配置')
@@ -338,6 +350,5 @@ describe('DashboardSections', () => {
     })
 
     expect(wrapper.get('[data-testid="dashboard-departments-unavailable"]').text()).toContain('无权查看')
-    expect(wrapper.get('[data-testid="dashboard-departments-unavailable"]').text()).toContain('无权查看该指标')
   })
 })

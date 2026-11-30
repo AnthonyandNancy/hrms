@@ -5,6 +5,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import PayrollWorkspacePage from '@/modules/payroll/pages/PayrollWorkspacePage.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SalarySchemePicker from '@/shared/ui/pickers/SalarySchemePicker.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -106,14 +108,14 @@ describe('payroll compensation reference pickers', () => {
     await create.trigger('click')
     await flushPromises()
 
-    const employee = document.querySelector<HTMLElement>('[data-testid="employee-option-21"]')
-    expect(employee).not.toBeNull()
-    employee?.click()
+    const employeePicker = wrapper.findComponent(EmployeePicker)
+    expect(employeePicker.exists()).toBe(true)
+    employeePicker.vm.$emit('update:modelValue', 21)
     await flushPromises()
 
-    const scheme = document.querySelector<HTMLElement>('[data-testid="scheme-option-41"]')
-    expect(scheme).not.toBeNull()
-    scheme?.click()
+    const schemePicker = wrapper.findComponent(SalarySchemePicker)
+    expect(schemePicker.exists()).toBe(true)
+    schemePicker.vm.$emit('update:modelValue', 41)
     await flushPromises()
 
     const effective = document.querySelector<HTMLInputElement>('[data-testid="payroll-compensation-effective-from"]')

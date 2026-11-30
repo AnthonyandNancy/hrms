@@ -788,6 +788,10 @@ Route::prefix('travel')->middleware(['auth.session', 'csrf.header'])->group(func
     Route::get('/requests', [TravelController::class, 'index'])
         ->middleware('capability:time.travel.read')
         ->name('time.travel.requests.index');
+    Route::get('/requests/{id}', [TravelController::class, 'show'])
+        ->whereNumber('id')
+        ->middleware('capability:time.travel.read')
+        ->name('time.travel.requests.show');
     Route::post('/requests', [TravelController::class, 'store'])
         ->middleware('capability:time.travel.request')
         ->name('time.travel.requests.store');

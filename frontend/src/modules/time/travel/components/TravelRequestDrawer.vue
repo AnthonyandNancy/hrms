@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import { todayBusinessDate } from '@/utils/format'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
   stableSubmissionKey,
@@ -27,6 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const form = reactive({
+  employmentId: null as number | null,
   fromDate: '',
   toDate: '',
   destination: '',
@@ -40,7 +43,8 @@ const serverError = ref<{ message: string; requestId: string | null } | null>(nu
 const submissionKey = ref<StableSubmissionKey | null>(null)
 
 const isChange = computed(() => props.mode === 'change')
-const title = computed(() => (isChange.value ? '申请出差变更' : '申请出差'))
+const title = computed(() => (isChange.value ? '申请出差变更' : '登记出差'))
+const pickerDate = todayBusinessDate()
 const claimable = computed(
   () => props.request !== null && ['PENDING_APPROVAL', 'APPROVED'].includes(props.request.status),
 )
@@ -54,11 +58,13 @@ watch(
     submissionKey.value = null
 
     if (isChange.value && props.request !== null) {
+      form.employmentId = props.request.employmentId
       form.fromDate = props.request.fromDate
       form.toDate = props.request.toDate
       form.destination = props.request.destination ?? ''
       form.purpose = props.request.purpose
     } else {
+      form.employmentId = props.subjectEmploymentId
       form.fromDate = ''
       form.toDate = ''
       form.destination = ''
@@ -75,6 +81,10 @@ function close(): void {
 }
 
 function validate(): boolean {
+  if (form.employmentId === null) {
+    validationMessage.value = '请选择出差员工。'
+    return false
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.fromDate)) {
     validationMessage.value = '请选择有效的出发日期。'
     return false
@@ -157,7 +167,7 @@ async function submit(): Promise<void> {
           toDate: form.toDate,
           destination: form.destination.trim(),
           purpose: form.purpose.trim(),
-          employmentId: props.subjectEmploymentId,
+          employmentId: form.employmentId,
         },
         submissionKey.value.key,
       )
@@ -186,6 +196,17 @@ async function submit(): Promise<void> {
     </p>
 
     <BusinessForm :model="form" :columns="1" data-testid="travel-request-form" @submit="submit">
+      <label class="travel-drawer__field">
+        <span>{{ isChange ? '出差员工' : '员工' }}</span>
+        <EmployeePicker
+          v-model="form.employmentId"
+          :as-of="pickerDate"
+          :disabled="isChange"
+          data-testid="travel-request-employee"
+          label="选择出差员工"
+        />
+      </label>
+
       <p v-if="isChange && props.request" class="travel-drawer__reference" data-testid="travel-change-reference">
         变更对象：#{{ props.request.travelId }} · {{ props.request.destination ?? '未填写目的地' }}
       </p>

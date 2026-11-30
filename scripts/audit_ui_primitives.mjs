@@ -87,6 +87,7 @@ const GLOBAL_STYLE_PATHS = [
   'frontend/src/layouts/',
   'frontend/src/views/LoginView.vue',
   'frontend/src/modules/reporting/pages/DashboardPage.vue',
+  'frontend/src/styles/main.css',
 ]
 
 const STYLE_FORBIDDEN = [
@@ -95,9 +96,14 @@ const STYLE_FORBIDDEN = [
   { pattern: /\.el-(drawer|dialog)\b[^{]*\{[^}]*(padding|margin)\s*:\s*0\b/i, label: 'global overlay padding reset' },
   { pattern: /#[0-9a-f]{3,8}\b/i, label: 'hardcoded hex color' },
   { pattern: /\b(?:padding|margin|gap)\s*:\s*\d+px\b/i, label: 'hardcoded spacing' },
+  { pattern: /^\.page\s*\{[^}]*max-width\s*:/i, label: 'legacy centered .page max-width' },
+  { pattern: /^\.filters\s*\{/i, label: 'legacy .filters layout owner' },
+  { pattern: /#176375\b/i, label: 'legacy green primary hover' },
 ]
 
 const MANUAL_ID = /^(?:employment|employee|person|assignment|orgUnit|org_unit|department|position|contract|scheme|shift|policy|benefit|plan|approver|user|role|manager|owner)(?:_?id|_?code)$/i
+const PERMANENT_PICKER_SELECTORS = ['ul[role="listbox"]', 'ul[role="listbox"]', '[role="listbox"]']
+const FORM_CONTROL_SELECTORS = ['el-input', 'el-select', 'el-date-picker', 'el-input-number', 'el-checkbox', 'el-radio-group', 'el-switch']
 
 function toPosix(value) {
   return value.replaceAll('\\', '/')
@@ -200,6 +206,28 @@ export function auditUiPrimitives({ files = [] } = {}) {
           }
         }
 
+        // A permanent listbox inside an object picker means the directory is
+        // always rendered instead of using a compact select/tree-select.
+        if (tag === 'ul' && String(attrValue(node, ['role']) ?? '').toLowerCase() === 'listbox') {
+          failures.push(`${path}:${line}: permanent picker listbox must use a compact picker`)
+        }
+
+        // Business forms must expose real ElFormItem labels. A control directly
+        // inside BusinessForm without an ElFormItem in between is a manual
+        // top-label field and bypasses prop/rules/error handling.
+        if (FORM_CONTROL_SELECTORS.includes(tag) && parent !== null && tagOf(parent) === 'business-form') {
+          failures.push(`${path}:${line}: form control must be wrapped in BusinessField/ElFormItem`)
+        }
+
+        // A form control inside an ElFormItem without a prop cannot participate
+        // in validation or server field error mapping.
+        if (FORM_CONTROL_SELECTORS.includes(tag) && parent !== null && tagOf(parent) === 'el-form-item') {
+          const prop = attrValue(parent, ['prop'])
+          if (prop === undefined || prop === null || String(prop).trim() === '') {
+            failures.push(`${path}:${line}: ElFormItem must declare a prop for its form control`)
+          }
+        }
+
         // Native controls nested in a slot are still native controls; the walk
         // already visits them, so no special case is required.
         void parent
@@ -224,11 +252,16 @@ export function auditStyles({ files = [] } = {}) {
     for (const [index, line] of lines.entries()) {
       const globalStyle = GLOBAL_STYLE_PATHS.some((prefix) => path.startsWith(prefix))
       const tokensFile = path.startsWith('frontend/src/shared/theme/')
+      const mainStylesheet = path === 'frontend/src/styles/main.css'
 
       for (const rule of STYLE_FORBIDDEN) {
         if (!globalStyle) continue
         if (!rule.pattern.test(line)) continue
         if (tokensFile && (rule.label === 'hardcoded hex color' || rule.label === 'hardcoded spacing')) continue
+        // main.css predates the token migration. Its palette/spacing debt is
+        // tracked separately, but the V2.6 legacy layout selectors below are
+        // enforced immediately.
+        if (mainStylesheet && (rule.label === 'hardcoded hex color' || rule.label === 'hardcoded spacing')) continue
         failures.push(`${path}:${index + 1}: ${rule.label}`)
       }
     }

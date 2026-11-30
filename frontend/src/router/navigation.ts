@@ -7,7 +7,6 @@ export type NavigationGroup =
   | 'reports'
   | 'people'
   | 'organization'
-  | 'lifecycle'
   | 'contracts'
   | 'attendance'
   | 'leave'
@@ -48,7 +47,7 @@ const GROUP_BY_MENU: Record<string, NavigationGroup> = {
   员工档案: 'people',
   部门管理: 'organization',
   岗位管理: 'organization',
-  员工异动: 'lifecycle',
+  员工异动: 'people',
   劳动合同: 'contracts',
   考勤打卡: 'attendance',
   请假管理: 'leave',
@@ -68,7 +67,6 @@ const GROUP_LABEL: Record<NavigationGroup, string> = {
   reports: '报表中心',
   people: '员工档案',
   organization: '组织与岗位',
-  lifecycle: '员工异动',
   contracts: '劳动合同',
   attendance: '考勤打卡',
   leave: '请假管理',
@@ -88,7 +86,6 @@ const ICON_BY_GROUP: Record<NavigationGroup, string> = {
   reports: 'Document',
   people: 'User',
   organization: 'Share',
-  lifecycle: 'Refresh',
   contracts: 'Files',
   attendance: 'Clock',
   leave: 'Calendar',
@@ -113,7 +110,6 @@ const GROUP_ORDER: readonly NavigationGroup[] = [
   'reports',
   'people',
   'organization',
-  'lifecycle',
   'contracts',
   'attendance',
   'leave',
@@ -136,12 +132,12 @@ const GROUP_ORDER: readonly NavigationGroup[] = [
 const GROUP_OVERRIDE_BY_PAGE: Readonly<Record<string, NavigationGroup>> = {
   benefits: 'payroll',
   notifications: 'engagement',
-  workflow: 'lifecycle',
+  workflow: 'system',
   account: 'system',
 }
 
 const BADGE_BY_GROUP: Partial<Record<NavigationGroup, 'approvals' | 'notices'>> = {
-  lifecycle: 'approvals',
+  system: 'approvals',
   engagement: 'notices',
 }
 
@@ -193,7 +189,7 @@ export function buildMenu(pages: PageSpec[]): MenuGroup[] {
 }
 
 /**
- * Build the 17 top-level menu groups from the controlled registry.
+ * Build the 16 top-level menu groups from the controlled registry.
  *
  * A parent menu is never sufficient to see a child: every child keeps its own
  * capability and is filtered independently. The workspace base entry is the

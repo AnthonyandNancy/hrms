@@ -82,7 +82,7 @@ const stateCopy = computed(() => {
       <template #title>{{ stateCopy.description }}</template>
     </el-alert>
 
-    <div v-if="props.state === 'ready'" class="page-shell__body"><slot /></div>
+    <div v-if="props.state === 'ready' || props.state === 'partial'" class="page-shell__body"><slot /></div>
 
     <section v-else-if="props.state === 'loading'" class="page-shell__state" role="status" aria-live="polite">
       <el-skeleton :rows="5" animated />

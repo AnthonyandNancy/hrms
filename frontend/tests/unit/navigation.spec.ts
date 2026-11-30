@@ -45,7 +45,7 @@ describe('capability-driven navigation', () => {
     expect(visibleNavigation(['random.capability']).find((item) => item.group === 'system')).toBeUndefined()
   })
 
-  it('keeps the 17-group order stable across capability sets', () => {
+  it('keeps the 16-group order stable across capability sets', () => {
     const full = visibleNavigation([
       'workflow.case.read',
       'people.employee.read',
@@ -72,7 +72,6 @@ describe('capability-driven navigation', () => {
       'people.employee.read',
       'org.unit.read',
       'org.position.read',
-      'lifecycle.case.read',
       'people.contract.read',
       'time.attendance.read',
       'time.leave.read',
@@ -93,7 +92,7 @@ describe('capability-driven navigation', () => {
     const keys = visibleNavigation(all).map((item) => item.key)
     const systemIndex = keys.indexOf('system')
     expect(systemIndex).toBeGreaterThan(-1)
-    for (const business of ['people', 'organization', 'lifecycle', 'contracts', 'attendance', 'leave', 'overtime', 'travel', 'payroll', 'performance', 'recruitment', 'candidates', 'training', 'engagement']) {
+    for (const business of ['people', 'organization', 'contracts', 'attendance', 'leave', 'overtime', 'travel', 'payroll', 'performance', 'recruitment', 'candidates', 'training', 'engagement']) {
       const index = keys.indexOf(business)
       if (index === -1) continue
       expect(index, `${business} must precede system`).toBeLessThan(systemIndex)
@@ -109,10 +108,10 @@ describe('capability-driven navigation', () => {
     const byKey = new Map(navigation.map((item) => [item.key, item]))
     expect(byKey.get('payroll')?.children.some((child) => child.path === '/benefits')).toBe(true)
     expect(byKey.get('engagement')?.children.some((child) => child.path === '/notifications')).toBe(true)
-    expect(byKey.get('lifecycle')?.children.some((child) => child.path === '/workflow')).toBe(true)
+    expect(byKey.get('system')?.children.some((child) => child.path === '/workflow')).toBe(true)
     expect(byKey.get('system')?.children.some((child) => child.path === '/benefits')).toBeFalsy()
     expect(byKey.get('system')?.children.some((child) => child.path === '/notifications')).toBeFalsy()
-    expect(byKey.get('system')?.children.some((child) => child.path === '/workflow')).toBeFalsy()
+    expect(byKey.has('lifecycle')).toBe(false)
   })
 
   it('filters case action buttons by the matching capability', () => {
@@ -122,6 +121,32 @@ describe('capability-driven navigation', () => {
       'REJECT',
     ])
     expect(visibleCaseActions(['workflow.case.admin'], ['APPROVE', 'RETRY_EFFECT'])).toEqual(['RETRY_EFFECT'])
+  })
+
+  it('merges movement display into people without granting employee pages', () => {
+    const employeeOnly = visibleNavigation(
+      ['people.employee.read'],
+      [{ pageCode: 'hr-employees', path: '/hr/employees' }],
+    )
+    const movementOnly = visibleNavigation(
+      ['lifecycle.case.read'],
+      [{ pageCode: 'hr-movements', path: '/hr/movements' }],
+    )
+    const none = visibleNavigation([], [{ pageCode: 'reports', path: '/reports' }])
+
+    expect(employeeOnly.find((item) => item.group === 'people')?.children.map((child) => child.path)).toEqual(['/hr/employees'])
+    expect(movementOnly.find((item) => item.group === 'people')?.children.map((child) => child.path)).toEqual(['/hr/movements'])
+    expect(movementOnly.flatMap((item) => item.children).some((child) => child.path === '/hr/employees')).toBe(false)
+    expect(none.find((item) => item.group === 'people')).toBeUndefined()
+  })
+
+  it('keeps the movement detail URL reachable under the people group', () => {
+    const movementPage = PAGE_REGISTRY.find((page) => page.name === 'hr-movements')
+    const movementDetail = PAGE_REGISTRY.find((page) => page.name === 'hr-movements-by-id')
+    expect(movementPage?.menu?.group).toBe('员工档案')
+    expect(movementPage?.path).toBe('/hr/movements')
+    expect(movementDetail?.path).toBe('/hr/movements/:id')
+    expect(movementDetail?.capability).toBe('lifecycle.case.read')
   })
 
   it('provides deterministic fallback paths and capability checks', () => {
@@ -166,7 +191,7 @@ describe('expandable navigation affordance', () => {
       }
     }
 
-    expect(iconByGroup.size).toBe(18)
+    expect(iconByGroup.size).toBe(17)
     expect([...iconByGroup.values()].every((icon) => icon !== 'Menu')).toBe(true)
     expect(new Set(iconByGroup.values()).size).toBe(iconByGroup.size)
   })
@@ -231,7 +256,7 @@ describe('menu-only navigation model', () => {
     // ADR-0035: seven create/edit/archive form routes became workspace actions.
     expect(PAGE_REGISTRY).toHaveLength(37)
     expect(children).toHaveLength(26)
-    expect(menu).toHaveLength(18)
+    expect(menu).toHaveLength(17)
     expect(new Set(children.map((page) => page.name)).size).toBe(children.length)
     expect(children.every((page) => page.menu !== null)).toBe(true)
   })
