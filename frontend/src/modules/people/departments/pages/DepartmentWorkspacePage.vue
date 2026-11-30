@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
@@ -34,6 +34,9 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentTree from '../components/DepartmentTree.vue'
 import DepartmentFormDrawer from '../components/DepartmentFormDrawer.vue'
 import DepartmentMembersPanel from '../components/DepartmentMembersPanel.vue'
@@ -88,7 +91,11 @@ const ASSIGNMENT_LABELS: Record<string, string> = {
   PROJECT: '项目任职',
 }
 
-const asOf = ref(businessDateToday())
+const defaultSearch = { asOf: businessDateToday() }
+/** Draft edited by the business-date control; it never loads by itself. */
+const searchDraft = reactive<{ asOf: string }>({ ...defaultSearch })
+/** Applied business date read by every department query. */
+const asOf = ref(defaultSearch.asOf)
 const loading = ref(true)
 const forbidden = ref(false)
 const loadError = ref('')
@@ -130,7 +137,20 @@ const moveError = ref('')
 const movePreview = ref<DepartmentMoveImpact | null>(null)
 const movePreviewing = ref(false)
 const moveIdempotencyKey = ref('')
-const asOfFormModel = computed<Record<string, unknown>>(() => ({ asOf: asOf.value }))
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+/** Query and reset each load the workspace exactly once. */
+function applySearch(value: Record<string, unknown>): void {
+  asOf.value = typeof value.asOf === 'string' && value.asOf !== '' ? value.asOf : defaultSearch.asOf
+  searchDraft.asOf = asOf.value
+  void loadWorkspace()
+}
 const moveFormModel = computed<Record<string, unknown>>(() => ({
   parentId: moveParentId.value,
   effectiveDate: moveDate.value,
@@ -573,14 +593,7 @@ watch(
         </p>
       </div>
       <div class="page-header__actions">
-        <BusinessForm class="department-asof-form" :model="asOfFormModel" :columns="1" label-width="64px">
-          <BusinessField label="业务日期" prop="asOf">
-            <span data-testid="department-as-of">
-              <el-date-picker v-model="asOf" type="date" value-format="YYYY-MM-DD" aria-label="业务日期" @change="loadWorkspace" />
-            </span>
-          </BusinessField>
-        </BusinessForm>
-        <el-button :disabled="loading" @click="loadWorkspace">刷新</el-button>
+        <el-button :disabled="loading" data-testid="department-refresh" @click="loadWorkspace">刷新</el-button>
         <el-button
           v-if="canManage && !forbidden"
           type="primary"
@@ -591,6 +604,22 @@ watch(
         </el-button>
       </div>
     </header>
+
+    <SearchPanel
+      v-if="!forbidden"
+      :model-value="searchDraft"
+      :defaults="defaultSearch"
+      :loading="loading"
+      submit-test-id="department-as-of-submit"
+      reset-test-id="department-as-of-reset"
+      class="department-asof-form"
+      @query="querySearch"
+      @reset="resetSearch"
+    >
+      <SearchField label="业务日期" prop="asOf">
+        <BusinessDatePicker v-model="searchDraft.asOf" data-testid="department-as-of" aria-label="业务日期" placeholder="选择业务日期" />
+      </SearchField>
+    </SearchPanel>
 
     <section
       v-if="forbidden"

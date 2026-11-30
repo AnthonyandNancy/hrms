@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import { usePageError } from '@/composables/usePageError'
@@ -17,6 +17,8 @@ import LeavePoliciesPanel from '../components/LeavePoliciesPanel.vue'
 import LeaveBalancePanel from '../components/LeaveBalancePanel.vue'
 import LeaveCalendarPanel from '../components/LeaveCalendarPanel.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { todayBusinessDate } from '@/utils/format'
 import {
   formatLeaveQuantity,
@@ -80,6 +82,9 @@ const partialSections = ref<string[]>([])
 const actionMessage = ref('')
 const drawerOpen = ref(false)
 const drawerMode = ref<'self' | 'on-behalf'>('self')
+const defaultSubjectSearch: { employmentId: number | null } = { employmentId: null }
+/** Draft subject edited by the picker; applied only through the panel. */
+const subjectSearchDraft = reactive<{ employmentId: number | null }>({ ...defaultSubjectSearch })
 const selectedEmploymentId = ref<number | null>(null)
 const subjectPickerDate = todayBusinessDate()
 let loadSequence = 0
@@ -244,14 +249,21 @@ async function load(): Promise<void> {
   loaded.value = true
 }
 
-watch(selectedEmploymentId, () => {
-  // A subject switch invalidates all data that belonged to the previous
-  // employee: balances, requests, partial-state labels and drawer previews.
+/**
+ * A subject switch invalidates all data that belonged to the previous employee.
+ * The picker is a draft control, so choosing a subject never loads; the search
+ * query applies it and loads exactly once. Pagination and the ledger read the
+ * applied subject, never the draft value.
+ */
+function applySubjectSearch(value: Record<string, unknown>): void {
+  const next = typeof value.employmentId === 'number' ? value.employmentId : null
+  subjectSearchDraft.employmentId = next
   balances.value = []
   requests.value = []
   partialSections.value = []
-  if (loaded.value && canRead.value) void load()
-})
+  selectedEmploymentId.value = next
+  if (canRead.value) void load()
+}
 
 function onSubmitted(payload: { caseNo: string; onBehalf?: boolean }): void {
   const message = `${payload.onBehalf ? '代申请' : '请假申请'}已提交：${payload.caseNo || '已受理'}`
@@ -372,16 +384,26 @@ function sectionLabel(key: string): string {
       </div>
 
       <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
-        <div v-if="hasManagedSubject" class="leave-workspace__subject">
-          <label>
-            <span>申请员工</span>
+        <SearchPanel
+          v-if="hasManagedSubject"
+          :model-value="subjectSearchDraft"
+          :defaults="defaultSubjectSearch"
+          :loading="loading"
+          submit-test-id="leave-subject-submit"
+          reset-test-id="leave-subject-reset"
+          class="leave-workspace__subject"
+          data-testid="leave-subject-search"
+          @query="applySubjectSearch"
+          @reset="applySubjectSearch"
+        >
+          <SearchField label="申请员工" prop="employmentId">
             <EmployeePicker
-              v-model="selectedEmploymentId"
+              v-model="subjectSearchDraft.employmentId"
               :as-of="subjectPickerDate"
               data-testid="leave-on-behalf-subject"
               label="选择员工"
             />
-          </label>
+          </SearchField>
           <el-button
             type="primary"
             :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
@@ -390,7 +412,7 @@ function sectionLabel(key: string): string {
           >
             为员工登记请假
           </el-button>
-        </div>
+        </SearchPanel>
         <p class="leave-workspace__hint">
           台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。
         </p>

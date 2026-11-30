@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   acknowledgeNotice,
@@ -28,6 +28,8 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import NoticeComposer from '../components/NoticeComposer.vue'
 import NoticeDetailDrawer from '../components/NoticeDetailDrawer.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 
 type NoticeFilter = 'all' | 'unread' | 'managed'
 
@@ -37,6 +39,10 @@ const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
 const hasRouter = typeof route === 'object' && route !== null && typeof router === 'object' && router !== null
+const defaultSearch: { filter: NoticeFilter } = { filter: 'all' }
+/** Draft edited by the filter select; selecting a value never loads. */
+const searchDraft = reactive<{ filter: NoticeFilter }>({ ...defaultSearch })
+/** Applied snapshot read by `load()` and the empty-state copy. */
 const filter = ref<NoticeFilter>('all')
 const notices = ref<Notice[]>([])
 const loading = ref(false)
@@ -350,8 +356,18 @@ function actionCopy(reason: unknown, prefix: string): string {
   }
   return `${prefix}：${errorCopy(reason)}`
 }
-function selectFilter(next: NoticeFilter): void {
-  filter.value = next
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+function applySearch(value: Record<string, unknown>): void {
+  const next = typeof value.filter === 'string' ? value.filter : defaultSearch.filter
+  filter.value = (next === '' ? defaultSearch.filter : next) as NoticeFilter
+  searchDraft.filter = filter.value
   void load()
 }
 
@@ -437,23 +453,29 @@ function closeTemplatesView(): void {
         <NoticeComposer :org-units="orgUnits" :roles="roleOptions" :roles-unavailable="rolesUnavailable" @created="onPublished" />
       </section>
 
-      <div v-if="!templatesView" class="notice-toolbar">
-        <div class="notice-filters" role="group" aria-label="公告筛选">
-          <el-button
-            v-for="item in filters"
-            :key="item.key"
-            size="small"
-            class="notice-filter"
-            :class="{ 'notice-filter--active': filter === item.key }"
-            :type="filter === item.key ? 'primary' : 'default'"
-            :aria-pressed="filter === item.key"
-            :data-testid="`notice-filter-${item.key}`"
-            @click="selectFilter(item.key)"
-          >
-            {{ item.label }}
-          </el-button>
-        </div>
-      </div>
+      <SearchPanel
+        v-if="!templatesView && canRead"
+        :model-value="searchDraft"
+        :defaults="defaultSearch"
+        :loading="loading"
+        submit-test-id="notice-filter-submit"
+        reset-test-id="notice-filter-reset"
+        class="notice-toolbar"
+        @query="querySearch"
+        @reset="resetSearch"
+      >
+        <SearchField label="公告筛选" prop="filter">
+          <el-select v-model="searchDraft.filter" data-testid="notice-filter-select" placeholder="全部公告">
+            <el-option
+              v-for="item in filters"
+              :key="item.key"
+              :value="item.key"
+              :label="item.label"
+              :data-testid="`notice-filter-${item.key}`"
+            />
+          </el-select>
+        </SearchField>
+      </SearchPanel>
 
       <p v-if="successMessage" class="notice-success" role="status" data-testid="notice-list-success">{{ successMessage }}</p>
       <p v-if="actionMessage" class="notice-success" role="status" data-testid="notice-action-success">{{ actionMessage }}</p>

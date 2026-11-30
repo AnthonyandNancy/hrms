@@ -239,7 +239,12 @@ describe('Leave workspace seven-tab closure', () => {
     expect(wrapper.find('[data-testid="leave-form"]').exists()).toBe(false)
 
     await flushPromises()
+    const beforeDraft = resource.get.mock.calls.length
     wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    // Picking a subject is draft-only; the search query applies it once.
+    expect(resource.get.mock.calls.slice(beforeDraft).some(([path]) => path === '/v1/time/leave/balances')).toBe(false)
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
     await flushPromises()
     expect(wrapper.get('[data-testid="leave-on-behalf-open"]').attributes('disabled')).toBeUndefined()
   })
@@ -252,6 +257,8 @@ describe('Leave workspace seven-tab closure', () => {
     await flushPromises()
 
     wrapper.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 2)
+    await flushPromises()
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
     await flushPromises()
 
     expect(resource.get).toHaveBeenCalledWith(
@@ -267,6 +274,8 @@ describe('Leave workspace seven-tab closure', () => {
     const beforeClear = resource.get.mock.calls.length
     const picker = wrapper.findComponent({ name: 'EmployeePicker' })
     picker.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    await wrapper.get('[data-testid="leave-subject-search"]').trigger('submit')
     await flushPromises()
 
     // Clearing the subject must not start a management read for the old

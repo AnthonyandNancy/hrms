@@ -4,6 +4,8 @@ import { RouterLink } from 'vue-router'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
 import {
@@ -42,11 +44,13 @@ const pageSize = ref(20)
 const partial = ref(false)
 const partialReason = ref('')
 
+const defaultSearch = { status: '' as WorkflowCaseStatus | '', type: '', businessDate: '' }
+/** Draft edited by the filter controls; it never triggers a request itself. */
+const searchDraft = reactive({ ...defaultSearch })
+/** Applied snapshot read by the list, pagination and the header copy. */
 const filters = reactive<{ view: ViewKey; status: WorkflowCaseStatus | ''; type: string; businessDate: string }>({
   view: 'my_approvals',
-  status: '',
-  type: '',
-  businessDate: '',
+  ...defaultSearch,
 })
 
 const STATUS_FILTERS: Array<{ value: WorkflowCaseStatus | ''; label: string }> = [
@@ -252,12 +256,31 @@ function changeView(view: ViewKey): void {
 }
 
 function setStatus(status: WorkflowCaseStatus | ''): void {
-  filters.status = status
-  applyFilters()
+  searchDraft.status = status
 }
 
 function setType(type: string): void {
-  filters.type = type
+  searchDraft.type = type
+}
+
+/** Query and reset are the only paths that load; both apply the whole draft. */
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+function applySearch(value: Record<string, unknown>): void {
+  filters.status = (typeof value.status === 'string' ? value.status : '') as WorkflowCaseStatus | ''
+  filters.type = typeof value.type === 'string' ? value.type : ''
+  filters.businessDate = typeof value.businessDate === 'string' ? value.businessDate : ''
+  Object.assign(searchDraft, {
+    status: filters.status,
+    type: filters.type,
+    businessDate: filters.businessDate,
+  })
   applyFilters()
 }
 
@@ -309,61 +332,49 @@ onMounted(() => {
               {{ view.label }}
             </el-button>
           </div>
-          <template v-if="!templatesView">
-            <div class="workspace-filter-group" data-testid="workflow-status-filter" role="group" aria-label="按申请状态筛选">
-              <span class="workspace-filter-label">状态</span>
-              <el-button
-                v-for="option in STATUS_FILTERS"
-                :key="option.value"
-                native-type="button"
-                text
-                class="workspace-filter-chip"
-                :class="{ 'workspace-filter-chip--active': filters.status === option.value }"
-                :aria-pressed="filters.status === option.value"
-                :data-testid="`workflow-status-${option.value || 'all'}`"
-                @click="setStatus(option.value)"
-              >
-                {{ option.label }}
-              </el-button>
-            </div>
-            <div class="workspace-filter-group" data-testid="workflow-type-filter" role="group" aria-label="按事项类型筛选">
-              <span class="workspace-filter-label">类型</span>
-              <el-button
-                native-type="button"
-                text
-                class="workspace-filter-chip"
-                :class="{ 'workspace-filter-chip--active': filters.type === '' }"
-                :aria-pressed="filters.type === ''"
-                data-testid="workflow-type-all"
-                @click="setType('')"
-              >
-                全部
-              </el-button>
-              <el-button
-                v-for="type in CASE_TYPES"
-                :key="type.value"
-                native-type="button"
-                text
-                class="workspace-filter-chip"
-                :class="{ 'workspace-filter-chip--active': filters.type === type.value }"
-                :aria-pressed="filters.type === type.value"
-                :data-testid="`workflow-type-${type.value}`"
-                @click="setType(type.value)"
-              >
-                {{ type.label }}
-              </el-button>
-            </div>
-            <SearchField label="业务日期" prop="businessDate" label-width="60px" class="workspace-filter-date">
-              <el-date-picker
-                v-model="filters.businessDate"
-                type="date"
-                value-format="YYYY-MM-DD"
-                placeholder="按业务日期筛选"
+          <SearchPanel
+            v-if="!templatesView"
+            :model-value="searchDraft"
+            :defaults="defaultSearch"
+            :loading="loading"
+            submit-test-id="workflow-filter-apply"
+            reset-test-id="workflow-filter-reset"
+            class="workspace-filter-search"
+            @query="querySearch"
+            @reset="resetSearch"
+          >
+            <SearchField label="状态" prop="status">
+              <el-select v-model="searchDraft.status" data-testid="workflow-status-filter" placeholder="全部状态">
+                <el-option
+                  v-for="option in STATUS_FILTERS"
+                  :key="option.value"
+                  :value="option.value"
+                  :label="option.label"
+                  :data-testid="`workflow-status-${option.value || 'all'}`"
+                />
+              </el-select>
+            </SearchField>
+            <SearchField label="类型" prop="type">
+              <el-select v-model="searchDraft.type" data-testid="workflow-type-filter" placeholder="全部类型">
+                <el-option value="" label="全部" data-testid="workflow-type-all" />
+                <el-option
+                  v-for="type in CASE_TYPES"
+                  :key="type.value"
+                  :value="type.value"
+                  :label="type.label"
+                  :data-testid="`workflow-type-${type.value}`"
+                />
+              </el-select>
+            </SearchField>
+            <SearchField label="业务日期" prop="businessDate">
+              <BusinessDatePicker
+                v-model="searchDraft.businessDate"
                 data-testid="workflow-business-date"
+                aria-label="业务日期"
+                placeholder="按业务日期筛选"
               />
             </SearchField>
-            <el-button class="workspace-filter-button" data-testid="workflow-filter-apply" @click="applyFilters">查询</el-button>
-          </template>
+          </SearchPanel>
         </div>
       </section>
 

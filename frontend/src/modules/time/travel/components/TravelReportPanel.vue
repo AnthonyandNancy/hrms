@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import BusinessField from '@/shared/ui/BusinessField.vue'
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { ApiError } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import {
   formatMoney,
   getTravelReport,
@@ -26,6 +27,10 @@ const rows = ref<TravelReportRow[]>([])
 const total = ref(0)
 const asOf = ref('')
 const sourceHash = ref('')
+const defaultSearch: { fromFilter: string; toFilter: string } = { fromFilter: '', toFilter: '' }
+/** Draft edited by the date fields; it never loads by itself. */
+const searchDraft = reactive<{ fromFilter: string; toFilter: string }>({ ...defaultSearch })
+/** Applied range read by the report query. */
 const fromFilter = ref('')
 const toFilter = ref('')
 
@@ -87,6 +92,15 @@ async function load(): Promise<void> {
   }
 }
 
+/** Query and reset are the only paths that run the report. */
+function applySearch(value: Record<string, unknown>): void {
+  fromFilter.value = typeof value.fromFilter === 'string' ? value.fromFilter : ''
+  toFilter.value = typeof value.toFilter === 'string' ? value.toFilter : ''
+  searchDraft.fromFilter = fromFilter.value
+  searchDraft.toFilter = toFilter.value
+  void load()
+}
+
 function openDetail(row: TravelReportRow): void {
   if (row.travelIds.length === 0) return
   emit('open-travel', row.travelIds[0] ?? 0)
@@ -105,35 +119,33 @@ function openDetail(row: TravelReportRow): void {
       <span class="travel-report__badge">{{ total }} 行</span>
     </header>
 
-    <BusinessForm
-      :model="{ fromFilter, toFilter }"
-      :columns="2"
+    <SearchPanel
+      :model-value="searchDraft"
+      :defaults="defaultSearch"
+      :loading="loading"
       class="travel-report__filters"
+      submit-test-id="travel-report-load"
       data-testid="travel-report-filters"
-      @submit="load"
+      @query="applySearch"
+      @reset="applySearch"
     >
-      <BusinessField label="开始日期" prop="fromFilter">
-        <el-date-picker
-          v-model="fromFilter"
+      <SearchField label="开始日期" prop="fromFilter">
+        <BusinessDatePicker
+          v-model="searchDraft.fromFilter"
           data-testid="travel-report-from"
-          type="date"
-          value-format="YYYY-MM-DD"
+          aria-label="统计开始日期"
           placeholder="选择开始日期"
         />
-      </BusinessField>
-      <BusinessField label="结束日期" prop="toFilter">
-        <el-date-picker
-          v-model="toFilter"
+      </SearchField>
+      <SearchField label="结束日期" prop="toFilter">
+        <BusinessDatePicker
+          v-model="searchDraft.toFilter"
           data-testid="travel-report-to"
-          type="date"
-          value-format="YYYY-MM-DD"
+          aria-label="统计结束日期"
           placeholder="选择结束日期"
         />
-      </BusinessField>
-      <template #actions>
-        <el-button type="primary" native-type="submit" :loading="loading" :disabled="loading" data-testid="travel-report-load">查询</el-button>
-      </template>
-    </BusinessForm>
+      </SearchField>
+    </SearchPanel>
 
     <p v-if="errorMessage !== ''" class="travel-report__error" role="alert" data-testid="travel-report-error">{{ errorMessage }}</p>
     <p v-if="asOf !== ''" class="travel-report__meta" data-testid="travel-report-as-of">

@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import BusinessField from '@/shared/ui/BusinessField.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import SearchField from '@/shared/ui/SearchField.vue'
-import { computed } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { filterLabel, reportDomainLabel, type OrgUnitOption, type ReportDefinition } from '../api'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+
+export type ReportRunPayload = {
+  asOf: string
+  filters: Record<string, string>
+}
 
 const props = withDefaults(
   defineProps<{
@@ -21,27 +25,66 @@ const props = withDefaults(
 const emit = defineEmits<{
   'update:asOf': [value: string]
   'update:filters': [value: Record<string, string>]
-  run: []
+  run: [payload: ReportRunPayload]
 }>()
 
 const filterRows = computed(() => props.definition.filters)
 
-const asOfModel = computed({
-  get: () => props.asOf,
-  set: (value: string) => { if (/^\d{4}-\d{2}-\d{2}$/.test(value)) emit('update:asOf', value) },
+/**
+ * The runner keeps its own draft so a parameter edit never runs the report.
+ * Only 查询 and 重置 emit `run`, and both send the complete payload because the
+ * parent's props update asynchronously and would still hold the old values.
+ */
+const draft = reactive<{ asOf: string; filters: Record<string, string> }>({
+  asOf: props.asOf,
+  filters: { ...props.filters },
 })
 
-function setFilter(key: string, value: string | number | null): void {
-  emit('update:filters', { ...props.filters, [key]: value === null ? '' : String(value) })
-}
+const defaults = computed<Record<string, string>>(() => {
+  const value: Record<string, string> = { asOf: props.asOf }
+  for (const filter of props.definition.filters) value[filter.key] = filter.options[0] ?? ''
+  return value
+})
+
+watch(
+  () => [props.asOf, props.filters, props.definition.code] as const,
+  () => {
+    draft.asOf = props.asOf
+    draft.filters = { ...props.filters }
+  },
+  { deep: true },
+)
 
 function optionsFor(options: string[]): Array<{ value: string; label: string }> {
   return options.map((option) => ({ value: option, label: option }))
 }
 
 function orgUnitOf(key: string): number | null {
-  const raw = props.filters[key] ?? ''
+  const raw = draft.filters[key] ?? ''
   return /^\d+$/.test(raw) ? Number(raw) : null
+}
+
+function setFilter(key: string, value: string | number | null): void {
+  draft.filters[key] = value === null ? '' : String(value)
+}
+
+function runDraft(): void {
+  draft.asOf = /^\d{4}-\d{2}-\d{2}$/.test(draft.asOf) ? draft.asOf : props.asOf
+  // Match the SearchPanel normalisation: blank filters are absent, not ''.
+  const applied = Object.fromEntries(
+    Object.entries(draft.filters).filter(([, value]) => value !== '' && value !== null && value !== undefined),
+  )
+  emit('update:asOf', draft.asOf)
+  emit('update:filters', applied)
+  emit('run', { asOf: draft.asOf, filters: applied })
+}
+
+function resetDraft(): void {
+  const defaultsForRun = defaults.value
+  draft.asOf = defaultsForRun.asOf ?? props.asOf
+  draft.filters = {}
+  for (const filter of props.definition.filters) draft.filters[filter.key] = defaultsForRun[filter.key] ?? ''
+  runDraft()
 }
 </script>
 
@@ -58,28 +101,37 @@ function orgUnitOf(key: string): number | null {
       </div>
     </div>
 
-    <BusinessForm :model="({ asOf: asOfModel, ...filters } as Record<string, unknown>)" :columns="1" class="panel__body report-parameters" @submit="emit('run')">
+    <SearchPanel
+      :model-value="draft.filters"
+      :defaults="defaults"
+      :loading="running"
+      submit-test-id="report-run"
+      reset-test-id="report-reset"
+      class="report-parameters"
+      @query="runDraft"
+      @reset="resetDraft"
+    >
       <SearchField label="业务日期" prop="asOf">
         <BusinessDatePicker
-          v-model="asOfModel"
+          v-model="draft.asOf"
           data-testid="report-as-of"
           aria-label="业务日期"
           placeholder="选择业务日期"
         />
       </SearchField>
 
-      <BusinessField v-for="filter in filterRows" :key="filter.key" :label="filterLabel(filter.key, filter.label)" prop="field">
+      <SearchField v-for="filter in filterRows" :key="filter.key" :label="filterLabel(filter.key, filter.label)" :prop="filter.key">
         <DepartmentPicker
           v-if="filter.type === 'ORG'"
           :model-value="orgUnitOf(filter.key)"
-          :as-of="asOf"
+          :as-of="draft.asOf"
           :data-testid="`report-filter-${filter.key}`"
           :label="filterLabel(filter.key, filter.label)"
           @update:model-value="setFilter(filter.key, $event)"
         />
         <el-select
           v-else-if="filter.type === 'SELECT'"
-          :model-value="filters[filter.key] ?? ''"
+          :model-value="draft.filters[filter.key] ?? ''"
           :data-testid="`report-filter-${filter.key}`"
           :aria-label="filterLabel(filter.key, filter.label)"
           clearable
@@ -91,23 +143,13 @@ function orgUnitOf(key: string): number | null {
         </el-select>
         <el-input
           v-else
-          :model-value="filters[filter.key] ?? ''"
+          :model-value="draft.filters[filter.key] ?? ''"
           :data-testid="`report-filter-${filter.key}`"
           :aria-label="filterLabel(filter.key, filter.label)"
           @update:model-value="setFilter(filter.key, $event)"
         />
-      </BusinessField>
-
-      <el-button
-        type="primary"
-        :loading="running"
-        :disabled="running"
-        data-testid="report-run"
-        @click="emit('run')"
-      >
-        {{ running ? '正在查询' : '运行报表' }}
-      </el-button>
-    </BusinessForm>
+      </SearchField>
+    </SearchPanel>
   </section>
 </template>
 
@@ -118,27 +160,4 @@ function orgUnitOf(key: string): number | null {
   gap: 6px;
 }
 
-.report-parameters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.report-parameter {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-ink-secondary);
-  font-size: 11px;
-}
-
-.report-parameter input,
-.report-parameter select {
-  min-width: 140px;
-  padding: 7px 9px;
-  font: inherit;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-}
 </style>

@@ -289,9 +289,12 @@ function resetPageAndLoad(): void {
   void loadRows()
 }
 
+/**
+ * The tab only fills the SearchPanel draft. The search panel's 查询 button is
+ * the single request path, so a tab click cannot silently reload the ledger.
+ */
 function setTypeFilter(kind: MovementTab): void {
   typeFilter.value = kind
-  resetPageAndLoad()
 }
 
 function setView(next: MovementView): void {

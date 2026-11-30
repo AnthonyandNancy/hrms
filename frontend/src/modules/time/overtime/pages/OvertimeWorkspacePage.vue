@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -81,6 +83,9 @@ const canManagePolicy = computed(() => session.can('time.overtime.manage'))
 const canReadTimeoff = computed(() => session.can('time.timeoff.read'))
 
 const tab = ref<TabName>('requests')
+const defaultSubjectSearch: { employmentId: number | null } = { employmentId: null }
+/** Draft subject edited by the picker; applied only through the panel. */
+const subjectSearchDraft = reactive<{ employmentId: number | null }>({ ...defaultSubjectSearch })
 const selectedEmploymentId = ref<number | null>(null)
 const subjectDate = ref(todayBusinessDate())
 const loading = ref(false)
@@ -262,9 +267,15 @@ async function load(): Promise<void> {
   loading.value = false
 }
 
-watch(selectedEmploymentId, () => {
-  // Changing the subject invalidates that employee's requests, balances and
-  // settlement preview before the next server read.
+/**
+ * The employee picker is a draft control. Choosing a subject invalidates the
+ * previous employee's data but never loads; the search query applies it and
+ * loads exactly once. Empty subject keeps the authorised team ledger.
+ */
+function applySubjectSearch(value: Record<string, unknown>): void {
+  const next = typeof value.employmentId === 'number' ? value.employmentId : null
+  subjectSearchDraft.employmentId = next
+  selectedEmploymentId.value = next
   selfRequests.value = null
   teamRequests.value = null
   timeoff.value = null
@@ -273,7 +284,7 @@ watch(selectedEmploymentId, () => {
   actionMessage.value = ''
   actionError.value = ''
   void load()
-})
+}
 
 function openDrawer(): void {
   if (!canRequest.value || !hasPolicy.value) return
@@ -407,20 +418,29 @@ onMounted(() => {
             <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
           </header>
 
-          <div class="overtime-workspace__subject">
-            <label>
-              <span>员工</span>
+          <SearchPanel
+            :model-value="subjectSearchDraft"
+            :defaults="defaultSubjectSearch"
+            :loading="loading"
+            submit-test-id="overtime-subject-submit"
+            reset-test-id="overtime-subject-reset"
+            class="overtime-workspace__subject"
+            data-testid="overtime-subject-search"
+            @query="applySubjectSearch"
+            @reset="applySubjectSearch"
+          >
+            <SearchField label="员工" prop="employmentId">
               <EmployeePicker
-                v-model="selectedEmploymentId"
+                v-model="subjectSearchDraft.employmentId"
                 :as-of="subjectDate"
                 data-testid="overtime-subject"
                 label="筛选加班员工"
               />
-            </label>
+            </SearchField>
             <span class="overtime-workspace__hint">
               留空查看授权范围台账；登记、调休与结算仍要求明确员工。
             </span>
-          </div>
+          </SearchPanel>
 
           <dl class="overtime-workspace__policy-summary">
             <div>

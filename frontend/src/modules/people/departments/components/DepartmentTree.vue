@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import type { DepartmentNode } from '../api'
 import { departmentTypeLabel } from '../api'
+import SearchField from '@/shared/ui/SearchField.vue'
 
 const props = defineProps<{
   nodes: DepartmentNode[]
@@ -74,8 +75,9 @@ function headcountLabel(value: number | null): string {
 
 <template>
   <section class="department-tree" aria-label="组织架构树">
-    <div class="department-tree__search">
-      <span class="department-tree__search-label">搜索部门</span>
+    <!-- The tree search filters locally and instantly; it is a field, not a
+         query/reset search panel, so it only needs real ElFormItem structure. -->
+    <SearchField class="department-tree__search" label="搜索部门" prop="deptSearch" label-width="64px">
       <el-input
         v-model="query"
         data-testid="dept-search"
@@ -83,7 +85,7 @@ function headcountLabel(value: number | null): string {
         placeholder="按部门名称或编码搜索"
         aria-label="搜索部门"
       />
-    </div>
+    </SearchField>
 
     <div v-if="normalizedQuery !== ''" class="department-tree__hint" data-testid="dept-search-hint">
       全树匹配 {{ rows.length }} 个节点；清空搜索后按层级展开。
@@ -139,22 +141,10 @@ function headcountLabel(value: number | null): string {
   min-width: 0;
 }
 .department-tree__search {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+  margin: 0;
   padding: 0 12px 10px;
   color: var(--color-ink-muted);
   font-size: 11px;
-}
-.department-tree__search-label {
-  flex: none;
-  width: 56px;
-  font-weight: 600;
-  text-align: right;
-}
-.department-tree__search :deep(.el-input) {
-  flex: 1;
-  min-width: 0;
 }
 .department-tree__hint {
   margin: 0 12px 8px;

@@ -8,6 +8,8 @@ import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatMoney, parseYuanToCents, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
@@ -98,6 +100,9 @@ const enrollmentCounts = ref<Record<number, number>>({})
 const enrollmentCountsTruncated = ref(false)
 const enrollmentTotal = ref(0)
 const transactionTotal = ref(0)
+const defaultEnrollmentSearch = { enrollmentFilter: '' }
+/** Draft edited by the filter input; applied only on query/reset. */
+const enrollmentSearchDraft = reactive<Record<string, unknown>>({ ...defaultEnrollmentSearch })
 const enrollmentFilter = ref('')
 
 const actionError = ref('')
@@ -150,6 +155,19 @@ const planRows = computed(() =>
     enrollmentCount: enrollmentCounts.value[plan.id],
   })),
 )
+
+function queryEnrollmentSearch(value: Record<string, unknown>): void {
+  applyEnrollmentSearch(value)
+}
+
+function resetEnrollmentSearch(value: Record<string, unknown>): void {
+  applyEnrollmentSearch(value)
+}
+
+function applyEnrollmentSearch(value: Record<string, unknown>): void {
+  enrollmentFilter.value = typeof value.enrollmentFilter === 'string' ? value.enrollmentFilter : ''
+  enrollmentSearchDraft.enrollmentFilter = enrollmentFilter.value
+}
 
 const visibleEnrollmentRows = computed(() => {
   const filter = enrollmentFilter.value.trim()
@@ -969,16 +987,24 @@ onMounted(() => {
               </div>
               <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
               <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
-              <div class="panel__body benefit-filter">
-                <BusinessField label="按员工筛选" prop="enrollmentFilter">
+              <SearchPanel
+                :model-value="enrollmentSearchDraft"
+                :defaults="defaultEnrollmentSearch"
+                submit-test-id="benefit-enrollment-search-submit"
+                reset-test-id="benefit-enrollment-search-reset"
+                class="benefit-filter"
+                @query="queryEnrollmentSearch"
+                @reset="resetEnrollmentSearch"
+              >
+                <SearchField label="按员工筛选" prop="enrollmentFilter">
                   <el-input
-                    v-model="enrollmentFilter"
+                    v-model="enrollmentSearchDraft.enrollmentFilter"
                     data-testid="benefit-enrollment-filter"
                     clearable
                     placeholder="输入任职编号、方案编号或名称"
                   />
-                </BusinessField>
-              </div>
+                </SearchField>
+              </SearchPanel>
               <DataTable
                 :columns="enrollmentColumns"
                 :rows="enrollmentRows as unknown as Array<Record<string, unknown>>"

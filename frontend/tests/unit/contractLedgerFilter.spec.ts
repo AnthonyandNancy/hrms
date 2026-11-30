@@ -139,7 +139,9 @@ describe('contract ledger filtering and workspace tabs', () => {
     )
     expect(expiry.get('[data-testid="contract-table"]').text()).toContain('HT-0007')
 
-    await expiry.get('[data-testid="contract-expiry-7"]').trigger('click')
+    // Choosing a window is draft-only; the panel query applies it once.
+    const expiryVm = expiry.vm as unknown as { applyExpirySearch: (value: Record<string, unknown>) => void }
+    expiryVm.applyExpirySearch({ expiryWindow: '7' })
     await flushPromises()
     expect(resource.get).toHaveBeenCalledWith(
       '/v1/employments/contracts/expiring',
