@@ -344,6 +344,55 @@ final class V27AdminProtectionTest extends AuthorizationTestSupport
         $this->addToAssertionCount(1);
     }
 
+    public function test_anchor_coverage_rejects_a_revoked_source_role_binding(): void
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        $role = Role::query()->create([
+            'code' => 'REVOKED_SOURCE_ROLE',
+            'name' => 'Synthetic revoked source role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic role for stale source coverage.',
+            'expires_at' => null,
+        ]);
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2029-12-31 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic revoked source assignment.',
+            'auth_version' => 1,
+            'state' => 'REVOKED',
+        ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::ORG_UNIT, 7, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'iam.role.manage',
+                'source_type' => 'ROLE',
+                'source_binding_key' => (string) $userRole->binding_key,
+                'purpose_code' => 'ROLE_REVOKED_SOURCE_ROLE',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+            ]);
+        $this->organization->knownUnits[7] = true;
+
+        $this->expectDomainFailure(
+            static fn () => app(AdminProtectionGuard::class)->assertGrantWithinActorCeiling(
+                (int) $actor->id,
+                'iam.role.manage',
+                AnchorType::ORG_UNIT->value,
+                FieldProfile::P1_INTERNAL->value,
+                7,
+            ),
+            AdminProtectionGuard::REASON_ESCALATION,
+            403,
+        );
+    }
+
     private function actorWithBinding(
         string $capability,
         AnchorType $anchor,

@@ -14,6 +14,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -25,8 +26,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Only rows in the user's current auth_version whose source_type is ROLE are
  * replaced. Manual, CLI and break-glass authority, as well as historical
- * generations, remain untouched. Every affected active account is replayed
- * once into a new snapshot generation before the transaction commits.
+ * generations, remain untouched. Every destructive diff is audited, and
+ * active accounts replay into a new snapshot generation only when authority
+ * changed or the caller explicitly marks the operation as authorization
+ * sensitive.
  */
 final class AuthorizationMaterializer
 {
@@ -39,31 +42,71 @@ final class AuthorizationMaterializer
     public function __construct(
         private readonly Clock $clock,
         private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuditRecorder $audit,
     ) {}
 
     /**
-     * @return int number of role-derived bindings materialized for the user
+     * @return int number of role-derived bindings materialized
      */
-    public function rebuildForUser(User $user, string $reason): int
+    public function rebuildForUser(User $user, string $reason, bool $forceReplay = false): int
     {
-        return DB::transaction(function () use ($user, $reason): int {
+        return DB::transaction(function () use ($user, $reason, $forceReplay): int {
             /** @var User $locked */
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $result = $this->rebuildUserBindings($locked);
-            $this->replayWhenNeeded($locked, $result, $reason);
+            $plan = $this->planForUser($locked);
+            $materialized = $this->applyPlan($locked, $plan, $reason);
+            $this->replayWhenNeeded($locked, $plan, $reason, $forceReplay);
 
-            return $result['bindings'];
+            return $materialized;
         });
     }
 
     /**
-     * @return array{role_code: string, user_ids: list<int>, bindings: int}
+     * Read-only diff for operators and tests.
+     *
+     * @return array{
+     *     user_id: int,
+     *     auth_version: int,
+     *     changed: bool,
+     *     deleted_count: int,
+     *     created_count: int,
+     *     deleted_source_binding_keys: list<string>,
+     *     created_source_binding_keys: list<string>,
+     *     would_delete: list<string>,
+     *     would_create: list<string>
+     * }
      */
-    public function rebuildForRole(string $roleCode, string $reason): array
+    public function previewForUser(User $user): array
+    {
+        $plan = $this->planForUser($user);
+
+        return [
+            'user_id' => (int) $user->id,
+            'auth_version' => (int) $user->auth_version,
+            'changed' => $plan['changed'],
+            'deleted_count' => $plan['changed'] ? $plan['current']->count() : 0,
+            'created_count' => $plan['changed'] ? count($plan['rows']) : 0,
+            'deleted_source_binding_keys' => $this->sourceKeys($plan['current']),
+            'created_source_binding_keys' => $this->sourceKeys($plan['rows']),
+            'would_delete' => $plan['current']->map(fn (AuthorityBinding $binding): string => $this->bindingSignature($binding))->values()->all(),
+            'would_create' => array_values(array_map(fn (array $row): string => $this->rowSignature($row), $plan['rows'])),
+        ];
+    }
+
+    /**
+     * @return array{
+     *     role_code: string,
+     *     user_ids: list<int>,
+     *     bindings: int,
+     *     changed_user_ids: list<int>,
+     *     replayed_user_ids: list<int>
+     * }
+     */
+    public function rebuildForRole(string $roleCode, string $reason, bool $forceReplay = false): array
     {
         $roleCode = strtoupper(trim($roleCode));
 
-        return DB::transaction(function () use ($roleCode, $reason): array {
+        return DB::transaction(function () use ($roleCode, $reason, $forceReplay): array {
             Role::query()->whereKey($roleCode)->lockForUpdate()->firstOrFail();
 
             $userIds = UserRole::query()
@@ -77,19 +120,30 @@ final class AuthorizationMaterializer
                 ->all();
 
             $bindings = 0;
+            $changedUserIds = [];
+            $replayedUserIds = [];
 
             foreach ($userIds as $userId) {
                 /** @var User $user */
                 $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
-                $result = $this->rebuildUserBindings($user);
-                $bindings += $result['bindings'];
-                $this->replayWhenNeeded($user, $result, $reason);
+                $plan = $this->planForUser($user);
+                $bindings += $this->applyPlan($user, $plan, $reason);
+                $replayed = $this->replayWhenNeeded($user, $plan, $reason, $forceReplay);
+
+                if ($plan['changed']) {
+                    $changedUserIds[] = (int) $user->id;
+                }
+                if ($replayed) {
+                    $replayedUserIds[] = (int) $user->id;
+                }
             }
 
             return [
                 'role_code' => $roleCode,
                 'user_ids' => $userIds,
                 'bindings' => $bindings,
+                'changed_user_ids' => $changedUserIds,
+                'replayed_user_ids' => $replayedUserIds,
             ];
         });
     }
@@ -98,7 +152,7 @@ final class AuthorizationMaterializer
      * @param  list<int>  $userIds
      * @return int number of role-derived bindings materialized
      */
-    public function rebuildForUsers(array $userIds, string $reason): int
+    public function rebuildForUsers(array $userIds, string $reason, bool $forceReplay = false): int
     {
         $ids = array_values(array_unique(array_filter(
             array_map(static fn (mixed $id): int => (int) $id, $userIds),
@@ -106,7 +160,7 @@ final class AuthorizationMaterializer
         )));
         sort($ids);
 
-        return DB::transaction(function () use ($ids, $reason): int {
+        return DB::transaction(function () use ($ids, $reason, $forceReplay): int {
             $bindings = 0;
 
             foreach ($ids as $userId) {
@@ -117,9 +171,9 @@ final class AuthorizationMaterializer
                     continue;
                 }
 
-                $result = $this->rebuildUserBindings($user);
-                $bindings += $result['bindings'];
-                $this->replayWhenNeeded($user, $result, $reason);
+                $plan = $this->planForUser($user);
+                $bindings += $this->applyPlan($user, $plan, $reason);
+                $this->replayWhenNeeded($user, $plan, $reason, $forceReplay);
             }
 
             return $bindings;
@@ -127,20 +181,21 @@ final class AuthorizationMaterializer
     }
 
     /**
-     * @return array{bindings: int, changed: bool}
+     * @return array{
+     *     rows: array<string, array<string, mixed>>,
+     *     current: Collection<int, AuthorityBinding>,
+     *     changed: bool
+     * }
      */
-    private function rebuildUserBindings(User $user): array
+    private function planForUser(User $user): array
     {
         $version = (int) $user->auth_version;
-        $deleted = AuthorityBinding::query()
+        $current = AuthorityBinding::query()
             ->where('principal_id', (int) $user->id)
             ->where('auth_version', $version)
             ->where('source_type', 'ROLE')
-            ->delete();
-
-        if (! $user->isActive()) {
-            return ['bindings' => 0, 'changed' => $deleted > 0];
-        }
+            ->orderBy('id')
+            ->get();
 
         $businessDate = $this->clock->now()->toDateString();
         $now = $this->clock->now();
@@ -162,89 +217,184 @@ final class AuthorizationMaterializer
             ->orderBy('id')
             ->get();
 
-        if ($userRoles->isEmpty()) {
-            return ['bindings' => 0, 'changed' => $deleted > 0];
-        }
-
-        $roleCodes = $userRoles
-            ->pluck('role_code')
-            ->map(static fn (mixed $code): string => (string) $code)
-            ->unique()
-            ->values()
-            ->all();
-        $grants = RoleCapability::query()
-            ->whereIn('role_code', $roleCodes)
-            ->orderBy('role_code')
-            ->orderBy('capability_code')
-            ->orderBy('anchor_type')
-            ->orderBy('anchor_mode')
-            ->orderBy('anchor_key')
-            ->orderBy('id')
-            ->get()
-            ->groupBy(static fn (RoleCapability $grant): string => (string) $grant->role_code);
-
         $rows = [];
 
-        foreach ($userRoles as $userRole) {
-            /** @var UserRole $userRole */
-            $roleGrantRows = $grants->get((string) $userRole->role_code, collect());
-            $anchors = $userRole->anchors->keyBy(
-                static fn (UserRoleAnchor $anchor): string => (string) $anchor->parameter_key,
-            );
-            $window = $this->validityWindow($userRole);
+        if ($userRoles->isNotEmpty()) {
+            $roleCodes = $userRoles
+                ->pluck('role_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->unique()
+                ->values()
+                ->all();
+            $grants = RoleCapability::query()
+                ->whereIn('role_code', $roleCodes)
+                ->orderBy('role_code')
+                ->orderBy('capability_code')
+                ->orderBy('anchor_type')
+                ->orderBy('anchor_mode')
+                ->orderBy('anchor_key')
+                ->orderBy('id')
+                ->get()
+                ->groupBy(static fn (RoleCapability $grant): string => (string) $grant->role_code);
 
-            if ($window === null) {
-                continue;
-            }
+            foreach ($userRoles as $userRole) {
+                /** @var UserRole $userRole */
+                $roleGrantRows = $grants->get((string) $userRole->role_code, collect());
+                $anchors = $userRole->anchors->keyBy(
+                    static fn (UserRoleAnchor $anchor): string => (string) $anchor->parameter_key,
+                );
+                $window = $this->validityWindow($userRole);
 
-            foreach ($roleGrantRows as $grant) {
-                foreach ($this->grantAnchors($grant, $anchors) as [$anchorType, $anchorId, $anchorKey]) {
-                    $signature = implode("\0", [
-                        (string) $userRole->binding_key,
-                        (string) $grant->capability_code,
-                        $anchorType->value,
-                        (string) $anchorKey,
-                        $window['from']->format('Y-m-d H:i:s'),
-                        $window['to']->format('Y-m-d H:i:s'),
-                    ]);
+                if ($window === null) {
+                    continue;
+                }
 
-                    $row = [
-                        'principal_id' => (int) $user->id,
-                        'capability_code' => (string) $grant->capability_code,
-                        'anchor_type' => $anchorType->value,
-                        'anchor_id' => $anchorId,
-                        'anchor_key' => $anchorKey,
-                        'field_profile' => (string) $grant->field_profile,
-                        'purpose_code' => 'ROLE_'.(string) $userRole->role_code,
-                        'valid_from' => $window['from'],
-                        'valid_to' => $window['to'],
-                        'source_type' => 'ROLE',
-                        'source_id' => (int) $userRole->id,
-                        'source_binding_key' => (string) $userRole->binding_key,
-                        'auth_version' => $version,
-                        'created_at' => $now,
-                    ];
+                foreach ($roleGrantRows as $grant) {
+                    foreach ($this->grantAnchors($grant, $anchors) as [$anchorType, $anchorId, $anchorKey]) {
+                        $row = [
+                            'principal_id' => (int) $user->id,
+                            'capability_code' => (string) $grant->capability_code,
+                            'anchor_type' => $anchorType->value,
+                            'anchor_id' => $anchorId,
+                            'anchor_key' => $anchorKey,
+                            'field_profile' => (string) $grant->field_profile,
+                            'purpose_code' => $this->purposeCode((string) $userRole->role_code),
+                            'valid_from' => $window['from'],
+                            'valid_to' => $window['to'],
+                            'source_type' => 'ROLE',
+                            'source_id' => (int) $userRole->id,
+                            'source_binding_key' => (string) $userRole->binding_key,
+                            'auth_version' => $version,
+                            'created_at' => $now,
+                        ];
+                        $signature = $this->rowSignature($row);
 
-                    if (! isset($rows[$signature])) {
-                        $rows[$signature] = $row;
+                        if (! isset($rows[$signature])) {
+                            $rows[$signature] = $row;
 
-                        continue;
-                    }
+                            continue;
+                        }
 
-                    // The persistence key intentionally excludes field_profile.
-                    // Within one role source, keep the wider profile rather
-                    // than emitting duplicate rows for the same anchor identity.
-                    if (FieldProfile::from((string) $row['field_profile'])->rank()
-                        > FieldProfile::from((string) $rows[$signature]['field_profile'])->rank()) {
-                        $rows[$signature] = $row;
+                        // The persistence key intentionally excludes field_profile.
+                        // Within one role source, keep the wider profile rather
+                        // than emitting duplicate rows for the same anchor identity.
+                        if (FieldProfile::from((string) $row['field_profile'])->rank()
+                            > FieldProfile::from((string) $rows[$signature]['field_profile'])->rank()) {
+                            $rows[$signature] = $row;
+                        }
                     }
                 }
             }
         }
 
-        $this->insertRows($user, $version, $rows);
+        ksort($rows);
+        $currentSignatures = $current
+            ->map(fn (AuthorityBinding $binding): string => $this->bindingSignature($binding))
+            ->sort()
+            ->values()
+            ->all();
+        $projectedSignatures = array_keys($rows);
+        sort($projectedSignatures);
 
-        return ['bindings' => count($rows), 'changed' => $deleted > 0 || $rows !== []];
+        return [
+            'rows' => $rows,
+            'current' => $current,
+            'changed' => $currentSignatures !== $projectedSignatures,
+        ];
+    }
+
+    /**
+     * @param  array{
+     *     rows: array<string, array<string, mixed>>,
+     *     current: Collection<int, AuthorityBinding>,
+     *     changed: bool
+     * }  $plan
+     */
+    private function applyPlan(User $user, array $plan, string $reason): int
+    {
+        if (! $plan['changed']) {
+            return 0;
+        }
+
+        $ids = $plan['current']
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        if ($ids !== []) {
+            AuthorityBinding::query()->whereIn('id', $ids)->delete();
+        }
+
+        $version = (int) $user->auth_version;
+
+        foreach ($plan['rows'] as $row) {
+            AuthorityBinding::query()->create([
+                'principal_id' => (int) $user->id,
+                'capability_code' => (string) $row['capability_code'],
+                'anchor_type' => (string) $row['anchor_type'],
+                'anchor_id' => $row['anchor_id'] === null ? null : (int) $row['anchor_id'],
+                'anchor_key' => (int) $row['anchor_key'],
+                'field_profile' => (string) $row['field_profile'],
+                'purpose_code' => (string) $row['purpose_code'],
+                'valid_from' => $row['valid_from'],
+                'valid_to' => $row['valid_to'],
+                'source_type' => 'ROLE',
+                'source_id' => (int) $row['source_id'],
+                'source_binding_key' => (string) $row['source_binding_key'],
+                'auth_version' => $version,
+                'created_at' => $row['created_at'],
+            ]);
+        }
+
+        $deletedSourceKeys = $this->sourceKeys($plan['current']);
+        $createdSourceKeys = $this->sourceKeys($plan['rows']);
+
+        $this->audit->record(
+            actorUserId: null,
+            action: 'authorization.role.materialized',
+            aggregateType: 'user',
+            aggregateId: (string) $user->id,
+            before: [
+                'count' => $plan['current']->count(),
+                'source_binding_keys' => $deletedSourceKeys,
+            ],
+            after: [
+                'count' => count($plan['rows']),
+                'source_binding_keys' => $createdSourceKeys,
+            ],
+            metadata: [
+                'reason' => $reason,
+                'user_id' => (int) $user->id,
+                'auth_version' => $version,
+                'deleted_count' => $plan['current']->count(),
+                'created_count' => count($plan['rows']),
+                'source_binding_keys' => array_values(array_unique([...$deletedSourceKeys, ...$createdSourceKeys])),
+            ],
+        );
+
+        return count($plan['rows']);
+    }
+
+    /**
+     * @param  array{
+     *     rows: array<string, array<string, mixed>>,
+     *     current: Collection<int, AuthorityBinding>,
+     *     changed: bool
+     * }  $plan
+     */
+    private function replayWhenNeeded(
+        User $user,
+        array $plan,
+        string $reason,
+        bool $forceReplay,
+    ): bool {
+        if (! $user->isActive() || (! $plan['changed'] && ! $forceReplay)) {
+            return false;
+        }
+
+        $this->snapshot->replay($user, $reason);
+
+        return true;
     }
 
     /**
@@ -337,45 +487,68 @@ final class AuthorizationMaterializer
         return ['from' => $from, 'to' => $to];
     }
 
-    /**
-     * @param  array<string, array<string, mixed>>  $rows
-     */
-    private function insertRows(User $user, int $version, array $rows): void
+    private function purposeCode(string $roleCode): string
     {
-        foreach ($rows as $row) {
-            AuthorityBinding::query()->create([
-                'principal_id' => (int) $user->id,
-                'capability_code' => (string) $row['capability_code'],
-                'anchor_type' => (string) $row['anchor_type'],
-                'anchor_id' => $row['anchor_id'] === null ? null : (int) $row['anchor_id'],
-                'anchor_key' => (int) $row['anchor_key'],
-                'field_profile' => (string) $row['field_profile'],
-                'purpose_code' => (string) $row['purpose_code'],
-                'valid_from' => $row['valid_from'],
-                'valid_to' => $row['valid_to'],
-                'source_type' => 'ROLE',
-                'source_id' => (int) $row['source_id'],
-                'source_binding_key' => (string) $row['source_binding_key'],
-                'auth_version' => $version,
-                'created_at' => $row['created_at'],
-            ]);
+        $purpose = 'ROLE_'.$roleCode;
+
+        if (strlen($purpose) <= 48) {
+            return $purpose;
         }
+
+        return 'ROLE_'.substr($roleCode, 0, 30).'_'.substr(hash('sha256', $roleCode), 0, 12);
     }
 
     /**
-     * An affected active account always moves to a new snapshot generation,
-     * even when its role currently contributes no bindings. Page grants and
-     * role status are authorization changes too, so an unchanged role-derived
-     * row count must not leave stale sessions usable.
-     *
-     * @param  array{bindings: int, changed: bool}  $result
+     * @param  array<string, mixed>  $row
      */
-    private function replayWhenNeeded(User $user, array $result, string $reason): void
+    private function rowSignature(array $row): string
     {
-        if (! $user->isActive()) {
-            return;
+        return implode("\0", [
+            (string) $row['source_binding_key'],
+            (string) $row['capability_code'],
+            (string) $row['anchor_type'],
+            $row['anchor_id'] === null ? '0' : (string) $row['anchor_id'],
+            (string) $row['anchor_key'],
+            (string) $row['field_profile'],
+            (string) $row['purpose_code'],
+            CarbonImmutable::parse((string) $row['valid_from'])->format('Y-m-d H:i:s'),
+            CarbonImmutable::parse((string) $row['valid_to'])->format('Y-m-d H:i:s'),
+        ]);
+    }
+
+    private function bindingSignature(AuthorityBinding $binding): string
+    {
+        return implode("\0", [
+            (string) $binding->source_binding_key,
+            (string) $binding->capability_code,
+            (string) $binding->anchor_type,
+            $binding->anchor_id === null ? '0' : (string) $binding->anchor_id,
+            (string) $binding->anchor_key,
+            (string) $binding->field_profile,
+            (string) $binding->purpose_code,
+            $binding->valid_from->format('Y-m-d H:i:s'),
+            $binding->valid_to->format('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, AuthorityBinding>|array<string, array<string, mixed>>  $rows
+     * @return list<string>
+     */
+    private function sourceKeys(Collection|array $rows): array
+    {
+        $keys = [];
+
+        foreach ($rows as $row) {
+            $key = $row instanceof AuthorityBinding
+                ? (string) $row->source_binding_key
+                : (string) ($row['source_binding_key'] ?? '');
+
+            if ($key !== '') {
+                $keys[$key] = true;
+            }
         }
 
-        $this->snapshot->replay($user, $reason);
+        return array_keys($keys);
     }
 }

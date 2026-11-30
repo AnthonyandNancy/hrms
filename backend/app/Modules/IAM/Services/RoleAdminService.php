@@ -218,8 +218,11 @@ final class RoleAdminService
      * @param  list<array{capability: string, anchor_type: string, anchor_mode?: string, anchor_key?: string, anchor_id?: int|null, field_profile: string}>  $capabilities
      * @return array<string, mixed>
      */
-    public function replaceCapabilities(string $roleCode, array $capabilities): array
-    {
+    public function replaceCapabilities(
+        string $roleCode,
+        array $capabilities,
+        bool $materialize = true,
+    ): array {
         /** @var Role|null $role */
         $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
 
@@ -230,12 +233,28 @@ final class RoleAdminService
         $this->assertRoleMutable($role);
         $grants = $this->validateGrants($capabilities);
 
-        return DB::transaction(function () use ($role, $grants): array {
+        return DB::transaction(function () use ($role, $grants, $materialize): array {
             $this->replaceGrants((string) $role->code, $grants);
-            $this->materializer->rebuildForRole((string) $role->code, 'role.capabilities.changed');
+
+            if ($materialize) {
+                $this->materializer->rebuildForRole((string) $role->code, 'role.capabilities.changed');
+            }
 
             return $this->payload($role->refresh());
         });
+    }
+
+    /**
+     * Materialize an already-written role authorization exactly once.
+     *
+     * @return array<string, mixed>
+     */
+    public function materializeRoleAuthorization(
+        string $roleCode,
+        string $reason,
+        bool $forceReplay = true,
+    ): array {
+        return $this->materializer->rebuildForRole(strtoupper(trim($roleCode)), $reason, $forceReplay);
     }
 
     /**
@@ -394,7 +413,7 @@ final class RoleAdminService
 
     private function isProtectedRole(Role $role): bool
     {
-        return strtoupper((string) $role->kind) === 'PROTECTED' || (string) $role->code === 'SUPER_ADMIN';
+        return $role->isProtected();
     }
 
     private function assertNonEmptyPurpose(string $purpose): void

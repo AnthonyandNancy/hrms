@@ -51,11 +51,11 @@ final class RolePageService
      * @param  list<string>  $pageCodes
      * @return array{role_code: string, pages: list<array<string, mixed>>, page_codes: list<string>}
      */
-    public function replace(string $roleCode, array $pageCodes): array
+    public function replace(string $roleCode, array $pageCodes, bool $materialize = true): array
     {
         $role = $this->roleOrFail($roleCode);
 
-        if (strtoupper((string) $role->kind) === 'PROTECTED' || (string) $role->code === 'SUPER_ADMIN') {
+        if ($role->isProtected()) {
             throw new ConflictException(
                 'The protected SUPER_ADMIN role cannot be changed through this operation.',
                 ['reason' => 'PROTECTED_ROLE_IMMUTABLE'],
@@ -75,7 +75,7 @@ final class RolePageService
 
         $unique = array_values(array_unique(array_map(static fn (mixed $code): string => (string) $code, $pageCodes)));
 
-        DB::transaction(function () use ($role, $unique): void {
+        DB::transaction(function () use ($role, $unique, $materialize): void {
             RolePage::query()->where('role_code', (string) $role->code)->delete();
 
             foreach ($unique as $pageCode) {
@@ -86,7 +86,9 @@ final class RolePageService
                 ]);
             }
 
-            $this->materializer->rebuildForRole((string) $role->code, 'role.pages.changed');
+            if ($materialize) {
+                $this->materializer->rebuildForRole((string) $role->code, 'role.pages.changed', true);
+            }
         });
 
         return $this->show((string) $role->code);

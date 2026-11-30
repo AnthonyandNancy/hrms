@@ -39,8 +39,8 @@ final class AuthorizationSnapshot
             $fromVersion = (int) $locked->auth_version;
             $toVersion = $fromVersion + 1;
 
-            $copiedRoleKeys = $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
-            $this->copyEffectiveBindings($locked, $fromVersion, $toVersion, $copiedRoleKeys);
+            $copiedRoles = $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
+            $this->copyEffectiveBindings($locked, $fromVersion, $toVersion, $copiedRoles);
 
             $locked->forceFill(['auth_version' => $toVersion])->save();
 
@@ -128,37 +128,44 @@ final class AuthorizationSnapshot
     }
 
     /**
-     * @param  array<string, true>  $copiedRoleKeys
+     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>}  $copiedRoles
      */
     private function copyEffectiveBindings(
         User $user,
         int $fromVersion,
         int $toVersion,
-        array $copiedRoleKeys,
+        array $copiedRoles,
     ): void {
-        $now = $this->clock->now();
+        $businessDate = $this->clock->now()->toDateString();
 
-        AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', $fromVersion)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+        BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', $fromVersion),
+            $businessDate,
+        )
             ->orderBy('id')
-            ->each(function (AuthorityBinding $binding) use ($toVersion, $copiedRoleKeys): void {
+            ->each(function (AuthorityBinding $binding) use ($toVersion, $copiedRoles): void {
                 $sourceKey = (string) $binding->source_binding_key;
+                $copy = $binding->replicate();
 
-                // A role-derived row whose source assignment is no longer
-                // effective must not be resurrected by a password change or
-                // any other snapshot replay. Empty source keys are legacy V2.6
-                // rows and remain copyable until the materializer replaces
-                // them with stable source identities.
-                if (strtoupper((string) $binding->source_type) === 'ROLE'
-                    && $sourceKey !== ''
-                    && ! isset($copiedRoleKeys[$sourceKey])) {
-                    return;
+                if (strtoupper((string) $binding->source_type) === 'ROLE') {
+                    if ($sourceKey !== '') {
+                        if (! isset($copiedRoles['keys'][$sourceKey])) {
+                            return;
+                        }
+                    } else {
+                        $mapped = $copiedRoles['roles'][(int) $binding->source_id] ?? null;
+
+                        if (! is_array($mapped)) {
+                            return;
+                        }
+
+                        $sourceKey = (string) $mapped['binding_key'];
+                        $copy->source_id = (int) $mapped['id'];
+                    }
                 }
 
-                $copy = $binding->replicate();
                 $copy->auth_version = $toVersion;
                 $copy->source_binding_key = $sourceKey;
                 $copy->last_used_at = null;
@@ -170,22 +177,22 @@ final class AuthorizationSnapshot
      * Copy every effective role assignment and its selected anchors under the
      * same stable binding_key.
      *
-     * @return array<string, true> source binding keys copied forward
+     * @return array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>}
      */
     private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): array
     {
         $now = $this->clock->now();
-        $copied = [];
+        $businessDate = $now->toDateString();
+        $copied = ['keys' => [], 'roles' => []];
 
-        UserRole::query()
-            ->where('user_id', (int) $user->id)
-            ->where('auth_version', $fromVersion)
-            ->where('state', 'ACTIVE')
-            ->whereNull('revoked_at')
-            ->where('valid_from', '<=', $now)
-            ->where(static fn ($query): mixed => $query
-                ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', $now))
+        BindingValidity::whereActiveOn(
+            UserRole::query()
+                ->where('user_id', (int) $user->id)
+                ->where('auth_version', $fromVersion)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at'),
+            $businessDate,
+        )
             ->whereHas('role', static fn ($query): mixed => $query
                 ->where('status', 'ACTIVE')
                 ->where(static fn ($role): mixed => $role
@@ -200,8 +207,12 @@ final class AuthorizationSnapshot
 
                 $bindingKey = (string) $copy->binding_key;
                 if ($bindingKey !== '') {
-                    $copied[$bindingKey] = true;
+                    $copied['keys'][$bindingKey] = true;
                 }
+                $copied['roles'][(int) $role->id] = [
+                    'id' => (int) $copy->id,
+                    'binding_key' => $bindingKey,
+                ];
 
                 foreach ($role->anchors as $anchor) {
                     $anchorCopy = $anchor->replicate();

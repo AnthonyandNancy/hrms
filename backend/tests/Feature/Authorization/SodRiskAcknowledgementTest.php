@@ -26,6 +26,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_unacknowledged_cumulative_risk_on_a_direct_binding_is_rejected(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
         $this->grant($target, 'iam.binding.manage');
@@ -45,6 +46,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_acknowledged_risk_on_a_direct_binding_returns_warnings_and_is_audited(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $actor = $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
         $this->grant($target, 'iam.binding.manage');
@@ -73,6 +75,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_the_api_refuses_to_grant_the_wildcard_directly(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
 
@@ -93,6 +96,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_a_cumulative_risk_on_role_assignment_requires_acknowledgement(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
         $this->grant($target, 'iam.binding.manage');
@@ -110,6 +114,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_acknowledged_role_assignment_returns_warnings_and_is_audited(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $actor = $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
         $this->grant($target, 'iam.binding.manage');
@@ -137,6 +142,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_the_role_assignment_path_does_not_accept_a_client_supplied_capability(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
 
@@ -156,13 +162,13 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
             ->count());
         $this->assertDatabaseCount('user_roles', 0);
 
-        // A valid template still ignores the injected capability payload:
-        // only the template's own grants may be written.
+        // A valid ordinary preset still ignores the injected capability
+        // payload: only the role definition's own grants may be written.
         $this->postJson("/v1/users/{$target->id}/roles", [
-            'role_code' => 'EMPLOYEE',
+            'role_code' => 'AUDITOR',
             'capability_code' => '*',
             'capabilities' => [['capability_code' => '*']],
-            'reason' => 'Self-service access.',
+            'reason' => 'Synthetic audit read-only coverage.',
         ])->assertCreated();
 
         $this->assertSame(0, AuthorityBinding::query()

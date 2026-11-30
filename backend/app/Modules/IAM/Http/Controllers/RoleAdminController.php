@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Http\Controllers;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\RoleAdminService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +23,7 @@ final class RoleAdminController
     public function __construct(
         private readonly AuthenticationContext $context,
         private readonly RoleAdminService $roles,
+        private readonly AdminProtectionGuard $adminProtection,
         private readonly CommandRunner $commands,
     ) {}
 
@@ -33,6 +38,9 @@ final class RoleAdminController
             'capabilities' => ['required', 'array', 'min:1', 'max:64'],
             'capabilities.*.capability' => ['required', 'string', 'max:120'],
             'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
+            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
+            'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
+            'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
         ]);
 
@@ -44,6 +52,7 @@ final class RoleAdminController
             'expires_at' => isset($data['expires_at']) ? (string) $data['expires_at'] : null,
             'capabilities' => array_values((array) $data['capabilities']),
         ];
+        $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $payload['capabilities']);
 
         $result = $this->commands->run(
             definition: $this->definition('iam.role.create', 'iam.role.created'),
@@ -80,6 +89,26 @@ final class RoleAdminController
             'purpose' => (string) $data['purpose'],
             'owner' => $principal->userId(),
         ];
+        /** @var Role|null $source */
+        $source = Role::query()->whereKey(strtoupper(trim($id)))->first();
+
+        if ($source === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $sourceGrants = RoleCapability::query()
+            ->where('role_code', (string) $source->code)
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (RoleCapability $grant): array => [
+                'capability' => (string) $grant->capability_code,
+                'anchor_type' => (string) $grant->anchor_type,
+                'anchor_mode' => (string) $grant->anchor_mode,
+                'anchor_key' => (string) $grant->anchor_key,
+                'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                'field_profile' => (string) $grant->field_profile,
+            ])->all();
+        $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $sourceGrants);
 
         $result = $this->commands->run(
             definition: $this->definition('iam.role.copy', 'iam.role.copied'),
@@ -164,6 +193,9 @@ final class RoleAdminController
             'capabilities' => ['required', 'array', 'min:1', 'max:64'],
             'capabilities.*.capability' => ['required', 'string', 'max:120'],
             'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
+            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
+            'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
+            'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
         ]);
 
@@ -171,6 +203,7 @@ final class RoleAdminController
             'role_code' => $id,
             'capabilities' => array_values((array) $data['capabilities']),
         ];
+        $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $payload['capabilities']);
 
         $result = $this->commands->run(
             definition: $this->definition('iam.role.capabilities.replace', 'iam.role.capabilities.changed'),

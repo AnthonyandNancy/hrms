@@ -156,6 +156,108 @@ final class AdminProtectionGuard
     }
 
     /**
+     * Resolve the actual current user_roles rows for a role code and enforce
+     * the last-SUPER_ADMIN invariant. Callers must not pass a role primary key
+     * where a user_roles.id is expected.
+     */
+    public function assertNotLastSuperAdminRoleCodeRemoval(
+        int $userId,
+        string $roleCode,
+        ?int $actorUserId = null,
+    ): void {
+        $roleCode = strtoupper(trim($roleCode));
+
+        if ($roleCode !== 'SUPER_ADMIN') {
+            return;
+        }
+
+        DB::transaction(function () use ($userId, $roleCode, $actorUserId): void {
+            /** @var User|null $user */
+            $user = User::query()->whereKey($userId)->lockForUpdate()->first();
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            $businessDate = $this->clock->now()->toDateString();
+            $roleIds = BindingValidity::whereActiveOn(
+                UserRole::query()
+                    ->where('user_id', (int) $user->id)
+                    ->where('role_code', $roleCode)
+                    ->where('auth_version', (int) $user->auth_version)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->orderBy('id')
+                    ->lockForUpdate(),
+                $businessDate,
+            )
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            if ($roleIds === []) {
+                return;
+            }
+
+            $this->assertNotLastSuperAdminRoleRemoval((int) $user->id, $roleIds, $actorUserId);
+        }, 3);
+    }
+
+    /**
+     * Protect the final effective wildcard when the direct binding route tries
+     * to delete a role-derived SUPER_ADMIN row.
+     */
+    public function assertNotLastSuperAdminBindingRemoval(
+        int $userId,
+        AuthorityBinding $binding,
+        ?int $actorUserId = null,
+    ): void {
+        DB::transaction(function () use ($userId, $binding, $actorUserId): void {
+            /** @var User|null $user */
+            $user = User::query()->whereKey($userId)->lockForUpdate()->first();
+
+            if (! $user instanceof User || (int) $binding->principal_id !== (int) $user->id) {
+                return;
+            }
+
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('capability_code', CapabilityWildcard::WILDCARD)
+                ->where('anchor_type', AnchorType::COMPANY->value)
+                ->whereNull('anchor_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if (! $this->isUsableSuperAdmin($user)
+                || (int) $binding->auth_version !== (int) $user->auth_version
+                || strtoupper((string) $binding->anchor_type) !== AnchorType::COMPANY->value
+                || $binding->anchor_id !== null
+                || ! $this->bindingActive($binding)) {
+                return;
+            }
+
+            if ($this->effectiveWildcard($user, [], [(int) $binding->id => true]) !== null) {
+                return;
+            }
+
+            if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+                return;
+            }
+
+            $field = $actorUserId === $userId ? 'binding_id' : 'bindings';
+
+            throw new ValidationException(
+                [$field => ['不能删除最后一名可登录超级管理员的通配符授权。']],
+                '不能删除最后一名可登录超级管理员的通配符授权。',
+                ['reason' => self::REASON_LAST_ADMIN],
+            );
+        }, 3);
+    }
+
+    /**
      * Check a concrete grant against an actor's effective ceiling.
      */
     public function assertGrantWithinActorCeiling(
@@ -340,6 +442,81 @@ final class AdminProtectionGuard
         $this->assertRoleGrantListAllowed($actorUserId, $grants);
     }
 
+    /**
+     * @param  array<string, array{type: string|AnchorType, id: int|null}>  $resolvedAnchorsByParameterKey
+     */
+    public function assertRoleAssignmentWithinActorCeiling(
+        int $actorUserId,
+        string $roleCode,
+        array $resolvedAnchorsByParameterKey,
+        ?string $validFrom = null,
+        ?string $validTo = null,
+    ): void {
+        $roleCode = strtoupper(trim($roleCode));
+        $this->assertRoleGrantAllowed($actorUserId, $roleCode);
+
+        $grants = RoleCapability::query()
+            ->where('role_code', $roleCode)
+            ->orderBy('id')
+            ->get();
+
+        foreach ($grants as $grant) {
+            $mode = strtoupper((string) ($grant->anchor_mode ?: 'FIXED'));
+            $parameterKey = (string) $grant->anchor_key;
+
+            if ($mode === 'BINDING') {
+                $selected = $resolvedAnchorsByParameterKey[$parameterKey] ?? null;
+
+                if (! is_array($selected)) {
+                    throw new ValidationException(
+                        ['binding_anchors.'.$parameterKey => ['This role requires an anchor for '.$parameterKey.'.']],
+                        'The given data was invalid.',
+                        ['reason' => 'ROLE_ANCHOR_REQUIRED', 'parameter_key' => $parameterKey],
+                    );
+                }
+
+                $selectedType = $selected['type'] instanceof AnchorType
+                    ? $selected['type']
+                    : AnchorType::tryFrom(strtoupper((string) ($selected['type'] ?? '')));
+                $selectedId = isset($selected['id']) ? (int) $selected['id'] : null;
+
+                if ($selectedType === null
+                    || $selectedType->value !== strtoupper((string) $grant->anchor_type)
+                    || ($selectedType->requiresAnchorId() && ($selectedId === null || $selectedId < 1))) {
+                    throw new ValidationException(
+                        ['binding_anchors.'.$parameterKey => ['The selected anchor does not match the role parameter.']],
+                        'The given data was invalid.',
+                        ['reason' => 'ROLE_ANCHOR_INVALID', 'parameter_key' => $parameterKey],
+                    );
+                }
+
+                $this->assertGrantWithinActorCeiling(
+                    $actorUserId,
+                    (string) $grant->capability_code,
+                    $selectedType->value,
+                    (string) $grant->field_profile,
+                    $selectedId,
+                    $validFrom,
+                    $validTo,
+                    'FIXED',
+                );
+
+                continue;
+            }
+
+            $this->assertGrantWithinActorCeiling(
+                $actorUserId,
+                (string) $grant->capability_code,
+                (string) $grant->anchor_type,
+                (string) $grant->field_profile,
+                $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                $validFrom,
+                $validTo,
+                'FIXED',
+            );
+        }
+    }
+
     public function assertRoleGrantAllowed(int $actorUserId, string $roleCode): void
     {
         if (strtoupper(trim($roleCode)) !== 'SUPER_ADMIN') {
@@ -423,7 +600,9 @@ final class AdminProtectionGuard
                 ->whereNull('valid_to')
                 ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
             ->whereHas('role', static fn ($query): mixed => $query
-                ->where('kind', 'PROTECTED')
+                ->where(static fn ($role): mixed => $role
+                    ->where('kind', 'PROTECTED')
+                    ->orWhere('code', 'SUPER_ADMIN'))
                 ->where('status', 'ACTIVE')
                 ->where(static fn ($role): mixed => $role
                     ->whereNull('expires_at')
@@ -437,8 +616,15 @@ final class AdminProtectionGuard
     /**
      * @param  array<int, true>  $ignoringUserRoleIds
      */
-    private function effectiveWildcard(User $user, array $ignoringUserRoleIds = []): ?AuthorityBinding
-    {
+    /**
+     * @param  array<int, true>  $ignoringUserRoleIds
+     * @param  array<int, true>  $ignoringBindingIds
+     */
+    private function effectiveWildcard(
+        User $user,
+        array $ignoringUserRoleIds = [],
+        array $ignoringBindingIds = [],
+    ): ?AuthorityBinding {
         $businessDate = $this->clock->now()->toDateString();
         $activeRoleKeys = $this->activeRoleBindingKeys($user, $ignoringUserRoleIds);
         $bindings = BindingValidity::whereActiveOn(
@@ -453,6 +639,10 @@ final class AdminProtectionGuard
         )->get();
 
         foreach ($bindings as $binding) {
+            if (isset($ignoringBindingIds[(int) $binding->id])) {
+                continue;
+            }
+
             $sourceKey = (string) $binding->source_binding_key;
 
             if (strtoupper((string) $binding->source_type) === 'ROLE'
@@ -562,6 +752,15 @@ final class AdminProtectionGuard
                 ->orderBy('id'),
             $this->clock->now()->toDateString(),
         )->get();
+    }
+
+    private function bindingActive(AuthorityBinding $binding): bool
+    {
+        return BindingValidity::isActiveOn(
+            $binding->valid_from->format('Y-m-d H:i:s'),
+            $binding->valid_to->format('Y-m-d H:i:s'),
+            $this->clock->now()->toDateString(),
+        );
     }
 
     private function targetAnchorShapeValid(AnchorType $anchor, ?int $anchorId): bool

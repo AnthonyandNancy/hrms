@@ -276,6 +276,118 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
         $this->assertSame(2, (int) $second->fresh()->auth_version);
     }
 
+    public function test_role_rematerialization_for_a_disabled_user_keeps_current_authority_without_replaying(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('DISABLED_REBUILD_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $user->forceFill(['status' => User::STATUS_DISABLED])->save();
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.disabled.initial');
+
+        $this->assertSame(1, (int) $user->fresh()->auth_version);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'source_type' => 'ROLE',
+            'source_binding_key' => (string) $userRole->binding_key,
+            'auth_version' => 1,
+        ]);
+
+        RoleCapability::query()->where('role_code', $role->code)->delete();
+        $this->grantRoleCapability($role->code, 'org.unit.read', AnchorType::COMPANY);
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.disabled.role-edit');
+
+        $this->assertSame(1, (int) $user->fresh()->auth_version);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'source_type' => 'ROLE',
+            'auth_version' => 1,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'org.unit.read',
+            'source_type' => 'ROLE',
+            'source_binding_key' => (string) $userRole->binding_key,
+            'auth_version' => 1,
+        ]);
+    }
+
+    public function test_materialization_audit_and_preview_expose_destructive_diff_without_writing(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('AUDITED_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $this->roleBinding($user, $userRole, 'people.employee.read', AnchorType::COMPANY);
+        RoleCapability::query()->where('role_code', $role->code)->delete();
+        $this->grantRoleCapability($role->code, 'org.unit.read', AnchorType::COMPANY, FieldProfile::P2_SENSITIVE);
+
+        $materializer = app(AuthorizationMaterializer::class);
+        $preview = $materializer->previewForUser($user->fresh());
+
+        $this->assertTrue($preview['changed']);
+        $this->assertSame(1, $preview['deleted_count']);
+        $this->assertSame(1, $preview['created_count']);
+        $this->assertContains((string) $userRole->binding_key, $preview['deleted_source_binding_keys']);
+        $this->assertContains((string) $userRole->binding_key, $preview['created_source_binding_keys']);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'auth_version' => 1,
+        ]);
+
+        $materializer->rebuildForUser($user->fresh(), 'test.audit.rebuild');
+
+        $audit = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'authorization.role.materialized')
+            ->where('aggregate_type', 'user')
+            ->where('aggregate_id', (string) $user->id)
+            ->sole();
+        $this->assertSame(1, (int) ($audit->before_json['count'] ?? -1));
+        $this->assertSame(1, (int) ($audit->after_json['count'] ?? -1));
+        $this->assertSame('test.audit.rebuild', $audit->metadata_json['reason'] ?? null);
+        $this->assertContains((string) $userRole->binding_key, $audit->before_json['source_binding_keys'] ?? []);
+        $this->assertContains((string) $userRole->binding_key, $audit->after_json['source_binding_keys'] ?? []);
+    }
+
+    public function test_long_role_codes_produce_a_bounded_purpose_code(): void
+    {
+        $roleCode = 'LONG_ROLE_'.str_repeat('A', 54);
+        [$user, $role] = $this->userWithRole($roleCode);
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.long-purpose');
+
+        $purpose = (string) AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->sole()
+            ->purpose_code;
+
+        $this->assertLessThanOrEqual(48, strlen($purpose));
+        $this->assertStringStartsWith('ROLE_', $purpose);
+    }
+
+    public function test_unchanged_rematerialization_does_not_bump_the_generation(): void
+    {
+        [$user, $role] = $this->userWithRole('NOOP_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+
+        $materializer = app(AuthorizationMaterializer::class);
+        $materializer->rebuildForUser($user->fresh(), 'test.noop.first');
+        $this->assertSame(2, (int) $user->fresh()->auth_version);
+
+        $rebuilt = $materializer->rebuildForUser($user->fresh(), 'test.noop.second');
+
+        $this->assertSame(0, $rebuilt);
+        $this->assertSame(2, (int) $user->fresh()->auth_version);
+        $this->assertSame(1, \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'authorization.role.materialized')
+            ->where('aggregate_id', (string) $user->id)
+            ->count());
+    }
+
     /**
      * @return array{0: User, 1: Role, 2: UserRole}
      */

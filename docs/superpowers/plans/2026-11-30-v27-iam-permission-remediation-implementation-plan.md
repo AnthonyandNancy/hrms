@@ -2296,3 +2296,24 @@ Verification:
   - `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
   - `backend/tests/Feature/IAM/RoleAuthorizationConcurrencyTest.php`
 - 风险与验证：只把旧 template 断言改为 protected `SUPER_ADMIN` / ordinary role 语义，并显式 seed 预置角色、提供真实 anchor 存在性 fixture；运行 Step 6 targeted tests、角色授权/页面测试、`arch:test` 与 Pint/PHPStan。
+
+### Adjustment 9 — Step 6 security-boundary follow-up
+
+- 原计划：Step 6 的服务层重建、防提权、最后超管与 replay 修复已提交，但真实 legacy 路由仍可绕过。
+- 审查发现：用户角色撤销把 role primary key 当作 `user_roles.id`；legacy role store/copy/capability、user-role assignment、direct binding create/destroy 未全部经过 actor-aware guard；`assignRole` 仍写裸 role-derived authority；snapshot 会复活空 `source_binding_key` 的旧 ROLE 行；禁用用户 rematerialize 存在删除后不重建；RoleAuthorization 双次 replay；BINDING 分配只校验类型。
+- 为什么需要调整：这些是 Step 6 安全边界的直接可达入口，不修复则最后超管、anchor/field/validity ceiling 和 replay 语义仍可被绕过。
+- 新增/修改范围：
+  - `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` — role-code 级最后超管检查、真实 BINDING anchor/validity、user_roles + user_role_anchors、materializer 单次 replay。
+  - `backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php` — legacy create/copy/capability actor guard。
+  - `backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php` — direct binding create/destroy actor guard 与 role-derived delete 保护。
+  - `backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php` — capabilities/pages 先写后统一 materialize/replay 一次。
+  - `backend/app/Modules/IAM/Models/Role.php` — 统一 `kind=PROTECTED OR code=SUPER_ADMIN` 的 protected 判定。
+  - Add `backend/tests/Feature/Authorization/V27LegacyIamBoundaryTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AuthorizationMaterializerTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AdminProtectionTest.php`
+  - Modify `backend/tests/Feature/Authorization/AuthorizationSnapshotReplayTest.php`
+  - Modify `backend/tests/Feature/Authorization/SodRiskAcknowledgementTest.php`
+  - Modify `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
+  - Modify `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php`
+  - Modify `backend/tests/Feature/Authorization/ConcurrencyTest.php` — direct-binding actor ceiling fixture.
+- 风险与验证：新增 audit/preview 与 legacy source-key repair；业务日有效性统一；BINDING 分配校验实际 anchor id 和 assignment window。运行 Step 6 required suite、coupled RoleAdmin/RolePage/UserRole/RoleAssignment/SOD tests、`arch:test`、Pint/PHPStan、`actions:check`；OpenAPI/frontend role response 与 MySQL 行锁并发实证保持 BLOCKED，交由 Step 9/12。

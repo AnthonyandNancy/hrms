@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -18,6 +19,7 @@ use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Authorization\SodRules;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
@@ -33,6 +35,7 @@ final class AuthorizationAdminController
         private readonly SecurityEventService $events,
         private readonly Clock $clock,
         private readonly AuthorizationSnapshot $snapshot,
+        private readonly AdminProtectionGuard $adminProtection,
     ) {}
 
     public function roles(): JsonResponse
@@ -58,7 +61,7 @@ final class AuthorizationAdminController
                     'name' => $role->name,
                     'kind' => (string) $role->kind,
                     'status' => (string) $role->status,
-                    'protected' => strtoupper((string) $role->kind) === 'PROTECTED',
+                    'protected' => $role->isProtected(),
                     'purpose' => $role->purpose,
                     'expires_at' => $role->expires_at instanceof \Carbon\CarbonInterface ? $role->expires_at->toIso8601ZuluString() : null,
                     'capabilities' => $grants,
@@ -211,6 +214,16 @@ final class AuthorizationAdminController
             ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
             : $from->addYear();
 
+        $this->adminProtection->assertGrantWithinActorCeiling(
+            (int) $principal->userId(),
+            (string) $validated['capability_code'],
+            $anchor->value,
+            $profile->value,
+            $anchor->requiresAnchorId() ? (int) $validated['anchor_id'] : null,
+            $from->format('Y-m-d H:i:s'),
+            $to->format('Y-m-d H:i:s'),
+        );
+
         $binding = DB::transaction(function () use ($target, $principal, $validated, $anchor, $profile, $risks, $from, $to, $request): AuthorityBinding {
             $user = \App\Modules\IAM\Models\User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $currentVersion = (int) $user->auth_version;
@@ -286,6 +299,29 @@ final class AuthorizationAdminController
 
         DB::transaction(function () use ($binding, $principal, $request): void {
             $user = \App\Modules\IAM\Models\User::query()->whereKey($binding->principal_id)->lockForUpdate()->firstOrFail();
+            $this->adminProtection->assertNotLastSuperAdminBindingRemoval(
+                (int) $user->id,
+                $binding,
+                (int) $principal->userId(),
+            );
+
+            if (strtoupper((string) $binding->source_type) === 'ROLE') {
+                throw new ConflictException(
+                    'Role-derived authority must be changed through the role assignment path.',
+                    ['reason' => 'ROLE_DERIVED_BINDING_IMMUTABLE'],
+                );
+            }
+
+            $this->adminProtection->assertGrantWithinActorCeiling(
+                (int) $principal->userId(),
+                (string) $binding->capability_code,
+                (string) $binding->anchor_type,
+                (string) $binding->field_profile,
+                $binding->anchor_id === null ? null : (int) $binding->anchor_id,
+                $binding->valid_from->format('Y-m-d H:i:s'),
+                $binding->valid_to->format('Y-m-d H:i:s'),
+            );
+
             $binding->delete();
             $this->snapshot->replay($user, 'binding.revoked');
 

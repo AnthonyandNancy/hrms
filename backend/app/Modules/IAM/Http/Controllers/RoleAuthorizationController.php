@@ -118,10 +118,11 @@ final class RoleAuthorizationController
                         ]);
                     }
 
-                    // Both services bump auth_version for every affected user
-                    // inside this transaction; a failure here rolls back both.
-                    $rolePayload = $this->roles->replaceCapabilities($id, $capabilities);
-                    $pages = $this->pages->replace($id, $pageCodes);
+                    // Write both selections without replaying, then materialize
+                    // and bump each affected user's generation exactly once.
+                    $rolePayload = $this->roles->replaceCapabilities($id, $capabilities, false);
+                    $pages = $this->pages->replace($id, $pageCodes, false);
+                    $this->roles->materializeRoleAuthorization($id, 'role.authorization.changed', true);
                     $role->forceFill(['version' => (int) $role->version + 1])->save();
 
                     return [
