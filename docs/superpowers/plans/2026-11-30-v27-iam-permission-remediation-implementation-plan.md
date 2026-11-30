@@ -2215,3 +2215,14 @@ Verification:
   - `backend/app/Modules/IAM/Providers/IamServiceProvider.php`
   - `docs/01-architecture.md`
 - 风险与验证：仅注册新命令并补齐已有 owner 表名，不新增运行行为或数据路径；Step 4/16 运行相应 Artisan 命令，最终运行 `arch:test`。
+
+### Adjustment 3 — 设置页真实读取能力
+
+- 原计划：Step 3 允许 `system-settings` 暂时把 `platform.feature.manage` 作为 `required_read_code`。
+- 新发现：该桥接会让仅持功能开关能力的账号获得设置页，同时使已持 `system.settings.manage` 的普通角色失去页面读取；单值 `required_read_code` 没有 any-of 语义，不能安全临时桥接。
+- 为什么需要调整：页面读取、动作执行和特性开关管理必须保持独立；必须使用真实只读能力，而不是把管理能力或无关能力塞入页面读取字段。
+- 新增修改范围：
+  - `backend/app/Modules/IAM/Authorization/CapabilityCatalog.php` — 新增 `platform.settings.read`（COMPANY、P1_INTERNAL、只读、非退出保护）。
+  - `frontend/src/router/registry.ts` — `system-settings.requiredRead = platform.settings.read`。
+  - Step 3/4 生成物与 `RoleTemplateCatalog` 角色预设 — 同步新读取能力；拥有设置管理职责的普通预设显式授予读取。
+- 风险与验证：仅新增一个代码拥有的只读能力，不扩大数据范围或 API；`actions:check`、生成物 freshness、V27 capability catalog tests 必须通过，Step 4 同步后确认既有设置管理角色仍可进入页面。
