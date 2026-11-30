@@ -377,6 +377,28 @@ describe('V2.7 permission projection', () => {
     document.cookie = 'hrms_mock_role=; Max-Age=0; path=/'
   })
 
+  it('preserves once-normalized legacy navigation metadata through session bootstrap', async () => {
+    const onceNormalized = normalisePermissionsProjection({
+      pages: [{ page_code: 'hr-employees', path: '/hr/employees' }],
+      actions: ['people.employee.read'],
+      field_capabilities: [],
+      scope_labels: [],
+      auth_version: 3,
+      wildcard: false,
+    })
+    expect(onceNormalized.canonical_menus_present).toBe(false)
+
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue(authenticated)
+    auth.permissions.mockResolvedValue(onceNormalized)
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    expect(session.canonicalMenusPresent).toBe(false)
+    expect(session.navigation.flatMap((group) => group.children.map((child) => child.path)))
+      .toContain('/hr/employees')
+  })
+
   it('migrates legacy pages/actions compatibility fields into the V2.7 projection', async () => {
     setActivePinia(createPinia())
     auth.bootstrap.mockResolvedValue(authenticated)
