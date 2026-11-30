@@ -2317,3 +2317,27 @@ Verification:
   - Modify `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php`
   - Modify `backend/tests/Feature/Authorization/ConcurrencyTest.php` — direct-binding actor ceiling fixture.
 - 风险与验证：新增 audit/preview 与 legacy source-key repair；业务日有效性统一；BINDING 分配校验实际 anchor id 和 assignment window。运行 Step 6 required suite、coupled RoleAdmin/RolePage/UserRole/RoleAssignment/SOD tests、`arch:test`、Pint/PHPStan、`actions:check`；OpenAPI/frontend role response 与 MySQL 行锁并发实证保持 BLOCKED，交由 Step 9/12。
+
+### Adjustment 10 — Step 6 second re-review hardening
+
+- 原计划：第二版 Step 6 已补齐 legacy 路由 guard、真实 BINDING anchor、单次 replay、legacy snapshot repair 与 destructive audit。
+- 审查发现：`revokeRole` 仍允许普通管理员撤销非最后 SUPER_ADMIN；pre-follow-up 的 `source_id=null + empty source_binding_key` 仍需按 purpose/role code repair；role assignment 的 guard 在事务外；materializer 去重键与 authority 唯一键不一致；page compatibility write、手动 binding history、anchor_key 长度和 role-sourced wildcard 仍有缺口。
+- 为什么需要调整：这些是同一 Step 6 安全闭环的可达绕过和持久化冲突，必须在 UI 之前关闭。
+- 新增/修改范围：
+  - `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` — SUPER_ADMIN revoke actor check；assignment 在锁内重读 grant/anchor/validity；显式 revalidation seam。
+  - `backend/app/Shared/Authorization/RoleAuthoritySource.php`（Add）— purpose code 的稳定生成/匹配。
+  - `backend/app/Shared/Authorization/AuthorizationSnapshot.php` — 通过 purpose/role code 修复 pre-follow-up legacy ROLE 行。
+  - `backend/app/Modules/IAM/Services/AuthorizationMaterializer.php` — 按真实 unique key 去重，保留最强 profile，并审计。
+  - `backend/app/Modules/IAM/Services/RoleAssignmentRevalidationHook.php`（Add）— 可注入的 preflight 后变更测试 seam。
+  - `backend/app/Modules/IAM/Http/Controllers/RolePageController.php` — page compatibility write 增加 actor ceiling guard。
+  - `backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php` — manual binding 26-char source key、历史行拒绝删除、current id 返回。
+  - `backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php` — BINDING anchor_key max 64。
+  - `backend/app/Modules/IAM/Services/AdminProtectionGuard.php` — role-sourced wildcard 必须来自 active PROTECTED/SUPER_ADMIN assignment。
+  - `backend/app/Modules/IAM/Services/RoleAdminService.php` — anchor parameter key 长度 fail-closed。
+  - Modify `backend/tests/Feature/Authorization/V27LegacyIamBoundaryTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AuthorizationMaterializerTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AdminProtectionTest.php`
+  - Modify `backend/tests/Feature/Authorization/AuthorizationSnapshotReplayTest.php`
+  - Modify `backend/tests/Feature/IAM/RolePagesApiTest.php`
+  - Modify `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
+- 风险与验证：preflight 仅用于 fast fail，锁内二次校验为权威；manual/history 行保持不可变；去重审计覆盖最强字段档位选择。运行完整 Step 6 matrix、Authorization feature suite、coupled role/user tests、Pint/PHPStan、`arch:test`、`capability:audit`、`actions:check`、`git diff --check`。MySQL 并发实证、CASE/PAYROLL 存在性和 OpenAPI/UI 保持 BLOCKED（Step 9/12）。

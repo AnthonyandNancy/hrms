@@ -388,6 +388,97 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
             ->count());
     }
 
+    public function test_fixed_and_binding_grants_at_the_same_anchor_insert_once_with_the_strongest_profile(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('FIXED_BINDING_OVERLAP');
+        $this->grantRoleCapability(
+            $role->code,
+            'people.employee.read',
+            AnchorType::ORG_UNIT,
+            FieldProfile::P1_INTERNAL,
+            10,
+        );
+        $this->grantRoleCapability(
+            $role->code,
+            'people.employee.read',
+            AnchorType::ORG_UNIT,
+            FieldProfile::P2_SENSITIVE,
+            null,
+            'BINDING',
+            'org_unit',
+        );
+        UserRoleAnchor::query()->create([
+            'user_role_id' => (int) $userRole->id,
+            'parameter_key' => 'org_unit',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_id' => 10,
+            'anchor_key' => '10',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.fixed-binding-overlap');
+
+        $this->assertSame(1, $rebuilt);
+        $rows = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->get();
+        $this->assertCount(1, $rows);
+        $this->assertSame(FieldProfile::P2_SENSITIVE->value, (string) $rows->first()->field_profile);
+        $this->assertSame(10, (int) $rows->first()->anchor_id);
+        $audit = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'authorization.role.materialized')
+            ->where('aggregate_id', (string) $user->id)
+            ->sole();
+        $this->assertSame(1, (int) ($audit->metadata_json['deduplicated_count'] ?? -1));
+    }
+
+    public function test_two_binding_parameters_at_the_same_anchor_insert_once_with_the_strongest_profile(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('TWO_BINDING_OVERLAP');
+        $this->grantRoleCapability(
+            $role->code,
+            'people.employee.read',
+            AnchorType::ORG_UNIT,
+            FieldProfile::P1_INTERNAL,
+            null,
+            'BINDING',
+            'org_unit',
+        );
+        $this->grantRoleCapability(
+            $role->code,
+            'people.employee.read',
+            AnchorType::ORG_UNIT,
+            FieldProfile::P3_RESTRICTED,
+            null,
+            'BINDING',
+            'org_unit_secondary',
+        );
+        foreach (['org_unit', 'org_unit_secondary'] as $parameterKey) {
+            UserRoleAnchor::query()->create([
+                'user_role_id' => (int) $userRole->id,
+                'parameter_key' => $parameterKey,
+                'anchor_type' => AnchorType::ORG_UNIT->value,
+                'anchor_id' => 10,
+                'anchor_key' => '10',
+                'created_at' => $this->clock->now(),
+            ]);
+        }
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.two-binding-overlap');
+
+        $this->assertSame(1, $rebuilt);
+        $rows = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->get();
+        $this->assertCount(1, $rows);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $rows->first()->field_profile);
+        $this->assertSame(10, (int) $rows->first()->anchor_id);
+    }
+
     /**
      * @return array{0: User, 1: Role, 2: UserRole}
      */

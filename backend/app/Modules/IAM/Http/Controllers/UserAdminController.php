@@ -15,6 +15,7 @@ use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Modules\IAM\Services\PasswordHasher;
+use App\Modules\IAM\Services\RoleAssignmentRevalidationHook;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Modules\IAM\Services\SessionManager;
 use App\Modules\People\Contracts\PeopleDirectory;
@@ -43,6 +44,7 @@ final class UserAdminController
         private readonly SessionManager $sessions,
         private readonly Clock $clock,
         private readonly AuthorizationMaterializer $materializer,
+        private readonly RoleAssignmentRevalidationHook $assignmentRevalidation,
         private readonly PeopleDirectory $people,
         private readonly PeopleWorkspaceDirectory $workspaceProfiles,
         private readonly PeopleEmploymentWriter $employments,
@@ -315,12 +317,10 @@ final class UserAdminController
             );
         }
 
-        $grants = RoleCapability::query()->where('role_code', $role->code)->orderBy('id')->get();
         $providedAnchors = $validated['binding_anchors'] ?? [];
-        $resolvedAnchors = $this->resolveRoleAnchors(
-            $grants,
-            is_array($providedAnchors) ? $providedAnchors : [],
-        );
+        $providedAnchors = is_array($providedAnchors) ? $providedAnchors : [];
+        $grants = RoleCapability::query()->where('role_code', $role->code)->orderBy('id')->get();
+        $resolvedAnchors = $this->resolveRoleAnchors($grants, $providedAnchors);
 
         $from = isset($validated['valid_from'])
             ? CarbonImmutable::parse((string) $validated['valid_from'], 'UTC')->startOfDay()
@@ -352,19 +352,40 @@ final class UserAdminController
         /** @var list<string> $capabilities */
         $capabilities = $grants->pluck('capability_code')->map(static fn (mixed $code): string => (string) $code)->all();
         $combined = array_values(array_unique([...$capabilities, ...$this->currentCapabilityCodes((int) $target->id)]));
-        $risks = SodRules::risks($combined);
+        $preflightRisks = SodRules::risks($combined);
 
-        if ($risks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
+        if ($preflightRisks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
             throw new ValidationException(
                 ['acknowledge_sod_risk' => ['This grant creates a separation-of-duties risk. Confirm to proceed.']],
                 'The given data was invalid.',
-                ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $risks],
+                ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $preflightRisks],
             );
         }
 
-        DB::transaction(function () use ($target, $principal, $roleCode, $resolvedAnchors, $validated, $risks, $from, $to, $request): void {
+        // Explicit test seam: role grants can change after the read-only
+        // preflight. The transaction below locks and re-reads them before any
+        // assignment or materialization write.
+        $this->assignmentRevalidation->afterPreflight();
+
+        /** @var list<array<string, mixed>> $risks */
+        $risks = DB::transaction(function () use (
+            $target,
+            $principal,
+            $roleCode,
+            $providedAnchors,
+            $validated,
+            $from,
+            $request,
+        ): array {
             /** @var User $user */
             $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            UserRole::query()
+                ->where('user_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
             /** @var Role $lockedRole */
             $lockedRole = Role::query()->whereKey($roleCode)->lockForUpdate()->firstOrFail();
             $now = $this->clock->now();
@@ -378,11 +399,60 @@ final class UserAdminController
                 );
             }
 
+            $lockedGrants = RoleCapability::query()
+                ->where('role_code', (string) $lockedRole->code)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $lockedAnchors = $this->resolveRoleAnchors($lockedGrants, $providedAnchors);
+            $lockedTo = isset($validated['valid_to'])
+                ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
+                : $from->addYear();
+
+            if ($lockedRole->expires_at instanceof \Carbon\CarbonInterface && $lockedRole->expires_at->lessThan($lockedTo)) {
+                $lockedTo = $lockedRole->expires_at;
+            }
+
+            if ($lockedTo->lessThanOrEqualTo($from)) {
+                throw new ValidationException(
+                    ['valid_to' => ['The assignment validity must intersect the active role window.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID'],
+                );
+            }
+
+            $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
+                (int) $principal->userId(),
+                (string) $lockedRole->code,
+                $lockedAnchors,
+                $from->format('Y-m-d H:i:s'),
+                $lockedTo->format('Y-m-d H:i:s'),
+            );
+
+            /** @var list<string> $lockedCapabilities */
+            $lockedCapabilities = $lockedGrants
+                ->pluck('capability_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->all();
+            $lockedCombined = array_values(array_unique([
+                ...$lockedCapabilities,
+                ...$this->currentCapabilityCodes((int) $user->id),
+            ]));
+            $lockedRisks = SodRules::risks($lockedCombined);
+
+            if ($lockedRisks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
+                throw new ValidationException(
+                    ['acknowledge_sod_risk' => ['This grant creates a separation-of-duties risk. Confirm to proceed.']],
+                    'The given data was invalid.',
+                    ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $lockedRisks],
+                );
+            }
+
             $userRole = UserRole::query()->create([
                 'user_id' => (int) $user->id,
                 'role_code' => (string) $lockedRole->code,
                 'valid_from' => $from,
-                'valid_to' => $to,
+                'valid_to' => $lockedTo,
                 'granted_by' => $principal->userId(),
                 'reason' => (string) $validated['reason'],
                 'auth_version' => (int) $user->auth_version,
@@ -390,7 +460,7 @@ final class UserAdminController
                 'created_at' => $now,
             ]);
 
-            foreach ($resolvedAnchors as $parameterKey => $anchor) {
+            foreach ($lockedAnchors as $parameterKey => $anchor) {
                 UserRoleAnchor::query()->create([
                     'user_role_id' => (int) $userRole->id,
                     'parameter_key' => $parameterKey,
@@ -409,14 +479,16 @@ final class UserAdminController
                 'reason' => (string) $validated['reason'],
             ], $request);
 
-            if ($risks !== []) {
+            if ($lockedRisks !== []) {
                 $this->events->record($principal->userId(), 'security.sod_risk_accepted', 'SUCCESS', [
                     'target_user_id' => (int) $user->id,
                     'role_code' => (string) $lockedRole->code,
                     'reason' => (string) $validated['reason'],
-                    'risks' => $risks,
+                    'risks' => $lockedRisks,
                 ], $request);
             }
+
+            return $lockedRisks;
         });
 
         $payload = ['user_id' => (int) $target->id, 'role_code' => $role->code];
@@ -449,6 +521,7 @@ final class UserAdminController
             $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $currentVersion = (int) $user->auth_version;
 
+            $this->adminProtection->assertRoleGrantAllowed((int) $principal->userId(), $roleCode);
             $this->adminProtection->assertNotLastSuperAdminRoleCodeRemoval(
                 (int) $user->id,
                 $roleCode,

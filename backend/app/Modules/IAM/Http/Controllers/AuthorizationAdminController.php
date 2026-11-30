@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class AuthorizationAdminController
 {
@@ -241,18 +242,26 @@ final class AuthorizationAdminController
                 'valid_to' => $to,
                 'source_type' => 'MANUAL',
                 'source_id' => null,
+                'source_binding_key' => (string) Str::ulid(),
                 'auth_version' => $currentVersion,
                 'created_at' => $this->clock->now(),
             ]);
 
-            $this->snapshot->replay($user, 'binding.created');
+            $newVersion = $this->snapshot->replay($user, 'binding.created');
+            /** @var AuthorityBinding $current */
+            $current = AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', $newVersion)
+                ->where('source_type', 'MANUAL')
+                ->where('source_binding_key', (string) $created->source_binding_key)
+                ->firstOrFail();
 
             $this->events->record($principal->userId(), 'binding.created', 'SUCCESS', [
                 'target_user_id' => (int) $user->id,
                 'capability' => (string) $validated['capability_code'],
                 'anchor_type' => $anchor->value,
                 'anchor_id' => $anchor->requiresAnchorId() ? (int) $validated['anchor_id'] : null,
-                'binding_id' => (int) $created->id,
+                'binding_id' => (int) $current->id,
             ], $request);
 
             if ($risks !== []) {
@@ -261,12 +270,12 @@ final class AuthorizationAdminController
                     'capability' => (string) $validated['capability_code'],
                     'anchor_type' => $anchor->value,
                     'anchor_id' => $anchor->requiresAnchorId() ? (int) $validated['anchor_id'] : null,
-                    'binding_id' => (int) $created->id,
+                    'binding_id' => (int) $current->id,
                     'risks' => $risks,
                 ], $request);
             }
 
-            return $created;
+            return $current;
         });
 
         $payload = [
@@ -299,6 +308,14 @@ final class AuthorizationAdminController
 
         DB::transaction(function () use ($binding, $principal, $request): void {
             $user = \App\Modules\IAM\Models\User::query()->whereKey($binding->principal_id)->lockForUpdate()->firstOrFail();
+
+            if ((int) $binding->auth_version !== (int) $user->auth_version) {
+                throw new ConflictException(
+                    'Historical authorization rows are immutable.',
+                    ['reason' => 'BINDING_NOT_CURRENT'],
+                );
+            }
+
             $this->adminProtection->assertNotLastSuperAdminBindingRemoval(
                 (int) $user->id,
                 $binding,

@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
@@ -101,6 +102,43 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         $this->assertSame(7, (int) $roles['SYSTEM_ADMIN']['page_count']);
         $this->assertSame(37, (int) $roles['SUPER_ADMIN']['page_count']);
         $this->assertGreaterThanOrEqual(0, (int) $roles['SYSTEM_ADMIN']['member_count']);
+    }
+
+    public function test_page_write_rejects_a_role_capability_outside_the_actor_ceiling(): void
+    {
+        [$actor, $headers] = $this->actor();
+        $this->organization->knownUnits[7] = true;
+        $this->organization->knownUnits[8] = true;
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::ORG_UNIT, 7, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
+        $role = $this->customRole('TEMP_OUT_OF_SCOPE_PAGE');
+        \App\Modules\IAM\Models\RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '8',
+            'anchor_id' => 8,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => now()]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/pages', [
+            'pages' => ['hr-contracts'],
+        ], $headers)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
+
+        $this->assertSame(['hr-employees'], RolePage::query()
+            ->where('role_code', $role->code)
+            ->pluck('page_code')
+            ->all());
     }
 
     /**

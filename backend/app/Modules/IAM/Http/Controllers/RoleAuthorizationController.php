@@ -53,6 +53,8 @@ final class RoleAuthorizationController
             'capabilities' => ['present', 'array', 'max:512'],
             'capabilities.*.capability' => ['required', 'string', 'max:120'],
             'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
+            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
+            'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
             'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
             'expected_version' => ['sometimes', 'integer', 'min:1'],
