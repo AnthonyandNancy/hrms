@@ -1168,7 +1168,12 @@ export function normalisePermissionsProjection(value: unknown): PermissionProjec
     }).filter((role): role is PermissionRole => role !== null)
     : []
 
-  const canonicalMenusPresent = permissionHas(row, 'menus')
+  // Adapter output is typed and may be normalised again by the session store.
+  // Preserve its explicit absent/present metadata instead of treating the
+  // always-emitted `menus: []` compatibility array as a canonical presence.
+  const canonicalMenusPresent = typeof row.canonical_menus_present === 'boolean'
+    ? row.canonical_menus_present
+    : permissionHas(row, 'menus')
   const menus = canonicalMenusPresent && Array.isArray(row.menus)
     ? row.menus.map(normalisePermissionMenu).filter((menu): menu is MenuNode => menu !== null)
     : []
