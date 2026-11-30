@@ -25,10 +25,30 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $required_read_code
  * @property string|null $detail_of
  * @property bool $protected
+ * @property string $origin
  * @property int $version
  */
 final class IamPage extends Model
 {
+    public const ORIGIN_CATALOG = 'CATALOG';
+
+    public const ORIGIN_MANUAL = 'MANUAL';
+
+    /**
+     * Recovery-critical page codes. Ancestor nodes are protected dynamically
+     * by subtree inspection; catalog sync also marks their directories.
+     *
+     * @var list<string>
+     */
+    public const PROTECTED_PAGE_CODES = [
+        'login',
+        'forbidden',
+        'not-found',
+        'workspace',
+        'account',
+        'system-pages',
+    ];
+
     protected $table = 'iam_pages';
 
     /** @var list<string> */
@@ -47,6 +67,7 @@ final class IamPage extends Model
         'required_read_code',
         'detail_of',
         'protected',
+        'origin',
         'version',
         'created_by',
         'updated_by',

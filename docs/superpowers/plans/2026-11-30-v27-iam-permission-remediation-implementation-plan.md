@@ -2381,3 +2381,14 @@ Verification:
   - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/OpenApiSchemaContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`docs/audit/2026-11-26-v2-action-gaps.json`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs` — 新路由/生成资源/负向矩阵/current counts/410 no-2xx contract；同时补齐既有 `GET /v1/travel/requests/{id}` 缺失的 kernel ledger 行（该缺口由 contract gate 暴露）。
   - Regenerate tracked page-action and registered-resource artifacts (`docs/generated/*`, `backend/.../pageActions.generated.php`, `registeredResources.generated.php`, `frontend/src/generated/pageActions.ts`, `docs/implementation/v27/*`) from the route/OpenAPI changes.
 - 风险与验证：不新增 Step 8 权限关系 API、不恢复菜单覆写、不改变既有业务路由；运行 Step 7 targeted tests、`capability:audit`、OpenAPI lint/validate、`actions:check`、`page-components:check`、`arch:test`、Pint/PHPStan 与 `git diff --check`。全量 `gate:all` 仍标记 NOT RUN。
+
+### Adjustment 12 — Step 7 review remediation: directory provenance, subtree protection and canonical sync preview
+
+- 状态：用户已在 Step 7 review 后明确要求修复，并预先批准必要调整。
+- 新增/修改范围：
+  - Add `backend/database/migrations/2026_11_30_100300_add_origin_to_iam_pages.php`（forward-only，`CATALOG`/`MANUAL` provenance；API 目录为 `MANUAL`）；同步 `IamPage` fillable/constant/schema test。
+  - Modify `backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php` — 提取并公开结构化 preview，dry-run、PageAdminService 与 apply 共用同一 planner/diff；目录计划仅更新/退役 `CATALOG` 节点，并保护含受保护页面的同步祖先。
+  - Modify `backend/app/Modules/IAM/Services/PageAdminService.php` — 目录 DRAFT→ACTIVE 发布、活动父链校验、受保护子树生命周期/reparent 拒绝、action capability/identity drift 对账，以及 sync 改用 command preview。
+  - Modify `backend/tests/Feature/IAM/V27PageAdminApiTest.php`、`backend/tests/Feature/IAM/V27CatalogSyncTest.php`、`backend/tests/Feature/IAM/V27IamSchemaTest.php` — synced protected ancestor、API directory publish、MANUAL preservation、inactive-parent PATCH、dry-run/apply parity、changed-capability 与 migration schema 覆盖；测试 fixture 只发布 page-admin recovery surface。
+- 不新增范围：不实现页面管理 UI（Step 12 deferred）、不修改 Step 6 auth/role 文件、不改变业务算法或既有路由/OpenAPI operation。
+- 风险与验证：运行 Step 7 exact tests、coupled sync/catalog/contract/page-component suites、OpenAPI validate/check、actions、typecheck、Pint、PHPStan、capability:audit、arch:test 与 `git diff --check`；全量 `gate:all` 仍标记 **NOT RUN**。

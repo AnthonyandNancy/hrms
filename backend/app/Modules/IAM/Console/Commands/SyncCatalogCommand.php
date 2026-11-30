@@ -44,22 +44,28 @@ final class SyncCatalogCommand extends Command
         AuditRecorder $audit,
         AuthorizationSnapshot $snapshot,
     ): int {
-        $resources = $registered->resources();
+        $plan = $this->preparePlan($catalog, $registered, $clock, false);
 
-        $definitions = [];
-
-        foreach ($catalog->all() as $definition) {
-            $definitions[$definition->code] = $definition;
-        }
-
-        $validationError = $this->validateResources($resources, $definitions);
-
-        if ($validationError !== null) {
-            $this->error($validationError);
+        if (($plan['error'] ?? null) !== null) {
+            $this->error((string) $plan['error']);
 
             return self::FAILURE;
         }
 
+        $resources = $plan['resources'];
+        $definitions = $plan['definitions'];
+        $existingCapabilities = $plan['existingCapabilities'];
+        $existingPages = $plan['existingPages'];
+        $existingActions = $plan['existingActions'];
+        $publicationPages = $plan['publicationPages'];
+        $capabilityPlan = $plan['capabilityPlan'];
+        $directories = $plan['directories'];
+        $directoryPlan = $plan['directoryPlan'];
+        $pagePlan = $plan['pagePlan'];
+        $actionPlan = $plan['actionPlan'];
+        $menuEvidence = $plan['menuEvidence'];
+        $publishedNodeCount = (int) $menuEvidence['published_nodes'];
+        $now = $plan['now'];
         $dryRun = (bool) $this->option('dry-run');
         $acceptedReduction = (bool) $this->option('accept-security-reduction');
         $reason = trim((string) $this->option('reason'));
@@ -68,31 +74,9 @@ final class SyncCatalogCommand extends Command
             $reason = 'CLI iam:sync-catalog';
         }
 
-        $now = $clock->now();
-        $existingCapabilities = Capability::query()->get()->keyBy('code');
-        $existingPages = IamPage::query()->get()->keyBy('page_code');
-        $existingActions = IamPageAction::query()->get()->keyBy(
-            static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
-        );
-        $unknownReferenceError = $this->unknownReferenceError($definitions, $existingCapabilities);
-
-        if ($unknownReferenceError !== null) {
-            $this->error($unknownReferenceError);
-
-            return self::FAILURE;
-        }
-
-        $publicationPages = $this->publicationPages($resources['pages'], $registered);
-        $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
-        $directories = $this->menuDirectories($publicationPages);
-        $directoryPlan = $this->directoryPlan($directories, $existingPages);
-        $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
-        $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
-        $menuEvidence = $this->menuEvidence($publicationPages, $directories);
-        $publishedNodeCount = (int) $menuEvidence['published_nodes'];
-
         if ($dryRun) {
-            $reduction = $this->currentSecurityReduction($definitions, $now, false);
+            $reduction = $plan['reduction'];
+            $preview = $this->canonicalPreview($plan, $reduction);
             $this->printPlan(
                 $capabilityPlan,
                 $pagePlan,
@@ -101,6 +85,7 @@ final class SyncCatalogCommand extends Command
                 $reduction,
                 (string) $resources['registry_digest'],
                 $menuEvidence,
+                $preview,
             );
             $this->info('iam:sync-catalog dry run completed; zero database writes were made.');
 
@@ -108,6 +93,7 @@ final class SyncCatalogCommand extends Command
         }
 
         $result = DB::transaction(function () use (
+            $plan,
             $definitions,
             $resources,
             $existingCapabilities,
@@ -119,7 +105,6 @@ final class SyncCatalogCommand extends Command
             $directoryPlan,
             $pagePlan,
             $actionPlan,
-            $menuEvidence,
             $publishedNodeCount,
             $acceptedReduction,
             $reason,
@@ -189,7 +174,8 @@ final class SyncCatalogCommand extends Command
                     'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
                     'required_read_code' => null,
                     'detail_of' => null,
-                    'protected' => false,
+                    'protected' => (bool) ($directory['protected'] ?? false),
+                    'origin' => IamPage::ORIGIN_CATALOG,
                     'version' => 1,
                     'created_by' => null,
                     'updated_by' => null,
@@ -199,7 +185,7 @@ final class SyncCatalogCommand extends Command
             foreach ($directoryPlan['update'] as $update) {
                 $directoryPage = $existingPages->get((string) $update['page_code']);
 
-                if (! $directoryPage instanceof IamPage) {
+                if (! $directoryPage instanceof IamPage || $directoryPage->origin !== IamPage::ORIGIN_CATALOG) {
                     continue;
                 }
 
@@ -212,7 +198,9 @@ final class SyncCatalogCommand extends Command
             foreach ($directoryPlan['retire'] as $pageCode) {
                 $directoryPage = $existingPages->get($pageCode);
 
-                if ($directoryPage instanceof IamPage && $directoryPage->state !== 'RETIRED') {
+                if ($directoryPage instanceof IamPage
+                    && $directoryPage->origin === IamPage::ORIGIN_CATALOG
+                    && $directoryPage->state !== 'RETIRED') {
                     $directoryPage->forceFill([
                         'state' => 'RETIRED',
                         'version' => (int) $directoryPage->version + 1,
@@ -259,7 +247,8 @@ final class SyncCatalogCommand extends Command
                         'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
                         'required_read_code' => (string) $resource['required_read_code'],
                         'detail_of' => $publicationPage['detail_of'],
-                        'protected' => false,
+                        'protected' => in_array((string) $pageCode, IamPage::PROTECTED_PAGE_CODES, true),
+                        'origin' => IamPage::ORIGIN_CATALOG,
                         'version' => 1,
                         'created_by' => null,
                         'updated_by' => null,
@@ -384,51 +373,7 @@ final class SyncCatalogCommand extends Command
                     'updated_at' => $now,
                 ]);
 
-            $diff = [
-                'capabilities' => [
-                    'added' => $capabilityPlan['added'],
-                    'changed' => $capabilityPlan['changed'],
-                    'retired' => $capabilityPlan['retire'],
-                ],
-                'pages' => [
-                    'added' => $pagePlan['added'],
-                    'changed' => $pagePlan['changed'],
-                    'retired' => $pagePlan['retire'],
-                ],
-                'directories' => [
-                    'added' => $directoryPlan['added'],
-                    'changed' => $directoryPlan['changed'],
-                    'retired' => $directoryPlan['retire'],
-                    'published' => count($directories),
-                ],
-                'node_counts' => [
-                    'pages' => count($resources['pages']),
-                    'directories' => count($directories),
-                    'published_nodes' => $publishedNodeCount,
-                ],
-                'menu' => [
-                    'digest' => $menuEvidence['digest'],
-                    'directory_count' => $menuEvidence['directory_count'],
-                    'menu_page_count' => $menuEvidence['menu_page_count'],
-                    'hidden_page_count' => $menuEvidence['hidden_page_count'],
-                    'directories' => $menuEvidence['directories'],
-                    'page_nodes' => $menuEvidence['page_nodes'],
-                ],
-                'page_actions' => [
-                    'added' => $actionPlan['added'],
-                    'changed' => $actionPlan['changed'],
-                    'retired' => $actionPlan['retire'],
-                ],
-                'security_reduction' => [
-                    'role_grants' => count($reduction['role_grants']),
-                    'authority_bindings' => count($reduction['authority_bindings']),
-                    'role_codes' => $affects['role_codes'],
-                    'affected_user_ids' => $affects['affected_user_ids'],
-                    'replayed_user_ids' => $affects['replayed_user_ids'],
-                    'affected_users' => $affectedUsers,
-                    'replayed_users' => $replayed,
-                ],
-            ];
+            $diff = $this->canonicalDiff($plan, $reduction, $replayed);
 
             $revision = IamCatalogRevision::query()->create([
                 'version' => $nextVersion,
@@ -505,6 +450,175 @@ final class SyncCatalogCommand extends Command
         ));
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Canonical read-only preview shared by the CLI dry run and the page-admin
+     * sync endpoint. It performs no writes and always uses the same planner and
+     * diff payload as the apply path.
+     *
+     * @return array<string, mixed>
+     */
+    public function preview(): array
+    {
+        $plan = $this->preparePlan(
+            app(CapabilityCatalog::class),
+            app(RegisteredResourceCatalog::class),
+            app(Clock::class),
+            false,
+        );
+
+        if (($plan['error'] ?? null) !== null) {
+            return ['error' => (string) $plan['error']];
+        }
+
+        return $this->canonicalPreview($plan, $plan['reduction']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function preparePlan(
+        CapabilityCatalog $catalog,
+        RegisteredResourceCatalog $registered,
+        Clock $clock,
+        bool $lockReduction,
+    ): array {
+        $resources = $registered->resources();
+        $definitions = [];
+
+        foreach ($catalog->all() as $definition) {
+            $definitions[$definition->code] = $definition;
+        }
+
+        $validationError = $this->validateResources($resources, $definitions);
+
+        if ($validationError !== null) {
+            return ['error' => $validationError];
+        }
+
+        $now = $clock->now();
+        $existingCapabilities = Capability::query()->get()->keyBy('code');
+        $existingPages = IamPage::query()->get()->keyBy('page_code');
+        $existingActions = IamPageAction::query()->get()->keyBy(
+            static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
+        );
+        $unknownReferenceError = $this->unknownReferenceError($definitions, $existingCapabilities);
+
+        if ($unknownReferenceError !== null) {
+            return ['error' => $unknownReferenceError];
+        }
+
+        $publicationPages = $this->publicationPages($resources['pages'], $registered);
+        $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
+        $directories = $this->menuDirectories($publicationPages);
+        $directoryPlan = $this->directoryPlan($directories, $existingPages, $publicationPages);
+        $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
+        $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
+        $menuEvidence = $this->menuEvidence($publicationPages, $directories);
+        $reduction = $this->currentSecurityReduction($definitions, $now, $lockReduction);
+
+        return [
+            'resources' => $resources,
+            'definitions' => $definitions,
+            'existingCapabilities' => $existingCapabilities,
+            'existingPages' => $existingPages,
+            'existingActions' => $existingActions,
+            'publicationPages' => $publicationPages,
+            'capabilityPlan' => $capabilityPlan,
+            'directories' => $directories,
+            'directoryPlan' => $directoryPlan,
+            'pagePlan' => $pagePlan,
+            'actionPlan' => $actionPlan,
+            'menuEvidence' => $menuEvidence,
+            'reduction' => $reduction,
+            'now' => $now,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, affected_user_ids: list<int>, replayed_user_ids: list<int>}  $reduction
+     * @return array<string, mixed>
+     */
+    private function canonicalPreview(array $plan, array $reduction, ?int $replayedUsers = null): array
+    {
+        $catalogVersion = (int) (IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+
+        return [
+            'registry_digest' => (string) $plan['resources']['registry_digest'],
+            'catalog_version' => $catalogVersion,
+            'node_counts' => $this->nodeCounts($plan['menuEvidence']),
+            'menu' => $plan['menuEvidence'],
+            'diff' => $this->canonicalDiff($plan, $reduction, $replayedUsers),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $menuEvidence
+     * @return array{pages: int, directories: int, published_nodes: int}
+     */
+    private function nodeCounts(array $menuEvidence): array
+    {
+        return [
+            'pages' => count($menuEvidence['page_nodes']),
+            'directories' => (int) $menuEvidence['directory_count'],
+            'published_nodes' => (int) $menuEvidence['published_nodes'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, affected_user_ids: list<int>, replayed_user_ids: list<int>}  $reduction
+     * @return array<string, mixed>
+     */
+    private function canonicalDiff(array $plan, array $reduction, ?int $replayedUsers = null): array
+    {
+        $capabilityPlan = $plan['capabilityPlan'];
+        $pagePlan = $plan['pagePlan'];
+        $directoryPlan = $plan['directoryPlan'];
+        $actionPlan = $plan['actionPlan'];
+        $menuEvidence = $plan['menuEvidence'];
+        $actionDiff = [
+            'added' => $actionPlan['added'],
+            'changed' => $actionPlan['changed'],
+            'retired' => $actionPlan['retire'],
+        ];
+        $securityReduction = [
+            'role_grants' => count($reduction['role_grants']),
+            'authority_bindings' => count($reduction['authority_bindings']),
+            'role_codes' => $reduction['role_codes'],
+            'affected_user_ids' => $reduction['affected_user_ids'],
+            'replayed_user_ids' => $reduction['replayed_user_ids'],
+            'affected_users' => count($reduction['affected_user_ids']),
+            'replayed_users' => $replayedUsers ?? count($reduction['replayed_user_ids']),
+        ];
+
+        return [
+            'capabilities' => [
+                'added' => $capabilityPlan['added'],
+                'changed' => $capabilityPlan['changed'],
+                'retired' => $capabilityPlan['retire'],
+            ],
+            'pages' => [
+                'added' => $pagePlan['added'],
+                'changed' => $pagePlan['changed'],
+                'retired' => $pagePlan['retire'],
+            ],
+            'directories' => [
+                'added' => $directoryPlan['added'],
+                'changed' => $directoryPlan['changed'],
+                'retired' => $directoryPlan['retire'],
+                'published' => count($plan['directories']),
+            ],
+            'actions' => $actionDiff,
+            'page_actions' => $actionDiff,
+            'node_counts' => $this->nodeCounts($menuEvidence),
+            'menu' => $menuEvidence,
+            'security_reduction' => $securityReduction,
+        ];
     }
 
     /**
@@ -711,33 +825,60 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  list<array{page_code: string, label: string, order: int, icon: string}>  $directories
      * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $publicationPages
      * @return array{
-     *     create: list<array{page_code: string, label: string, order: int, icon: string}>,
+     *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool}>,
      *     update: list<array{page_code: string, changes: array<string, mixed>}>,
      *     added: list<string>,
      *     changed: list<string>,
      *     retire: list<string>
      * }
      */
-    private function directoryPlan(array $directories, $existing): array
+    private function directoryPlan(array $directories, $existing, array $publicationPages): array
     {
         $create = [];
         $update = [];
         $added = [];
         $changed = [];
         $generated = [];
-        $existingDirectories = $existing->filter(
+        $protectedDirectoryCodes = [];
+
+        foreach ($publicationPages as $pageCode => $publicationPage) {
+            if (! in_array((string) $pageCode, IamPage::PROTECTED_PAGE_CODES, true)) {
+                continue;
+            }
+
+            $menu = $publicationPage['menu'];
+
+            if ($menu !== null) {
+                $protectedDirectoryCodes[(string) $menu['key']] = true;
+            }
+        }
+
+        $allExistingDirectories = $existing->filter(
             static fn (IamPage $page): bool => $page->node_type === 'DIRECTORY',
+        );
+        $catalogDirectories = $allExistingDirectories->filter(
+            static fn (IamPage $page): bool => $page->origin === IamPage::ORIGIN_CATALOG,
         );
 
         foreach ($directories as $directory) {
             $pageCode = (string) $directory['page_code'];
             $generated[$pageCode] = true;
-            $current = $existingDirectories->get($pageCode);
+            $current = $catalogDirectories->get($pageCode);
 
             if (! $current instanceof IamPage) {
+                // A MANUAL node may deliberately reuse a compiled menu key.
+                // It owns its presentation and lifecycle; sync never rewrites it.
+                if ($allExistingDirectories->has($pageCode)) {
+                    continue;
+                }
+
                 $added[] = $pageCode;
-                $create[] = $directory;
+                $create[] = [
+                    ...$directory,
+                    'protected' => isset($protectedDirectoryCodes[$pageCode]),
+                ];
 
                 continue;
             }
@@ -747,12 +888,14 @@ final class SyncCatalogCommand extends Command
                 'route_key' => null,
                 'component_key' => null,
                 'required_read_code' => null,
+                'protected' => isset($protectedDirectoryCodes[$pageCode]),
             ];
             $actual = [
                 'node_type' => (string) $current->node_type,
                 'route_key' => $current->route_key,
                 'component_key' => $current->component_key,
                 'required_read_code' => $current->required_read_code,
+                'protected' => (bool) $current->protected,
             ];
 
             if ($actual !== $expected) {
@@ -763,7 +906,7 @@ final class SyncCatalogCommand extends Command
 
         $retire = [];
 
-        foreach ($existingDirectories as $pageCode => $directory) {
+        foreach ($catalogDirectories as $pageCode => $directory) {
             if (! isset($generated[(string) $pageCode]) && $directory->state !== 'RETIRED') {
                 $retire[] = (string) $pageCode;
             }
@@ -1285,10 +1428,11 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array{create: list<array<string, mixed>>, update: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}  $capabilityPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $pagePlan
-     * @param  array{create: list<array{page_code: string, label: string, order: int, icon: string}>, update: list<array{page_code: string, changes: array<string, mixed>}>, added: list<string>, changed: list<string>, retire: list<string>}  $directoryPlan
+     * @param  array{create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool}>, update: list<array{page_code: string, changes: array<string, mixed>}>, added: list<string>, changed: list<string>, retire: list<string>}  $directoryPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $actionPlan
      * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, affected_user_ids: list<int>, replayed_user_ids: list<int>}  $reduction
      * @param  array{digest: string, directory_count: int, menu_page_count: int, hidden_page_count: int, published_nodes: int, directories: list<array{page_code: string, label: string, order: int, icon: string}>}  $menuEvidence
+     * @param  array<string, mixed>  $preview
      */
     private function printPlan(
         array $capabilityPlan,
@@ -1298,7 +1442,9 @@ final class SyncCatalogCommand extends Command
         array $reduction,
         string $digest,
         array $menuEvidence,
+        array $preview,
     ): void {
+        $this->line('dry-run preview='.json_encode($preview, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         $this->line(sprintf(
             'dry run: capabilities added=%d changed=%d retired=%d; pages added=%d changed=%d retired=%d; directories added=%d changed=%d retired=%d; actions added=%d changed=%d retired=%d; published_nodes=%d; digest=%s; menu_digest=%s',
             count($capabilityPlan['added']),

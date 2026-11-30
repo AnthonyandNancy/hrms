@@ -8,6 +8,7 @@ use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Console\Commands\SyncCatalogCommand;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
@@ -44,16 +45,7 @@ final class PageAdminService
      *
      * @var list<string>
      */
-    public const PROTECTED_PAGE_CODES = [
-        'login',
-        'forbidden',
-        'not-found',
-        'workspace',
-        'account',
-        // Protecting the page-admin surface prevents a successful disable from
-        // locking every subsequent page-management request behind PAGE_NOT_ACTIVE.
-        'system-pages',
-    ];
+    public const PROTECTED_PAGE_CODES = IamPage::PROTECTED_PAGE_CODES;
 
     /**
      * Whitelisted server-side sort keys. Query strings are never interpolated
@@ -77,6 +69,7 @@ final class PageAdminService
         private readonly RegisteredResourceCatalog $registered,
         private readonly CapabilityCatalog $capabilities,
         private readonly CapabilityAvailability $availability,
+        private readonly SyncCatalogCommand $syncCatalog,
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
     ) {}
@@ -245,6 +238,13 @@ final class PageAdminService
                 $changes['parent_id'] = $parentId;
             }
 
+            if ((string) $page->state === 'ACTIVE') {
+                $effectiveParentId = array_key_exists('parent_id', $changes)
+                    ? $changes['parent_id']
+                    : $page->parent_id;
+                $this->assertParentChainActiveFrom($effectiveParentId === null ? null : (int) $effectiveParentId);
+            }
+
             if ($changes === []) {
                 return $this->pageRow($page, $this->catalogVersion());
             }
@@ -302,38 +302,43 @@ final class PageAdminService
                 throw PageAdminException::conflict('PAGE_STATE_INVALID', 'Only draft or disabled pages may be published.');
             }
 
-            $resource = $this->registered->find((string) $page->page_code);
-            if ($resource === null) {
-                throw PageAdminException::conflict(
-                    'PAGE_RESOURCE_UNREGISTERED',
-                    'The page is no longer present in the compiled resource contract.',
-                );
+            if ($page->node_type === 'DIRECTORY') {
+                $this->assertParentChainPublishable($page);
+            } else {
+                $resource = $this->registered->find((string) $page->page_code);
+                if ($resource === null) {
+                    throw PageAdminException::conflict(
+                        'PAGE_RESOURCE_UNREGISTERED',
+                        'The page is no longer present in the compiled resource contract.',
+                    );
+                }
+
+                if ($this->publicTypeForResource($resource) !== $this->publicType($page)) {
+                    throw PageAdminException::conflict('PAGE_RESOURCE_DRIFT', 'The page type no longer matches the compiled contract.');
+                }
+
+                if ((string) $page->route_key !== (string) $resource['route_key']
+                    || (string) $page->component_key !== (string) $resource['component_key']
+                    || (string) $page->required_read_code !== (string) $resource['required_read_code']) {
+                    throw PageAdminException::conflict(
+                        'PAGE_RESOURCE_DRIFT',
+                        'The page identity no longer matches the compiled route/component/read contract.',
+                    );
+                }
+
+                $requiredRead = (string) $resource['required_read_code'];
+                if ($requiredRead !== 'public' && ! $this->availability->isActive($requiredRead)) {
+                    throw PageAdminException::conflict(
+                        'PAGE_READ_CAPABILITY_NOT_ACTIVE',
+                        'The compiled page read capability is not active.',
+                        ['capability' => $requiredRead],
+                    );
+                }
+
+                $this->assertParentChainPublishable($page);
+                $this->materializeAndValidateActions($page, $resource);
             }
 
-            if ($this->publicTypeForResource($resource) !== $this->publicType($page)) {
-                throw PageAdminException::conflict('PAGE_RESOURCE_DRIFT', 'The page type no longer matches the compiled contract.');
-            }
-
-            if ((string) $page->route_key !== (string) $resource['route_key']
-                || (string) $page->component_key !== (string) $resource['component_key']
-                || (string) $page->required_read_code !== (string) $resource['required_read_code']) {
-                throw PageAdminException::conflict(
-                    'PAGE_RESOURCE_DRIFT',
-                    'The page identity no longer matches the compiled route/component/read contract.',
-                );
-            }
-
-            $requiredRead = (string) $resource['required_read_code'];
-            if ($requiredRead !== 'public' && ! $this->availability->isActive($requiredRead)) {
-                throw PageAdminException::conflict(
-                    'PAGE_READ_CAPABILITY_NOT_ACTIVE',
-                    'The compiled page read capability is not active.',
-                    ['capability' => $requiredRead],
-                );
-            }
-
-            $this->assertParentChainPublishable($page);
-            $this->materializeAndValidateActions($page, $resource);
             $previousState = (string) $page->state;
 
             $page->forceFill([
@@ -588,13 +593,21 @@ final class PageAdminService
     public function sync(string $reason, bool $dryRun, int $actorId, ?int $expectedCatalogVersion = null): array
     {
         $this->assertCatalogVersion($expectedCatalogVersion, false);
-        $diff = $this->catalogDiff();
+        $preview = $this->syncCatalog->preview();
+
+        if (isset($preview['error'])) {
+            throw PageAdminException::conflict(
+                'CATALOG_SYNC_PREVIEW_FAILED',
+                'The compiled catalog could not be previewed.',
+                ['error' => (string) $preview['error']],
+            );
+        }
 
         if ($dryRun) {
             return [
                 'dry_run' => true,
-                'catalog_version' => $this->catalogVersion(),
-                'diff' => $diff,
+                'catalog_version' => (int) $preview['catalog_version'],
+                'diff' => $preview['diff'],
             ];
         }
 
@@ -631,14 +644,14 @@ final class PageAdminService
             aggregateId: (string) $catalogVersion,
             metadata: [
                 'reason' => $reason,
-                'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $diff,
+                'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $preview['diff'],
             ],
         );
 
         return [
             'dry_run' => false,
             'catalog_version' => $catalogVersion,
-            'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $diff,
+            'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $preview['diff'],
         ];
     }
 
@@ -773,6 +786,7 @@ final class PageAdminService
             'required_read_code' => null,
             'detail_of' => null,
             'protected' => false,
+            'origin' => IamPage::ORIGIN_MANUAL,
             'version' => 1,
             'created_by' => $actorId,
             'updated_by' => $actorId,
@@ -843,6 +857,7 @@ final class PageAdminService
             'required_read_code' => (string) $resource['required_read_code'],
             'detail_of' => (string) $resource['kind'] === 'detail' ? $this->registered->detailParentFor($pageCode) : null,
             'protected' => $protected,
+            'origin' => IamPage::ORIGIN_CATALOG,
             'version' => 1,
             'created_by' => $actorId,
             'updated_by' => $actorId,
@@ -946,17 +961,44 @@ final class PageAdminService
                 );
             }
 
-            IamPageAction::query()->firstOrCreate(
-                ['page_code' => (string) $page->page_code, 'action_key' => $key],
-                [
+            $existing = IamPageAction::query()
+                ->where('page_code', (string) $page->page_code)
+                ->where('action_key', $key)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $existing instanceof IamPageAction) {
+                IamPageAction::query()->create([
+                    'page_code' => (string) $page->page_code,
+                    'action_key' => $key,
                     'capability_code' => $capability,
                     'label_zh' => (string) $action['label'],
                     'sort_order' => $index + 1,
                     'state' => 'ACTIVE',
                     'registry_ref' => (string) $page->page_code.'@'.$key,
                     'version' => 1,
-                ],
-            );
+                ]);
+
+                continue;
+            }
+
+            $expected = [
+                'capability_code' => $capability,
+                'label_zh' => (string) $action['label'],
+                'registry_ref' => (string) $page->page_code.'@'.$key,
+            ];
+            $changes = [];
+
+            foreach ($expected as $field => $value) {
+                if ((string) $existing->getAttribute($field) !== $value) {
+                    $changes[$field] = $value;
+                }
+            }
+
+            if ($changes !== []) {
+                $changes['version'] = (int) $existing->version + 1;
+                $existing->forceFill($changes)->save();
+            }
         }
 
         $active = IamPageAction::query()
@@ -987,27 +1029,48 @@ final class PageAdminService
                     ['action_key' => $key],
                 );
             }
+
+            $compiledAction = null;
+            foreach ($resource['actions'] as $action) {
+                if ((string) $action['action_key'] === $key) {
+                    $compiledAction = $action;
+                    break;
+                }
+            }
+
+            if (! is_array($compiledAction)
+                || (string) $row->capability_code !== (string) $compiledAction['capability_code']
+                || (string) $row->registry_ref !== (string) $page->page_code.'@'.$key) {
+                throw PageAdminException::conflict(
+                    'PAGE_ACTION_RESOURCE_DRIFT',
+                    'The persisted page action identity does not match the compiled contract.',
+                    ['action_key' => $key],
+                );
+            }
         }
     }
 
     private function assertParentChainPublishable(IamPage $page): void
     {
-        if ($page->parent_id === null) {
+        $this->assertParentChainActiveFrom($page->parent_id === null ? null : (int) $page->parent_id);
+    }
+
+    private function assertParentChainActiveFrom(?int $parentId): void
+    {
+        if ($parentId === null) {
             return;
         }
 
         $seen = [];
-        $current = $page;
+        $currentParentId = $parentId;
 
-        while ($current->parent_id !== null) {
-            $parentId = (int) $current->parent_id;
-
-            if (isset($seen[$parentId])) {
+        while ($currentParentId !== null) {
+            if (isset($seen[$currentParentId])) {
                 throw PageAdminException::conflict('PAGE_PARENT_CYCLE', 'The page parent chain contains a cycle.');
             }
 
-            $seen[$parentId] = true;
-            $parent = IamPage::query()->whereKey($parentId)->first();
+            $seen[$currentParentId] = true;
+            $parent = IamPage::query()->whereKey($currentParentId)->first();
 
             if (! $parent instanceof IamPage) {
                 throw PageAdminException::conflict('PAGE_PARENT_NOT_FOUND', 'A parent in the page chain no longer exists.');
@@ -1021,7 +1084,7 @@ final class PageAdminService
                 );
             }
 
-            $current = $parent;
+            $currentParentId = $parent->parent_id === null ? null : (int) $parent->parent_id;
         }
     }
 
@@ -1352,7 +1415,22 @@ final class PageAdminService
 
     private function isProtectedPage(IamPage $page): bool
     {
-        return (bool) $page->protected || in_array((string) $page->page_code, self::PROTECTED_PAGE_CODES, true);
+        if ((bool) $page->protected || in_array((string) $page->page_code, self::PROTECTED_PAGE_CODES, true)) {
+            return true;
+        }
+
+        $descendantCodes = $this->descendantPageCodes($page);
+
+        if ($descendantCodes === []) {
+            return false;
+        }
+
+        return IamPage::query()
+            ->whereIn('page_code', $descendantCodes)
+            ->where(static fn ($query) => $query
+                ->where('protected', true)
+                ->orWhereIn('page_code', IamPage::PROTECTED_PAGE_CODES))
+            ->exists();
     }
 
     private function definitionFor(string $capability): ?CapabilityDefinition
@@ -1508,75 +1586,6 @@ final class PageAdminService
         }
 
         return true;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function catalogDiff(): array
-    {
-        $databasePages = IamPage::query()->get()->keyBy('page_code');
-        $databaseActions = IamPageAction::query()->get()->keyBy(
-            static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
-        );
-        $addedPages = [];
-        $changedPages = [];
-        $actionAdded = [];
-        $actionChanged = [];
-
-        foreach ($this->registered->pages() as $resource) {
-            $pageCode = (string) $resource['page_code'];
-            /** @var IamPage|null $page */
-            $page = $databasePages->get($pageCode);
-
-            if (! $page instanceof IamPage) {
-                $addedPages[] = $pageCode;
-            } elseif ((string) $page->route_key !== (string) $resource['route_key']
-                || (string) $page->component_key !== (string) $resource['component_key']
-                || (string) $page->required_read_code !== (string) $resource['required_read_code']
-                || (string) $page->node_type !== (string) $resource['kind']) {
-                $changedPages[] = $pageCode;
-            }
-
-            foreach ($resource['actions'] as $action) {
-                $key = $pageCode.'|'.(string) $action['action_key'];
-                /** @var IamPageAction|null $row */
-                $row = $databaseActions->get($key);
-
-                if (! $row instanceof IamPageAction) {
-                    $actionAdded[] = $key;
-                } elseif ((string) $row->capability_code !== (string) $action['capability_code']) {
-                    $actionChanged[] = $key;
-                }
-            }
-        }
-
-        $registered = array_fill_keys($this->registered->pageCodes(), true);
-        $retiredPages = [];
-
-        foreach ($databasePages as $pageCode => $page) {
-            if ((string) $page->node_type !== 'DIRECTORY' && ! isset($registered[(string) $pageCode])) {
-                $retiredPages[] = (string) $pageCode;
-            }
-        }
-
-        sort($addedPages);
-        sort($changedPages);
-        sort($retiredPages);
-        sort($actionAdded);
-        sort($actionChanged);
-
-        return [
-            'pages' => [
-                'added' => $addedPages,
-                'changed' => $changedPages,
-                'retired' => $retiredPages,
-            ],
-            'page_actions' => [
-                'added' => $actionAdded,
-                'changed' => $actionChanged,
-            ],
-        ];
     }
 
     private function nullableString(mixed $value): ?string

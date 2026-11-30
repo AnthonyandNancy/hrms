@@ -5,20 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
-use App\Modules\IAM\Http\Middleware\RequireCapability;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Support\AuthenticatesRequests;
 use Tests\Support\SeedsCapabilityStates;
@@ -27,10 +26,10 @@ use Tests\TestCase;
 /**
  * V2.7 Step 7 page-administration API.
  *
- * The fixtures intentionally publish capability state without the page tree so
- * the first page administration call is the only actor that creates catalog
- * pages. This keeps creation, publication and runtime projection assertions
- * independent of `iam:sync-catalog`.
+ * The fixtures publish only the protected page-admin surface (its compiled
+ * menu directory, page and actions). The rest of the catalog stays unpublished
+ * so creation, publication and runtime projection remain independent of a full
+ * `iam:sync-catalog` run.
  */
 final class V27PageAdminApiTest extends TestCase
 {
@@ -49,6 +48,7 @@ final class V27PageAdminApiTest extends TestCase
         $this->clock = new FrozenClock('2026-11-30T02:00:00Z');
         $this->app->instance(Clock::class, $this->clock);
         $this->seedActiveCapabilityStates();
+        $this->seedPageAdminSurface();
     }
 
     public function test_page_list_filters_paginates_and_uses_a_server_sort_whitelist(): void
@@ -245,6 +245,237 @@ final class V27PageAdminApiTest extends TestCase
             ->assertJsonPath('data.reason', 'PROTECTED_PAGE_IMMUTABLE');
     }
 
+    public function test_api_directory_requires_explicit_publish_before_children_can_activate(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $directory = $this->createDirectory($headers, '合成发布目录', 'directory-publish', 0);
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => $directory['page_code'],
+            'state' => 'DRAFT',
+            'origin' => IamPage::ORIGIN_MANUAL,
+        ]);
+
+        $page = $this->createRegisteredPage(
+            $headers,
+            'attendance',
+            (int) $directory['catalog_version'],
+            (int) $directory['id'],
+        );
+
+        $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $page['version'],
+            'catalog_version' => $page['catalog_version'],
+        ], $this->writeHeaders($headers, 'directory-child-before-parent-publish'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'PAGE_PARENT_NOT_ACTIVE');
+
+        $publishedDirectory = $this->postJson('/v1/system/pages/'.$directory['page_code'].'/publish', [
+            'expected_version' => $directory['version'],
+            'catalog_version' => $page['catalog_version'],
+        ], $this->writeHeaders($headers, 'directory-publish'))
+            ->assertOk()
+            ->assertJsonPath('data.state', 'ACTIVE')
+            ->assertJsonPath('data.version', 2)
+            ->json('data');
+
+        $publishedPage = $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $page['version'],
+            'catalog_version' => $publishedDirectory['catalog_version'],
+        ], $this->writeHeaders($headers, 'directory-child-after-parent-publish'))
+            ->assertOk()
+            ->assertJsonPath('data.state', 'ACTIVE')
+            ->assertJsonPath('data.parent_code', $directory['page_code'])
+            ->json('data');
+
+        $this->assertSame('ACTIVE', (string) IamPage::query()
+            ->where('page_code', $directory['page_code'])
+            ->sole()
+            ->state);
+        $this->assertSame((int) $directory['id'], (int) $publishedPage['parent_id']);
+    }
+
+    public function test_patch_active_page_under_inactive_directory_is_rejected(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $directory = $this->createDirectory($headers, '合成停用父目录', 'inactive-parent', 0);
+        $publishedDirectory = $this->postJson('/v1/system/pages/'.$directory['page_code'].'/publish', [
+            'expected_version' => $directory['version'],
+            'catalog_version' => $directory['catalog_version'],
+        ], $this->writeHeaders($headers, 'inactive-parent-publish'))
+            ->assertOk()
+            ->json('data');
+
+        $page = $this->createRegisteredPage(
+            $headers,
+            'attendance',
+            (int) $publishedDirectory['catalog_version'],
+            (int) $directory['id'],
+        );
+        $publishedPage = $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $page['version'],
+            'catalog_version' => $page['catalog_version'],
+        ], $this->writeHeaders($headers, 'inactive-parent-page-publish'))
+            ->assertOk()
+            ->json('data');
+
+        $disabledDirectory = $this->postJson('/v1/system/pages/'.$directory['page_code'].'/disable', [
+            'expected_version' => $publishedDirectory['version'],
+            'catalog_version' => $publishedPage['catalog_version'],
+            'reason' => '合成停用父目录验证。',
+        ], $this->writeHeaders($headers, 'inactive-parent-disable'))
+            ->assertOk()
+            ->json('data');
+
+        $this->patchJson('/v1/system/pages/attendance', [
+            'name_zh' => '不得在停用父链下更新',
+            'expected_version' => $publishedPage['version'],
+            'catalog_version' => $disabledDirectory['catalog_version'],
+        ], $this->writeHeaders($headers, 'inactive-parent-page-update'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'PAGE_PARENT_NOT_ACTIVE');
+
+        $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'attendance')->sole()->state);
+    }
+
+    public function test_manual_directory_survives_catalog_sync_in_dry_run_and_apply(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $directory = $this->createDirectory($headers, '合成手工目录', 'manual-directory', 0);
+        $published = $this->postJson('/v1/system/pages/'.$directory['page_code'].'/publish', [
+            'expected_version' => $directory['version'],
+            'catalog_version' => $directory['catalog_version'],
+        ], $this->writeHeaders($headers, 'manual-directory-publish'))
+            ->assertOk()
+            ->json('data');
+
+        $preview = $this->postJson('/v1/system/pages/sync', [
+            'reason' => '合成手工目录同步预演。',
+            'dry_run' => true,
+            'catalog_version' => $published['catalog_version'],
+        ], $this->writeHeaders($headers, 'manual-directory-sync-preview'))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertNotContains($directory['page_code'], $preview['diff']['directories']['retired']);
+
+        $synced = $this->postJson('/v1/system/pages/sync', [
+            'reason' => '合成手工目录同步。',
+            'dry_run' => false,
+            'catalog_version' => $published['catalog_version'],
+        ], $this->writeHeaders($headers, 'manual-directory-sync-apply'))
+            ->assertOk()
+            ->json('data');
+
+        $this->assertNotContains($directory['page_code'], $synced['diff']['directories']['retired']);
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => $directory['page_code'],
+            'state' => 'ACTIVE',
+            'origin' => IamPage::ORIGIN_MANUAL,
+            'name_zh' => '合成手工目录',
+        ]);
+    }
+
+    public function test_synced_protected_directory_ancestor_cannot_be_disabled_retired_or_reparented(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $synced = $this->postJson('/v1/system/pages/sync', [
+            'reason' => '合成受保护祖先发布。',
+            'dry_run' => false,
+            'catalog_version' => 0,
+        ], $this->writeHeaders($headers, 'protected-ancestor-sync'))
+            ->assertOk()
+            ->json('data');
+
+        $systemPages = IamPage::query()->where('page_code', 'system-pages')->sole();
+        $ancestor = IamPage::query()->whereKey((int) $systemPages->parent_id)->sole();
+        $this->assertTrue((bool) $ancestor->protected, 'Catalog sync must protect the parent directory of system-pages.');
+
+        // Subtree protection is dynamic, not dependent on the denormalized flag.
+        $ancestor->forceFill(['protected' => false])->save();
+
+        $other = $this->createDirectory($headers, '合成其他目录', 'other-directory', (int) $synced['catalog_version']);
+        $catalogVersion = (int) $other['catalog_version'];
+
+        $this->postJson('/v1/system/pages/'.$ancestor->page_code.'/disable', [
+            'expected_version' => (int) $ancestor->version,
+            'catalog_version' => $catalogVersion,
+            'reason' => '受保护祖先不得停用。',
+        ], $this->writeHeaders($headers, 'protected-ancestor-disable'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'PROTECTED_PAGE_IMMUTABLE');
+
+        $this->patchJson('/v1/system/pages/'.$ancestor->page_code, [
+            'parent_id' => (int) $other['id'],
+            'expected_version' => (int) $ancestor->version,
+            'catalog_version' => $catalogVersion,
+        ], $this->writeHeaders($headers, 'protected-ancestor-reparent'))
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'PROTECTED_PAGE_STRUCTURE_IMMUTABLE');
+
+        $this->deleteJson('/v1/system/pages/'.$ancestor->page_code, [
+            'expected_version' => (int) $ancestor->version,
+            'catalog_version' => $catalogVersion,
+        ], $this->writeHeaders($headers, 'protected-ancestor-delete'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'PROTECTED_PAGE_IMMUTABLE');
+
+        $this->assertSame('ACTIVE', (string) $ancestor->fresh()->state);
+        $this->getJson('/v1/system/pages/system-pages')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'ACTIVE')
+            ->assertJsonPath('data.parent_code', $ancestor->page_code);
+    }
+
+    public function test_publish_reconciles_changed_compiled_action_capability_and_identity(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $page = $this->createRegisteredPage($headers, 'attendance', 0);
+        $published = $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $page['version'],
+            'catalog_version' => $page['catalog_version'],
+        ], $this->writeHeaders($headers, 'action-drift-first-publish'))
+            ->assertOk()
+            ->json('data');
+
+        $disabled = $this->postJson('/v1/system/pages/attendance/disable', [
+            'expected_version' => $published['version'],
+            'catalog_version' => $published['catalog_version'],
+            'reason' => '合成动作能力漂移验证。',
+        ], $this->writeHeaders($headers, 'action-drift-disable'))
+            ->assertOk()
+            ->json('data');
+
+        $compiled = app(RegisteredResourceCatalog::class)->find('attendance')['actions'][0];
+        $persisted = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('action_key', (string) $compiled['action_key'])
+            ->sole();
+        $persisted->forceFill([
+            'capability_code' => 'iam.page.read',
+            'label_zh' => '陈旧动作标签',
+            'registry_ref' => 'legacy.action.identity',
+            'version' => 7,
+        ])->save();
+
+        $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $disabled['version'],
+            'catalog_version' => $disabled['catalog_version'],
+        ], $this->writeHeaders($headers, 'action-drift-republish'))
+            ->assertOk()
+            ->assertJsonPath('data.state', 'ACTIVE');
+
+        $persisted->refresh();
+        $this->assertSame((string) $compiled['capability_code'], (string) $persisted->capability_code);
+        $this->assertSame('attendance@'.(string) $compiled['action_key'], (string) $persisted->registry_ref);
+        $this->assertSame((string) $compiled['label'], (string) $persisted->label_zh);
+        $this->assertGreaterThan(7, (int) $persisted->version);
+    }
+
     public function test_sync_endpoint_dry_runs_then_publishes_only_the_compiled_diff(): void
     {
         [$actor, $headers] = $this->wildcardActor();
@@ -260,7 +491,13 @@ final class V27PageAdminApiTest extends TestCase
             ->json('data');
 
         $this->assertContains('attendance', $dryRun['diff']['pages']['added']);
-        $this->assertDatabaseCount('iam_pages', 0);
+        $this->assertArrayHasKey('capabilities', $dryRun['diff']);
+        $this->assertArrayHasKey('directories', $dryRun['diff']);
+        $this->assertArrayHasKey('actions', $dryRun['diff']);
+        $this->assertArrayHasKey('security_reduction', $dryRun['diff']);
+        $this->assertArrayHasKey('node_counts', $dryRun['diff']);
+        $this->assertArrayHasKey('menu', $dryRun['diff']);
+        $this->assertDatabaseCount('iam_pages', 2);
         $this->assertDatabaseCount('iam_catalog_revisions', 0);
         $this->assertDatabaseCount('audit_events', 0);
 
@@ -274,9 +511,9 @@ final class V27PageAdminApiTest extends TestCase
             ->assertJsonPath('data.catalog_version', 1)
             ->json('data');
 
-        $this->assertArrayHasKey('pages', $synced['diff']);
+        $this->assertSame($dryRun['diff'], $synced['diff'], 'Dry-run and apply must use the same canonical catalog preview.');
         $this->assertDatabaseCount('iam_pages', 54);
-        $this->assertSame(37, \App\Modules\IAM\Models\IamPage::query()
+        $this->assertSame(37, IamPage::query()
             ->where('node_type', '!=', 'DIRECTORY')
             ->count());
         $this->assertDatabaseCount('iam_catalog_revisions', 1);
@@ -304,7 +541,7 @@ final class V27PageAdminApiTest extends TestCase
             ->json('data');
 
         $this->assertCount(37, $initial['items']);
-        $this->assertSame([], $initial['publishable_page_codes']);
+        $this->assertSame(['system-pages'], $initial['publishable_page_codes']);
         $this->assertStringNotContainsStringIgnoringCase('D:', json_encode($initial, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('__DIR__', json_encode($initial, JSON_THROW_ON_ERROR));
 
@@ -539,10 +776,8 @@ final class V27PageAdminApiTest extends TestCase
             'created_at' => $this->clock->now(),
         ]);
 
-        Route::middleware(['api', 'auth.session', RequireCapability::class.':time.attendance.read,COMPANY'])
-            ->get('/v1/v27-attendance-deep-link', static fn () => ApiResponse::ok(['reachable' => true]));
-
-        $this->getJson('/v1/v27-attendance-deep-link')->assertOk();
+        $this->getJson('/v1/time/attendance/records')
+            ->assertStatus(422);
 
         $projection = $this->getJson('/v1/me/permissions')->assertOk()->json('data');
         $this->assertContains('attendance', array_column($projection['accessible_pages'], 'page_code'));
@@ -559,7 +794,7 @@ final class V27PageAdminApiTest extends TestCase
         $this->assertContains('attendance', array_column($hiddenProjection['accessible_pages'], 'page_code'));
         $this->assertSame([], $hiddenProjection['menus']);
         $this->assertSame($authVersion, (int) $hiddenProjection['auth_version']);
-        $this->getJson('/v1/v27-attendance-deep-link')->assertOk();
+        $this->getJson('/v1/time/attendance/records')->assertStatus(422);
 
         $disabled = $this->postJson('/v1/system/pages/attendance/disable', [
             'expected_version' => $hidden['version'],
@@ -571,7 +806,7 @@ final class V27PageAdminApiTest extends TestCase
 
         $this->assertSame('DISABLED', $disabled['state']);
         $this->assertGreaterThan((int) $hiddenProjection['catalog_version'], (int) $disabled['catalog_version']);
-        $this->getJson('/v1/v27-attendance-deep-link')
+        $this->getJson('/v1/time/attendance/records')
             ->assertForbidden()
             ->assertJsonPath('data.reason', 'PAGE_NOT_ACTIVE');
 
@@ -729,6 +964,69 @@ final class V27PageAdminApiTest extends TestCase
     }
 
     /**
+     * Publish only the compiled recovery surface required to call the page
+     * administration routes. No catalog revision or audit row is created.
+     */
+    private function seedPageAdminSurface(): void
+    {
+        $registered = app(RegisteredResourceCatalog::class);
+        $resource = $registered->find('system-pages');
+        $this->assertNotNull($resource);
+        $menuKey = (string) $resource['menu_key'];
+        $menu = $registered->menus()[$menuKey] ?? null;
+        $this->assertNotNull($menu);
+
+        $directory = IamPage::query()->create([
+            'page_code' => $menuKey,
+            'node_type' => 'DIRECTORY',
+            'parent_id' => null,
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => (string) $menu['label'],
+            'icon_key' => (string) $menu['icon'],
+            'sort_order' => (int) $menu['order'],
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => null,
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+        ]);
+
+        IamPage::query()->create([
+            'page_code' => 'system-pages',
+            'node_type' => (string) $resource['kind'],
+            'parent_id' => (int) $directory->id,
+            'route_key' => (string) $resource['route_key'],
+            'component_key' => (string) $resource['component_key'],
+            'name_zh' => '页面目录',
+            'icon_key' => 'Lock',
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => (string) $resource['required_read_code'],
+            'detail_of' => null,
+            'protected' => true,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+        ]);
+
+        foreach ($resource['actions'] as $index => $action) {
+            IamPageAction::query()->create([
+                'page_code' => 'system-pages',
+                'action_key' => (string) $action['action_key'],
+                'capability_code' => (string) $action['capability_code'],
+                'label_zh' => (string) $action['label'],
+                'sort_order' => $index + 1,
+                'state' => 'ACTIVE',
+                'registry_ref' => 'system-pages@'.(string) $action['action_key'],
+                'version' => 1,
+            ]);
+        }
+    }
+
+    /**
      * @return array{0: User, 1: array<string, string>}
      */
     private function wildcardActor(bool $stepUp = true): array
@@ -783,7 +1081,7 @@ final class V27PageAdminApiTest extends TestCase
      * @param  array<string, string>  $headers
      * @return array<string, mixed>
      */
-    private function createRegisteredPage(array $headers, string $pageCode, int $catalogVersion): array
+    private function createRegisteredPage(array $headers, string $pageCode, int $catalogVersion, ?int $parentId = null): array
     {
         $resource = app(RegisteredResourceCatalog::class)->find($pageCode);
         $this->assertNotNull($resource, "Registered resource {$pageCode} is missing.");
@@ -795,6 +1093,7 @@ final class V27PageAdminApiTest extends TestCase
             'component_key' => (string) $resource['component_key'],
             'required_read_code' => (string) $resource['required_read_code'],
             'name_zh' => $this->resourceName($resource),
+            'parent_id' => $parentId,
             'sort_order' => 1,
             'menu_visible' => ! in_array((string) $resource['kind'], ['base', 'detail'], true),
             'description' => '合成页面管理 fixture。',

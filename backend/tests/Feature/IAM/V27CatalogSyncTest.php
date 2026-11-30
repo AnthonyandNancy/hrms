@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Console\Commands\SyncCatalogCommand;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -55,6 +56,37 @@ final class V27CatalogSyncTest extends TestCase
         ] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
+    }
+
+    public function test_public_structured_preview_matches_dry_run_and_applied_revision(): void
+    {
+        $preview = app(SyncCatalogCommand::class)->preview();
+
+        $this->assertArrayNotHasKey('error', $preview);
+        $this->assertSame(0, (int) $preview['catalog_version']);
+        $this->assertSame(37, (int) $preview['node_counts']['pages']);
+        $this->assertGreaterThan(0, (int) $preview['node_counts']['directories']);
+        $this->assertSame([], $preview['diff']['security_reduction']['role_codes']);
+        $this->assertArrayHasKey('capabilities', $preview['diff']);
+        $this->assertArrayHasKey('pages', $preview['diff']);
+        $this->assertArrayHasKey('directories', $preview['diff']);
+        $this->assertArrayHasKey('actions', $preview['diff']);
+
+        $this->artisan('iam:sync-catalog', [
+            '--dry-run' => true,
+            '--reason' => 'Synthetic structured preview dry run',
+        ])
+            ->expectsOutputToContain('dry-run preview=')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseCount('iam_pages', 0);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'structured preview apply'])->assertExitCode(0);
+
+        $revision = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
+        $this->assertSame($preview['diff'], $revision->diff_json);
+        $this->assertSame($preview['node_counts'], $revision->diff_json['node_counts']);
+        $this->assertSame($preview['menu'], $revision->diff_json['menu']);
     }
 
     public function test_first_publication_activates_the_complete_generated_baseline_and_records_one_revision(): void
@@ -1180,6 +1212,70 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(['menu-group-obsolete'], $secondDiff['directories']['retired']);
         $this->assertSame($publishedNodeCount, $secondDiff['node_counts']['published_nodes']);
         $this->assertSame($firstDiff['menu']['digest'], $secondDiff['menu']['digest']);
+    }
+
+    public function test_catalog_sync_only_updates_and_retires_catalog_owned_directories(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'manual directory baseline'])->assertExitCode(0);
+
+        $manual = IamPage::query()->create([
+            'page_code' => 'manual-directory-retained',
+            'node_type' => 'DIRECTORY',
+            'parent_id' => null,
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => 'Synthetic retained manual directory',
+            'icon_key' => 'Menu',
+            'sort_order' => 777,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => null,
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_MANUAL,
+            'version' => 1,
+        ]);
+        $converted = IamPage::query()
+            ->where('node_type', 'DIRECTORY')
+            ->where('page_code', '!=', (string) $manual->page_code)
+            ->orderBy('page_code')
+            ->firstOrFail();
+        $converted->forceFill([
+            'origin' => IamPage::ORIGIN_MANUAL,
+            'name_zh' => 'Synthetic preserved converted directory',
+        ])->save();
+        $obsolete = IamPage::query()->create([
+            'page_code' => 'catalog-obsolete-directory',
+            'node_type' => 'DIRECTORY',
+            'parent_id' => null,
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => 'Synthetic obsolete catalog directory',
+            'icon_key' => 'Menu',
+            'sort_order' => 999,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => null,
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+        ]);
+
+        $preview = app(SyncCatalogCommand::class)->preview();
+        $this->assertContains('catalog-obsolete-directory', $preview['diff']['directories']['retired']);
+        $this->assertNotContains((string) $manual->page_code, $preview['diff']['directories']['retired']);
+        $this->assertNotContains((string) $converted->page_code, $preview['diff']['directories']['retired']);
+        $this->assertNotContains((string) $converted->page_code, $preview['diff']['directories']['changed']);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'manual directory preservation'])->assertExitCode(0);
+
+        $this->assertSame('ACTIVE', (string) $manual->fresh()->state);
+        $this->assertSame('Synthetic retained manual directory', (string) $manual->fresh()->name_zh);
+        $this->assertSame('ACTIVE', (string) $converted->fresh()->state);
+        $this->assertSame('Synthetic preserved converted directory', (string) $converted->fresh()->name_zh);
+        $this->assertSame(IamPage::ORIGIN_MANUAL, (string) $converted->fresh()->origin);
+        $this->assertSame('RETIRED', (string) $obsolete->fresh()->state);
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void

@@ -50,6 +50,7 @@ final class V27IamSchemaTest extends TestCase
             'required_read_code',
             'detail_of',
             'protected',
+            'origin',
             'version',
             'created_by',
             'updated_by',
@@ -364,6 +365,7 @@ final class V27IamSchemaTest extends TestCase
 
         $this->assertIsArray($capability->fresh()->actions_json);
         $this->assertFalse((bool) $capability->fresh()->protected);
+        $this->assertSame(IamPage::ORIGIN_CATALOG, (string) $page->fresh()->origin);
         $this->assertTrue((bool) $page->fresh()->menu_visible);
         $this->assertSame(5, (int) $page->fresh()->sort_order);
         $this->assertTrue($page->actions->contains($action));
