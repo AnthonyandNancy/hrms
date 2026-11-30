@@ -142,6 +142,122 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
         ]);
     }
 
+    public function test_replay_does_not_resurrect_empty_source_legacy_role_bindings(): void
+    {
+        $this->freeze();
+        $user = User::factory()->create(['auth_version' => 1]);
+        Role::query()->create([
+            'code' => 'LEGACY_SHAPE_ROLE',
+            'name' => 'Synthetic legacy shape role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic role for legacy binding replay.',
+            'expires_at' => '2030-01-01 00:00:00',
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => 'LEGACY_SHAPE_ROLE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'fixture',
+            'auth_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'people.employee.read',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+                'source_type' => 'ROLE',
+                'source_id' => null,
+                'source_binding_key' => '',
+                'purpose_code' => 'ROLE_LEGACY_SHAPE_ROLE',
+            ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::SELF, null, FieldProfile::P0_PUBLIC)
+            ->create([
+                'capability_code' => 'iam.session.manage',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+                'source_type' => 'MANUAL',
+            ]);
+
+        app(\App\Shared\Authorization\AuthorizationSnapshot::class)->replay($user->fresh(), 'test.legacy-shape');
+
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'source_type' => 'ROLE',
+            'auth_version' => 2,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'iam.session.manage',
+            'source_type' => 'MANUAL',
+            'auth_version' => 2,
+        ]);
+    }
+
+    public function test_replay_repairs_a_legacy_role_binding_that_maps_to_a_copied_user_role(): void
+    {
+        $this->freeze();
+        $user = User::factory()->create(['auth_version' => 1]);
+        Role::query()->create([
+            'code' => 'MAPPED_LEGACY_ROLE',
+            'name' => 'Synthetic mapped legacy role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic role for mapped legacy binding replay.',
+            'expires_at' => '2030-01-01 00:00:00',
+        ]);
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => 'MAPPED_LEGACY_ROLE',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'fixture',
+            'auth_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'people.employee.read',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+                'source_type' => 'ROLE',
+                'source_id' => (int) $userRole->id,
+                'source_binding_key' => '',
+                'purpose_code' => 'ROLE_MAPPED_LEGACY_ROLE',
+            ]);
+
+        app(\App\Shared\Authorization\AuthorizationSnapshot::class)->replay($user->fresh(), 'test.mapped-legacy');
+
+        $replayedRole = UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('role_code', 'MAPPED_LEGACY_ROLE')
+            ->where('auth_version', 2)
+            ->sole();
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'source_type' => 'ROLE',
+            'source_binding_key' => (string) $userRole->binding_key,
+            'source_id' => (int) $replayedRole->id,
+            'auth_version' => 2,
+        ]);
+    }
+
     public function test_replay_does_not_copy_expired_or_future_bindings(): void
     {
         $this->freeze();

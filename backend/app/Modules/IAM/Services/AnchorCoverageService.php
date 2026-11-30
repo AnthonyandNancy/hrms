@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
@@ -44,11 +45,13 @@ final class AnchorCoverageService
 
         $principalId = (int) $held->principal_id;
         $businessDate = $this->clock->now()->toDateString();
+        /** @var User|null $user */
+        $user = User::query()->whereKey($principalId)->first();
 
-        if (User::query()
-            ->whereKey($principalId)
-            ->where('status', User::STATUS_ACTIVE)
-            ->doesntExist()) {
+        if (! $user instanceof User
+            || ! $user->isActive()
+            || (int) $held->auth_version !== (int) $user->auth_version
+            || ! $this->heldSourceRoleCurrent($user, $held, $businessDate)) {
             return false;
         }
 
@@ -75,6 +78,37 @@ final class AnchorCoverageService
                 && $targetId === (int) $held->anchor_id
                 && $this->payroll->isMember($principalId, $targetId, (string) $held->capability_code),
         };
+    }
+
+    private function heldSourceRoleCurrent(User $user, AuthorityBinding $held, string $businessDate): bool
+    {
+        if (strtoupper((string) $held->source_type) !== 'ROLE') {
+            return true;
+        }
+
+        $sourceKey = (string) $held->source_binding_key;
+
+        if ($sourceKey === '') {
+            return false;
+        }
+
+        $now = $this->clock->now();
+
+        return BindingValidity::whereActiveOn(
+            UserRole::query()
+                ->where('user_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('binding_key', $sourceKey)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->whereHas('role', static function ($query) use ($now): void {
+                    $query->where('status', 'ACTIVE')
+                        ->where(static function ($role) use ($now): void {
+                            $role->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+                        });
+                }),
+            $businessDate,
+        )->exists();
     }
 
     private function bindingActive(AuthorityBinding $held): bool

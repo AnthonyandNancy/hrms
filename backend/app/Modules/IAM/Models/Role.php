@@ -32,6 +32,11 @@ final class Role extends Model
         ];
     }
 
+    public function isProtected(): bool
+    {
+        return strtoupper((string) $this->kind) === 'PROTECTED' || (string) $this->code === 'SUPER_ADMIN';
+    }
+
     /** @return HasMany<RoleCapability, $this> */
     public function roleCapabilities(): HasMany
     {

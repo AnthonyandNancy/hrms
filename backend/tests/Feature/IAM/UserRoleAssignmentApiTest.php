@@ -42,10 +42,11 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
     public function test_revoking_a_role_deletes_its_bundle_replays_the_snapshot_and_revokes_sessions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
-        $this->assign($target, 'HR_SPECIALIST');
-        $this->grant($target, 'iam.user.read', 'ROLE_HR_SPECIALIST');
+        $userRole = $this->assign($target, 'HR_SPECIALIST');
+        $this->grant($target, 'iam.user.read', 'ROLE_HR_SPECIALIST', (string) $userRole->binding_key);
 
         $this->deleteJson('/v1/users/'.$target->id.'/roles/HR_SPECIALIST', [
             'reason' => 'Synthetic revocation',
@@ -62,9 +63,10 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
             ->count());
     }
 
-    public function test_overlapping_capabilities_across_two_roles_are_merged_not_duplicated(): void
+    public function test_overlapping_capabilities_across_two_roles_keep_both_source_bindings(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [$actor, $headers] = $this->roleManager();
         AuthorityBinding::factory()
             ->forPrincipal((int) $actor->id, 1)
@@ -87,12 +89,16 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         ], $headers)->assertCreated();
 
         $version = (int) $target->fresh()->auth_version;
-        $this->assertSame(1, AuthorityBinding::query()
+        $bindings = AuthorityBinding::query()
             ->where('principal_id', (int) $target->id)
             ->where('capability_code', 'org.tree.read')
             ->where('anchor_type', 'COMPANY')
             ->where('auth_version', $version)
-            ->count());
+            ->get();
+
+        $this->assertCount(2, $bindings);
+        $this->assertCount(2, $bindings->pluck('source_binding_key')->unique());
+        $this->assertNotContains('', $bindings->pluck('source_binding_key')->all());
     }
 
     public function test_revoking_a_role_the_user_does_not_hold_is_not_found(): void
@@ -144,9 +150,9 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         return [$actor, ['X-CSRF-Token' => $auth['csrf']]];
     }
 
-    private function assign(User $target, string $roleCode): void
+    private function assign(User $target, string $roleCode): UserRole
     {
-        UserRole::query()->create([
+        return UserRole::query()->create([
             'user_id' => (int) $target->id,
             'role_code' => $roleCode,
             'valid_from' => '2026-01-01 00:00:00',
@@ -158,13 +164,15 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         ]);
     }
 
-    private function grant(User $target, string $capability, string $purpose): void
+    private function grant(User $target, string $capability, string $purpose, string $sourceBindingKey): void
     {
         AuthorityBinding::factory()
             ->forPrincipal((int) $target->id, (int) $target->auth_version)
             ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
             ->create([
                 'capability_code' => $capability,
+                'source_type' => 'ROLE',
+                'source_binding_key' => $sourceBindingKey,
                 'purpose_code' => $purpose,
                 'valid_from' => '2026-01-01 00:00:00',
                 'valid_to' => '2027-01-01 00:00:00',

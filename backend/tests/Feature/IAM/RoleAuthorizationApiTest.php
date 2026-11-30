@@ -9,7 +9,9 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
@@ -164,6 +166,32 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         );
     }
 
+    public function test_atomic_role_authorization_bumps_each_member_generation_once(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_ONE_REPLAY');
+        $member = User::factory()->create(['auth_version' => 1]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic one replay fixture.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+        ]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'pages' => ['workspace', 'account'],
+            'capabilities' => [],
+            'reason' => 'Synthetic single replay authorization.',
+        ], [...$headers, 'Idempotency-Key' => 'role-one-replay'])->assertOk();
+
+        $this->assertSame(2, (int) $member->fresh()->auth_version);
+    }
+
     /**
      * @return array{0: array<string, string>}
      */
@@ -174,6 +202,14 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         foreach (range(1, 20) as $unitId) {
             $this->organization->knownUnits[$unitId] = true;
         }
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
         foreach ([
             'iam.role.manage',
             'iam.permission.read',
