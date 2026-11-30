@@ -2250,3 +2250,12 @@ Verification:
   - `backend/tests/Unit/IAM/IamCommandsTest.php`
   - `backend/tests/Feature/Authorization/RoleAssignmentTest.php`
 - 风险与验证：只更新 fixture/断言到 `kind/status`、`SUPER_ADMIN` 和独立 `iam:seed-role-presets`，不放宽安全断言；运行这 7 个测试及 Step 4 targeted matrix。其余 `is_template` 生产读写点按既有 Step 6/8/9/10 范围处理。
+
+### Adjustment 6 — 发布命令改用编译注册合同
+
+- 原计划：Step 4 `SyncCatalogCommand` 从 `PermissionResourceCatalog` 读取菜单组元数据；Step 5 把该 catalog 改为数据库运行态 facade。
+- 新发现：首次发布时数据库页面尚未写入，facade 将返回空集合，导致 17 个菜单目录及父子层级丢失。发布期必须读取代码合同，而运行态才读取数据库。
+- 为什么需要调整：菜单元数据来源必须区分发布期 compile contract 与运行期 published catalog，避免循环依赖和首次发布空目录。
+- 新增修改范围：
+  - `backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php`
+- 风险与验证：仅把发布期菜单来源切到 `RegisteredResourceCatalog`/generated resources，保持 Step 4 的 54 个页面节点和 revision 输出；运行 V27 catalog sync、projection 与 actions 验证。
