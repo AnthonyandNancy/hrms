@@ -53,3 +53,7 @@ test-results/
 /frontend/test-results/
 /.scratch/
 backups/
+
+# Local tool scratch output (playwright-cli page dumps, backup checksums)
+/.playwright-cli/
+/*.sha256
