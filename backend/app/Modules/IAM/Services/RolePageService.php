@@ -7,9 +7,7 @@ namespace App\Modules\IAM\Services;
 use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
-use App\Modules\IAM\Models\User;
-use App\Modules\IAM\Models\UserRole;
-use App\Shared\Authorization\AuthorizationSnapshot;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
@@ -19,7 +17,7 @@ final class RolePageService
 {
     public function __construct(
         private readonly PermissionResourceCatalog $catalog,
-        private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
     ) {}
 
@@ -46,9 +44,9 @@ final class RolePageService
     }
 
     /**
-     * Replace the role's page grants and replay every affected user in the
-     * same transaction. Template roles are code-owned, so only custom roles
-     * may be edited through the API.
+     * Replace a single role's compatibility page grants. The authorization
+     * materializer is the only path that rebuilds role-derived authority and
+     * replays every affected user once in the same transaction.
      *
      * @param  list<string>  $pageCodes
      * @return array{role_code: string, pages: list<array<string, mixed>>, page_codes: list<string>}
@@ -57,10 +55,10 @@ final class RolePageService
     {
         $role = $this->roleOrFail($roleCode);
 
-        if ((bool) $role->is_template) {
-            throw new \App\Shared\Exceptions\ConflictException(
-                'Template roles are code-owned and cannot be edited through the API.',
-                ['reason' => 'TEMPLATE_ROLE_IMMUTABLE'],
+        if (strtoupper((string) $role->kind) === 'PROTECTED' || (string) $role->code === 'SUPER_ADMIN') {
+            throw new ConflictException(
+                'The protected SUPER_ADMIN role cannot be changed through this operation.',
+                ['reason' => 'PROTECTED_ROLE_IMMUTABLE'],
             );
         }
 
@@ -88,17 +86,7 @@ final class RolePageService
                 ]);
             }
 
-            UserRole::query()
-                ->where('role_code', (string) $role->code)
-                ->orderBy('user_id')
-                ->pluck('user_id')
-                ->unique()
-                ->each(function (mixed $userId): void {
-                    $user = User::query()->whereKey((int) $userId)->first();
-                    if ($user instanceof User) {
-                        $this->snapshot->replay($user, 'role.pages.changed');
-                    }
-                });
+            $this->materializer->rebuildForRole((string) $role->code, 'role.pages.changed');
         });
 
         return $this->show((string) $role->code);

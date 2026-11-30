@@ -10,10 +10,8 @@ use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
-use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
-use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -22,20 +20,22 @@ use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Exception-role authoring. Capability semantics are read from the code-owned
- * catalog; this service only writes role/capability selections and replays the
- * affected users' snapshots in the same transaction.
+ * Ordinary role authoring. Capability semantics are read from the code-owned
+ * catalog; this service only writes role/capability selections and delegates
+ * user snapshot materialization to the single authorization materializer.
  */
 final class RoleAdminService
 {
+    private const PROTECTED_ROLE_MESSAGE = 'The protected SUPER_ADMIN role cannot be changed through this operation.';
+
     public function __construct(
         private readonly CapabilityCatalog $catalog,
-        private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
     ) {}
 
     /**
-     * @param  array{code: string, name: string, purpose: string, owner: int, expires_at: string|null, capabilities: list<array{capability: string, anchor_type: string, field_profile: string}>}  $data
+     * @param  array{code: string, name: string, purpose: string, owner: int, expires_at?: string|null, capabilities: list<array{capability: string, anchor_type: string, anchor_mode?: string, anchor_key?: string, anchor_id?: int|null, field_profile: string}>}  $data
      * @return array<string, mixed>
      */
     public function create(array $data): array
@@ -58,10 +58,12 @@ final class RoleAdminService
             $role = Role::query()->create([
                 'code' => $code,
                 'name' => trim((string) $data['name']),
-                'is_template' => false,
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'version' => 1,
                 'owner' => (int) $data['owner'],
                 'purpose' => trim((string) $data['purpose']),
-                'expires_at' => $data['expires_at'] ?? $this->clock->now()->addYear(),
+                'expires_at' => array_key_exists('expires_at', $data) ? $data['expires_at'] : null,
             ]);
 
             $this->replaceGrants($code, $grants);
@@ -77,11 +79,13 @@ final class RoleAdminService
     public function copy(string $sourceCode, array $data): array
     {
         /** @var Role|null $source */
-        $source = Role::query()->whereKey($sourceCode)->first();
+        $source = Role::query()->whereKey(strtoupper(trim($sourceCode)))->first();
 
         if ($source === null) {
             throw new NotFoundOrForbiddenException;
         }
+
+        $this->assertRoleMutable($source);
 
         $code = strtoupper(trim($data['code']));
 
@@ -95,21 +99,21 @@ final class RoleAdminService
 
         $this->assertNonEmptyPurpose((string) $data['purpose']);
         $grants = RoleCapability::query()
-            ->where('role_code', $sourceCode)
-            ->orderBy('capability_code')
-            ->orderBy('anchor_type')
+            ->where('role_code', (string) $source->code)
+            ->orderBy('id')
             ->get()
             ->map(static fn (RoleCapability $grant): array => [
                 'capability' => (string) $grant->capability_code,
                 'anchor_type' => (string) $grant->anchor_type,
+                'anchor_mode' => (string) $grant->anchor_mode,
+                'anchor_key' => (string) $grant->anchor_key,
                 'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
                 'field_profile' => (string) $grant->field_profile,
             ])->all();
 
-        // A copy preserves the source role's authoring template. CASE and
-        // PAYROLL_RUN grants are intentionally unbound at the role layer; the
-        // concrete anchor is supplied later by AuthorityBinding. Requiring an
-        // anchor id here made every standard-role copy fail with a 422.
+        // A copy preserves fixed anchors and BINDING parameter placeholders
+        // exactly as authored. Concrete BINDING ids live on user_role_anchors,
+        // never on the role definition.
         $validated = $this->validateGrants($grants, allowUnboundTemplateAnchors: true);
 
         return DB::transaction(function () use ($data, $code, $validated): array {
@@ -117,7 +121,9 @@ final class RoleAdminService
             $role = Role::query()->create([
                 'code' => $code,
                 'name' => trim((string) $data['name']),
-                'is_template' => false,
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'version' => 1,
                 'owner' => (int) $data['owner'],
                 'purpose' => trim((string) $data['purpose']),
                 'expires_at' => $this->clock->now()->addYear(),
@@ -130,13 +136,8 @@ final class RoleAdminService
     }
 
     /**
-     * @param  list<array{capability: string, anchor_type: string, field_profile: string}>  $capabilities
-     * @return array<string, mixed>
-     */
-    /**
-     * Rename a custom role. The role code is immutable because it is the
-     * identity used by bindings, role_pages and user_roles; only the display
-     * name (and optional purpose) can change.
+     * Rename an ordinary role. The code is immutable because it is the
+     * identity used by bindings, role_pages and user_roles.
      *
      * @param  array{name: string, purpose?: string|null}  $data
      * @return array<string, mixed>
@@ -144,27 +145,13 @@ final class RoleAdminService
     public function rename(string $roleCode, array $data): array
     {
         /** @var Role|null $role */
-        $role = Role::query()->whereKey($roleCode)->first();
-
-        // Code-owned templates live in the catalogue, not the roles table, so a
-        // missing row may still be a real, immutable template.
-        if (RoleTemplateCatalog::find(strtoupper(trim($roleCode))) !== null) {
-            throw new ConflictException(
-                'Code-owned role templates cannot be changed through the API.',
-                ['reason' => 'TEMPLATE_ROLE_IMMUTABLE'],
-            );
-        }
+        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
 
         if ($role === null) {
             throw new NotFoundOrForbiddenException;
         }
 
-        if ((bool) $role->is_template) {
-            throw new ConflictException(
-                'Code-owned role templates cannot be renamed.',
-                ['reason' => 'TEMPLATE_ROLE_IMMUTABLE'],
-            );
-        }
+        $this->assertRoleMutable($role);
 
         return DB::transaction(function () use ($role, $data): array {
             $role->name = trim((string) $data['name']);
@@ -181,39 +168,31 @@ final class RoleAdminService
     }
 
     /**
-     * Delete a custom role. Refused while any user still holds it, so deleting a
-     * role can never silently strip authority from live accounts.
+     * Delete an unused ordinary role. Protected SUPER_ADMIN is never
+     * deletable, and a role still current for a user is refused rather than
+     * silently stripping authority.
      *
      * @return array{role_code: string, deleted: bool}
      */
     public function delete(string $roleCode): array
     {
         /** @var Role|null $role */
-        $role = Role::query()->whereKey($roleCode)->first();
-
-        // Code-owned templates live in the catalogue, not the roles table, so a
-        // missing row may still be a real, immutable template.
-        if (RoleTemplateCatalog::find(strtoupper(trim($roleCode))) !== null) {
-            throw new ConflictException(
-                'Code-owned role templates cannot be changed through the API.',
-                ['reason' => 'TEMPLATE_ROLE_IMMUTABLE'],
-            );
-        }
+        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
 
         if ($role === null) {
             throw new NotFoundOrForbiddenException;
         }
 
-        if ((bool) $role->is_template) {
-            throw new ConflictException(
-                'Code-owned role templates cannot be deleted.',
-                ['reason' => 'TEMPLATE_ROLE_IMMUTABLE'],
-            );
-        }
+        $this->assertRoleMutable($role);
 
+        $now = $this->clock->now();
         $holders = UserRole::query()
             ->where('role_code', (string) $role->code)
-            ->where('valid_to', '>', $this->clock->now())
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where(static fn ($query): mixed => $query
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>', $now))
             ->count();
 
         if ($holders > 0) {
@@ -234,49 +213,34 @@ final class RoleAdminService
     }
 
     /**
-     * @param  list<array{capability: string, anchor_type: string, anchor_id?: int|null, field_profile: string}>  $capabilities
+     * Replace capabilities and rematerialize every current holder exactly once.
+     *
+     * @param  list<array{capability: string, anchor_type: string, anchor_mode?: string, anchor_key?: string, anchor_id?: int|null, field_profile: string}>  $capabilities
      * @return array<string, mixed>
      */
     public function replaceCapabilities(string $roleCode, array $capabilities): array
     {
         /** @var Role|null $role */
-        $role = Role::query()->whereKey($roleCode)->first();
+        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
 
         if ($role === null) {
             throw new NotFoundOrForbiddenException;
         }
 
-        if ((bool) $role->is_template) {
-            throw new ConflictException('Template roles are code-owned and cannot be edited through the API.', ['reason' => 'TEMPLATE_ROLE_IMMUTABLE']);
-        }
-
+        $this->assertRoleMutable($role);
         $grants = $this->validateGrants($capabilities);
 
         return DB::transaction(function () use ($role, $grants): array {
             $this->replaceGrants((string) $role->code, $grants);
-
-            UserRole::query()
-                ->where('role_code', (string) $role->code)
-                ->orderBy('user_id')
-                ->pluck('user_id')
-                ->unique()
-                ->each(function (mixed $userId): void {
-                    $user = User::query()
-                        ->whereKey((int) $userId)
-                        ->first();
-
-                    if ($user instanceof User) {
-                        $this->snapshot->replay($user, 'role.capabilities.changed');
-                    }
-                });
+            $this->materializer->rebuildForRole((string) $role->code, 'role.capabilities.changed');
 
             return $this->payload($role->refresh());
         });
     }
 
     /**
-     * @param  list<array{capability: string, anchor_type: string, field_profile: string}>  $capabilities
-     * @return list<array{capability: string, anchor_type: string, field_profile: string}>
+     * @param  list<array<string, mixed>>  $capabilities
+     * @return list<array{capability: string, anchor_type: string, anchor_mode: string, anchor_key: string, anchor_id: int|null, field_profile: string}>
      */
     private function validateGrants(array $capabilities, bool $allowUnboundTemplateAnchors = false): array
     {
@@ -317,25 +281,64 @@ final class RoleAdminService
                 );
             }
 
-            $anchorId = isset($row['anchor_id']) ? (int) $row['anchor_id'] : 0;
+            $mode = strtoupper(trim((string) ($row['anchor_mode'] ?? 'FIXED')));
+            $rawAnchorId = $row['anchor_id'] ?? null;
+            $anchorId = is_numeric($rawAnchorId) && (int) $rawAnchorId > 0 ? (int) $rawAnchorId : null;
+            $anchorKey = trim((string) ($row['anchor_key'] ?? ''));
 
-            if ($anchor->requiresAnchorId() && $anchor !== AnchorType::COMPANY) {
-                if ($anchorId < 1 && ! $allowUnboundTemplateAnchors) {
-                    throw new ValidationException(
-                        ["capabilities.{$index}.anchor_id" => ['This capability anchor requires an anchor id.']],
-                        'The given data was invalid.',
-                        ['reason' => 'CAPABILITY_ANCHOR_ID_REQUIRED'],
-                    );
-                }
-            } elseif ($anchorId > 0) {
+            if (! in_array($mode, ['FIXED', 'BINDING'], true)) {
                 throw new ValidationException(
-                    ["capabilities.{$index}.anchor_id" => ['This capability anchor must not carry an anchor id.']],
+                    ["capabilities.{$index}.anchor_mode" => ['Unknown anchor mode.']],
                     'The given data was invalid.',
-                    ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
+                    ['reason' => 'CAPABILITY_ANCHOR_MODE_INVALID'],
                 );
             }
 
-            $key = $code.'|'.$anchor->value.'|'.$anchorId;
+            if ($anchor->requiresAnchorId()) {
+                if ($mode === 'BINDING') {
+                    if ($anchorId !== null) {
+                        throw new ValidationException(
+                            ["capabilities.{$index}.anchor_id" => ['A BINDING grant must not carry a concrete anchor id.']],
+                            'The given data was invalid.',
+                            ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
+                        );
+                    }
+
+                    if ($anchorKey === '' || $anchorKey === '0') {
+                        throw new ValidationException(
+                            ["capabilities.{$index}.anchor_key" => ['A BINDING grant requires a parameter key.']],
+                            'The given data was invalid.',
+                            ['reason' => 'CAPABILITY_ANCHOR_KEY_REQUIRED'],
+                        );
+                    }
+                } else {
+                    if ($anchorId === null) {
+                        if (! $allowUnboundTemplateAnchors) {
+                            throw new ValidationException(
+                                ["capabilities.{$index}.anchor_id" => ['This capability anchor requires an anchor id.']],
+                                'The given data was invalid.',
+                                ['reason' => 'CAPABILITY_ANCHOR_ID_REQUIRED'],
+                            );
+                        }
+
+                        $anchorKey = '0';
+                    } else {
+                        $anchorKey = (string) $anchorId;
+                    }
+                }
+            } else {
+                if ($mode !== 'FIXED' || $anchorId !== null) {
+                    throw new ValidationException(
+                        ["capabilities.{$index}.anchor_id" => ['This capability anchor must not carry an id or BINDING mode.']],
+                        'The given data was invalid.',
+                        ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
+                    );
+                }
+
+                $anchorKey = '0';
+            }
+
+            $key = implode('|', [$code, $anchor->value, $mode, $anchorKey]);
 
             if (isset($seen[$key])) {
                 throw new ValidationException(
@@ -349,6 +352,8 @@ final class RoleAdminService
             $validated[] = [
                 'capability' => $code,
                 'anchor_type' => $anchor->value,
+                'anchor_mode' => $mode,
+                'anchor_key' => $anchorKey,
                 'anchor_id' => $anchorId,
                 'field_profile' => $profile->value,
             ];
@@ -358,7 +363,7 @@ final class RoleAdminService
     }
 
     /**
-     * @param  list<array{capability: string, anchor_type: string, field_profile: string}>  $grants
+     * @param  list<array{capability: string, anchor_type: string, anchor_mode: string, anchor_key: string, anchor_id: int|null, field_profile: string}>  $grants
      */
     private function replaceGrants(string $roleCode, array $grants): void
     {
@@ -369,10 +374,27 @@ final class RoleAdminService
                 'role_code' => $roleCode,
                 'capability_code' => $grant['capability'],
                 'anchor_type' => $grant['anchor_type'],
-                'anchor_id' => $grant['anchor_id'] ?? null,
+                'anchor_mode' => $grant['anchor_mode'],
+                'anchor_key' => $grant['anchor_key'],
+                'anchor_id' => $grant['anchor_id'],
                 'field_profile' => $grant['field_profile'],
             ]);
         }
+    }
+
+    private function assertRoleMutable(Role $role): void
+    {
+        if ($this->isProtectedRole($role)) {
+            throw new ConflictException(
+                self::PROTECTED_ROLE_MESSAGE,
+                ['reason' => 'PROTECTED_ROLE_IMMUTABLE'],
+            );
+        }
+    }
+
+    private function isProtectedRole(Role $role): bool
+    {
+        return strtoupper((string) $role->kind) === 'PROTECTED' || (string) $role->code === 'SUPER_ADMIN';
     }
 
     private function assertNonEmptyPurpose(string $purpose): void
@@ -390,7 +412,9 @@ final class RoleAdminService
         return [
             'code' => (string) $role->code,
             'name' => (string) $role->name,
-            'is_template' => (bool) $role->is_template,
+            'kind' => (string) $role->kind,
+            'status' => (string) $role->status,
+            'protected' => $this->isProtectedRole($role),
             'version' => (int) ($role->version ?? 1),
             'purpose' => (string) $role->purpose,
             'expires_at' => $role->getAttribute('expires_at') instanceof \Carbon\CarbonInterface
@@ -399,10 +423,14 @@ final class RoleAdminService
             'capabilities' => RoleCapability::query()
                 ->where('role_code', (string) $role->code)
                 ->orderBy('capability_code')
+                ->orderBy('anchor_type')
+                ->orderBy('anchor_key')
                 ->get()
                 ->map(static fn (RoleCapability $grant): array => [
                     'capability' => (string) $grant->capability_code,
                     'anchor_type' => (string) $grant->anchor_type,
+                    'anchor_mode' => (string) $grant->anchor_mode,
+                    'anchor_key' => (string) $grant->anchor_key,
                     'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
                     'field_profile' => (string) $grant->field_profile,
                 ])->all(),

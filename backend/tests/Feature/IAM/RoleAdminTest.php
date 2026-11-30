@@ -36,7 +36,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
         $headers = ['Idempotency-Key' => 'role-1', 'X-CSRF-Token' => $auth['csrf']];
 
         $this->postJson('/v1/roles', $body, $headers)->assertCreated()->assertJsonPath('data.code', 'TEMP_REPORT_VIEWER');
-        $this->assertDatabaseHas('roles', ['code' => 'TEMP_REPORT_VIEWER', 'is_template' => false]);
+        $this->assertDatabaseHas('roles', ['code' => 'TEMP_REPORT_VIEWER', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'TEMP_REPORT_VIEWER', 'capability_code' => 'reporting.export']);
 
         $this->postJson('/v1/roles', $body, $headers)
@@ -92,6 +92,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
     public function test_role_can_be_copied_and_its_capability_overrides_replay_assigned_user_versions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -106,13 +107,15 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'purpose' => 'Synthetic copied role.',
         ], ['Idempotency-Key' => 'role-copy-1'] + $headers)->assertCreated();
 
-        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'is_template' => false]);
+        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'HR_ADMIN_COPY', 'capability_code' => 'people.employee.read']);
 
         Role::query()->create([
             'code' => 'TEMP_OVERRIDE',
             'name' => 'Temporary override',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
             'owner' => (int) $actor->id,
             'purpose' => 'Synthetic override role.',
             'expires_at' => '2027-12-31 00:00:00',
@@ -136,24 +139,34 @@ final class RoleAdminTest extends AuthorizationTestSupport
 
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'TEMP_OVERRIDE', 'capability_code' => 'people.employee.read']);
         $this->assertSame(2, (int) $target->fresh()->auth_version);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $target->id,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => 'P1_INTERNAL',
+            'source_type' => 'ROLE',
+            'purpose_code' => 'ROLE_TEMP_OVERRIDE',
+            'auth_version' => 2,
+        ]);
     }
 
-    public function test_template_role_capabilities_are_immutable(): void
+    public function test_only_the_protected_super_admin_role_is_immutable(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();
         $this->enableMfa($actor);
         $auth = $this->loginAs($actor);
         $this->stepUp();
 
-        $this->putJson('/v1/roles/HR_SPECIALIST/capabilities', [
+        $this->putJson('/v1/roles/SUPER_ADMIN/capabilities', [
             'capabilities' => [
                 ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL'],
             ],
-        ], ['Idempotency-Key' => 'role-template-1', 'X-CSRF-Token' => $auth['csrf']])
+        ], ['Idempotency-Key' => 'role-protected-1', 'X-CSRF-Token' => $auth['csrf']])
             ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
     }
 
     private function roleManager(): User

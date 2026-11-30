@@ -110,6 +110,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
     {
         $actor = User::factory()->create(['auth_version' => 1]);
         $this->people->employmentByUser[(int) $actor->id] = [1];
+        $this->organization->knownUnits[1] = true;
 
         AuthorityBinding::factory()
             ->forPrincipal((int) $actor->id, (int) $actor->auth_version)
@@ -132,7 +133,8 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
         return Role::query()->create([
             'code' => $code,
             'name' => '合成并发授权角色',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
             'version' => 1,
             'owner' => 1,
             'purpose' => 'Synthetic role for authorization concurrency and size tests.',

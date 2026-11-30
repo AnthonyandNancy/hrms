@@ -28,13 +28,15 @@ final class RoleAdminWriteTest extends AuthorizationTestSupport
         $this->assertSame('重命名后的角色', (string) Role::query()->whereKey('CUSTOM_RENAME')->value('name'));
     }
 
-    public function test_a_code_owned_template_cannot_be_renamed(): void
+    public function test_the_protected_super_admin_role_cannot_be_renamed(): void
     {
         $this->systemAdmin();
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        $this->patchJson('/v1/roles/HR_ADMIN', ['name' => '试图改名'], $this->headers('rename-template'))
+        $this->patchJson('/v1/roles/SUPER_ADMIN', ['name' => '试图改名'], $this->headers('rename-template'))
             ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
     }
 
     public function test_it_deletes_an_unused_custom_role_and_its_grants(): void
@@ -71,13 +73,15 @@ final class RoleAdminWriteTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('roles', ['code' => 'CUSTOM_IN_USE']);
     }
 
-    public function test_a_code_owned_template_cannot_be_deleted(): void
+    public function test_the_protected_super_admin_role_cannot_be_deleted(): void
     {
         $this->systemAdmin();
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        $this->deleteJson('/v1/roles/EMPLOYEE', [], $this->headers('delete-template'))
+        $this->deleteJson('/v1/roles/SUPER_ADMIN', [], $this->headers('delete-template'))
             ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
     }
 
     private function customRole(string $code): Role
@@ -86,7 +90,9 @@ final class RoleAdminWriteTest extends AuthorizationTestSupport
         $role = Role::query()->create([
             'code' => $code,
             'name' => '合成自定义角色',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
             'owner' => 1,
             'purpose' => '合成测试用途说明',
         ]);

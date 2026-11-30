@@ -39,8 +39,8 @@ final class AuthorizationSnapshot
             $fromVersion = (int) $locked->auth_version;
             $toVersion = $fromVersion + 1;
 
-            $this->copyEffectiveBindings($locked, $fromVersion, $toVersion);
-            $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
+            $copiedRoleKeys = $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
+            $this->copyEffectiveBindings($locked, $fromVersion, $toVersion, $copiedRoleKeys);
 
             $locked->forceFill(['auth_version' => $toVersion])->save();
 
@@ -127,8 +127,15 @@ final class AuthorizationSnapshot
         });
     }
 
-    private function copyEffectiveBindings(User $user, int $fromVersion, int $toVersion): void
-    {
+    /**
+     * @param  array<string, true>  $copiedRoleKeys
+     */
+    private function copyEffectiveBindings(
+        User $user,
+        int $fromVersion,
+        int $toVersion,
+        array $copiedRoleKeys,
+    ): void {
         $now = $this->clock->now();
 
         AuthorityBinding::query()
@@ -137,28 +144,72 @@ final class AuthorizationSnapshot
             ->where('valid_from', '<=', $now)
             ->where('valid_to', '>', $now)
             ->orderBy('id')
-            ->each(function (AuthorityBinding $binding) use ($toVersion): void {
+            ->each(function (AuthorityBinding $binding) use ($toVersion, $copiedRoleKeys): void {
+                $sourceKey = (string) $binding->source_binding_key;
+
+                // A role-derived row whose source assignment is no longer
+                // effective must not be resurrected by a password change or
+                // any other snapshot replay. Empty source keys are legacy V2.6
+                // rows and remain copyable until the materializer replaces
+                // them with stable source identities.
+                if (strtoupper((string) $binding->source_type) === 'ROLE'
+                    && $sourceKey !== ''
+                    && ! isset($copiedRoleKeys[$sourceKey])) {
+                    return;
+                }
+
                 $copy = $binding->replicate();
                 $copy->auth_version = $toVersion;
+                $copy->source_binding_key = $sourceKey;
                 $copy->last_used_at = null;
                 $copy->save();
             });
     }
 
-    private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): void
+    /**
+     * Copy every effective role assignment and its selected anchors under the
+     * same stable binding_key.
+     *
+     * @return array<string, true> source binding keys copied forward
+     */
+    private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): array
     {
         $now = $this->clock->now();
+        $copied = [];
 
         UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', $fromVersion)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
             ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+            ->where(static fn ($query): mixed => $query
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>', $now))
+            ->whereHas('role', static fn ($query): mixed => $query
+                ->where('status', 'ACTIVE')
+                ->where(static fn ($role): mixed => $role
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', $now)))
+            ->with('anchors')
             ->orderBy('id')
-            ->each(function (UserRole $role) use ($toVersion): void {
+            ->each(function (UserRole $role) use ($toVersion, &$copied): void {
                 $copy = $role->replicate();
                 $copy->auth_version = $toVersion;
                 $copy->save();
+
+                $bindingKey = (string) $copy->binding_key;
+                if ($bindingKey !== '') {
+                    $copied[$bindingKey] = true;
+                }
+
+                foreach ($role->anchors as $anchor) {
+                    $anchorCopy = $anchor->replicate();
+                    $anchorCopy->user_role_id = (int) $copy->id;
+                    $anchorCopy->save();
+                }
             });
+
+        return $copied;
     }
 }

@@ -129,19 +129,20 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->assertSame(0, RoleCapability::query()->where('role_code', 'TEMP_PAGE_ONLY')->count());
     }
 
-    public function test_template_role_authorization_is_read_only_but_copy_keeps_actions_with_empty_pages(): void
+    public function test_protected_super_admin_authorization_is_read_only_but_ordinary_copy_keeps_actions_with_empty_pages(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [$headers] = $this->roleManager();
         $headers['Idempotency-Key'] = 'role-authorization-'.substr(hash('sha256', $this->name()), 0, 16);
 
-        $this->putJson('/v1/roles/HR_ADMIN/authorization', [
+        $this->putJson('/v1/roles/SUPER_ADMIN/authorization', [
             'pages' => ['system-roles'],
             'capabilities' => [],
             'reason' => 'Synthetic template mutation',
         ], $headers)
             ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
 
         $sourceCapabilities = RoleCapability::query()
             ->where('role_code', 'HR_ADMIN')
@@ -170,6 +171,9 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
     {
         $actor = User::factory()->create(['auth_version' => 1]);
         $this->people->employmentByUser[(int) $actor->id] = [1];
+        foreach (range(1, 20) as $unitId) {
+            $this->organization->knownUnits[$unitId] = true;
+        }
         foreach ([
             'iam.role.manage',
             'iam.permission.read',
@@ -197,7 +201,9 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         return Role::query()->create([
             'code' => $code,
             'name' => '合成授权测试角色',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
             'owner' => 1,
             'purpose' => 'Synthetic role for atomic authorization tests.',
             'expires_at' => '2027-12-31 00:00:00',
