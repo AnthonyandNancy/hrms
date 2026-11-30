@@ -29,6 +29,7 @@ final class RegisteredResourceCatalog
             if (! is_array($resources)
                 || ! is_array($resources['pages'] ?? null)
                 || ! is_array($resources['menus'] ?? null)
+                || ! is_array($resources['api_capabilities'] ?? null)
                 || ! is_array($resources['service_apis'] ?? null)
                 || ! is_array($resources['service_actions'] ?? null)
                 || ! is_string($resources['registry_digest'] ?? null)) {
@@ -161,6 +162,32 @@ final class RegisteredResourceCatalog
     /**
      * @return list<array{api: string, capability_codes: list<string>}>
      */
+    public function apiCapabilities(): array
+    {
+        /** @var array<string, mixed> $apis */
+        $apis = $this->resources()['api_capabilities'];
+        $rows = [];
+
+        foreach ($apis as $entry) {
+            if (! is_array($entry) || ! is_array($entry['capability_codes'] ?? null)) {
+                continue;
+            }
+
+            $rows[] = [
+                'api' => (string) ($entry['api'] ?? ''),
+                'capability_codes' => array_values(array_map(
+                    static fn (mixed $capability): string => (string) $capability,
+                    $entry['capability_codes'],
+                )),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<array{api: string, capability_codes: list<string>}>
+     */
     public function serviceApis(): array
     {
         /** @var array<string, mixed> $apis */
@@ -251,6 +278,11 @@ final class RegisteredResourceCatalog
         $capabilityOwned = false;
         $pageCodes = [];
         $actionOwners = [];
+        $apiCapabilityCodes = [];
+
+        foreach ($this->apiCapabilities() as $apiCapability) {
+            $apiCapabilityCodes[$apiCapability['api']] = $apiCapability['capability_codes'];
+        }
 
         foreach ($this->pages() as $page) {
             $pageCode = (string) $page['page_code'];
@@ -277,10 +309,15 @@ final class RegisteredResourceCatalog
             }
 
             foreach ($page['required_apis'] as $api) {
-                if ($this->apiMatches((string) $api, $method, $path)) {
-                    $pageCodes[] = $pageCode;
+                $api = (string) $api;
+                $apiCapabilities = $apiCapabilityCodes[$api] ?? [];
 
-                    break;
+                if (in_array($capability, $apiCapabilities, true)) {
+                    $capabilityOwned = true;
+                }
+
+                if ($this->apiMatches($api, $method, $path)) {
+                    $pageCodes[] = $pageCode;
                 }
             }
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
@@ -54,9 +55,18 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         $data = $this->getJson('/v1/users/'.$target->id.'/permissions-preview', $headers)->assertOk()->json('data');
 
         $paths = array_column($data['pages'], 'path');
+        $detail = $this->pageByCode($data['pages'], 'employee-detail');
+        $compiled = app(RegisteredResourceCatalog::class)->find('employee-detail');
+
+        $this->assertNotNull($compiled);
+        $this->assertSame($data['pages'], $data['accessible_pages']);
         $this->assertContains('/hr/employees', $paths);
         $this->assertContains('/hr/employees/:id', $paths);
         $this->assertNotContains('/payroll/runs', $paths);
+        $this->assertSame($compiled['required_apis'], $detail['required_apis']);
+        $this->assertContains('GET /v1/employees/{employment_id}', $detail['required_apis']);
+        $this->assertContains('POST /v1/employments/{employment_id}/assignments', $detail['required_apis']);
+        $this->assertSame('员工档案', $detail['menu_group']);
 
         $denied = $this->deniedByCode($data['denied'], 'payroll');
         $this->assertSame('PAGE_NOT_GRANTED', $denied['reason'] ?? null);
@@ -93,6 +103,21 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         [, $headers] = $this->viewer(false);
 
         $this->getJson('/v1/users/'.$target->id.'/permissions-preview', $headers)->assertForbidden();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, mixed>
+     */
+    private function pageByCode(array $pages, string $pageCode): array
+    {
+        foreach ($pages as $page) {
+            if (($page['page_code'] ?? null) === $pageCode) {
+                return $page;
+            }
+        }
+
+        $this->fail("Page {$pageCode} is absent from the preview.");
     }
 
     /**

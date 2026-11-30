@@ -38,19 +38,20 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertSame($jsonContents, $contractContents, 'resource-contract.json must be derived from the same generated contract.');
         $this->assertSame($json, $php, 'Generated JSON and runtime PHP contracts must be equivalent.');
-        $this->assertSame(['registry_digest', 'pages', 'menus', 'service_apis', 'service_actions'], array_keys($php));
+        $this->assertSame(['registry_digest', 'pages', 'menus', 'api_capabilities', 'service_apis', 'service_actions'], array_keys($php));
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $php['registry_digest']);
 
         $payload = json_encode(
             [
                 'pages' => $php['pages'],
                 'menus' => $php['menus'],
+                'api_capabilities' => $php['api_capabilities'],
                 'service_apis' => $php['service_apis'],
                 'service_actions' => $php['service_actions'],
             ],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
-        $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, service APIs and service actions.');
+        $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, API capabilities, service APIs and service actions.');
     }
 
     public function test_contract_records_37_pages_147_page_actions_82_service_actions_and_no_system_permissions_yet(): void
@@ -144,16 +145,30 @@ final class V27RegisteredResourceContractTest extends TestCase
             }
         }
 
+        $apiCapabilityIndex = [];
+        foreach ($resources['api_capabilities'] as $apiCapability) {
+            $this->assertSame(['api', 'capability_codes'], array_keys($apiCapability));
+            $this->assertNotSame([], $apiCapability['capability_codes']);
+            $apiCapabilityIndex[$apiCapability['api']] = $apiCapability['capability_codes'];
+        }
+
+        $this->assertSame(['time.punch.read'], $apiCapabilityIndex['GET /v1/time/punches'] ?? []);
         $pageApis = [];
         foreach ($resources['pages'] as $page) {
             foreach ($page['required_apis'] as $api) {
                 $pageApis[$api] = true;
             }
+            foreach ($page['actions'] as $action) {
+                $this->assertArrayHasKey($action['api'], $apiCapabilityIndex, "{$page['page_code']}: action API {$action['api']} has no compiled API capability.");
+                $this->assertContains($action['capability_code'], $apiCapabilityIndex[$action['api']]);
+            }
         }
+
         $serviceApiIndex = [];
         foreach ($resources['service_apis'] as $serviceApi) {
             $this->assertSame(['api', 'capability_codes'], array_keys($serviceApi));
             $this->assertArrayNotHasKey($serviceApi['api'], $pageApis, 'Service-only APIs must not also be page APIs.');
+            $this->assertSame($apiCapabilityIndex[$serviceApi['api']] ?? null, $serviceApi['capability_codes']);
             $this->assertNotSame([], $serviceApi['capability_codes']);
             $serviceApiIndex[$serviceApi['api']] = $serviceApi['capability_codes'];
         }

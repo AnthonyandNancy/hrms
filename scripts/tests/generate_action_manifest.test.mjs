@@ -568,7 +568,7 @@ test('buildRegisteredResources emits one page action matrix and service-only act
   const resources = buildRegisteredResources(resourceFixture())
 
   assert.match(resources.registry_digest, /^[a-f0-9]{64}$/)
-  assert.deepEqual(Object.keys(resources), ['registry_digest', 'pages', 'menus', 'service_apis', 'service_actions'])
+  assert.deepEqual(Object.keys(resources), ['registry_digest', 'pages', 'menus', 'api_capabilities', 'service_apis', 'service_actions'])
   const menuKey = Object.keys(resources.menus)[0]
   assert.match(menuKey, /^menu-group-[0-9a-f]{16}$/)
   assert.deepEqual(resources.menus, {
@@ -591,6 +591,11 @@ test('buildRegisteredResources emits one page action matrix and service-only act
       label: 'Create fixture',
     }],
   })
+  assert.deepEqual(resources.api_capabilities, [
+    { api: 'GET /v1/fixture', capability_codes: ['fixture.read'] },
+    { api: 'POST /v1/fixture', capability_codes: ['fixture.manage'] },
+    { api: 'POST /v1/fixture/service', capability_codes: ['fixture.manage'] },
+  ])
   assert.deepEqual(resources.service_apis, [{
     api: 'POST /v1/fixture/service',
     capability_codes: ['fixture.manage'],
@@ -652,6 +657,7 @@ test('validateRegisteredResources requires generated menu and required API metad
   delete resources.pages['fixture-page'].required_apis
   delete resources.pages['fixture-page'].menu
   delete resources.menus[resources.pages['fixture-page'].menu_key]
+  delete resources.api_capabilities
   delete resources.service_apis
 
   const result = validateRegisteredResources({ resources, ...resourceFixture() })
@@ -660,6 +666,7 @@ test('validateRegisteredResources requires generated menu and required API metad
   const errors = result.errors.join('\n')
   assert.match(errors, /fixture-page: required_apis must match PAGE_REGISTRY/)
   assert.match(errors, /fixture-page: menu metadata must match PAGE_REGISTRY/)
+  assert.match(errors, /resources.api_capabilities must be an array/)
   assert.match(errors, /resources.service_apis must be an array/)
 })
 

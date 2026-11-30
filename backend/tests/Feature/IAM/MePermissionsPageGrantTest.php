@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
@@ -38,10 +39,19 @@ final class MePermissionsPageGrantTest extends TestCase
         $this->role($user, 'HR_ADMIN');
         RolePage::query()->create(['role_code' => 'HR_ADMIN', 'page_code' => 'employee-detail', 'created_at' => now()]);
 
-        $pages = $this->permissions($user)['pages'];
+        $data = $this->permissions($user);
+        $pages = $data['pages'];
+        $detail = $this->pageByCode($pages, 'employee-detail');
+        $compiled = app(RegisteredResourceCatalog::class)->find('employee-detail');
 
+        $this->assertNotNull($compiled);
+        $this->assertSame($pages, $data['accessible_pages']);
         $this->assertContains('/hr/employees/:id', array_column($pages, 'path'));
         $this->assertNotContains('/hr/employees', array_column($pages, 'path'));
+        $this->assertSame($compiled['required_apis'], $detail['required_apis']);
+        $this->assertContains('GET /v1/employees/{employment_id}', $detail['required_apis']);
+        $this->assertContains('POST /v1/employments/{employment_id}/assignments', $detail['required_apis']);
+        $this->assertSame('员工档案', $detail['menu_group']);
     }
 
     public function test_a_page_grant_without_its_required_capability_is_not_visible(): void
@@ -98,6 +108,21 @@ final class MePermissionsPageGrantTest extends TestCase
             static fn (array $page): bool => $page['required_capability'] !== 'public',
         ));
         $this->assertSame([], $nonPublic);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, mixed>
+     */
+    private function pageByCode(array $pages, string $pageCode): array
+    {
+        foreach ($pages as $page) {
+            if (($page['page_code'] ?? null) === $pageCode) {
+                return $page;
+            }
+        }
+
+        $this->fail("Page {$pageCode} is absent from the projection.");
     }
 
     /**

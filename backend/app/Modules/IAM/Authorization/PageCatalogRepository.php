@@ -49,6 +49,7 @@ final class PageCatalogRepository
             ->orderBy('page_code')
             ->get();
         $byId = $models->keyBy(static fn (IamPage $page): int => (int) $page->id);
+        $byCode = $models->keyBy(static fn (IamPage $page): string => (string) $page->page_code);
         $rows = [];
 
         foreach ($models as $page) {
@@ -59,6 +60,10 @@ final class PageCatalogRepository
             $actionCapabilities = [];
             $requiredApis = [];
 
+            foreach ($registered->requiredApisFor((string) $page->page_code) as $api) {
+                $requiredApis[$api] = true;
+            }
+
             foreach ($registered->actionsFor((string) $page->page_code) as $action) {
                 $capability = (string) ($action['capability_code'] ?? '');
                 if ($capability !== '') {
@@ -66,7 +71,7 @@ final class PageCatalogRepository
                 }
 
                 $api = (string) ($action['api'] ?? '');
-                if ($api !== '') {
+                if ($api !== '' && ! isset($requiredApis[$api])) {
                     $requiredApis[$api] = true;
                 }
             }
@@ -82,7 +87,21 @@ final class PageCatalogRepository
             $actions = array_keys($actionCapabilities);
             sort($actions);
             $apis = array_keys($requiredApis);
-            sort($apis);
+            $menuGroup = $parent?->name_zh;
+
+            if (($menuGroup === null || $menuGroup === '') && $page->detail_of !== null) {
+                $detailParent = $byCode->get((string) $page->detail_of);
+                $detailParent = $detailParent instanceof IamPage ? $detailParent : null;
+                $detailParentDirectory = $detailParent?->parent_id === null
+                    ? null
+                    : $byId->get((int) $detailParent->parent_id);
+                $detailParentDirectory = $detailParentDirectory instanceof IamPage ? $detailParentDirectory : null;
+                $menuGroup = $detailParentDirectory instanceof IamPage
+                    ? $detailParentDirectory->name_zh
+                    : ($detailParent instanceof IamPage ? $detailParent->name_zh : null);
+            }
+
+            $menuGroup ??= $menu['group'] ?? null;
 
             $rows[] = [
                 'id' => (int) $page->id,
@@ -94,7 +113,7 @@ final class PageCatalogRepository
                 'path' => $compiled !== null ? (string) $compiled['path'] : $this->fallbackPath($page),
                 'component_key' => $page->component_key ?? ($compiled['component_key'] ?? null),
                 'name_zh' => (string) $page->name_zh,
-                'menu_group' => $parent->name_zh ?? ($menu['group'] ?? null),
+                'menu_group' => $menuGroup,
                 'menu_label' => (string) $page->name_zh,
                 'label' => (string) $page->name_zh,
                 'icon_key' => $page->icon_key,

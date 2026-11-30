@@ -323,9 +323,13 @@ final class PagePermissionCoverageTest extends TestCase
         $this->assertSame($first, $second);
 
         $businessGroups = [];
+        $pagesByCode = [];
 
         foreach ($first as $page) {
-            if ($page['layer'] === 'business' && $page['menu_group'] !== '') {
+            $pagesByCode[(string) $page['page_code']] = $page;
+
+            if ($page['layer'] === 'business') {
+                $this->assertNotEmpty($page['menu_group'], "{$page['page_code']}: business menu_group must not be empty.");
                 $businessGroups[$page['menu_group']] = true;
             }
         }
@@ -333,6 +337,26 @@ final class PagePermissionCoverageTest extends TestCase
         $this->assertCount(16, $businessGroups);
         $this->assertArrayNotHasKey('员工异动', $businessGroups);
         $this->assertArrayHasKey('员工档案', $businessGroups);
+
+        $detailParents = [
+            'employee-detail' => 'hr-employees',
+            'hr-movements-by-id' => 'hr-movements',
+            'hr-contracts-by-id' => 'hr-contracts',
+            'payroll-run-detail' => 'payroll',
+            'performance-cycle-detail' => 'performance',
+            'recruitment-candidates-by-id' => 'recruitment-candidates',
+            'workflow-case-detail' => 'workflow',
+        ];
+
+        foreach ($detailParents as $detailCode => $parentCode) {
+            $this->assertArrayHasKey($detailCode, $pagesByCode);
+            $this->assertArrayHasKey($parentCode, $pagesByCode);
+            $this->assertSame(
+                $pagesByCode[$parentCode]['menu_group'],
+                $pagesByCode[$detailCode]['menu_group'],
+                "{$detailCode}: detail menu_group must match {$parentCode}.",
+            );
+        }
     }
 
     public function test_menu_merge_does_not_expand_role_page_assignments(): void

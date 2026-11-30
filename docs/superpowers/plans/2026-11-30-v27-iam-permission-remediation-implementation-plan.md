@@ -2270,6 +2270,8 @@ Verification:
   - `backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php` — 设置快捷入口改读真实页面读取能力 `platform.settings.read`。
   - `backend/tests/Feature/IAM/V27CatalogSyncTest.php` — Adjustment 6 发布期 compile menu 断言。
   - `backend/tests/Feature/IAM/MeCapabilitiesWildcardTest.php`
+  - `backend/tests/Feature/IAM/MePermissionsPageGrantTest.php`
+  - `backend/tests/Feature/IAM/PermissionPreviewApiTest.php`
   - `backend/tests/Feature/IAM/PermissionPreviewApiTest.php`
   - `backend/tests/Feature/IAM/PageCatalogApiTest.php`
   - `backend/tests/Feature/Authorization/AuthorizationTestSupport.php`
@@ -2292,6 +2294,8 @@ Verification:
   - 页面/动作停用必须精确到 request method + normalized path；按 capability “任意页面 active”会放行 DISABLED detail/action API。
   - 生成合同缺少 registry `requiredApis` 和菜单 group/label/order/icon，导致兼容 facade 丢失读取 API、页面目录出现第二份菜单事实源。
   - service-only API（含读取服务 API）必须显式编译，不能因 capability 同时被页面使用而被历史 page/action 行阻断。
+  - 页面 `required_apis` 中的辅助读取 API（例如 attendance 的 `GET /v1/time/punches` → `time.punch.read`）也可能不是页面 primary read 或 PAGE_ACTION capability；必须由生成的 exact API capability map 标记为页面 owned，否则页面停用会被绕过。
+  - 运行态页面行的 `required_apis` 必须保留 registry read+write 完整清单，详情页 `menu_group` 必须来自 `detail_of` 父页面所属菜单目录。
   - wildcard 与 concrete grant 是不同授权身份，不能互相抑制；只可去重完全相同的 tuple。
   - DB-only ACTIVE capability 不得进入运行态能力集合。
 - 新增修改范围：
@@ -2311,6 +2315,8 @@ Verification:
   - `backend/tests/Feature/IAM/V27PermissionProjectionTest.php`
   - `backend/tests/Feature/IAM/V27CatalogSyncTest.php`
   - `backend/tests/Feature/IAM/MeCapabilitiesWildcardTest.php`
+  - `backend/tests/Feature/IAM/MePermissionsPageGrantTest.php`
+  - `backend/tests/Feature/IAM/PermissionPreviewApiTest.php`
   - `backend/tests/Feature/Authorization/AuthorizationScopeTest.php`
   - `backend/tests/Feature/Reporting/ReportingTestCase.php`
   - `backend/tests/Support/PeopleTestCase.php`
@@ -2321,8 +2327,9 @@ Verification:
   - `backend/tests/Contract/PagePermissionCoverageTest.php`
   - `backend/tests/Contract/PeopleOrgApiContractTest.php`
 - 风险与验证：
-  - 生成合同新增 `menus`、`service_apis`、page `menu_key/menu/required_apis`，registry digest 覆盖这些事实；
-  - 运行态 exact route 门禁只接受 ACTIVE 页面/动作 owner，RETIRED 永不计入；共享 API 至少一个 ACTIVE exact owner；service API 明确旁路页面停用；
+  - 生成合同新增 `menus`、`api_capabilities`、`service_apis`、page `menu_key/menu/required_apis`，registry digest 覆盖这些事实；
+  - `api_capabilities` 是 OpenAPI exact operation → capability 的编译映射；页面 `required_apis` 中任何 guard capability 都参与 page-owned 判定；
+  - 运行态 exact route 门禁只接受 ACTIVE 页面/动作 owner，RETIRED 永不计入；辅助页面读取 API 同样受 owner page 门禁；共享 API 至少一个 ACTIVE exact owner；service API 明确旁路页面停用；
   - 菜单目录 page_code 直接等于 generated menu key，删除硬编码菜单表；
   - wildcard expansion 与 concrete grants 均保留，仅完全相同 tuple 去重；
   - 页面/动作精确门禁要求测试 harness 发布一致的 ACTIVE capability/page baseline；受影响的 People、Lifecycle、Payroll、Time HTTP、Reporting 与 Authorization harness 均在同一 fixture 中运行 `iam:sync-catalog`，避免测试以“无页面”状态误判运行态合同。

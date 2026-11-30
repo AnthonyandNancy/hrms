@@ -1,5 +1,5 @@
 {
-  "registry_digest": "49ffa17ed8356dd08c38e7598debbff687054ef98107d7a6473268cecca16f22",
+  "registry_digest": "9bdf6726c7eff3c914d569834c26b2933918a9ca35991ede85e7b0f6480f26c4",
   "pages": {
     "account": {
       "page_code": "account",
@@ -1899,6 +1899,2398 @@
       "icon": "Bell"
     }
   },
+  "api_capabilities": [
+    {
+      "api": "DELETE /v1/auth/sessions/{id}",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/bindings/{id}",
+      "capability_codes": [
+        "iam.binding.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/delegations/{id}",
+      "capability_codes": [
+        "workflow.case.decide"
+      ]
+    },
+    {
+      "api": "DELETE /v1/departments/{id}/members/{employmentId}",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/documents/{document_id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employees/{employment_id}",
+      "capability_codes": [
+        "people.employee.archive"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employees/{employmentId}/education/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/employment-contracts/{id}",
+      "capability_codes": [
+        "people.contract.delete"
+      ]
+    },
+    {
+      "api": "DELETE /v1/reporting/subscriptions/{subscriptionId}",
+      "capability_codes": [
+        "reporting.subscription.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/roles/{id}",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/system/menus/{page_code}",
+      "capability_codes": [
+        "iam.menu.manage"
+      ]
+    },
+    {
+      "api": "DELETE /v1/users/{id}/roles/{roleCode}",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/access-review",
+      "capability_codes": [
+        "iam.audit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/audit/events",
+      "capability_codes": [
+        "iam.audit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/auth/csrf",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/auth/events",
+      "capability_codes": [
+        "iam.audit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/auth/mfa/status",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/auth/sessions",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/benefits/enrollments",
+      "capability_codes": [
+        "benefit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/benefits/plans",
+      "capability_codes": [
+        "benefit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/benefits/references/enrollments/{id}",
+      "capability_codes": [
+        "benefit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/benefits/references/plans",
+      "capability_codes": [
+        "benefit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/benefits/transactions",
+      "capability_codes": [
+        "benefit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/capabilities",
+      "capability_codes": [
+        "iam.permission.read"
+      ]
+    },
+    {
+      "api": "GET /v1/cases",
+      "capability_codes": [
+        "workflow.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/cases/{id}",
+      "capability_codes": [
+        "workflow.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/cases/{id}/timeline",
+      "capability_codes": [
+        "workflow.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/contract-templates",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/departments",
+      "capability_codes": [
+        "org.unit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/departments/{id}/members",
+      "capability_codes": [
+        "org.unit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/departments/staffing",
+      "capability_codes": [
+        "org.unit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/documents/{document_id}/content",
+      "capability_codes": [
+        "people.document.download"
+      ]
+    },
+    {
+      "api": "GET /v1/documents/{document_id}/download",
+      "capability_codes": [
+        "people.document.download"
+      ]
+    },
+    {
+      "api": "GET /v1/documents/{document_id}/signed-download",
+      "capability_codes": [
+        "people.document.download"
+      ]
+    },
+    {
+      "api": "GET /v1/employee-imports",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/employees",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employment_id}",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employment_id}/onboarding-checklist",
+      "capability_codes": [
+        "lifecycle.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employmentId}/certificates",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employmentId}/change_requests",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employmentId}/contacts",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employmentId}/education",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/{employmentId}/experiences",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employees/export",
+      "capability_codes": [
+        "people.employee.export"
+      ]
+    },
+    {
+      "api": "GET /v1/employment-contracts/{id}/amendments",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/{employment_id}/document-files",
+      "capability_codes": [
+        "people.document.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/{employment_id}/timeline",
+      "capability_codes": [
+        "people.employee.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/{employmentId}/contract-versions",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/{employmentId}/contracts",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/{employmentId}/contracts/{id}",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/contracts",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/employments/contracts/expiring",
+      "capability_codes": [
+        "people.contract.read"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notice-templates",
+      "capability_codes": [
+        "engagement.notice.read"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices",
+      "capability_codes": [
+        "engagement.notice.read"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices/{notice}",
+      "capability_codes": [
+        "engagement.notice.read"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices/{notice}/audience",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices/{notice}/reads",
+      "capability_codes": [
+        "engagement.notice.read"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices/{notice}/reads/export",
+      "capability_codes": [
+        "engagement.notice.export"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notices/archive",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/engagement/notifications",
+      "capability_codes": [
+        "notification.read"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/jobs",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/jobs/{id}",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/jobs/{id}/errors",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/jobs/{id}/errors.csv",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/types",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/imports/types/{type}/template",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/leave/balances/{employment_id}",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/leave/ledger/{employment_id}",
+      "capability_codes": [
+        "time.leave.ledger.read"
+      ]
+    },
+    {
+      "api": "GET /v1/lifecycle/cases",
+      "capability_codes": [
+        "lifecycle.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/lifecycle/cases/{caseId}",
+      "capability_codes": [
+        "lifecycle.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/lifecycle/secondments",
+      "capability_codes": [
+        "lifecycle.secondment.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/me",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/me/capabilities",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/me/permissions",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/me/workspace",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/notification-templates",
+      "capability_codes": [
+        "notification.template.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/notifications/deliveries",
+      "capability_codes": [
+        "notification.delivery.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/org-units/{id}/impact",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/org-units/tree",
+      "capability_codes": [
+        "org.tree.read",
+        "org.unit.read"
+      ]
+    },
+    {
+      "api": "GET /v1/pages/catalog",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/adjustments",
+      "capability_codes": [
+        "payroll.compensation.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/employee-plans",
+      "capability_codes": [
+        "payroll.compensation.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/items",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/management/payslips",
+      "capability_codes": [
+        "payroll.payslip.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/management/payslips/{id}",
+      "capability_codes": [
+        "payroll.payslip.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/management/payslips/export",
+      "capability_codes": [
+        "payroll.export"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/payslips",
+      "capability_codes": [
+        "payroll.payslip.read.self"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/payslips/{id}",
+      "capability_codes": [
+        "payroll.payslip.read.self"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/reports/summary",
+      "capability_codes": [
+        "payroll.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/rules",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}/employees",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}/exports/bank",
+      "capability_codes": [
+        "payroll.export"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}/exports/tax",
+      "capability_codes": [
+        "payroll.export"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}/inputs",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/runs/{id}/reconciliation",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/schemes",
+      "capability_codes": [
+        "payroll.run.read"
+      ]
+    },
+    {
+      "api": "GET /v1/payroll/statutory-parameters",
+      "capability_codes": [
+        "payroll.parameters.read"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/bonus-mappings",
+      "capability_codes": [
+        "performance.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/calibration",
+      "capability_codes": [
+        "performance.calibration.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/cycles",
+      "capability_codes": [
+        "performance.cycle.read"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/feedback",
+      "capability_codes": [
+        "performance.feedback.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/goals",
+      "capability_codes": [
+        "performance.goal.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/indicators",
+      "capability_codes": [
+        "performance.indicator.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/reports",
+      "capability_codes": [
+        "performance.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/results",
+      "capability_codes": [
+        "performance.result.publish"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/reviews",
+      "capability_codes": [
+        "performance.review.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/performance/templates",
+      "capability_codes": [
+        "performance.cycle.read"
+      ]
+    },
+    {
+      "api": "GET /v1/platform/features",
+      "capability_codes": [
+        "platform.feature.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/positions",
+      "capability_codes": [
+        "org.position.read"
+      ]
+    },
+    {
+      "api": "GET /v1/positions/{id}",
+      "capability_codes": [
+        "org.position.read"
+      ]
+    },
+    {
+      "api": "GET /v1/positions/{id}/requirements",
+      "capability_codes": [
+        "org.position.qualification.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/positions/{id}/staff",
+      "capability_codes": [
+        "org.position.staff.read"
+      ]
+    },
+    {
+      "api": "GET /v1/positions/grades",
+      "capability_codes": [
+        "org.position.grade.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/board",
+      "capability_codes": [
+        "recruitment.requisition.read"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/budget",
+      "capability_codes": [
+        "recruitment.requisition.read"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/candidates",
+      "capability_codes": [
+        "recruitment.candidate.read"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/candidates/{id}/communications",
+      "capability_codes": [
+        "recruitment.communication.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/candidates/{id}/evaluations",
+      "capability_codes": [
+        "recruitment.evaluation.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/candidates/{id}/interviews",
+      "capability_codes": [
+        "recruitment.interview.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/candidates/{id}/talent-pool",
+      "capability_codes": [
+        "recruitment.talent-pool.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/offers",
+      "capability_codes": [
+        "recruitment.offer.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/reports",
+      "capability_codes": [
+        "recruitment.requisition.read"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/requisitions",
+      "capability_codes": [
+        "recruitment.requisition.read"
+      ]
+    },
+    {
+      "api": "GET /v1/recruitment/requisitions/{id}/openings",
+      "capability_codes": [
+        "recruitment.requisition.read"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/dashboard",
+      "capability_codes": [
+        "reporting.dashboard.read"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/dashboard/metrics/{metric}",
+      "capability_codes": [
+        "reporting.dashboard.read"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/definitions",
+      "capability_codes": [
+        "reporting.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/exports",
+      "capability_codes": [
+        "reporting.export.read"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/exports/{jobId}/download",
+      "capability_codes": [
+        "reporting.export"
+      ]
+    },
+    {
+      "api": "GET /v1/reporting/subscriptions",
+      "capability_codes": [
+        "reporting.subscription.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/roles",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/roles/{id}/pages",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/company-profile",
+      "capability_codes": [
+        "system.settings.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/data-scopes",
+      "capability_codes": [
+        "iam.scope.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/dictionaries",
+      "capability_codes": [
+        "system.dictionary.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/field-policies",
+      "capability_codes": [
+        "iam.field.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/menus",
+      "capability_codes": [
+        "iam.menu.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/system/parameters",
+      "capability_codes": [
+        "system.parameter.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/tasks/my",
+      "capability_codes": [
+        "workflow.case.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance",
+      "capability_codes": [
+        "time.attendance.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/{employment_id}",
+      "capability_codes": [
+        "time.attendance.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/closings",
+      "capability_codes": [
+        "time.attendance.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/devices",
+      "capability_codes": [
+        "time.attendance.device.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/records",
+      "capability_codes": [
+        "time.attendance.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/records/export",
+      "capability_codes": [
+        "time.attendance.export"
+      ]
+    },
+    {
+      "api": "GET /v1/time/attendance/rules",
+      "capability_codes": [
+        "time.attendance.rule.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/calendars",
+      "capability_codes": [
+        "time.calendar.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/balances",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/ledger",
+      "capability_codes": [
+        "time.leave.ledger.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/policies",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/reports/summary",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/requests",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/leave/types",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/overtime/policies",
+      "capability_codes": [
+        "time.overtime.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/overtime/records",
+      "capability_codes": [
+        "time.overtime.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/overtime/requests",
+      "capability_codes": [
+        "time.overtime.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/overtime/settlements",
+      "capability_codes": [
+        "time.overtime.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/overtime/timeoff-balances",
+      "capability_codes": [
+        "time.timeoff.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/punches",
+      "capability_codes": [
+        "time.punch.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/shift-schedules",
+      "capability_codes": [
+        "time.shift.schedule.read"
+      ]
+    },
+    {
+      "api": "GET /v1/time/shifts",
+      "capability_codes": [
+        "time.shift.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/checkins",
+      "capability_codes": [
+        "training.checkin.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/courses",
+      "capability_codes": [
+        "training.course.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/enrollments",
+      "capability_codes": [
+        "training.enrollment.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/exams",
+      "capability_codes": [
+        "training.exam.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/feedback",
+      "capability_codes": [
+        "training.feedback.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/plans",
+      "capability_codes": [
+        "training.plan.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/programs",
+      "capability_codes": [
+        "training.program.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/records",
+      "capability_codes": [
+        "training.record.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/records/export",
+      "capability_codes": [
+        "training.record.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/report",
+      "capability_codes": [
+        "training.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/reports",
+      "capability_codes": [
+        "training.report.read"
+      ]
+    },
+    {
+      "api": "GET /v1/training/sessions",
+      "capability_codes": [
+        "training.session.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/training/sessions/{id}/checkins",
+      "capability_codes": [
+        "training.checkin.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/travel/expenses",
+      "capability_codes": [
+        "time.travel.expense"
+      ]
+    },
+    {
+      "api": "GET /v1/travel/policies",
+      "capability_codes": [
+        "time.travel.policy.read"
+      ]
+    },
+    {
+      "api": "GET /v1/travel/reports/summary",
+      "capability_codes": [
+        "time.travel.read"
+      ]
+    },
+    {
+      "api": "GET /v1/travel/requests",
+      "capability_codes": [
+        "time.travel.read"
+      ]
+    },
+    {
+      "api": "GET /v1/travel/requests/{id}",
+      "capability_codes": [
+        "time.travel.read"
+      ]
+    },
+    {
+      "api": "GET /v1/users",
+      "capability_codes": [
+        "iam.user.read"
+      ]
+    },
+    {
+      "api": "GET /v1/users/{id}/bindings",
+      "capability_codes": [
+        "iam.binding.manage"
+      ]
+    },
+    {
+      "api": "GET /v1/users/{id}/permissions-preview",
+      "capability_codes": [
+        "iam.user.read"
+      ]
+    },
+    {
+      "api": "GET /v1/workflow/templates",
+      "capability_codes": [
+        "workflow.case.read"
+      ]
+    },
+    {
+      "api": "PATCH /v1/departments/{id}",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/onboarding-tasks/{id}",
+      "capability_codes": [
+        "lifecycle.checklist.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/positions/{id}",
+      "capability_codes": [
+        "org.position.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/recruitment/candidates/{id}/stage",
+      "capability_codes": [
+        "recruitment.candidate.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/recruitment/requisitions/{id}",
+      "capability_codes": [
+        "recruitment.requisition.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/reporting/subscriptions/{subscriptionId}",
+      "capability_codes": [
+        "reporting.subscription.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/roles/{id}",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/system/company-profile",
+      "capability_codes": [
+        "system.settings.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/system/dictionaries/{id}",
+      "capability_codes": [
+        "system.dictionary.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/system/menus/{page_code}",
+      "capability_codes": [
+        "iam.menu.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/time/leave/types/{id}",
+      "capability_codes": [
+        "time.leave.type.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/time/shifts/{id}",
+      "capability_codes": [
+        "time.shift.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/training/courses/{id}",
+      "capability_codes": [
+        "training.course.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/training/programs/{id}",
+      "capability_codes": [
+        "training.program.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/training/sessions/{id}",
+      "capability_codes": [
+        "training.session.manage"
+      ]
+    },
+    {
+      "api": "PATCH /v1/users/{id}",
+      "capability_codes": [
+        "iam.user.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/audit/events/export",
+      "capability_codes": [
+        "iam.audit.read"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/break-glass",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/break-glass/{id}/revoke",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/logout",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/logout-all",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/mfa/step-up",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/mfa/totp/confirm",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/mfa/totp/disable",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/mfa/totp/enroll",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/password",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/webauthn/assert/options",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/auth/webauthn/register/options",
+      "capability_codes": [
+        "iam.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/benefits/enrollments",
+      "capability_codes": [
+        "benefit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/benefits/plans",
+      "capability_codes": [
+        "benefit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/benefits/transactions",
+      "capability_codes": [
+        "benefit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/benefits/transactions/{id}/reverse",
+      "capability_codes": [
+        "benefit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/cases",
+      "capability_codes": [
+        "workflow.case.create"
+      ]
+    },
+    {
+      "api": "POST /v1/cases/{caseId}/decisions",
+      "capability_codes": [
+        "workflow.case.decide"
+      ]
+    },
+    {
+      "api": "POST /v1/cases/{id}/submit",
+      "capability_codes": [
+        "workflow.case.create"
+      ]
+    },
+    {
+      "api": "POST /v1/cases/{id}/withdraw",
+      "capability_codes": [
+        "workflow.case.create"
+      ]
+    },
+    {
+      "api": "POST /v1/contract-templates",
+      "capability_codes": [
+        "people.contract.template.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/contract-templates/{id}/publish",
+      "capability_codes": [
+        "people.contract.template.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/delegations",
+      "capability_codes": [
+        "workflow.case.decide"
+      ]
+    },
+    {
+      "api": "POST /v1/departments",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/departments/{id}/members",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/effects/{id}/retry",
+      "capability_codes": [
+        "workflow.case.admin"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employment_id}/restore",
+      "capability_codes": [
+        "people.employee.restore"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/certificates",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/change_requests",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/contacts",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/education",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/{employmentId}/experiences",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employees/onboard",
+      "capability_codes": [
+        "people.employee.manage",
+        "lifecycle.onboarding.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employment-contracts/{id}/activate",
+      "capability_codes": [
+        "people.contract.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employment-contracts/{id}/amendments",
+      "capability_codes": [
+        "people.contract.amend"
+      ]
+    },
+    {
+      "api": "POST /v1/employment-contracts/{id}/restore",
+      "capability_codes": [
+        "people.contract.restore"
+      ]
+    },
+    {
+      "api": "POST /v1/employment-contracts/{id}/terminate",
+      "capability_codes": [
+        "people.contract.terminate"
+      ]
+    },
+    {
+      "api": "POST /v1/employments",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employment_id}/assignments",
+      "capability_codes": [
+        "people.assignment.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employment_id}/document-files",
+      "capability_codes": [
+        "people.document.read"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employment_id}/documents",
+      "capability_codes": [
+        "people.contract.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employment_id}/terms",
+      "capability_codes": [
+        "people.contract.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employment_id}/transfer",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/employments/{employmentId}/contracts",
+      "capability_codes": [
+        "people.contract.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notice-templates",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+      "capability_codes": [
+        "engagement.notice.read"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/archive",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/decision",
+      "capability_codes": [
+        "engagement.notice.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/publish",
+      "capability_codes": [
+        "engagement.notice.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/remind",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/restore",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/retract",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/{notice}/submit",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notices/audience-preview",
+      "capability_codes": [
+        "engagement.notice.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/engagement/notifications/{notification}/read",
+      "capability_codes": [
+        "notification.read"
+      ]
+    },
+    {
+      "api": "POST /v1/imports/jobs",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/imports/jobs/{id}/commit",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/imports/jobs/{id}/retry-failed",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/imports/jobs/{id}/validate",
+      "capability_codes": [
+        "platform.import.job.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/leave/requests",
+      "capability_codes": [
+        "time.leave.request"
+      ]
+    },
+    {
+      "api": "POST /v1/leave/requests/{caseId}/cancel",
+      "capability_codes": [
+        "time.leave.request.cancel"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/contract-renewals",
+      "capability_codes": [
+        "lifecycle.contract.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/offboardings",
+      "capability_codes": [
+        "lifecycle.offboard.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/onboarding",
+      "capability_codes": [
+        "lifecycle.onboarding.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/probation-confirmations",
+      "capability_codes": [
+        "lifecycle.probation.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/rehires",
+      "capability_codes": [
+        "lifecycle.rehire.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/salary-changes",
+      "capability_codes": [
+        "lifecycle.terms.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/secondments",
+      "capability_codes": [
+        "lifecycle.secondment.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/lifecycle/transfers",
+      "capability_codes": [
+        "lifecycle.transfer.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/notification-templates",
+      "capability_codes": [
+        "notification.template.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/notifications/deliveries/{id}/retry",
+      "capability_codes": [
+        "notification.delivery.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/notifications/dispatch",
+      "capability_codes": [
+        "notification.delivery.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/org-units",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/org-units/{id}/move",
+      "capability_codes": [
+        "org.unit.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/overtime/records/{recordId}/settlements",
+      "capability_codes": [
+        "time.overtime.settle"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/adjustments",
+      "capability_codes": [
+        "payroll.salary-adjustment.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/employee-plans",
+      "capability_codes": [
+        "payroll.compensation.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/items",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/items/{id}/retire",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/items/{id}/versions",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/rules/{id}/publish",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/rules/{id}/retire",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/approve",
+      "capability_codes": [
+        "payroll.run.approve"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/calculate",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/cancel",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/close",
+      "capability_codes": [
+        "payroll.run.close"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/corrections",
+      "capability_codes": [
+        "payroll.run.correct"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/corrections/void",
+      "capability_codes": [
+        "payroll.run.correct"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/lock-inputs",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/mark-paid",
+      "capability_codes": [
+        "payroll.run.close"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/members",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/publish",
+      "capability_codes": [
+        "payroll.run.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/reopen",
+      "capability_codes": [
+        "payroll.run.reopen"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/runs/{id}/review",
+      "capability_codes": [
+        "payroll.run.review"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/scheme-items/{id}/rules",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/schemes",
+      "capability_codes": [
+        "payroll.run.prepare"
+      ]
+    },
+    {
+      "api": "POST /v1/payroll/statutory-parameters",
+      "capability_codes": [
+        "payroll.parameters.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/bonus-mappings",
+      "capability_codes": [
+        "performance.result.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/bonus-mappings/{id}/approve",
+      "capability_codes": [
+        "performance.result.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/cycles",
+      "capability_codes": [
+        "performance.cycle.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/cycles/{id}/publish",
+      "capability_codes": [
+        "performance.result.publish"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/feedback",
+      "capability_codes": [
+        "performance.feedback.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/goals",
+      "capability_codes": [
+        "performance.goal.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/indicators",
+      "capability_codes": [
+        "performance.indicator.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/reviews",
+      "capability_codes": [
+        "performance.review.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/reviews/{id}/appeals",
+      "capability_codes": [
+        "performance.appeal.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/reviews/{id}/calibration",
+      "capability_codes": [
+        "performance.calibration.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/reviews/{id}/submit",
+      "capability_codes": [
+        "performance.review.submit"
+      ]
+    },
+    {
+      "api": "POST /v1/performance/templates",
+      "capability_codes": [
+        "performance.cycle.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/persons",
+      "capability_codes": [
+        "people.employee.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/positions",
+      "capability_codes": [
+        "org.position.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/positions/{id}/requirements",
+      "capability_codes": [
+        "org.position.qualification.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/positions/grades",
+      "capability_codes": [
+        "org.position.grade.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates",
+      "capability_codes": [
+        "recruitment.candidate.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/applications",
+      "capability_codes": [
+        "recruitment.candidate.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/communications",
+      "capability_codes": [
+        "recruitment.communication.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/convert",
+      "capability_codes": [
+        "recruitment.candidate.convert"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+      "capability_codes": [
+        "recruitment.evaluation.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/interviews",
+      "capability_codes": [
+        "recruitment.interview.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
+      "capability_codes": [
+        "recruitment.talent-pool.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/candidates/imports",
+      "capability_codes": [
+        "recruitment.candidate.import"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/offers",
+      "capability_codes": [
+        "recruitment.offer.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/offers/{id}/accept",
+      "capability_codes": [
+        "recruitment.offer.accept"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/requisitions",
+      "capability_codes": [
+        "recruitment.requisition.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/requisitions/{id}/close",
+      "capability_codes": [
+        "recruitment.requisition.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/recruitment/requisitions/{id}/openings",
+      "capability_codes": [
+        "recruitment.requisition.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/reporting/definitions",
+      "capability_codes": [
+        "reporting.definition.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/reporting/exports",
+      "capability_codes": [
+        "reporting.export"
+      ]
+    },
+    {
+      "api": "POST /v1/reporting/run",
+      "capability_codes": [
+        "reporting.report.read"
+      ]
+    },
+    {
+      "api": "POST /v1/reporting/subscriptions",
+      "capability_codes": [
+        "reporting.subscription.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/roles",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/roles/{id}/copy",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/system/calendars/publish",
+      "capability_codes": [
+        "time.calendar.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/system/dictionaries",
+      "capability_codes": [
+        "system.dictionary.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/system/menus",
+      "capability_codes": [
+        "iam.menu.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/attendance/closings",
+      "capability_codes": [
+        "time.attendance.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/attendance/closings/{id}/reopen",
+      "capability_codes": [
+        "time.attendance.reopen"
+      ]
+    },
+    {
+      "api": "POST /v1/time/attendance/corrections",
+      "capability_codes": [
+        "time.attendance.correct.request"
+      ]
+    },
+    {
+      "api": "POST /v1/time/attendance/recalculate",
+      "capability_codes": [
+        "time.attendance.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/attendance/rules",
+      "capability_codes": [
+        "time.attendance.rule.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/policies",
+      "capability_codes": [
+        "time.leave.policy.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/policies/{id}/retire",
+      "capability_codes": [
+        "time.leave.policy.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/preview",
+      "capability_codes": [
+        "time.leave.read"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/requests",
+      "capability_codes": [
+        "time.leave.request"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/requests/{caseId}/cancel",
+      "capability_codes": [
+        "time.leave.request.cancel"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/requests/{caseId}/revoke",
+      "capability_codes": [
+        "time.leave.admin"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/requests/on-behalf",
+      "capability_codes": [
+        "time.leave.request.on-behalf"
+      ]
+    },
+    {
+      "api": "POST /v1/time/leave/types",
+      "capability_codes": [
+        "time.leave.type.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/overtime/policies",
+      "capability_codes": [
+        "time.overtime.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/overtime/policies/{id}/retire",
+      "capability_codes": [
+        "time.overtime.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/overtime/requests",
+      "capability_codes": [
+        "time.overtime.request"
+      ]
+    },
+    {
+      "api": "POST /v1/time/overtime/requests/{id}/approve",
+      "capability_codes": [
+        "time.overtime.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/overtime/requests/{id}/confirm",
+      "capability_codes": [
+        "time.overtime.confirm"
+      ]
+    },
+    {
+      "api": "POST /v1/time/punches/import",
+      "capability_codes": [
+        "time.punch.import"
+      ]
+    },
+    {
+      "api": "POST /v1/time/shift-schedules",
+      "capability_codes": [
+        "time.shift.schedule.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/shifts",
+      "capability_codes": [
+        "time.shift.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/time/shifts/{id}/disable",
+      "capability_codes": [
+        "time.shift.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/courses",
+      "capability_codes": [
+        "training.course.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/enrollments",
+      "capability_codes": [
+        "training.enrollment.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/enrollments/{id}/cancel",
+      "capability_codes": [
+        "training.enrollment.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/enrollments/{id}/complete",
+      "capability_codes": [
+        "training.completion.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/exams",
+      "capability_codes": [
+        "training.exam.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/exams/{id}/attempts",
+      "capability_codes": [
+        "training.exam.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/exams/{id}/publish",
+      "capability_codes": [
+        "training.exam.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/feedback",
+      "capability_codes": [
+        "training.feedback.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/plans",
+      "capability_codes": [
+        "training.plan.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/programs",
+      "capability_codes": [
+        "training.program.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/sessions",
+      "capability_codes": [
+        "training.session.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/training/sessions/{id}/checkins",
+      "capability_codes": [
+        "training.checkin.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/expenses",
+      "capability_codes": [
+        "time.travel.expense.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/policies",
+      "capability_codes": [
+        "time.travel.policy.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/requests",
+      "capability_codes": [
+        "time.travel.request"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/requests/{id}/approve",
+      "capability_codes": [
+        "time.travel.approve"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/requests/{id}/cancel",
+      "capability_codes": [
+        "time.travel.request"
+      ]
+    },
+    {
+      "api": "POST /v1/travel/requests/{id}/change",
+      "capability_codes": [
+        "time.travel.request"
+      ]
+    },
+    {
+      "api": "POST /v1/users",
+      "capability_codes": [
+        "iam.user.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/users/{id}/bindings",
+      "capability_codes": [
+        "iam.binding.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/users/{id}/roles",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "POST /v1/workflow/templates",
+      "capability_codes": [
+        "workflow.case.admin"
+      ]
+    },
+    {
+      "api": "PUT /v1/platform/features/{flag}",
+      "capability_codes": [
+        "platform.feature.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/roles/{id}/authorization",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/roles/{id}/capabilities",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/roles/{id}/pages",
+      "capability_codes": [
+        "iam.role.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/system/data-scopes/{id}",
+      "capability_codes": [
+        "iam.scope.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/system/field-policies/{field_key}",
+      "capability_codes": [
+        "iam.field.manage"
+      ]
+    },
+    {
+      "api": "PUT /v1/system/parameters",
+      "capability_codes": [
+        "system.parameter.manage"
+      ]
+    }
+  ],
   "service_apis": [
     {
       "api": "DELETE /v1/bindings/{id}",

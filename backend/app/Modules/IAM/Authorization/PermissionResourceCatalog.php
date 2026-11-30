@@ -232,6 +232,13 @@ final class PermissionResourceCatalog
         $layer = $this->layer($kind, $pageCode);
         $menuGroup = (string) ($page['menu_group'] ?? $menu['group'] ?? '');
 
+        if ($menuGroup === '' && $kind === 'detail') {
+            $detailOf = (string) ($page['detail_of'] ?? $registered->detailParentFor($pageCode) ?? '');
+            if ($detailOf !== '') {
+                $menuGroup = (string) ($registered->menuFor($detailOf)['group'] ?? '');
+            }
+        }
+
         return [
             ...$page,
             'page_code' => $pageCode,

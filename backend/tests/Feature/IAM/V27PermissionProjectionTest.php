@@ -136,6 +136,81 @@ final class V27PermissionProjectionTest extends TestCase
         }
     }
 
+    public function test_disabled_attendance_blocks_auxiliary_page_read_api_but_keeps_explicit_service_api_available(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'time.punch.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->bind($user, 'time.attendance.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/time/punches', 'time.punch.read');
+        $this->registerOwnedApiProbeRoute('GET', '/v1/time/attendance/{employment_id}', 'time.attendance.read');
+
+        IamPage::query()->where('page_code', 'attendance')->update(['state' => 'DISABLED']);
+
+        $this->getJson('/v1/time/punches')
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PAGE_NOT_ACTIVE');
+
+        $this->getJson('/v1/time/attendance/999')
+            ->assertOk()
+            ->assertJsonPath('data.ok', true);
+    }
+
+    public function test_unknown_path_for_an_auxiliary_page_capability_fails_closed(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'time.punch.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/time/synthetic-punch-read', 'time.punch.read');
+
+        $this->getJson('/v1/time/synthetic-punch-read')
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PAGE_OWNER_UNKNOWN');
+    }
+
+    public function test_projection_includes_compiled_api_inventory_and_detail_parent_group(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $role = $this->role('PROJECTION_DETAIL_APIS');
+        $assignment = $this->assignRole($user, $role);
+        $this->grantPage($role->code, 'employee-detail');
+        $this->grantPage($role->code, 'hr-movements-by-id');
+        $this->bind($user, 'people.employee.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
+        $this->bind($user, 'lifecycle.case.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
+
+        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class)
+            ->forUser((int) $user->id, 1);
+        $accessible = $this->rowsByPageCode($projection['accessible_pages']);
+        $registered = app(RegisteredResourceCatalog::class);
+        $catalog = app(PageCatalogRepository::class);
+
+        $detail = $accessible['employee-detail'];
+        $compiledDetail = $registered->find('employee-detail');
+        $this->assertNotNull($compiledDetail);
+        $this->assertSame($compiledDetail['required_apis'], $detail['required_apis']);
+        $this->assertContains('GET /v1/employees/{employment_id}', $detail['required_apis']);
+        $this->assertContains('POST /v1/employments/{employment_id}/assignments', $detail['required_apis']);
+
+        $detailParent = $catalog->findActive('hr-employees');
+        $this->assertNotNull($detailParent);
+        $this->assertNotEmpty($detail['menu_group']);
+        $this->assertSame($detailParent['menu_group'], $detail['menu_group']);
+
+        $readOnly = $accessible['hr-movements-by-id'];
+        $compiledReadOnly = $registered->find('hr-movements-by-id');
+        $this->assertNotNull($compiledReadOnly);
+        $this->assertSame($compiledReadOnly['required_apis'], $readOnly['required_apis']);
+        $this->assertNotEmpty($readOnly['required_apis']);
+        $this->assertSame([], $projection['page_actions']['hr-movements-by-id']);
+
+        $readOnlyParent = $catalog->findActive('hr-movements');
+        $this->assertNotNull($readOnlyParent);
+        $this->assertNotEmpty($readOnly['menu_group']);
+        $this->assertSame($readOnlyParent['menu_group'], $readOnly['menu_group']);
+    }
+
     public function test_wildcard_expands_only_active_capabilities_and_filters_unknown_grants(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);

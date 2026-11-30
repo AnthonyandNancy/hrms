@@ -1016,22 +1016,30 @@ function httpOperationEntries(openapi) {
   return entries
 }
 
-export function buildServiceApis(openapi, pages) {
+export function buildApiCapabilities(openapi) {
+  const apiCapabilities = []
+
+  for (const entry of httpOperationEntries(openapi)) {
+    if (entry.capabilities.length === 0) continue
+    apiCapabilities.push({
+      api: entry.api,
+      capability_codes: entry.capabilities,
+    })
+  }
+
+  apiCapabilities.sort((left, right) => left.api.localeCompare(right.api))
+  return apiCapabilities
+}
+
+export function buildServiceApis(openapi, pages, apiCapabilities = buildApiCapabilities(openapi)) {
   const pageApis = new Set()
   for (const page of pages) {
     for (const api of page.requiredApis ?? []) pageApis.add(String(api))
   }
 
-  const serviceApis = []
-  for (const entry of httpOperationEntries(openapi)) {
-    if (entry.capabilities.length === 0 || pageApis.has(entry.api)) continue
-    serviceApis.push({
-      api: entry.api,
-      capability_codes: entry.capabilities,
-    })
-  }
-  serviceApis.sort((left, right) => left.api.localeCompare(right.api))
-  return serviceApis
+  return apiCapabilities
+    .filter((entry) => !pageApis.has(entry.api))
+    .map((entry) => ({ api: entry.api, capability_codes: [...entry.capability_codes] }))
 }
 
 const MODULE_OWNER_BY_CAPABILITY_PREFIX = Object.freeze({
@@ -1063,9 +1071,9 @@ export function menuKeyForGroup(group) {
   return `menu-group-${createHash('sha256').update(String(group)).digest('hex').slice(0, 16)}`
 }
 
-export function registeredResourcesDigest(pages, serviceActions, menus = {}, serviceApis = []) {
+export function registeredResourcesDigest(pages, serviceActions, menus = {}, serviceApis = [], apiCapabilities = []) {
   return createHash('sha256')
-    .update(JSON.stringify({ pages, menus, service_apis: serviceApis, service_actions: serviceActions }))
+    .update(JSON.stringify({ pages, menus, api_capabilities: apiCapabilities, service_apis: serviceApis, service_actions: serviceActions }))
     .digest('hex')
 }
 
@@ -1216,12 +1224,14 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
   const sortedMenus = Object.fromEntries(
     Object.entries(menus).sort(([left], [right]) => left.localeCompare(right)),
   )
-  const serviceApis = buildServiceApis(openapi, pages)
+  const apiCapabilities = buildApiCapabilities(openapi)
+  const serviceApis = buildServiceApis(openapi, pages, apiCapabilities)
 
   return {
-    registry_digest: registeredResourcesDigest(compiledPages, serviceActions, sortedMenus, serviceApis),
+    registry_digest: registeredResourcesDigest(compiledPages, serviceActions, sortedMenus, serviceApis, apiCapabilities),
     pages: compiledPages,
     menus: sortedMenus,
+    api_capabilities: apiCapabilities,
     service_apis: serviceApis,
     service_actions: serviceActions,
   }
@@ -1258,8 +1268,8 @@ export function renderRegisteredResourcesPhp(resources) {
   }
   assertSafeGeneratedValue(resources)
   const keys = Object.keys(resources)
-  if (keys.join(',') !== 'registry_digest,pages,menus,service_apis,service_actions') {
-    throw new Error('registered resources must contain registry_digest, pages, menus, service_apis and service_actions only')
+  if (keys.join(',') !== 'registry_digest,pages,menus,api_capabilities,service_apis,service_actions') {
+    throw new Error('registered resources must contain registry_digest, pages, menus, api_capabilities, service_apis and service_actions only')
   }
   return [
     '<?php',
@@ -1293,6 +1303,7 @@ export function validateRegisteredResources({
   const pageByName = new Map(pageList.map((page) => [page.name, page]))
   const resourcePages = resources?.pages ?? {}
   const resourceMenus = resources?.menus ?? {}
+  const apiCapabilities = resources?.api_capabilities
   const serviceApis = resources?.service_apis
   const serviceActions = resources?.service_actions
 
@@ -1301,6 +1312,7 @@ export function validateRegisteredResources({
   }
   if (openapi === null || typeof openapi !== 'object') errors.push('openapi must be an object')
   if (!Array.isArray(actions)) errors.push('actions must be an array')
+  if (!Array.isArray(apiCapabilities)) errors.push('resources.api_capabilities must be an array')
   if (!Array.isArray(serviceApis)) errors.push('resources.service_apis must be an array')
   if (!Array.isArray(serviceActions)) errors.push('resources.service_actions must be an array')
   if (resourceMenus === null || typeof resourceMenus !== 'object' || Array.isArray(resourceMenus)) {
@@ -1534,6 +1546,57 @@ export function validateRegisteredResources({
     }
   }
 
+  if (Array.isArray(apiCapabilities)) {
+    const seenApiCapabilities = new Set()
+    for (const apiCapability of apiCapabilities) {
+      if (apiCapability === null || typeof apiCapability !== 'object' || Array.isArray(apiCapability)) {
+        errors.push('API capability must be an object')
+        continue
+      }
+      if (Object.keys(apiCapability).join(',') !== 'api,capability_codes') {
+        errors.push(`${String(apiCapability.api ?? '(missing API)')}: API capability shape is invalid`)
+      }
+      const api = String(apiCapability.api ?? '')
+      const capabilities = apiCapability.capability_codes
+      if (seenApiCapabilities.has(api)) errors.push(`duplicate API capability ${api}`)
+      seenApiCapabilities.add(api)
+      if (!Array.isArray(capabilities) || capabilities.length === 0) {
+        errors.push(`API capability ${api}: capability_codes must be a non-empty array`)
+        continue
+      }
+      for (const capability of capabilities) {
+        if (!capabilityByCode.has(String(capability))) {
+          errors.push(`API capability ${api}: capability ${String(capability)} is absent from CapabilityCatalog`)
+        }
+      }
+      const { method, path } = splitApi(api)
+      const operation = operationFor(openapi, method, path)
+      if (operation === undefined) {
+        errors.push(`API capability ${api} is absent from OpenAPI`)
+      } else {
+        const routeCapabilities = normaliseCapabilityList(operation['x-capability'])
+        if (routeCapabilities.join(',') !== capabilities.map(String).join(',')) {
+          errors.push(`API capability ${api} does not match OpenAPI x-capability`)
+        }
+      }
+    }
+    const expectedApiCapabilities = buildApiCapabilities(openapi)
+    if (JSON.stringify(apiCapabilities) !== JSON.stringify(expectedApiCapabilities)) {
+      errors.push('resources.api_capabilities must exactly equal capability-guarded OpenAPI operations')
+    }
+    const apiCapabilityIndex = new Map(apiCapabilities.map((entry) => [entry?.api, entry?.capability_codes]))
+    for (const page of pageList) {
+      for (const api of page.requiredApis ?? []) {
+        const { method, path } = splitApi(String(api))
+        const operation = operationFor(openapi, method, path)
+        const routeCapabilities = normaliseCapabilityList(operation?.['x-capability'])
+        if (routeCapabilities.length > 0 && !apiCapabilityIndex.has(String(api))) {
+          errors.push(`${page.name}: required API ${String(api)} is absent from api_capabilities`)
+        }
+      }
+    }
+  }
+
   if (Array.isArray(serviceApis)) {
     const seenServiceApis = new Set()
     const pageApis = new Set(pageList.flatMap((page) => (page.requiredApis ?? []).map(String)))
@@ -1564,7 +1627,7 @@ export function validateRegisteredResources({
         errors.push(`service API ${api} is absent from OpenAPI`)
       }
     }
-    const expectedServiceApis = buildServiceApis(openapi, pageList)
+    const expectedServiceApis = buildServiceApis(openapi, pageList, apiCapabilities)
     if (JSON.stringify(serviceApis) !== JSON.stringify(expectedServiceApis)) {
       errors.push('resources.service_apis must exactly equal capability-guarded non-page APIs')
     }
@@ -1637,7 +1700,7 @@ export function validateRegisteredResources({
   }
 
   if (typeof resources.registry_digest === 'string') {
-    const expectedDigest = registeredResourcesDigest(resourcePages, serviceActions ?? [], resourceMenus, serviceApis ?? [])
+    const expectedDigest = registeredResourcesDigest(resourcePages, serviceActions ?? [], resourceMenus, serviceApis ?? [], apiCapabilities ?? [])
     if (resources.registry_digest !== expectedDigest) {
       errors.push('resources.registry_digest does not match pages and service_actions')
     }
