@@ -142,16 +142,16 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="新增应聘申请" size="md" data-testid="application-form-open-dialog">
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="application-form"
-      @submit="submit"
-    >
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="application-form"
+        @submit="submit"
+      >
         <BusinessField label="招聘需求" prop="requisitionId">
           <el-select v-model="form.requisitionId" data-testid="application-requisition">
             <el-option value="" label="请选择已批准需求" />
@@ -177,7 +177,7 @@ onMounted(load)
         <BusinessField label="来源（可选）" prop="source">
           <el-input v-model="form.source" data-testid="application-source" maxlength="32" />
         </BusinessField>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>

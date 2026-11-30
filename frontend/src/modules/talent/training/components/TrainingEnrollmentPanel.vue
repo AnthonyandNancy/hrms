@@ -296,10 +296,10 @@ watch(() => props.selectedProgramId, () => void load())
       <BusinessForm :model="{ enrollEmployeeId }" :columns="1" @submit="submitEnrollment">
         <BusinessField label="员工" prop="training_enroll_employee">
           <EmployeePicker
-          v-model="enrollEmployeeId"
-          :as-of="todayBusinessDate()"
-          data-testid="training-enroll-employee"
-          label="选择报名员工"
+            v-model="enrollEmployeeId"
+            :as-of="todayBusinessDate()"
+            data-testid="training-enroll-employee"
+            label="选择报名员工"
           />
         </BusinessField>
         <p class="training-panel__meta">{{ sessionLabel }}</p>

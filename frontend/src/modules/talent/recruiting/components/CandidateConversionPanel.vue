@@ -142,15 +142,14 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="录用转入职" size="md" data-testid="conversion-form-open-dialog">
-    <BusinessForm
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="submitting"
-      class="panel-form"
-      data-testid="conversion-form"
-      @submit="submit"
-    >
-
+      <BusinessForm
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="submitting"
+        class="panel-form"
+        data-testid="conversion-form"
+        @submit="submit"
+      >
         <BusinessField label="目标组织单元" prop="orgUnitId">
           <DepartmentPicker
             v-model="form.orgUnitId"
@@ -177,7 +176,7 @@ onMounted(load)
           {{ formError }}
           <span v-if="formRequestId !== null" data-testid="conversion-request-id">请求编号：{{ formRequestId }}</span>
         </p>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="submitting" @click="formOpen = false">取消</el-button>

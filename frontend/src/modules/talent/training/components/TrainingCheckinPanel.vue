@@ -203,10 +203,10 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         <p class="training-panel__meta">场次 #{{ sessionId }}</p>
         <BusinessField label="已报名员工" prop="training_checkin_employment">
           <EmployeePicker
-          v-model="employmentId"
-          :as-of="businessDate()"
-          data-testid="training-checkin-employment"
-          label="选择已报名员工"
+            v-model="employmentId"
+            :as-of="businessDate()"
+            data-testid="training-checkin-employment"
+            label="选择已报名员工"
           />
         </BusinessField>
         <p class="training-panel__hint">员工来自授权目录；只有本场次有效报名的员工可以登记签到。</p>

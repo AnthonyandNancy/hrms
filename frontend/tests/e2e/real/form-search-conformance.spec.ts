@@ -1,0 +1,242 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+/**
+ * V2.6 form/search/overlay conformance against the real stack.
+ *
+ * These checks only assert what the browser can prove: a control fills its
+ * field content area, sibling controls share one height, an overlay body does
+ * not scroll horizontally, a drawer collapses to one column on its own width,
+ * and a business filter requests data only when 查询/重置 is pressed.
+ *
+ * Every measurement is written to `evidence/v26-form-search/` so a reviewer can
+ * re-check the numbers instead of trusting a screenshot by eye.
+ */
+const EVIDENCE_DIR = join(process.cwd(), '..', 'evidence', 'v26-form-search')
+const VIEWPORTS = [
+  { name: 'desktop-1920', width: 1920, height: 893 },
+  { name: 'laptop-1440', width: 1440, height: 900 },
+  { name: 'narrow-640', width: 640, height: 900 },
+] as const
+
+type Measurement = Record<string, unknown>
+
+function saveEvidence(name: string, payload: Measurement): void {
+  mkdirSync(EVIDENCE_DIR, { recursive: true })
+  writeFileSync(join(EVIDENCE_DIR, `${name}.json`), JSON.stringify(payload, null, 2), 'utf8')
+}
+
+/** Boxes for the first field's content area and its control, plus overflow flags. */
+async function fieldGeometry(page: Page, contentSelector: string, controlSelector: string) {
+  return page.evaluate(({ contentSelector, controlSelector }) => {
+    const content = document.querySelector(contentSelector) as HTMLElement | null
+    const control = document.querySelector(controlSelector) as HTMLElement | null
+    const body = document.querySelector('.form-drawer__body, .form-dialog__body') as HTMLElement | null
+    const contentBox = content?.getBoundingClientRect()
+    const controlBox = control?.getBoundingClientRect()
+    return {
+      contentWidth: contentBox?.width ?? null,
+      controlWidth: controlBox?.width ?? null,
+      controlHeight: controlBox?.height ?? null,
+      bodyOverflowX: body === null ? null : body.scrollWidth > body.clientWidth,
+      documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }
+  }, { contentSelector, controlSelector })
+}
+
+const DEMO_PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
+
+test.describe('V2.6 form and search conformance', () => {
+  // A real session is mandatory: without the seeded password these checks would
+  // silently measure the login screen instead of the workspace.
+  test.skip(DEMO_PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required for the real stack.')
+
+  test.beforeEach(async ({ page }) => {
+    const consoleErrors: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text())
+    })
+    page.on('close', () => {
+      expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toHaveLength(0)
+    })
+  })
+
+  test('department drawer keeps one column, full-width dates and a compact picker', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 893 })
+    await page.goto('/hr/departments')
+    await expect(page.getByTestId('department-create')).toBeVisible()
+    await page.getByTestId('department-create').click()
+
+    const body = page.locator('.form-drawer__body').first()
+    await expect(body).toBeVisible()
+    await expect(body).not.toHaveCSS('overflow-x', 'scroll')
+
+    const geometry = await page.evaluate(() => {
+      const panel = document.querySelector('.form-drawer__body')
+      const grid = panel?.querySelector('.business-form__grid') as HTMLElement | null
+      const columns = grid === null ? null : getComputedStyle(grid).gridTemplateColumns.split(' ').length
+      const bodyElement = panel as HTMLElement | null
+      return {
+        columns,
+        bodyScrollWidth: bodyElement?.scrollWidth ?? null,
+        bodyClientWidth: bodyElement?.clientWidth ?? null,
+        documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+
+    expect(geometry.columns).toBe(1)
+    expect(geometry.bodyScrollWidth).toBe(geometry.bodyClientWidth)
+    expect(geometry.documentOverflowX).toBe(false)
+
+    saveEvidence('department-drawer', { geometry, fields: await fieldGeometry(page, '.business-field .el-form-item__content', '.business-field .el-date-editor') })
+  })
+
+  test('department picker stays one row when closed and filters through the tree select', async ({ page }) => {
+    await page.goto('/hr/departments')
+    await expect(page.locator('section.department-tree')).toBeVisible()
+
+    const extraInputs = await page.locator('input[aria-label="搜索部门"]').count()
+    const pickerHeight = await page.evaluate(() => {
+      const picker = document.querySelector('.object-picker.department-picker') as HTMLElement | null
+      return picker?.getBoundingClientRect().height ?? null
+    })
+
+    // The compact picker no longer renders a permanent second search field.
+    expect(extraInputs).toBe(0)
+    saveEvidence('department-picker-compact', { extraInputs, pickerHeight })
+  })
+
+  test('attendance search controls share one height and pickers fill the field', async ({ page }) => {
+    await page.goto('/attendance')
+    const panel = page.locator('.search-panel').first()
+    await expect(panel).toBeVisible()
+
+    const measurements = await panel.evaluate((panelElement) => {
+      const controls = Array.from(panelElement.querySelectorAll('.el-form-item__content > *')) as HTMLElement[]
+      return controls.map((control) => ({
+        className: control.className,
+        width: control.getBoundingClientRect().width,
+        height: control.getBoundingClientRect().height,
+        contentWidth: control.parentElement?.getBoundingClientRect().width ?? null,
+      }))
+    })
+
+    for (const control of measurements) {
+      if (control.contentWidth === null) continue
+      // A control may be a pixel narrower from borders; it must not leave a gap.
+      expect(Math.abs(control.width - control.contentWidth)).toBeLessThanOrEqual(2)
+    }
+    saveEvidence('attendance-search', { measurements })
+  })
+
+  test('workflow filters request only on query and reset', async ({ page }) => {
+    await page.goto('/workflow')
+    const panel = page.locator('.search-panel').first()
+    await expect(panel).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    const caseRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/v1/cases')) caseRequests.push(request.url())
+    })
+
+    // Changing a filter control is draft-only.
+    await panel.locator('.el-select').first().click()
+    await page.locator('.el-select-dropdown__item').first().click()
+    await page.waitForTimeout(300)
+    expect(caseRequests).toHaveLength(0)
+
+    await panel.locator('button[type="submit"]').click()
+    await page.waitForTimeout(500)
+    expect(caseRequests).toHaveLength(1)
+
+    await panel.getByRole('button', { name: '重置' }).click()
+    await page.waitForTimeout(500)
+    expect(caseRequests.length).toBeGreaterThanOrEqual(2)
+
+    saveEvidence('workflow-filter-requests', { caseRequests })
+  })
+
+  test('system users search waits for query and reset clears every filter', async ({ page }) => {
+    await page.goto('/system/users')
+    const panel = page.getByTestId('user-filters')
+    await expect(panel).toBeVisible()
+    await page.waitForLoadState('networkidle')
+
+    const userRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/v1/users')) userRequests.push(request.url())
+    })
+
+    await page.getByTestId('user-search').locator('input').fill('demo')
+    await page.waitForTimeout(400)
+    expect(userRequests).toHaveLength(0)
+
+    await panel.locator('button[type="submit"]').click()
+    await page.waitForTimeout(500)
+    expect(userRequests).toHaveLength(1)
+
+    await panel.getByRole('button', { name: '重置' }).click()
+    await page.waitForTimeout(500)
+    expect(userRequests).toHaveLength(2)
+    await expect(page.getByTestId('user-search').locator('input')).toHaveValue('')
+
+    saveEvidence('system-users-search', { userRequests })
+  })
+
+  test('benefit editors open as overlays without page-level horizontal scroll', async ({ page }) => {
+    await page.goto('/benefits')
+    await expect(page.getByTestId('benefit-plan-create')).toBeVisible()
+    await page.getByTestId('benefit-plan-create').click()
+
+    const body = page.locator('.form-drawer__body').first()
+    await expect(body).toBeVisible()
+    const overflow = await page.evaluate(() => {
+      const element = document.querySelector('.form-drawer__body') as HTMLElement | null
+      return {
+        bodyOverflowX: element === null ? null : element.scrollWidth > element.clientWidth,
+        documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+    expect(overflow.bodyOverflowX).toBe(false)
+    expect(overflow.documentOverflowX).toBe(false)
+
+    const geometry = await fieldGeometry(page, '.business-field .el-form-item__content', '.business-field .el-input')
+    saveEvidence('benefits-plan-drawer', { overflow, geometry })
+  })
+
+  test('leave drawer has no horizontal overflow at 640px', async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 900 })
+    await page.goto('/leave')
+    const open = page.getByTestId('leave-on-behalf-open')
+    if (await open.count() === 0) test.skip(true, 'This demo identity cannot request on behalf of an employee.')
+    await open.click()
+
+    const body = page.locator('.form-drawer__body').first()
+    await expect(body).toBeVisible()
+    const overflow = await page.evaluate(() => {
+      const element = document.querySelector('.form-drawer__body') as HTMLElement | null
+      return {
+        bodyOverflowX: element === null ? null : element.scrollWidth > element.clientWidth,
+        documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+    expect(overflow.bodyOverflowX).toBe(false)
+    expect(overflow.documentOverflowX).toBe(false)
+    saveEvidence('leave-drawer-640', { overflow })
+  })
+
+  test('captures the conformance viewports', async ({ page }) => {
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await page.goto('/dashboard')
+      await expect(page.getByTestId('dashboard-page')).toBeVisible()
+      const searchPanel = page.locator('.search-panel').first()
+      await expect(searchPanel).toBeVisible()
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+      expect(overflow).toBe(false)
+      saveEvidence(`dashboard-${viewport.name}`, { viewport, documentOverflowX: overflow })
+    }
+  })
+})

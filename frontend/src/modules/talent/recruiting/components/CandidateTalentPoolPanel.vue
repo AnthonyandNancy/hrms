@@ -85,16 +85,16 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="加入人才库" size="sm" data-testid="talent-pool-form-open-dialog">
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="talent-pool-form"
-      @submit="submit"
-    >
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="talent-pool-form"
+        @submit="submit"
+      >
         <BusinessField label="标签" prop="tag">
           <el-input v-model="form.tag" data-testid="talent-pool-tag" maxlength="64" />
         </BusinessField>
@@ -104,7 +104,7 @@ onMounted(load)
         <BusinessField label="保留至（可选）" prop="retentionUntil">
           <BusinessDatePicker v-model="form.retentionUntil" data-testid="talent-pool-retention" />
         </BusinessField>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>

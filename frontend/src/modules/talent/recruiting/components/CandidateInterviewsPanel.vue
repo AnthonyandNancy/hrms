@@ -119,16 +119,16 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="安排面试" size="md" data-testid="interview-form-open-dialog">
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="interview-form"
-      @submit="submit"
-    >
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="interview-form"
+        @submit="submit"
+      >
         <p v-if="approvedApplications.length === 0" class="panel-muted">没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。</p>
         <BusinessField label="应聘需求" prop="requisitionId">
           <el-select v-model="form.requisitionId" data-testid="interview-requisition">
@@ -163,7 +163,7 @@ onMounted(load)
             <el-option value="PHONE" label="电话" />
           </el-select>
         </BusinessField>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>

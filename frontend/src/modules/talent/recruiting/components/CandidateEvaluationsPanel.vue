@@ -114,16 +114,16 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="记录评价" size="md" data-testid="evaluation-form-open-dialog">
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="evaluation-form"
-      @submit="submit"
-    >
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="evaluation-form"
+        @submit="submit"
+      >
         <BusinessField label="关联面试" prop="interviewId">
           <el-select v-model="form.interviewId" data-testid="evaluation-interview">
             <el-option value="" label="请选择面试" />
@@ -155,7 +155,7 @@ onMounted(load)
         <BusinessField label="意见" prop="comments">
           <el-input v-model="form.comments" data-testid="evaluation-comments" type="textarea" :rows="2" maxlength="4000" />
         </BusinessField>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>

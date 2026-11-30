@@ -266,6 +266,9 @@ describe('EmployeeFileList', () => {
   it('rejects an oversized file client-side with Chinese copy and never calls the server', async () => {
     resource.get.mockResolvedValue({ items: [], total: 0 })
     const wrapper = await mountComponent(EmployeeFileList, { employmentId: 1 })
+    // The attachment form lives in a dialog opened from the list toolbar.
+    await wrapper.get('[data-testid="file-upload-open"]').trigger('click')
+    await flushPromises()
     const input = wrapper.get('[data-testid="file-upload-input"] input[type="file"]')
     const oversized = new File(['x'], 'synthetic.pdf', { type: 'application/pdf' })
     Object.defineProperty(oversized, 'size', { value: 21 * 1024 * 1024 })
@@ -282,6 +285,9 @@ describe('EmployeeFileList', () => {
   it('rejects an unsupported file type client-side with Chinese copy', async () => {
     resource.get.mockResolvedValue({ items: [], total: 0 })
     const wrapper = await mountComponent(EmployeeFileList, { employmentId: 1 })
+    // The attachment form lives in a dialog opened from the list toolbar.
+    await wrapper.get('[data-testid="file-upload-open"]').trigger('click')
+    await flushPromises()
     const input = wrapper.get('[data-testid="file-upload-input"] input[type="file"]')
     const unsupported = new File(['x'], 'synthetic.exe', { type: 'application/x-msdownload' })
     Object.defineProperty(input.element, 'files', { value: [unsupported], configurable: true })

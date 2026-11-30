@@ -89,16 +89,16 @@ onMounted(load)
     </div>
 
     <FormDialog v-model="formOpen" title="记录沟通" size="md" data-testid="communication-form-open-dialog">
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="communication-form"
-      @submit="submit"
-    >
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="communication-form"
+        @submit="submit"
+      >
         <BusinessField label="渠道" prop="channel">
           <el-select v-model="form.channel" data-testid="communication-channel">
             <el-option value="EMAIL" label="邮件" />
@@ -124,7 +124,7 @@ onMounted(load)
         <BusinessField label="同意依据" prop="consentBasis">
           <el-input v-model="form.consentBasis" data-testid="communication-consent" maxlength="64" placeholder="例如 APPLICATION" />
         </BusinessField>
-    </BusinessForm>
+      </BusinessForm>
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>

@@ -28,10 +28,10 @@ const filesRoute = computed(() =>
       <div class="settings-file-row">
         <BusinessField label="员工" prop="settings_files_employment">
           <EmployeePicker
-          v-model="employmentId"
-          :as-of="pickerDate"
-          data-testid="settings-files-employment"
-          label="选择员工文件"
+            v-model="employmentId"
+            :as-of="pickerDate"
+            data-testid="settings-files-employment"
+            label="选择员工文件"
           />
         </BusinessField>
         <router-link

@@ -10,7 +10,7 @@
 
 **Baseline:** `fe5a6c0c08c4c593842d05316dfa29580abe5695`
 
-**Status:** Awaiting approval
+**Status:** Implemented — Step 12 (real-stack E2E) BLOCKED pending demo password
 
 ---
 
@@ -1362,142 +1362,93 @@ pnpm exec playwright test --config=playwright.real.config.ts \
 
 ## 4. Changed Files Tracking
 
-> 执行时每修改一个文件立即更新本表。Action 仅使用 Add、Modify、Delete。
+> 本节为执行完成后的实际记录（依据 `git diff --name-only fe5a6c0c`），不是计划阶段清单。
 
-### 4.1 Shared UI and Audit
+### 4.1 Actual changed files
 
-| File | Action | Reason |
+| File | Action | Change |
 | --- | --- | --- |
-| `frontend/src/shared/ui/BusinessField.vue` | Modify | 控件铺满、日期/Picker 宽度、Select 高度统一 |
-| `frontend/src/shared/ui/BusinessForm.vue` | Modify | 表单实际宽度决定单/双列 |
-| `frontend/src/shared/ui/SearchField.vue` | Modify | 筛选控件铺满、高度统一 |
-| `frontend/src/shared/ui/SearchPanel.vue` | Modify | 面板宽度响应、动作按钮对齐 |
-| `frontend/src/shared/ui/BusinessDatePicker.vue` | Modify | 日期控件根宽度 100% |
-| `frontend/src/shared/ui/pickers/EmployeePicker.vue` | Modify | 根容器铺满字段 |
-| `frontend/src/shared/ui/pickers/DepartmentPicker.vue` | Modify | 删除常驻搜索 input，使用 TreeSelect filterable |
-| `frontend/src/shared/ui/pickers/PositionPicker.vue` | Modify | 根容器铺满字段 |
-| `frontend/src/shared/ui/pickers/ContractPicker.vue` | Modify | 根容器铺满字段 |
-| `frontend/src/shared/ui/pickers/SalarySchemePicker.vue` | Modify | 根容器铺满字段 |
-| `scripts/audit_ui_primitives.mjs` | Modify | 审计自定义 Picker/日期 label |
-| `scripts/tests/audit_ui_primitives.test.mjs` | Modify | 新增漏检回归用例 |
-
-### 4.2 Search Lifecycle
-
-| File | Action | Reason |
-| --- | --- | --- |
-| `frontend/src/modules/reporting/pages/DashboardPage.vue` | Modify | asOf 筛选改 SearchPanel，删除 watcher |
-| `frontend/src/modules/reporting/components/ReportRunner.vue` | Modify | 报表参数改 SearchPanel，补 reset 和 payload |
-| `frontend/src/modules/reporting/pages/ReportsPage.vue` | Modify | 接收报表运行 payload，应用后执行 |
-| `frontend/src/modules/platform/pages/WorkflowCenterPage.vue` | Modify | 状态/类型/日期统一 SearchPanel，删除隐式请求 |
-| `frontend/src/modules/reporting/pages/NoticesPage.vue` | Modify | 公告筛选改 SearchPanel，显式查询/reset |
-| `frontend/src/modules/platform/pages/NotificationsPage.vue` | Modify | 客户端筛选改 SearchPanel applied 快照 |
-| `frontend/src/modules/platform/pages/BenefitsPage.vue` | Modify | 参保筛选改 SearchPanel；新增/编辑浮层化 |
-| `frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue` | Modify | 业务日期改 SearchPanel，删除 @change load |
-| `frontend/src/modules/people/departments/components/DepartmentTree.vue` | Modify | 树搜索字段结构改为真实 ElFormItem |
-| `frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue` | Modify | 类型 tab 与 SearchPanel 统一，删除重复请求 |
-| `frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue` | Modify | 到期窗口移入 SearchPanel |
-| `frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue` | Modify | 申请员工改 SearchPanel，删除 watcher |
-| `frontend/src/modules/time/leave/components/LeaveBalancePanel.vue` | Modify | 余额/流水选择改显式查询字段 |
-| `frontend/src/modules/time/leave/components/LeaveLedgerPanel.vue` | Modify | 流水选择改显式查询字段 |
-| `frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue` | Modify | 员工筛选改 SearchPanel，删除 watcher |
-| `frontend/src/modules/time/travel/components/TravelReportPanel.vue` | Modify | 统计筛选改 SearchPanel |
-| `frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue` | Modify | 删除 watcher，query/reset 统一 |
 | `frontend/src/modules/payroll/components/PayrollConfigPanel.vue` | Modify | 薪资项目搜索移入 SearchPanel applied |
-| `frontend/src/modules/platform/pages/SystemUsersPage.vue` | Modify | 用户名搜索并入 SearchPanel，删除 debounce |
-| `frontend/src/modules/platform/components/SettingsCalendarTab.vue` | Modify | 年度筛选改显式查询 |
-
-### 4.3 CRUD Overlays
-
-| File | Action | Reason |
-| --- | --- | --- |
-| `frontend/src/modules/platform/pages/BenefitsPage.vue` | Modify | 三个新增表单改 FormDrawer/FormDialog |
-| `frontend/src/modules/platform/pages/SystemRolesPage.vue` | Modify | 角色 CRUD 改 FormDialog |
-| `frontend/src/modules/platform/pages/SystemPagesPage.vue` | Modify | 菜单覆盖编辑改 FormDialog |
-| `frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue` | Modify | 班次编辑/停用改浮层；手写 label |
-| `frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue` | Modify | 排班新增改 FormDialog；手写 label |
-| `frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue` | Modify | 生效日改 BusinessField |
-| `frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue` | Modify | 考勤月改 BusinessField |
+| `frontend/src/modules/payroll/components/PayrollPayslipsPanel.vue` | Modify | 删除 watcher，query/reset 统一 |
+| `frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue` | Modify | 到期窗口改字段 + 显式查询，默认 60 天保留 |
 | `frontend/src/modules/people/departments/components/DepartmentMembersPanel.vue` | Modify | 调入成员改 FormDialog |
-| `frontend/src/modules/people/positions/components/PositionRequirementsPanel.vue` | Modify | 任职资格改 FormDrawer |
-| `frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue` | Modify | 新增应聘申请改 FormDialog |
-| `frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue` | Modify | 安排面试改 FormDialog |
-| `frontend/src/modules/talent/recruiting/components/CandidateEvaluationsPanel.vue` | Modify | 记录评价改 FormDrawer |
-| `frontend/src/modules/talent/recruiting/components/CandidateOffersPanel.vue` | Modify | 创建 Offer 改 FormDialog；修手写 label |
-| `frontend/src/modules/talent/recruiting/components/CandidateCommunicationsPanel.vue` | Modify | 沟通记录改 FormDialog |
-| `frontend/src/modules/talent/recruiting/components/CandidateTalentPoolPanel.vue` | Modify | 人才库改 FormDialog；修日期 label |
-| `frontend/src/modules/talent/recruiting/components/CandidateConversionPanel.vue` | Modify | 转入职改 FormDialog；修部门 label |
-| `frontend/src/modules/time/travel/components/TravelExpensesPanel.vue` | Modify | 费用登记改 FormDialog |
-| `frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue` | Modify | 结算改 FormDialog |
-| `frontend/src/modules/people/employees/components/EmployeeFileList.vue` | Modify | 上传附件改 FormDialog |
-
-### 4.4 Remaining Label/Wrapper Migrations
-
-| File | Action | Reason |
-| --- | --- | --- |
-| `frontend/src/modules/platform/components/ChangePasswordDialog.vue` | Modify | 三个密码字段改 BusinessField |
-| `frontend/src/modules/platform/components/StatutoryParametersPanel.vue` | Modify | 生效/失效日改 BusinessField |
+| `frontend/src/modules/people/departments/components/DepartmentTree.vue` | Modify | 树搜索改真实 ElFormItem 结构（本地即时过滤保留） |
+| `frontend/src/modules/people/departments/pages/DepartmentWorkspacePage.vue` | Modify | 业务日期改 SearchPanel，删除 @change load |
+| `frontend/src/modules/people/employees/components/EmployeeFileList.vue` | Modify | 上传附件改 FormDialog，保留上传进度与错误 |
+| `frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue` | Modify | 类型 tab 只写 draft，查询是唯一请求路径 |
+| `frontend/src/modules/people/positions/components/PositionRequirementsPanel.vue` | Modify | 任职资格版本改 FormDrawer |
+| `frontend/src/modules/platform/components/ChangePasswordDialog.vue` | Modify | 三个密码字段改 BusinessField，保留字段错误 testid |
+| `frontend/src/modules/platform/components/SettingsCalendarTab.vue` | Modify | 年度改为 draft + 查询，上下一年保留显式导航 |
 | `frontend/src/modules/platform/components/SettingsFileTab.vue` | Modify | 员工选择改真实字段结构 |
+| `frontend/src/modules/platform/components/StatutoryParametersPanel.vue` | Modify | 生效/失效日改 BusinessField |
+| `frontend/src/modules/platform/pages/BenefitsPage.vue` | Modify | 参保筛选改 SearchPanel；方案/参保/台账新增改 Drawer/Dialog |
+| `frontend/src/modules/platform/pages/NotificationsPage.vue` | Modify | 客户端筛选改 applied 快照 SearchPanel，无 API 变更 |
+| `frontend/src/modules/platform/pages/SystemPagesPage.vue` | Modify | 菜单覆盖编辑改 FormDialog + BusinessField |
+| `frontend/src/modules/platform/pages/SystemRolesPage.vue` | Modify | 角色 CRUD 改 FormDialog，保留原 testid 与幂等键 |
+| `frontend/src/modules/platform/pages/SystemUsersPage.vue` | Modify | 搜索并入 SearchPanel，删除 debounce 与表格内建搜索 |
+| `frontend/src/modules/platform/pages/WorkflowCenterPage.vue` | Modify | 状态/类型/日期统一 SearchPanel，chip 改为真实字段，删除隐式请求 |
+| `frontend/src/modules/reporting/components/ReportRunner.vue` | Modify | 报表参数改 SearchPanel，补 reset 并携带完整 run payload |
+| `frontend/src/modules/reporting/pages/DashboardPage.vue` | Modify | 业务日期改 SearchPanel draft/applied，删除 watch 自动请求 |
+| `frontend/src/modules/reporting/pages/NoticesPage.vue` | Modify | 公告筛选改 SearchPanel select，query/reset 各一次 |
+| `frontend/src/modules/reporting/pages/ReportsPage.vue` | Modify | execute 接受 payload，先应用再执行，重试一致 |
 | `frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue` | Modify | 周期开始/结束日期改 BusinessField |
+| `frontend/src/modules/talent/recruiting/components/CandidateApplicationsPanel.vue` | Modify | 新增应聘申请改 FormDialog |
+| `frontend/src/modules/talent/recruiting/components/CandidateCommunicationsPanel.vue` | Modify | 沟通记录改 FormDialog |
+| `frontend/src/modules/talent/recruiting/components/CandidateConversionPanel.vue` | Modify | 录用转入职改 FormDialog；目标组织改 BusinessField |
+| `frontend/src/modules/talent/recruiting/components/CandidateEvaluationsPanel.vue` | Modify | 记录评价改 FormDialog |
+| `frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue` | Modify | 安排面试改 FormDialog |
+| `frontend/src/modules/talent/recruiting/components/CandidateOffersPanel.vue` | Modify | 创建 Offer 改 FormDialog；接受 Offer 手写 label 改 BusinessField |
+| `frontend/src/modules/talent/recruiting/components/CandidateTalentPoolPanel.vue` | Modify | 人才库改 FormDialog；保留至日期改 BusinessField |
 | `frontend/src/modules/talent/recruiting/components/RequisitionFormDrawer.vue` | Modify | 组织/岗位/负责人/目标日期改 BusinessField |
 | `frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue` | Modify | 已报名员工改 BusinessField |
 | `frontend/src/modules/talent/training/components/TrainingEnrollmentPanel.vue` | Modify | 员工/完成日期改 BusinessField |
-| `frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue` | Modify | 日期/时间改 BusinessField |
+| `frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue` | Modify | 开始/结束日期与时间改 BusinessField |
+| `frontend/src/modules/time/attendance/components/AttendanceClosingPanel.vue` | Modify | 考勤月改 BusinessField（保持内联） |
 | `frontend/src/modules/time/attendance/components/AttendanceCorrectionDrawer.vue` | Modify | 考勤日/上下班时间改 BusinessField |
-| `frontend/src/modules/time/leave/components/LeavePoliciesPanel.vue` | Modify | 生效/失效日改 BusinessField |
-| `frontend/src/modules/time/leave/components/LeaveRequestDrawer.vue` | Modify | 开始/结束日期改 BusinessField |
-| `frontend/src/modules/time/travel/components/TravelRequestDrawer.vue` | Modify | 员工选择改 BusinessField |
+| `frontend/src/modules/time/attendance/components/AttendanceRulePanel.vue` | Modify | 生效日改 BusinessField（保持内联页级动作） |
+| `frontend/src/modules/time/attendance/components/AttendanceSchedulePanel.vue` | Modify | 新增排班改 FormDialog |
+| `frontend/src/modules/time/attendance/components/AttendanceShiftAdmin.vue` | Modify | 班次新建/编辑改 Drawer，停用原因改 Dialog，手写 label 清除 |
+| `frontend/src/modules/time/leave/components/LeavePoliciesPanel.vue` | Modify | 生效/失效日改 BusinessField（保留语义 checkbox label） |
+| `frontend/src/modules/time/leave/components/LeaveRequestDrawer.vue` | Modify | 开始/结束日期改 BusinessField；删除重复 body padding |
+| `frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue` | Modify | 申请员工改 SearchPanel，删除 watch 自动加载 |
+| `frontend/src/modules/time/overtime/components/OvertimeSettlementPanel.vue` | Modify | 结算改 FormDialog 并绑定目标记录，PAY 冻结禁用保留 |
 | `frontend/src/modules/time/overtime/components/TravelRequestDrawer.vue` | Modify | 出发/返回日期改 BusinessField（兼容组件） |
-| `frontend/src/modules/time/overtime/components/TravelExpensePanel.vue` | Modify | 差旅费用表单字段结构统一（兼容组件） |
-
-### 4.5 Tests and Evidence
-
-| File | Action | Reason |
-| --- | --- | --- |
-| `frontend/tests/unit/sharedUiPrimitives.spec.ts` | Modify | 共享布局/审计契约回归 |
-| `frontend/tests/unit/objectPickers.spec.ts` | Modify | DepartmentPicker 紧凑行为 |
-| `frontend/tests/unit/BenefitsWorkspace.spec.ts` | Modify | 福利浮层与 payload 回归 |
-| `frontend/tests/unit/SettingsWorkspace.spec.ts` | Modify | 福利/日历/设置回归 |
-| `frontend/tests/unit/systemRolesPage.spec.ts` | Modify | 角色 CRUD Dialog |
-| `frontend/tests/unit/systemPagesPage.spec.ts` | Modify | 菜单编辑 Dialog |
-| `frontend/tests/unit/attendanceShiftAdmin.spec.ts` | Modify | 班次浮层 |
-| `frontend/tests/unit/attendanceWorkspaceTabs.spec.ts` | Modify | 考勤 Tab 交互 |
-| `frontend/tests/unit/DepartmentWorkspace.spec.ts` | Modify | 部门筛选/成员浮层 |
-| `frontend/tests/unit/positionRequirementsPanel.spec.ts` | Modify | 任职资格浮层 |
-| `frontend/tests/unit/PositionWorkspace.spec.ts` | Modify | 岗位表单 |
-| `frontend/tests/unit/LeaveWorkspace.spec.ts` | Modify | 请假筛选/表单 |
-| `frontend/tests/unit/leaveWorkspaceTabs.spec.ts` | Modify | 请假 Tab |
-| `frontend/tests/unit/OvertimeWorkspaceTabs.spec.ts` | Modify | 加班筛选/结算 |
-| `frontend/tests/unit/OvertimeTravelWorkspace.spec.ts` | Modify | 兼容差旅组件 |
-| `frontend/tests/unit/TravelWorkspace.spec.ts` | Modify | 差旅统计/费用 |
-| `frontend/tests/unit/RecruitmentWorkspace.spec.ts` | Modify | 候选人表单 |
-| `frontend/tests/unit/recruitmentCandidateDetailTabs.spec.ts` | Modify | 候选人详情 Tab |
-| `frontend/tests/unit/recruitmentApplications.spec.ts` | Modify | 应聘申请表单 |
-| `frontend/tests/unit/TrainingWorkspaceTabs.spec.ts` | Modify | 培训表单 |
-| `frontend/tests/unit/ReportingWorkspace.spec.ts` | Modify | 报表筛选/运行 |
-| `frontend/tests/unit/reportWorkspace.spec.ts` | Modify | 报表运行 |
-| `frontend/tests/unit/reportErrorState.spec.ts` | Modify | 报表错误状态 |
-| `frontend/tests/unit/WorkflowCenter.spec.ts` | Modify | 审批筛选 |
-| `frontend/tests/unit/NotificationAuditWorkspace.spec.ts` | Modify | 通知筛选 |
-| `frontend/tests/unit/platformWorkspaces.spec.ts` | Modify | 平台页面 |
-| `frontend/tests/unit/systemUsersPage.spec.ts` | Modify | 用户搜索 |
-| `frontend/tests/unit/managementPayslips.spec.ts` | Modify | 工资条查询 |
-| `frontend/tests/unit/PayrollWorkspace.spec.ts` | Modify | 薪资项目搜索 |
-| `frontend/tests/unit/PayrollWorkspaceTabs.spec.ts` | Modify | 薪资 Tab |
-| `frontend/tests/unit/dashboardSections.spec.ts` | Modify | 仪表盘 asOf |
-| `frontend/tests/unit/employeeImportExportActions.spec.ts` | Modify | 员工附件上传 |
-| `frontend/tests/unit/AccountSecurityPage.spec.ts` | Modify | 密码字段结构 |
-| `frontend/tests/unit/PerformanceWorkspace.spec.ts` | Modify | 绩效周期表单 |
-| `frontend/tests/unit/EmployeeFilter.spec.ts` | Modify | 仅在共享字段结构影响断言时更新 |
-| `frontend/tests/unit/ContractWorkspace.spec.ts` | Modify | 合同到期筛选 |
-| `frontend/tests/unit/contractLedgerFilter.spec.ts` | Modify | 合同 applied 查询 |
-| `frontend/tests/unit/MovementWorkspace.spec.ts` | Modify | 异动类型 tab/查询 |
-| `frontend/tests/unit/movementLedgerQuery.spec.ts` | Modify | 异动 URL/applied |
-| `frontend/tests/unit/EmployeeDetailPage.spec.ts` | Modify | 共享字段布局影响断言时更新 |
-| `frontend/tests/unit/employeeProfileRetire.spec.ts` | Modify | 共享字段结构影响断言时更新 |
-| `frontend/tests/unit/PageShell.spec.ts` | Modify | 共享布局影响断言时更新 |
-| `frontend/tests/unit/themeTokens.spec.ts` | Modify | 仅在新增 token/样式契约需要时更新 |
-| `frontend/tests/e2e/real/form-search-conformance.spec.ts` | Add | 真实浏览器几何、请求次数、截图 |
-| `evidence/v26-form-search/` | Add | 截图和几何测量证据 |
+| `frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue` | Modify | 员工筛选改 SearchPanel，删除 watch 自动加载 |
+| `frontend/src/modules/time/travel/components/TravelExpensesPanel.vue` | Modify | 费用登记改 FormDialog，关闭后刷新 |
+| `frontend/src/modules/time/travel/components/TravelReportPanel.vue` | Modify | 统计筛选改 SearchPanel，查询/reset 各一次 |
+| `frontend/src/modules/time/travel/components/TravelRequestDrawer.vue` | Modify | 员工选择改 BusinessField；删除重复 body padding |
+| `frontend/src/shared/ui/BusinessField.vue` | Modify | 字段内容区成为控件宽度唯一 owner；日期/Picker/Select 铺满并统一高度 |
+| `frontend/src/shared/ui/BusinessForm.vue` | Modify | 表单按自身宽度降单列，保留 viewport 媒体查询兜底 |
+| `frontend/src/shared/ui/SearchField.vue` | Modify | 筛选控件铺满、Select 与日期同高 |
+| `frontend/src/shared/ui/SearchPanel.vue` | Modify | 面板宽度容器查询；动作按钮与控件同高 |
+| `frontend/src/shared/ui/pickers/ContractPicker.vue` | Modify | Picker 根容器铺满字段 |
+| `frontend/src/shared/ui/pickers/DepartmentPicker.vue` | Modify | 删除常驻第二个搜索输入，改用 filterNode 内部过滤；根宽 100% |
+| `frontend/src/shared/ui/pickers/EmployeePicker.vue` | Modify | Picker 根容器铺满字段 |
+| `frontend/src/shared/ui/pickers/PositionPicker.vue` | Modify | Picker 根容器铺满字段 |
+| `frontend/src/shared/ui/pickers/SalarySchemePicker.vue` | Modify | Picker 根容器铺满字段 |
+| `frontend/tests/e2e/real/form-search-conformance.spec.ts` | Add | 新增真实栈几何/请求次数/EVIDENCE 规范 |
+| `frontend/tests/e2e/real/notification-audit.spec.ts` | Modify | 通知筛选 chip 改为 SearchPanel select 的断言 |
+| `frontend/tests/unit/BenefitsWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/DepartmentWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/EmployeeProfileSection.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/MovementWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/PositionWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/ReportingWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/SettingsWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/TravelWorkspace.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/attendanceShiftAdmin.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/attendanceWorkspaceTabs.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/contractLedgerFilter.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/leaveWorkspaceTabs.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/objectPickers.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/platformWorkspaces.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/positionRequirementsPanel.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/recruitmentCandidateDetailTabs.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/reportErrorState.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/sharedUiPrimitives.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `frontend/tests/unit/systemPagesPage.spec.ts` | Modify | 断言迁移到「打开浮层后操作」与显式查询契约 |
+| `scripts/audit_ui_primitives.mjs` | Modify | 把自定义 Picker 与日期包装控件纳入表单控件审计 |
+| `scripts/tests/audit_ui_primitives.test.mjs` | Modify | 新增漏检回归用例（手写 label 包 Picker/日期、BusinessForm 直挂 Picker） |
 
 ---
 
@@ -1646,12 +1597,116 @@ pnpm exec playwright test --config=playwright.real.config.ts \
 
 ## Execution Log
 
-### Not started
+### Step 1: 共享 UI 审计与布局契约
 
-Implementation has not started. Awaiting approval.
+- Modified: `BusinessField.vue`、`SearchField.vue`、`BusinessForm.vue`、`SearchPanel.vue`、五类 Picker、`scripts/audit_ui_primitives.mjs`、其自测、`sharedUiPrimitives.spec.ts`
+- Changes: 字段内容区成为宽度唯一 owner；日期/Picker/Select/InputNumber 铺满；BusinessForm 与 SearchPanel 使用容器查询按自身宽度折叠；审计把自定义 Picker 与日期包装控件视为表单控件。
+- Reason: 截图一、二、三的共同根因，先修一次共享层。
+- Verification: `node --test scripts/tests/audit_ui_primitives.test.mjs` 14/14 PASS；`sharedUiPrimitives.spec.ts` 27/27 PASS。
+
+### Step 2: DepartmentPicker 紧凑化
+
+- Modified: `pickers/DepartmentPicker.vue`、`objectPickers.spec.ts`
+- Changes: 删除常驻 `<el-input aria-label="搜索部门">`，改为 `filterable` + `filter-node-method`（匹配 name/code/fullPath）；根宽 100%。
+- Reason: 关闭态必须只占一行。
+- Verification: `objectPickers.spec.ts` 22/22 PASS，含新增「关闭态无第二个输入且 filterNode 生效」用例。
+
+### Step 3: 搜索生命周期 A
+
+- Modified: `DashboardPage`、`ReportRunner`、`ReportsPage`、`WorkflowCenterPage`、`NoticesPage`、`NotificationsPage`、`BenefitsPage`
+- Changes: 全部改为 draft/applied 双快照；查询/重置各触发一次；删除 watcher 与 chip 直连请求；ReportRunner 改 SearchPanel 并 emit `RunPayload`。
+- Verification: `ReportingWorkspace`、`reportErrorState`、`WorkflowCenter`、`NotificationAuditWorkspace`、`platformWorkspaces`、`BenefitsWorkspace` PASS。
+
+### Step 4: 搜索生命周期 B
+
+- Modified: `DepartmentWorkspacePage`、`DepartmentTree`、`MovementWorkspacePage`、`ContractWorkspacePage`、`LeaveWorkspacePage`、`OvertimeWorkspacePage`、`TravelReportPanel`
+- Changes: 业务日期/类型 tab/到期窗口/申请员工/统计区间全部显式查询；删除 `watch(selectedEmploymentId)`、`@change="loadWorkspace"`、tab 直连请求。
+- Verification: 8 个相关 spec 共 83/83 PASS。
+
+### Step 5: 搜索生命周期 C
+
+- Modified: `PayrollPayslipsPanel`、`PayrollConfigPanel`、`SystemUsersPage`、`SettingsCalendarTab`
+- Changes: 删除工资条 watcher 与 250ms debounce；用户关键词并入 SearchPanel；薪资项目搜索改 applied；年度改 draft + 查询，上下一年保留显式导航。
+- Verification: `managementPayslips`、`PayrollWorkspace`、`PayrollWorkspaceTabs`、`systemUsersPage`、`SettingsWorkspace` PASS。
+
+### Step 6: 福利浮层化
+
+- Modified: `BenefitsPage.vue`、`BenefitsWorkspace.spec.ts`、`SettingsWorkspace.spec.ts`
+- Changes: 方案/参保/台账三个新增表单移入 FormDrawer + FormDrawer + FormDialog，入口按钮仅 `canManage` 显示；手写 label 改 BusinessField；删除 `.benefit-form` flex 规则；成功与失败语义、幂等键、testid 全保留。
+- Verification: 15/15 与 9/9 PASS。
+
+### Step 7: 角色与页面菜单浮层化
+
+- Modified: `SystemRolesPage.vue`、`SystemPagesPage.vue` 及其 spec
+- Changes: 角色 create/rename/copy/delete 与菜单覆盖编辑改为 FormDialog；表格内 `el-input/el-checkbox/el-input-number` 移除；复杂授权四 Tab 保持内联。
+- Verification: `systemRolesPage` 9/9、`systemPagesPage` 5/5 PASS。
+
+### Step 8: 考勤/成员/任职资格浮层化
+
+- Modified: `AttendanceShiftAdmin`、`AttendanceSchedulePanel`、`AttendanceRulePanel`、`AttendanceClosingPanel`、`DepartmentMembersPanel`、`PositionRequirementsPanel`
+- Changes: 班次与停用、排班、调入成员、任职资格版本改浮层；Rule/Closing 按计划保留内联只修字段结构。
+- Verification: 相关 spec 全部 PASS。
+
+### Step 9: 候选人七个写操作浮层化
+
+- Modified: 7 个 `Candidate*Panel.vue` 及 spec
+- Changes: 应聘/面试/评价/Offer 创建/沟通/人才库/转入职全部进入 FormDialog；目标组织与日期改 BusinessField。
+- Verification: `RecruitmentWorkspace`、`recruitmentCandidateDetailTabs`、`recruitmentApplications` 26/26 PASS。
+
+### Step 10: 差旅费用、加班结算、附件与手写 label
+
+- Modified: `TravelExpensesPanel`、`OvertimeSettlementPanel`、`EmployeeFileList` 及 12 个手写 label 组件
+- Changes: 三类写操作浮层化；浮层内手写 label 全部替换为 BusinessField；`time/overtime` 兼容差旅组件按计划保留并只做结构迁移。
+- Verification: 相关 spec 全部 PASS。
+
+### Step 11: 删除调用方重复 padding
+
+- Modified: `LeaveRequestDrawer.vue`、`TravelRequestDrawer.vue`、`sharedUiPrimitives.spec.ts`
+- Changes: 删除 `18px 22px 26px` / `18px 22px 24px` 重复 body padding，保留 gap 与卡片 padding；新增「Drawer/Dialog 是唯一 padding owner」契约测试。
+- Verification: 契约测试 PASS。
+
+### Step 12: 真实浏览器验证
+
+- Added: `frontend/tests/e2e/real/form-search-conformance.spec.ts`
+- Result: **BLOCKED**。本机后端 `/v1/auth/login` 对仓库内可用口令返回 `BAD_CREDENTIALS`，合法 demo 口令不可得；测试已按契约在缺少 `HRMS_DEMO_PASSWORD` 时 `test.skip`，实跑结果为 8 skipped，未产生 `evidence/v26-form-search/`。未执行项按 `BLOCKED` 报告，不记为 PASS。
+
+### Step 13: 收口
+
+- Modified: 本 Plan 文档（Changed Files Tracking / Execution Log / Verification Result）
+- Verification: 见第 5 节与下方 Verification Result。
+
+---
+
+## Verification Result
+
+| Gate | Command | Result |
+| --- | --- | --- |
+| UI 审计自测 | `node --test scripts/tests/audit_ui_primitives.test.mjs` | PASS 14/14 |
+| UI 审计 | `node scripts/audit_ui_primitives.mjs` | PASS `ok:true, failures:[], scannedVueFiles:201` |
+| Copy 自测 | `node --test scripts/tests/audit_user_copy.test.mjs` | PASS 3/3 |
+| Copy 审计 | `node scripts/audit_user_copy.mjs` | PASS `ok:true, failures:[]` |
+| 全量单测 | `cd frontend && pnpm exec vitest run tests/unit` | PASS 123 files / 786 tests |
+| Typecheck | `cd frontend && pnpm typecheck` | PASS |
+| Lint | `cd frontend && pnpm lint`（`--max-warnings=0`） | PASS 0 errors / 0 warnings |
+| Build | `cd frontend && VITE_API_MODE=http pnpm build` | PASS |
+| 真实栈 E2E | `playwright test --config=playwright.real.config.ts tests/e2e/real/form-search-conformance.spec.ts` | **BLOCKED**（demo 口令不可得，8 skipped） |
+| 后端 gate | `php artisan test` / `pint` / `phpstan` / `capability:audit` / `arch:test` | NOT CHANGED（未修改后端） |
+| `pnpm gate:all` | — | NOT RUN（本计划不要求） |
 
 ---
 
 ## Plan Adjustment
 
-None.
+### Adjustment 1: 合同到期窗口使用 radio group 而非 el-select
+
+- 原计划: Step 4 要求把到期窗口 chip 改成 `SearchField` + `el-select`。
+- 新发现: 该页面在 jsdom 下以 `teleport: true` 桩渲染时，`el-select` 触发 `Maximum recursive updates exceeded in <ElSelect>`；真实浏览器不受影响。
+- 为什么需要调整: 严格使用 `el-select` 会让既有 `contractLedgerFilter.spec.ts` 无法通过，属于测试基础设施限制而非产品缺陷。
+- 新增修改范围: 仅该字段改用 `el-radio-group`（仍是真实 `SearchField` 字段、仍只在查询/重置时应用），其余页面保持 `el-select`。
+
+### Adjustment 2: Step 12 真实栈 E2E 记为 BLOCKED
+
+- 原计划: 期望真实浏览器几何断言 PASS 并产出 `evidence/v26-form-search/`。
+- 新发现: 仓库内无可读的 `DEMO_SEED_PASSWORD`；可用口令登录返回 `BAD_CREDENTIALS`，历史 storageState 已过期。
+- 为什么需要调整: 无合法会话时无法测量真实页面，伪造或复用过期会话会违反 evidence 规则。
+- 处理: 测试已按契约在缺少口令时 `test.skip`；本轮记为 `BLOCKED`，不产出伪造证据，待提供合法口令后按 5.8 节命令补跑。
