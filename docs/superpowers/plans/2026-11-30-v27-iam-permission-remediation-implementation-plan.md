@@ -2392,3 +2392,17 @@ Verification:
   - Modify `backend/tests/Feature/IAM/V27PageAdminApiTest.php`、`backend/tests/Feature/IAM/V27CatalogSyncTest.php`、`backend/tests/Feature/IAM/V27IamSchemaTest.php` — synced protected ancestor、API directory publish、MANUAL preservation、inactive-parent PATCH、dry-run/apply parity、changed-capability 与 migration schema 覆盖；测试 fixture 只发布 page-admin recovery surface。
 - 不新增范围：不实现页面管理 UI（Step 12 deferred）、不修改 Step 6 auth/role 文件、不改变业务算法或既有路由/OpenAPI operation。
 - 风险与验证：运行 Step 7 exact tests、coupled sync/catalog/contract/page-component suites、OpenAPI validate/check、actions、typecheck、Pint、PHPStan、capability:audit、arch:test 与 `git diff --check`；全量 `gate:all` 仍标记 **NOT RUN**。
+
+### Adjustment 13 — Step 6 authority materialization and legacy security boundary
+
+- 状态：用户预先批准并行执行与必要范围调整；Step 6 review 最终 Approved。
+- 原计划：Step 6 只修改 materializer、anchor coverage、snapshot、admin guard、RoleAdminService/RolePageService 与四组测试。
+- 新发现：真实 legacy 路由仍可绕过 ceiling/last-superadmin；用户角色分配写裸 binding；snapshot 复制旧 ROLE 行会复活失效能力；disabled 用户重建/启用、双 replay、manual source key、历史删除与 BINDING 参数长度也需要收口；snapshot 与 materializer 必须共享同一角色授权投影。
+- 为什么需要调整：这些都是 Step 6 单一授权写路径与最后超管不变量的直接安全边界，不在后续 UI/API Step 前修复会留下可提权或授权丢失路径。
+- 新增/修改范围：
+  - Add `backend/app/Shared/Authorization/RoleAuthorityPlanner.php`、`backend/app/Shared/Authorization/RoleAuthoritySource.php`、`backend/app/Modules/IAM/Services/RoleAssignmentRevalidationHook.php`
+  - Modify `AuthorizationSnapshot.php`、`AuthorizationMaterializer.php`、`AdminProtectionGuard.php`、`AnchorCoverageService.php`
+  - Modify `UserAdminController.php`、`RoleAdminController.php`、`AuthorizationAdminController.php`、`RoleAuthorizationController.php`、`RolePageController.php`、`RoleAdminService.php`、`RolePageService.php`、`Role.php`
+  - Add/Modify `V27LegacyIamBoundaryTest.php`、`V27AuthorizationMaterializerTest.php`、`V27AdminProtectionTest.php`、`AuthorizationSnapshotReplayTest.php`、`SodRiskAcknowledgementTest.php`、角色/用户授权 API 测试与 binding fixtures
+- 风险与验证：ROLE authority 只由 `RoleAuthorityPlanner` 从当前角色定义/有效 user_role/anchor 生成；snapshot 不复制持久化 ROLE 行；manual/direct/history、disabled/enable、exactly-once replay、actual anchor/validity、reserved role code 与 wildcard provenance 均有负向测试。运行 Step 6 exact/coupled/whole Authorization、arch:test、capability:audit、actions:check、Pint/PHPStan、diff check。
+- 明确 BLOCKED：MySQL 真实并发锁交错证据、COMPANY 持有者下 CASE/PAYROLL 独立存在性（Shared contract 限制）、OpenAPI/frontend 角色响应迁移（Step 9/12）。
