@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElDrawer } from 'element-plus'
 
-type OverlaySize = 'sm' | 'md' | 'lg'
+type OverlaySize = 'sm' | 'md' | 'lg' | 'xl'
 
 defineOptions({ inheritAttrs: false })
 
@@ -44,6 +44,7 @@ let closeAccepted = false
 const drawerSize = computed(() => {
   if (props.size === 'sm') return '480px'
   if (props.size === 'lg') return '800px'
+  if (props.size === 'xl') return '1100px'
   return '640px'
 })
 

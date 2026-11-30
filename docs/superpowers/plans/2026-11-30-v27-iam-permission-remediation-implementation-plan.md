@@ -2334,3 +2334,15 @@ Verification:
   - wildcard expansion 与 concrete grants 均保留，仅完全相同 tuple 去重；
   - 页面/动作精确门禁要求测试 harness 发布一致的 ACTIVE capability/page baseline；受影响的 People、Lifecycle、Payroll、Time HTTP、Reporting 与 Authorization harness 均在同一 fixture 中运行 `iam:sync-catalog`，避免测试以“无页面”状态误判运行态合同。
   - 运行 generator tests、Step 5 projection/Me、V27 registered contract/parity、catalog sync、People/Platform/Payroll/Time HTTP 回归、`actions:check`、`arch:test`、Pint/PHPStan 与直接耦合 contract tests。
+
+### Adjustment 9 — Step 11 前端共享原语与导航合同
+
+- 状态：用户明确要求并行执行，Step 11 review 后批准直接耦合文件调整。
+- 原计划：Step 11 只列共享组件、session/http、pickers 与两个测试文件。
+- 新发现：`AuthApi.permissions()` 的 mock adapter 也必须产出统一 canonical projection；canonical 菜单驱动的导航需要修改 `frontend/src/router/navigation.ts` 并增加 `navigation.spec.ts` 覆盖。
+- 为什么需要调整：否则 mock/legacy 路径形状与真实 `/me/permissions` 不一致，且隐藏菜单/服务端菜单无法在侧栏正确生效。
+- 新增修改范围：
+  - `frontend/src/mocks/adapter.ts`
+  - `frontend/src/router/navigation.ts`
+  - `frontend/tests/unit/navigation.spec.ts`
+- 风险与验证：导航只消费投影并保持 legacy 兼容，不新增授权真值；运行 Step 11 targeted、navigation/shell/primitive 测试、typecheck、lint、build。

@@ -1,16 +1,16 @@
 import axios, { AxiosError, type AxiosInstance } from 'axios'
-import type {
-  ApiAdapter,
-  ApiEnvelope,
-  BackendDashboardData,
-  DashboardData,
-  AuthApi,
-  EmployeeDetail,
-  ExportJob,
-  LoginRequest,
-  PermissionsProjection,
-  SessionBootstrap,
-  AdminSnapshot,
+import {
+  normalisePermissionsProjection,
+  type ApiAdapter,
+  type ApiEnvelope,
+  type BackendDashboardData,
+  type DashboardData,
+  type AuthApi,
+  type EmployeeDetail,
+  type ExportJob,
+  type LoginRequest,
+  type SessionBootstrap,
+  type AdminSnapshot,
 } from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import {
@@ -359,9 +359,10 @@ export function createHttpAdapter(): ApiAdapter {
   const auth: AuthApi = {
     bootstrap: loadIdentity,
     async permissions() {
-      return unwrap<PermissionsProjection>(
-        client.get<ApiEnvelope<PermissionsProjection>>('/me/permissions'),
+      const raw = await unwrap<unknown>(
+        client.get<ApiEnvelope<unknown>>('/me/permissions'),
       )
+      return normalisePermissionsProjection(raw)
     },
 
     async login(payload: LoginRequest) {
@@ -771,3 +772,5 @@ export function createHttpAdapter(): ApiAdapter {
     },
   }
 }
+
+export { normalisePermissionsProjection }

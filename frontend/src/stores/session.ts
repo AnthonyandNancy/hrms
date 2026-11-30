@@ -1,6 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { LoginRequest, Principal, SessionBootstrap } from '@/api/contracts'
+import { normalisePermissionsProjection } from '@/api/contracts'
+import type {
+  LoginRequest,
+  MenuNode,
+  PermissionGrant,
+  PermissionPage,
+  PermissionSnapshot,
+  Principal,
+  SessionBootstrap,
+} from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { getApi } from '@/api'
 import { visibleCaseActions, visibleNavigation } from '@/router/navigation'
@@ -12,6 +21,19 @@ export const useSessionStore = defineStore('session', () => {
   const principal = ref<Principal | null>(null)
   const capabilities = ref<string[]>([])
   const pages = ref<Array<{ pageCode: string; path: string }>>([])
+  const catalogVersion = ref<number | null>(null)
+  const authVersion = ref<number | null>(null)
+  const accessiblePages = ref<PermissionPage[]>([])
+  const serverMenus = ref<MenuNode[]>([])
+  const pageActions = ref<Record<string, string[]>>({})
+  const grants = ref<PermissionGrant[]>([])
+  const permissionSnapshot = computed<PermissionSnapshot>(() => ({
+    catalogVersion: catalogVersion.value,
+    authVersion: authVersion.value,
+    accessiblePages: accessiblePages.value,
+    menus: serverMenus.value,
+    pageActions: pageActions.value,
+  }))
   const permissionsError = ref<string | null>(null)
   const csrfToken = ref<string | null>(null)
   const sessionExpiresAt = ref<string | null>(null)
@@ -24,10 +46,39 @@ export const useSessionStore = defineStore('session', () => {
   const navigation = computed(() => visibleNavigation(capabilities.value, pages.value))
   const can = (capability: string | undefined): boolean =>
     !capability || capabilities.value.includes(capability)
-  const canPage = (pageCode: string | undefined): boolean =>
-    !pageCode || pages.value.some((page) => page.pageCode === pageCode || page.path === pageCode)
+  const canPage = (pageCodeOrPath: string | undefined): boolean => {
+    if (!pageCodeOrPath) return true
+    const projectedPage = accessiblePages.value.find(
+      (page) => page.page_code === pageCodeOrPath || page.path === pageCodeOrPath,
+    )
+    if (projectedPage !== undefined) return projectedPage.state === 'ACTIVE'
+    // A canonical projection is authoritative. Only fall back to the legacy
+    // camelCase guard page list when no projection has been loaded at all.
+    if (accessiblePages.value.length > 0) return false
+    return pages.value.some((page) => page.pageCode === pageCodeOrPath || page.path === pageCodeOrPath)
+  }
+  const canAction = (
+    pageCode: string,
+    actionKey: string | undefined,
+    allowedActions?: readonly string[],
+  ): boolean => {
+    if (!actionKey) return false
+    const actionKeys = allowedActions ?? pageActions.value[pageCode] ?? []
+    return actionKeys.includes(actionKey)
+  }
   const caseActions = (actions: Parameters<typeof visibleCaseActions>[1]) =>
     visibleCaseActions(capabilities.value, actions)
+
+  function resetPermissionSnapshot(): void {
+    pages.value = []
+    catalogVersion.value = null
+    authVersion.value = null
+    accessiblePages.value = []
+    serverMenus.value = []
+    pageActions.value = {}
+    grants.value = []
+    permissionsError.value = null
+  }
 
   function adopt(session: SessionBootstrap): void {
     if (!session.authenticated || !session.principal) {
@@ -37,8 +88,7 @@ export const useSessionStore = defineStore('session', () => {
     }
     principal.value = session.principal
     capabilities.value = [...session.capabilities]
-    pages.value = []
-    permissionsError.value = null
+    resetPermissionSnapshot()
     csrfToken.value = session.csrfToken
     sessionExpiresAt.value = session.sessionExpiresAt
     mfaEnrollmentRequired.value = session.mfaEnrollmentRequired
@@ -49,8 +99,7 @@ export const useSessionStore = defineStore('session', () => {
   function clear(): void {
     principal.value = null
     capabilities.value = []
-    pages.value = []
-    permissionsError.value = null
+    resetPermissionSnapshot()
     csrfToken.value = null
     sessionExpiresAt.value = null
     mfaEnrollmentRequired.value = false
@@ -64,17 +113,16 @@ export const useSessionStore = defineStore('session', () => {
    * explicit failure state.
    */
   async function loadPermissions(): Promise<void> {
-    const result = await getApi().auth.permissions()
-    const entries = Array.isArray(result.pages) ? result.pages : []
-    pages.value = entries
-      .map((entry: unknown): { pageCode: string; path: string } | null => {
-        if (typeof entry !== 'object' || entry === null) return null
-        const record = entry as Record<string, unknown>
-        const pageCode = typeof record.page_code === 'string' ? record.page_code : null
-        const path = typeof record.path === 'string' ? record.path : ''
-        return pageCode === null ? null : { pageCode, path }
-      })
-      .filter((entry): entry is { pageCode: string; path: string } => entry !== null)
+    const result = normalisePermissionsProjection(await getApi().auth.permissions())
+    catalogVersion.value = result.catalog_version
+    authVersion.value = result.auth_version
+    accessiblePages.value = result.accessible_pages
+    serverMenus.value = result.menus
+    pageActions.value = Object.fromEntries(
+      Object.entries(result.page_actions).map(([pageCode, actions]) => [pageCode, [...actions]]),
+    )
+    grants.value = result.grants
+    pages.value = result.accessible_pages.map((page) => ({ pageCode: page.page_code, path: page.path }))
     permissionsError.value = null
   }
 
@@ -176,6 +224,13 @@ export const useSessionStore = defineStore('session', () => {
     principal,
     capabilities,
     pages,
+    catalogVersion,
+    authVersion,
+    accessiblePages,
+    serverMenus,
+    pageActions,
+    grants,
+    permissionSnapshot,
     permissionsError,
     csrfToken,
     sessionExpiresAt,
@@ -187,6 +242,7 @@ export const useSessionStore = defineStore('session', () => {
     navigation,
     can,
     canPage,
+    canAction,
     caseActions,
     loadPermissions,
     bootstrap,

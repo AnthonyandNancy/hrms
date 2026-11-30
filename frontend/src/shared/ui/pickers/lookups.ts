@@ -64,6 +64,52 @@ export type SalarySchemePickerRow = {
   effectiveTo: string | null
 }
 
+export type CasePickerRow = {
+  id: number
+  caseNo: string
+  title: string
+  type: string
+  applicationStatus: string
+  effectStatus: string | null
+  isAwaitingMe: boolean
+}
+
+export type CasePickerPage = {
+  items: CasePickerRow[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export type CaseLookupQuery = {
+  page?: number
+  pageSize?: number
+  view?: 'my_approvals' | 'my_decided' | 'my_requests'
+}
+
+export type PayrollRunPickerRow = {
+  id: number
+  period: string
+  runType: string
+  status: string
+  payDate: string
+  employeeCount: number
+}
+
+export type PayrollRunPickerPage = {
+  items: PayrollRunPickerRow[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export type PayrollRunLookupQuery = {
+  page?: number
+  pageSize?: number
+  period?: string
+  status?: string
+}
+
 export type LookupPurpose = 'filter' | 'write' | 'historical'
 
 export type EmployeeLookupQuery = {
@@ -260,6 +306,91 @@ export async function listSalarySchemePickerRows(asOf: string): Promise<SalarySc
     .filter((row) => row.status === 'ACTIVE'
       && (row.effectiveFrom === '' || row.effectiveFrom <= asOf)
       && (row.effectiveTo === null || row.effectiveTo >= asOf))
+}
+
+function requiredText(value: unknown, field: string): string {
+  const parsed = text(value)
+  if (parsed === null) throw new Error(`候选列表缺少字段：${field}`)
+  return parsed
+}
+
+function nonNegativeInteger(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value
+  if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value)
+  return null
+}
+
+function requiredNonNegativeInteger(value: unknown, field: string): number {
+  const parsed = nonNegativeInteger(value)
+  if (parsed === null) throw new Error(`候选列表字段无效：${field}`)
+  return parsed
+}
+
+/**
+ * Object pickers use the existing caller-scoped list endpoints. No picker
+ * falls back to a manual FK or invents a row when the server rejects or omits
+ * visibility.
+ */
+export async function listCasePickerRows(query: CaseLookupQuery = {}): Promise<CasePickerPage> {
+  const page = Math.max(1, Math.trunc(query.page ?? 1))
+  const pageSize = Math.max(1, Math.trunc(query.pageSize ?? 50))
+  const params: Record<string, unknown> = { page, page_size: pageSize }
+  if (query.view !== undefined) params.view = query.view
+
+  const raw = await resourceGet<unknown>('/v1/cases', params)
+  const items = itemsOf(raw).map((row): CasePickerRow => {
+    const id = integer(row.id)
+    if (id === null) throw new Error('候选列表字段无效：id')
+
+    return {
+      id,
+      caseNo: requiredText(row.case_no, 'case_no'),
+      title: requiredText(row.title, 'title'),
+      type: text(row.type) ?? '',
+      applicationStatus: requiredText(row.application_status, 'application_status'),
+      effectStatus: text(row.effect_status),
+      isAwaitingMe: row.is_awaiting_me === true,
+    }
+  })
+
+  return {
+    items,
+    page: pageOf(raw, page),
+    pageSize,
+    total: totalOf(raw, items.length),
+  }
+}
+
+export async function listPayrollRunPickerRows(
+  query: PayrollRunLookupQuery = {},
+): Promise<PayrollRunPickerPage> {
+  const page = Math.max(1, Math.trunc(query.page ?? 1))
+  const pageSize = Math.max(1, Math.trunc(query.pageSize ?? 50))
+  const params: Record<string, unknown> = { page, page_size: pageSize }
+  if (query.period !== undefined && query.period !== '') params.period = query.period
+  if (query.status !== undefined && query.status !== '') params.status = query.status
+
+  const raw = await resourceGet<unknown>('/v1/payroll/runs', params)
+  const items = itemsOf(raw).map((row): PayrollRunPickerRow => {
+    const id = integer(row.id)
+    if (id === null) throw new Error('候选列表字段无效：id')
+
+    return {
+      id,
+      period: requiredText(row.period, 'period'),
+      runType: requiredText(row.run_type, 'run_type'),
+      status: requiredText(row.status, 'status'),
+      payDate: requiredText(row.pay_date, 'pay_date'),
+      employeeCount: requiredNonNegativeInteger(row.employee_count, 'employee_count'),
+    }
+  })
+
+  return {
+    items,
+    page: pageOf(raw, page),
+    pageSize,
+    total: totalOf(raw, items.length),
+  }
 }
 
 export function pickerError(error: unknown): { kind: 'forbidden' | 'error'; message: string } {
