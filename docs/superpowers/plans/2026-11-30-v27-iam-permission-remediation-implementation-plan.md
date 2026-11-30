@@ -2226,3 +2226,12 @@ Verification:
   - `frontend/src/router/registry.ts` — `system-settings.requiredRead = platform.settings.read`。
   - Step 3/4 生成物与 `RoleTemplateCatalog` 角色预设 — 同步新读取能力；拥有设置管理职责的普通预设显式授予读取。
 - 风险与验证：仅新增一个代码拥有的只读能力，不扩大数据范围或 API；`actions:check`、生成物 freshness、V27 capability catalog tests 必须通过，Step 4 同步后确认既有设置管理角色仍可进入页面。
+
+### Adjustment 4 — 能力目录现有测试同步
+
+- 原计划：Adjustment 3 只列出新能力、registry 与生成物。
+- 新发现：新增 `platform.settings.read` 会改变现有 capability 数量和元数据断言，`backend/tests/Unit/Authorization/CapabilityCatalogTest.php` 必须同步，否则 targeted test 必然失败。
+- 为什么需要调整：测试是同一能力合同变更的直接关联变更，不能通过放宽或跳过测试解决。
+- 新增修改范围：
+  - `backend/tests/Unit/Authorization/CapabilityCatalogTest.php`
+- 风险与验证：只更新新增读取能力的预期和断言；运行 targeted capability catalog test、`actions:check` 与 PHP contract tests。
