@@ -169,6 +169,54 @@ final class RoleAdminTest extends AuthorizationTestSupport
             ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
     }
 
+    public function test_super_admin_code_is_reserved_for_normal_role_creation(): void
+    {
+        $actor = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+
+        $this->postJson('/v1/roles', [
+            'code' => 'SUPER_ADMIN',
+            'name' => 'Synthetic reserved code',
+            'purpose' => 'Synthetic reserved role code attempt.',
+            'capabilities' => [[
+                'capability' => 'reporting.export',
+                'anchor_type' => 'COMPANY',
+                'field_profile' => 'P1_INTERNAL',
+            ]],
+        ], [
+            'Idempotency-Key' => 'reserved-super-admin-code',
+            'X-CSRF-Token' => $auth['csrf'],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'ROLE_CODE_RESERVED');
+
+        Role::query()->create([
+            'code' => 'COPY_SOURCE_ROLE',
+            'name' => 'Synthetic copy source',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => (int) $actor->id,
+            'purpose' => 'Synthetic role used to attempt a reserved-code copy.',
+            'expires_at' => null,
+        ]);
+
+        $this->postJson('/v1/roles/COPY_SOURCE_ROLE/copy', [
+            'code' => 'SUPER_ADMIN',
+            'name' => 'Synthetic reserved copy',
+            'purpose' => 'Synthetic reserved role copy attempt.',
+        ], [
+            'Idempotency-Key' => 'reserved-super-admin-copy',
+            'X-CSRF-Token' => $auth['csrf'],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'ROLE_CODE_RESERVED');
+
+        $this->assertDatabaseMissing('roles', ['code' => 'SUPER_ADMIN']);
+    }
+
     private function roleManager(): User
     {
         // Assigning a role that grants capabilities requires the operator to

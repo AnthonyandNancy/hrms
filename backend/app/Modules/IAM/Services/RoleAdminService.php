@@ -46,6 +46,14 @@ final class RoleAdminService
             throw new ValidationException(['code' => ['Role codes must be structural uppercase identifiers.']], 'The given data was invalid.', ['reason' => 'ROLE_CODE_INVALID']);
         }
 
+        if ($code === 'SUPER_ADMIN') {
+            throw new ValidationException(
+                ['code' => ['SUPER_ADMIN is reserved for the protected role preset.']],
+                'The given data was invalid.',
+                ['reason' => 'ROLE_CODE_RESERVED'],
+            );
+        }
+
         if (Role::query()->whereKey($code)->exists()) {
             throw new ConflictException('This role code already exists.', ['reason' => 'ROLE_CODE_EXISTS']);
         }
@@ -91,6 +99,14 @@ final class RoleAdminService
 
         if (! RoleTemplateCatalog::validateCode($code)) {
             throw new ValidationException(['code' => ['Role codes must be structural uppercase identifiers.']], 'The given data was invalid.', ['reason' => 'ROLE_CODE_INVALID']);
+        }
+
+        if ($code === 'SUPER_ADMIN') {
+            throw new ValidationException(
+                ['code' => ['SUPER_ADMIN is reserved for the protected role preset.']],
+                'The given data was invalid.',
+                ['reason' => 'ROLE_CODE_RESERVED'],
+            );
         }
 
         if (Role::query()->whereKey($code)->exists()) {
