@@ -2193,4 +2193,15 @@ Verification:
 
 ## 7. Plan Adjustment
 
-No adjustment has been approved yet. If implementation uncovers an out-of-plan file or behavior change, pause, append the discovered evidence, proposed scope, risk and verification, and wait for approval before editing.
+### Adjustment 1 — 架构所有权登记与跟踪生成物
+
+- 原计划：Step 2 只创建 IAM schema/model；Step 3 只修改 action manifest 生成器和源合同；Step 15 只修改 OpenAPI 源合同。
+- 新发现：`AGENTS.md` 要求新增表在同一迁移提交中登记 `ModuleBoundaryScanner::TABLE_OWNERS`；仓库还跟踪 action manifest 与 OpenAPI 的机械生成物，`actions:check` / `openapi:check` 要求它们与源合同同步。
+- 为什么需要调整：遗漏表所有权会使 `arch:test` 失真；遗漏生成物会使受影响的 contract gate 无法通过。
+- 新增修改范围：
+  - `backend/app/Shared/Architecture/ModuleBoundaryScanner.php`
+  - `backend/app/Modules/IAM/Authorization/pageActions.generated.php`
+  - `frontend/src/generated/pageActions.ts`
+  - `docs/generated/page-actions.json`
+  - `frontend/src/generated/api.ts`
+- 风险与验证：仅登记新表 owner 并按现有生成器重写生成物，不改变产品范围；执行 `arch:test`、`actions:check`、`openapi:check` 及对应 targeted tests。
