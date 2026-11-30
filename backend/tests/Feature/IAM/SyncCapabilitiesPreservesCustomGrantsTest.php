@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
@@ -62,5 +66,13 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
             'anchor_type' => 'COMPANY',
             'field_profile' => 'P1_INTERNAL',
         ]);
+        $this->assertSame(1, Role::query()->count(), 'The deprecated alias must not seed role presets.');
+        $this->assertSame(207, Capability::query()->count());
+        $this->assertSame(37, IamPage::query()->count());
+        $this->assertSame(147, IamPageAction::query()->count());
+        $revision = IamCatalogRevision::query()->sole();
+        $this->assertSame('PUBLISHED', (string) $revision->status);
+        $this->assertSame(1, (int) $revision->version);
+        $this->assertSame('legacy iam:sync-capabilities alias', (string) $revision->reason);
     }
 }

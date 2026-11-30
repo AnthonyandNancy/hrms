@@ -19,6 +19,7 @@ use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class V27CatalogSyncTest extends TestCase
@@ -81,6 +82,79 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($resources['registry_digest'], (string) $revision->registry_digest);
         $this->assertSame('v27 baseline', (string) $revision->reason);
         $this->assertNotNull($revision->published_at);
+    }
+
+    public function test_existing_capability_metadata_and_page_action_state_are_preserved(): void
+    {
+        $this->capabilityRow('iam.session.manage', FieldProfile::P0_PUBLIC, ['SELF']);
+        $preservedCapability = Capability::query()->create([
+            'code' => 'iam.page.read',
+            'resource' => 'legacy_resource',
+            'actions_json' => ['legacy'],
+            'anchor_types_json' => ['COMPANY'],
+            'field_profile_max' => FieldProfile::P3_RESTRICTED->value,
+            'risk' => 'low',
+            'sod_group' => null,
+            'description' => 'Legacy semantic description.',
+            'name_zh' => 'Synthetic retained capability name',
+            'module_code' => 'LEGACY_MODULE',
+            'description_zh' => 'Synthetic retained Chinese description',
+            'state' => 'RETIRED',
+            'protected' => true,
+            'version' => 42,
+            'registry_ref' => 'legacy.ref',
+            'synced_at' => now(),
+        ]);
+        IamPage::query()->create([
+            'page_code' => 'account',
+            'node_type' => 'governance',
+            'route_key' => 'account',
+            'component_key' => 'legacy/account',
+            'name_zh' => 'Account baseline',
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => 'iam.session.manage',
+            'protected' => false,
+            'version' => 1,
+        ]);
+        $preservedAction = IamPageAction::query()->create([
+            'page_code' => 'account',
+            'action_key' => 'account.mfa.enroll',
+            'capability_code' => 'iam.session.manage',
+            'label_zh' => 'Legacy disabled action',
+            'sort_order' => 99,
+            'state' => 'DISABLED',
+            'registry_ref' => 'legacy.action',
+            'version' => 7,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'metadata preservation'])->assertExitCode(0);
+
+        $preservedCapability->refresh();
+        $this->assertSame('RETIRED', (string) $preservedCapability->state);
+        $this->assertSame('Synthetic retained capability name', (string) $preservedCapability->name_zh);
+        $this->assertSame('LEGACY_MODULE', (string) $preservedCapability->module_code);
+        $this->assertSame('Synthetic retained Chinese description', (string) $preservedCapability->description_zh);
+        $this->assertTrue((bool) $preservedCapability->protected);
+        $this->assertSame(42, (int) $preservedCapability->version);
+        $this->assertSame('iam_page', (string) $preservedCapability->resource);
+        $this->assertSame(['read'], $preservedCapability->actions_json);
+        $this->assertSame('medium', (string) $preservedCapability->risk);
+        $this->assertSame('iam.page.read', (string) $preservedCapability->registry_ref);
+
+        $preservedAction->refresh();
+        $this->assertSame('DISABLED', (string) $preservedAction->state);
+        $this->assertSame('account@account.mfa.enroll', (string) $preservedAction->registry_ref);
+        $this->assertNotSame('Legacy disabled action', (string) $preservedAction->label_zh);
+        $this->assertSame(7, (int) $preservedAction->version);
+
+        $this->assertSame('ACTIVE', (string) Capability::query()->whereKey('iam.permission.create')->sole()->state);
+        $this->assertSame('ACTIVE', (string) IamPageAction::query()
+            ->where('page_code', 'account')
+            ->where('action_key', 'account.password.change')
+            ->sole()
+            ->state);
     }
 
     public function test_second_sync_preserves_db_owned_page_fields_and_ordinary_role_authority(): void
@@ -202,6 +276,20 @@ final class V27CatalogSyncTest extends TestCase
             'protected' => false,
             'version' => 1,
         ]);
+        $role = Role::query()->create([
+            'code' => 'DRAFT_PAGE_OBSERVER',
+            'name' => 'Synthetic draft page observer',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role proving draft pages are not granted.',
+            'expires_at' => null,
+        ]);
+        RolePage::query()->create([
+            'role_code' => $role->code,
+            'page_code' => 'attendance',
+            'created_at' => now(),
+        ]);
         IamCatalogRevision::query()->create([
             'version' => 1,
             'registry_digest' => str_repeat('a', 64),
@@ -217,7 +305,12 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(1, IamPage::query()->where('state', 'ACTIVE')->count());
         $this->assertSame(36, IamPage::query()->where('state', 'DRAFT')->count());
         $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'attendance')->sole()->state);
-        $this->assertSame(0, RolePage::query()->count(), 'Catalog publication must not grant pages to roles.');
+        $this->assertSame(1, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame('attendance', RolePage::query()->where('role_code', $role->code)->sole()->page_code);
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => $role->code,
+            'page_code' => 'dashboard',
+        ]);
     }
 
     public function test_missing_resources_are_retired_without_deleting_grant_history(): void
@@ -316,6 +409,8 @@ final class V27CatalogSyncTest extends TestCase
             'anchor_id' => null,
             'field_profile' => FieldProfile::P3_RESTRICTED->value,
         ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->currentUserRole($user, $role->code, 1);
 
         $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect reduction'])
             ->expectsOutputToContain('security reduction')
@@ -380,6 +475,7 @@ final class V27CatalogSyncTest extends TestCase
         ]);
 
         $user = User::factory()->create(['auth_version' => 1]);
+        $this->currentUserRole($user, $role->code, 1);
         $this->authorityBinding($user, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED);
         $this->authorityBinding($user, 'platform.settings.read', 'ORG_UNIT', 55, 55, FieldProfile::P2_SENSITIVE);
         $this->authorityBinding($user, 'iam.role.manage', 'COMPANY', null, 0, FieldProfile::P1_INTERNAL);
@@ -439,6 +535,240 @@ final class V27CatalogSyncTest extends TestCase
             'aggregate_type' => 'iam_catalog',
         ]);
         $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
+    }
+
+    public function test_security_reduction_ignores_historical_snapshots_and_dead_role_assignments(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
+
+        $activeUser = User::factory()->create(['auth_version' => 2]);
+        $this->authorityBinding($activeUser, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED, 2);
+        $historicalBinding = $this->authorityBinding(
+            $activeUser,
+            'platform.settings.read',
+            'COMPANY',
+            null,
+            0,
+            FieldProfile::P3_RESTRICTED,
+            1,
+            '2025-01-01 00:00:00',
+        );
+        $expiredBinding = $this->authorityBinding(
+            $activeUser,
+            'platform.settings.read',
+            'COMPANY',
+            null,
+            0,
+            FieldProfile::P3_RESTRICTED,
+            2,
+            '2025-06-01 00:00:00',
+            '2026-01-01 00:00:00',
+        );
+
+        $disabledUser = User::factory()->create([
+            'auth_version' => 1,
+            'status' => User::STATUS_DISABLED,
+        ]);
+        $disabledBinding = $this->authorityBinding(
+            $disabledUser,
+            'platform.settings.read',
+            'COMPANY',
+            null,
+            0,
+            FieldProfile::P3_RESTRICTED,
+        );
+
+        $expiredRole = Role::query()->create([
+            'code' => 'EXPIRED_REDUCTION_ROLE',
+            'name' => 'Synthetic expired reduction role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role with an expired user-role window.',
+            'expires_at' => null,
+        ]);
+        $expiredRoleGrant = RoleCapability::query()->create([
+            'role_code' => $expiredRole->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $activeUser->id,
+            'role_code' => $expiredRole->code,
+            'valid_from' => '2025-01-01 00:00:00',
+            'valid_to' => '2026-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic expired role assignment.',
+            'auth_version' => 2,
+            'state' => 'ACTIVE',
+            'revoked_at' => null,
+        ]);
+
+        $revokedRole = Role::query()->create([
+            'code' => 'REVOKED_REDUCTION_ROLE',
+            'name' => 'Synthetic revoked reduction role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic role with a revoked user-role assignment.',
+            'expires_at' => null,
+        ]);
+        $revokedRoleGrant = RoleCapability::query()->create([
+            'role_code' => $revokedRole->code,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P3_RESTRICTED->value,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $activeUser->id,
+            'role_code' => $revokedRole->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic revoked role assignment.',
+            'auth_version' => 2,
+            'state' => 'REVOKED',
+            'revoked_at' => '2026-06-01 00:00:00',
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect live scope'])
+            ->expectsOutputToContain('security reduction: 0 role grant(s) and 1 authority binding(s)')
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'apply live scope',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $newVersion = (int) $activeUser->fresh()->auth_version;
+        $this->assertSame(3, $newVersion);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $activeUser->id,
+            'capability_code' => 'platform.settings.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'auth_version' => $newVersion,
+        ]);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $historicalBinding->fresh()->field_profile);
+        $this->assertSame(1, (int) $historicalBinding->fresh()->auth_version);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $expiredBinding->fresh()->field_profile);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $disabledBinding->fresh()->field_profile);
+        $this->assertSame(User::STATUS_DISABLED, (string) $disabledUser->fresh()->status);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $expiredRoleGrant->fresh()->field_profile);
+        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $revokedRoleGrant->fresh()->field_profile);
+
+        $audit = DB::table('audit_events')
+            ->where('action', 'iam.catalog.security_reduction')
+            ->orderByDesc('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame([(int) $activeUser->id], $metadata['user_ids']);
+        $this->assertSame(1, $metadata['replayed_users']);
+    }
+
+    public function test_security_reduction_orders_and_replays_only_affected_current_users(): void
+    {
+        $this->capabilityRow('platform.settings.read', FieldProfile::P3_RESTRICTED, ['COMPANY']);
+        $first = User::factory()->create(['auth_version' => 1]);
+        $second = User::factory()->create(['auth_version' => 1]);
+        $this->authorityBinding($first, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED);
+        $this->authorityBinding($second, 'platform.settings.read', 'COMPANY', null, 0, FieldProfile::P3_RESTRICTED);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'order affected users',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $audit = DB::table('audit_events')
+            ->where('action', 'iam.catalog.security_reduction')
+            ->orderByDesc('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $metadata = json_decode((string) $audit->metadata_json, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame([(int) $first->id, (int) $second->id], $metadata['user_ids']);
+        $this->assertSame(2, $metadata['replayed_users']);
+        $this->assertSame(2, (int) $first->fresh()->auth_version);
+        $this->assertSame(2, (int) $second->fresh()->auth_version);
+    }
+
+    public function test_malformed_anchor_identity_is_reported_and_trimmed_for_live_grants(): void
+    {
+        $this->capabilityRow('people.employee.read', FieldProfile::P2_SENSITIVE, ['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY']);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->authorityBinding($user, 'people.employee.read', 'COMPANY', 7, 7, FieldProfile::P1_INTERNAL);
+        $this->authorityBinding($user, 'people.employee.read', 'ORG_UNIT', null, 0, FieldProfile::P1_INTERNAL);
+
+        $role = Role::query()->create([
+            'code' => 'MALFORMED_ANCHOR_ROLE',
+            'name' => 'Synthetic malformed anchor role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic custom role proving anchor identity validation.',
+            'expires_at' => null,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_id' => null,
+            'anchor_key' => '0',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'ORG_SUBTREE',
+            'anchor_id' => 88,
+            'anchor_key' => '99',
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $this->currentUserRole($user, $role->code, 1);
+
+        $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect malformed anchors'])
+            ->expectsOutputToContain('security reduction: 2 role grant(s) and 2 authority binding(s)')
+            ->assertExitCode(0);
+
+        $this->artisan('iam:sync-catalog', [
+            '--reason' => 'trim malformed anchors',
+            '--accept-security-reduction' => true,
+        ])->assertExitCode(0);
+
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'auth_version' => 1,
+        ]);
+        $this->assertSame(2, (int) $user->fresh()->auth_version);
+    }
+
+    public function test_template_role_anchor_placeholders_are_not_treated_as_security_reductions(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'template baseline'])->assertExitCode(0);
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->currentUserRole($user, 'HR_SPECIALIST', 1);
+
+        $placeholder = RoleCapability::query()
+            ->where('role_code', 'HR_SPECIALIST')
+            ->where('capability_code', 'people.employee.read')
+            ->where('anchor_type', 'ORG_UNIT')
+            ->sole();
+        $this->assertNull($placeholder->anchor_id);
+        $this->assertSame('0', (string) $placeholder->anchor_key);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'template placeholders remain valid'])
+            ->expectsOutputToContain('Published catalog version 2')
+            ->assertExitCode(0);
+
+        $placeholder->refresh();
+        $this->assertNull($placeholder->anchor_id);
+        $this->assertSame('0', (string) $placeholder->anchor_key);
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void
@@ -588,6 +918,11 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($superRolePageCount, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
         $this->assertSame($userRoleCount, UserRole::query()->where('user_id', (int) $admin->id)->count());
         $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
+        $revisions = IamCatalogRevision::query()->orderBy('version')->get();
+        $this->assertCount(2, $revisions);
+        $this->assertSame([1, 2], $revisions->pluck('version')->map(static fn (mixed $version): int => (int) $version)->all());
+        $this->assertSame(['SUPERSEDED', 'PUBLISHED'], $revisions->pluck('status')->all());
+        $this->assertSame($revisions[0]->registry_digest, $revisions[1]->registry_digest);
     }
 
     /**
@@ -621,6 +956,9 @@ final class V27CatalogSyncTest extends TestCase
         ?int $anchorId,
         int $anchorKey,
         FieldProfile $profile,
+        int $authVersion = 1,
+        string $validFrom = '2026-01-01 00:00:00',
+        string $validTo = '2030-01-01 00:00:00',
     ): AuthorityBinding {
         return AuthorityBinding::query()->create([
             'principal_id' => (int) $user->id,
@@ -630,13 +968,28 @@ final class V27CatalogSyncTest extends TestCase
             'anchor_key' => $anchorKey,
             'field_profile' => $profile->value,
             'purpose_code' => 'SYNTHETIC',
-            'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '2030-01-01 00:00:00',
+            'valid_from' => $validFrom,
+            'valid_to' => $validTo,
             'source_type' => 'ROLE',
             'source_id' => null,
             'source_binding_key' => '',
-            'auth_version' => 1,
-            'created_at' => '2026-01-01 00:00:00',
+            'auth_version' => $authVersion,
+            'created_at' => $validFrom,
+        ]);
+    }
+
+    private function currentUserRole(User $user, string $roleCode, int $authVersion): UserRole
+    {
+        return UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => $roleCode,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic current live role assignment.',
+            'auth_version' => $authVersion,
+            'state' => 'ACTIVE',
+            'revoked_at' => null,
         ]);
     }
 

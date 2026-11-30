@@ -7,6 +7,7 @@ namespace Tests\Feature\Install;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\MfaFactor;
 use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\People\Models\Employment;
@@ -53,7 +54,18 @@ final class InstallCommandTest extends TestCase
         $this->assertSame(0, MfaFactor::query()->whereNotNull('confirmed_at')->count());
         $this->assertNull(User::query()->firstOrFail()->mfa_enrolled_at);
 
-        $this->assertSame(14, Role::query()->where('is_template', true)->count());
+        $this->assertSame(13, Role::query()->count(), 'Installer creates SUPER_ADMIN plus twelve ordinary presets.');
+        $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
+        $this->assertSame(1, RoleCapability::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('capability_code', '*')
+            ->count());
+        $this->assertSame(0, RoleCapability::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('capability_code', '*')
+            ->count());
         // Derive from the code-owned catalog so adding a capability never
         // silently leaves a stale installer assertion behind.
         $this->assertSame(

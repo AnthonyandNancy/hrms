@@ -23,6 +23,8 @@ final class RoleAssignmentTest extends AuthorizationTestSupport
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        $this->makePresetAssignableThroughLegacyReader('PAYROLL_SPECIALIST');
         $actor = $this->roleManager();
         $target = User::factory()->create();
         $this->enableMfa($actor);
@@ -39,6 +41,8 @@ final class RoleAssignmentTest extends AuthorizationTestSupport
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        $this->makePresetAssignableThroughLegacyReader('PAYROLL_SPECIALIST');
         $actor = $this->roleManager();
         $target = User::factory()->create();
         $this->enableMfa($actor);
@@ -57,6 +61,8 @@ final class RoleAssignmentTest extends AuthorizationTestSupport
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        $this->makePresetAssignableThroughLegacyReader('PAYROLL_SPECIALIST');
         $actor = $this->roleManager();
         $target = User::factory()->create();
         $this->enableMfa($actor);
@@ -87,6 +93,8 @@ final class RoleAssignmentTest extends AuthorizationTestSupport
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        $this->makePresetAssignableThroughLegacyReader('PAYROLL_SPECIALIST');
         $actor = $this->roleManager();
         $target = User::factory()->create();
         $this->enableMfa($actor);
@@ -111,6 +119,21 @@ final class RoleAssignmentTest extends AuthorizationTestSupport
         ], $auth)
             ->assertStatus(422)
             ->assertJsonPath('data.reason', 'SOD_RISK_NOT_ACKNOWLEDGED');
+    }
+
+    /**
+     * The role-assignment controller still reads the retired is_template flag
+     * until Steps 6/8/9/10 replace the write path. Populate the legacy
+     * exception-role fixture fields so these tests continue to exercise
+     * anchor validation rather than the out-of-scope legacy branch.
+     */
+    private function makePresetAssignableThroughLegacyReader(string $roleCode): void
+    {
+        $role = Role::query()->whereKey($roleCode)->sole();
+        $role->forceFill([
+            'owner' => 1,
+            'expires_at' => $this->clock->now()->addYear(),
+        ])->save();
     }
 
     private function roleManager(): User

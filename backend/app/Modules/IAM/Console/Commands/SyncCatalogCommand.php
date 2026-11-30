@@ -6,16 +6,19 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\Platform\Contracts\MenuOverrideReader;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
@@ -91,34 +94,14 @@ final class SyncCatalogCommand extends Command
         $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
         $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
-        $reduction = $this->securityReduction($definitions);
-
-        $this->printPlan($capabilityPlan, $pagePlan, $actionPlan, $reduction, (string) $resources['registry_digest'], $dryRun);
 
         if ($dryRun) {
+            $reduction = $this->currentSecurityReduction($definitions, $now, false);
+            $this->printPlan($capabilityPlan, $pagePlan, $actionPlan, $reduction, (string) $resources['registry_digest'], true);
             $this->info('iam:sync-catalog dry run completed; zero database writes were made.');
 
             return self::SUCCESS;
         }
-
-        if ($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== []) {
-            if (! $acceptedReduction) {
-                $this->error(sprintf(
-                    'Refusing to publish a security reduction: %d role grant(s) and %d authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.',
-                    count($reduction['role_grants']),
-                    count($reduction['authority_bindings']),
-                ));
-
-                return self::FAILURE;
-            }
-        }
-
-        $firstPublication = ! IamCatalogRevision::query()->where('status', 'PUBLISHED')->exists();
-        $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
-        $affects = [
-            'role_codes' => $reduction['role_codes'],
-            'user_ids' => $reduction['user_ids'],
-        ];
 
         $result = DB::transaction(function () use (
             $definitions,
@@ -129,18 +112,44 @@ final class SyncCatalogCommand extends Command
             $capabilityPlan,
             $pagePlan,
             $actionPlan,
-            $reduction,
-            $firstPublication,
-            $nextVersion,
+            $acceptedReduction,
             $reason,
             $now,
             $menuOverrides,
             $audit,
             $snapshot,
-            $affects,
         ): array {
-            foreach ($capabilityPlan['upserts'] as $row) {
-                Capability::query()->updateOrCreate(['code' => $row['code']], $row);
+            $reduction = $this->currentSecurityReduction($definitions, $now, true);
+
+            if (($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== [])
+                && ! $acceptedReduction) {
+                return [
+                    'blocked' => true,
+                    'role_grants' => count($reduction['role_grants']),
+                    'authority_bindings' => count($reduction['authority_bindings']),
+                ];
+            }
+
+            $firstPublication = ! IamCatalogRevision::query()->where('status', 'PUBLISHED')->exists();
+            $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+            $affects = [
+                'role_codes' => $reduction['role_codes'],
+                'user_ids' => $reduction['user_ids'],
+            ];
+
+            foreach ($capabilityPlan['create'] as $row) {
+                Capability::query()->create($row);
+            }
+
+            foreach ($capabilityPlan['update'] as $row) {
+                $capability = $existingCapabilities->get((string) $row['code']);
+
+                if (! $capability instanceof Capability) {
+                    continue;
+                }
+
+                unset($row['code']);
+                $capability->forceFill($row)->save();
             }
 
             foreach ($capabilityPlan['retire'] as $code) {
@@ -247,23 +256,17 @@ final class SyncCatalogCommand extends Command
                         'capability_code' => (string) $action['capability_code'],
                         'label_zh' => (string) $action['label'],
                         'sort_order' => $actionIndex + 1,
-                        'state' => 'ACTIVE',
                         'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
                     ];
 
                     if (! $existing instanceof IamPageAction) {
                         IamPageAction::query()->create([
                             ...$row,
+                            'state' => 'ACTIVE',
                             'version' => 1,
                         ]);
 
                         continue;
-                    }
-
-                    $changed = $this->pageActionCodeOwnedFields($existing) !== $row;
-
-                    if ($changed) {
-                        $row['version'] = (int) $existing->version + 1;
                     }
 
                     $existing->forceFill($row)->save();
@@ -288,7 +291,8 @@ final class SyncCatalogCommand extends Command
                     continue;
                 }
 
-                if (! $this->anchorAllowed((string) $grant->anchor_type, $definition)) {
+                if (! $this->anchorAllowed((string) $grant->anchor_type, $definition)
+                    || ! $this->anchorIdentityAllowed($grant)) {
                     $grant->delete();
 
                     continue;
@@ -304,7 +308,8 @@ final class SyncCatalogCommand extends Command
                     continue;
                 }
 
-                if (! $this->anchorAllowed((string) $binding->anchor_type, $definition)) {
+                if (! $this->anchorAllowed((string) $binding->anchor_type, $definition)
+                    || ! $this->anchorIdentityAllowed($binding)) {
                     $binding->delete();
 
                     continue;
@@ -378,6 +383,7 @@ final class SyncCatalogCommand extends Command
             }
 
             return [
+                'blocked' => false,
                 'version' => (int) $revision->version,
                 'capabilities' => count($definitions),
                 'pages' => count($pageCodes),
@@ -388,6 +394,16 @@ final class SyncCatalogCommand extends Command
                 'replayed' => $replayed,
             ];
         });
+
+        if (($result['blocked'] ?? false) === true) {
+            $this->error(sprintf(
+                'Refusing to publish a security reduction: %d role grant(s) and %d authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.',
+                $result['role_grants'],
+                $result['authority_bindings'],
+            ));
+
+            return self::FAILURE;
+        }
 
         $this->info(sprintf(
             'Published catalog version %d: %d capabilities, %d pages, %d actions; replayed %d affected user(s).',
@@ -487,38 +503,43 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array<string, CapabilityDefinition>  $definitions
      * @param  \Illuminate\Support\Collection<string, Capability>  $existing
-     * @return array{upserts: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}
+     * @return array{
+     *     create: list<array<string, mixed>>,
+     *     update: list<array<string, mixed>>,
+     *     added: list<string>,
+     *     changed: list<string>,
+     *     retire: list<string>
+     * }
      */
     private function capabilityPlan(array $definitions, $existing, \Carbon\CarbonImmutable $now): array
     {
-        $upserts = [];
+        $create = [];
+        $update = [];
         $added = [];
         $changed = [];
 
         foreach ($definitions as $code => $definition) {
-            $row = $definition->toCatalogRow();
             $current = $existing->get($code);
 
             if (! $current instanceof Capability) {
                 $added[] = $code;
-                $upserts[] = [
-                    ...$row,
-                    'version' => $definition->version,
+                $create[] = [
+                    ...$definition->toCatalogRow(),
                     'synced_at' => $now,
                 ];
 
                 continue;
             }
 
-            if ($this->capabilityChanged($current, $row)) {
+            $codeOwned = $this->capabilityCodeOwnedFields($definition);
+
+            if ($this->capabilityChanged($current, $codeOwned)) {
                 $changed[] = $code;
             }
 
-            $upserts[] = [
-                ...$row,
-                'version' => $this->capabilityChanged($current, $row)
-                    ? max((int) $current->version + 1, $definition->version)
-                    : max((int) $current->version, $definition->version),
+            $update[] = [
+                'code' => $code,
+                ...$codeOwned,
                 'synced_at' => $now,
             ];
         }
@@ -534,10 +555,28 @@ final class SyncCatalogCommand extends Command
         sort($retire);
 
         return [
-            'upserts' => $upserts,
+            'create' => $create,
+            'update' => $update,
             'added' => $added,
             'changed' => $changed,
             'retire' => $retire,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function capabilityCodeOwnedFields(CapabilityDefinition $definition): array
+    {
+        return [
+            'resource' => $definition->resource,
+            'actions_json' => $definition->actions,
+            'anchor_types_json' => array_map(static fn (AnchorType $anchor): string => $anchor->value, $definition->anchorTypes),
+            'field_profile_max' => $definition->fieldProfileMax->value,
+            'risk' => $definition->risk,
+            'sod_group' => $definition->sodGroup,
+            'description' => $definition->description,
+            'registry_ref' => $definition->registryRef,
         ];
     }
 
@@ -622,7 +661,6 @@ final class SyncCatalogCommand extends Command
                     'capability_code' => (string) $action['capability_code'],
                     'label_zh' => (string) $action['label'],
                     'sort_order' => $index + 1,
-                    'state' => 'ACTIVE',
                     'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
                 ]) {
                     $changed[] = $key;
@@ -648,6 +686,10 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
+     * Calculate reductions from current live authority only. Historical
+     * snapshots, expired/revoked role assignments, disabled users and stale
+     * bindings are never candidates for trimming.
+     *
      * @param  array<string, CapabilityDefinition>  $definitions
      * @return array{
      *     role_grants: list<RoleCapability>,
@@ -656,51 +698,106 @@ final class SyncCatalogCommand extends Command
      *     user_ids: list<int>
      * }
      */
-    private function securityReduction(array $definitions): array
+    private function currentSecurityReduction(array $definitions, \Carbon\CarbonImmutable $now, bool $lock): array
     {
         $roleGrants = [];
         $authorityBindings = [];
-        $roleCodes = [];
-        $userIds = [];
+        $affectedRoleCodes = [];
+        $affectedUserIds = [];
+        /** @var array<string, array<int, true>> $roleUserIds */
+        $roleUserIds = [];
 
-        foreach (RoleCapability::query()->orderBy('id')->get() as $grant) {
-            $definition = $definitions[$grant->capability_code] ?? null;
+        $users = User::query()
+            ->where('status', User::STATUS_ACTIVE)
+            ->orderBy('id')
+            ->when($lock, static fn ($query) => $query->lockForUpdate())
+            ->get();
 
-            if (! $definition instanceof CapabilityDefinition || $this->grantAllowed($grant, $definition)) {
-                continue;
+        foreach ($users as $user) {
+            $userId = (int) $user->id;
+            $authVersion = (int) $user->auth_version;
+
+            $userRoles = UserRole::query()
+                ->where('user_id', $userId)
+                ->where('auth_version', $authVersion)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where('valid_from', '<=', $now)
+                ->where(static fn ($query) => $query
+                    ->whereNull('valid_to')
+                    ->orWhere('valid_to', '>', $now))
+                ->whereHas('role', static fn ($query) => $query
+                    ->where('status', 'ACTIVE')
+                    ->where(static fn ($roleQuery) => $roleQuery
+                        ->whereNull('expires_at')
+                        ->orWhere('expires_at', '>', $now)))
+                ->orderBy('id')
+                ->when($lock, static fn ($query) => $query->lockForUpdate())
+                ->get();
+
+            foreach ($userRoles as $userRole) {
+                $roleUserIds[(string) $userRole->role_code][$userId] = true;
             }
 
-            $roleGrants[] = $grant;
-            $roleCodes[$grant->role_code] = true;
+            $bindings = BindingValidity::whereActiveOn(
+                AuthorityBinding::query()
+                    ->where('principal_id', $userId)
+                    ->where('auth_version', $authVersion),
+                $now->toDateString(),
+            )
+                ->orderBy('id')
+                ->when($lock, static fn ($query) => $query->lockForUpdate())
+                ->get();
 
-            foreach (UserRole::query()
-                ->where('role_code', $grant->role_code)
-                ->pluck('user_id') as $userId) {
-                $userIds[(int) $userId] = true;
+            foreach ($bindings as $binding) {
+                $definition = $definitions[$binding->capability_code] ?? null;
+
+                if (! $definition instanceof CapabilityDefinition || $this->grantAllowed($binding, $definition)) {
+                    continue;
+                }
+
+                $authorityBindings[] = $binding;
+                $affectedUserIds[$userId] = true;
             }
         }
 
-        foreach (AuthorityBinding::query()->orderBy('id')->get() as $binding) {
-            $definition = $definitions[$binding->capability_code] ?? null;
+        $liveRoleCodes = array_keys($roleUserIds);
+        sort($liveRoleCodes);
 
-            if (! $definition instanceof CapabilityDefinition || $this->grantAllowed($binding, $definition)) {
-                continue;
+        if ($liveRoleCodes !== []) {
+            $grants = RoleCapability::query()
+                ->whereIn('role_code', $liveRoleCodes)
+                ->orderBy('id')
+                ->when($lock, static fn ($query) => $query->lockForUpdate())
+                ->get();
+
+            foreach ($grants as $grant) {
+                $definition = $definitions[$grant->capability_code] ?? null;
+
+                if (! $definition instanceof CapabilityDefinition || $this->grantAllowed($grant, $definition)) {
+                    continue;
+                }
+
+                $roleGrants[] = $grant;
+                $roleCode = (string) $grant->role_code;
+                $affectedRoleCodes[$roleCode] = true;
+
+                foreach (array_keys($roleUserIds[$roleCode] ?? []) as $userId) {
+                    $affectedUserIds[(int) $userId] = true;
+                }
             }
-
-            $authorityBindings[] = $binding;
-            $userIds[(int) $binding->principal_id] = true;
         }
 
-        $roles = array_keys($roleCodes);
-        sort($roles);
-        $users = array_keys($userIds);
-        sort($users);
+        $roleCodes = array_keys($affectedRoleCodes);
+        sort($roleCodes);
+        $userIds = array_keys($affectedUserIds);
+        sort($userIds);
 
         return [
             'role_grants' => $roleGrants,
             'authority_bindings' => $authorityBindings,
-            'role_codes' => $roles,
-            'user_ids' => $users,
+            'role_codes' => $roleCodes,
+            'user_ids' => $userIds,
         ];
     }
 
@@ -712,7 +809,56 @@ final class SyncCatalogCommand extends Command
             return false;
         }
 
-        return $this->anchorAllowed((string) $grant->anchor_type, $definition);
+        if (! $this->anchorAllowed((string) $grant->anchor_type, $definition)) {
+            return false;
+        }
+
+        return $this->anchorIdentityAllowed($grant);
+    }
+
+    private function anchorIdentityAllowed(RoleCapability|AuthorityBinding $grant): bool
+    {
+        $anchor = AnchorType::tryFrom((string) $grant->anchor_type);
+
+        if ($anchor === null) {
+            return false;
+        }
+
+        $anchorId = $grant->anchor_id;
+        $anchorKey = (string) ($grant->anchor_key ?? '');
+
+        if (! $anchor->requiresAnchorId()) {
+            return $anchorId === null && $anchorKey === '0';
+        }
+
+        if ($anchorId !== null && $anchorId > 0 && $anchorKey === (string) $anchorId) {
+            return true;
+        }
+
+        return $grant instanceof RoleCapability
+            && $anchorId === null
+            && $anchorKey === '0'
+            && $this->templateAnchorPlaceholderAllowed($grant);
+    }
+
+    private function templateAnchorPlaceholderAllowed(RoleCapability $grant): bool
+    {
+        $template = RoleTemplateCatalog::find((string) $grant->role_code);
+
+        if ($template === null) {
+            return false;
+        }
+
+        $anchor = AnchorType::tryFrom((string) $grant->anchor_type);
+
+        foreach ($template->grants as $templateGrant) {
+            if ($templateGrant->capabilityCode === (string) $grant->capability_code
+                && $templateGrant->anchorType === $anchor) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function anchorAllowed(string $anchorType, CapabilityDefinition $definition): bool
@@ -754,7 +900,7 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @return array{page_code: string, action_key: string, capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}
+     * @return array{page_code: string, action_key: string, capability_code: string, label_zh: string, sort_order: int, registry_ref: string}
      */
     private function pageActionCodeOwnedFields(IamPageAction $action): array
     {
@@ -764,7 +910,6 @@ final class SyncCatalogCommand extends Command
             'capability_code' => (string) $action->capability_code,
             'label_zh' => (string) $action->label_zh,
             'sort_order' => (int) $action->sort_order,
-            'state' => (string) $action->state,
             'registry_ref' => (string) $action->registry_ref,
         ];
     }
@@ -775,7 +920,7 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @param  array{upserts: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}  $capabilityPlan
+     * @param  array{create: list<array<string, mixed>>, update: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}  $capabilityPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $pagePlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $actionPlan
      * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, user_ids: list<int>}  $reduction
