@@ -821,16 +821,12 @@ final class SyncCatalogCommand extends Command
                 'route_key' => null,
                 'component_key' => null,
                 'required_read_code' => null,
-                'name_zh' => (string) $directory['label'],
-                'sort_order' => (int) $directory['order'],
             ];
             $actual = [
                 'node_type' => (string) $current->node_type,
                 'route_key' => $current->route_key,
                 'component_key' => $current->component_key,
                 'required_read_code' => $current->required_read_code,
-                'name_zh' => (string) $current->name_zh,
-                'sort_order' => (int) $current->sort_order,
             ];
 
             if ($actual !== $expected) {
@@ -1450,6 +1446,10 @@ final class SyncCatalogCommand extends Command
                 $reduction['affected_user_ids'] === [] ? '(none)' : implode(', ', array_map('strval', $reduction['affected_user_ids'])),
                 $reduction['replayed_user_ids'] === [] ? '(none)' : implode(', ', array_map('strval', $reduction['replayed_user_ids'])),
             ));
+            $this->warn(
+                'security-reduction affected_roles='
+                .($reduction['role_codes'] === [] ? '(none)' : implode(', ', $reduction['role_codes'])),
+            );
         }
     }
 }

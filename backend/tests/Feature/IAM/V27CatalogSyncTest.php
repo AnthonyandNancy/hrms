@@ -850,6 +850,7 @@ final class V27CatalogSyncTest extends TestCase
 
         $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect unassigned reduction'])
             ->expectsOutputToContain('security reduction: 1 role grant(s) and 0 authority binding(s)')
+            ->expectsOutputToContain('affected_roles=UNASSIGNED_REDUCTION_ROLE')
             ->assertExitCode(0);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'refuse unassigned reduction'])
@@ -1002,6 +1003,7 @@ final class V27CatalogSyncTest extends TestCase
 
         $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'inspect inactive roles'])
             ->expectsOutputToContain('security reduction: 2 role grant(s) and 0 authority binding(s)')
+            ->expectsOutputToContain('affected_roles=DISABLED_REDUCTION_ROLE, DRAFT_REDUCTION_ROLE')
             ->assertExitCode(0);
 
         $this->artisan('iam:sync-catalog', [
@@ -1128,8 +1130,11 @@ final class V27CatalogSyncTest extends TestCase
         $changedDirectory = IamPage::query()
             ->where('page_code', $directoryCodes[0])
             ->sole();
-        $changedOrder = (int) $changedDirectory->sort_order;
-        $changedDirectory->forceFill(['sort_order' => -99])->save();
+        $changedDirectory->forceFill([
+            'name_zh' => 'Synthetic DB-owned directory name',
+            'sort_order' => -99,
+            'route_key' => 'tampered-directory-route',
+        ])->save();
         $obsoleteDirectory = IamPage::query()->create([
             'page_code' => 'menu-group-obsolete',
             'node_type' => 'DIRECTORY',
@@ -1153,7 +1158,10 @@ final class V27CatalogSyncTest extends TestCase
             ->expectsOutputToContain('published-node summary: pages=37 directories='.$directoryCount.' total='.$publishedNodeCount)
             ->assertExitCode(0);
 
-        $this->assertSame($changedOrder, (int) $changedDirectory->fresh()->sort_order);
+        $changedDirectory->refresh();
+        $this->assertSame('Synthetic DB-owned directory name', (string) $changedDirectory->name_zh);
+        $this->assertSame(-99, (int) $changedDirectory->sort_order);
+        $this->assertNull($changedDirectory->route_key);
         $this->assertSame('RETIRED', (string) $obsoleteDirectory->fresh()->state);
         $secondRevision = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
         $secondDiff = $secondRevision->diff_json;
