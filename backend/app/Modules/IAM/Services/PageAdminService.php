@@ -16,7 +16,6 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -65,6 +64,11 @@ final class PageAdminService
         'version' => 'version',
     ];
 
+    /** @var array<int, list<string>> */
+    private array $descendantCache = [];
+
+    private bool $descendantCacheActive = false;
+
     public function __construct(
         private readonly RegisteredResourceCatalog $registered,
         private readonly CapabilityCatalog $capabilities,
@@ -90,35 +94,43 @@ final class PageAdminService
      */
     public function list(array $filters): array
     {
-        $catalogVersion = $this->catalogVersion();
-        $rows = $this->pageRows($catalogVersion);
-        $filtered = array_values(array_filter(
-            $rows,
-            fn (array $row): bool => $this->matchesFilters($row, $filters),
-        ));
+        $this->descendantCacheActive = true;
+        $this->descendantCache = [];
 
-        $sort = isset(self::SORT_FIELDS[(string) ($filters['sort'] ?? '')])
-            ? (string) $filters['sort']
-            : 'sort_order';
-        $direction = strtolower((string) ($filters['direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
-        $this->sortRows($filtered, self::SORT_FIELDS[$sort], $direction);
+        try {
+            $catalogVersion = $this->catalogVersion();
+            $rows = $this->pageRows($catalogVersion);
+            $filtered = array_values(array_filter(
+                $rows,
+                fn (array $row): bool => $this->matchesFilters($row, $filters),
+            ));
 
-        $page = max(1, (int) ($filters['page'] ?? 1));
-        $pageSize = max(1, min(100, (int) ($filters['page_size'] ?? 20)));
-        $total = count($filtered);
-        $items = array_slice($filtered, ($page - 1) * $pageSize, $pageSize);
+            $sort = isset(self::SORT_FIELDS[(string) ($filters['sort'] ?? '')])
+                ? (string) $filters['sort']
+                : 'sort_order';
+            $direction = strtolower((string) ($filters['direction'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
+            $this->sortRows($filtered, self::SORT_FIELDS[$sort], $direction);
 
-        return [
-            'items' => array_values($items),
-            'tree' => $this->tree($filtered),
-            'page' => $page,
-            'page_size' => $pageSize,
-            'total' => $total,
-            'catalog_version' => $catalogVersion,
-            'sort' => $sort,
-            'direction' => $direction,
-            'source_hash' => hash('sha256', json_encode($filtered, JSON_THROW_ON_ERROR)),
-        ];
+            $page = max(1, (int) ($filters['page'] ?? 1));
+            $pageSize = max(1, min(100, (int) ($filters['page_size'] ?? 20)));
+            $total = count($filtered);
+            $items = array_slice($filtered, ($page - 1) * $pageSize, $pageSize);
+
+            return [
+                'items' => array_values($items),
+                'tree' => $this->tree($filtered),
+                'page' => $page,
+                'page_size' => $pageSize,
+                'total' => $total,
+                'catalog_version' => $catalogVersion,
+                'sort' => $sort,
+                'direction' => $direction,
+                'source_hash' => hash('sha256', json_encode($filtered, JSON_THROW_ON_ERROR)),
+            ];
+        } finally {
+            $this->descendantCacheActive = false;
+            $this->descendantCache = [];
+        }
     }
 
     /**
@@ -590,20 +602,20 @@ final class PageAdminService
     /**
      * @return array<string, mixed>
      */
-    public function sync(string $reason, bool $dryRun, int $actorId, ?int $expectedCatalogVersion = null): array
+    public function sync(string $reason, bool $dryRun, int $actorId, int $expectedCatalogVersion): array
     {
-        $this->assertCatalogVersion($expectedCatalogVersion, false);
-        $preview = $this->syncCatalog->preview();
-
-        if (isset($preview['error'])) {
-            throw PageAdminException::conflict(
-                'CATALOG_SYNC_PREVIEW_FAILED',
-                'The compiled catalog could not be previewed.',
-                ['error' => (string) $preview['error']],
-            );
-        }
-
         if ($dryRun) {
+            $this->assertCatalogVersion($expectedCatalogVersion, false);
+            $preview = $this->syncCatalog->preview();
+
+            if (isset($preview['error'])) {
+                throw PageAdminException::conflict(
+                    'CATALOG_SYNC_PREVIEW_FAILED',
+                    'The compiled catalog could not be previewed.',
+                    ['error' => (string) $preview['error']],
+                );
+            }
+
             return [
                 'dry_run' => true,
                 'catalog_version' => (int) $preview['catalog_version'],
@@ -611,31 +623,54 @@ final class PageAdminService
             ];
         }
 
-        $exitCode = Artisan::call('iam:sync-catalog', [
-            '--reason' => $reason,
-        ]);
-        $output = trim(Artisan::output());
+        $result = $this->syncCatalog->publish(
+            $expectedCatalogVersion,
+            $reason,
+            $actorId,
+        );
 
-        if ($exitCode !== 0) {
+        if (($result['status'] ?? null) === 'version_conflict') {
             throw PageAdminException::conflict(
-                'CATALOG_SYNC_FAILED',
-                'The compiled catalog could not be published.',
-                ['exit_code' => $exitCode, 'output' => $output],
+                'CATALOG_VERSION_CONFLICT',
+                'The page catalog changed since it was loaded.',
+                [
+                    'expected_catalog_version' => (int) $result['expected_catalog_version'],
+                    'current_catalog_version' => (int) $result['current_catalog_version'],
+                ],
             );
         }
 
-        $revision = IamCatalogRevision::query()
-            ->where('status', 'PUBLISHED')
-            ->latest('version')
-            ->first();
-
-        if ($revision instanceof IamCatalogRevision) {
-            $revision->forceFill(['actor_user_id' => $actorId])->save();
+        if (($result['status'] ?? null) === 'invalid') {
+            throw PageAdminException::conflict(
+                'CATALOG_SYNC_FAILED',
+                'The compiled catalog could not be published.',
+                [
+                    'error' => (string) ($result['error'] ?? 'Catalog plan is invalid.'),
+                    'retirement_conflicts' => $result['retirement_conflicts'] ?? [],
+                ],
+            );
         }
 
-        $catalogVersion = $revision instanceof IamCatalogRevision
-            ? (int) $revision->version
-            : $this->catalogVersion();
+        if (($result['status'] ?? null) === 'blocked') {
+            throw PageAdminException::conflict(
+                'CATALOG_SYNC_FAILED',
+                'The compiled catalog requires an accepted security reduction.',
+                [
+                    'role_grants' => (int) $result['role_grants'],
+                    'authority_bindings' => (int) $result['authority_bindings'],
+                ],
+            );
+        }
+
+        if (($result['status'] ?? null) !== 'published') {
+            throw PageAdminException::conflict(
+                'CATALOG_SYNC_FAILED',
+                'The compiled catalog did not produce a publication result.',
+            );
+        }
+
+        $catalogVersion = (int) $result['version'];
+        $diff = $result['diff'];
 
         $this->audit->record(
             actorUserId: $actorId,
@@ -644,14 +679,14 @@ final class PageAdminService
             aggregateId: (string) $catalogVersion,
             metadata: [
                 'reason' => $reason,
-                'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $preview['diff'],
+                'diff' => $diff,
             ],
         );
 
         return [
             'dry_run' => false,
             'catalog_version' => $catalogVersion,
-            'diff' => $revision instanceof IamCatalogRevision ? $revision->diff_json : $preview['diff'],
+            'diff' => $diff,
         ];
     }
 
@@ -1182,27 +1217,89 @@ final class PageAdminService
     }
 
     /**
+     * @param  \Illuminate\Support\Collection<int, IamPage>  $models
+     */
+    private function primeDescendantCache($models): void
+    {
+        if (! $this->descendantCacheActive) {
+            return;
+        }
+
+        $children = [];
+
+        foreach ($models as $model) {
+            if ($model->parent_id !== null) {
+                $children[(int) $model->parent_id][] = $model;
+            }
+        }
+
+        foreach ($models as $model) {
+            $pageId = (int) $model->id;
+            $stack = $children[$pageId] ?? [];
+            $seen = [$pageId => true];
+            $result = [];
+
+            while ($stack !== []) {
+                /** @var IamPage $child */
+                $child = array_pop($stack);
+                $childId = (int) $child->id;
+
+                if (isset($seen[$childId])) {
+                    continue;
+                }
+
+                $seen[$childId] = true;
+                $result[] = (string) $child->page_code;
+
+                foreach ($children[$childId] ?? [] as $grandChild) {
+                    $stack[] = $grandChild;
+                }
+            }
+
+            sort($result);
+            $this->descendantCache[$pageId] = $result;
+        }
+    }
+
+    /**
      * @return list<string>
      */
     private function descendantPageCodes(IamPage $page): array
     {
-        $rows = IamPage::query()->get()->keyBy('id');
-        $childCodes = IamPage::query()
-            ->where('parent_id', (int) $page->id)
+        $pageId = (int) $page->id;
+
+        if ($this->descendantCacheActive && array_key_exists($pageId, $this->descendantCache)) {
+            return $this->descendantCache[$pageId];
+        }
+
+        $stack = IamPage::query()
+            ->where('parent_id', $pageId)
             ->orderBy('page_code')
-            ->get();
+            ->get()
+            ->all();
+        $seen = [$pageId => true];
         $result = [];
-        $stack = $childCodes->all();
 
         while ($stack !== []) {
             /** @var IamPage $child */
             $child = array_pop($stack);
+            $childId = (int) $child->id;
+
+            if (isset($seen[$childId])) {
+                continue;
+            }
+
+            $seen[$childId] = true;
             $result[] = (string) $child->page_code;
-            $grandChildren = IamPage::query()->where('parent_id', (int) $child->id)->get()->all();
+            $grandChildren = IamPage::query()->where('parent_id', $childId)->get()->all();
             $stack = [...$stack, ...$grandChildren];
         }
 
         sort($result);
+
+        if ($this->descendantCacheActive) {
+            $this->descendantCache[$pageId] = $result;
+        }
 
         return $result;
     }
@@ -1328,6 +1425,7 @@ final class PageAdminService
             ->orderBy('sort_order')
             ->orderBy('page_code')
             ->get();
+        $this->primeDescendantCache($models);
         $byId = $models->keyBy(static fn (IamPage $page): int => (int) $page->id);
         $rows = [];
 

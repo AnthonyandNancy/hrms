@@ -2406,3 +2406,15 @@ Verification:
   - Add/Modify `V27LegacyIamBoundaryTest.php`、`V27AuthorizationMaterializerTest.php`、`V27AdminProtectionTest.php`、`AuthorizationSnapshotReplayTest.php`、`SodRiskAcknowledgementTest.php`、角色/用户授权 API 测试与 binding fixtures
 - 风险与验证：ROLE authority 只由 `RoleAuthorityPlanner` 从当前角色定义/有效 user_role/anchor 生成；snapshot 不复制持久化 ROLE 行；manual/direct/history、disabled/enable、exactly-once replay、actual anchor/validity、reserved role code 与 wildcard provenance 均有负向测试。运行 Step 6 exact/coupled/whole Authorization、arch:test、capability:audit、actions:check、Pint/PHPStan、diff check。
 - 明确 BLOCKED：MySQL 真实并发锁交错证据、COMPANY 持有者下 CASE/PAYROLL 独立存在性（Shared contract 限制）、OpenAPI/frontend 角色响应迁移（Step 9/12）。
+
+### Adjustment 13 — Step 7 re-review: atomic catalog apply, retirement safety and origin backfill
+
+- 状态：Step 7 re-review 后按用户指示执行；UI 仍交 Step 12。
+- 新增/修改范围：
+  - `SyncCatalogCommand` 增加事务内 `publish(expectedCatalogVersion, reason, actorUserId)`：锁定并复核 `PUBLISHED` revision，在同一事务内重建 apply plan；CLI apply 与 PageAdmin sync 共用；dry-run preview 保持只读。
+  - Step 7 sync 增加 stale-version/并发写入回归，要求 409 且无 catalog/page/action/audit 写入。
+  - 目录/页面退役前检查受保护节点及模拟 reparent 后的子树；compiled menu key 变化时先把受影响页面原子迁移到新目录，并将新保护祖先置为 ACTIVE。
+  - `100300_add_origin_to_iam_pages` 对 pre-origin API 目录按 `node_type=DIRECTORY AND created_by IS NOT NULL` 回填 `MANUAL`；增加 pre-origin schema upgrade + sync preservation 测试。
+  - 页面列表的 descendant 扫描增加 visited set 与 per-list subtree cache；增加 malformed direct parent cycle 测试。
+  - Tests: `V27CatalogSyncTest`, `V27PageAdminApiTest`, `V27IamSchemaTest`。
+- 验证：运行 Step 7 exact/coupled/contract/OpenAPI/actions/page-components/typecheck/Pint/PHPStan/arch/capability/diff；full `gate:all` 仍为 **NOT RUN**。

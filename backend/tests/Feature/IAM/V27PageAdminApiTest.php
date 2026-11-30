@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\Role;
@@ -243,6 +244,21 @@ final class V27PageAdminApiTest extends TestCase
         ], $this->writeHeaders($headers, 'protected-login-disable'))
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'PROTECTED_PAGE_IMMUTABLE');
+    }
+
+    public function test_page_list_survives_a_malformed_parent_cycle_without_hanging(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $left = $this->createDirectory($headers, '合成环目录甲', 'cycle-list-left', 0);
+        $right = $this->createDirectory($headers, '合成环目录乙', 'cycle-list-right', (int) $left['catalog_version']);
+        IamPage::query()->whereKey((int) $left['id'])->update(['parent_id' => (int) $right['id']]);
+        IamPage::query()->whereKey((int) $right['id'])->update(['parent_id' => (int) $left['id']]);
+
+        $response = $this->getJson('/v1/system/pages?type=DIRECTORY')->assertOk();
+
+        $this->assertSame(3, (int) $response->json('data.total'));
+        $this->assertCount(3, $response->json('data.items'));
     }
 
     public function test_api_directory_requires_explicit_publish_before_children_can_activate(): void
@@ -522,6 +538,42 @@ final class V27PageAdminApiTest extends TestCase
             'status' => 'PUBLISHED',
             'actor_user_id' => (int) $actor->id,
         ]);
+    }
+
+    public function test_sync_apply_rejects_catalog_changed_after_preview_without_writes(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+
+        $firstDirectory = $this->createDirectory($headers, '合成并发目录甲', 'concurrent-one', 0);
+        $preview = $this->postJson('/v1/system/pages/sync', [
+            'reason' => '合成并发预演。',
+            'dry_run' => true,
+            'catalog_version' => $firstDirectory['catalog_version'],
+        ], $this->writeHeaders($headers, 'concurrent-preview'))
+            ->assertOk()
+            ->json('data');
+
+        $this->createDirectory(
+            $headers,
+            '合成并发目录乙',
+            'concurrent-two',
+            (int) $preview['catalog_version'],
+        );
+
+        $pageCount = IamPage::query()->count();
+        $revisionCount = IamCatalogRevision::query()->count();
+
+        $this->postJson('/v1/system/pages/sync', [
+            'reason' => '合成并发发布。',
+            'dry_run' => false,
+            'catalog_version' => $preview['catalog_version'],
+        ], $this->writeHeaders($headers, 'concurrent-apply'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT');
+
+        $this->assertSame($pageCount, IamPage::query()->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertDatabaseMissing('iam_pages', ['page_code' => 'attendance']);
     }
 
     public function test_registered_resources_are_compiled_safe_and_only_active_pages_are_bindable(): void

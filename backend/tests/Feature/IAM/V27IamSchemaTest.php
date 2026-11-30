@@ -143,6 +143,72 @@ final class V27IamSchemaTest extends TestCase
         $this->assertContains('user_role_id', $this->foreignKeyColumns('user_role_anchors'));
     }
 
+    public function test_origin_upgrade_backfills_api_created_directories_as_manual(): void
+    {
+        Schema::table('iam_pages', function (Blueprint $table): void {
+            $table->dropIndex('iam_pages_origin_idx');
+        });
+        Schema::table('iam_pages', function (Blueprint $table): void {
+            $table->dropColumn('origin');
+        });
+
+        DB::table('iam_pages')->insert([
+            [
+                'page_code' => 'api-created-directory-before-origin',
+                'node_type' => 'DIRECTORY',
+                'name_zh' => 'Synthetic API directory before origin',
+                'sort_order' => 1,
+                'menu_visible' => true,
+                'state' => 'ACTIVE',
+                'protected' => false,
+                'version' => 1,
+                'created_by' => 42,
+                'updated_by' => 42,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'page_code' => 'catalog-directory-before-origin',
+                'node_type' => 'DIRECTORY',
+                'name_zh' => 'Synthetic catalog directory before origin',
+                'sort_order' => 2,
+                'menu_visible' => true,
+                'state' => 'ACTIVE',
+                'protected' => false,
+                'version' => 1,
+                'created_by' => null,
+                'updated_by' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        $migration = require database_path('migrations/2026_11_30_100300_add_origin_to_iam_pages.php');
+        $migration->up();
+
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'api-created-directory-before-origin',
+            'origin' => IamPage::ORIGIN_MANUAL,
+        ]);
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'catalog-directory-before-origin',
+            'origin' => IamPage::ORIGIN_CATALOG,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'origin upgrade preservation'])->assertExitCode(0);
+
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'api-created-directory-before-origin',
+            'state' => 'ACTIVE',
+            'origin' => IamPage::ORIGIN_MANUAL,
+        ]);
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'catalog-directory-before-origin',
+            'state' => 'RETIRED',
+            'origin' => IamPage::ORIGIN_CATALOG,
+        ]);
+    }
+
     public function test_v27_tables_are_owned_by_iam_in_the_architecture_scanner(): void
     {
         $owned = ModuleBoundaryScanner::TABLE_OWNERS['IAM'];

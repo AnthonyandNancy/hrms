@@ -89,6 +89,133 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($preview['menu'], $revision->diff_json['menu']);
     }
 
+    public function test_publish_rechecks_expected_catalog_version_inside_transaction_and_writes_nothing_on_stale_preview(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'atomic apply baseline'])->assertExitCode(0);
+        $preview = app(SyncCatalogCommand::class)->preview();
+        $this->assertSame(1, (int) $preview['catalog_version']);
+
+        $published = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
+        $published->forceFill(['status' => 'SUPERSEDED'])->save();
+        IamCatalogRevision::query()->create([
+            'version' => 2,
+            'registry_digest' => str_repeat('b', 64),
+            'status' => 'PUBLISHED',
+            'diff_json' => ['concurrent' => true],
+            'reason' => 'Synthetic concurrent catalog publication',
+            'published_at' => now(),
+        ]);
+        IamPage::query()->create([
+            'page_code' => 'concurrent-manual-directory',
+            'node_type' => 'DIRECTORY',
+            'parent_id' => null,
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => 'Synthetic concurrent directory',
+            'icon_key' => 'Menu',
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => null,
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_MANUAL,
+            'version' => 1,
+        ]);
+
+        $pageCount = IamPage::query()->count();
+        $revisionCount = IamCatalogRevision::query()->count();
+        $auditCount = DB::table('audit_events')->count();
+
+        $result = app(SyncCatalogCommand::class)->publish(
+            1,
+            'stale atomic apply after preview',
+            null,
+        );
+
+        $this->assertSame('version_conflict', $result['status']);
+        $this->assertSame(1, (int) $result['expected_catalog_version']);
+        $this->assertSame(2, (int) $result['current_catalog_version']);
+        $this->assertSame($pageCount, IamPage::query()->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, DB::table('audit_events')->count());
+    }
+
+    public function test_sync_refuses_to_retire_a_removed_compiled_protected_page(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'protected retirement baseline'])->assertExitCode(0);
+
+        $resources = (new RegisteredResourceCatalog)->resources();
+        unset($resources['pages']['system-pages']);
+        $this->bindRegisteredResources($resources);
+
+        $pageCount = IamPage::query()->count();
+        $revisionCount = IamCatalogRevision::query()->count();
+
+        $preview = app(SyncCatalogCommand::class)->preview();
+        $this->assertArrayHasKey('error', $preview);
+        $this->assertStringContainsString('protected', (string) $preview['error']);
+
+        $result = app(SyncCatalogCommand::class)->publish(
+            1,
+            'attempted protected page removal',
+            null,
+        );
+
+        $this->assertSame('invalid', $result['status']);
+        $this->assertSame($pageCount, IamPage::query()->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'system-pages')->sole()->state);
+    }
+
+    public function test_menu_key_change_reparents_protected_page_to_an_active_new_directory(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'menu key change baseline'])->assertExitCode(0);
+
+        $resources = (new RegisteredResourceCatalog)->resources();
+        $oldMenuKey = (string) $resources['pages']['system-pages']['menu_key'];
+        $newMenuKey = 'menu-group-synthetic-system-review';
+        $newLabel = '合成系统管理评审';
+        $newMenu = $resources['menus'][$oldMenuKey];
+        $newMenu['menu_key'] = $newMenuKey;
+        $newMenu['label'] = $newLabel;
+
+        foreach ($resources['pages'] as $pageCode => $page) {
+            if ((string) ($page['menu_key'] ?? '') !== $oldMenuKey) {
+                continue;
+            }
+
+            $resources['pages'][$pageCode]['menu_key'] = $newMenuKey;
+            $resources['pages'][$pageCode]['menu']['key'] = $newMenuKey;
+            $resources['pages'][$pageCode]['menu']['group'] = $newLabel;
+        }
+
+        unset($resources['menus'][$oldMenuKey]);
+        $resources['menus'][$newMenuKey] = $newMenu;
+        $this->bindRegisteredResources($resources);
+
+        $preview = app(SyncCatalogCommand::class)->preview();
+        $this->assertArrayNotHasKey('error', $preview);
+        $this->assertContains($newMenuKey, $preview['diff']['directories']['added']);
+        $this->assertContains($oldMenuKey, $preview['diff']['directories']['retired']);
+
+        $result = app(SyncCatalogCommand::class)->publish(
+            1,
+            'menu key change',
+            null,
+        );
+        $this->assertSame('published', $result['status']);
+
+        $systemPages = IamPage::query()->where('page_code', 'system-pages')->sole();
+        $newDirectory = IamPage::query()->where('page_code', $newMenuKey)->sole();
+        $oldDirectory = IamPage::query()->where('page_code', $oldMenuKey)->sole();
+        $this->assertSame((int) $newDirectory->id, (int) $systemPages->parent_id);
+        $this->assertSame('ACTIVE', (string) $newDirectory->state);
+        $this->assertSame('RETIRED', (string) $oldDirectory->state);
+        $this->assertSame('ACTIVE', (string) $systemPages->state);
+        $this->assertSame(2, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole()->version);
+    }
+
     public function test_first_publication_activates_the_complete_generated_baseline_and_records_one_revision(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'v27 baseline'])
@@ -1517,6 +1644,20 @@ final class V27CatalogSyncTest extends TestCase
             'auth_version' => $authVersion,
             'created_at' => $validFrom,
         ]);
+    }
+
+    /**
+     * Bind a synthetic compiled contract for menu-key/removal migration tests.
+     *
+     * @param  array<string, mixed>  $resources
+     */
+    private function bindRegisteredResources(array $resources): void
+    {
+        $catalog = new RegisteredResourceCatalog;
+        $property = (new \ReflectionClass($catalog))->getProperty('resources');
+        $property->setAccessible(true);
+        $property->setValue($catalog, $resources);
+        $this->app->instance(RegisteredResourceCatalog::class, $catalog);
     }
 
     /**

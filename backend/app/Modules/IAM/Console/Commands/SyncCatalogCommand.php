@@ -41,33 +41,8 @@ final class SyncCatalogCommand extends Command
         CapabilityCatalog $catalog,
         RegisteredResourceCatalog $registered,
         Clock $clock,
-        AuditRecorder $audit,
-        AuthorizationSnapshot $snapshot,
     ): int {
-        $plan = $this->preparePlan($catalog, $registered, $clock, false);
-
-        if (($plan['error'] ?? null) !== null) {
-            $this->error((string) $plan['error']);
-
-            return self::FAILURE;
-        }
-
-        $resources = $plan['resources'];
-        $definitions = $plan['definitions'];
-        $existingCapabilities = $plan['existingCapabilities'];
-        $existingPages = $plan['existingPages'];
-        $existingActions = $plan['existingActions'];
-        $publicationPages = $plan['publicationPages'];
-        $capabilityPlan = $plan['capabilityPlan'];
-        $directories = $plan['directories'];
-        $directoryPlan = $plan['directoryPlan'];
-        $pagePlan = $plan['pagePlan'];
-        $actionPlan = $plan['actionPlan'];
-        $menuEvidence = $plan['menuEvidence'];
-        $publishedNodeCount = (int) $menuEvidence['published_nodes'];
-        $now = $plan['now'];
         $dryRun = (bool) $this->option('dry-run');
-        $acceptedReduction = (bool) $this->option('accept-security-reduction');
         $reason = trim((string) $this->option('reason'));
 
         if ($reason === '') {
@@ -75,16 +50,24 @@ final class SyncCatalogCommand extends Command
         }
 
         if ($dryRun) {
+            $plan = $this->preparePlan($catalog, $registered, $clock, false);
+
+            if (($plan['error'] ?? null) !== null) {
+                $this->error((string) $plan['error']);
+
+                return self::FAILURE;
+            }
+
             $reduction = $plan['reduction'];
             $preview = $this->canonicalPreview($plan, $reduction);
             $this->printPlan(
-                $capabilityPlan,
-                $pagePlan,
-                $directoryPlan,
-                $actionPlan,
+                $plan['capabilityPlan'],
+                $plan['pagePlan'],
+                $plan['directoryPlan'],
+                $plan['actionPlan'],
                 $reduction,
-                (string) $resources['registry_digest'],
-                $menuEvidence,
+                (string) $plan['resources']['registry_digest'],
+                $plan['menuEvidence'],
                 $preview,
             );
             $this->info('iam:sync-catalog dry run completed; zero database writes were made.');
@@ -92,336 +75,30 @@ final class SyncCatalogCommand extends Command
             return self::SUCCESS;
         }
 
-        $result = DB::transaction(function () use (
-            $plan,
-            $definitions,
-            $resources,
-            $existingCapabilities,
-            $existingPages,
-            $existingActions,
-            $capabilityPlan,
-            $publicationPages,
-            $directories,
-            $directoryPlan,
-            $pagePlan,
-            $actionPlan,
-            $publishedNodeCount,
-            $acceptedReduction,
+        $result = $this->publish(
+            null,
             $reason,
-            $now,
-            $audit,
-            $snapshot,
-        ): array {
-            $reduction = $this->currentSecurityReduction($definitions, $now, true);
+            null,
+            (bool) $this->option('accept-security-reduction'),
+        );
 
-            if (($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== [])
-                && ! $acceptedReduction) {
-                return [
-                    'blocked' => true,
-                    'role_grants' => count($reduction['role_grants']),
-                    'authority_bindings' => count($reduction['authority_bindings']),
-                ];
-            }
+        if (($result['status'] ?? null) === 'version_conflict') {
+            $this->error(sprintf(
+                'Catalog version conflict: expected %d, current %d.',
+                $result['expected_catalog_version'],
+                $result['current_catalog_version'],
+            ));
 
-            $firstPublication = ! IamCatalogRevision::query()->where('status', 'PUBLISHED')->exists();
-            $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
-            $affects = [
-                'role_codes' => $reduction['role_codes'],
-                'affected_user_ids' => $reduction['affected_user_ids'],
-                'replayed_user_ids' => $reduction['replayed_user_ids'],
-            ];
+            return self::FAILURE;
+        }
 
-            foreach ($capabilityPlan['create'] as $row) {
-                Capability::query()->create($row);
-            }
+        if (($result['status'] ?? null) === 'invalid') {
+            $this->error((string) ($result['error'] ?? 'Catalog plan is invalid.'));
 
-            foreach ($capabilityPlan['update'] as $row) {
-                $capability = $existingCapabilities->get((string) $row['code']);
+            return self::FAILURE;
+        }
 
-                if (! $capability instanceof Capability) {
-                    continue;
-                }
-
-                unset($row['code']);
-                $capability->forceFill($row)->save();
-            }
-
-            foreach ($capabilityPlan['retire'] as $code) {
-                $capability = $existingCapabilities->get($code);
-
-                if ($capability instanceof Capability && $capability->state !== 'RETIRED') {
-                    $capability->forceFill([
-                        'state' => 'RETIRED',
-                        'version' => (int) $capability->version + 1,
-                        'synced_at' => $now,
-                    ])->save();
-                }
-            }
-
-            $directoryIds = [];
-
-            foreach ($directoryPlan['create'] as $directory) {
-                IamPage::query()->create([
-                    'page_code' => (string) $directory['page_code'],
-                    'node_type' => 'DIRECTORY',
-                    'parent_id' => null,
-                    'route_key' => null,
-                    'component_key' => null,
-                    'name_zh' => (string) $directory['label'],
-                    'icon_key' => (string) ($directory['icon'] ?? 'Menu'),
-                    'sort_order' => (int) $directory['order'],
-                    'menu_visible' => true,
-                    'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
-                    'required_read_code' => null,
-                    'detail_of' => null,
-                    'protected' => (bool) ($directory['protected'] ?? false),
-                    'origin' => IamPage::ORIGIN_CATALOG,
-                    'version' => 1,
-                    'created_by' => null,
-                    'updated_by' => null,
-                ]);
-            }
-
-            foreach ($directoryPlan['update'] as $update) {
-                $directoryPage = $existingPages->get((string) $update['page_code']);
-
-                if (! $directoryPage instanceof IamPage || $directoryPage->origin !== IamPage::ORIGIN_CATALOG) {
-                    continue;
-                }
-
-                $directoryPage->forceFill([
-                    ...$update['changes'],
-                    'version' => (int) $directoryPage->version + 1,
-                ])->save();
-            }
-
-            foreach ($directoryPlan['retire'] as $pageCode) {
-                $directoryPage = $existingPages->get($pageCode);
-
-                if ($directoryPage instanceof IamPage
-                    && $directoryPage->origin === IamPage::ORIGIN_CATALOG
-                    && $directoryPage->state !== 'RETIRED') {
-                    $directoryPage->forceFill([
-                        'state' => 'RETIRED',
-                        'version' => (int) $directoryPage->version + 1,
-                    ])->save();
-                }
-            }
-
-            $directoryNodes = IamPage::query()
-                ->whereIn('page_code', array_column($directories, 'page_code'))
-                ->get()
-                ->keyBy('page_code');
-
-            foreach ($directories as $directory) {
-                $directoryNode = $directoryNodes->get((string) $directory['page_code']);
-
-                if (! $directoryNode instanceof IamPage) {
-                    throw new \LogicException('Published menu directory disappeared during transaction.');
-                }
-
-                $directoryIds[(string) $directory['label']] = (int) $directoryNode->id;
-            }
-
-            $pageCodes = [];
-            $pageIndex = 0;
-
-            foreach ($resources['pages'] as $pageCode => $resource) {
-                $pageCodes[] = (string) $pageCode;
-                $page = $existingPages->get((string) $pageCode);
-                $pageIndex++;
-                $publicationPage = $publicationPages[(string) $pageCode];
-                $menu = $publicationPage['menu'];
-
-                if (! $page instanceof IamPage) {
-                    IamPage::query()->create([
-                        'page_code' => (string) $pageCode,
-                        'node_type' => (string) $resource['kind'],
-                        'parent_id' => $menu !== null ? ($directoryIds[(string) $menu['group']] ?? null) : null,
-                        'route_key' => (string) $resource['route_key'],
-                        'component_key' => (string) $resource['component_key'],
-                        'name_zh' => $menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode),
-                        'icon_key' => $menu !== null ? (string) $menu['icon'] : null,
-                        'sort_order' => $menu !== null ? (int) $menu['order'] : $pageIndex,
-                        'menu_visible' => $menu !== null,
-                        'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
-                        'required_read_code' => (string) $resource['required_read_code'],
-                        'detail_of' => $publicationPage['detail_of'],
-                        'protected' => in_array((string) $pageCode, IamPage::PROTECTED_PAGE_CODES, true),
-                        'origin' => IamPage::ORIGIN_CATALOG,
-                        'version' => 1,
-                        'created_by' => null,
-                        'updated_by' => null,
-                    ]);
-
-                    continue;
-                }
-
-                $dirty = $this->pageCodeOwnedFields($page) !== [
-                    'node_type' => (string) $resource['kind'],
-                    'route_key' => (string) $resource['route_key'],
-                    'component_key' => (string) $resource['component_key'],
-                    'required_read_code' => (string) $resource['required_read_code'],
-                ];
-
-                $changes = [
-                    'node_type' => (string) $resource['kind'],
-                    'route_key' => (string) $resource['route_key'],
-                    'component_key' => (string) $resource['component_key'],
-                    'required_read_code' => (string) $resource['required_read_code'],
-                ];
-
-                if ($dirty) {
-                    $changes['version'] = (int) $page->version + 1;
-                }
-
-                $page->forceFill($changes)->save();
-            }
-
-            foreach ($pagePlan['retire'] as $pageCode) {
-                $page = $existingPages->get($pageCode);
-
-                if ($page instanceof IamPage && $page->state !== 'RETIRED') {
-                    $page->forceFill([
-                        'state' => 'RETIRED',
-                        'version' => (int) $page->version + 1,
-                    ])->save();
-                }
-            }
-
-            foreach ($resources['pages'] as $pageCode => $resource) {
-                foreach ($resource['actions'] as $actionIndex => $action) {
-                    $key = (string) $pageCode.'|'.(string) $action['action_key'];
-                    $existing = $existingActions->get($key);
-                    $row = [
-                        'page_code' => (string) $pageCode,
-                        'action_key' => (string) $action['action_key'],
-                        'capability_code' => (string) $action['capability_code'],
-                        'label_zh' => (string) $action['label'],
-                        'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
-                    ];
-
-                    if (! $existing instanceof IamPageAction) {
-                        IamPageAction::query()->create([
-                            ...$row,
-                            'sort_order' => $actionIndex + 1,
-                            'state' => 'ACTIVE',
-                            'version' => 1,
-                        ]);
-
-                        continue;
-                    }
-
-                    $existing->forceFill($row)->save();
-                }
-            }
-
-            foreach ($actionPlan['retire'] as $key) {
-                $action = $existingActions->get($key);
-
-                if ($action instanceof IamPageAction && $action->state !== 'RETIRED') {
-                    $action->forceFill([
-                        'state' => 'RETIRED',
-                        'version' => (int) $action->version + 1,
-                    ])->save();
-                }
-            }
-
-            foreach ($reduction['role_grants'] as $grant) {
-                $definition = $definitions[$grant->capability_code] ?? null;
-
-                if (! $definition instanceof CapabilityDefinition) {
-                    continue;
-                }
-
-                if (! $this->anchorAllowed((string) $grant->anchor_type, $definition)
-                    || ! $this->anchorIdentityAllowed($grant)) {
-                    $grant->delete();
-
-                    continue;
-                }
-
-                $grant->forceFill(['field_profile' => $definition->fieldProfileMax->value])->save();
-            }
-
-            foreach ($reduction['authority_bindings'] as $binding) {
-                $definition = $definitions[$binding->capability_code] ?? null;
-
-                if (! $definition instanceof CapabilityDefinition) {
-                    continue;
-                }
-
-                if (! $this->anchorAllowed((string) $binding->anchor_type, $definition)
-                    || ! $this->anchorIdentityAllowed($binding)) {
-                    $binding->delete();
-
-                    continue;
-                }
-
-                $binding->forceFill(['field_profile' => $definition->fieldProfileMax->value])->save();
-            }
-
-            $replayed = $affects['replayed_user_ids'] !== []
-                ? $snapshot->replayUsers($affects['replayed_user_ids'], 'iam.catalog.security_reduction')
-                : 0;
-            $affectedUsers = count($affects['affected_user_ids']);
-
-            IamCatalogRevision::query()
-                ->where('status', 'PUBLISHED')
-                ->update([
-                    'status' => 'SUPERSEDED',
-                    'updated_at' => $now,
-                ]);
-
-            $diff = $this->canonicalDiff($plan, $reduction, $replayed);
-
-            $revision = IamCatalogRevision::query()->create([
-                'version' => $nextVersion,
-                'registry_digest' => (string) $resources['registry_digest'],
-                'status' => 'PUBLISHED',
-                'actor_user_id' => null,
-                'diff_json' => $diff,
-                'reason' => $reason,
-                'published_at' => $now,
-            ]);
-
-            if ($diff['security_reduction']['role_grants'] > 0
-                || $diff['security_reduction']['authority_bindings'] > 0) {
-                $audit->record(
-                    actorUserId: null,
-                    action: 'iam.catalog.security_reduction',
-                    aggregateType: 'iam_catalog',
-                    aggregateId: (string) $revision->version,
-                    metadata: [
-                        'reason' => $reason,
-                        'role_grants_trimmed' => $diff['security_reduction']['role_grants'],
-                        'authority_bindings_trimmed' => $diff['security_reduction']['authority_bindings'],
-                        'role_codes' => $affects['role_codes'],
-                        'affected_user_ids' => $affects['affected_user_ids'],
-                        'replayed_user_ids' => $affects['replayed_user_ids'],
-                        'affected_users' => $affectedUsers,
-                        'replayed_users' => $replayed,
-                    ],
-                );
-            }
-
-            return [
-                'blocked' => false,
-                'version' => (int) $revision->version,
-                'capabilities' => count($definitions),
-                'pages' => count($pageCodes),
-                'directories' => count($directories),
-                'published_nodes' => $publishedNodeCount,
-                'actions' => array_sum(array_map(
-                    static fn (array $page): int => count($page['actions']),
-                    $resources['pages'],
-                )),
-                'affected' => $affectedUsers,
-                'replayed' => $replayed,
-            ];
-        });
-
-        if (($result['blocked'] ?? false) === true) {
+        if (($result['status'] ?? null) === 'blocked') {
             $this->error(sprintf(
                 'Refusing to publish a security reduction: %d role grant(s) and %d authority binding(s) exceed the new ceiling. Re-run with --accept-security-reduction after review.',
                 $result['role_grants'],
@@ -453,6 +130,416 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
+     * Atomic apply path shared by the CLI and the page-admin sync API. The
+     * expected revision is checked and the apply plan is rebuilt while the
+     * PUBLISHED revision rows, catalog pages and actions are locked in one
+     * transaction.
+     *
+     * @return array<string, mixed>
+     */
+    public function publish(
+        ?int $expectedCatalogVersion,
+        string $reason,
+        ?int $actorUserId = null,
+        bool $acceptSecurityReduction = false,
+    ): array {
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            $reason = 'iam:sync-catalog';
+        }
+
+        return DB::transaction(function () use ($expectedCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction): array {
+            $publishedRevisions = IamCatalogRevision::query()
+                ->where('status', 'PUBLISHED')
+                ->orderBy('version')
+                ->lockForUpdate()
+                ->get();
+            $currentCatalogVersion = (int) ($publishedRevisions->max('version') ?? 0);
+
+            if ($expectedCatalogVersion !== null && $currentCatalogVersion !== $expectedCatalogVersion) {
+                return [
+                    'status' => 'version_conflict',
+                    'expected_catalog_version' => $expectedCatalogVersion,
+                    'current_catalog_version' => $currentCatalogVersion,
+                ];
+            }
+
+            $plan = $this->preparePlan(
+                app(CapabilityCatalog::class),
+                app(RegisteredResourceCatalog::class),
+                app(Clock::class),
+                true,
+            );
+
+            if (($plan['error'] ?? null) !== null) {
+                return [
+                    'status' => 'invalid',
+                    'error' => (string) $plan['error'],
+                    'retirement_conflicts' => $plan['retirement_conflicts'] ?? [],
+                ];
+            }
+
+            return $this->executePlan($plan, $reason, $actorUserId, $acceptSecurityReduction);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     * @return array<string, mixed>
+     */
+    private function executePlan(
+        array $plan,
+        string $reason,
+        ?int $actorUserId,
+        bool $acceptSecurityReduction,
+    ): array {
+        $resources = $plan['resources'];
+        $definitions = $plan['definitions'];
+        $existingCapabilities = $plan['existingCapabilities'];
+        $existingPages = $plan['existingPages'];
+        $existingActions = $plan['existingActions'];
+        $publicationPages = $plan['publicationPages'];
+        $capabilityPlan = $plan['capabilityPlan'];
+        $directories = $plan['directories'];
+        $directoryPlan = $plan['directoryPlan'];
+        $pagePlan = $plan['pagePlan'];
+        $actionPlan = $plan['actionPlan'];
+        $publishedNodeCount = (int) $plan['menuEvidence']['published_nodes'];
+        $now = $plan['now'];
+        $audit = app(AuditRecorder::class);
+        $snapshot = app(AuthorizationSnapshot::class);
+
+        $reduction = $plan['reduction'];
+
+        if (($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== [])
+            && ! $acceptSecurityReduction) {
+            return [
+                'status' => 'blocked',
+                'role_grants' => count($reduction['role_grants']),
+                'authority_bindings' => count($reduction['authority_bindings']),
+            ];
+        }
+
+        $firstPublication = ! IamCatalogRevision::query()->where('status', 'PUBLISHED')->exists();
+        $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        $affects = [
+            'role_codes' => $reduction['role_codes'],
+            'affected_user_ids' => $reduction['affected_user_ids'],
+            'replayed_user_ids' => $reduction['replayed_user_ids'],
+        ];
+
+        foreach ($capabilityPlan['create'] as $row) {
+            Capability::query()->create($row);
+        }
+
+        foreach ($capabilityPlan['update'] as $row) {
+            $capability = $existingCapabilities->get((string) $row['code']);
+
+            if (! $capability instanceof Capability) {
+                continue;
+            }
+
+            unset($row['code']);
+            $capability->forceFill($row)->save();
+        }
+
+        foreach ($capabilityPlan['retire'] as $code) {
+            $capability = $existingCapabilities->get($code);
+
+            if ($capability instanceof Capability && $capability->state !== 'RETIRED') {
+                $capability->forceFill([
+                    'state' => 'RETIRED',
+                    'version' => (int) $capability->version + 1,
+                    'synced_at' => $now,
+                ])->save();
+            }
+        }
+
+        $directoryIds = [];
+
+        foreach ($directoryPlan['create'] as $directory) {
+            IamPage::query()->create([
+                'page_code' => (string) $directory['page_code'],
+                'node_type' => 'DIRECTORY',
+                'parent_id' => null,
+                'route_key' => null,
+                'component_key' => null,
+                'name_zh' => (string) $directory['label'],
+                'icon_key' => (string) ($directory['icon'] ?? 'Menu'),
+                'sort_order' => (int) $directory['order'],
+                'menu_visible' => true,
+                'state' => (string) ($directory['state'] ?? ($firstPublication ? 'ACTIVE' : 'DRAFT')),
+                'required_read_code' => null,
+                'detail_of' => null,
+                'protected' => (bool) ($directory['protected'] ?? false),
+                'origin' => IamPage::ORIGIN_CATALOG,
+                'version' => 1,
+                'created_by' => null,
+                'updated_by' => null,
+            ]);
+        }
+
+        foreach ($directoryPlan['update'] as $update) {
+            $directoryPage = $existingPages->get((string) $update['page_code']);
+
+            if (! $directoryPage instanceof IamPage || $directoryPage->origin !== IamPage::ORIGIN_CATALOG) {
+                continue;
+            }
+
+            $directoryPage->forceFill([
+                ...$update['changes'],
+                'version' => (int) $directoryPage->version + 1,
+            ])->save();
+        }
+
+        $directoryNodes = IamPage::query()
+            ->whereIn('page_code', array_column($directories, 'page_code'))
+            ->get()
+            ->keyBy('page_code');
+        $directoryIdsByCode = [];
+
+        foreach ($directories as $directory) {
+            $directoryNode = $directoryNodes->get((string) $directory['page_code']);
+
+            if (! $directoryNode instanceof IamPage) {
+                throw new \LogicException('Published menu directory disappeared during transaction.');
+            }
+
+            $directoryIds[(string) $directory['label']] = (int) $directoryNode->id;
+            $directoryIdsByCode[(string) $directory['page_code']] = (int) $directoryNode->id;
+        }
+
+        foreach ($plan['pageParentUpdates'] as $update) {
+            $page = IamPage::query()
+                ->where('page_code', (string) $update['page_code'])
+                ->lockForUpdate()
+                ->first();
+            $directoryId = $directoryIdsByCode[(string) $update['directory_page_code']] ?? null;
+
+            if (! $page instanceof IamPage || $directoryId === null) {
+                throw new \LogicException('Compiled page parent repair target disappeared during transaction.');
+            }
+
+            $page->forceFill([
+                'parent_id' => $directoryId,
+                'version' => (int) $page->version + 1,
+            ])->save();
+        }
+
+        foreach ($directoryPlan['retire'] as $pageCode) {
+            $directoryPage = $existingPages->get($pageCode);
+
+            if ($directoryPage instanceof IamPage
+                && $directoryPage->origin === IamPage::ORIGIN_CATALOG
+                && $directoryPage->state !== 'RETIRED') {
+                $directoryPage->forceFill([
+                    'state' => 'RETIRED',
+                    'version' => (int) $directoryPage->version + 1,
+                ])->save();
+            }
+        }
+
+        $pageCodes = [];
+        $pageIndex = 0;
+
+        foreach ($resources['pages'] as $pageCode => $resource) {
+            $pageCodes[] = (string) $pageCode;
+            $page = $existingPages->get((string) $pageCode);
+            $pageIndex++;
+            $publicationPage = $publicationPages[(string) $pageCode];
+            $menu = $publicationPage['menu'];
+
+            if (! $page instanceof IamPage) {
+                IamPage::query()->create([
+                    'page_code' => (string) $pageCode,
+                    'node_type' => (string) $resource['kind'],
+                    'parent_id' => $menu !== null ? ($directoryIds[(string) $menu['group']] ?? null) : null,
+                    'route_key' => (string) $resource['route_key'],
+                    'component_key' => (string) $resource['component_key'],
+                    'name_zh' => $menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode),
+                    'icon_key' => $menu !== null ? (string) $menu['icon'] : null,
+                    'sort_order' => $menu !== null ? (int) $menu['order'] : $pageIndex,
+                    'menu_visible' => $menu !== null,
+                    'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
+                    'required_read_code' => (string) $resource['required_read_code'],
+                    'detail_of' => $publicationPage['detail_of'],
+                    'protected' => in_array((string) $pageCode, IamPage::PROTECTED_PAGE_CODES, true),
+                    'origin' => IamPage::ORIGIN_CATALOG,
+                    'version' => 1,
+                    'created_by' => null,
+                    'updated_by' => null,
+                ]);
+
+                continue;
+            }
+
+            $dirty = $this->pageCodeOwnedFields($page) !== [
+                'node_type' => (string) $resource['kind'],
+                'route_key' => (string) $resource['route_key'],
+                'component_key' => (string) $resource['component_key'],
+                'required_read_code' => (string) $resource['required_read_code'],
+            ];
+
+            $changes = [
+                'node_type' => (string) $resource['kind'],
+                'route_key' => (string) $resource['route_key'],
+                'component_key' => (string) $resource['component_key'],
+                'required_read_code' => (string) $resource['required_read_code'],
+            ];
+
+            if ($dirty) {
+                $changes['version'] = (int) $page->version + 1;
+            }
+
+            $page->forceFill($changes)->save();
+        }
+
+        foreach ($pagePlan['retire'] as $pageCode) {
+            $page = $existingPages->get($pageCode);
+
+            if ($page instanceof IamPage && $page->state !== 'RETIRED') {
+                $page->forceFill([
+                    'state' => 'RETIRED',
+                    'version' => (int) $page->version + 1,
+                ])->save();
+            }
+        }
+
+        foreach ($resources['pages'] as $pageCode => $resource) {
+            foreach ($resource['actions'] as $actionIndex => $action) {
+                $key = (string) $pageCode.'|'.(string) $action['action_key'];
+                $existing = $existingActions->get($key);
+                $row = [
+                    'page_code' => (string) $pageCode,
+                    'action_key' => (string) $action['action_key'],
+                    'capability_code' => (string) $action['capability_code'],
+                    'label_zh' => (string) $action['label'],
+                    'registry_ref' => (string) $pageCode.'@'.(string) $action['action_key'],
+                ];
+
+                if (! $existing instanceof IamPageAction) {
+                    IamPageAction::query()->create([
+                        ...$row,
+                        'sort_order' => $actionIndex + 1,
+                        'state' => 'ACTIVE',
+                        'version' => 1,
+                    ]);
+
+                    continue;
+                }
+
+                $existing->forceFill($row)->save();
+            }
+        }
+
+        foreach ($actionPlan['retire'] as $key) {
+            $action = $existingActions->get($key);
+
+            if ($action instanceof IamPageAction && $action->state !== 'RETIRED') {
+                $action->forceFill([
+                    'state' => 'RETIRED',
+                    'version' => (int) $action->version + 1,
+                ])->save();
+            }
+        }
+
+        foreach ($reduction['role_grants'] as $grant) {
+            $definition = $definitions[$grant->capability_code] ?? null;
+
+            if (! $definition instanceof CapabilityDefinition) {
+                continue;
+            }
+
+            if (! $this->anchorAllowed((string) $grant->anchor_type, $definition)
+                || ! $this->anchorIdentityAllowed($grant)) {
+                $grant->delete();
+
+                continue;
+            }
+
+            $grant->forceFill(['field_profile' => $definition->fieldProfileMax->value])->save();
+        }
+
+        foreach ($reduction['authority_bindings'] as $binding) {
+            $definition = $definitions[$binding->capability_code] ?? null;
+
+            if (! $definition instanceof CapabilityDefinition) {
+                continue;
+            }
+
+            if (! $this->anchorAllowed((string) $binding->anchor_type, $definition)
+                || ! $this->anchorIdentityAllowed($binding)) {
+                $binding->delete();
+
+                continue;
+            }
+
+            $binding->forceFill(['field_profile' => $definition->fieldProfileMax->value])->save();
+        }
+
+        $replayed = $affects['replayed_user_ids'] !== []
+            ? $snapshot->replayUsers($affects['replayed_user_ids'], 'iam.catalog.security_reduction')
+            : 0;
+        $affectedUsers = count($affects['affected_user_ids']);
+
+        IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->update([
+                'status' => 'SUPERSEDED',
+                'updated_at' => $now,
+            ]);
+
+        $diff = $this->canonicalDiff($plan, $reduction, $replayed);
+
+        $revision = IamCatalogRevision::query()->create([
+            'version' => $nextVersion,
+            'registry_digest' => (string) $resources['registry_digest'],
+            'status' => 'PUBLISHED',
+            'actor_user_id' => $actorUserId,
+            'diff_json' => $diff,
+            'reason' => $reason,
+            'published_at' => $now,
+        ]);
+
+        if ($diff['security_reduction']['role_grants'] > 0
+            || $diff['security_reduction']['authority_bindings'] > 0) {
+            $audit->record(
+                actorUserId: $actorUserId,
+                action: 'iam.catalog.security_reduction',
+                aggregateType: 'iam_catalog',
+                aggregateId: (string) $revision->version,
+                metadata: [
+                    'reason' => $reason,
+                    'role_grants_trimmed' => $diff['security_reduction']['role_grants'],
+                    'authority_bindings_trimmed' => $diff['security_reduction']['authority_bindings'],
+                    'role_codes' => $affects['role_codes'],
+                    'affected_user_ids' => $affects['affected_user_ids'],
+                    'replayed_user_ids' => $affects['replayed_user_ids'],
+                    'affected_users' => $affectedUsers,
+                    'replayed_users' => $replayed,
+                ],
+            );
+        }
+
+        return [
+            'status' => 'published',
+            'version' => (int) $revision->version,
+            'capabilities' => count($definitions),
+            'pages' => count($pageCodes),
+            'directories' => count($directories),
+            'published_nodes' => $publishedNodeCount,
+            'actions' => array_sum(array_map(
+                static fn (array $page): int => count($page['actions']),
+                $resources['pages'],
+            )),
+            'affected' => $affectedUsers,
+            'replayed' => $replayed,
+            'diff' => $diff,
+        ];
+    }
+
+    /**
      * Canonical read-only preview shared by the CLI dry run and the page-admin
      * sync endpoint. It performs no writes and always uses the same planner and
      * diff payload as the apply path.
@@ -469,7 +556,10 @@ final class SyncCatalogCommand extends Command
         );
 
         if (($plan['error'] ?? null) !== null) {
-            return ['error' => (string) $plan['error']];
+            return [
+                'error' => (string) $plan['error'],
+                'retirement_conflicts' => $plan['retirement_conflicts'] ?? [],
+            ];
         }
 
         return $this->canonicalPreview($plan, $plan['reduction']);
@@ -482,7 +572,7 @@ final class SyncCatalogCommand extends Command
         CapabilityCatalog $catalog,
         RegisteredResourceCatalog $registered,
         Clock $clock,
-        bool $lockReduction,
+        bool $lockPlan,
     ): array {
         $resources = $registered->resources();
         $definitions = [];
@@ -498,11 +588,20 @@ final class SyncCatalogCommand extends Command
         }
 
         $now = $clock->now();
-        $existingCapabilities = Capability::query()->get()->keyBy('code');
-        $existingPages = IamPage::query()->get()->keyBy('page_code');
-        $existingActions = IamPageAction::query()->get()->keyBy(
-            static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
-        );
+        $existingCapabilities = Capability::query()
+            ->when($lockPlan, static fn ($query) => $query->lockForUpdate())
+            ->get()
+            ->keyBy('code');
+        $existingPages = IamPage::query()
+            ->when($lockPlan, static fn ($query) => $query->lockForUpdate())
+            ->get()
+            ->keyBy('page_code');
+        $existingActions = IamPageAction::query()
+            ->when($lockPlan, static fn ($query) => $query->lockForUpdate())
+            ->get()
+            ->keyBy(
+                static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
+            );
         $unknownReferenceError = $this->unknownReferenceError($definitions, $existingCapabilities);
 
         if ($unknownReferenceError !== null) {
@@ -513,10 +612,34 @@ final class SyncCatalogCommand extends Command
         $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
         $directories = $this->menuDirectories($publicationPages);
         $directoryPlan = $this->directoryPlan($directories, $existingPages, $publicationPages);
+        $pageParentUpdates = $this->pageParentRepairPlan(
+            $publicationPages,
+            $existingPages,
+            $directoryPlan['retire'],
+        );
+        $directoryPlan = $this->promoteDirectories(
+            $directoryPlan,
+            array_values(array_unique(array_column($pageParentUpdates, 'directory_page_code'))),
+        );
         $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
+        $retirementConflicts = $this->retirementConflicts(
+            $existingPages,
+            $directoryPlan['retire'],
+            $pagePlan['retire'],
+            $pageParentUpdates,
+        );
+
+        if ($retirementConflicts !== []) {
+            return [
+                'error' => 'Refusing to retire protected catalog nodes: '
+                    .implode(', ', array_values(array_unique(array_column($retirementConflicts, 'page_code')))),
+                'retirement_conflicts' => $retirementConflicts,
+            ];
+        }
+
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
         $menuEvidence = $this->menuEvidence($publicationPages, $directories);
-        $reduction = $this->currentSecurityReduction($definitions, $now, $lockReduction);
+        $reduction = $this->currentSecurityReduction($definitions, $now, $lockPlan);
 
         return [
             'resources' => $resources,
@@ -528,9 +651,11 @@ final class SyncCatalogCommand extends Command
             'capabilityPlan' => $capabilityPlan,
             'directories' => $directories,
             'directoryPlan' => $directoryPlan,
+            'pageParentUpdates' => $pageParentUpdates,
             'pagePlan' => $pagePlan,
             'actionPlan' => $actionPlan,
             'menuEvidence' => $menuEvidence,
+            'retirementConflicts' => [],
             'reduction' => $reduction,
             'now' => $now,
         ];
@@ -611,6 +736,7 @@ final class SyncCatalogCommand extends Command
                 'added' => $directoryPlan['added'],
                 'changed' => $directoryPlan['changed'],
                 'retired' => $directoryPlan['retire'],
+                'reparented_pages' => array_column($plan['pageParentUpdates'], 'page_code'),
                 'published' => count($plan['directories']),
             ],
             'actions' => $actionDiff,
@@ -923,6 +1049,230 @@ final class SyncCatalogCommand extends Command
             'changed' => $changed,
             'retire' => $retire,
         ];
+    }
+
+    /**
+     * Repair compiled pages that currently live under a retiring directory
+     * before that directory is retired. This keeps protected recovery pages
+     * attached to the newly compiled menu ancestor atomically.
+     *
+     * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $publicationPages
+     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  list<string>  $retiringDirectoryCodes
+     * @return list<array{page_code: string, directory_page_code: string, previous_directory_page_code: string}>
+     */
+    private function pageParentRepairPlan(array $publicationPages, $existing, array $retiringDirectoryCodes): array
+    {
+        $retiring = array_fill_keys($retiringDirectoryCodes, true);
+        $byId = $existing->keyBy(static fn (IamPage $page): int => (int) $page->id);
+        $updates = [];
+
+        foreach ($existing as $page) {
+            if ((string) $page->node_type === 'DIRECTORY' || $page->parent_id === null) {
+                continue;
+            }
+
+            /** @var IamPage|null $parent */
+            $parent = $byId->get((int) $page->parent_id);
+
+            if (! $parent instanceof IamPage || ! isset($retiring[(string) $parent->page_code])) {
+                continue;
+            }
+
+            $publicationPage = $publicationPages[(string) $page->page_code] ?? null;
+            $menu = is_array($publicationPage) ? $publicationPage['menu'] : null;
+            $targetCode = $menu !== null ? (string) $menu['key'] : null;
+
+            if ($targetCode === null || $targetCode === (string) $parent->page_code) {
+                continue;
+            }
+
+            $updates[] = [
+                'page_code' => (string) $page->page_code,
+                'directory_page_code' => $targetCode,
+                'previous_directory_page_code' => (string) $parent->page_code,
+            ];
+        }
+
+        usort($updates, static fn (array $left, array $right): int => $left['page_code'] <=> $right['page_code']);
+
+        return $updates;
+    }
+
+    /**
+     * A new compiled menu key that receives existing pages must be ACTIVE in
+     * the same publication; otherwise moving an ACTIVE protected page would
+     * immediately break its parent chain.
+     *
+     * @param  array{
+     *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool}>,
+     *     update: list<array{page_code: string, changes: array<string, mixed>}>,
+     *     added: list<string>,
+     *     changed: list<string>,
+     *     retire: list<string>
+     * }  $directoryPlan
+     * @param  list<string>  $activeDirectoryCodes
+     * @return array{
+     *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool, state?: string}>,
+     *     update: list<array{page_code: string, changes: array<string, mixed>}>,
+     *     added: list<string>,
+     *     changed: list<string>,
+     *     retire: list<string>
+     * }
+     */
+    private function promoteDirectories(array $directoryPlan, array $activeDirectoryCodes): array
+    {
+        $active = array_fill_keys($activeDirectoryCodes, true);
+        $added = array_fill_keys($directoryPlan['added'], true);
+        $changed = array_fill_keys($directoryPlan['changed'], true);
+
+        foreach ($directoryPlan['create'] as &$create) {
+            if (isset($active[(string) $create['page_code']])) {
+                $create['state'] = 'ACTIVE';
+            }
+        }
+        unset($create);
+
+        foreach ($directoryPlan['update'] as &$update) {
+            if (isset($active[(string) $update['page_code']])) {
+                $update['changes']['state'] = 'ACTIVE';
+                $changed[(string) $update['page_code']] = true;
+            }
+        }
+        unset($update);
+
+        $updated = array_fill_keys(array_column($directoryPlan['update'], 'page_code'), true);
+
+        foreach ($activeDirectoryCodes as $pageCode) {
+            if (isset($added[$pageCode])) {
+                continue;
+            }
+
+            if (! isset($updated[$pageCode])) {
+                $directoryPlan['update'][] = [
+                    'page_code' => $pageCode,
+                    'changes' => ['state' => 'ACTIVE'],
+                ];
+            }
+
+            $changed[$pageCode] = true;
+        }
+
+        $directoryPlan['changed'] = array_keys($changed);
+        sort($directoryPlan['changed']);
+
+        return $directoryPlan;
+    }
+
+    /**
+     * Reject retirement of a protected page or any directory whose simulated
+     * post-reparent subtree still contains a protected page.
+     *
+     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  list<string>  $directoryRetire
+     * @param  list<string>  $pageRetire
+     * @param  list<array{page_code: string, directory_page_code: string, previous_directory_page_code: string}>  $pageParentUpdates
+     * @return list<array{page_code: string, reason: string, protected_page_code: string}>
+     */
+    private function retirementConflicts(
+        $existing,
+        array $directoryRetire,
+        array $pageRetire,
+        array $pageParentUpdates,
+    ): array {
+        $byCode = $existing->keyBy(static fn (IamPage $page): string => (string) $page->page_code);
+        $byId = $existing->keyBy(static fn (IamPage $page): int => (int) $page->id);
+        $parentByCode = [];
+
+        foreach ($existing as $page) {
+            $parentCode = null;
+
+            if ($page->parent_id !== null) {
+                /** @var IamPage|null $parent */
+                $parent = $byId->get((int) $page->parent_id);
+                $parentCode = $parent instanceof IamPage ? (string) $parent->page_code : null;
+            }
+
+            $parentByCode[(string) $page->page_code] = $parentCode;
+        }
+
+        foreach ($pageParentUpdates as $update) {
+            $parentByCode[(string) $update['page_code']] = (string) $update['directory_page_code'];
+        }
+
+        $children = [];
+
+        foreach ($parentByCode as $pageCode => $parentCode) {
+            if ($parentCode !== null) {
+                $children[$parentCode][] = (string) $pageCode;
+            }
+        }
+
+        $intrinsicProtected = static function (IamPage $page): bool {
+            if (in_array((string) $page->page_code, IamPage::PROTECTED_PAGE_CODES, true)) {
+                return true;
+            }
+
+            return (string) $page->node_type !== 'DIRECTORY' && (bool) $page->protected;
+        };
+
+        $candidates = array_values(array_unique([...$directoryRetire, ...$pageRetire]));
+        sort($candidates);
+        $conflicts = [];
+
+        foreach ($candidates as $pageCode) {
+            /** @var IamPage|null $page */
+            $page = $byCode->get($pageCode);
+
+            if (! $page instanceof IamPage) {
+                continue;
+            }
+
+            if ($intrinsicProtected($page)) {
+                $conflicts[] = [
+                    'page_code' => $pageCode,
+                    'reason' => 'protected_node',
+                    'protected_page_code' => $pageCode,
+                ];
+
+                continue;
+            }
+
+            $stack = $children[$pageCode] ?? [];
+            $seen = [(string) $page->page_code => true];
+
+            while ($stack !== []) {
+                $descendantCode = (string) array_pop($stack);
+
+                if (isset($seen[$descendantCode])) {
+                    continue;
+                }
+
+                $seen[$descendantCode] = true;
+                /** @var IamPage|null $descendant */
+                $descendant = $byCode->get($descendantCode);
+
+                if (! $descendant instanceof IamPage) {
+                    continue;
+                }
+
+                if ($intrinsicProtected($descendant)) {
+                    $conflicts[] = [
+                        'page_code' => $pageCode,
+                        'reason' => 'protected_descendant',
+                        'protected_page_code' => $descendantCode,
+                    ];
+
+                    break;
+                }
+
+                foreach ($children[$descendantCode] ?? [] as $childCode) {
+                    $stack[] = $childCode;
+                }
+            }
+        }
+
+        return $conflicts;
     }
 
     /**
