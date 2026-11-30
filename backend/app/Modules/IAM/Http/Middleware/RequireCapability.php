@@ -6,6 +6,8 @@ namespace App\Modules\IAM\Http\Middleware;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Auth\AuthenticationFailedException;
+use App\Modules\IAM\Authorization\CapabilityAvailability;
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
@@ -31,6 +33,8 @@ final class RequireCapability
         private readonly Authorizer $authorizer,
         private readonly AuthenticationContext $context,
         private readonly Clock $clock,
+        private readonly CapabilityAvailability $capabilities,
+        private readonly PageCatalogRepository $pageCatalog,
     ) {}
 
     public function handle(Request $request, Closure $next, string $capability, string $anchorType = 'SELF', ?string $anchorParameter = null): Response
@@ -46,6 +50,25 @@ final class RequireCapability
 
         if ($principal === null) {
             return ApiResponse::error(ErrorCode::UNAUTHENTICATED->value, 'Authentication is required.', 401, ['reason' => 'UNAUTHENTICATED']);
+        }
+
+        if (! $this->capabilities->isActive($capability)) {
+            return ApiResponse::error(ErrorCode::FORBIDDEN->value, 'You are not allowed to perform this action.', 403, [
+                'reason' => 'CAPABILITY_DENIED',
+                'capability' => $capability,
+                'capability_state' => 'INACTIVE',
+            ]);
+        }
+
+        if ($capability !== 'iam.session.manage') {
+            $pageState = $this->pageCatalog->capabilityPageState($capability);
+
+            if ($pageState['owned'] && ! $pageState['active']) {
+                return ApiResponse::error(ErrorCode::FORBIDDEN->value, 'You are not allowed to perform this action.', 403, [
+                    'reason' => 'PAGE_NOT_ACTIVE',
+                    'capability' => $capability,
+                ]);
+            }
         }
 
         $anchor = AnchorType::tryFrom(strtoupper($anchorType));

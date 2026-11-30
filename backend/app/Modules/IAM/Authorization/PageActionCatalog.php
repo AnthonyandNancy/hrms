@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Authorization;
 
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPageAction;
+
 /**
  * Runtime reader for the generated page-action contract.
  *
- * The PHP artifact is emitted by scripts/generate_action_manifest.mjs in the
- * same run as docs/generated/page-actions.json and the frontend TypeScript
- * manifest, so the API never parses docs/ at request time.
+ * The generated PHP remains the compile-time action whitelist. Once a catalog
+ * revision has been published, per-page reads additionally require an ACTIVE
+ * page and an ACTIVE database action whose capability is still ACTIVE. This
+ * class never grants an action by itself.
  */
 final class PageActionCatalog
 {
@@ -44,7 +48,15 @@ final class PageActionCatalog
         ],
     ];
 
+    public function __construct(
+        private readonly ?PageCatalogRepository $pageCatalog = null,
+        private readonly ?CapabilityAvailability $availability = null,
+    ) {}
+
     /**
+     * The raw compile contract. Publication state is deliberately not applied
+     * here because contract/parity gates need the complete compiled whitelist.
+     *
      * @return array<string, list<array<string, mixed>>>
      */
     public function all(): array
@@ -66,9 +78,53 @@ final class PageActionCatalog
      */
     public function forPage(string $pageCode): array
     {
-        $actions = $this->all()[$pageCode] ?? [];
+        $compiled = $this->all()[$pageCode] ?? [];
 
-        return is_array($actions) ? array_values($actions) : [];
+        if (! is_array($compiled)) {
+            return [];
+        }
+
+        if (! $this->hasPublishedCatalog()) {
+            return array_values($compiled);
+        }
+
+        if ($this->pages()->findActive($pageCode) === null) {
+            return [];
+        }
+
+        $activeCapabilities = array_fill_keys($this->availability()->activeCodes(), true);
+        $databaseRows = IamPageAction::query()
+            ->where('page_code', $pageCode)
+            ->where('state', 'ACTIVE')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+        $compiledByKey = [];
+
+        foreach ($compiled as $action) {
+            $compiledByKey[(string) ($action['key'] ?? '')] = $action;
+        }
+
+        $allowed = [];
+
+        foreach ($databaseRows as $databaseAction) {
+            $key = (string) $databaseAction->action_key;
+
+            if (! isset($compiledByKey[$key])
+                || ! isset($activeCapabilities[(string) $databaseAction->capability_code])) {
+                continue;
+            }
+
+            $allowed[] = [
+                ...$compiledByKey[$key],
+                'capability' => (string) $databaseAction->capability_code,
+                'label' => (string) $databaseAction->label_zh,
+                'sort_order' => (int) $databaseAction->sort_order,
+                'state' => (string) $databaseAction->state,
+            ];
+        }
+
+        return $allowed;
     }
 
     /**
@@ -101,6 +157,28 @@ final class PageActionCatalog
      */
     public function action(string $key): ?array
     {
+        if ($this->hasPublishedCatalog()) {
+            $databaseAction = IamPageAction::query()
+                ->where('action_key', $key)
+                ->where('state', 'ACTIVE')
+                ->orderBy('id')
+                ->first();
+
+            if ($databaseAction === null
+                || ! $this->availability()->isActive((string) $databaseAction->capability_code)
+                || $this->pages()->findActive((string) $databaseAction->page_code) === null) {
+                return null;
+            }
+
+            foreach ($this->forPage((string) $databaseAction->page_code) as $action) {
+                if ((string) ($action['key'] ?? '') === $key) {
+                    return $action;
+                }
+            }
+
+            return null;
+        }
+
         if ($this->byKey === null) {
             $this->byKey = [];
 
@@ -116,13 +194,41 @@ final class PageActionCatalog
 
     /**
      * A capability may be reusable by multiple pages. Role authorization must
-     * accept a grant when at least one owning page is granted, not fail
-     * because the map collapsed the capability to the last page.
+     * accept a grant when at least one owning page is active and granted, not
+     * fail because the map collapsed the capability to the last page.
      *
      * @return list<string>
      */
     public function pagesForCapability(string $capability): array
     {
+        if ($this->hasPublishedCatalog()) {
+            if (! $this->availability()->isActive($capability)) {
+                return [];
+            }
+
+            $activePages = array_fill_keys(array_map(
+                static fn (array $page): string => (string) $page['page_code'],
+                array_filter(
+                    $this->pages()->publishedPages(),
+                    static fn (array $page): bool => $page['node_type'] !== 'DIRECTORY',
+                ),
+            ), true);
+            $pages = IamPageAction::query()
+                ->where('capability_code', $capability)
+                ->where('state', 'ACTIVE')
+                ->orderBy('page_code')
+                ->pluck('page_code')
+                ->map(static fn (mixed $page): string => (string) $page)
+                ->filter(static fn (string $page): bool => isset($activePages[$page]))
+                ->unique()
+                ->values()
+                ->all();
+
+            sort($pages);
+
+            return $pages;
+        }
+
         if ($this->pagesByCapability === null) {
             $this->pagesByCapability = [];
 
@@ -162,5 +268,28 @@ final class PageActionCatalog
         ksort($rows);
 
         return $rows;
+    }
+
+    private function hasPublishedCatalog(): bool
+    {
+        try {
+            return IamCatalogRevision::query()
+                ->where('status', 'PUBLISHED')
+                ->exists();
+        } catch (\Throwable) {
+            // Contract/unit tests may boot the application without running
+            // migrations. Runtime request handlers always have the table.
+            return false;
+        }
+    }
+
+    private function pages(): PageCatalogRepository
+    {
+        return $this->pageCatalog ?? new PageCatalogRepository;
+    }
+
+    private function availability(): CapabilityAvailability
+    {
+        return $this->availability ?? new CapabilityAvailability;
     }
 }

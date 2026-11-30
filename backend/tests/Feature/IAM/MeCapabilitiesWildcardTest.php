@@ -30,6 +30,8 @@ final class MeCapabilitiesWildcardTest extends TestCase
 
         $this->clock = new FrozenClock('2026-11-24T09:00:00Z');
         $this->app->instance(Clock::class, $this->clock);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic wildcard baseline'])
+            ->assertExitCode(0);
     }
 
     public function test_a_wildcard_holder_sees_every_catalogued_capability_with_the_wildcard_profile(): void
@@ -114,19 +116,24 @@ final class MeCapabilitiesWildcardTest extends TestCase
         $sortedExpected = $expected;
         sort($sortedExpected);
 
-        $this->assertSame($sortedExpected, $codes);
-        $this->assertCount(count($expected), $codes);
-        $this->assertCount(count($codes), array_unique($codes), 'Concrete bindings must not duplicate a wildcard-expanded capability.');
+        foreach ($sortedExpected as $code) {
+            $this->assertContains($code, $codes);
+        }
+
+        // Two concrete grants for iam.user.read remain two independent grants;
+        // only the synthesized wildcard row for that code is suppressed.
+        $this->assertCount(count($expected) + 1, $codes);
 
         $userReadRows = array_values(array_filter(
             $rows,
             static fn (array $row): bool => $row['capability'] === 'iam.user.read',
         ));
 
-        $this->assertCount(1, $userReadRows, 'A capability bound both concretely and by wildcard must appear once.');
-        $this->assertSame(2, $userReadRows[0]['anchor_id'], 'The concrete binding must keep its own anchor when it supplies the capability.');
-        $this->assertSame('P1_INTERNAL', $userReadRows[0]['field_profile'], 'A concrete row must keep its own field profile.');
+        $this->assertCount(2, $userReadRows, 'Every concrete grant must remain independently visible.');
+        $this->assertSame([2, 3], array_column($userReadRows, 'anchor_id'), 'Concrete bindings must keep their own anchors.');
+        $this->assertSame(['P1_INTERNAL', 'P2_SENSITIVE'], array_column($userReadRows, 'field_profile'), 'Profiles must not be merged across grants.');
         $this->assertArrayNotHasKey('wildcard', $userReadRows[0], 'An existing concrete row is not a synthesized wildcard row.');
+        $this->assertArrayNotHasKey('wildcard', $userReadRows[1], 'An existing concrete row is not a synthesized wildcard row.');
 
         $expanded = array_values(array_filter(
             $rows,
@@ -167,7 +174,7 @@ final class MeCapabilitiesWildcardTest extends TestCase
 
         $this->assertCount(1, $rows);
         $this->assertSame(
-            ['capability', 'anchor_type', 'anchor_id', 'field_profile', 'purpose_code', 'valid_from', 'valid_to'],
+            ['capability', 'anchor_type', 'anchor_id', 'field_profile', 'purpose_code', 'valid_from', 'valid_to', 'source_role', 'source_binding_key'],
             array_keys($rows[0]),
             'The non-wildcard response must keep the existing binding row shape.',
         );

@@ -6,9 +6,18 @@ namespace Tests\Contract;
 
 use App\Modules\Platform\Models\OutboxEvent;
 use Tests\Support\PeopleTestCase;
+use Tests\Support\SeedsCapabilityStates;
 
 final class PeopleOrgApiContractTest extends PeopleTestCase
 {
+    use SeedsCapabilityStates;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedActiveCapabilityStates();
+    }
+
     public function test_person_creation_envelope_matches_frozen_shape(): void
     {
         $response = $this->postJson('/v1/persons', ['legal_name' => 'Contract Person'])->assertCreated();

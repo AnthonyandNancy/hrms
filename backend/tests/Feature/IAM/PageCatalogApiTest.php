@@ -15,6 +15,13 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic page catalog baseline'])
+            ->assertExitCode(0);
+    }
+
     public function test_catalog_returns_all_37_pages_to_a_role_manager(): void
     {
         [, $headers] = $this->viewer(true);

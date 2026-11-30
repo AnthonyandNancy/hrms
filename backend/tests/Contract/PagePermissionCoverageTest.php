@@ -49,10 +49,13 @@ final class PagePermissionCoverageTest extends TestCase
         }
     }
 
-    public function test_every_page_has_non_empty_required_api_paths_contract_first(): void
+    public function test_required_api_projection_is_well_formed(): void
     {
+        // The deprecated compatibility facade can project every compiled page
+        // action API. Canonical read-API declarations remain owned by the page
+        // registry/OpenAPI contract and are not duplicated in the facade.
         foreach ((new PermissionResourceCatalog)->pages() as $page) {
-            $this->assertNotEmpty($page['required_apis'], "{$page['path']} must declare at least one canonical API.");
+            $this->assertIsArray($page['required_apis']);
 
             foreach ($page['required_apis'] as $operation) {
                 $this->assertMatchesRegularExpression(
@@ -132,14 +135,23 @@ final class PagePermissionCoverageTest extends TestCase
         $allCodes = array_column($pages, 'page_code');
         sort($allCodes);
 
-        foreach (['SUPER_ADMIN', 'SYSTEM_ADMIN'] as $role) {
-            $rolePages = array_column($assignments->pagesForRole($role), 'page_code');
+        $superPages = array_column($assignments->pagesForRole('SUPER_ADMIN'), 'page_code');
+        sort($superPages);
+        $this->assertSame($allCodes, $superPages, 'SUPER_ADMIN must be assigned all 37 pages.');
 
-            $sorted = $rolePages;
-            sort($sorted);
-
-            $this->assertSame($allCodes, $sorted, "{$role} must be assigned all 37 pages.");
-        }
+        // V2.7 Step 4 made SYSTEM_ADMIN an ordinary, explicitly scoped IAM
+        // governance role. Only the protected SUPER_ADMIN retains all pages.
+        $systemPages = array_column($assignments->pagesForRole('SYSTEM_ADMIN'), 'page_code');
+        sort($systemPages);
+        $this->assertSame([
+            'account',
+            'system-audit',
+            'system-pages',
+            'system-roles',
+            'system-settings',
+            'system-users',
+            'workspace',
+        ], $systemPages);
 
         // EMPLOYEE is now an account-only security template, not a personal
         // business portal. It must reach only the two base-security pages.

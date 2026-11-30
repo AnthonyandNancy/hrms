@@ -23,6 +23,7 @@ use Tests\Fakes\FakeOrganizationScopeDirectory;
 use Tests\Fakes\FakePersonEmploymentDirectory;
 use Tests\Support\PeopleScenario;
 use Tests\Support\PeopleTestCase;
+use Tests\Support\SeedsCapabilityStates;
 
 /**
  * Shared synthetic workforce and real authorization-engine wiring for the
@@ -32,6 +33,8 @@ use Tests\Support\PeopleTestCase;
  */
 abstract class ReportingTestCase extends PeopleTestCase
 {
+    use SeedsCapabilityStates;
+
     protected const BUSINESS_DATE = '2026-11-23';
 
     protected FakeOrganizationScopeDirectory $organizationScope;
@@ -41,6 +44,7 @@ abstract class ReportingTestCase extends PeopleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seedActiveCapabilityStates();
 
         // Exercise the production capability gate rather than the permissive
         // People test middleware. The engine is still the real default-deny

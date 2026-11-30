@@ -8,6 +8,7 @@ use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -26,6 +27,8 @@ final class MePermissionsPageGrantTest extends TestCase
     {
         parent::setUp();
         $this->app->instance(Clock::class, new FrozenClock('2026-11-23T09:00:00Z'));
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic page grant baseline'])
+            ->assertExitCode(0);
     }
 
     public function test_only_pages_granted_to_an_effective_role_are_visible(): void
@@ -124,6 +127,17 @@ final class MePermissionsPageGrantTest extends TestCase
 
     private function role(User $user, string $roleCode): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => $roleCode],
+            [
+                'name' => 'Synthetic '.$roleCode.' role',
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'purpose' => 'Synthetic page grant role.',
+                'expires_at' => null,
+            ],
+        );
+
         UserRole::query()->create([
             'user_id' => (int) $user->id,
             'role_code' => $roleCode,

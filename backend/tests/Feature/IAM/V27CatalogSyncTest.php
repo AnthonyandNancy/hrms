@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\PermissionResourceCatalog;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -242,23 +243,28 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(2, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole()->version);
     }
 
-    public function test_menu_overrides_are_imported_once_on_first_publication(): void
+    public function test_publication_ignores_menu_overrides_and_uses_registered_metadata(): void
     {
         MenuOverride::query()->create([
             'page_code' => 'attendance',
-            'label' => 'Synthetic imported attendance',
+            'label' => 'Synthetic ignored attendance',
             'visible' => false,
             'sort_order' => 77,
         ]);
 
-        $this->artisan('iam:sync-catalog', ['--reason' => 'baseline with menu override'])->assertExitCode(0);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'baseline with ignored menu override'])->assertExitCode(0);
 
         $page = IamPage::query()->where('page_code', 'attendance')->sole();
-        $this->assertSame('Synthetic imported attendance', (string) $page->name_zh);
-        $this->assertFalse((bool) $page->menu_visible);
-        $this->assertSame(77, (int) $page->sort_order);
+        $this->assertSame('员工考勤', (string) $page->name_zh);
+        $this->assertTrue((bool) $page->menu_visible);
+        $this->assertSame(55, (int) $page->sort_order);
         $this->assertSame('ACTIVE', (string) $page->state);
 
+        $page->forceFill([
+            'name_zh' => 'Synthetic DB-owned attendance',
+            'menu_visible' => false,
+            'sort_order' => 77,
+        ])->save();
         MenuOverride::query()->where('page_code', 'attendance')->update([
             'label' => 'Synthetic later override',
             'visible' => true,
@@ -268,7 +274,7 @@ final class V27CatalogSyncTest extends TestCase
         $this->artisan('iam:sync-catalog', ['--reason' => 'second publication'])->assertExitCode(0);
 
         $page->refresh();
-        $this->assertSame('Synthetic imported attendance', (string) $page->name_zh);
+        $this->assertSame('Synthetic DB-owned attendance', (string) $page->name_zh);
         $this->assertFalse((bool) $page->menu_visible);
         $this->assertSame(77, (int) $page->sort_order);
     }
@@ -1390,12 +1396,7 @@ final class V27CatalogSyncTest extends TestCase
      */
     private function expectedMenuGroups(array $resources): array
     {
-        $permissionPages = [];
-
-        foreach ((new PermissionResourceCatalog)->pages() as $permissionPage) {
-            $permissionPages[(string) $permissionPage['page_code']] = $permissionPage;
-        }
-
+        $registered = new RegisteredResourceCatalog;
         $groups = [];
 
         foreach ($resources as $pageCode => $resource) {
@@ -1403,9 +1404,10 @@ final class V27CatalogSyncTest extends TestCase
                 continue;
             }
 
-            $permissionPage = $permissionPages[(string) $pageCode];
-            $group = (string) $permissionPage['menu_group'];
-            $groups[$group] = min($groups[$group] ?? PHP_INT_MAX, (int) $permissionPage['order']);
+            $menu = $registered->menuFor((string) $pageCode);
+            $this->assertNotNull($menu, "Compiled menu metadata is missing for {$pageCode}.");
+            $group = (string) $menu['group'];
+            $groups[$group] = min($groups[$group] ?? PHP_INT_MAX, (int) $menu['order']);
         }
 
         ksort($groups);

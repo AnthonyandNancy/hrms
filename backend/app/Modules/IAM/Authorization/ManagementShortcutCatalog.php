@@ -39,7 +39,7 @@ final class ManagementShortcutCatalog
             ['key' => 'users', 'label' => '用户管理', 'path' => '/system/users', 'capability' => 'iam.user.read'],
             ['key' => 'roles', 'label' => '角色管理', 'path' => '/system/roles', 'capability' => 'iam.role.manage'],
             ['key' => 'audit', 'label' => '日志审计与运维', 'path' => '/system/audit', 'capability' => 'iam.audit.read'],
-            ['key' => 'settings', 'label' => '系统设置', 'path' => '/system/settings', 'capability' => 'system.settings.manage'],
+            ['key' => 'settings', 'label' => '系统设置', 'path' => '/system/settings', 'capability' => 'platform.settings.read'],
         ];
     }
 

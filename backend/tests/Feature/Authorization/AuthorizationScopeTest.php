@@ -9,10 +9,19 @@ use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\Authorizer;
 use Tests\Support\DirectoryScopeAuthorizer;
 use Tests\Support\PeopleTestCase;
+use Tests\Support\SeedsCapabilityStates;
 use Tests\Support\TestPrincipal;
 
 final class AuthorizationScopeTest extends PeopleTestCase
 {
+    use SeedsCapabilityStates;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedActiveCapabilityStates();
+    }
+
     public function test_self_scope_resolves_only_the_principals_employment(): void
     {
         $scenario = $this->scenario();

@@ -22,6 +22,11 @@ use Illuminate\Support\Facades\Cache;
  */
 final class EloquentAuthorityBindingRepository implements AuthorityBindingRepository
 {
+    public function __construct(
+        private readonly PageCatalogRepository $pageCatalog,
+        private readonly CapabilityAvailability $availability,
+    ) {}
+
     public function effectiveBindings(
         int $principalId,
         string $capabilityCode,
@@ -30,7 +35,17 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
     ): array {
         $candidates = array_values(array_unique([$capabilityCode, CapabilityWildcard::WILDCARD]));
         $candidateKey = crc32(implode('|', $candidates));
-        $cacheKey = sprintf('iam:bindings:%d:%d:%d:%s', $principalId, $authVersion, $candidateKey, $businessDate);
+        $catalogVersion = $this->pageCatalog->catalogVersion();
+        $stateDigest = $this->availability->stateDigest();
+        $cacheKey = sprintf(
+            'iam:bindings:%d:%d:%d:%s:v%d:%s',
+            $principalId,
+            $authVersion,
+            $candidateKey,
+            $businessDate,
+            $catalogVersion,
+            $stateDigest,
+        );
         $ttl = (int) config('iam.authorization.binding_cache_seconds', 60);
 
         /** @var list<array<string, mixed>> $rows */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -23,12 +24,15 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
     {
         parent::setUp();
         $this->app->instance(Clock::class, new FrozenClock('2026-11-26T09:00:00Z'));
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic preview baseline'])
+            ->assertExitCode(0);
     }
 
     public function test_preview_reports_visible_pages_and_explicit_denial_reasons(): void
     {
         [, $headers] = $this->viewer(true);
         $target = User::factory()->create(['auth_version' => 1]);
+        $this->previewRole();
         UserRole::query()->create([
             'user_id' => (int) $target->id,
             'role_code' => 'HR_SPECIALIST',
@@ -57,13 +61,14 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         $denied = $this->deniedByCode($data['denied'], 'payroll');
         $this->assertSame('PAGE_NOT_GRANTED', $denied['reason'] ?? null);
         $this->assertContains('people.employee.read', array_column($data['actions'], 'capability'));
-        $this->assertSame(['HR_SPECIALIST'], $data['roles']);
+        $this->assertSame(['HR_SPECIALIST'], array_column($data['roles'], 'code'));
     }
 
     public function test_granted_page_without_the_required_capability_is_capability_denied(): void
     {
         [, $headers] = $this->viewer(true);
         $target = User::factory()->create(['auth_version' => 1]);
+        $this->previewRole();
         UserRole::query()->create([
             'user_id' => (int) $target->id,
             'role_code' => 'HR_SPECIALIST',
@@ -120,6 +125,20 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         $this->stepUp();
 
         return [$actor, ['X-CSRF-Token' => $auth['csrf']]];
+    }
+
+    private function previewRole(): void
+    {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_SPECIALIST'],
+            [
+                'name' => 'Synthetic preview role',
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'purpose' => 'Synthetic permission preview role.',
+                'expires_at' => null,
+            ],
+        );
     }
 
     private function grant(User $target, string $capability, FieldProfile $profile): void

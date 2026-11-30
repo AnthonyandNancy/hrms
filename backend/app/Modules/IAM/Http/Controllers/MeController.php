@@ -60,11 +60,17 @@ final class MeController
     public function capabilities(Request $request): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
-        [$rows, $wildcard] = $this->permissions->effectiveBindings($principal->userId(), $principal->authVersion());
+        $projection = $this->permissions->forUser(
+            $principal->userId(),
+            $principal->authVersion(),
+        );
 
         return ApiResponse::ok([
-            'capabilities' => $rows,
-            'wildcard' => $wildcard,
+            'capabilities' => $projection['grants'],
+            'catalog_version' => $projection['catalog_version'],
+            'auth_version' => $projection['auth_version'],
+            'roles' => $projection['roles'],
+            'wildcard' => $projection['wildcard'],
             'mfa_required' => $this->requiresMfa($principal->userId()),
             'mfa_verified' => $principal->hasMfa(),
         ]);
@@ -86,17 +92,22 @@ final class MeController
         );
         $visiblePageCodes = array_map(
             static fn (array $page): string => (string) $page['page_code'],
-            $projection['pages'],
+            $projection['accessible_pages'],
         );
 
         return ApiResponse::ok([
-            'menus' => (new \App\Modules\IAM\Authorization\PermissionResourceCatalog)
-                ->menusForCapabilities($projection['action_codes']),
+            'catalog_version' => $projection['catalog_version'],
+            'menus' => $projection['menus'],
+            'accessible_pages' => $projection['accessible_pages'],
+            'page_actions' => $projection['page_actions'],
+            'grants' => $projection['grants'],
             'actions' => $projection['action_codes'],
+            'action_codes' => $projection['action_codes'],
             'action_definitions' => $this->actions->forPageCodes($visiblePageCodes),
             'field_capabilities' => $projection['field_capabilities'],
             'scope_labels' => $projection['scope_labels'],
-            'auth_version' => $principal->authVersion(),
+            'auth_version' => $projection['auth_version'],
+            'roles' => $projection['roles'],
             'pages' => $projection['pages'],
             'denied' => $projection['denied'],
             'wildcard' => $projection['wildcard'],

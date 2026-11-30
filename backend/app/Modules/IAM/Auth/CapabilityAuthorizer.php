@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Auth;
 
+use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Contracts\Principal;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType as Anchor;
@@ -142,12 +143,17 @@ final class CapabilityAuthorizer implements Authorizer
         private readonly SensitiveAccessAuditor $auditor,
         private readonly \App\Shared\Authorization\Contracts\AccessSubjectStateDirectory $subjects,
         private readonly Clock $clock,
+        private readonly CapabilityAvailability $capabilities,
     ) {}
 
     public function constrain(Builder $query, Principal $p, string $capability, string $businessDate): Builder
     {
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            return $query->whereRaw('1 = 0');
+        }
 
         $grants = $this->matchingBindings($p, $capability, $businessDate);
 
@@ -173,6 +179,10 @@ final class CapabilityAuthorizer implements Authorizer
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
 
+        if (! $this->capabilities->isActive($capability)) {
+            return false;
+        }
+
         if ($capability === 'iam.session.manage' && $p->sessionId() !== null) {
             return true;
         }
@@ -186,7 +196,12 @@ final class CapabilityAuthorizer implements Authorizer
 
     public function allows(Principal $p, string $capability, AnchorRef $anchor, string $businessDate): bool
     {
+        $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            return false;
+        }
 
         if ($capability === 'iam.session.manage' && $p->sessionId() !== null) {
             return true;
@@ -219,6 +234,10 @@ final class CapabilityAuthorizer implements Authorizer
     {
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            throw new NotFoundOrForbiddenException;
+        }
 
         $schema = self::FIELD_SCHEMAS[$row->resourceType] ?? null;
 

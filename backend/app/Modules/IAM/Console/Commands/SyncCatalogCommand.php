@@ -6,7 +6,7 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
-use App\Modules\IAM\Authorization\PermissionResourceCatalog;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
@@ -17,7 +17,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\Platform\Contracts\MenuOverrideReader;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
@@ -40,23 +39,12 @@ final class SyncCatalogCommand extends Command
 
     public function handle(
         CapabilityCatalog $catalog,
-        MenuOverrideReader $menuOverrides,
-        PermissionResourceCatalog $permissionCatalog,
+        RegisteredResourceCatalog $registered,
         Clock $clock,
         AuditRecorder $audit,
         AuthorizationSnapshot $snapshot,
     ): int {
-        /** @var mixed $resources */
-        $resources = require __DIR__.'/../../Authorization/registeredResources.generated.php';
-
-        if (! is_array($resources)
-            || ! is_array($resources['pages'] ?? null)
-            || ! is_array($resources['service_actions'] ?? null)
-            || ! is_string($resources['registry_digest'] ?? null)) {
-            $this->error('The generated IAM resource contract is missing or malformed.');
-
-            return self::FAILURE;
-        }
+        $resources = $registered->resources();
 
         $definitions = [];
 
@@ -94,7 +82,7 @@ final class SyncCatalogCommand extends Command
             return self::FAILURE;
         }
 
-        $publicationPages = $this->publicationPages($resources['pages'], $permissionCatalog);
+        $publicationPages = $this->publicationPages($resources['pages'], $registered);
         $capabilityPlan = $this->capabilityPlan($definitions, $existingCapabilities, $now);
         $directories = $this->menuDirectories($publicationPages);
         $directoryPlan = $this->directoryPlan($directories, $existingPages);
@@ -136,7 +124,6 @@ final class SyncCatalogCommand extends Command
             $acceptedReduction,
             $reason,
             $now,
-            $menuOverrides,
             $audit,
             $snapshot,
         ): array {
@@ -248,21 +235,12 @@ final class SyncCatalogCommand extends Command
                 $directoryIds[(string) $directory['label']] = (int) $directoryNode->id;
             }
 
-            $overrides = [];
-
-            if ($firstPublication) {
-                foreach ($menuOverrides->overrides() as $override) {
-                    $overrides[(string) $override['page_code']] = $override;
-                }
-            }
-
             $pageCodes = [];
             $pageIndex = 0;
 
             foreach ($resources['pages'] as $pageCode => $resource) {
                 $pageCodes[] = (string) $pageCode;
                 $page = $existingPages->get((string) $pageCode);
-                $override = $overrides[(string) $pageCode] ?? null;
                 $pageIndex++;
                 $publicationPage = $publicationPages[(string) $pageCode];
                 $menu = $publicationPage['menu'];
@@ -274,14 +252,10 @@ final class SyncCatalogCommand extends Command
                         'parent_id' => $menu !== null ? ($directoryIds[(string) $menu['group']] ?? null) : null,
                         'route_key' => (string) $resource['route_key'],
                         'component_key' => (string) $resource['component_key'],
-                        'name_zh' => is_array($override) && $override['label'] !== null
-                            ? (string) $override['label']
-                            : ($menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode)),
+                        'name_zh' => $menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode),
                         'icon_key' => $menu !== null ? (string) $menu['icon'] : null,
-                        'sort_order' => is_array($override)
-                            ? (int) $override['sort_order']
-                            : ($menu !== null ? (int) $menu['order'] : $pageIndex),
-                        'menu_visible' => $menu !== null && (! is_array($override) || (bool) $override['visible']),
+                        'sort_order' => $menu !== null ? (int) $menu['order'] : $pageIndex,
+                        'menu_visible' => $menu !== null,
                         'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
                         'required_read_code' => (string) $resource['required_read_code'],
                         'detail_of' => $publicationPage['detail_of'],
@@ -307,14 +281,6 @@ final class SyncCatalogCommand extends Command
                     'component_key' => (string) $resource['component_key'],
                     'required_read_code' => (string) $resource['required_read_code'],
                 ];
-
-                if (is_array($override)) {
-                    if ($override['label'] !== null) {
-                        $changes['name_zh'] = (string) $override['label'];
-                    }
-                    $changes['menu_visible'] = $menu !== null && (bool) $override['visible'];
-                    $changes['sort_order'] = (int) $override['sort_order'];
-                }
 
                 if ($dirty) {
                     $changes['version'] = (int) $page->version + 1;
@@ -712,74 +678,33 @@ final class SyncCatalogCommand extends Command
      *     detail_of: string|null
      * }>
      */
-    private function publicationPages(array $pages, PermissionResourceCatalog $permissionCatalog): array
+    private function publicationPages(array $pages, RegisteredResourceCatalog $registered): array
     {
-        $registrations = [];
-
-        foreach ($permissionCatalog->pages() as $registeredPage) {
-            $registrations[(string) $registeredPage['page_code']] = $registeredPage;
-        }
-
         $result = [];
 
         foreach ($pages as $pageCode => $resource) {
             $pageCode = (string) $pageCode;
-            $registered = $registrations[$pageCode] ?? [];
             $kind = (string) $resource['kind'];
             $menu = null;
 
             if (! in_array($kind, ['base', 'detail'], true)) {
+                $compiledMenu = $registered->menuFor($pageCode);
                 $menu = [
-                    'group' => (string) ($registered['menu_group'] ?? $this->pageDisplayName($pageCode)),
-                    'label' => (string) ($registered['menu_label'] ?? $this->pageDisplayName($pageCode)),
-                    'order' => (int) ($registered['order'] ?? 0),
-                    'icon' => (string) ($registered['icon'] ?? 'Menu'),
+                    'group' => (string) ($compiledMenu['group'] ?? $this->pageDisplayName($pageCode)),
+                    'label' => (string) ($compiledMenu['label'] ?? $this->pageDisplayName($pageCode)),
+                    'order' => (int) ($compiledMenu['order'] ?? 0),
+                    'icon' => (string) ($compiledMenu['icon'] ?? 'Menu'),
                 ];
             }
 
             $result[$pageCode] = [
                 'kind' => $kind,
                 'menu' => $menu,
-                'detail_of' => $kind === 'detail'
-                    ? $this->inferDetailParent($pageCode, $registrations, $pages)
-                    : null,
+                'detail_of' => $kind === 'detail' ? $registered->detailParentFor($pageCode) : null,
             ];
         }
 
         return $result;
-    }
-
-    /**
-     * @param  array<string, array<string, mixed>>  $registrations
-     * @param  array<string, mixed>  $pages
-     */
-    private function inferDetailParent(string $pageCode, array $registrations, array $pages): ?string
-    {
-        $detailPath = (string) ($registrations[$pageCode]['path'] ?? '');
-        $bestParent = null;
-        $bestLength = 0;
-
-        foreach ($registrations as $candidateCode => $candidate) {
-            $candidateCode = (string) $candidateCode;
-            $candidateKind = (string) ($pages[$candidateCode]['kind'] ?? '');
-
-            if ($candidateCode === $pageCode || in_array($candidateKind, ['base', 'detail'], true)) {
-                continue;
-            }
-
-            $candidatePath = rtrim((string) ($candidate['path'] ?? ''), '/');
-
-            if ($candidatePath === '' || $candidatePath === '/' || ! str_starts_with($detailPath, $candidatePath.'/')) {
-                continue;
-            }
-
-            if (strlen($candidatePath) > $bestLength) {
-                $bestParent = $candidateCode;
-                $bestLength = strlen($candidatePath);
-            }
-        }
-
-        return $bestParent;
     }
 
     /**

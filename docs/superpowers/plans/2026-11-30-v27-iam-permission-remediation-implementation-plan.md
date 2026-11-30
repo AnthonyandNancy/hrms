@@ -2259,3 +2259,26 @@ Verification:
 - 新增修改范围：
   - `backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php`
 - 风险与验证：仅把发布期菜单来源切到 `RegisteredResourceCatalog`/generated resources，保持 Step 4 的 54 个页面节点和 revision 输出；运行 V27 catalog sync、projection 与 actions 验证。
+
+### Adjustment 7 — Step 5 直接耦合测试与兼容 facade 同步
+
+- 原计划：Step 5 只修改 `V27PermissionProjectionTest`、`MePermissionsTest`、`MePermissionsPageGrantTest`。
+- 新发现：运行时现在默认拒绝数据库中不存在的 capability，而多组既有 feature/contract fixtures 只写 `authority_bindings`、未发布 `capabilities`；`PermissionResourceCatalog` 改为无页面数组的兼容 facade 后，旧的 `required_apis`/layer/SYSTEM_ADMIN 断言也需要区分编译合同与运行态。
+- 为什么需要调整：这些测试直接调用本次改为 fail-closed 的 authorizer、`/me` projection 或 facade；不更新会留下与 Step 5 语义直接冲突的已知红灯，或诱使实现回退到硬编码页面/无状态能力。
+- 新增修改范围：
+  - `backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php` — 设置快捷入口改读真实页面读取能力 `platform.settings.read`。
+  - `backend/tests/Feature/IAM/V27CatalogSyncTest.php` — Adjustment 6 发布期 compile menu 断言。
+  - `backend/tests/Feature/IAM/MeCapabilitiesWildcardTest.php`
+  - `backend/tests/Feature/IAM/PermissionPreviewApiTest.php`
+  - `backend/tests/Feature/IAM/PageCatalogApiTest.php`
+  - `backend/tests/Feature/Authorization/AuthorizationTestSupport.php`
+  - `backend/tests/Feature/Authorization/AuthorizationConsistencyTest.php`
+  - `backend/tests/Feature/Authorization/AuthorizationScopeTest.php`
+  - `backend/tests/Feature/Authorization/EmploymentScopeColumnTest.php`
+  - `backend/tests/Feature/Authorization/ManagementWorkspaceProjectionTest.php`
+  - `backend/tests/Feature/Authorization/PasswordOnlyLoginTest.php`
+  - `backend/tests/Feature/Reporting/ReportingTestCase.php`
+  - `backend/tests/Support/SeedsCapabilityStates.php`（Add）
+  - `backend/tests/Contract/PeopleOrgApiContractTest.php`
+  - `backend/tests/Contract/PagePermissionCoverageTest.php`
+- 风险与验证：测试 helper 只发布代码 owned 的 ACTIVE capability 状态，不授予任何 role/page/action 权限；concrete grants 的多 anchor 断言改为保留每一条，不合并；兼容 facade contract 继续校验所有 action API 格式，但不复制页面读取 API 或页面数组。运行 Step 5 targeted matrix、Authorization feature suite（SOD 角色写入除外）、Contract suite 与 `actions:check`。
