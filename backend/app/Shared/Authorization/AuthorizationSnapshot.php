@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Shared\Authorization;
 
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Observability\AuditRecorder;
@@ -128,7 +130,7 @@ final class AuthorizationSnapshot
     }
 
     /**
-     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>, purposes: array<string, array{id: int, binding_key: string}>}  $copiedRoles
+     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string, role_code: string}>, purposes: array<string, list<array{id: int, binding_key: string, role_code: string}>>}  $copiedRoles
      */
     private function copyEffectiveBindings(
         User $user,
@@ -148,24 +150,25 @@ final class AuthorizationSnapshot
             ->each(function (AuthorityBinding $binding) use ($toVersion, $copiedRoles): void {
                 $sourceKey = (string) $binding->source_binding_key;
                 $copy = $binding->replicate();
+                $sourceType = strtoupper((string) $binding->source_type);
 
-                if (strtoupper((string) $binding->source_type) === 'ROLE') {
+                if ($sourceType === 'ROLE') {
                     if ($sourceKey !== '') {
                         if (! isset($copiedRoles['keys'][$sourceKey])) {
                             return;
                         }
                     } else {
-                        $mapped = $copiedRoles['roles'][(int) $binding->source_id]
-                            ?? $copiedRoles['purposes'][(string) $binding->purpose_code]
-                            ?? null;
+                        $mapped = $this->legacyRoleAssignmentFor($binding, $copiedRoles);
 
-                        if (! is_array($mapped)) {
+                        if ($mapped === null || ! $this->legacyRoleBindingMatches($binding, $mapped)) {
                             return;
                         }
 
                         $sourceKey = (string) $mapped['binding_key'];
                         $copy->source_id = (int) $mapped['id'];
                     }
+                } elseif ($sourceType === 'MANUAL' && $sourceKey === '') {
+                    $sourceKey = $this->deterministicManualSourceKey($binding);
                 }
 
                 $copy->auth_version = $toVersion;
@@ -176,10 +179,116 @@ final class AuthorizationSnapshot
     }
 
     /**
+     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string, role_code: string}>, purposes: array<string, list<array{id: int, binding_key: string, role_code: string}>>}  $copiedRoles
+     * @return array{id: int, binding_key: string, role_code: string}|null
+     */
+    private function legacyRoleAssignmentFor(AuthorityBinding $binding, array $copiedRoles): ?array
+    {
+        $sourceId = $binding->source_id === null ? 0 : (int) $binding->source_id;
+
+        if ($sourceId !== 0) {
+            return $copiedRoles['roles'][$sourceId] ?? null;
+        }
+
+        $purposeAssignments = $copiedRoles['purposes'][(string) $binding->purpose_code] ?? [];
+
+        // With no source id, the purpose code is the only legacy pointer. A
+        // role can be held more than once, so ambiguity must fail closed.
+        if (count($purposeAssignments) !== 1) {
+            return null;
+        }
+
+        return $purposeAssignments[0];
+    }
+
+    /**
+     * @param  array{id: int, binding_key: string, role_code: string}  $mapped
+     */
+    private function legacyRoleBindingMatches(AuthorityBinding $binding, array $mapped): bool
+    {
+        /** @var UserRole|null $copiedRole */
+        $copiedRole = UserRole::query()
+            ->with('anchors')
+            ->whereKey($mapped['id'])
+            ->first();
+
+        if (! $copiedRole instanceof UserRole) {
+            return false;
+        }
+
+        /** @var Role|null $role */
+        $role = Role::query()->whereKey((string) $mapped['role_code'])->first();
+
+        if (! $role instanceof Role) {
+            return false;
+        }
+
+        if (CapabilityWildcard::is((string) $binding->capability_code) && ! $role->isProtected()) {
+            return false;
+        }
+
+        $grants = RoleCapability::query()
+            ->where('role_code', (string) $mapped['role_code'])
+            ->get();
+
+        foreach ($grants as $grant) {
+            if ((string) $grant->capability_code !== (string) $binding->capability_code
+                || strtoupper((string) $grant->anchor_type) !== strtoupper((string) $binding->anchor_type)
+                || (string) $grant->field_profile !== (string) $binding->field_profile) {
+                continue;
+            }
+
+            $mode = strtoupper((string) ($grant->anchor_mode ?: 'FIXED'));
+
+            if ($mode === 'BINDING') {
+                $anchor = $copiedRole->anchors->firstWhere(
+                    'parameter_key',
+                    (string) $grant->anchor_key,
+                );
+
+                if ($anchor === null
+                    || strtoupper((string) $anchor->anchor_type) !== strtoupper((string) $binding->anchor_type)
+                    || (int) $anchor->anchor_id !== (int) $binding->anchor_id
+                    || (int) $anchor->anchor_key !== (int) $binding->anchor_key) {
+                    continue;
+                }
+
+                return true;
+            }
+
+            $grantAnchorId = $grant->anchor_id === null ? null : (int) $grant->anchor_id;
+            $bindingAnchorId = $binding->anchor_id === null ? null : (int) $binding->anchor_id;
+            $expectedAnchorKey = $grantAnchorId ?? 0;
+
+            if ($mode === 'FIXED'
+                && $grantAnchorId === $bindingAnchorId
+                && (int) $binding->anchor_key === $expectedAnchorKey) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function deterministicManualSourceKey(AuthorityBinding $binding): string
+    {
+        $identity = implode('|', [
+            (int) $binding->principal_id,
+            (string) $binding->capability_code,
+            strtoupper((string) $binding->anchor_type),
+            (int) $binding->anchor_key,
+            $binding->valid_from->format('Y-m-d H:i:s'),
+            $binding->valid_to->format('Y-m-d H:i:s'),
+        ]);
+
+        return 'M'.strtoupper(substr(hash('sha256', $identity), 0, 25));
+    }
+
+    /**
      * Copy every effective role assignment and its selected anchors under the
      * same stable binding_key.
      *
-     * @return array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>, purposes: array<string, array{id: int, binding_key: string}>}
+     * @return array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string, role_code: string}>, purposes: array<string, list<array{id: int, binding_key: string, role_code: string}>>}
      */
     private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): array
     {
@@ -211,14 +320,13 @@ final class AuthorizationSnapshot
                 if ($bindingKey !== '') {
                     $copied['keys'][$bindingKey] = true;
                 }
-                $copied['roles'][(int) $role->id] = [
+                $roleIdentity = [
                     'id' => (int) $copy->id,
                     'binding_key' => $bindingKey,
+                    'role_code' => (string) $role->role_code,
                 ];
-                $copied['purposes'][RoleAuthoritySource::purposeCode((string) $role->role_code)] = [
-                    'id' => (int) $copy->id,
-                    'binding_key' => $bindingKey,
-                ];
+                $copied['roles'][(int) $role->id] = $roleIdentity;
+                $copied['purposes'][RoleAuthoritySource::purposeCode((string) $role->role_code)][] = $roleIdentity;
 
                 foreach ($role->anchors as $anchor) {
                     $anchorCopy = $anchor->replicate();

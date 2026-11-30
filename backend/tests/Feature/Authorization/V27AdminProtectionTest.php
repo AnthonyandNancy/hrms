@@ -451,6 +451,51 @@ final class V27AdminProtectionTest extends AuthorizationTestSupport
         $this->assertFalse(app(AdminProtectionGuard::class)->isSuperAdmin((int) $user->id));
     }
 
+    public function test_empty_source_role_wildcard_requires_an_active_protected_super_admin_assignment(): void
+    {
+        $guard = app(AdminProtectionGuard::class);
+
+        foreach ([
+            ['EMPTY_SOURCE_ORDINARY', 'NORMAL', false],
+            ['SUPER_ADMIN', 'PROTECTED', true],
+        ] as [$roleCode, $kind, $expected]) {
+            $role = Role::query()->create([
+                'code' => $roleCode,
+                'name' => 'Synthetic '.$roleCode,
+                'kind' => $kind,
+                'status' => 'ACTIVE',
+                'version' => 1,
+                'owner' => null,
+                'purpose' => 'Synthetic empty-source wildcard provenance role.',
+                'expires_at' => null,
+            ]);
+            $user = User::factory()->create(['auth_version' => 1]);
+            UserRole::query()->create([
+                'user_id' => (int) $user->id,
+                'role_code' => (string) $role->code,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+                'granted_by' => null,
+                'reason' => 'Synthetic empty-source wildcard.',
+                'auth_version' => 1,
+                'state' => 'ACTIVE',
+            ]);
+            AuthorityBinding::factory()
+                ->forPrincipal((int) $user->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+                ->create([
+                    'capability_code' => CapabilityWildcard::WILDCARD,
+                    'source_type' => 'ROLE',
+                    'source_binding_key' => '',
+                    'purpose_code' => 'ROLE_'.$roleCode,
+                    'valid_from' => '2026-01-01 00:00:00',
+                    'valid_to' => '2029-12-31 00:00:00',
+                ]);
+
+            $this->assertSame($expected, $guard->isSuperAdmin((int) $user->id));
+        }
+    }
+
     private function actorWithBinding(
         string $capability,
         AnchorType $anchor,

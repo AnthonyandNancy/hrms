@@ -645,10 +645,14 @@ final class AdminProtectionGuard
 
             $sourceKey = (string) $binding->source_binding_key;
 
-            if (strtoupper((string) $binding->source_type) === 'ROLE'
-                && $sourceKey !== ''
-                && ! isset($activeRoleKeys[$sourceKey])) {
-                continue;
+            if (strtoupper((string) $binding->source_type) === 'ROLE') {
+                if ($sourceKey === '') {
+                    if ($activeRoleKeys === []) {
+                        continue;
+                    }
+                } elseif (! isset($activeRoleKeys[$sourceKey])) {
+                    continue;
+                }
             }
 
             return $binding;

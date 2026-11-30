@@ -2341,3 +2341,15 @@ Verification:
   - Modify `backend/tests/Feature/IAM/RolePagesApiTest.php`
   - Modify `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
 - 风险与验证：preflight 仅用于 fast fail，锁内二次校验为权威；manual/history 行保持不可变；去重审计覆盖最强字段档位选择。运行完整 Step 6 matrix、Authorization feature suite、coupled role/user tests、Pint/PHPStan、`arch:test`、`capability:audit`、`actions:check`、`git diff --check`。MySQL 并发实证、CASE/PAYROLL 存在性和 OpenAPI/UI 保持 BLOCKED（Step 9/12）。
+
+### Adjustment 11 — Step 6 third re-review snapshot provenance hardening
+
+- 审查发现：legacy ROLE 修复仅按 purpose/source_id 映射，未核对复制后角色的当前 role_capabilities/anchor identity/field profile；非空未知 source_id 仍可回退到 purpose；空 source key wildcard 可能来自普通 role；旧 MANUAL 空 key 会在 replay 中漂移；同 role 多 active 分配下 purpose 修复存在歧义；普通角色创建仍可占用 `SUPER_ADMIN` code。
+- 新增/修改范围：
+  - `backend/app/Shared/Authorization/AuthorizationSnapshot.php` — legacy ROLE repair 校验当前 role grants + BINDING anchors；source_id 非零未知即拒绝；purpose fallback 仅 null/zero 且唯一 active assignment；空 key wildcard 必须来自 PROTECTED/SUPER_ADMIN role；legacy MANUAL 空 key 使用确定性 26 字符 source key。
+  - `backend/app/Modules/IAM/Services/AdminProtectionGuard.php` — 空 source-key role wildcard 只在存在 active PROTECTED/SUPER_ADMIN assignment 时接受。
+  - `backend/app/Modules/IAM/Services/RoleAdminService.php` — normal role create 拒绝 reserved `SUPER_ADMIN` code。
+  - `backend/tests/Feature/Authorization/AuthorizationSnapshotReplayTest.php` — matching-role positive、stale capability/anchor/profile negative、unknown source-id、manual stability、ambiguous assignment、wildcard provenance。
+  - `backend/tests/Feature/Authorization/V27AdminProtectionTest.php` — empty-source wildcard positive/negative。
+  - `backend/tests/Feature/IAM/RoleAdminTest.php` — reserved code test。
+- 风险与验证：只复制能由当前角色定义重新证明的 legacy authority；源身份不可推导时 fail closed。运行 exact Step 6、完整 Step 6 matrix、whole Authorization suite、Pint/PHPStan、`arch:test`、`capability:audit`、`actions:check`、`git diff --check`。既有 BLOCKED 保持不变。
