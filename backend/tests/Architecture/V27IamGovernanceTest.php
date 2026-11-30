@@ -68,6 +68,35 @@ final class V27IamGovernanceTest extends TestCase
         );
     }
 
+    public function test_page_access_rules_explicitly_deny_draft_disabled_and_retired_pages(): void
+    {
+        foreach ([
+            'docs/adr/0042-v27-iam-resource-catalog-and-role-governance.md',
+            'docs/02-permissions.md',
+            'docs/05-ui-guidelines.md',
+        ] as $relativePath) {
+            $this->assertDocumentContains($relativePath, [
+                '`DRAFT/DISABLED/RETIRED` pages deny runtime access',
+                '`menu_visible` remains display-only',
+            ]);
+        }
+    }
+
+    public function test_source_binding_key_is_required_and_deterministic(): void
+    {
+        foreach ([
+            'docs/adr/0042-v27-iam-resource-catalog-and-role-governance.md',
+            'docs/01-architecture.md',
+            'docs/02-permissions.md',
+        ] as $relativePath) {
+            $this->assertDocumentContains($relativePath, [
+                '`authority_bindings.source_binding_key` is required and non-null',
+                'Every role-derived/direct binding write must supply a stable deterministic source key',
+                'migration/legacy reconciliation must preserve it',
+            ]);
+        }
+    }
+
     public function test_v27_architecture_and_permission_docs_register_the_single_iam_model(): void
     {
         $this->assertDocumentContains('docs/01-architecture.md', [

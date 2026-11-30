@@ -103,7 +103,7 @@
 - 用户、角色、页面、动作和授权记录使用 **fixed governance tables**：列、排序、分页、状态和操作区保持固定，不用卡片墙或 dashboard tile 替代业务列表；空值和历史失效值必须如实显示。
 - 角色授权使用 **wide authorization drawer**（建议宽度 `min(1080px, calc(100vw - 32px))`）：顶部显示角色与保存状态，主体可滚动，底部操作固定；关闭时保留未保存提示，不把授权表单塞进窄对话框。
 - 用户、角色、页面、动作、组织和授权对象引用使用紧凑的 **object picker**，首次打开才加载、支持远程搜索并回显已选名称；禁止要求手输内部 ID，也禁止常驻展开完整目录。
-- 授权信息分成 **four separate entries**：Page access（页面访问）、action execution（动作执行）、object scope（数据对象范围）和 field ceiling（字段上限）。页面访问不等于菜单显示，动作授权不随页面授权自动产生；`menu_visible` 只控制导航显示，隐藏菜单不阻止合法深链，停用/草稿页面才阻止访问。
+- 授权信息分成 **four separate entries**：Page access（页面访问）、action execution（动作执行）、object scope（数据对象范围）和 field ceiling（字段上限）。页面访问不等于菜单显示，动作授权不随页面授权自动产生；`DRAFT/DISABLED/RETIRED` pages deny runtime access; `menu_visible` remains display-only（草稿、停用或已退休页面均阻断运行，菜单隐藏只影响显示，且合法深链不能绕过页面状态）。
 - 授权校验的展示必须给出实际锚点对象、实际 `anchor_id`、有效期、字段档位和当前状态；锚点类型相同但对象不同不能合并展示。
 
 - 导航项由服务端页面授权（`role_pages` + published `iam_pages`）+ `menu_visible` + 能力投影驱动；`Can`/`ActionGate`/`CapabilityGate` 只做 UI 辅助隐藏，不能代替 API 授权。

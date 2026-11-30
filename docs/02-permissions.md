@@ -14,13 +14,17 @@ V2.7 separates the two IAM layers without creating a second source of truth:
 - The **Database-published runtime metadata** owns known-page publication rows in `iam_pages`,
   page/action publication relations in `iam_page_actions`, Chinese labels, ordering,
   enable/disable state, `menu_visible`, role/user grants and their effective dates.
-  `catalog_version` must match the compiled contract, and role-derived authority rows use a
-  deterministic `source_binding_key`; neither is an authorization decision by itself.
+  `catalog_version` must match the compiled contract. In the V2.7 target schema,
+  `authority_bindings.source_binding_key` is required and non-null. Every role-derived/direct
+  binding write must supply a stable deterministic source key, and migration/legacy reconciliation
+  must preserve it. Neither the catalog version nor the source key is an authorization decision by
+  itself.
 
 Page access, menu visibility, action execution, object scope and field ceiling are five independent questions:
 
 - Page access requires a code-registered, active/published page plus an effective page grant.
-  A draft or disabled page denies even a direct route. A page grant never grants an action.
+  `DRAFT/DISABLED/RETIRED` pages deny runtime access; `menu_visible` remains display-only.
+  A page grant never grants an action.
 - `menu_visible` only controls navigation display. A hidden menu does not block a valid deep link;
   a visible menu does not grant page access.
 - An action is executable only when its compiled action key and capability guard match and the
@@ -138,7 +142,7 @@ capability-set rules and are not bypassed by a wildcard grant.
 Page visibility is a separate authorization layer from action capability:
 
 - Page access is granted by role page relations. `role_pages` is the current relation; the forward-only V2.7 migration moves its page identity to published `iam_pages` rows. There is no `tenant_id` or `legal_entity_id`; this is a single-company instance (ADR-0034).
-- A page is accessible only when the caller has at least one effective role granting a code-registered page that is active/published; the page's `required_capability` is then checked for its read action. Page access, `menu_visible`, action execution, object scope and field ceiling remain independent.
+- A page is accessible only when the caller has at least one effective role granting a code-registered page that is active/published; the page's `required_capability` is then checked for its read action. `DRAFT/DISABLED/RETIRED` pages deny runtime access; `menu_visible` remains display-only. Page access, `menu_visible`, action execution, object scope and field ceiling remain independent.
 - Action endpoints still require their own capability middleware. A page grant never authorizes a write/export/approval API. Publishing an action in `iam_page_actions` does not grant it to any role.
 - Every non-GET action button must be declared by `PageActionSpec` and rendered through `Can` or `ActionGate`. The button's `capability` must equal the endpoint's `x-capability`.
 - `SUPER_ADMIN` is the only protected, wildcard role. `SYSTEM_ADMIN` is an ordinary editable role template with explicit grants and no wildcard. All normal templates are editable after installation, and `iam:verify-superadmin` still protects the superadmin recovery baseline.

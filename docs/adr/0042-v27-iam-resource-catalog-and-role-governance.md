@@ -56,8 +56,10 @@ The **Database-published runtime metadata** is mutable publication and authoriza
 - role page/action grants, user-role assignments and effective authority state;
 - `catalog_version` is the database's recorded version of the compiled contract from which those
   rows were published; and
-- `source_binding_key` records deterministic provenance for role-derived authority rows so a
-  role change can reconcile exactly the rows it owns.
+- `source_binding_key` records deterministic provenance for authority rows. In the V2.7 schema,
+  `authority_bindings.source_binding_key` is required and non-null. Every role-derived/direct
+  binding write must supply a stable deterministic source key, and migration/legacy reconciliation
+  must preserve it.
 
 A publication command may add, label, reorder, hide or disable known rows. It may not create an
 unknown page, component, path, API, action or capability. If persisted metadata no longer matches
@@ -74,7 +76,7 @@ questions. Passing one does not imply passing another:
 
 | Question | Required decision |
 | --- | --- |
-| Page access | The page must be code-registered and published/active, and the caller must hold an effective page grant. A disabled or draft page is denied even by direct deep link. |
+| Page access | The page must be code-registered and published/active, and the caller must hold an effective page grant. `DRAFT/DISABLED/RETIRED` pages deny runtime access; `menu_visible` remains display-only. A page grant never authorizes its actions. |
 | menu visibility | `menu_visible` controls only whether navigation offers the page. Hiding a menu item does not deny a valid deep link; showing one does not grant access. |
 | action execution | The action must be code-registered, its endpoint must require the same code-owned capability, and the caller must hold an effective binding for that capability. A page grant never grants an action. |
 | object scope | The evaluator must compare the requested object with the binding's actual anchor type and `actual anchor_id`, on the business date, using the fixed anchors `SELF/MANAGED/ORG_UNIT/ORG_SUBTREE/CASE/PAYROLL_RUN/COMPANY`. The anchor type alone is insufficient. |
@@ -106,9 +108,9 @@ is needed to preserve administration.
 - An update of a user's role bindings commits all additions, changes and removals in one
   transaction. There is no sequence of partial POST/DELETE calls that leaves a half-applied role
   set.
-- Role-derived bindings carry a deterministic `source_binding_key`. Reconciliation uses that key
-  and the actual anchor/validity/field data; it must not guess ownership from capability and
-  anchor type alone.
+- Reconciliation of role-derived bindings uses the required stable `source_binding_key` and the
+  actual anchor/validity/field data; it must not guess ownership from capability and anchor type
+  alone.
 
 ### 5. Legacy write capabilities are migration inputs only
 
@@ -175,6 +177,6 @@ Review this decision if any of the following occurs:
 - a view wants to conflate page access with menu visibility or action execution;
 - a role other than `SUPER_ADMIN` needs the wildcard or protected status;
 - a user-role update cannot be committed atomically;
-- role-derived bindings cannot be reconciled by `source_binding_key`;
+- a role-derived/direct binding write cannot supply or preserve `source_binding_key`;
 - a legacy IAM write capability is proposed for a new endpoint; or
 - a V2.7 change would alter payroll, approval, publication or other business algorithms.

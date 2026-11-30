@@ -55,12 +55,13 @@ Chinese labels, ordering and enablement. `menu_visible` is display state only an
 a page or action.
 
 `catalog_version` binds published rows to the compiled contract version. A mismatch fails closed
-for affected rows rather than inventing a second catalog. Role-derived authority rows carry a
-deterministic `source_binding_key` for transactional reconciliation. `/me/permissions`,
-navigation, action visibility and the administrator preview consume a **single projection**; there
-is no second permission evaluator. Only the IAM module writes IAM tables and authorization
-relations. These target tables are introduced by forward-only migrations; this architecture
-document does not claim they already exist.
+for affected rows rather than inventing a second catalog. In the V2.7 target schema,
+`authority_bindings.source_binding_key` is required and non-null. Every role-derived/direct binding
+write must supply a stable deterministic source key, and migration/legacy reconciliation must
+preserve it. `/me/permissions`, navigation, action visibility and the administrator preview consume
+a **single projection**; there is no second permission evaluator. Only the IAM module writes IAM
+tables and authorization relations. These target tables are introduced by forward-only migrations;
+this architecture document does not claim they already exist.
 
 ## 3. Dependency rule and enforcement
 
