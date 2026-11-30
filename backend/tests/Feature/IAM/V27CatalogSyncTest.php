@@ -16,11 +16,14 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\Platform\Models\MenuOverride;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -214,6 +217,98 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame('RETIRED', (string) $oldDirectory->state);
         $this->assertSame('ACTIVE', (string) $systemPages->state);
         $this->assertSame(2, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole()->version);
+    }
+
+    public function test_menu_key_change_promotes_a_manual_repair_target_without_rewriting_presentation(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'manual target baseline'])->assertExitCode(0);
+
+        $resources = (new RegisteredResourceCatalog)->resources();
+        $oldMenuKey = (string) $resources['pages']['system-pages']['menu_key'];
+        $newMenuKey = 'menu-group-manual-system-review';
+        $newLabel = '合成手工系统评审';
+        $newMenu = $resources['menus'][$oldMenuKey];
+        $newMenu['menu_key'] = $newMenuKey;
+        $newMenu['label'] = $newLabel;
+
+        foreach ($resources['pages'] as $pageCode => $page) {
+            if ((string) ($page['menu_key'] ?? '') !== $oldMenuKey) {
+                continue;
+            }
+
+            $resources['pages'][$pageCode]['menu_key'] = $newMenuKey;
+            $resources['pages'][$pageCode]['menu']['key'] = $newMenuKey;
+            $resources['pages'][$pageCode]['menu']['group'] = $newLabel;
+        }
+
+        unset($resources['menus'][$oldMenuKey]);
+        $resources['menus'][$newMenuKey] = $newMenu;
+
+        $manualTarget = IamPage::query()->create([
+            'page_code' => $newMenuKey,
+            'node_type' => 'DIRECTORY',
+            'parent_id' => null,
+            'route_key' => null,
+            'component_key' => null,
+            'name_zh' => 'Synthetic manual repair target',
+            'icon_key' => 'Star',
+            'sort_order' => 909,
+            'menu_visible' => false,
+            'state' => 'DRAFT',
+            'required_read_code' => null,
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_MANUAL,
+            'version' => 1,
+            'created_by' => 42,
+            'updated_by' => 42,
+        ]);
+        $this->bindRegisteredResources($resources);
+
+        $preview = app(SyncCatalogCommand::class)->preview();
+        $this->assertArrayNotHasKey('error', $preview);
+        $this->assertNotContains($newMenuKey, $preview['diff']['directories']['added']);
+        $this->assertContains($newMenuKey, $preview['diff']['directories']['changed']);
+        $this->assertContains('system-pages', $preview['diff']['directories']['reparented_pages']);
+
+        $result = app(SyncCatalogCommand::class)->publish(
+            1,
+            'manual repair target',
+            null,
+        );
+        $this->assertSame('published', $result['status']);
+
+        $manualTarget->refresh();
+        $systemPages = IamPage::query()->where('page_code', 'system-pages')->sole();
+        $this->assertSame('ACTIVE', (string) $manualTarget->state);
+        $this->assertSame('Synthetic manual repair target', (string) $manualTarget->name_zh);
+        $this->assertSame('Star', (string) $manualTarget->icon_key);
+        $this->assertSame(909, (int) $manualTarget->sort_order);
+        $this->assertFalse((bool) $manualTarget->menu_visible);
+        $this->assertSame(IamPage::ORIGIN_MANUAL, (string) $manualTarget->origin);
+        $this->assertSame((int) $manualTarget->id, (int) $systemPages->parent_id);
+        $this->assertSame('ACTIVE', (string) $systemPages->state);
+    }
+
+    public function test_publish_uses_the_shared_catalog_publication_lock(): void
+    {
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            try {
+                app(SyncCatalogCommand::class)->publish(0, 'lock contention', null);
+                $this->fail('Catalog publish should not run while the shared lock is held.');
+            } catch (ConflictException $exception) {
+                $this->assertSame('CATALOG_PUBLICATION_BUSY', $exception->details()['reason'] ?? null);
+            }
+
+            $this->assertDatabaseCount('iam_pages', 0);
+            $this->assertDatabaseCount('iam_catalog_revisions', 0);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function test_first_publication_activates_the_complete_generated_baseline_and_records_one_revision(): void

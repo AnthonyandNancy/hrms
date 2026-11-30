@@ -17,10 +17,12 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Console\Command;
@@ -75,12 +77,18 @@ final class SyncCatalogCommand extends Command
             return self::SUCCESS;
         }
 
-        $result = $this->publish(
-            null,
-            $reason,
-            null,
-            (bool) $this->option('accept-security-reduction'),
-        );
+        try {
+            $result = $this->publish(
+                null,
+                $reason,
+                null,
+                (bool) $this->option('accept-security-reduction'),
+            );
+        } catch (ConflictException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
 
         if (($result['status'] ?? null) === 'version_conflict') {
             $this->error(sprintf(
@@ -149,7 +157,7 @@ final class SyncCatalogCommand extends Command
             $reason = 'iam:sync-catalog';
         }
 
-        return DB::transaction(function () use ($expectedCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction): array {
+        return app(CatalogPublicationLock::class)->run(fn (): array => DB::transaction(function () use ($expectedCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction): array {
             $publishedRevisions = IamCatalogRevision::query()
                 ->where('status', 'PUBLISHED')
                 ->orderBy('version')
@@ -181,7 +189,7 @@ final class SyncCatalogCommand extends Command
             }
 
             return $this->executePlan($plan, $reason, $actorUserId, $acceptSecurityReduction);
-        });
+        }));
     }
 
     /**
@@ -283,12 +291,24 @@ final class SyncCatalogCommand extends Command
         foreach ($directoryPlan['update'] as $update) {
             $directoryPage = $existingPages->get((string) $update['page_code']);
 
-            if (! $directoryPage instanceof IamPage || $directoryPage->origin !== IamPage::ORIGIN_CATALOG) {
+            if (! $directoryPage instanceof IamPage) {
+                continue;
+            }
+
+            $changes = $update['changes'];
+
+            if ($directoryPage->origin === IamPage::ORIGIN_MANUAL) {
+                // Manual directories own presentation. The only catalog-owned
+                // repair is promoting an inactive repair target to ACTIVE.
+                $changes = array_intersect_key($changes, ['state' => true]);
+            }
+
+            if ($changes === []) {
                 continue;
             }
 
             $directoryPage->forceFill([
-                ...$update['changes'],
+                ...$changes,
                 'version' => (int) $directoryPage->version + 1,
             ])->save();
         }
@@ -620,6 +640,7 @@ final class SyncCatalogCommand extends Command
         $directoryPlan = $this->promoteDirectories(
             $directoryPlan,
             array_values(array_unique(array_column($pageParentUpdates, 'directory_page_code'))),
+            $existingPages,
         );
         $pagePlan = $this->pagePlan($resources['pages'], $existingPages);
         $retirementConflicts = $this->retirementConflicts(
@@ -1112,6 +1133,7 @@ final class SyncCatalogCommand extends Command
      *     retire: list<string>
      * }  $directoryPlan
      * @param  list<string>  $activeDirectoryCodes
+     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
      * @return array{
      *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool, state?: string}>,
      *     update: list<array{page_code: string, changes: array<string, mixed>}>,
@@ -1120,7 +1142,7 @@ final class SyncCatalogCommand extends Command
      *     retire: list<string>
      * }
      */
-    private function promoteDirectories(array $directoryPlan, array $activeDirectoryCodes): array
+    private function promoteDirectories(array $directoryPlan, array $activeDirectoryCodes, $existing): array
     {
         $active = array_fill_keys($activeDirectoryCodes, true);
         $added = array_fill_keys($directoryPlan['added'], true);
@@ -1134,7 +1156,12 @@ final class SyncCatalogCommand extends Command
         unset($create);
 
         foreach ($directoryPlan['update'] as &$update) {
-            if (isset($active[(string) $update['page_code']])) {
+            /** @var IamPage|null $current */
+            $current = $existing->get((string) $update['page_code']);
+
+            if (isset($active[(string) $update['page_code']])
+                && $current instanceof IamPage
+                && (string) $current->state !== 'ACTIVE') {
                 $update['changes']['state'] = 'ACTIVE';
                 $changed[(string) $update['page_code']] = true;
             }
@@ -1148,11 +1175,19 @@ final class SyncCatalogCommand extends Command
                 continue;
             }
 
+            /** @var IamPage|null $current */
+            $current = $existing->get($pageCode);
+
+            if (! $current instanceof IamPage || (string) $current->state === 'ACTIVE') {
+                continue;
+            }
+
             if (! isset($updated[$pageCode])) {
                 $directoryPlan['update'][] = [
                     'page_code' => $pageCode,
                     'changes' => ['state' => 'ACTIVE'],
                 ];
+                $updated[$pageCode] = true;
             }
 
             $changed[$pageCode] = true;

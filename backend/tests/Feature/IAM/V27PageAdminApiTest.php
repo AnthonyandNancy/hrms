@@ -13,12 +13,14 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Support\AuthenticatesRequests;
 use Tests\Support\SeedsCapabilityStates;
@@ -259,6 +261,11 @@ final class V27PageAdminApiTest extends TestCase
 
         $this->assertSame(3, (int) $response->json('data.total'));
         $this->assertCount(3, $response->json('data.items'));
+        $tree = $response->json('data.tree');
+        $this->assertCount(3, $tree);
+        $treeCodes = array_column($tree, 'page_code');
+        $this->assertContains($left['page_code'], $treeCodes);
+        $this->assertContains($right['page_code'], $treeCodes);
     }
 
     public function test_api_directory_requires_explicit_publish_before_children_can_activate(): void
@@ -574,6 +581,41 @@ final class V27PageAdminApiTest extends TestCase
         $this->assertSame($pageCount, IamPage::query()->count());
         $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
         $this->assertDatabaseMissing('iam_pages', ['page_code' => 'attendance']);
+    }
+
+    public function test_page_mutations_and_sync_share_the_catalog_publication_lock(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->postJson('/v1/system/pages', [
+                'type' => 'DIRECTORY',
+                'name_zh' => '合成锁等待目录',
+                'catalog_version' => 0,
+            ], $this->writeHeaders($headers, 'catalog-lock-create'))
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+
+            $this->assertDatabaseMissing('iam_pages', ['page_code' => 'attendance']);
+            $this->assertDatabaseCount('iam_catalog_revisions', 0);
+
+            $this->postJson('/v1/system/pages/sync', [
+                'reason' => '合成锁等待同步。',
+                'dry_run' => false,
+                'catalog_version' => 0,
+            ], $this->writeHeaders($headers, 'catalog-lock-sync'))
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+
+            $this->assertDatabaseCount('iam_pages', 2);
+            $this->assertDatabaseCount('iam_catalog_revisions', 0);
+        } finally {
+            $lock->release();
+        }
     }
 
     public function test_registered_resources_are_compiled_safe_and_only_active_pages_are_bindable(): void

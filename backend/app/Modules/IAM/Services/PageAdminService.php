@@ -74,6 +74,7 @@ final class PageAdminService
         private readonly CapabilityCatalog $capabilities,
         private readonly CapabilityAvailability $availability,
         private readonly SyncCatalogCommand $syncCatalog,
+        private readonly CatalogPublicationLock $publicationLock,
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
     ) {}
@@ -157,7 +158,7 @@ final class PageAdminService
      */
     public function create(array $data, int $actorId): array
     {
-        return DB::transaction(function () use ($data, $actorId): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($data, $actorId): array {
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $type = (string) ($data['type'] ?? '');
 
@@ -188,7 +189,7 @@ final class PageAdminService
             );
 
             return $this->pageRow($page->fresh() ?? $page, $catalogVersion);
-        });
+        }));
     }
 
     /**
@@ -197,9 +198,9 @@ final class PageAdminService
      */
     public function update(string $pageCode, array $data, int $expectedVersion, int $actorId): array
     {
-        return DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
-            $page = $this->lockPage($pageCode);
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
+            $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
             $this->assertNoIdentityMutation($data);
 
@@ -289,7 +290,7 @@ final class PageAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -297,9 +298,9 @@ final class PageAdminService
      */
     public function publish(string $pageCode, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null, ?string $reason = null): array
     {
-        return DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
-            $page = $this->lockPage($pageCode);
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
 
             if ($page->state === 'ACTIVE') {
@@ -381,7 +382,7 @@ final class PageAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -394,9 +395,9 @@ final class PageAdminService
         int $actorId,
         ?int $expectedCatalogVersion = null,
     ): array {
-        return DB::transaction(function () use ($pageCode, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
-            $page = $this->lockPage($pageCode);
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
 
             if ($this->isProtectedPage($page)) {
@@ -447,7 +448,7 @@ final class PageAdminService
             );
 
             return [...$after, 'impact' => $impact];
-        });
+        }));
     }
 
     /**
@@ -455,9 +456,9 @@ final class PageAdminService
      */
     public function delete(string $pageCode, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null): array
     {
-        return DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion): array {
-            $page = $this->lockPage($pageCode);
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion): array {
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
 
             if ($this->isProtectedPage($page)) {
@@ -542,7 +543,7 @@ final class PageAdminService
                 'catalog_version' => $catalogVersion,
                 'impact' => $impact,
             ];
-        });
+        }));
     }
 
     /**
@@ -603,6 +604,16 @@ final class PageAdminService
      * @return array<string, mixed>
      */
     public function sync(string $reason, bool $dryRun, int $actorId, int $expectedCatalogVersion): array
+    {
+        return $this->publicationLock->run(
+            fn (): array => $this->syncLocked($reason, $dryRun, $actorId, $expectedCatalogVersion),
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function syncLocked(string $reason, bool $dryRun, int $actorId, int $expectedCatalogVersion): array
     {
         if ($dryRun) {
             $this->assertCatalogVersion($expectedCatalogVersion, false);
@@ -1370,7 +1381,7 @@ final class PageAdminService
             $query->lockForUpdate();
         }
 
-        $current = (int) ($query->max('version') ?? 0);
+        $current = (int) ($query->pluck('version')->max() ?? 0);
 
         if ($current !== $expected) {
             throw PageAdminException::conflict(
@@ -1633,11 +1644,36 @@ final class PageAdminService
     private function tree(array $rows): array
     {
         $byId = [];
-        $known = [];
+        $parentIds = [];
 
         foreach ($rows as $row) {
-            $byId[(int) $row['id']] = [...$row, 'children' => []];
-            $known[(int) $row['id']] = true;
+            $id = (int) $row['id'];
+            $byId[$id] = [...$row, 'children' => []];
+            $parentIds[$id] = $row['parent_id'] === null ? null : (int) $row['parent_id'];
+        }
+
+        $cycleMembers = [];
+
+        foreach (array_keys($byId) as $startId) {
+            $seen = [];
+            $currentId = $startId;
+
+            while (array_key_exists($currentId, $parentIds)) {
+                if (isset($seen[$currentId])) {
+                    if ($currentId === $startId) {
+                        $cycleMembers[$startId] = true;
+                    }
+
+                    break;
+                }
+
+                $seen[$currentId] = true;
+                $currentId = $parentIds[$currentId];
+
+                if ($currentId === null) {
+                    break;
+                }
+            }
         }
 
         $roots = [];
@@ -1645,7 +1681,7 @@ final class PageAdminService
         foreach ($byId as $id => &$row) {
             $parentId = $row['parent_id'] === null ? null : (int) $row['parent_id'];
 
-            if ($parentId !== null && isset($byId[$parentId]) && $parentId !== $id) {
+            if (! isset($cycleMembers[$id]) && $parentId !== null && isset($byId[$parentId]) && $parentId !== $id) {
                 $byId[$parentId]['children'][] = &$row;
             } else {
                 $roots[] = &$row;

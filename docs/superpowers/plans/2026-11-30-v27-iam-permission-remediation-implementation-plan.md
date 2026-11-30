@@ -2418,3 +2418,12 @@ Verification:
   - 页面列表的 descendant 扫描增加 visited set 与 per-list subtree cache；增加 malformed direct parent cycle 测试。
   - Tests: `V27CatalogSyncTest`, `V27PageAdminApiTest`, `V27IamSchemaTest`。
 - 验证：运行 Step 7 exact/coupled/contract/OpenAPI/actions/page-components/typecheck/Pint/PHPStan/arch/capability/diff；full `gate:all` 仍为 **NOT RUN**。
+
+### Adjustment 14 — Step 7 third review: shared catalog lock, MANUAL repair target and cycle rendering
+
+- 状态：Step 7 third review 后按用户指示执行；UI 仍交 Step 12。
+- 新增/修改范围：
+  - Add `backend/app/Modules/IAM/Services/CatalogPublicationLock.php`，使用 cache lock 序列化 first publication、CLI/API catalog apply 及全部 PageAdmin 写命令；PageAdminService 内统一为 lock→PUBLISHED revision→page。
+  - Step 7 tests 增加 held-lock seam（页面写与 sync 共用同一锁）、stale conflict 409/no-write、MANUAL menu-key repair target 的 atomic state promotion、cycle tree payload 覆盖。
+  - `SyncCatalogCommand` apply 对 MANUAL repair target 仅更新 `state=ACTIVE`，保留 name/order/icon/visibility；cycle members 在 `tree()` 中作为 roots 输出。
+- 验证：运行 Step7 exact/coupled/full Contract/OpenAPI/actions/page-components/typecheck/Pint/PHPStan/arch/capability/diff；full `gate:all` 仍为 **NOT RUN**。

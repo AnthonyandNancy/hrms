@@ -22,6 +22,7 @@ use App\Modules\IAM\Contracts\SecurityAuditReader;
 use App\Modules\IAM\Contracts\SessionRevoker;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\IAM\Contracts\UserDirectory;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\EloquentActiveAdministratorDirectory;
 use App\Modules\IAM\Services\EloquentDemoUserDirectory;
 use App\Modules\IAM\Services\EloquentSecurityAuditReader;
@@ -90,6 +91,7 @@ final class IamServiceProvider extends ServiceProvider
         $this->app->bind(DemoUserDirectory::class, EloquentDemoUserDirectory::class);
         $this->app->bind(ActiveAdministratorDirectory::class, EloquentActiveAdministratorDirectory::class);
         $this->app->singleton(PageActionCatalog::class);
+        $this->app->singleton(CatalogPublicationLock::class);
         $this->app->singleton(PageAdminService::class);
         $this->app->bind(AllowedActionResolver::class, ObjectAllowedActionResolver::class);
 
