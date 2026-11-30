@@ -3,6 +3,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
   createInterview,
@@ -27,6 +28,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The create form is a dialog, not a permanent panel block. */
+const formOpen = ref(false)
 const form = reactive({
   requisitionId: '',
   scheduledAt: '',
@@ -111,6 +114,11 @@ onMounted(load)
       </li>
     </ul>
 
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="interview-form-open" @click="formOpen = true">安排面试</el-button>
+    </div>
+
+    <FormDialog v-model="formOpen" title="安排面试" size="md" data-testid="interview-form-open-dialog">
     <BusinessForm
       v-if="canManage"
       :model="form as unknown as Record<string, unknown>"
@@ -121,55 +129,57 @@ onMounted(load)
       data-testid="interview-form"
       @submit="submit"
     >
-      <h4>安排面试</h4>
-      <p v-if="approvedApplications.length === 0" class="panel-muted">没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。</p>
-      <BusinessField label="应聘需求" prop="requisitionId">
-        <el-select v-model="form.requisitionId" data-testid="interview-requisition">
-          <el-option value="" label="请选择" />
-          <el-option
-            v-for="application in approvedApplications"
-            :key="application.id"
-            :value="String(application.requisitionId)"
-            :label="`${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`"
+        <p v-if="approvedApplications.length === 0" class="panel-muted">没有已批准的应聘需求，先在该候选人的“应聘申请”Tab 添加申请。</p>
+        <BusinessField label="应聘需求" prop="requisitionId">
+          <el-select v-model="form.requisitionId" data-testid="interview-requisition">
+            <el-option value="" label="请选择" />
+            <el-option
+              v-for="application in approvedApplications"
+              :key="application.id"
+              :value="String(application.requisitionId)"
+              :label="`${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="面试时间" prop="scheduledAt">
+          <el-date-picker
+            v-model="form.scheduledAt"
+            data-testid="interview-scheduled-at"
+            type="datetime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择面试时间"
           />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="面试时间" prop="scheduledAt">
-        <el-date-picker
-          v-model="form.scheduledAt"
-          data-testid="interview-scheduled-at"
-          type="datetime"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          placeholder="选择面试时间"
-        />
-      </BusinessField>
-      <BusinessField label="面试官" prop="interviewer">
-        <el-input v-model="form.interviewer" data-testid="interview-interviewer" maxlength="120" />
-      </BusinessField>
-      <BusinessField label="时长（分钟）" prop="durationMinutes">
-        <el-input v-model="form.durationMinutes" data-testid="interview-duration" inputmode="numeric" />
-      </BusinessField>
-      <BusinessField label="方式" prop="mode">
-        <el-select v-model="form.mode" data-testid="interview-mode">
-          <el-option value="VIDEO" label="视频" />
-          <el-option value="ONSITE" label="现场" />
-          <el-option value="PHONE" label="电话" />
-        </el-select>
-      </BusinessField>
-      <el-button
-        type="primary"
-        native-type="submit"
-        :loading="saving"
-        :disabled="saving || approvedApplications.length === 0"
-        data-testid="interview-submit" @click.prevent="submit"
-      >
-        {{ saving ? '提交中…' : '安排面试' }}
-      </el-button>
+        </BusinessField>
+        <BusinessField label="面试官" prop="interviewer">
+          <el-input v-model="form.interviewer" data-testid="interview-interviewer" maxlength="120" />
+        </BusinessField>
+        <BusinessField label="时长（分钟）" prop="durationMinutes">
+          <el-input v-model="form.durationMinutes" data-testid="interview-duration" inputmode="numeric" />
+        </BusinessField>
+        <BusinessField label="方式" prop="mode">
+          <el-select v-model="form.mode" data-testid="interview-mode">
+            <el-option value="VIDEO" label="视频" />
+            <el-option value="ONSITE" label="现场" />
+            <el-option value="PHONE" label="电话" />
+          </el-select>
+        </BusinessField>
     </BusinessForm>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="interview-submit" @click="submit">提交</el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }

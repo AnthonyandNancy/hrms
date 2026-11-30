@@ -174,6 +174,8 @@ describe('M16 candidate detail eight tabs', () => {
     const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=conversion')
     await flushPromises()
 
+    await wrapper.get('[data-testid="conversion-form-open"]').trigger('click')
+    await flushPromises()
     const conversionOrg = wrapper.findComponent('[data-testid="conversion-org-unit"]')
     emitFrom(conversionOrg, 'update:modelValue', 3)
     await wrapper.get('[data-testid="conversion-employee-no"]').setValue('CONV-2026-0001')
@@ -205,6 +207,8 @@ describe('M16 candidate detail eight tabs', () => {
     const wrapper = await mountDetail(ALL_CAPABILITIES, '/recruitment/candidates/21?tab=conversion')
     await flushPromises()
 
+    await wrapper.get('[data-testid="conversion-form-open"]').trigger('click')
+    await flushPromises()
     const conversionOrg = wrapper.findComponent('[data-testid="conversion-org-unit"]')
     emitFrom(conversionOrg, 'update:modelValue', 3)
     await wrapper.get('[data-testid="conversion-employee-no"]').setValue('CONV-2026-0001')

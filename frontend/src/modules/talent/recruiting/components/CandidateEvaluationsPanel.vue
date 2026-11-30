@@ -3,6 +3,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import {
   createEvaluation,
@@ -23,6 +24,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The create form is a dialog, not a permanent panel block. */
+const formOpen = ref(false)
 const form = reactive({
   interviewId: '',
   rating: '4',
@@ -106,6 +109,11 @@ onMounted(load)
       </li>
     </ul>
 
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="evaluation-form-open" @click="formOpen = true">记录评价</el-button>
+    </div>
+
+    <FormDialog v-model="formOpen" title="记录评价" size="md" data-testid="evaluation-form-open-dialog">
     <BusinessForm
       v-if="canManage"
       :model="form as unknown as Record<string, unknown>"
@@ -116,52 +124,54 @@ onMounted(load)
       data-testid="evaluation-form"
       @submit="submit"
     >
-      <h4>记录评价</h4>
-      <BusinessField label="关联面试" prop="interviewId">
-        <el-select v-model="form.interviewId" data-testid="evaluation-interview">
-          <el-option value="" label="请选择面试" />
-          <el-option
-            v-for="interview in interviews"
-            :key="interview.id"
-            :value="String(interview.id)"
-            :label="`#${interview.id} · ${interview.interviewer} · ${formatDateTimeInTimezone(interview.scheduledAt)}`"
-          />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="评分（1-5）" prop="rating">
-        <el-input v-model="form.rating" data-testid="evaluation-rating" inputmode="numeric" />
-      </BusinessField>
-      <BusinessField label="建议" prop="recommendation">
-        <el-select v-model="form.recommendation" data-testid="evaluation-recommendation">
-          <el-option value="STRONG_YES" label="强烈推荐" />
-          <el-option value="YES" label="推荐" />
-          <el-option value="NO" label="不推荐" />
-          <el-option value="STRONG_NO" label="强烈不推荐" />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="优势" prop="strengths">
-        <el-input v-model="form.strengths" data-testid="evaluation-strengths" type="textarea" :rows="2" maxlength="4000" />
-      </BusinessField>
-      <BusinessField label="顾虑" prop="concerns">
-        <el-input v-model="form.concerns" data-testid="evaluation-concerns" type="textarea" :rows="2" maxlength="4000" />
-      </BusinessField>
-      <BusinessField label="意见" prop="comments">
-        <el-input v-model="form.comments" data-testid="evaluation-comments" type="textarea" :rows="2" maxlength="4000" />
-      </BusinessField>
-      <el-button
-        type="primary"
-        native-type="submit"
-        :loading="saving"
-        :disabled="saving || interviews.length === 0"
-        data-testid="evaluation-submit" @click.prevent="submit"
-      >
-        {{ saving ? '提交中…' : '记录评价' }}
-      </el-button>
+        <BusinessField label="关联面试" prop="interviewId">
+          <el-select v-model="form.interviewId" data-testid="evaluation-interview">
+            <el-option value="" label="请选择面试" />
+            <el-option
+              v-for="interview in interviews"
+              :key="interview.id"
+              :value="String(interview.id)"
+              :label="`#${interview.id} · ${interview.interviewer} · ${formatDateTimeInTimezone(interview.scheduledAt)}`"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="评分（1-5）" prop="rating">
+          <el-input v-model="form.rating" data-testid="evaluation-rating" inputmode="numeric" />
+        </BusinessField>
+        <BusinessField label="建议" prop="recommendation">
+          <el-select v-model="form.recommendation" data-testid="evaluation-recommendation">
+            <el-option value="STRONG_YES" label="强烈推荐" />
+            <el-option value="YES" label="推荐" />
+            <el-option value="NO" label="不推荐" />
+            <el-option value="STRONG_NO" label="强烈不推荐" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="优势" prop="strengths">
+          <el-input v-model="form.strengths" data-testid="evaluation-strengths" type="textarea" :rows="2" maxlength="4000" />
+        </BusinessField>
+        <BusinessField label="顾虑" prop="concerns">
+          <el-input v-model="form.concerns" data-testid="evaluation-concerns" type="textarea" :rows="2" maxlength="4000" />
+        </BusinessField>
+        <BusinessField label="意见" prop="comments">
+          <el-input v-model="form.comments" data-testid="evaluation-comments" type="textarea" :rows="2" maxlength="4000" />
+        </BusinessField>
     </BusinessForm>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="evaluation-submit" @click="submit">提交</el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
