@@ -8,79 +8,95 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
-use Tests\Support\PeopleTestCase;
+use Tests\Feature\Authorization\AuthorizationTestSupport;
+use Tests\Support\AuthenticatesRequests;
 
-final class MenuOverrideTest extends PeopleTestCase
+final class MenuOverrideTest extends AuthorizationTestSupport
 {
-    public function test_menu_override_cannot_reference_unknown_page(): void
+    use AuthenticatesRequests;
+
+    public function test_legacy_menu_create_is_retired_for_every_page_code(): void
     {
+        $headers = $this->menuManagerHeaders();
+
         $this->postJson('/v1/system/menus', [
             'page_code' => 'not-a-registered-page',
             'visible' => false,
-        ], ['Idempotency-Key' => 'menu-unknown'])
-            ->assertUnprocessable()
-            ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_CODE');
+        ], [...$headers, 'Idempotency-Key' => 'menu-unknown'])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
 
         $this->assertDatabaseCount('menu_overrides', 0);
     }
 
-    public function test_menu_override_hides_presentation_but_capability_still_allows_the_api_route(): void
+    public function test_retired_menu_write_cannot_change_runtime_page_authorization(): void
     {
-        $user = User::factory()->create(['auth_version' => 1]);
-        $this->actAs(userId: (int) $user->id, employmentId: 1);
-        AuthorityBinding::factory()
-            ->forPrincipal((int) $user->id, 1)
-            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
-            ->create([
-                'capability_code' => 'people.employee.read',
-                'valid_from' => '2025-01-01 00:00:00',
-                'valid_to' => '2030-01-01 00:00:00',
-            ]);
+        $headers = $this->menuManagerHeaders(['people.employee.read']);
 
         $this->postJson('/v1/system/menus', [
             'page_code' => 'hr-employees',
             'visible' => false,
             'sort_order' => 10,
             'label' => 'Hidden employees',
-        ], ['Idempotency-Key' => 'menu-hide'])->assertCreated();
+        ], [...$headers, 'Idempotency-Key' => 'menu-hide'])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED');
 
-        $permissions = $this->getJson('/v1/me/permissions')->assertOk()->json('data');
-        $paths = array_column($permissions['pages'], 'path');
+        $this->assertDatabaseCount('menu_overrides', 0);
 
-        $this->assertNotContains('/hr/employees', $paths, 'A menu override must hide the presentation row.');
-        $this->assertContains('people.employee.read', $permissions['actions']);
-
-        // Presentation is not an authorization decision: the API route still
-        // requires and accepts the unchanged code-owned capability.
+        // Presentation retirement is not an authorization decision: the API
+        // route still requires and accepts the unchanged code-owned capability.
         $this->getJson('/v1/employees')->assertOk();
     }
 
-    public function test_menu_override_list_and_update_are_projection_contracts(): void
+    public function test_menu_create_update_and_delete_are_all_read_only_retirement_responses(): void
     {
-        $created = $this->postJson('/v1/system/menus', [
+        $headers = $this->menuManagerHeaders();
+
+        $this->postJson('/v1/system/menus', [
             'page_code' => 'system-roles',
             'visible' => false,
             'sort_order' => 7,
             'label' => 'Roles (hidden)',
-        ], ['Idempotency-Key' => 'menu-create'])->assertCreated();
+        ], [...$headers, 'Idempotency-Key' => 'menu-create'])->assertStatus(410);
 
-        $pageCode = (string) $created->json('data.page_code');
-
-        $this->getJson('/v1/system/menus', ['page' => 1, 'page_size' => 100])
-            ->assertOk()
-            ->assertJsonStructure(['data' => ['items', 'page', 'page_size', 'total', 'as_of', 'freshness', 'source_hash']])
-            ->assertJsonFragment(['page_code' => $pageCode, 'visible' => false, 'label' => 'Roles (hidden)']);
-
-        $this->patchJson('/v1/system/menus/'.$pageCode, [
+        $this->patchJson('/v1/system/menus/system-roles', [
             'visible' => true,
-        ], ['Idempotency-Key' => 'menu-update'])
-            ->assertOk()
-            ->assertJsonPath('data.visible', true);
+        ], [...$headers, 'Idempotency-Key' => 'menu-update'])
+            ->assertStatus(410)
+            ->assertJsonPath('data.menu_overrides_written', false);
 
-        $this->deleteJson('/v1/system/menus/'.$pageCode, [], ['Idempotency-Key' => 'menu-delete'])
-            ->assertOk()
-            ->assertJsonPath('data.deleted', true);
+        $this->deleteJson('/v1/system/menus/system-roles', [], [...$headers, 'Idempotency-Key' => 'menu-delete'])
+            ->assertStatus(410)
+            ->assertJsonPath('data.menu_overrides_written', false);
 
-        $this->assertDatabaseMissing('menu_overrides', ['page_code' => $pageCode]);
+        $this->assertDatabaseCount('menu_overrides', 0);
+    }
+
+    /**
+     * @param  list<string>  $extraCapabilities
+     * @return array<string, string>
+     */
+    private function menuManagerHeaders(array $extraCapabilities = []): array
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        $this->people->employmentByUser[(int) $actor->id] = [1];
+
+        foreach (['iam.menu.manage', ...$extraCapabilities] as $capability) {
+            AuthorityBinding::factory()
+                ->forPrincipal((int) $actor->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+                ->create([
+                    'capability_code' => $capability,
+                    'valid_from' => '2025-01-01 00:00:00',
+                    'valid_to' => '2030-01-01 00:00:00',
+                ]);
+        }
+
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+
+        return ['X-CSRF-Token' => $auth['csrf']];
     }
 }

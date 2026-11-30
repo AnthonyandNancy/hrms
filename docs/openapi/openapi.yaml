@@ -3645,9 +3645,10 @@ components:
         message: { type: string }
         data:
           type: object
-          required: [pages, read_only]
+          required: [pages, read_only, catalog_version]
           properties:
             read_only: { type: boolean, const: true }
+            catalog_version: { type: integer, minimum: 0 }
             pages:
               type: array
               items:
@@ -3671,6 +3672,308 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+        request_id: { type: string }
+    PageAdminImpact:
+      type: object
+      required: [role_count, role_codes, user_count, user_ids, dependency_count, dependency_page_codes, role_pages_retained]
+      properties:
+        role_count: { type: integer, minimum: 0 }
+        role_codes:
+          type: array
+          items: { type: string }
+        user_count: { type: integer, minimum: 0 }
+        user_ids:
+          type: array
+          items: { type: integer }
+        dependency_count: { type: integer, minimum: 0 }
+        dependency_page_codes:
+          type: array
+          items: { type: string }
+        role_pages_retained: { type: boolean }
+    PageAdminPage:
+      type: object
+      required:
+        - id
+        - page_code
+        - type
+        - kind
+        - parent_id
+        - parent_code
+        - route_key
+        - path
+        - component_key
+        - name_zh
+        - label
+        - icon_key
+        - description
+        - sort_order
+        - menu_visible
+        - state
+        - required_read_code
+        - detail_of
+        - protected
+        - version
+        - action_count
+        - catalog_version
+        - created_by
+        - updated_by
+        - created_at
+        - updated_at
+      properties:
+        id: { type: integer, minimum: 1 }
+        page_code: { type: string, maxLength: 160 }
+        type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+        kind: { type: string }
+        parent_id: { type: [integer, 'null'] }
+        parent_code: { type: [string, 'null'] }
+        route_key: { type: [string, 'null'] }
+        path: { type: string }
+        component_key: { type: [string, 'null'] }
+        name_zh: { type: string }
+        label: { type: string }
+        icon_key: { type: [string, 'null'] }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        sort_order: { type: integer }
+        menu_visible: { type: boolean }
+        state: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        required_read_code: { type: [string, 'null'] }
+        detail_of: { type: [string, 'null'] }
+        protected: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        action_count: { type: integer, minimum: 0 }
+        catalog_version: { type: integer, minimum: 0 }
+        created_by: { type: [integer, 'null'] }
+        updated_by: { type: [integer, 'null'] }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+        impact:
+          $ref: "#/components/schemas/PageAdminImpact"
+    PageAdminEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              $ref: "#/components/schemas/PageAdminPage"
+    PageAdminListData:
+      type: object
+      required: [items, tree, page, page_size, total, catalog_version, sort, direction, source_hash, as_of, freshness, partial]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PageAdminPage"
+        tree:
+          type: array
+          description: Filtered hierarchy; children may appear on any tree node.
+          items:
+            $ref: "#/components/schemas/PageAdminPage"
+        page: { type: integer, minimum: 1 }
+        page_size: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+        catalog_version: { type: integer, minimum: 0 }
+        sort: { type: string }
+        direction: { type: string, enum: [asc, desc] }
+        source_hash:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        as_of: { type: string, format: date }
+        freshness: { type: string, enum: [LIVE, MATERIALIZED, STALE] }
+        partial: { type: boolean }
+        partial_reason: { type: [string, 'null'] }
+        drilldown:
+          type: [object, 'null']
+          additionalProperties: true
+    PageAdminListEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string, const: OK }
+        message: { type: string }
+        data:
+          $ref: "#/components/schemas/PageAdminListData"
+        request_id: { type: string }
+    PageCreateRequest:
+      type: object
+      required: [type, catalog_version]
+      properties:
+        type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+        page_code: { type: [string, 'null'], maxLength: 160 }
+        route_key: { type: [string, 'null'], maxLength: 160 }
+        component_key: { type: [string, 'null'], maxLength: 160 }
+        required_read_code: { type: [string, 'null'], maxLength: 120 }
+        name_zh: { type: string, maxLength: 160 }
+        parent_id: { type: [integer, 'null'], minimum: 1 }
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        icon_key: { type: [string, 'null'], maxLength: 64 }
+        menu_visible: { type: boolean }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+    PageUpdateRequest:
+      type: object
+      required: [expected_version, catalog_version]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        name_zh: { type: string, maxLength: 160 }
+        parent_id: { type: [integer, 'null'], minimum: 1 }
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        icon_key: { type: [string, 'null'], maxLength: 64 }
+        menu_visible: { type: boolean }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+    PageTransitionRequest:
+      type: object
+      required: [expected_version, catalog_version]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: [string, 'null'], maxLength: 255 }
+    PageDisableRequest:
+      type: object
+      required: [expected_version, catalog_version, reason]
+      properties:
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        reason: { type: string, minLength: 3, maxLength: 255 }
+    PageSyncRequest:
+      type: object
+      required: [reason, catalog_version]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 255 }
+        dry_run: { type: boolean, default: false }
+        catalog_version: { type: integer, minimum: 0 }
+    PageDeleteEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [page_code, deleted, retired, state, version, catalog_version, impact]
+              properties:
+                page_code: { type: string }
+                deleted: { type: boolean }
+                retired: { type: boolean }
+                state: { type: [string, 'null'], enum: [RETIRED, null] }
+                version: { type: integer, minimum: 1 }
+                catalog_version: { type: integer, minimum: 1 }
+                impact:
+                  $ref: "#/components/schemas/PageAdminImpact"
+    PageSyncEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [dry_run, catalog_version, diff]
+              properties:
+                dry_run: { type: boolean }
+                catalog_version: { type: integer, minimum: 0 }
+                diff:
+                  type: object
+                  additionalProperties: true
+    RegisteredResourceAction:
+      type: object
+      required: [action_key, capability_code, api, label, anchor_types, field_profile_max]
+      properties:
+        action_key: { type: string }
+        capability_code: { type: string }
+        api: { type: string }
+        label: { type: string }
+        anchor_types:
+          type: array
+          items: { type: string, enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN, COMPANY] }
+        field_profile_max: { type: [string, 'null'], enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED, null] }
+    RegisteredResource:
+      type: object
+      required:
+        - page_code
+        - route_key
+        - path
+        - component_key
+        - kind
+        - type
+        - required_read_code
+        - required_read_anchor_types
+        - required_read_field_profile_max
+        - actions
+        - apis
+        - publication_state
+        - active
+        - publishable
+        - version
+        - compatibility
+      properties:
+        page_code: { type: string }
+        route_key: { type: string }
+        path: { type: string }
+        component_key: { type: string }
+        kind: { type: string }
+        type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+        required_read_code: { type: string }
+        required_read_anchor_types:
+          type: array
+          items: { type: string }
+        required_read_field_profile_max: { type: string, enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED] }
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegisteredResourceAction"
+        apis:
+          type: array
+          items: { type: string }
+        publication_state: { type: string, enum: [UNPUBLISHED, DRAFT, ACTIVE, DISABLED, RETIRED] }
+        active: { type: boolean }
+        publishable: { type: boolean }
+        version: { type: [integer, 'null'] }
+        compatibility:
+          type: object
+          required: [actor_mode, subject_mode]
+          properties:
+            actor_mode: { type: string, enum: [public, management] }
+            subject_mode: { type: string, enum: [managed_subject, record, none] }
+    RegisteredResourceCatalogEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [registry_digest, catalog_version, items, publishable_page_codes, total]
+              properties:
+                registry_digest:
+                  type: string
+                  pattern: "^[a-f0-9]{64}$"
+                catalog_version: { type: integer, minimum: 0 }
+                items:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/RegisteredResource"
+                publishable_page_codes:
+                  type: array
+                  description: Only ACTIVE pages with an ACTIVE complete parent chain.
+                  items: { type: string }
+                total: { type: integer, minimum: 0 }
+    LegacyWriteRetiredEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string, const: LEGACY_WRITE_RETIRED }
+        message: { type: string }
+        data:
+          type: object
+          required: [reason, replacement, menu_overrides_written]
+          properties:
+            reason: { type: string, const: LEGACY_WRITE_RETIRED }
+            replacement: { type: string }
+            menu_overrides_written: { type: boolean, const: false }
         request_id: { type: string }
     RoleCapabilityGrant:
       type: object
@@ -20192,10 +20495,12 @@ paths:
       operationId: pageCatalogIndex
       tags:
         - IAM Administration
-      summary: Full code-owned page catalogue for the role authorization matrix
+      summary: DB-published page catalogue compatibility alias
       description: >
-        Returns every page_code, path and required capability. Unlike
-        /v1/me/permissions this is not filtered by the caller's grants.
+        Returns every ACTIVE, code-registered page and its compiled action
+        definitions. DRAFT/DISABLED/RETIRED pages and pages under an inactive
+        parent are absent, so they cannot be granted. Unlike
+        /v1/me/permissions this is not filtered by the caller's page grants.
       responses:
         "200":
           description: Complete page catalogue
@@ -20209,7 +20514,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: iam.role.manage
+      x-capability: iam.page.read
+      x-action-label: 读取页面目录
   /v1/roles/{id}/pages:
     get:
       operationId: getRolePages
@@ -20856,14 +21162,45 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.field.manage
       x-action-label: 保存字段策略
-  /v1/system/menus:
+  /v1/system/pages:
     get:
-      operationId: listMenuOverrides
+      operationId: listAdminPages
       tags:
-        - Platform Governance
-      summary: List presentation-only menu overrides
+        - IAM Administration
+      summary: List database-published page and directory nodes
+      description: >
+        Management-state list over iam_pages. Filters are whitelisted and sort
+        is restricted to the documented server keys. Drafts are visible only
+        when explicitly requested by state.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
+        - name: name
+          in: query
+          schema: { type: string, maxLength: 160 }
+        - name: module
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: read_code
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: type
+          in: query
+          schema: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+        - name: state
+          in: query
+          schema: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        - name: menu_visible
+          in: query
+          schema: { type: boolean }
+        - name: parent
+          in: query
+          schema: { type: string, maxLength: 160, description: Parent id or parent page code. }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [page_code, name, name_zh, type, state, menu_visible, sort_order, updated_at, version] }
+        - name: direction
+          in: query
+          schema: { type: string, enum: [asc, desc] }
         - name: page
           in: query
           schema: { type: integer, minimum: 1 }
@@ -20872,7 +21209,345 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 100 }
       responses:
         "200":
-          description: Menu override projection
+          description: Paginated flat rows plus a filtered hierarchy tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminListEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.read
+      x-action-label: 读取页面目录
+    post:
+      operationId: createAdminPage
+      tags:
+        - IAM Administration
+      summary: Create a draft directory or compiled page resource
+      description: >
+        Page nodes may only select a page_code/route_key/component_key/read
+        capability from /v1/system/registered-resources. Directories carry
+        presentation metadata only. Every page starts in DRAFT.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageCreateRequest"
+      responses:
+        "201":
+          description: Draft page or directory created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.create
+      x-action-label: 新增页面节点
+  /v1/system/pages/sync:
+    post:
+      operationId: syncRegisteredPageResources
+      tags:
+        - IAM Administration
+      summary: Diff or publish the compiled IAM page/action resource registry
+      description: >
+        Delegates the write path to iam:sync-catalog and returns only the
+        structured diff. A dry run performs no page/action/catalog writes.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageSyncRequest"
+      responses:
+        "200":
+          description: Catalog diff and resulting catalog version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageSyncEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.sync
+      x-action-label: 同步页面资源合同
+  /v1/system/pages/{pageCode}:
+    get:
+      operationId: showAdminPage
+      tags:
+        - IAM Administration
+      summary: Read one database-published page node
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Page node
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.read
+      x-action-label: 查看页面详情
+    patch:
+      operationId: updateAdminPage
+      tags:
+        - IAM Administration
+      summary: Update database-owned page presentation metadata
+      description: >
+        Compiled page_code, route, component, read capability, type and protected
+        identity are immutable. State transitions use publish/disable.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageUpdateRequest"
+      responses:
+        "200":
+          description: Page presentation updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.update
+      x-action-label: 编辑页面元数据
+    delete:
+      operationId: deleteAdminPageDraft
+      tags:
+        - IAM Administration
+      summary: Delete an unreferenced draft or retire a published page node
+      description: >
+        Protected pages are rejected. A DRAFT page is physically removed only
+        when it has no role/page/child references. ACTIVE or DISABLED pages are
+        transitioned to RETIRED with role_pages retained; they are never
+        silently hard-deleted.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageTransitionRequest"
+      responses:
+        "200":
+          description: Draft deleted or published page retired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageDeleteEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.delete
+      x-action-label: 删除或退役页面
+  /v1/system/pages/{pageCode}/publish:
+    post:
+      operationId: publishAdminPage
+      tags:
+        - IAM Administration
+      summary: Publish a DRAFT or DISABLED page after compiled-resource validation
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageTransitionRequest"
+      responses:
+        "200":
+          description: Page published and runtime access projected immediately
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.publish
+      x-action-label: 发布页面
+  /v1/system/pages/{pageCode}/disable:
+    post:
+      operationId: disableAdminPage
+      tags:
+        - IAM Administration
+      summary: Disable an active page and return role/user/dependency impact
+      description: >
+        role_pages grants are retained. Runtime page access, menus and deep-link
+        gates deny the page immediately; auth_version is not repurposed as page
+        publication state.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageDisableRequest"
+      responses:
+        "200":
+          description: Page disabled with role/user/dependency impact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageAdminEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.disable
+      x-action-label: 停用页面
+  /v1/system/registered-resources:
+    get:
+      operationId: listRegisteredPageResources
+      tags:
+        - IAM Administration
+      summary: List compiled route/component/action/read resources
+      description: >
+        Returns the generated executable whitelist with capability anchor and
+        field ceilings. Only ACTIVE published pages appear in
+        publishable_page_codes. No server disk path is exposed.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Compiled registered resource catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredResourceCatalogEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.read
+      x-action-label: 读取注册资源目录
+  /v1/system/menus:
+    get:
+      operationId: listMenuOverrides
+      tags:
+        - Platform Governance
+      summary: Read legacy menu compatibility data from DB-published pages
+      description: >
+        Compatibility projection over iam_pages label, menu_visible, sort_order
+        and parent directory. It never reads menu_overrides and never grants
+        page or action access. Hidden menu rows remain in this read model.
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: page_size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: page_code
+          in: query
+          schema: { type: string, maxLength: 160 }
+      responses:
+        "200":
+          description: DB-published page menu projection
           content:
             application/json:
               schema:
@@ -20891,51 +21566,42 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.menu.manage
+      x-action-label: 读取兼容菜单数据
     post:
       operationId: createMenuOverride
       tags:
         - Platform Governance
-      summary: Create a presentation-only menu override
-      description: Unknown page codes are rejected. Display never grants capabilities.
+      summary: Retired legacy menu-override write
+      description: >
+        Permanently returns 410 LEGACY_WRITE_RETIRED. Use POST
+        /v1/system/pages for all page creation and presentation writes.
+        menu_overrides is never written.
+      deprecated: true
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MenuOverrideCreateRequest"
       responses:
-        "201":
-          description: Override created
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/MenuOverride"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
+        "410":
+          description: Legacy write retired; menu_overrides unchanged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.menu.manage
-      x-action-label: 新增菜单覆盖
+      x-action-label: 旧菜单新增写入已退役
   /v1/system/menus/{page_code}:
     patch:
       operationId: updateMenuOverride
       tags:
         - Platform Governance
-      summary: Update a menu override
+      summary: Retired legacy menu-override update
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+      deprecated: true
       parameters:
         - name: page_code
           in: path
@@ -20943,42 +21609,28 @@ paths:
           schema:
             type: string
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MenuOverrideUpdateRequest"
       responses:
-        "200":
-          description: Override updated
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/MenuOverride"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
+        "410":
+          description: Legacy write retired; menu_overrides unchanged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.menu.manage
-      x-action-label: 编辑菜单覆盖
+      x-action-label: 旧菜单编辑写入已退役
     delete:
       operationId: deleteMenuOverride
       tags:
         - Platform Governance
-      summary: Delete a menu override
+      summary: Retired legacy menu-override delete
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+      deprecated: true
       parameters:
         - name: page_code
           in: path
@@ -20986,35 +21638,21 @@ paths:
           schema:
             type: string
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
       responses:
-        "200":
-          description: Override deleted
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        required: [page_code, deleted]
-                        properties:
-                          page_code: { type: string }
-                          deleted: { type: boolean }
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
+        "410":
+          description: Legacy write retired; menu_overrides unchanged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.menu.manage
-      x-action-label: 删除菜单覆盖
+      x-action-label: 旧菜单删除写入已退役
   /v1/system/parameters:
     get:
       operationId: listSystemParameters

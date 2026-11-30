@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '9bdf6726c7eff3c914d569834c26b2933918a9ca35991ede85e7b0f6480f26c4',
+    'registry_digest' => 'b48274706f58024ae936b6c69cad6b5d39f1d7b17541b23f0f2bc63ff0a066e8',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1386,7 +1386,7 @@ return [
             'route_key' => 'system-pages',
             'component_key' => 'system/system-pages',
             'kind' => 'governance',
-            'required_read_code' => 'iam.permission.read',
+            'required_read_code' => 'iam.page.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
                 'key' => 'menu-group-848b1b96e1e8429b',
@@ -1396,31 +1396,55 @@ return [
                 'icon' => 'Lock',
             ],
             'required_apis' => [
+                'GET /v1/system/pages',
+                'GET /v1/system/pages/{pageCode}',
+                'GET /v1/system/registered-resources',
                 'GET /v1/pages/catalog',
                 'GET /v1/system/menus',
-                'POST /v1/system/menus',
-                'PATCH /v1/system/menus/{page_code}',
-                'DELETE /v1/system/menus/{page_code}',
+                'POST /v1/system/pages',
+                'PATCH /v1/system/pages/{pageCode}',
+                'POST /v1/system/pages/{pageCode}/publish',
+                'POST /v1/system/pages/{pageCode}/disable',
+                'DELETE /v1/system/pages/{pageCode}',
+                'POST /v1/system/pages/sync',
                 'GET /v1/capabilities',
             ],
             'actions' => [
                 [
-                    'action_key' => 'system.pages.menu.create',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'POST /v1/system/menus',
-                    'label' => '新增菜单展示覆盖',
+                    'action_key' => 'system.pages.create',
+                    'capability_code' => 'iam.page.create',
+                    'api' => 'POST /v1/system/pages',
+                    'label' => '新增页面节点',
                 ],
                 [
-                    'action_key' => 'system.pages.menu.reset',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'DELETE /v1/system/menus/{page_code}',
-                    'label' => '恢复默认菜单展示',
+                    'action_key' => 'system.pages.delete',
+                    'capability_code' => 'iam.page.delete',
+                    'api' => 'DELETE /v1/system/pages/{pageCode}',
+                    'label' => '删除或退役页面',
                 ],
                 [
-                    'action_key' => 'system.pages.menu.update',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'PATCH /v1/system/menus/{page_code}',
-                    'label' => '保存菜单展示',
+                    'action_key' => 'system.pages.disable',
+                    'capability_code' => 'iam.page.disable',
+                    'api' => 'POST /v1/system/pages/{pageCode}/disable',
+                    'label' => '停用页面',
+                ],
+                [
+                    'action_key' => 'system.pages.publish',
+                    'capability_code' => 'iam.page.publish',
+                    'api' => 'POST /v1/system/pages/{pageCode}/publish',
+                    'label' => '发布页面',
+                ],
+                [
+                    'action_key' => 'system.pages.sync',
+                    'capability_code' => 'iam.page.sync',
+                    'api' => 'POST /v1/system/pages/sync',
+                    'label' => '同步页面资源',
+                ],
+                [
+                    'action_key' => 'system.pages.update',
+                    'capability_code' => 'iam.page.update',
+                    'api' => 'PATCH /v1/system/pages/{pageCode}',
+                    'label' => '编辑页面元数据',
                 ],
             ],
         ],
@@ -1991,6 +2015,12 @@ return [
             ],
         ],
         [
+            'api' => 'DELETE /v1/system/pages/{pageCode}',
+            'capability_codes' => [
+                'iam.page.delete',
+            ],
+        ],
+        [
             'api' => 'DELETE /v1/users/{id}/roles/{roleCode}',
             'capability_codes' => [
                 'iam.role.manage',
@@ -2402,7 +2432,7 @@ return [
         [
             'api' => 'GET /v1/pages/catalog',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.page.read',
             ],
         ],
         [
@@ -2760,9 +2790,27 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/system/pages',
+            'capability_codes' => [
+                'iam.page.read',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/system/pages/{pageCode}',
+            'capability_codes' => [
+                'iam.page.read',
+            ],
+        ],
+        [
             'api' => 'GET /v1/system/parameters',
             'capability_codes' => [
                 'system.parameter.manage',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/system/registered-resources',
+            'capability_codes' => [
+                'iam.page.read',
             ],
         ],
         [
@@ -3123,6 +3171,12 @@ return [
             'api' => 'PATCH /v1/system/menus/{page_code}',
             'capability_codes' => [
                 'iam.menu.manage',
+            ],
+        ],
+        [
+            'api' => 'PATCH /v1/system/pages/{pageCode}',
+            'capability_codes' => [
+                'iam.page.update',
             ],
         ],
         [
@@ -3991,6 +4045,30 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/system/pages',
+            'capability_codes' => [
+                'iam.page.create',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/system/pages/{pageCode}/disable',
+            'capability_codes' => [
+                'iam.page.disable',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/system/pages/{pageCode}/publish',
+            'capability_codes' => [
+                'iam.page.publish',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/system/pages/sync',
+            'capability_codes' => [
+                'iam.page.sync',
+            ],
+        ],
+        [
             'api' => 'POST /v1/time/attendance/closings',
             'capability_codes' => [
                 'time.attendance.manage',
@@ -4326,6 +4404,12 @@ return [
             'api' => 'DELETE /v1/reporting/subscriptions/{subscriptionId}',
             'capability_codes' => [
                 'reporting.subscription.manage',
+            ],
+        ],
+        [
+            'api' => 'DELETE /v1/system/menus/{page_code}',
+            'capability_codes' => [
+                'iam.menu.manage',
             ],
         ],
         [
@@ -4917,6 +5001,12 @@ return [
             ],
         ],
         [
+            'api' => 'PATCH /v1/system/menus/{page_code}',
+            'capability_codes' => [
+                'iam.menu.manage',
+            ],
+        ],
+        [
             'api' => 'POST /v1/auth/break-glass',
             'capability_codes' => [
                 'iam.session.manage',
@@ -5242,6 +5332,12 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/system/menus',
+            'capability_codes' => [
+                'iam.menu.manage',
+            ],
+        ],
+        [
             'api' => 'POST /v1/time/leave/preview',
             'capability_codes' => [
                 'time.leave.read',
@@ -5412,6 +5508,12 @@ return [
             'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/experiences has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
         ],
         [
+            'action_key' => 'createMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'POST /v1/system/menus',
+            'reason' => 'Deprecated compatibility or alias endpoint; POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.',
+        ],
+        [
             'action_key' => 'createNotificationTemplate',
             'capability_code' => 'notification.template.manage',
             'api' => 'POST /v1/notification-templates',
@@ -5464,6 +5566,12 @@ return [
             'capability_code' => 'people.employee.manage',
             'api' => 'DELETE /v1/documents/{document_id}',
             'reason' => 'No page action is exposed; DELETE /v1/documents/{document_id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
+        ],
+        [
+            'action_key' => 'deleteMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'DELETE /v1/system/menus/{page_code}',
+            'reason' => 'Deprecated compatibility or alias endpoint; DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.',
         ],
         [
             'action_key' => 'dispatchNotification',
@@ -5788,6 +5896,12 @@ return [
             'capability_code' => 'iam.field.manage',
             'api' => 'PUT /v1/system/field-policies/{field_key}',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; 全局字段上限由角色工作台的“字段权限”页签承载，旧独立页面已删除。',
+        ],
+        [
+            'action_key' => 'updateMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'PATCH /v1/system/menus/{page_code}',
+            'reason' => 'Deprecated compatibility or alias endpoint; PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.',
         ],
         [
             'action_key' => 'uploadEmploymentDocumentFile',

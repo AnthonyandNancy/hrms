@@ -30,6 +30,7 @@ use App\Modules\IAM\Services\EloquentUserDirectory;
 use App\Modules\IAM\Services\EmploymentSessionRevoker;
 use App\Modules\IAM\Services\IamAssigneeDirectory;
 use App\Modules\IAM\Services\ImportAuthorizationAdapter;
+use App\Modules\IAM\Services\PageAdminService;
 use App\Modules\Platform\Contracts\ImportAuthorization;
 use App\Modules\Time\Contracts\TimeActorResolver;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
@@ -89,6 +90,7 @@ final class IamServiceProvider extends ServiceProvider
         $this->app->bind(DemoUserDirectory::class, EloquentDemoUserDirectory::class);
         $this->app->bind(ActiveAdministratorDirectory::class, EloquentActiveAdministratorDirectory::class);
         $this->app->singleton(PageActionCatalog::class);
+        $this->app->singleton(PageAdminService::class);
         $this->app->bind(AllowedActionResolver::class, ObjectAllowedActionResolver::class);
 
         if ($this->app->environment('testing')) {

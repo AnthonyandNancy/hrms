@@ -4585,8 +4585,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Full code-owned page catalogue for the role authorization matrix
-         * @description Returns every page_code, path and required capability. Unlike /v1/me/permissions this is not filtered by the caller's grants.
+         * DB-published page catalogue compatibility alias
+         * @description Returns every ACTIVE, code-registered page and its compiled action definitions. DRAFT/DISABLED/RETIRED pages and pages under an inactive parent are absent, so they cannot be granted. Unlike /v1/me/permissions this is not filtered by the caller's page grants.
          */
         get: operations["pageCatalogIndex"];
         put?: never;
@@ -4828,6 +4828,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List database-published page and directory nodes
+         * @description Management-state list over iam_pages. Filters are whitelisted and sort is restricted to the documented server keys. Drafts are visible only when explicitly requested by state.
+         */
+        get: operations["listAdminPages"];
+        put?: never;
+        /**
+         * Create a draft directory or compiled page resource
+         * @description Page nodes may only select a page_code/route_key/component_key/read capability from /v1/system/registered-resources. Directories carry presentation metadata only. Every page starts in DRAFT.
+         */
+        post: operations["createAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Diff or publish the compiled IAM page/action resource registry
+         * @description Delegates the write path to iam:sync-catalog and returns only the structured diff. A dry run performs no page/action/catalog writes.
+         */
+        post: operations["syncRegisteredPageResources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one database-published page node */
+        get: operations["showAdminPage"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an unreferenced draft or retire a published page node
+         * @description Protected pages are rejected. A DRAFT page is physically removed only when it has no role/page/child references. ACTIVE or DISABLED pages are transitioned to RETIRED with role_pages retained; they are never silently hard-deleted.
+         */
+        delete: operations["deleteAdminPageDraft"];
+        options?: never;
+        head?: never;
+        /**
+         * Update database-owned page presentation metadata
+         * @description Compiled page_code, route, component, read capability, type and protected identity are immutable. State transitions use publish/disable.
+         */
+        patch: operations["updateAdminPage"];
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a DRAFT or DISABLED page after compiled-resource validation */
+        post: operations["publishAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable an active page and return role/user/dependency impact
+         * @description role_pages grants are retained. Runtime page access, menus and deep-link gates deny the page immediately; auth_version is not repurposed as page publication state.
+         */
+        post: operations["disableAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/registered-resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List compiled route/component/action/read resources
+         * @description Returns the generated executable whitelist with capability anchor and field ceilings. Only ACTIVE published pages appear in publishable_page_codes. No server disk path is exposed.
+         */
+        get: operations["listRegisteredPageResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/system/menus": {
         parameters: {
             query?: never;
@@ -4835,12 +4961,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List presentation-only menu overrides */
+        /**
+         * Read legacy menu compatibility data from DB-published pages
+         * @description Compatibility projection over iam_pages label, menu_visible, sort_order and parent directory. It never reads menu_overrides and never grants page or action access. Hidden menu rows remain in this read model.
+         */
         get: operations["listMenuOverrides"];
         put?: never;
         /**
-         * Create a presentation-only menu override
-         * @description Unknown page codes are rejected. Display never grants capabilities.
+         * Retired legacy menu-override write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED. Use POST /v1/system/pages for all page creation and presentation writes. menu_overrides is never written.
          */
         post: operations["createMenuOverride"];
         delete?: never;
@@ -4859,11 +4989,19 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a menu override */
+        /**
+         * Retired legacy menu-override delete
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+         */
         delete: operations["deleteMenuOverride"];
         options?: never;
         head?: never;
-        /** Update a menu override */
+        /**
+         * Retired legacy menu-override update
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+         */
         patch: operations["updateMenuOverride"];
         trace?: never;
     };
@@ -7627,6 +7765,7 @@ export interface components {
             data: {
                 /** @constant */
                 read_only: true;
+                catalog_version: number;
                 pages: {
                     page_code: string;
                     path: string;
@@ -7642,6 +7781,202 @@ export interface components {
                         [key: string]: unknown;
                     }[];
                 };
+            };
+            request_id: string;
+        };
+        PageAdminImpact: {
+            role_count: number;
+            role_codes: string[];
+            user_count: number;
+            user_ids: number[];
+            dependency_count: number;
+            dependency_page_codes: string[];
+            role_pages_retained: boolean;
+        };
+        PageAdminPage: {
+            id: number;
+            page_code: string;
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            kind: string;
+            parent_id: number | null;
+            parent_code: string | null;
+            route_key: string | null;
+            path: string;
+            component_key: string | null;
+            name_zh: string;
+            label: string;
+            icon_key: string | null;
+            description: string | null;
+            sort_order: number;
+            menu_visible: boolean;
+            /** @enum {string} */
+            state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            required_read_code: string | null;
+            detail_of: string | null;
+            protected: boolean;
+            version: number;
+            action_count: number;
+            catalog_version: number;
+            created_by: number | null;
+            updated_by: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            impact?: components["schemas"]["PageAdminImpact"];
+        };
+        PageAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: components["schemas"]["PageAdminPage"];
+        };
+        PageAdminListData: {
+            items: components["schemas"]["PageAdminPage"][];
+            /** @description Filtered hierarchy; children may appear on any tree node. */
+            tree: components["schemas"]["PageAdminPage"][];
+            page: number;
+            page_size: number;
+            total: number;
+            catalog_version: number;
+            sort: string;
+            /** @enum {string} */
+            direction: "asc" | "desc";
+            source_hash: string;
+            /** Format: date */
+            as_of: string;
+            /** @enum {string} */
+            freshness: "LIVE" | "MATERIALIZED" | "STALE";
+            partial: boolean;
+            partial_reason?: string | null;
+            drilldown?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        PageAdminListEnvelope: {
+            /** @constant */
+            code: "OK";
+            message: string;
+            data: components["schemas"]["PageAdminListData"];
+            request_id: string;
+        };
+        PageCreateRequest: {
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            page_code?: string | null;
+            route_key?: string | null;
+            component_key?: string | null;
+            required_read_code?: string | null;
+            name_zh?: string;
+            parent_id?: number | null;
+            sort_order?: number;
+            icon_key?: string | null;
+            menu_visible?: boolean;
+            description?: string | null;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PageUpdateRequest: {
+            expected_version: number;
+            catalog_version: number;
+            name_zh?: string;
+            parent_id?: number | null;
+            sort_order?: number;
+            icon_key?: string | null;
+            menu_visible?: boolean;
+            description?: string | null;
+            reason?: string | null;
+        };
+        PageTransitionRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PageDisableRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason: string;
+        };
+        PageSyncRequest: {
+            reason: string;
+            /** @default false */
+            dry_run: boolean;
+            catalog_version: number;
+        };
+        PageDeleteEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                page_code: string;
+                deleted: boolean;
+                retired: boolean;
+                /** @enum {string|null} */
+                state: "RETIRED" | null;
+                version: number;
+                catalog_version: number;
+                impact: components["schemas"]["PageAdminImpact"];
+            };
+        };
+        PageSyncEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                dry_run: boolean;
+                catalog_version: number;
+                diff: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        RegisteredResourceAction: {
+            action_key: string;
+            capability_code: string;
+            api: string;
+            label: string;
+            anchor_types: ("SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY")[];
+            /** @enum {string|null} */
+            field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED" | null;
+        };
+        RegisteredResource: {
+            page_code: string;
+            route_key: string;
+            path: string;
+            component_key: string;
+            kind: string;
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            required_read_code: string;
+            required_read_anchor_types: string[];
+            /** @enum {string} */
+            required_read_field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
+            actions: components["schemas"]["RegisteredResourceAction"][];
+            apis: string[];
+            /** @enum {string} */
+            publication_state: "UNPUBLISHED" | "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            active: boolean;
+            publishable: boolean;
+            version: number | null;
+            compatibility: {
+                /** @enum {string} */
+                actor_mode: "public" | "management";
+                /** @enum {string} */
+                subject_mode: "managed_subject" | "record" | "none";
+            };
+        };
+        RegisteredResourceCatalogEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                registry_digest: string;
+                catalog_version: number;
+                items: components["schemas"]["RegisteredResource"][];
+                /** @description Only ACTIVE pages with an ACTIVE complete parent chain. */
+                publishable_page_codes: string[];
+                total: number;
+            };
+        };
+        LegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+                /** @constant */
+                menu_overrides_written: false;
             };
             request_id: string;
         };
@@ -19797,9 +20132,18 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    listMenuOverrides: {
+    listAdminPages: {
         parameters: {
             query?: {
+                name?: string;
+                module?: string;
+                read_code?: string;
+                type?: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+                state?: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                menu_visible?: boolean;
+                parent?: string;
+                sort?: "page_code" | "name" | "name_zh" | "type" | "state" | "menu_visible" | "sort_order" | "updated_at" | "version";
+                direction?: "asc" | "desc";
                 page?: number;
                 page_size?: number;
             };
@@ -19811,7 +20155,294 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Menu override projection */
+            /** @description Paginated flat rows plus a filtered hierarchy tree */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminListEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft page or directory created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    syncRegisteredPageResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Catalog diff and resulting catalog version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSyncEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page node */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteAdminPageDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft deleted or published page retired */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDeleteEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Page presentation updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Page published and runtime access projected immediately */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disableAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description Page disabled with role/user/dependency impact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listRegisteredPageResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compiled registered resource catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredResourceCatalogEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMenuOverrides: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                page_code?: string;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DB-published page menu projection */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -19833,32 +20464,23 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MenuOverrideCreateRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Override created */
-            201: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["MenuOverride"];
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19867,7 +20489,6 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 page_code: string;
@@ -19876,24 +20497,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Override deleted */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            page_code: string;
-                            deleted: boolean;
-                        };
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19902,34 +20516,25 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 page_code: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MenuOverrideUpdateRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Override updated */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["MenuOverride"];
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

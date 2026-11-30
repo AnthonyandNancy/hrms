@@ -15,7 +15,9 @@ use App\Modules\IAM\Http\Controllers\FieldPolicyAdminController;
 use App\Modules\IAM\Http\Controllers\MeController;
 use App\Modules\IAM\Http\Controllers\MenuAdminController;
 use App\Modules\IAM\Http\Controllers\MfaController;
+use App\Modules\IAM\Http\Controllers\PageAdminController;
 use App\Modules\IAM\Http\Controllers\PermissionPreviewController;
+use App\Modules\IAM\Http\Controllers\RegisteredResourceController;
 use App\Modules\IAM\Http\Controllers\RoleAdminController;
 use App\Modules\IAM\Http\Controllers\RoleAuthorizationController;
 use App\Modules\IAM\Http\Controllers\RolePageController;
@@ -187,9 +189,19 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::put('/roles/{id}/authorization', [RoleAuthorizationController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.authorization.replace');
     Route::put('/roles/{id}/capabilities', [RoleAdminController::class, 'capabilities'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.capabilities.replace');
     Route::get('/roles/{id}/pages', [RolePageController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.pages.index');
-    Route::get('/pages/catalog', [RolePageController::class, 'catalog'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('pages.catalog');
+    Route::get('/pages/catalog', [PageAdminController::class, 'catalog'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('pages.catalog');
     Route::put('/roles/{id}/pages', [RolePageController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.pages.replace');
     Route::get('/capabilities', [AuthorizationAdminController::class, 'capabilities'])->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])->name('capabilities.index');
+
+    Route::get('/system/pages', [PageAdminController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('system.pages.index');
+    Route::post('/system/pages/sync', [PageAdminController::class, 'sync'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.sync,COMPANY'])->name('system.pages.sync');
+    Route::post('/system/pages', [PageAdminController::class, 'store'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.create,COMPANY'])->name('system.pages.store');
+    Route::get('/system/pages/{pageCode}', [PageAdminController::class, 'show'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('system.pages.show');
+    Route::patch('/system/pages/{pageCode}', [PageAdminController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.update,COMPANY'])->name('system.pages.update');
+    Route::post('/system/pages/{pageCode}/publish', [PageAdminController::class, 'publish'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.publish,COMPANY'])->name('system.pages.publish');
+    Route::post('/system/pages/{pageCode}/disable', [PageAdminController::class, 'disable'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.disable,COMPANY'])->name('system.pages.disable');
+    Route::delete('/system/pages/{pageCode}', [PageAdminController::class, 'destroy'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.delete,COMPANY'])->name('system.pages.destroy');
+    Route::get('/system/registered-resources', [RegisteredResourceController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('system.registered-resources.index');
 
     Route::get('/system/menus', [MenuAdminController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.menu.manage,COMPANY'])->name('system.menus.index');
     Route::post('/system/menus', [MenuAdminController::class, 'store'])->middleware(['mfa.enrolled', 'capability:iam.menu.manage,COMPANY'])->name('system.menus.store');

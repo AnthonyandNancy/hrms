@@ -2346,3 +2346,38 @@ Verification:
   - `frontend/src/router/navigation.ts`
   - `frontend/tests/unit/navigation.spec.ts`
 - 风险与验证：导航只消费投影并保持 legacy 兼容，不新增授权真值；运行 Step 11 targeted、navigation/shell/primitive 测试、typecheck、lint、build。
+
+### Adjustment 10 — Step 6 legacy 路由安全边界
+
+- 原计划：Step 6 的服务层重建、防提权、最后超管与 replay 修复已提交，但真实 legacy 路由仍可绕过。
+- 审查发现：用户角色撤销把 role primary key 当作 `user_roles.id`；legacy role store/copy/capability、user-role assignment、direct binding create/destroy 未全部经过 actor-aware guard；`assignRole` 仍写裸 role-derived authority；snapshot 会复活空 `source_binding_key` 的旧 ROLE 行；禁用用户 rematerialize 存在删除后不重建；RoleAuthorization 双次 replay；BINDING 分配只校验类型。
+- 为什么需要调整：这些是 Step 6 安全边界的直接可达入口，不修复则最后超管、anchor/field/validity ceiling 和 replay 语义仍可被绕过。
+- 新增/修改范围：
+  - `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` — role-code 级最后超管检查、真实 BINDING anchor/validity、user_roles + user_role_anchors、materializer 单次 replay。
+  - `backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php` — legacy create/copy/capability actor guard。
+  - `backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php` — direct binding create/destroy actor guard 与 role-derived delete 保护。
+  - `backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php` — capabilities/pages 先写后统一 materialize/replay 一次。
+  - `backend/app/Modules/IAM/Models/Role.php` — 统一 `kind=PROTECTED OR code=SUPER_ADMIN` 的 protected 判定。
+  - Add `backend/tests/Feature/Authorization/V27LegacyIamBoundaryTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AuthorizationMaterializerTest.php`
+  - Modify `backend/tests/Feature/Authorization/V27AdminProtectionTest.php`
+  - Modify `backend/tests/Feature/Authorization/AuthorizationSnapshotReplayTest.php`
+  - Modify `backend/tests/Feature/Authorization/SodRiskAcknowledgementTest.php`
+  - Modify `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
+  - Modify `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php`
+  - Modify `backend/tests/Feature/Authorization/ConcurrencyTest.php` — direct-binding actor ceiling fixture.
+- 风险与验证：新增 audit/preview 与 legacy source-key repair；业务日有效性统一；BINDING 分配校验实际 anchor id 和 assignment window。运行 Step 6 required suite、coupled RoleAdmin/RolePage/UserRole/RoleAssignment/SOD tests、`arch:test`、Pint/PHPStan、`actions:check`；OpenAPI/frontend role response 与 MySQL 行锁并发实证保持 BLOCKED，交由 Step 9/12。
+
+### Adjustment 11 — Step 7 direct-coupled persistence and contract artifacts
+
+- 原计划：Step 7 只新增/修改页面服务、两个控制器、菜单桥、路由、OpenAPI 与两份 feature tests。
+- 新发现：`iam_pages` 尚无页面说明字段；旧菜单写入测试仍断言成功；新增六个写入 operation 会改变生成资源合同、action-gap 统计、negative-test/route ledger，并使 `/v1/pages/catalog` 的旧 `iam.role.manage` 守卫与新 `iam.page.read` 语义不一致。精确 404/409/422 `data.reason` 也需要一个 IAM 内部域异常承载。
+- 为什么需要调整：不补齐会留下与 Step 7 行为直接冲突的已知红灯，或让 OpenAPI、route ledger、capability audit 与生成的注册资源合同漂移。
+- 新增/修改范围：
+  - Add `backend/database/migrations/2026_11_30_100200_add_description_to_iam_pages.php`；同步 `IamPage` fillable（仅可编辑展示说明，不承载 route/component/read 身份）。
+  - Add `backend/app/Modules/IAM/Services/PageAdminException.php`（稳定 reason + 404/409/422 status）。
+  - Modify `backend/tests/Feature/Platform/MenuOverrideTest.php`、`backend/tests/Feature/IAM/GovernanceAdminValidationTest.php` — 旧菜单写改为 410 且 `menu_overrides` 不变，后者的能力 fixture 改为真实 ACTIVE capability + wildcard binding。
+  - Modify `frontend/src/router/registry.ts`、`docs/generated/action-input.json` — `system-pages` 入口改 `iam.page.read`，移除三条旧菜单动作并登记六条 Step 7 页面管理动作及服务引用。
+  - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/OpenApiSchemaContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`docs/audit/2026-11-26-v2-action-gaps.json`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs` — 新路由/生成资源/负向矩阵/current counts/410 no-2xx contract；同时补齐既有 `GET /v1/travel/requests/{id}` 缺失的 kernel ledger 行（该缺口由 contract gate 暴露）。
+  - Regenerate tracked page-action and registered-resource artifacts (`docs/generated/*`, `backend/.../pageActions.generated.php`, `registeredResources.generated.php`, `frontend/src/generated/pageActions.ts`, `docs/implementation/v27/*`) from the route/OpenAPI changes.
+- 风险与验证：不新增 Step 8 权限关系 API、不恢复菜单覆写、不改变既有业务路由；运行 Step 7 targeted tests、`capability:audit`、OpenAPI lint/validate、`actions:check`、`page-components:check`、`arch:test`、Pint/PHPStan 与 `git diff --check`。全量 `gate:all` 仍标记 NOT RUN。
