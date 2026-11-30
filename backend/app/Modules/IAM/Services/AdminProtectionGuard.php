@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -14,16 +15,18 @@ use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Central guard for the last administrator and for the grant ceiling of an
- * actor who is allowed to manage roles.
+ * Central anti-escalation and last-SUPER_ADMIN guard.
  *
- * Administrator status is derived only from live data: an ENABLED user whose
- * current snapshot carries `iam.role.manage`, `iam.binding.manage` or the
- * wildcard under a COMPANY anchor. `users.is_privileged` is deliberately not
- * consulted; it is a step-up hint, never an authorization source. A privileged
- * but unbound principal therefore has no administrative authority.
+ * Ordinary role managers are not protected administrators. Only a login-ready
+ * user holding the protected SUPER_ADMIN role and an effective COMPANY
+ * wildcard counts as a usable super administrator. Ceiling checks compare the
+ * concrete anchor identity, validity window and field profile; an anchor type
+ * match alone is never sufficient.
  */
 final class AdminProtectionGuard
 {
@@ -34,120 +37,162 @@ final class AdminProtectionGuard
         CapabilityWildcard::WILDCARD,
     ];
 
-    /** The capability that defines an administrator for last-admin purposes. */
     public const ADMIN_CAPABILITY = 'iam.role.manage';
 
     public const REASON_LAST_ADMIN = 'LAST_ENABLED_ADMIN_PROTECTED';
+
+    public const REASON_LAST_SUPER_ADMIN = self::REASON_LAST_ADMIN;
 
     public const REASON_ESCALATION = 'PRIVILEGE_ESCALATION_FORBIDDEN';
 
     public const REASON_SUPER_ADMIN = 'SUPER_ADMIN_GRANT_FORBIDDEN';
 
-    public function __construct(private readonly Clock $clock) {}
+    public function __construct(
+        private readonly Clock $clock,
+        private readonly AnchorCoverageService $anchorCoverage,
+    ) {}
 
     /**
-     * Reject disabling a user when that user is the last enabled administrator.
+     * Backwards-compatible entry point used by the user-admin flow.
      */
     public function assertNotLastAdminDisable(int $userId): void
     {
-        if (! $this->isEnabledRoleManager($userId)) {
-            return;
-        }
-
-        if ($this->otherEnabledAdminCount($userId) === 0) {
-            throw new ValidationException(
-                ['status' => ['至少需要保留一名启用状态的管理员。']],
-                '至少需要保留一名启用状态的管理员。',
-                ['reason' => self::REASON_LAST_ADMIN],
-            );
-        }
+        $this->assertNotLastSuperAdmin($userId, 'DISABLE');
     }
 
     /**
-     * Reject removing the supplied role rows when doing so would strip the last
-     * enabled administrator of every live role that carries administrative
-     * authority. Removing a non-admin role from the last admin is allowed.
-     *
      * @param  list<int>  $roleIds  user_roles.id values being removed
      */
     public function assertNotLastAdminRoleRemoval(int $userId, array $roleIds, ?int $actorUserId = null): void
     {
-        if ($roleIds === [] || ! $this->isEnabledRoleManager($userId)) {
-            return;
-        }
-
-        $user = User::query()->whereKey($userId)->first();
-
-        if (! $user instanceof User) {
-            return;
-        }
-
-        $liveRoleIds = $this->liveRoleIds($user);
-        $removedRoleIds = array_values(array_intersect($liveRoleIds, array_map(static fn (mixed $id): int => (int) $id, $roleIds)));
-
-        if ($removedRoleIds === []) {
-            return;
-        }
-
-        $adminRoleCodes = $this->adminRoleCodes($liveRoleIds);
-
-        if ($adminRoleCodes === []) {
-            return;
-        }
-
-        $removedAdminRoleIds = UserRole::query()
-            ->whereIn('id', $removedRoleIds)
-            ->whereIn('role_code', $adminRoleCodes)
-            ->pluck('id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-
-        if ($removedAdminRoleIds === []) {
-            return;
-        }
-
-        $survivingAdminRoleIds = array_values(array_diff(
-            $this->liveRoleIds($user, $adminRoleCodes),
-            $removedRoleIds,
-        ));
-
-        if ($survivingAdminRoleIds !== []) {
-            return;
-        }
-
-        if ($this->otherEnabledAdminCount($userId) > 0) {
-            return;
-        }
-
-        // Removing the final admin role is forbidden even for self-demotion.
-        $field = $actorUserId === $userId ? 'role_code' : 'roles';
-
-        throw new ValidationException(
-            [$field => ['不能撤销最后一名启用管理员的管理角色。']],
-            '不能撤销最后一名启用管理员的管理角色。',
-            ['reason' => self::REASON_LAST_ADMIN],
-        );
+        $this->assertNotLastSuperAdminRoleRemoval($userId, $roleIds, $actorUserId);
     }
 
     /**
-     * A role manager may only grant what they themselves hold: the same
-     * capability, no wider field profile and no broader anchor. The wildcard is
-     * reserved for existing super administrators.
+     * Reject an operation that would leave no usable protected SUPER_ADMIN.
+     *
+     * @param  int|list<int>|null  $userRoleIds
      */
-    public function assertNoPrivilegeEscalation(
+    public function assertNotLastSuperAdmin(
+        int $userId,
+        string $operation = 'DISABLE',
+        int|array|null $userRoleIds = null,
+        ?int $actorUserId = null,
+    ): void {
+        $operation = strtoupper(trim($operation));
+        $removing = is_array($userRoleIds)
+            ? array_values(array_map(static fn (mixed $id): int => (int) $id, $userRoleIds))
+            : ($userRoleIds === null ? [] : [(int) $userRoleIds]);
+
+        DB::transaction(function () use ($userId, $operation, $removing, $actorUserId): void {
+            /** @var User|null $user */
+            $user = User::query()->whereKey($userId)->lockForUpdate()->first();
+
+            if (! $user instanceof User) {
+                return;
+            }
+
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
+            UserRole::query()
+                ->where('user_id', $userId)
+                ->where('role_code', 'SUPER_ADMIN')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if (! $this->isUsableSuperAdmin($user)) {
+                return;
+            }
+
+            if ($operation === 'ROLE_REVOKE' || $operation === 'ROLE_REMOVAL' || $removing !== []) {
+                $liveRoleIds = $this->activeSuperAdminRoleIds($user);
+                $removedLiveIds = array_values(array_intersect(
+                    $liveRoleIds,
+                    array_map(static fn (mixed $id): int => (int) $id, $removing),
+                ));
+
+                if ($removedLiveIds === []) {
+                    return;
+                }
+
+                if ($this->isUsableSuperAdmin($user, $removedLiveIds)) {
+                    return;
+                }
+
+                if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+                    return;
+                }
+
+                $field = $actorUserId === $userId ? 'role_code' : 'roles';
+
+                throw new ValidationException(
+                    [$field => ['不能撤销最后一名可登录的超级管理员角色。']],
+                    '不能撤销最后一名可登录的超级管理员角色。',
+                    ['reason' => self::REASON_LAST_ADMIN],
+                );
+            }
+
+            if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+                return;
+            }
+
+            throw new ValidationException(
+                ['status' => ['至少需要保留一名可登录的超级管理员。']],
+                '至少需要保留一名可登录的超级管理员。',
+                ['reason' => self::REASON_LAST_ADMIN],
+            );
+        }, 3);
+    }
+
+    /**
+     * @param  list<int>  $userRoleIds
+     */
+    public function assertNotLastSuperAdminRoleRemoval(
+        int $userId,
+        array $userRoleIds,
+        ?int $actorUserId = null,
+    ): void {
+        $this->assertNotLastSuperAdmin($userId, 'ROLE_REVOKE', $userRoleIds, $actorUserId);
+    }
+
+    /**
+     * Check a concrete grant against an actor's effective ceiling.
+     */
+    public function assertGrantWithinActorCeiling(
         int $actorUserId,
         string $capabilityCode,
         string $anchorType,
         string $fieldProfileMax,
+        ?int $anchorId = null,
+        ?string $validFrom = null,
+        ?string $validTo = null,
+        string $anchorMode = 'FIXED',
     ): void {
-        $anchor = AnchorType::tryFrom($anchorType);
+        $anchor = AnchorType::tryFrom(strtoupper($anchorType));
         $profile = FieldProfile::tryFrom($fieldProfileMax);
+        $mode = strtoupper(trim($anchorMode));
 
-        if ($anchor === null || $profile === null) {
+        if ($anchor === null || $profile === null || ! in_array($mode, ['FIXED', 'BINDING'], true)) {
+            $this->deny(self::REASON_ESCALATION, 'Unknown anchor type, binding mode or field profile.');
+        }
+
+        if ($mode === 'FIXED' && ! $this->targetAnchorShapeValid($anchor, $anchorId)) {
+            $reason = $anchor->requiresAnchorId()
+                ? 'CAPABILITY_ANCHOR_ID_REQUIRED'
+                : 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED';
+
             throw new ValidationException(
-                ['capability' => ['Unknown anchor type or field profile.']],
+                ['anchor_id' => ['The target anchor id does not match the selected anchor type.']],
                 'The given data was invalid.',
-                ['reason' => self::REASON_ESCALATION],
+                ['reason' => $reason],
+            );
+        }
+
+        if ($mode === 'BINDING' && (! $anchor->requiresAnchorId() || ($anchorId !== null && $anchorId > 0))) {
+            throw new ValidationException(
+                ['anchor_id' => ['A BINDING grant must carry a parameter key instead of a concrete id.']],
+                'The given data was invalid.',
+                ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
             );
         }
 
@@ -155,36 +200,47 @@ final class AdminProtectionGuard
             $this->deny(self::REASON_ESCALATION, '只有现有超级管理员可以授予通配符权限。');
         }
 
+        [$targetFrom, $targetTo] = $this->targetValidity($validFrom, $validTo);
         $grants = $this->effectiveGrants($actorUserId);
 
-        if ($grants === []) {
+        if ($grants->isEmpty()) {
             $this->deny(self::REASON_ESCALATION, '当前操作者没有任何有效授权，不能授予权限。');
         }
 
-        $matching = array_values(array_filter(
-            $grants,
-            static fn (array $grant): bool => CapabilityWildcard::is($grant['capability_code'])
-                || $grant['capability_code'] === $capabilityCode,
-        ));
+        $matching = $grants->filter(
+            static fn (AuthorityBinding $grant): bool => CapabilityWildcard::is((string) $grant->capability_code)
+                || (string) $grant->capability_code === $capabilityCode,
+        );
 
-        if ($matching === []) {
+        if ($matching->isEmpty()) {
             $this->deny(self::REASON_ESCALATION, '不能授予操作者自身不具备的能力。');
         }
 
         $profileBlocked = false;
         $anchorBlocked = false;
+        $validityBlocked = false;
 
         foreach ($matching as $holder) {
-            // Wildcard removes the capability check only. The binding's field
-            // profile and anchor remain the ceiling; `*` at SELF must never be
-            // promoted into a COMPANY grant.
-            if ($profile->rank() > FieldProfile::from((string) $holder['field_profile'])->rank()) {
+            /** @var AuthorityBinding $holder */
+            $holderProfile = FieldProfile::tryFrom((string) $holder->field_profile);
+
+            if ($holderProfile === null || $profile->rank() > $holderProfile->rank()) {
                 $profileBlocked = true;
 
                 continue;
             }
 
-            if (! $this->anchorCovers((string) $holder['anchor_type'], $anchor)) {
+            if (! $this->holderCoversValidity($holder, $targetFrom, $targetTo)) {
+                $validityBlocked = true;
+
+                continue;
+            }
+
+            $covered = $mode === 'BINDING'
+                ? $this->typeCovers($holder, $anchor)
+                : $this->anchorCoverage->covers($holder, $anchor, $anchorId);
+
+            if (! $covered) {
                 $anchorBlocked = true;
 
                 continue;
@@ -197,6 +253,10 @@ final class AdminProtectionGuard
             $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身字段权限的字段档位。');
         }
 
+        if ($validityBlocked) {
+            $this->deny(self::REASON_ESCALATION, '授权有效期不能超过操作者自身的授权有效期。');
+        }
+
         if ($anchorBlocked) {
             $this->deny(self::REASON_ESCALATION, '不能授予超过操作者自身范围的锚点。');
         }
@@ -205,25 +265,54 @@ final class AdminProtectionGuard
     }
 
     /**
-     * Check every capability in a proposed role against the actor's ceiling.
-     *
-     * @param  list<array{capability: string, anchor_type: string, field_profile: string}>  $grants
+     * Backwards-compatible 4-argument entry point.
+     */
+    public function assertNoPrivilegeEscalation(
+        int $actorUserId,
+        string $capabilityCode,
+        string $anchorType,
+        string $fieldProfileMax,
+        ?int $anchorId = null,
+        ?string $validFrom = null,
+        ?string $validTo = null,
+        string $anchorMode = 'FIXED',
+    ): void {
+        $this->assertGrantWithinActorCeiling(
+            $actorUserId,
+            $capabilityCode,
+            $anchorType,
+            $fieldProfileMax,
+            $anchorId,
+            $validFrom,
+            $validTo,
+            $anchorMode,
+        );
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $grants
      */
     public function assertRoleGrantListAllowed(int $actorUserId, array $grants): void
     {
         foreach ($grants as $grant) {
-            $this->assertNoPrivilegeEscalation(
+            $mode = strtoupper((string) ($grant['anchor_mode'] ?? 'FIXED'));
+            $anchorId = isset($grant['anchor_id']) && (int) $grant['anchor_id'] > 0
+                ? (int) $grant['anchor_id']
+                : null;
+
+            $this->assertGrantWithinActorCeiling(
                 $actorUserId,
-                (string) $grant['capability'],
-                (string) $grant['anchor_type'],
-                (string) $grant['field_profile'],
+                (string) ($grant['capability'] ?? $grant['capability_code'] ?? ''),
+                (string) ($grant['anchor_type'] ?? ''),
+                (string) ($grant['field_profile'] ?? ''),
+                $anchorId,
+                isset($grant['valid_from']) ? (string) $grant['valid_from'] : null,
+                isset($grant['valid_to']) ? (string) $grant['valid_to'] : null,
+                $mode,
             );
         }
     }
 
-    /**
-     * Check an existing role code before assigning it to a user.
-     */
     public function assertRoleAssignmentAllowed(int $actorUserId, string $roleCode): void
     {
         $roleCode = strtoupper(trim($roleCode));
@@ -237,6 +326,9 @@ final class AdminProtectionGuard
             ->map(static fn (RoleCapability $grant): array => [
                 'capability' => (string) $grant->capability_code,
                 'anchor_type' => (string) $grant->anchor_type,
+                'anchor_id' => $grant->anchor_id,
+                'anchor_mode' => (string) $grant->anchor_mode,
+                'anchor_key' => (string) $grant->anchor_key,
                 'field_profile' => (string) $grant->field_profile,
             ])
             ->all();
@@ -248,9 +340,6 @@ final class AdminProtectionGuard
         $this->assertRoleGrantListAllowed($actorUserId, $grants);
     }
 
-    /**
-     * Only an existing super administrator may grant the SUPER_ADMIN role.
-     */
     public function assertRoleGrantAllowed(int $actorUserId, string $roleCode): void
     {
         if (strtoupper(trim($roleCode)) !== 'SUPER_ADMIN') {
@@ -285,57 +374,168 @@ final class AdminProtectionGuard
     {
         $user = User::query()->whereKey($userId)->first();
 
-        if (! $user instanceof User || ! $user->isActive()) {
-            return false;
-        }
+        return $user instanceof User && $this->isUsableSuperAdmin($user);
+    }
 
-        return BindingValidity::whereActiveOn(
-            AuthorityBinding::query()
-                ->where('principal_id', $userId)
-                ->where('auth_version', (int) $user->auth_version)
-                ->where('anchor_type', AnchorType::COMPANY->value)
-                ->whereNull('anchor_id')
-                ->where('capability_code', CapabilityWildcard::WILDCARD),
-            $this->clock->now()->toDateString(),
-        )->exists();
+    public function otherEnabledAdminCount(int $exceptUserId): int
+    {
+        return $this->countUsableSuperAdmins($exceptUserId);
     }
 
     /**
-     * Count remaining ENABLED administrators other than the supplied user.
+     * @param  list<int>  $ignoringUserRoleIds
      */
-    public function otherEnabledAdminCount(int $exceptUserId): int
+    private function isUsableSuperAdmin(User $user, array $ignoringUserRoleIds = []): bool
     {
-        $businessDate = $this->clock->now()->toDateString();
-        $candidateIds = AuthorityBinding::query()
-            ->where('principal_id', '!=', $exceptUserId)
-            ->whereIn('capability_code', self::ADMIN_CAPABILITIES)
-            ->where('anchor_type', AnchorType::COMPANY->value)
-            ->whereNull('anchor_id')
-            ->distinct()
-            ->pluck('principal_id')
+        if (! $user->isActive()) {
+            return false;
+        }
+
+        $ignoring = array_fill_keys(array_map(static fn (mixed $id): int => (int) $id, $ignoringUserRoleIds), true);
+        $activeRoleIds = array_values(array_filter(
+            $this->activeSuperAdminRoleIds($user),
+            static fn (int $id): bool => ! isset($ignoring[$id]),
+        ));
+
+        if ($activeRoleIds === []) {
+            return false;
+        }
+
+        return $this->effectiveWildcard($user, $ignoring) !== null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function activeSuperAdminRoleIds(User $user): array
+    {
+        $now = $this->clock->now();
+        $businessDate = $now->toDateString();
+
+        return UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('auth_version', (int) $user->auth_version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where(static fn ($query): mixed => $query
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
+            ->whereHas('role', static fn ($query): mixed => $query
+                ->where('kind', 'PROTECTED')
+                ->where('status', 'ACTIVE')
+                ->where(static fn ($role): mixed => $role
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', $now)))
+            ->orderBy('id')
+            ->pluck('id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
+    }
 
-        $count = 0;
+    /**
+     * @param  array<int, true>  $ignoringUserRoleIds
+     */
+    private function effectiveWildcard(User $user, array $ignoringUserRoleIds = []): ?AuthorityBinding
+    {
+        $businessDate = $this->clock->now()->toDateString();
+        $activeRoleKeys = $this->activeRoleBindingKeys($user, $ignoringUserRoleIds);
+        $bindings = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('capability_code', CapabilityWildcard::WILDCARD)
+                ->where('anchor_type', AnchorType::COMPANY->value)
+                ->whereNull('anchor_id')
+                ->orderBy('id'),
+            $businessDate,
+        )->get();
 
-        foreach ($candidateIds as $candidateId) {
-            $user = User::query()->whereKey($candidateId)->first();
+        foreach ($bindings as $binding) {
+            $sourceKey = (string) $binding->source_binding_key;
 
-            if (! $user instanceof User || ! $user->isActive()) {
+            if (strtoupper((string) $binding->source_type) === 'ROLE'
+                && $sourceKey !== ''
+                && ! isset($activeRoleKeys[$sourceKey])) {
                 continue;
             }
 
-            $holds = BindingValidity::whereActiveOn(
-                AuthorityBinding::query()
-                    ->where('principal_id', $candidateId)
-                    ->where('auth_version', (int) $user->auth_version)
-                    ->whereIn('capability_code', self::ADMIN_CAPABILITIES)
-                    ->where('anchor_type', AnchorType::COMPANY->value)
-                    ->whereNull('anchor_id'),
-                $businessDate,
-            )->exists();
+            return $binding;
+        }
 
-            if ($holds) {
+        return null;
+    }
+
+    /**
+     * @param  array<int, true>  $ignoringUserRoleIds
+     * @return array<string, true>
+     */
+    private function activeRoleBindingKeys(User $user, array $ignoringUserRoleIds = []): array
+    {
+        $businessDate = $this->clock->now()->toDateString();
+        $now = $this->clock->now();
+
+        $roles = UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('auth_version', (int) $user->auth_version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where(static fn ($query): mixed => $query
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
+            ->whereHas('role', static fn ($query): mixed => $query
+                ->where('status', 'ACTIVE')
+                ->where(static fn ($role): mixed => $role
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', $now)))
+            ->orderBy('id')
+            ->get();
+
+        $keys = [];
+
+        foreach ($roles as $role) {
+            if (isset($ignoringUserRoleIds[(int) $role->id])) {
+                continue;
+            }
+
+            $key = (string) $role->binding_key;
+            if ($key !== '') {
+                $keys[$key] = true;
+            }
+        }
+
+        return $keys;
+    }
+
+    private function countUsableSuperAdmins(int $exceptUserId): int
+    {
+        $candidateIds = UserRole::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->distinct()
+            ->orderBy('user_id')
+            ->pluck('user_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->filter(static fn (int $id): bool => $id !== $exceptUserId)
+            ->values()
+            ->all();
+
+        if ($candidateIds === []) {
+            return 0;
+        }
+
+        $users = User::query()
+            ->whereIn('id', $candidateIds)
+            ->where('status', User::STATUS_ACTIVE)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $count = 0;
+
+        foreach ($users as $candidate) {
+            if ($this->isUsableSuperAdmin($candidate)) {
                 $count++;
             }
         }
@@ -344,115 +544,85 @@ final class AdminProtectionGuard
     }
 
     /**
-     * @param  list<string>|null  $roleCodes
-     * @return list<int>
+     * @return Collection<int, AuthorityBinding>
      */
-    private function liveRoleIds(User $user, ?array $roleCodes = null): array
-    {
-        $query = UserRole::query()
-            ->where('user_id', (int) $user->id)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('valid_from', '<=', $this->clock->now())
-            ->where('valid_to', '>', $this->clock->now());
-
-        if ($roleCodes !== null) {
-            $query->whereIn('role_code', $roleCodes);
-        }
-
-        return $query
-            ->orderBy('id')
-            ->pluck('id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-    }
-
-    /**
-     * @param  list<int>  $liveRoleIds
-     * @return list<string>
-     */
-    private function adminRoleCodes(array $liveRoleIds): array
-    {
-        if ($liveRoleIds === []) {
-            return [];
-        }
-
-        $roleCodes = UserRole::query()
-            ->whereIn('id', $liveRoleIds)
-            ->pluck('role_code')
-            ->map(static fn (mixed $code): string => (string) $code)
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($roleCodes === []) {
-            return [];
-        }
-
-        $adminRoleCodes = RoleCapability::query()
-            ->whereIn('role_code', $roleCodes)
-            ->whereIn('capability_code', self::ADMIN_CAPABILITIES)
-            ->pluck('role_code')
-            ->map(static fn (mixed $code): string => (string) $code)
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($adminRoleCodes !== []) {
-            return $adminRoleCodes;
-        }
-
-        // Code-owned administrator templates may predate role_capabilities in
-        // a rebuilt read model; name recognition keeps their protection intact.
-        return array_values(array_intersect($roleCodes, ['SUPER_ADMIN', 'SYSTEM_ADMIN']));
-    }
-
-    /**
-     * @return list<array{capability_code: string, anchor_type: string, anchor_id: int|null, field_profile: string}>
-     */
-    private function effectiveGrants(int $userId): array
+    private function effectiveGrants(int $userId): Collection
     {
         $user = User::query()->whereKey($userId)->first();
 
         if (! $user instanceof User || ! $user->isActive()) {
-            return [];
+            return collect();
         }
 
         return BindingValidity::whereActiveOn(
             AuthorityBinding::query()
                 ->where('principal_id', $userId)
-                ->where('auth_version', (int) $user->auth_version),
+                ->where('auth_version', (int) $user->auth_version)
+                ->whereIn('anchor_type', array_map(static fn (AnchorType $type): string => $type->value, AnchorType::cases()))
+                ->orderBy('id'),
             $this->clock->now()->toDateString(),
-        )
-            ->orderBy('id')
-            ->get()
-            ->map(static fn (AuthorityBinding $binding): array => [
-                'capability_code' => (string) $binding->capability_code,
-                'anchor_type' => (string) $binding->anchor_type,
-                'anchor_id' => $binding->anchor_id === null ? null : (int) $binding->anchor_id,
-                'field_profile' => (string) $binding->field_profile,
-            ])
-            ->all();
+        )->get();
     }
 
-    private function anchorCovers(string $heldType, AnchorType $requested): bool
+    private function targetAnchorShapeValid(AnchorType $anchor, ?int $anchorId): bool
     {
-        $held = AnchorType::tryFrom($heldType);
+        return $anchor->requiresAnchorId()
+            ? $anchorId !== null && $anchorId > 0
+            : $anchorId === null || $anchorId === 0;
+    }
+
+    /**
+     * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
+     */
+    private function targetValidity(?string $validFrom, ?string $validTo): array
+    {
+        $from = $validFrom === null || $validFrom === ''
+            ? null
+            : CarbonImmutable::parse($validFrom, 'UTC');
+        $to = $validTo === null || $validTo === ''
+            ? null
+            : CarbonImmutable::parse($validTo, 'UTC');
+
+        if ($from !== null && $to !== null && $to->lessThanOrEqualTo($from)) {
+            $this->deny(self::REASON_ESCALATION, 'The target authorization validity window is invalid.');
+        }
+
+        return [$from, $to];
+    }
+
+    private function holderCoversValidity(
+        AuthorityBinding $holder,
+        ?CarbonImmutable $targetFrom,
+        ?CarbonImmutable $targetTo,
+    ): bool {
+        if ($targetFrom === null && $targetTo === null) {
+            return true;
+        }
+
+        if ($targetFrom === null || $targetTo === null) {
+            return false;
+        }
+
+        return $targetFrom->greaterThanOrEqualTo(CarbonImmutable::parse((string) $holder->valid_from))
+            && $targetTo->lessThanOrEqualTo(CarbonImmutable::parse((string) $holder->valid_to));
+    }
+
+    private function typeCovers(AuthorityBinding $holder, AnchorType $target): bool
+    {
+        $held = AnchorType::tryFrom(strtoupper((string) $holder->anchor_type));
 
         if ($held === null) {
             return false;
         }
 
-        // A holder may delegate at their own breadth or anything narrower;
-        // they may never expand beyond it. COMPANY covers the whole company,
-        // ORG_SUBTREE covers its own sub-tree units, MANAGED covers reports.
         return match ($held) {
             AnchorType::COMPANY => true,
-            AnchorType::ORG_SUBTREE => in_array($requested, [AnchorType::ORG_SUBTREE, AnchorType::ORG_UNIT], true),
-            AnchorType::ORG_UNIT => $requested === AnchorType::ORG_UNIT,
-            AnchorType::MANAGED => in_array($requested, [AnchorType::MANAGED, AnchorType::SELF], true),
-            AnchorType::PAYROLL_RUN => $requested === AnchorType::PAYROLL_RUN,
-            AnchorType::CASE => $requested === AnchorType::CASE,
-            AnchorType::SELF => $requested === AnchorType::SELF,
+            AnchorType::ORG_SUBTREE => in_array($target, [AnchorType::ORG_SUBTREE, AnchorType::ORG_UNIT], true),
+            AnchorType::ORG_UNIT => $target === AnchorType::ORG_UNIT,
+            AnchorType::MANAGED => in_array($target, [AnchorType::MANAGED, AnchorType::SELF], true),
+            AnchorType::PAYROLL_RUN => $target === AnchorType::PAYROLL_RUN,
+            AnchorType::CASE => $target === AnchorType::CASE,
+            AnchorType::SELF => $target === AnchorType::SELF,
         };
     }
 

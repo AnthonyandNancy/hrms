@@ -1,0 +1,357 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Authorization;
+
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Models\UserRoleAnchor;
+use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\FieldProfile;
+
+/**
+ * Step 6 role-derived authority materialization.
+ *
+ * A role edit must replace only the current generation's role-derived
+ * bindings, preserve direct and other role sources, and bump the affected
+ * users' authorization generation exactly once.
+ */
+final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
+{
+    public function test_capability_change_rebuilds_current_role_bindings_and_preserves_direct_authority(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('MUTABLE_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $stale = $this->roleBinding($user, $userRole, 'people.employee.read', AnchorType::COMPANY);
+        $manual = AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor(AnchorType::SELF, null, FieldProfile::P0_PUBLIC)
+            ->create([
+                'capability_code' => 'iam.session.manage',
+                'source_type' => 'MANUAL',
+                'purpose_code' => 'MANUAL',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
+
+        RoleCapability::query()->where('role_code', $role->code)->delete();
+        $this->grantRoleCapability($role->code, 'org.unit.read', AnchorType::COMPANY, FieldProfile::P2_SENSITIVE);
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.role.changed');
+
+        $this->assertSame(1, $rebuilt);
+        $this->assertSame(2, (int) $user->fresh()->auth_version);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'id' => (int) $stale->id,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'org.unit.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'field_profile' => FieldProfile::P2_SENSITIVE->value,
+            'purpose_code' => 'ROLE_'.$role->code,
+            'source_type' => 'ROLE',
+            'source_binding_key' => (string) $userRole->binding_key,
+            'auth_version' => 2,
+        ]);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'source_binding_key' => (string) $userRole->binding_key,
+            'auth_version' => 2,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'id' => (int) $manual->id,
+            'source_type' => 'MANUAL',
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'iam.session.manage',
+            'source_type' => 'MANUAL',
+            'auth_version' => 2,
+        ]);
+    }
+
+    public function test_two_org_unit_grants_produce_two_distinct_authority_bindings(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('MULTI_ORG_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::ORG_UNIT, FieldProfile::P1_INTERNAL, 10);
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::ORG_UNIT, FieldProfile::P1_INTERNAL, 11);
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.multi-org');
+
+        $this->assertSame(2, $rebuilt);
+        $rows = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->orderBy('anchor_id')
+            ->get();
+
+        $this->assertCount(2, $rows);
+        $this->assertSame([10, 11], $rows->pluck('anchor_id')->map(static fn (mixed $id): int => (int) $id)->all());
+        $this->assertSame([(string) $userRole->binding_key, (string) $userRole->binding_key], $rows->pluck('source_binding_key')->all());
+        $this->assertSame(['ROLE_'.$role->code, 'ROLE_'.$role->code], $rows->pluck('purpose_code')->all());
+    }
+
+    public function test_binding_anchors_are_expanded_from_user_role_anchors_and_intersect_validity(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('BINDING_ROLE', expiresAt: '2027-10-15 00:00:00');
+        $this->grantRoleCapability(
+            $role->code,
+            'workflow.case.decide',
+            AnchorType::CASE,
+            FieldProfile::P1_INTERNAL,
+            null,
+            'BINDING',
+            'case',
+        );
+        $this->grantRoleCapability(
+            $role->code,
+            'payroll.run.read',
+            AnchorType::PAYROLL_RUN,
+            FieldProfile::P2_SENSITIVE,
+            null,
+            'BINDING',
+            'payroll_run',
+        );
+        UserRoleAnchor::query()->create([
+            'user_role_id' => (int) $userRole->id,
+            'parameter_key' => 'case',
+            'anchor_type' => AnchorType::CASE->value,
+            'anchor_id' => 60,
+            'anchor_key' => '60',
+            'created_at' => $this->clock->now(),
+        ]);
+        UserRoleAnchor::query()->create([
+            'user_role_id' => (int) $userRole->id,
+            'parameter_key' => 'payroll_run',
+            'anchor_type' => AnchorType::PAYROLL_RUN->value,
+            'anchor_id' => 70,
+            'anchor_key' => '70',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.binding');
+
+        $this->assertSame(2, $rebuilt);
+        $rows = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->orderBy('capability_code')
+            ->get();
+
+        $this->assertCount(2, $rows);
+        $this->assertSame([AnchorType::PAYROLL_RUN->value, AnchorType::CASE->value], $rows->pluck('anchor_type')->all());
+        $this->assertSame([70, 60], $rows->pluck('anchor_id')->map(static fn (mixed $id): int => (int) $id)->all());
+        $this->assertSame([(string) $userRole->binding_key, (string) $userRole->binding_key], $rows->pluck('source_binding_key')->all());
+        $this->assertSame('2027-10-15 00:00:00', $rows->first()->valid_to->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-01-01 00:00:00', $rows->first()->valid_from->format('Y-m-d H:i:s'));
+    }
+
+    public function test_same_capability_from_two_roles_keeps_both_sources_until_one_role_is_removed(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $first = $this->createRole('SOURCE_ONE');
+        $second = $this->createRole('SOURCE_TWO');
+        $firstRole = $this->assignRole($user, $first);
+        $secondRole = $this->assignRole($user, $second);
+        $this->grantRoleCapability($first->code, 'people.employee.read', AnchorType::COMPANY);
+        $this->grantRoleCapability($second->code, 'people.employee.read', AnchorType::COMPANY);
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.two-sources');
+
+        $rows = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('capability_code', 'people.employee.read')
+            ->orderBy('source_binding_key')
+            ->get();
+        $this->assertCount(2, $rows);
+        $this->assertEqualsCanonicalizing(
+            [(string) $firstRole->binding_key, (string) $secondRole->binding_key],
+            $rows->pluck('source_binding_key')->all(),
+        );
+
+        UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('role_code', (string) $second->code)
+            ->delete();
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.one-source');
+
+        $survivors = AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 3)
+            ->where('capability_code', 'people.employee.read')
+            ->get();
+        $this->assertCount(1, $survivors);
+        $this->assertSame((string) $firstRole->binding_key, (string) $survivors->first()->source_binding_key);
+    }
+
+    public function test_inactive_roles_and_inactive_users_clear_current_role_bindings_without_touching_old_generations(): void
+    {
+        [$user, $role, $userRole] = $this->userWithRole('DRAFT_ROLE');
+        $stale = $this->roleBinding($user, $userRole, 'people.employee.read', AnchorType::COMPANY);
+        $historical = AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 0)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'people.employee.read',
+                'source_type' => 'ROLE',
+                'source_binding_key' => (string) $userRole->binding_key,
+                'purpose_code' => 'ROLE_'.$role->code,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
+        $role->forceFill(['status' => 'DRAFT'])->save();
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.inactive-role');
+
+        $this->assertSame(0, $rebuilt);
+        $this->assertDatabaseMissing('authority_bindings', ['id' => (int) $stale->id]);
+        $this->assertDatabaseHas('authority_bindings', ['id' => (int) $historical->id]);
+
+        $role->forceFill(['status' => 'ACTIVE'])->save();
+        $this->grantRoleCapability($role->code, 'org.unit.read', AnchorType::COMPANY);
+        $user->forceFill(['status' => User::STATUS_DISABLED])->save();
+
+        app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.inactive-user');
+
+        $this->assertSame(2, (int) $user->fresh()->auth_version);
+        $this->assertSame(0, AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->count());
+    }
+
+    public function test_rebuild_for_role_replays_each_affected_user_once(): void
+    {
+        $role = $this->createRole('FANOUT_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $first = User::factory()->create(['auth_version' => 1]);
+        $second = User::factory()->create(['auth_version' => 1]);
+        $this->assignRole($first, $role);
+        $this->assignRole($second, $role);
+        $outsider = User::factory()->create(['auth_version' => 1]);
+
+        $result = app(AuthorizationMaterializer::class)->rebuildForRole($role->code, 'test.fanout');
+
+        $this->assertSame($role->code, $result['role_code']);
+        $this->assertSame([(int) $first->id, (int) $second->id], $result['user_ids']);
+        $this->assertSame(2, $result['bindings']);
+        $this->assertSame(2, (int) $first->fresh()->auth_version);
+        $this->assertSame(2, (int) $second->fresh()->auth_version);
+        $this->assertSame(1, (int) $outsider->fresh()->auth_version);
+        $this->assertSame(1, AuthorityBinding::query()
+            ->where('principal_id', (int) $first->id)
+            ->where('auth_version', 2)
+            ->where('source_type', 'ROLE')
+            ->count());
+    }
+
+    public function test_rebuild_for_users_deduplicates_requested_ids(): void
+    {
+        $role = $this->createRole('USER_LIST_ROLE');
+        $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $first = User::factory()->create(['auth_version' => 1]);
+        $second = User::factory()->create(['auth_version' => 1]);
+        $this->assignRole($first, $role);
+        $this->assignRole($second, $role);
+
+        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUsers(
+            [(int) $first->id, (int) $first->id, (int) $second->id],
+            'test.user-list',
+        );
+
+        $this->assertSame(2, $rebuilt);
+        $this->assertSame(2, (int) $first->fresh()->auth_version);
+        $this->assertSame(2, (int) $second->fresh()->auth_version);
+    }
+
+    /**
+     * @return array{0: User, 1: Role, 2: UserRole}
+     */
+    private function userWithRole(string $roleCode, ?string $expiresAt = '2029-12-31 00:00:00'): array
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $role = $this->createRole($roleCode, $expiresAt);
+        $userRole = $this->assignRole($user, $role);
+
+        return [$user, $role, $userRole];
+    }
+
+    private function createRole(string $code, ?string $expiresAt = '2029-12-31 00:00:00'): Role
+    {
+        return Role::query()->create([
+            'code' => $code,
+            'name' => 'Synthetic '.$code,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => 1,
+            'purpose' => 'Synthetic test role for authorization materialization.',
+            'expires_at' => $expiresAt,
+        ]);
+    }
+
+    private function assignRole(User $user, Role $role): UserRole
+    {
+        return UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2029-12-31 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic test assignment',
+            'auth_version' => (int) $user->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+    }
+
+    private function grantRoleCapability(
+        string $roleCode,
+        string $capability,
+        AnchorType $anchor,
+        FieldProfile $profile = FieldProfile::P1_INTERNAL,
+        ?int $anchorId = null,
+        string $anchorMode = 'FIXED',
+        ?string $anchorKey = null,
+    ): RoleCapability {
+        return RoleCapability::query()->create([
+            'role_code' => $roleCode,
+            'capability_code' => $capability,
+            'anchor_type' => $anchor->value,
+            'anchor_id' => $anchorId,
+            'anchor_mode' => $anchorMode,
+            'anchor_key' => $anchorKey ?? ($anchorId === null ? '0' : (string) $anchorId),
+            'field_profile' => $profile->value,
+        ]);
+    }
+
+    private function roleBinding(
+        User $user,
+        UserRole $userRole,
+        string $capability,
+        AnchorType $anchor,
+    ): AuthorityBinding {
+        return AuthorityBinding::factory()
+            ->forPrincipal((int) $user->id, 1)
+            ->anchor($anchor, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => $capability,
+                'purpose_code' => 'ROLE_'.$userRole->role_code,
+                'source_type' => 'ROLE',
+                'source_binding_key' => (string) $userRole->binding_key,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2029-12-31 00:00:00',
+            ]);
+    }
+}

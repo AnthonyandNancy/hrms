@@ -78,25 +78,28 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         $this->assertSame(1, (int) $actor->fresh()->auth_version);
     }
 
-    public function test_template_roles_cannot_be_edited_through_the_api(): void
+    public function test_only_the_protected_super_admin_role_cannot_be_edited_through_the_api(): void
     {
         [$actor, $headers] = $this->actor();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        $this->putJson('/v1/roles/HR_ADMIN/pages', ['pages' => ['hr-employees']], $headers)
+        $this->putJson('/v1/roles/SUPER_ADMIN/pages', ['pages' => ['hr-employees']], $headers)
             ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
     }
 
     public function test_role_list_exposes_page_and_member_counts(): void
     {
         [$actor, $headers] = $this->actor();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $response = $this->getJson('/v1/roles', $headers)->assertOk();
         $roles = $this->rolesByCode($response->json('data.roles'));
 
-        $this->assertSame(37, (int) $roles['SYSTEM_ADMIN']['page_count']);
+        $this->assertSame(7, (int) $roles['SYSTEM_ADMIN']['page_count']);
+        $this->assertSame(37, (int) $roles['SUPER_ADMIN']['page_count']);
         $this->assertGreaterThanOrEqual(0, (int) $roles['SYSTEM_ADMIN']['member_count']);
     }
 
@@ -128,7 +131,9 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         return Role::query()->create([
             'code' => $code,
             'name' => 'Synthetic custom role',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
             'owner' => 1,
             'purpose' => 'Synthetic role for page grant tests.',
             'expires_at' => '2027-12-31 00:00:00',

@@ -2282,3 +2282,17 @@ Verification:
   - `backend/tests/Contract/PeopleOrgApiContractTest.php`
   - `backend/tests/Contract/PagePermissionCoverageTest.php`
 - 风险与验证：测试 helper 只发布代码 owned 的 ACTIVE capability 状态，不授予任何 role/page/action 权限；concrete grants 的多 anchor 断言改为保留每一条，不合并；兼容 facade contract 继续校验所有 action API 格式，但不复制页面读取 API 或页面数组。运行 Step 5 targeted matrix、Authorization feature suite（SOD 角色写入除外）、Contract suite 与 `actions:check`。
+
+### Adjustment 8 — Step 6 遗留 is_template 读取与直接耦合测试
+
+- 原计划：Step 6 只修改 `RoleAdminService`、`RolePageService`，并更新 AdminProtection/Snapshot replay 两组测试。
+- 新发现：`AuthorizationAdminController::roles()` 仍按已删除的 `roles.is_template` 排序并读取该字段，导致角色列表 500/空结果；RoleAdmin/RolePage 的现有 API 测试仍以旧 template 语义和未 seed 的预置角色为 fixture。
+- 为什么需要调整：这些是 Step 6 直接依赖的旧 schema 读取与直接耦合断言；保留会让受影响角色列表和角色授权 API 无法运行。仅替换为 `kind/status/protected` 映射，不新增 Step 7+ 路由或 UI。
+- 新增修改范围：
+  - `backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php` — 角色列表移除 `is_template` 读取，返回 `kind/status/protected`。
+  - `backend/tests/Feature/IAM/RoleAdminTest.php`
+  - `backend/tests/Feature/IAM/RoleAdminWriteTest.php`
+  - `backend/tests/Feature/IAM/RolePagesApiTest.php`
+  - `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`
+  - `backend/tests/Feature/IAM/RoleAuthorizationConcurrencyTest.php`
+- 风险与验证：只把旧 template 断言改为 protected `SUPER_ADMIN` / ordinary role 语义，并显式 seed 预置角色、提供真实 anchor 存在性 fixture；运行 Step 6 targeted tests、角色授权/页面测试、`arch:test` 与 Pint/PHPStan。

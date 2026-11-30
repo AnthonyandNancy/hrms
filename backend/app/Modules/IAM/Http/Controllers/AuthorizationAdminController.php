@@ -38,7 +38,7 @@ final class AuthorizationAdminController
     public function roles(): JsonResponse
     {
         $roles = Role::query()
-            ->orderBy('is_template', 'desc')
+            ->orderBy('kind')
             ->orderBy('code')
             ->get()
             ->map(function (Role $role): array {
@@ -56,7 +56,9 @@ final class AuthorizationAdminController
                 return [
                     'code' => $role->code,
                     'name' => $role->name,
-                    'is_template' => (bool) $role->is_template,
+                    'kind' => (string) $role->kind,
+                    'status' => (string) $role->status,
+                    'protected' => strtoupper((string) $role->kind) === 'PROTECTED',
                     'purpose' => $role->purpose,
                     'expires_at' => $role->expires_at instanceof \Carbon\CarbonInterface ? $role->expires_at->toIso8601ZuluString() : null,
                     'capabilities' => $grants,
