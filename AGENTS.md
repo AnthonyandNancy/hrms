@@ -89,3 +89,25 @@ These rules are binding for the V2.5 remediation and refine, but do not replace,
     BusinessForm/BusinessField, and object references use compact lazy pickers. Menu grouping is
     display-only; do not use a menu group as an authorization selector. The V2.6 remediation does
     not add a full `gate:all` requirement.
+
+## V2.7 IAM remediation rules
+
+These rules are binding for V2.7 and refine, but do not replace, rules 1–18.
+
+19. **Keep the management back office.** V2.7 must not restore employee self-service, add a
+    tenant/SaaS control plane, force MFA or introduce an external authorization service. The
+    management actor, intrinsic `iam.session.manage` authority and explicit management workflows
+    remain unchanged.
+20. **One IAM and one authorization path.** Do not introduce a second IAM, a second permission
+    evaluator, a second page catalog, a second role-write path or dual-track authorization.
+    Routes, components, APIs, actions, capabilities, scopes and field ceilings are code-owned and
+    compiled; database publication may only select from that compiled whitelist. Page access,
+    `menu_visible`, action execution, object scope and field ceiling remain independent decisions.
+21. **Do not change business algorithms.** V2.7 does not modify payroll algorithms, the payroll
+    publication state machine, the workflow/approval state machine, money handling or business
+    data. Any necessary business change is a separate approved plan adjustment.
+22. **Evidence cannot be inferred from a fast path.** A focused test, typecheck, lint, build,
+    fixture or mock run is not a substitute for the required real integration evidence. Run the
+    affected contract/unit/feature/typecheck/lint/build gates and the smallest real closed loop;
+    record unexecuted checks as `NOT RUN`, never as `PASS`. V2.7 does not require full `gate:all`,
+    the full E01–E32 matrix, the 21-module real-data matrix or every visual baseline.

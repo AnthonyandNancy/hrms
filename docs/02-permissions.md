@@ -1,7 +1,52 @@
 # 02 — Permissions and authorization (IAM)
 
 Status: 生产基线（授权引擎已落地并通过门禁）。来源：solution §7 与 §7.11、
-plan §4.2/§5.2/§7、ADR-0016、ADR-0018；单公司边界见 ADR-0034。
+plan §4.2/§5.2/§7、ADR-0016、ADR-0018；单公司边界见 ADR-0034；V2.7 资源目录与角色治理见
+ADR-0042。
+
+## V2.7 resource catalog and role governance
+
+V2.7 separates the two IAM layers without creating a second source of truth:
+
+- The **Code-owned executable contract** is the compiled whitelist of routes, Vue components, API
+  operations, actions, capabilities, anchor types, scope rules and field ceilings. It is the
+  executable truth and cannot be widened by a database row.
+- The **Database-published runtime metadata** owns known-page publication rows in `iam_pages`,
+  page/action publication relations in `iam_page_actions`, Chinese labels, ordering,
+  enable/disable state, `menu_visible`, role/user grants and their effective dates.
+  `catalog_version` must match the compiled contract, and role-derived authority rows use a
+  deterministic `source_binding_key`; neither is an authorization decision by itself.
+
+Page access, menu visibility, action execution, object scope and field ceiling are five independent questions:
+
+- Page access requires a code-registered, active/published page plus an effective page grant.
+  A draft or disabled page denies even a direct route. A page grant never grants an action.
+- `menu_visible` only controls navigation display. A hidden menu does not block a valid deep link;
+  a visible menu does not grant page access.
+- An action is executable only when its compiled action key and capability guard match and the
+  caller has an effective binding. Publishing a page or action relation never grants a role.
+- Scope checks compare the requested object with the binding's actual anchor type and
+  **actual anchor_id** on the business date. The fixed anchors remain
+  `SELF/MANAGED/ORG_UNIT/ORG_SUBTREE/CASE/PAYROLL_RUN/COMPANY`.
+- Field visibility is the code ceiling lowered by the effective binding profile. The only profiles
+  are `P0_PUBLIC/P1_INTERNAL/P2_SENSITIVE/P3_RESTRICTED`; a binding cannot raise a ceiling.
+
+An IAM user remains a management actor account. Role assignment changes only authorization rows;
+it does not create employee or business data, and an employment link never turns the account into
+a self-service subject.
+
+The only protected role is `SUPER_ADMIN`. Only `SUPER_ADMIN` may hold the wildcard, object-level
+SoD still applies, and at least one active, login-capable, recoverable SUPER_ADMIN must remain.
+`SYSTEM_ADMIN` is a normal editable role template with explicit grants and no wildcard. All other
+normal role templates are ordinary editable role templates after first installation. Adding a
+page/action never grants it automatically.
+
+A user's role additions, changes and removals commit in one transaction. The legacy
+`iam.role.manage`, `iam.menu.manage`, `iam.user.manage` and `iam.binding.manage` codes may appear
+only in an explicit migration mapping; they must not authorize new V2.7 write endpoints. Existing
+users, authority history, audit evidence and employment links remain intact.
+
+`/me/permissions`, navigation and the administrator preview use one permission projection.
 
 ## V2.5 management actor and employee subject
 
@@ -63,8 +108,9 @@ Authorization is **Capability × Anchor × Field profile**:
   from the *same* binding, per row. Profiles never merge across bindings that
   do not cover the row.
 - **Roles are capability packages.** A role expands into authority bindings;
-  the role code is never an authorization check. There are fourteen code-owned templates and
-  no person or department names may be used as role codes.
+  the role code is never an authorization check. There are fourteen code-owned initial templates;
+  after first installation they are ordinary editable role templates except for the protected
+  `SUPER_ADMIN`. No person or department names may be used as role codes.
 - **Deny by default.** A request with no matching binding, a stale
   `auth_version`, a disabled/locked user, an organization outside the binding, or an expired
   binding is denied before any row is returned.
@@ -91,12 +137,12 @@ capability-set rules and are not bypassed by a wildcard grant.
 
 Page visibility is a separate authorization layer from action capability:
 
-- `role_pages(role_code, page_code)` is the sole source of page visibility. There is no `tenant_id` or `legal_entity_id`; this is a single-company instance (ADR-0034).
-- A page is visible only when the caller has at least one effective role granting that page; the page's `required_capability` is then checked for its read action.
-- Action endpoints still require their own capability middleware. A page grant never authorizes a write/export/approval API.
+- Page access is granted by role page relations. `role_pages` is the current relation; the forward-only V2.7 migration moves its page identity to published `iam_pages` rows. There is no `tenant_id` or `legal_entity_id`; this is a single-company instance (ADR-0034).
+- A page is accessible only when the caller has at least one effective role granting a code-registered page that is active/published; the page's `required_capability` is then checked for its read action. Page access, `menu_visible`, action execution, object scope and field ceiling remain independent.
+- Action endpoints still require their own capability middleware. A page grant never authorizes a write/export/approval API. Publishing an action in `iam_page_actions` does not grant it to any role.
 - Every non-GET action button must be declared by `PageActionSpec` and rendered through `Can` or `ActionGate`. The button's `capability` must equal the endpoint's `x-capability`.
-- `SUPER_ADMIN`/`SYSTEM_ADMIN` receive all catalogued `role_pages` rows and all capabilities. `iam:verify-superadmin` fails if either side is incomplete.
-- The role editor has four tabs: pages, buttons, data scope, field profile. Parent menu selection does not implicitly grant child pages.
+- `SUPER_ADMIN` is the only protected, wildcard role. `SYSTEM_ADMIN` is an ordinary editable role template with explicit grants and no wildcard. All normal templates are editable after installation, and `iam:verify-superadmin` still protects the superadmin recovery baseline.
+- The role editor has four separate entries: pages, actions, data scope and field profile. Parent menu selection does not implicitly grant child pages, and `menu_visible` is a display flag rather than an authorization selector.
 
 ## Seven anchors
 
@@ -196,8 +242,8 @@ delegated; it is not a business self-service grant.
 
 | Template | Purpose | Representative anchors |
 |---|---|---|
-| `SUPER_ADMIN` | emergency administration; time-boxed and reviewed | COMPANY |
-| `SYSTEM_ADMIN` | 全能力通配绑定（`*`），含薪酬与审计；受 366 天上限、季度复核与 SoD 风险确认约束 | COMPANY |
+| `SUPER_ADMIN` | the only protected recovery role; sole wildcard holder; at least one active, login-capable member must remain | COMPANY |
+| `SYSTEM_ADMIN` | 普通可编辑模板；仅显式授权（`no wildcard`），受复核与 SoD 风险确认约束 | COMPANY |
 | `HR_ADMIN` | people, contracts, organization and HR case execution | COMPANY |
 | `HR_SPECIALIST` | day-to-day employee, assignment, contract work | ORG_UNIT |
 | `RECRUITER` | recruitment pipeline and candidate cases | ORG_UNIT, CASE |
@@ -258,9 +304,11 @@ no post-filtering after pagination. Returning P2/P3 data emits a
 - Break-glass requires a requester, a distinct active approver, a reason of at
   least 10 characters and MFA enrollment. Grants last 30 minutes, are revocable
   by either party, emit `security.break_glass.activated` audit + outbox events
-  and expire automatically. `SUPER_ADMIN` and `SYSTEM_ADMIN` hold the
-  wildcard `*` under `COMPANY`/`P3_RESTRICTED`, time-boxed to 30/366 days
-  by `iam:bind-role`; no unreviewed permanent super administrator exists.
+  and expire automatically. `SUPER_ADMIN` is the only wildcard holder under
+  `COMPANY`/`P3_RESTRICTED`. Additional emergency elevation may be time-boxed
+  by `iam:bind-role`, but at least one active, login-capable, recoverable
+  `SUPER_ADMIN` must remain; no additional unreviewed permanent super
+  administrator exists.
 
 ## Negative test matrix
 
