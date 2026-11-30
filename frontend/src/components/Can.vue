@@ -10,9 +10,14 @@ const props = defineProps<{
 }>()
 const session = useSessionStore()
 const allowed = computed(() => {
-  if (props.actionKey) {
-    return session.canAction(props.pageCode ?? '', props.actionKey, props.allowedActions)
+  const hasActionIdentity = props.pageCode !== undefined
+    || props.actionKey !== undefined
+    || props.allowedActions !== undefined
+  if (hasActionIdentity) {
+    if (!props.pageCode || !props.actionKey) return false
+    return session.canAction(props.pageCode, props.actionKey, props.allowedActions)
   }
+  if (!props.capability) return false
   return session.can(props.capability)
 })
 </script>

@@ -779,6 +779,7 @@ export type PermissionPage = {
 }
 
 export type PermissionMenuPage = {
+  kind: 'page'
   key: string
   page_code: string
   label: string
@@ -788,16 +789,27 @@ export type PermissionMenuPage = {
   capability: string
 }
 
-export type MenuNode = {
+export type PermissionMenuDirectory = {
+  kind: 'directory'
   key: string
   label: string
   path: string
   icon: string
   order: number
   expandable: boolean
-  children: MenuNode[]
+  children: PermissionMenuNode[]
   pages: PermissionMenuPage[]
 }
+
+/**
+ * The Step 5 server menu tree mixes directories and page identities in one
+ * `children` array. The discriminator is added by the normalizer so callers
+ * never coerce a page into a directory (or vice versa).
+ */
+export type PermissionMenuNode = PermissionMenuDirectory | PermissionMenuPage
+
+/** Backward-compatible name used by the session snapshot. */
+export type MenuNode = PermissionMenuNode
 
 export type PermissionRole = {
   code: string
@@ -971,7 +983,7 @@ function normalisePermissionPage(value: unknown, legacy = false): PermissionPage
     icon: permissionText(row.icon) ?? 'Menu',
     sort_order: permissionNonNegativeInteger(row.sort_order ?? row.order),
     order: permissionNonNegativeInteger(row.order ?? row.sort_order),
-    menu_visible: row.menu_visible === true,
+    menu_visible: row.menu_visible === undefined ? legacy : row.menu_visible === true,
     state: permissionPageState(row.state, legacy),
     required_read_code: requiredRead,
     required_capability: permissionText(row.required_capability) ?? requiredRead ?? 'public',
@@ -990,33 +1002,50 @@ function normalisePermissionPage(value: unknown, legacy = false): PermissionPage
 
 function normalisePermissionMenuPage(value: unknown): PermissionMenuPage | null {
   const row = permissionRecord(value)
-  const pageCode = permissionText(row?.page_code) ?? permissionText(row?.key)
+  const pageCode = permissionText(row?.page_code)
   if (row === null || pageCode === null) return null
 
   return {
+    kind: 'page',
     key: permissionText(row.key) ?? pageCode,
     page_code: pageCode,
     label: permissionText(row.label) ?? permissionText(row.name_zh) ?? pageCode,
     path: permissionText(row.path) ?? '',
     icon: permissionText(row.icon) ?? 'Menu',
     order: permissionNonNegativeInteger(row.order ?? row.sort_order),
-    capability: permissionText(row.capability) ?? permissionText(row.required_capability) ?? 'public',
+    capability: permissionText(row.capability) ?? permissionText(row.required_capability) ?? '',
   }
 }
 
-function normalisePermissionMenu(value: unknown): MenuNode | null {
+function normalisePermissionMenu(value: unknown): PermissionMenuNode | null {
   const row = permissionRecord(value)
   const key = permissionText(row?.key)
   if (row === null || key === null) return null
 
+  const pageCode = permissionText(row.page_code)
+  const explicitKind = permissionText(row.kind)
+  const isDirectory = explicitKind === 'directory'
+    || Array.isArray(row.children)
+    || Array.isArray(row.pages)
+    || row.expandable === true
+  if (!isDirectory && pageCode !== null) {
+    return normalisePermissionMenuPage(row)
+  }
+  if (!isDirectory) return null
+
   const children = Array.isArray(row.children)
-    ? row.children.map(normalisePermissionMenu).filter((entry): entry is MenuNode => entry !== null)
+    ? row.children
+      .map(normalisePermissionMenu)
+      .filter((entry): entry is PermissionMenuNode => entry !== null)
     : []
   const pages = Array.isArray(row.pages)
-    ? row.pages.map(normalisePermissionMenuPage).filter((entry): entry is PermissionMenuPage => entry !== null)
+    ? row.pages
+      .map(normalisePermissionMenuPage)
+      .filter((entry): entry is PermissionMenuPage => entry !== null)
     : []
 
   return {
+    kind: 'directory',
     key,
     label: permissionText(row.label) ?? key,
     path: permissionText(row.path) ?? '',
@@ -1093,12 +1122,13 @@ function permissionHas(object: PermissionRecord, key: string): boolean {
  */
 export function normalisePermissionsProjection(value: unknown): PermissionProjection {
   const row = permissionRecord(value) ?? {}
-  const canonicalPages = Array.isArray(row.accessible_pages)
-    ? row.accessible_pages
+  const hasCanonicalPages = permissionHas(row, 'accessible_pages')
+  const canonicalPages = hasCanonicalPages
+    ? (Array.isArray(row.accessible_pages) ? row.accessible_pages : [])
     : Array.isArray(row.pages)
       ? row.pages
       : []
-  const legacyPages = !Array.isArray(row.accessible_pages)
+  const legacyPages = !hasCanonicalPages
   const accessiblePages = canonicalPages
     .map((page) => normalisePermissionPage(page, legacyPages))
     .filter((page): page is PermissionPage => page !== null)

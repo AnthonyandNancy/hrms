@@ -2286,3 +2286,7 @@ Verification:
 ## Plan Adjustment
 
 - **Step 11 — 2026-11-30:** Added `frontend/src/mocks/adapter.ts` to the directly coupled scope. `AuthApi.permissions()` now returns the required unified V2.7 projection, so the mock adapter must construct the same canonical `catalog_version`, `accessible_pages`, `page_actions`, `grants`, `action_codes` and compatibility fields instead of the legacy shape. This remains a transport/projection fixture change only; it adds no authorization decision, page, route or backend behaviour.
+
+## Plan Adjustment — Step 11 Review Follow-up
+
+- **Step 11 follow-up — 2026-11-30:** Added `frontend/src/router/navigation.ts` and `frontend/tests/unit/navigation.spec.ts` to the directly coupled scope. Review requires the sidebar to consume the canonical mixed directory/page menu projection while hidden pages remain deep-linkable, plus a navigation-level mixed-node/order test. Legacy `visibleNavigation` fallback remains unchanged for callers without a canonical projection. No new authorization source or page registry was introduced.
