@@ -128,7 +128,7 @@ final class AuthorizationSnapshot
     }
 
     /**
-     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>}  $copiedRoles
+     * @param  array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>, purposes: array<string, array{id: int, binding_key: string}>}  $copiedRoles
      */
     private function copyEffectiveBindings(
         User $user,
@@ -155,7 +155,9 @@ final class AuthorizationSnapshot
                             return;
                         }
                     } else {
-                        $mapped = $copiedRoles['roles'][(int) $binding->source_id] ?? null;
+                        $mapped = $copiedRoles['roles'][(int) $binding->source_id]
+                            ?? $copiedRoles['purposes'][(string) $binding->purpose_code]
+                            ?? null;
 
                         if (! is_array($mapped)) {
                             return;
@@ -177,13 +179,13 @@ final class AuthorizationSnapshot
      * Copy every effective role assignment and its selected anchors under the
      * same stable binding_key.
      *
-     * @return array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>}
+     * @return array{keys: array<string, true>, roles: array<int, array{id: int, binding_key: string}>, purposes: array<string, array{id: int, binding_key: string}>}
      */
     private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): array
     {
         $now = $this->clock->now();
         $businessDate = $now->toDateString();
-        $copied = ['keys' => [], 'roles' => []];
+        $copied = ['keys' => [], 'roles' => [], 'purposes' => []];
 
         BindingValidity::whereActiveOn(
             UserRole::query()
@@ -210,6 +212,10 @@ final class AuthorizationSnapshot
                     $copied['keys'][$bindingKey] = true;
                 }
                 $copied['roles'][(int) $role->id] = [
+                    'id' => (int) $copy->id,
+                    'binding_key' => $bindingKey,
+                ];
+                $copied['purposes'][RoleAuthoritySource::purposeCode((string) $role->role_code)] = [
                     'id' => (int) $copy->id,
                     'binding_key' => $bindingKey,
                 ];

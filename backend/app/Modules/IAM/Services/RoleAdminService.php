@@ -357,6 +357,14 @@ final class RoleAdminService
                 $anchorKey = '0';
             }
 
+            if (strlen($anchorKey) > 64) {
+                throw new ValidationException(
+                    ["capabilities.{$index}.anchor_key" => ['The anchor parameter key exceeds 64 characters.']],
+                    'The given data was invalid.',
+                    ['reason' => 'CAPABILITY_ANCHOR_KEY_TOO_LONG'],
+                );
+            }
+
             $key = implode('|', [$code, $anchor->value, $mode, $anchorKey]);
 
             if (isset($seen[$key])) {

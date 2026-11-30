@@ -27,14 +27,11 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
     public function test_last_super_admin_cannot_be_revoked_through_the_user_role_route(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
-        $actor = $this->actorWithBindings([
-            ['iam.role.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
-        ]);
         $target = $this->usableSuperAdmin('synthetic.last.super');
-        $headers = $this->loginHeaders($actor);
+        $headers = $this->loginHeaders($target);
 
         $this->deleteJson('/v1/users/'.$target->id.'/roles/SUPER_ADMIN', [
-            'reason' => 'Synthetic final super-admin revocation attempt.',
+            'reason' => 'Synthetic final super-admin self-revocation attempt.',
         ], $headers)
             ->assertStatus(422)
             ->assertJsonPath('data.reason', 'LAST_ENABLED_ADMIN_PROTECTED');
@@ -359,6 +356,133 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         ]);
     }
 
+    public function test_non_last_super_admin_cannot_be_revoked_by_an_ordinary_role_manager(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->actorWithBindings([
+            ['iam.role.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+        ]);
+        $firstTarget = $this->usableSuperAdmin('synthetic.super.first');
+        $secondTarget = $this->usableSuperAdmin('synthetic.super.second');
+        $headers = $this->loginHeaders($actor);
+
+        $this->deleteJson('/v1/users/'.$firstTarget->id.'/roles/SUPER_ADMIN', [
+            'reason' => 'Synthetic non-last super-admin revocation attempt.',
+        ], $headers)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'SUPER_ADMIN_GRANT_FORBIDDEN');
+
+        $this->assertSame(2, UserRole::query()
+            ->whereIn('user_id', [(int) $firstTarget->id, (int) $secondTarget->id])
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('state', 'ACTIVE')
+            ->count());
+    }
+
+    public function test_assignment_revalidates_a_role_grant_changed_after_preflight(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->organization->knownUnits[7] = true;
+        $this->organization->knownUnits[8] = true;
+        $actor = $this->actorWithBindings([
+            ['iam.role.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            [CapabilityWildcard::WILDCARD, AnchorType::ORG_UNIT, 7, FieldProfile::P3_RESTRICTED],
+        ]);
+        $role = $this->ordinaryRole('TOCTOU_ROLE');
+        $this->roleCapability(
+            $role->code,
+            'people.employee.read',
+            AnchorType::ORG_UNIT,
+            FieldProfile::P1_INTERNAL,
+            null,
+            'BINDING',
+            'org_unit',
+        );
+        $headers = $this->loginHeaders($actor);
+        $target = User::factory()->create(['auth_version' => 1]);
+
+        $this->app->instance(
+            \App\Modules\IAM\Services\RoleAssignmentRevalidationHook::class,
+            new class($role->code) extends \App\Modules\IAM\Services\RoleAssignmentRevalidationHook
+            {
+                public function __construct(private readonly string $roleCode) {}
+
+                public function afterPreflight(): void
+                {
+                    RoleCapability::query()
+                        ->where('role_code', $this->roleCode)
+                        ->update([
+                            'anchor_mode' => 'FIXED',
+                            'anchor_id' => 8,
+                            'anchor_key' => '8',
+                        ]);
+                }
+            },
+        );
+
+        $this->postJson('/v1/users/'.$target->id.'/roles', [
+            'role_code' => $role->code,
+            'reason' => 'Synthetic TOCTOU assignment.',
+            'binding_anchors' => ['org_unit' => 7],
+        ], $headers)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
+
+        $this->assertDatabaseMissing('user_roles', [
+            'user_id' => (int) $target->id,
+            'role_code' => $role->code,
+        ]);
+        $this->assertDatabaseMissing('user_role_anchors', [
+            'parameter_key' => 'org_unit',
+        ]);
+        $this->assertSame(0, AuthorityBinding::query()
+            ->where('principal_id', (int) $target->id)
+            ->where('source_type', 'ROLE')
+            ->count());
+    }
+
+    public function test_manual_binding_uses_stable_source_key_and_preserves_history(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->actorWithBindings([
+            ['iam.binding.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['people.employee.read', AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE],
+        ]);
+        $target = User::factory()->create(['auth_version' => 1]);
+        $headers = $this->loginHeaders($actor);
+
+        $response = $this->postJson('/v1/users/'.$target->id.'/bindings', [
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+            'purpose_code' => 'MANUAL_SOURCE_KEY',
+            'valid_from' => '2026-11-23',
+            'valid_to' => '2026-12-31',
+        ], $headers)->assertCreated();
+
+        $createdId = (int) $response->json('data.id');
+        $created = AuthorityBinding::query()->whereKey($createdId)->sole();
+        $this->assertSame(26, strlen((string) $created->source_binding_key));
+        $this->assertSame(2, (int) $target->fresh()->auth_version);
+
+        $historical = AuthorityBinding::query()
+            ->where('principal_id', (int) $target->id)
+            ->where('capability_code', 'people.employee.read')
+            ->where('auth_version', 1)
+            ->sole();
+
+        $this->deleteJson('/v1/bindings/'.$historical->id, [], $headers)
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'BINDING_NOT_CURRENT');
+        $this->assertDatabaseHas('authority_bindings', ['id' => (int) $historical->id]);
+
+        $this->deleteJson('/v1/bindings/'.$createdId, [], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.revoked', true);
+        $this->assertDatabaseMissing('authority_bindings', ['id' => $createdId]);
+        $this->assertDatabaseHas('authority_bindings', ['id' => (int) $historical->id]);
+    }
+
     /**
      * @param  list<array{0: string, 1: AnchorType, 2: int|null, 3: FieldProfile}>  $bindings
      */
@@ -408,12 +532,19 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             ],
         );
         $role->forceFill(['kind' => 'PROTECTED', 'status' => 'ACTIVE'])->save();
-        $this->roleCapability(
-            'SUPER_ADMIN',
-            CapabilityWildcard::WILDCARD,
-            AnchorType::COMPANY,
-            FieldProfile::P3_RESTRICTED,
-        );
+
+        if (! RoleCapability::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('capability_code', CapabilityWildcard::WILDCARD)
+            ->where('anchor_type', AnchorType::COMPANY->value)
+            ->exists()) {
+            $this->roleCapability(
+                'SUPER_ADMIN',
+                CapabilityWildcard::WILDCARD,
+                AnchorType::COMPANY,
+                FieldProfile::P3_RESTRICTED,
+            );
+        }
 
         $user = User::factory()->create([
             'username' => $username,

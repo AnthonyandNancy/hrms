@@ -676,6 +676,9 @@ final class AdminProtectionGuard
                 ->whereNull('valid_to')
                 ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
             ->whereHas('role', static fn ($query): mixed => $query
+                ->where(static fn ($role): mixed => $role
+                    ->where('kind', 'PROTECTED')
+                    ->orWhere('code', 'SUPER_ADMIN'))
                 ->where('status', 'ACTIVE')
                 ->where(static fn ($role): mixed => $role
                     ->whereNull('expires_at')

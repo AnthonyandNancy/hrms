@@ -14,6 +14,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\RoleAuthoritySource;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
@@ -184,7 +185,8 @@ final class AuthorizationMaterializer
      * @return array{
      *     rows: array<string, array<string, mixed>>,
      *     current: Collection<int, AuthorityBinding>,
-     *     changed: bool
+     *     changed: bool,
+     *     deduplicated_count: int
      * }
      */
     private function planForUser(User $user): array
@@ -218,6 +220,7 @@ final class AuthorizationMaterializer
             ->get();
 
         $rows = [];
+        $deduplicated = 0;
 
         if ($userRoles->isNotEmpty()) {
             $roleCodes = $userRoles
@@ -258,7 +261,7 @@ final class AuthorizationMaterializer
                             'anchor_id' => $anchorId,
                             'anchor_key' => $anchorKey,
                             'field_profile' => (string) $grant->field_profile,
-                            'purpose_code' => $this->purposeCode((string) $userRole->role_code),
+                            'purpose_code' => RoleAuthoritySource::purposeCode((string) $userRole->role_code),
                             'valid_from' => $window['from'],
                             'valid_to' => $window['to'],
                             'source_type' => 'ROLE',
@@ -267,20 +270,27 @@ final class AuthorizationMaterializer
                             'auth_version' => $version,
                             'created_at' => $now,
                         ];
-                        $signature = $this->rowSignature($row);
+                        $persistenceKey = $this->persistenceKey($row);
 
-                        if (! isset($rows[$signature])) {
-                            $rows[$signature] = $row;
+                        if (! isset($rows[$persistenceKey])) {
+                            $rows[$persistenceKey] = $row;
 
                             continue;
                         }
 
-                        // The persistence key intentionally excludes field_profile.
-                        // Within one role source, keep the wider profile rather
-                        // than emitting duplicate rows for the same anchor identity.
-                        if (FieldProfile::from((string) $row['field_profile'])->rank()
-                            > FieldProfile::from((string) $rows[$signature]['field_profile'])->rank()) {
-                            $rows[$signature] = $row;
+                        $deduplicated++;
+                        $existing = $rows[$persistenceKey];
+                        $newRank = FieldProfile::from((string) $row['field_profile'])->rank();
+                        $existingRank = FieldProfile::from((string) $existing['field_profile'])->rank();
+                        $newValidTo = CarbonImmutable::parse((string) $row['valid_to']);
+                        $existingValidTo = CarbonImmutable::parse((string) $existing['valid_to']);
+
+                        // authority_bindings' unique key excludes field_profile
+                        // and valid_to. Keep the widest profile, then the later
+                        // end of the validity window, deterministically.
+                        if ($newRank > $existingRank
+                            || ($newRank === $existingRank && $newValidTo->greaterThan($existingValidTo))) {
+                            $rows[$persistenceKey] = $row;
                         }
                     }
                 }
@@ -293,13 +303,17 @@ final class AuthorizationMaterializer
             ->sort()
             ->values()
             ->all();
-        $projectedSignatures = array_keys($rows);
+        $projectedSignatures = array_values(array_map(
+            fn (array $row): string => $this->rowSignature($row),
+            $rows,
+        ));
         sort($projectedSignatures);
 
         return [
             'rows' => $rows,
             'current' => $current,
             'changed' => $currentSignatures !== $projectedSignatures,
+            'deduplicated_count' => $deduplicated,
         ];
     }
 
@@ -307,12 +321,31 @@ final class AuthorizationMaterializer
      * @param  array{
      *     rows: array<string, array<string, mixed>>,
      *     current: Collection<int, AuthorityBinding>,
-     *     changed: bool
+     *     changed: bool,
+     *     deduplicated_count: int
      * }  $plan
      */
     private function applyPlan(User $user, array $plan, string $reason): int
     {
         if (! $plan['changed']) {
+            if ($plan['deduplicated_count'] > 0) {
+                $sourceKeys = $this->sourceKeys($plan['current']);
+                $this->audit->record(
+                    actorUserId: null,
+                    action: 'authorization.role.materialization.deduplicated',
+                    aggregateType: 'user',
+                    aggregateId: (string) $user->id,
+                    before: ['count' => $plan['current']->count(), 'source_binding_keys' => $sourceKeys],
+                    after: ['count' => $plan['current']->count(), 'source_binding_keys' => $sourceKeys],
+                    metadata: [
+                        'reason' => $reason,
+                        'user_id' => (int) $user->id,
+                        'auth_version' => (int) $user->auth_version,
+                        'deduplicated_count' => $plan['deduplicated_count'],
+                    ],
+                );
+            }
+
             return 0;
         }
 
@@ -368,6 +401,7 @@ final class AuthorizationMaterializer
                 'auth_version' => $version,
                 'deleted_count' => $plan['current']->count(),
                 'created_count' => count($plan['rows']),
+                'deduplicated_count' => $plan['deduplicated_count'],
                 'source_binding_keys' => array_values(array_unique([...$deletedSourceKeys, ...$createdSourceKeys])),
             ],
         );
@@ -379,7 +413,8 @@ final class AuthorizationMaterializer
      * @param  array{
      *     rows: array<string, array<string, mixed>>,
      *     current: Collection<int, AuthorityBinding>,
-     *     changed: bool
+     *     changed: bool,
+     *     deduplicated_count: int
      * }  $plan
      */
     private function replayWhenNeeded(
@@ -487,15 +522,22 @@ final class AuthorizationMaterializer
         return ['from' => $from, 'to' => $to];
     }
 
-    private function purposeCode(string $roleCode): string
+    /**
+     * Persistence identity matching authority_bindings' source unique key.
+     * Field profile and valid_to are deliberately excluded; they are resolved
+     * deterministically before insert.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function persistenceKey(array $row): string
     {
-        $purpose = 'ROLE_'.$roleCode;
-
-        if (strlen($purpose) <= 48) {
-            return $purpose;
-        }
-
-        return 'ROLE_'.substr($roleCode, 0, 30).'_'.substr(hash('sha256', $roleCode), 0, 12);
+        return implode("\0", [
+            (string) $row['source_binding_key'],
+            (string) $row['capability_code'],
+            (string) $row['anchor_type'],
+            (string) $row['anchor_key'],
+            CarbonImmutable::parse((string) $row['valid_from'])->format('Y-m-d H:i:s'),
+        ]);
     }
 
     /**

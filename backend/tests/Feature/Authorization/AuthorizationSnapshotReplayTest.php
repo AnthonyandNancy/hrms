@@ -176,7 +176,7 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
                 'source_type' => 'ROLE',
                 'source_id' => null,
                 'source_binding_key' => '',
-                'purpose_code' => 'ROLE_LEGACY_SHAPE_ROLE',
+                'purpose_code' => 'ROLE_DELETED_LEGACY_ROLE',
             ]);
         AuthorityBinding::factory()
             ->forPrincipal((int) $user->id, 1)
@@ -204,7 +204,7 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
         ]);
     }
 
-    public function test_replay_repairs_a_legacy_role_binding_that_maps_to_a_copied_user_role(): void
+    public function test_replay_repairs_the_pre_followup_role_binding_shape_from_its_purpose_code(): void
     {
         $this->freeze();
         $user = User::factory()->create(['auth_version' => 1]);
@@ -236,7 +236,7 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
                 'valid_from' => '2026-01-01 00:00:00',
                 'valid_to' => '2030-01-01 00:00:00',
                 'source_type' => 'ROLE',
-                'source_id' => (int) $userRole->id,
+                'source_id' => null,
                 'source_binding_key' => '',
                 'purpose_code' => 'ROLE_MAPPED_LEGACY_ROLE',
             ]);

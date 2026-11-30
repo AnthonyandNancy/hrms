@@ -192,6 +192,29 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->assertSame(2, (int) $member->fresh()->auth_version);
     }
 
+    public function test_atomic_authorization_rejects_an_anchor_parameter_key_over_64_characters(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_LONG_PARAMETER');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'pages' => ['workspace'],
+            'capabilities' => [[
+                'capability' => 'people.employee.read',
+                'anchor_type' => AnchorType::ORG_UNIT->value,
+                'anchor_mode' => 'BINDING',
+                'anchor_key' => str_repeat('x', 65),
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic overlong parameter key.',
+        ], [...$headers, 'Idempotency-Key' => 'role-long-parameter'])->assertStatus(422);
+
+        $this->assertSame(0, RoleCapability::query()
+            ->where('role_code', $role->code)
+            ->count());
+    }
+
     /**
      * @return array{0: array<string, string>}
      */
