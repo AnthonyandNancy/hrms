@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $route_key
  * @property string|null $component_key
  * @property string $name_zh
+ * @property string|null $description
  * @property int $sort_order
  * @property bool $menu_visible
  * @property string $state
@@ -39,6 +40,7 @@ final class IamPage extends Model
         'component_key',
         'name_zh',
         'icon_key',
+        'description',
         'sort_order',
         'menu_visible',
         'state',

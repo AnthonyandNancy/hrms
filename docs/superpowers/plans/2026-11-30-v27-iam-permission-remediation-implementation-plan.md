@@ -2317,3 +2317,17 @@ Verification:
   - Modify `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php`
   - Modify `backend/tests/Feature/Authorization/ConcurrencyTest.php` — direct-binding actor ceiling fixture.
 - 风险与验证：新增 audit/preview 与 legacy source-key repair；业务日有效性统一；BINDING 分配校验实际 anchor id 和 assignment window。运行 Step 6 required suite、coupled RoleAdmin/RolePage/UserRole/RoleAssignment/SOD tests、`arch:test`、Pint/PHPStan、`actions:check`；OpenAPI/frontend role response 与 MySQL 行锁并发实证保持 BLOCKED，交由 Step 9/12。
+
+### Adjustment 10 — Step 7 direct-coupled persistence and contract artifacts
+
+- 原计划：Step 7 只新增/修改页面服务、两个控制器、菜单桥、路由、OpenAPI 与两份 feature tests。
+- 新发现：`iam_pages` 尚无页面说明字段；旧菜单写入测试仍断言成功；新增六个写入 operation 会改变生成资源合同、action-gap 统计、negative-test/route ledger，并使 `/v1/pages/catalog` 的旧 `iam.role.manage` 守卫与新 `iam.page.read` 语义不一致。精确 404/409/422 `data.reason` 也需要一个 IAM 内部域异常承载。
+- 为什么需要调整：不补齐会留下与 Step 7 行为直接冲突的已知红灯，或让 OpenAPI、route ledger、capability audit 与生成的注册资源合同漂移。
+- 新增/修改范围：
+  - Add `backend/database/migrations/2026_11_30_100200_add_description_to_iam_pages.php`；同步 `IamPage` fillable（仅可编辑展示说明，不承载 route/component/read 身份）。
+  - Add `backend/app/Modules/IAM/Services/PageAdminException.php`（稳定 reason + 404/409/422 status）。
+  - Modify `backend/tests/Feature/Platform/MenuOverrideTest.php`、`backend/tests/Feature/IAM/GovernanceAdminValidationTest.php` — 旧菜单写改为 410 且 `menu_overrides` 不变，后者的能力 fixture 改为真实 ACTIVE capability + wildcard binding。
+  - Modify `frontend/src/router/registry.ts`、`docs/generated/action-input.json` — `system-pages` 入口改 `iam.page.read`，移除三条旧菜单动作并登记六条 Step 7 页面管理动作及服务引用。
+  - Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/OpenApiSchemaContractTest.php`、`backend/tests/Contract/IamOpenApiContractTest.php`、`backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php`、`backend/tests/Authorization/endpoint_matrix.php`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`docs/audit/2026-11-26-v2-action-gaps.json`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs` — 新路由/生成资源/负向矩阵/current counts/410 no-2xx contract；同时补齐既有 `GET /v1/travel/requests/{id}` 缺失的 kernel ledger 行（该缺口由 contract gate 暴露）。
+  - Regenerate tracked page-action and registered-resource artifacts (`docs/generated/*`, `backend/.../pageActions.generated.php`, `registeredResources.generated.php`, `frontend/src/generated/pageActions.ts`, `docs/implementation/v27/*`) from the route/OpenAPI changes.
+- 风险与验证：不新增 Step 8 权限关系 API、不恢复菜单覆写、不改变既有业务路由；运行 Step 7 targeted tests、`capability:audit`、OpenAPI lint/validate、`actions:check`、`page-components:check`、`arch:test`、Pint/PHPStan 与 `git diff --check`。全量 `gate:all` 仍标记 NOT RUN。

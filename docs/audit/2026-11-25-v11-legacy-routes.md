@@ -362,7 +362,7 @@
 | 320 | `POST` | `/v1/employment-contracts/{id}/restore` | `people.contract.restore` | `COMPANY` | kernel | — |
 | 321 | `DELETE` | `/v1/users/{id}/roles/{roleCode}` | `iam.role.manage` | `COMPANY` | kernel | — |
 | 322 | `GET` | `/v1/users/{id}/permissions-preview` | `iam.user.read` | `COMPANY` | kernel | — |
-| 323 | `GET` | `/v1/pages/catalog` | `iam.role.manage` | `COMPANY` | kernel | — |
+| 323 | `GET` | `/v1/pages/catalog` | `iam.page.read` | `COMPANY` | kernel | — |
 | 258 | `PUT` | `/v1/roles/{id}/authorization` | `iam.role.manage` | `COMPANY` | kernel | — |
 | 259 | `POST` | `/v1/employees/onboard` | `people.employee.manage` | `COMPANY` | kernel | — |
 | 261 | `PATCH` | `/v1/departments/{id}` | `org.unit.manage` | `COMPANY` | kernel | — |
@@ -439,3 +439,13 @@
 | 406 | `GET` | `/v1/payroll/management/payslips/export` | `payroll.export` | `PAYROLL_RUN` | kernel | — |
 | 407 | `GET` | `/v1/benefits/references/plans` | `benefit.read` | `COMPANY` | kernel | — |
 | 408 | `GET` | `/v1/benefits/references/enrollments/{id}` | `benefit.read` | `COMPANY` | kernel | — |
+| 409 | `GET` | `/v1/system/pages` | `iam.page.read` | `COMPANY` | kernel | — |
+| 410 | `POST` | `/v1/system/pages` | `iam.page.create` | `COMPANY` | kernel | — |
+| 411 | `POST` | `/v1/system/pages/sync` | `iam.page.sync` | `COMPANY` | kernel | — |
+| 412 | `GET` | `/v1/system/pages/{pageCode}` | `iam.page.read` | `COMPANY` | kernel | — |
+| 413 | `PATCH` | `/v1/system/pages/{pageCode}` | `iam.page.update` | `COMPANY` | kernel | — |
+| 414 | `POST` | `/v1/system/pages/{pageCode}/publish` | `iam.page.publish` | `COMPANY` | kernel | — |
+| 415 | `POST` | `/v1/system/pages/{pageCode}/disable` | `iam.page.disable` | `COMPANY` | kernel | — |
+| 416 | `DELETE` | `/v1/system/pages/{pageCode}` | `iam.page.delete` | `COMPANY` | kernel | — |
+| 417 | `GET` | `/v1/system/registered-resources` | `iam.page.read` | `COMPANY` | kernel | — |
+| 418 | `GET` | `/v1/travel/requests/{id}` | `time.travel.read` | `—` | kernel | — |

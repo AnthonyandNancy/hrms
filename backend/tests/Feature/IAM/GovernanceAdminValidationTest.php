@@ -4,20 +4,45 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\User;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\FieldProfile;
 use Tests\Support\PeopleTestCase;
+use Tests\Support\SeedsCapabilityStates;
 
 final class GovernanceAdminValidationTest extends PeopleTestCase
 {
-    public function test_unknown_page_code_is_rejected_with_a_field_error_before_any_write(): void
+    use SeedsCapabilityStates;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedActiveCapabilityStates();
+
+        $actor = User::factory()->create(['auth_version' => 1]);
+        $this->actAs(userId: (int) $actor->id, employmentId: 1);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
+    }
+
+    public function test_legacy_menu_write_is_retired_before_any_page_or_override_lookup(): void
     {
         $this->postJson('/v1/system/menus', [
             'page_code' => 'invented-page',
             'visible' => false,
             'sort_order' => 1,
         ])
-            ->assertUnprocessable()
-            ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_CODE')
-            ->assertJsonStructure(['data' => ['fields' => ['page_code']]]);
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
 
         $this->assertDatabaseCount('menu_overrides', 0);
     }
@@ -67,8 +92,8 @@ final class GovernanceAdminValidationTest extends PeopleTestCase
             'visible' => false,
             'tenant_id' => 1,
         ], ['Idempotency-Key' => 'menu-tenant-parameter'])
-            ->assertUnprocessable()
-            ->assertJsonStructure(['data' => ['fields' => ['tenant_id']]]);
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED');
 
         $this->putJson('/v1/system/data-scopes/ORG_UNIT', [
             'label' => '本部门',

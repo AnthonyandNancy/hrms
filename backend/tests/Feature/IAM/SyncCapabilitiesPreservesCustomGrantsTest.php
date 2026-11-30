@@ -90,7 +90,7 @@ final class SyncCapabilitiesPreservesCustomGrantsTest extends TestCase
         $this->assertSame(207, Capability::query()->count());
         $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
         $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
-        $this->assertSame(147, IamPageAction::query()->count());
+        $this->assertSame(150, IamPageAction::query()->count());
         $revision = IamCatalogRevision::query()->sole();
         $this->assertSame('PUBLISHED', (string) $revision->status);
         $this->assertSame(1, (int) $revision->version);

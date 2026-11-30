@@ -43,6 +43,15 @@ final class IamOpenApiContractTest extends TestCase
             '/roles',
             '/capabilities',
             '/auth/events',
+            '/pages/catalog',
+            '/system/pages',
+            '/system/pages/sync',
+            '/system/pages/{pageCode}',
+            '/system/pages/{pageCode}/publish',
+            '/system/pages/{pageCode}/disable',
+            '/system/registered-resources',
+            '/system/menus',
+            '/system/menus/{page_code}',
         ] as $pathName) {
             $this->assertStringContainsString('  '.$pathName.':', $yaml, "Missing {$pathName}");
         }

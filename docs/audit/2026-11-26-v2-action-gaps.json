@@ -22,21 +22,21 @@
       "writeGapsClosedByThisTask": 3
     },
     "current": {
-      "measuredAt": "2026-11-30",
-      "capabilityGuardedWrites": 225,
-      "labelledWrites": 225,
+      "measuredAt": "2026-12-01",
+      "capabilityGuardedWrites": 231,
+      "labelledWrites": 231,
       "unlabelledWrites": 0,
       "unguardedPublicWrites": [
         "POST /v1/auth/login",
         "POST /v1/auth/mfa/challenge"
       ],
       "registeredPages": 37,
-      "pageActions": 147,
-      "uniquePageActionApis": 143,
-      "serviceActions": 82,
-      "writeGaps": 82,
+      "pageActions": 150,
+      "uniquePageActionApis": 146,
+      "serviceActions": 85,
+      "writeGaps": 85,
       "capabilityGaps": 8,
-      "dispositionRows": 237
+      "dispositionRows": 243
     }
   },
   "dispositionArtifact": "docs/implementation/v27/action-disposition.csv",
@@ -539,6 +539,24 @@
       "reason": "全局字段上限由角色工作台的“字段权限”页签承载，旧独立页面已删除。",
       "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "POST /v1/system/menus",
+      "reason": "POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
+      "api": "PATCH /v1/system/menus/{page_code}",
+      "reason": "PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
+      "api": "DELETE /v1/system/menus/{page_code}",
+      "reason": "DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
     }
   ],
   "capabilityGaps": [

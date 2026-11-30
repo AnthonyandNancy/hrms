@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '8375f6815d653bf9d44e555d87f8139c0049ee06d304fcab8b448d655da2594e',
+    'registry_digest' => 'd92cfb88fd2de372379425b9d21f9ce9ecf1891bd5aef6ebe329a16ff8e16268',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -975,25 +975,43 @@ return [
             'route_key' => 'system-pages',
             'component_key' => 'system/system-pages',
             'kind' => 'governance',
-            'required_read_code' => 'iam.permission.read',
+            'required_read_code' => 'iam.page.read',
             'actions' => [
                 [
-                    'action_key' => 'system.pages.menu.create',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'POST /v1/system/menus',
-                    'label' => '新增菜单展示覆盖',
+                    'action_key' => 'system.pages.create',
+                    'capability_code' => 'iam.page.create',
+                    'api' => 'POST /v1/system/pages',
+                    'label' => '新增页面节点',
                 ],
                 [
-                    'action_key' => 'system.pages.menu.reset',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'DELETE /v1/system/menus/{page_code}',
-                    'label' => '恢复默认菜单展示',
+                    'action_key' => 'system.pages.delete',
+                    'capability_code' => 'iam.page.delete',
+                    'api' => 'DELETE /v1/system/pages/{pageCode}',
+                    'label' => '删除或退役页面',
                 ],
                 [
-                    'action_key' => 'system.pages.menu.update',
-                    'capability_code' => 'iam.menu.manage',
-                    'api' => 'PATCH /v1/system/menus/{page_code}',
-                    'label' => '保存菜单展示',
+                    'action_key' => 'system.pages.disable',
+                    'capability_code' => 'iam.page.disable',
+                    'api' => 'POST /v1/system/pages/{pageCode}/disable',
+                    'label' => '停用页面',
+                ],
+                [
+                    'action_key' => 'system.pages.publish',
+                    'capability_code' => 'iam.page.publish',
+                    'api' => 'POST /v1/system/pages/{pageCode}/publish',
+                    'label' => '发布页面',
+                ],
+                [
+                    'action_key' => 'system.pages.sync',
+                    'capability_code' => 'iam.page.sync',
+                    'api' => 'POST /v1/system/pages/sync',
+                    'label' => '同步页面资源',
+                ],
+                [
+                    'action_key' => 'system.pages.update',
+                    'capability_code' => 'iam.page.update',
+                    'api' => 'PATCH /v1/system/pages/{pageCode}',
+                    'label' => '编辑页面元数据',
                 ],
             ],
         ],
@@ -1324,6 +1342,12 @@ return [
             'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/experiences has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
         ],
         [
+            'action_key' => 'createMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'POST /v1/system/menus',
+            'reason' => 'Deprecated compatibility or alias endpoint; POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.',
+        ],
+        [
             'action_key' => 'createNotificationTemplate',
             'capability_code' => 'notification.template.manage',
             'api' => 'POST /v1/notification-templates',
@@ -1376,6 +1400,12 @@ return [
             'capability_code' => 'people.employee.manage',
             'api' => 'DELETE /v1/documents/{document_id}',
             'reason' => 'No page action is exposed; DELETE /v1/documents/{document_id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
+        ],
+        [
+            'action_key' => 'deleteMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'DELETE /v1/system/menus/{page_code}',
+            'reason' => 'Deprecated compatibility or alias endpoint; DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.',
         ],
         [
             'action_key' => 'dispatchNotification',
@@ -1700,6 +1730,12 @@ return [
             'capability_code' => 'iam.field.manage',
             'api' => 'PUT /v1/system/field-policies/{field_key}',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; 全局字段上限由角色工作台的“字段权限”页签承载，旧独立页面已删除。',
+        ],
+        [
+            'action_key' => 'updateMenuOverride',
+            'capability_code' => 'iam.menu.manage',
+            'api' => 'PATCH /v1/system/menus/{page_code}',
+            'reason' => 'Deprecated compatibility or alias endpoint; PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.',
         ],
         [
             'action_key' => 'uploadEmploymentDocumentFile',

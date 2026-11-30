@@ -1522,7 +1522,7 @@ function capabilityGapApi(gap) {
 /**
  * Turn the complete action inventory, explicit write gaps and owned capability
  * gaps into the fixed eight-column disposition contract. No gap is promoted to
- * a page action; PAGE_ACTION is reserved for the 147 compiled UI actions.
+ * a page action; PAGE_ACTION is reserved for the 150 compiled UI actions.
  */
 export function buildActionDispositions({ actions, gaps = [], capabilityGaps = [], resources }) {
   const rows = []
@@ -2021,7 +2021,7 @@ export function runCli() {
       actions: dispositions,
       gaps: gapDocument,
       resources,
-      expectedCounts: { pageActions: 147, writeGaps: 82, capabilityGaps: 8 },
+      expectedCounts: { pageActions: 150, writeGaps: 85, capabilityGaps: 8 },
     })
     const errors = [
       ...validation.errors,

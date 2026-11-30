@@ -191,10 +191,10 @@ test('checked-in resource contract has complete page, service and disposition co
   const pageActions = Object.values(resources.pages).flatMap((page) => page.actions)
 
   assert.equal(Object.keys(resources.pages).length, 37)
-  assert.equal(pageActions.length, 147)
-  assert.equal(resources.service_actions.length, 82)
-  assert.equal(dispositions.length, 237)
-  assert.equal(dispositions.filter((row) => row.disposition === 'PAGE_ACTION').length, 147)
+  assert.equal(pageActions.length, 150)
+  assert.equal(resources.service_actions.length, 85)
+  assert.equal(dispositions.length, 243)
+  assert.equal(dispositions.filter((row) => row.disposition === 'PAGE_ACTION').length, 150)
   assert.equal(Object.hasOwn(resources.pages, 'system-permissions'), false)
   assert.ok(dispositions.every((row) => Object.values(row).every((value) => String(value).trim() !== '')))
 })
@@ -203,23 +203,23 @@ test('gap source carries explicit dispositions and current measurement metadata'
   const document = JSON.parse(readFileSync('docs/audit/2026-11-26-v2-action-gaps.json', 'utf8'))
   const allowed = new Set(['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'])
 
-  assert.equal(document.gaps.length, 82)
+  assert.equal(document.gaps.length, 85)
   assert.equal(document.capabilityGaps.length, 8)
   assert.ok(document.gaps.every((gap) => allowed.has(gap.disposition)))
   assert.ok(document.capabilityGaps.every((gap) => allowed.has(gap.disposition)))
   assert.ok(document.measurement.historical, 'The old measurement must be explicitly labelled historical.')
   assert.deepEqual(document.measurement.current, {
-    measuredAt: '2026-11-30',
-    capabilityGuardedWrites: 225,
-    labelledWrites: 225,
+    measuredAt: '2026-12-01',
+    capabilityGuardedWrites: 231,
+    labelledWrites: 231,
     unlabelledWrites: 0,
     unguardedPublicWrites: ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
     registeredPages: 37,
-    pageActions: 147,
-    uniquePageActionApis: 143,
-    serviceActions: 82,
-    writeGaps: 82,
+    pageActions: 150,
+    uniquePageActionApis: 146,
+    serviceActions: 85,
+    writeGaps: 85,
     capabilityGaps: 8,
-    dispositionRows: 237,
+    dispositionRows: 243,
   })
 })

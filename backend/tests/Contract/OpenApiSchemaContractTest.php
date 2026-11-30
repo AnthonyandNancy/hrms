@@ -65,6 +65,18 @@ final class OpenApiSchemaContractTest extends TestCase
      *
      * @var list<string>
      */
+    /**
+     * Legacy menu override writes are intentionally retired with 410 and have
+     * no success response or request-body validation contract.
+     *
+     * @var list<string>
+     */
+    private const RETIRED_OPERATIONS = [
+        'POST /v1/system/menus',
+        'PATCH /v1/system/menus/{page_code}',
+        'DELETE /v1/system/menus/{page_code}',
+    ];
+
     private const CONFLICT_OPERATIONS = [
         'POST /v1/auth/break-glass',
         'POST /v1/recruitment/candidates/{id}/interviews',
@@ -103,6 +115,10 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
+            if (in_array($operation['label'], self::RETIRED_OPERATIONS, true)) {
+                continue;
+            }
+
             $status = $this->successStatus($operation['operation']['responses']);
 
             if ($status === null) {
@@ -152,13 +168,15 @@ final class OpenApiSchemaContractTest extends TestCase
                 }
             }
 
-            if (str_contains($operation['path'], '{') && ! in_array($operation['path'], self::NO_404_PATHS, true)) {
+            $retired = in_array($operation['label'], self::RETIRED_OPERATIONS, true);
+
+            if (! $retired && str_contains($operation['path'], '{') && ! in_array($operation['path'], self::NO_404_PATHS, true)) {
                 if (! array_key_exists('404', $operation['operation']['responses'])) {
                     $violations[] = $operation['label'].' missing 404';
                 }
             }
 
-            if (($operation['operation']['requestBody'] ?? null) !== null && ! array_key_exists('422', $operation['operation']['responses'])) {
+            if (! $retired && ($operation['operation']['requestBody'] ?? null) !== null && ! array_key_exists('422', $operation['operation']['responses'])) {
                 $violations[] = $operation['label'].' missing 422 for request body';
             }
 
@@ -244,6 +262,25 @@ final class OpenApiSchemaContractTest extends TestCase
 
         sort($missing);
         $this->assertSame([], $missing, 'Undocumented registered operations: '.implode(', ', $missing));
+    }
+
+    public function test_retired_menu_writes_document_a_gone_response_and_no_success(): void
+    {
+        foreach (self::RETIRED_OPERATIONS as $operationLabel) {
+            [$method, $path] = explode(' ', $operationLabel, 2);
+            $responses = $this->spec['paths'][$path][strtolower($method)]['responses'] ?? [];
+
+            $this->assertArrayHasKey('410', $responses, "{$operationLabel} must document 410.");
+            $this->assertSame([], array_values(array_filter(
+                array_keys($responses),
+                static fn (string $status): bool => preg_match('/^2\d\d$/', $status) === 1,
+            )), "{$operationLabel} must not advertise a success response.");
+            $this->assertSame(
+                '#/components/schemas/LegacyWriteRetiredEnvelope',
+                $responses['410']['content']['application/json']['schema']['$ref'] ?? null,
+                "{$operationLabel} must document the stable retirement envelope.",
+            );
+        }
     }
 
     /**

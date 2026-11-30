@@ -48,7 +48,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages and service_actions.');
     }
 
-    public function test_contract_records_37_pages_147_page_actions_82_service_actions_and_no_system_permissions_yet(): void
+    public function test_contract_records_37_pages_150_page_actions_85_service_actions_and_no_system_permissions_yet(): void
     {
         $root = $this->repositoryRoot();
         /** @var array<string, mixed> $resources */
@@ -65,8 +65,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         )));
 
         $this->assertCount(37, $pages);
-        $this->assertCount(147, $pageActions);
-        $this->assertCount(82, $serviceActions);
+        $this->assertCount(150, $pageActions);
+        $this->assertCount(85, $serviceActions);
         $this->assertArrayNotHasKey('system-permissions', $pages, 'system-permissions must remain absent until Step 12.');
     }
 
@@ -146,8 +146,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(237, $rows);
-        $this->assertCount(147, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(243, $rows);
+        $this->assertCount(150, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)
@@ -165,7 +165,7 @@ final class V27RegisteredResourceContractTest extends TestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $this->assertCount(82, $gapDocument['gaps']);
+        $this->assertCount(85, $gapDocument['gaps']);
         $this->assertCount(8, $gapDocument['capabilityGaps']);
         $nonPageDispositions = ['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'];
         foreach (array_merge($gapDocument['gaps'], $gapDocument['capabilityGaps']) as $gap) {
@@ -175,18 +175,18 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame('system-permissions', $gapDocument['pageGaps'][0]['page']);
         $this->assertArrayHasKey('historical', $gapDocument['measurement']);
         $this->assertSame([
-            'measuredAt' => '2026-11-30',
-            'capabilityGuardedWrites' => 225,
-            'labelledWrites' => 225,
+            'measuredAt' => '2026-12-01',
+            'capabilityGuardedWrites' => 231,
+            'labelledWrites' => 231,
             'unlabelledWrites' => 0,
             'unguardedPublicWrites' => ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
             'registeredPages' => 37,
-            'pageActions' => 147,
-            'uniquePageActionApis' => 143,
-            'serviceActions' => 82,
-            'writeGaps' => 82,
+            'pageActions' => 150,
+            'uniquePageActionApis' => 146,
+            'serviceActions' => 85,
+            'writeGaps' => 85,
             'capabilityGaps' => 8,
-            'dispositionRows' => 237,
+            'dispositionRows' => 243,
         ], $gapDocument['measurement']['current']);
     }
 
@@ -208,13 +208,5 @@ final class V27RegisteredResourceContractTest extends TestCase
     private function repositoryRoot(): string
     {
         return dirname(__DIR__, 3);
-    }
-
-    private function registryCapability(string $root, string $pageCode): ?string
-    {
-        $source = (string) file_get_contents($root.'/frontend/src/router/registry.ts');
-        $pattern = '/name:\s*'.preg_quote($pageCode, '/').'\b.*?capability:\s*[\'"]([^\'"]+)[\'"]/s';
-
-        return preg_match($pattern, $source, $matches) === 1 ? $matches[1] : null;
     }
 }

@@ -1830,14 +1830,14 @@
     "system-pages": [
       {
         "pageCode": "system-pages",
-        "key": "system.pages.menu.create",
-        "label": "新增菜单展示覆盖",
-        "capability": "iam.menu.manage",
-        "api": "POST /v1/system/menus",
+        "key": "system.pages.create",
+        "label": "新增页面节点",
+        "capability": "iam.page.create",
+        "api": "POST /v1/system/pages",
         "ui": "primary",
         "confirm": "none",
         "services": [
-          "MenuOverrideService::create"
+          "PageAdminService::create"
         ],
         "disposition": "PAGE_ACTION",
         "anchorTypes": [
@@ -1847,14 +1847,65 @@
       },
       {
         "pageCode": "system-pages",
-        "key": "system.pages.menu.reset",
-        "label": "恢复默认菜单展示",
-        "capability": "iam.menu.manage",
-        "api": "DELETE /v1/system/menus/{page_code}",
+        "key": "system.pages.delete",
+        "label": "删除或退役页面",
+        "capability": "iam.page.delete",
+        "api": "DELETE /v1/system/pages/{pageCode}",
+        "ui": "danger",
+        "confirm": "danger",
+        "services": [
+          "PageAdminService::delete"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-pages",
+        "key": "system.pages.disable",
+        "label": "停用页面",
+        "capability": "iam.page.disable",
+        "api": "POST /v1/system/pages/{pageCode}/disable",
+        "ui": "danger",
+        "confirm": "danger",
+        "services": [
+          "PageAdminService::disable"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-pages",
+        "key": "system.pages.publish",
+        "label": "发布页面",
+        "capability": "iam.page.publish",
+        "api": "POST /v1/system/pages/{pageCode}/publish",
+        "ui": "secondary",
+        "confirm": "none",
+        "services": [
+          "PageAdminService::publish"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-pages",
+        "key": "system.pages.sync",
+        "label": "同步页面资源",
+        "capability": "iam.page.sync",
+        "api": "POST /v1/system/pages/sync",
         "ui": "secondary",
         "confirm": "danger",
         "services": [
-          "MenuOverrideService::delete"
+          "PageAdminService::sync"
         ],
         "disposition": "PAGE_ACTION",
         "anchorTypes": [
@@ -1864,14 +1915,14 @@
       },
       {
         "pageCode": "system-pages",
-        "key": "system.pages.menu.update",
-        "label": "保存菜单展示",
-        "capability": "iam.menu.manage",
-        "api": "PATCH /v1/system/menus/{page_code}",
+        "key": "system.pages.update",
+        "label": "编辑页面元数据",
+        "capability": "iam.page.update",
+        "api": "PATCH /v1/system/pages/{pageCode}",
         "ui": "primary",
         "confirm": "none",
         "services": [
-          "MenuOverrideService::update"
+          "PageAdminService::update"
         ],
         "disposition": "PAGE_ACTION",
         "anchorTypes": [
