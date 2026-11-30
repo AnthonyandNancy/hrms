@@ -715,22 +715,471 @@ export type ExportJob = {
   fileName: string
 }
 
+/**
+ * V2.7 runtime permission projection.
+ *
+ * Every field is a typed projection of the server's single authorization
+ * decision. The UI may hide controls from this snapshot, but it is never the
+ * authorization authority: API requests still handle 401/403/404 themselves.
+ */
+export type PermissionAnchorType =
+  | 'SELF'
+  | 'MANAGED'
+  | 'ORG_UNIT'
+  | 'ORG_SUBTREE'
+  | 'CASE'
+  | 'PAYROLL_RUN'
+  | 'COMPANY'
+
+export type PermissionPageState = 'DRAFT' | 'ACTIVE' | 'DISABLED' | 'RETIRED'
+
+export type PermissionDenialReason =
+  | 'USER_INACTIVE'
+  | 'PAGE_DRAFT'
+  | 'PAGE_DISABLED'
+  | 'PAGE_RETIRED'
+  | 'PAGE_PARENT_INACTIVE'
+  | 'PAGE_NOT_PUBLISHED'
+  | 'PAGE_NOT_GRANTED'
+  | 'CAPABILITY_NOT_ACTIVE'
+  | 'CAPABILITY_NOT_GRANTED'
+
 export type PermissionPage = {
+  id: number
   page_code: string
+  node_type: string
+  parent_id: number | null
+  parent_code: string | null
+  route_key: string | null
   path: string
-  menu_group?: string
-  menu_label?: string
-  required_capability?: string
+  component_key: string | null
+  name_zh: string
+  menu_group: string | null
+  menu_label: string
+  label: string
+  icon_key: string | null
+  icon: string
+  sort_order: number
+  order: number
+  menu_visible: boolean
+  state: PermissionPageState
+  required_read_code: string | null
+  required_capability: string
+  detail_of: string | null
+  protected: boolean
+  version: number
+  actions: string[]
+  required_apis: string[]
+  parent_chain_active: boolean
+  page_actions: string[]
+  granted_by_role: string[]
+  field_profiles: FieldProfile[]
+  /** Null means independent grants have different ceilings; never merge them. */
+  field_profile_max: FieldProfile | null
 }
 
-export type PermissionsProjection = {
-  pages: PermissionPage[]
-  menus: unknown[]
-  actions: string[]
-  field_capabilities: string[]
-  scope_labels: Array<{ anchor_type: string; label: string }>
+export type PermissionMenuPage = {
+  key: string
+  page_code: string
+  label: string
+  path: string
+  icon: string
+  order: number
+  capability: string
+}
+
+export type MenuNode = {
+  key: string
+  label: string
+  path: string
+  icon: string
+  order: number
+  expandable: boolean
+  children: MenuNode[]
+  pages: PermissionMenuPage[]
+}
+
+export type PermissionRole = {
+  code: string
+  name: string
+  valid_from: string
+  valid_to: string | null
+}
+
+export type PermissionGrant = {
+  capability: string
+  anchor_type: PermissionAnchorType
+  anchor_id: number | null
+  field_profile: FieldProfile
+  purpose_code: string
+  valid_from: string
+  valid_to: string | null
+  source_role: string | null
+  source_binding_key: string
+  wildcard?: boolean
+}
+
+export type PermissionActionDefinition = {
+  key: string
+  capability: string
+  label?: string
+  api?: string
+  state?: string
+  sort_order?: number
+}
+
+export type PermissionDenial = {
+  page_code: string
+  path: string
+  reason: PermissionDenialReason
+}
+
+export type PermissionScopeLabel = {
+  anchor_type: string
+  label: string
+}
+
+export type PermissionProjection = {
+  catalog_version: number
   auth_version: number
+  roles: PermissionRole[]
+  accessible_pages: PermissionPage[]
+  menus: MenuNode[]
+  page_actions: Record<string, string[]>
+  grants: PermissionGrant[]
+  action_codes: string[]
+  denied: PermissionDenial[]
+  field_capabilities: string[]
+  scope_labels: PermissionScopeLabel[]
+  action_definitions: Record<string, PermissionActionDefinition[]>
   wildcard: boolean
+  /** Compatibility aliases retained for V2.6 consumers. */
+  actions: string[]
+  pages: PermissionPage[]
+}
+
+/** Backward-compatible plural name used by AuthApi consumers. */
+export type PermissionsProjection = PermissionProjection
+
+/** In-memory snapshot consumed by navigation, guards and action gates. */
+export type PermissionSnapshot = {
+  catalogVersion: number | null
+  authVersion: number | null
+  accessiblePages: PermissionPage[]
+  menus: MenuNode[]
+  pageActions: Record<string, string[]>
+}
+
+type PermissionRecord = Record<string, unknown>
+
+function permissionRecord(value: unknown): PermissionRecord | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as PermissionRecord
+    : null
+}
+
+function permissionText(value: unknown): string | null {
+  return typeof value === 'string' && value !== '' ? value : null
+}
+
+function permissionInteger(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return value
+  if (typeof value === 'string' && /^\d+$/.test(value)) return Number(value)
+  return null
+}
+
+function permissionNonNegativeInteger(value: unknown): number {
+  const parsed = permissionInteger(value)
+  return parsed !== null && parsed >= 0 ? parsed : 0
+}
+
+function permissionStrings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
+    : []
+}
+
+function permissionProfile(value: unknown): FieldProfile | null {
+  return value === 'P0_PUBLIC'
+    || value === 'P1_INTERNAL'
+    || value === 'P2_SENSITIVE'
+    || value === 'P3_RESTRICTED'
+    ? value
+    : null
+}
+
+function permissionAnchor(value: unknown): PermissionAnchorType | null {
+  return value === 'SELF'
+    || value === 'MANAGED'
+    || value === 'ORG_UNIT'
+    || value === 'ORG_SUBTREE'
+    || value === 'CASE'
+    || value === 'PAYROLL_RUN'
+    || value === 'COMPANY'
+    ? value
+    : null
+}
+
+function permissionPageState(value: unknown, legacy: boolean): PermissionPageState {
+  if (value === 'DRAFT' || value === 'ACTIVE' || value === 'DISABLED' || value === 'RETIRED') return value
+  return legacy ? 'ACTIVE' : 'DISABLED'
+}
+
+function permissionDenialReason(value: unknown): PermissionDenialReason {
+  return value === 'USER_INACTIVE'
+    || value === 'PAGE_DRAFT'
+    || value === 'PAGE_DISABLED'
+    || value === 'PAGE_RETIRED'
+    || value === 'PAGE_PARENT_INACTIVE'
+    || value === 'PAGE_NOT_PUBLISHED'
+    || value === 'PAGE_NOT_GRANTED'
+    || value === 'CAPABILITY_NOT_ACTIVE'
+    || value === 'CAPABILITY_NOT_GRANTED'
+    ? value
+    : 'PAGE_NOT_GRANTED'
+}
+
+function normalisePermissionPage(value: unknown, legacy = false): PermissionPage | null {
+  const row = permissionRecord(value)
+  const pageCode = permissionText(row?.page_code)
+  if (row === null || pageCode === null) return null
+
+  const menuLabel = permissionText(row.menu_label)
+    ?? permissionText(row.label)
+    ?? permissionText(row.name_zh)
+    ?? pageCode
+  const nameZh = permissionText(row.name_zh) ?? menuLabel
+  const requiredRead = permissionText(row.required_read_code)
+  const fieldProfiles = permissionStrings(row.field_profiles)
+    .map(permissionProfile)
+    .filter((profile): profile is FieldProfile => profile !== null)
+
+  return {
+    id: permissionNonNegativeInteger(row.id),
+    page_code: pageCode,
+    node_type: permissionText(row.node_type) ?? 'PAGE',
+    parent_id: permissionInteger(row.parent_id),
+    parent_code: permissionText(row.parent_code),
+    route_key: permissionText(row.route_key),
+    path: permissionText(row.path) ?? '',
+    component_key: permissionText(row.component_key),
+    name_zh: nameZh,
+    menu_group: permissionText(row.menu_group),
+    menu_label: menuLabel,
+    label: permissionText(row.label) ?? menuLabel,
+    icon_key: permissionText(row.icon_key),
+    icon: permissionText(row.icon) ?? 'Menu',
+    sort_order: permissionNonNegativeInteger(row.sort_order ?? row.order),
+    order: permissionNonNegativeInteger(row.order ?? row.sort_order),
+    menu_visible: row.menu_visible === true,
+    state: permissionPageState(row.state, legacy),
+    required_read_code: requiredRead,
+    required_capability: permissionText(row.required_capability) ?? requiredRead ?? 'public',
+    detail_of: permissionText(row.detail_of),
+    protected: row.protected === true,
+    version: permissionNonNegativeInteger(row.version),
+    actions: permissionStrings(row.actions),
+    required_apis: permissionStrings(row.required_apis),
+    parent_chain_active: row.parent_chain_active === undefined ? true : row.parent_chain_active === true,
+    page_actions: permissionStrings(row.page_actions),
+    granted_by_role: permissionStrings(row.granted_by_role),
+    field_profiles: fieldProfiles,
+    field_profile_max: permissionProfile(row.field_profile_max),
+  }
+}
+
+function normalisePermissionMenuPage(value: unknown): PermissionMenuPage | null {
+  const row = permissionRecord(value)
+  const pageCode = permissionText(row?.page_code) ?? permissionText(row?.key)
+  if (row === null || pageCode === null) return null
+
+  return {
+    key: permissionText(row.key) ?? pageCode,
+    page_code: pageCode,
+    label: permissionText(row.label) ?? permissionText(row.name_zh) ?? pageCode,
+    path: permissionText(row.path) ?? '',
+    icon: permissionText(row.icon) ?? 'Menu',
+    order: permissionNonNegativeInteger(row.order ?? row.sort_order),
+    capability: permissionText(row.capability) ?? permissionText(row.required_capability) ?? 'public',
+  }
+}
+
+function normalisePermissionMenu(value: unknown): MenuNode | null {
+  const row = permissionRecord(value)
+  const key = permissionText(row?.key)
+  if (row === null || key === null) return null
+
+  const children = Array.isArray(row.children)
+    ? row.children.map(normalisePermissionMenu).filter((entry): entry is MenuNode => entry !== null)
+    : []
+  const pages = Array.isArray(row.pages)
+    ? row.pages.map(normalisePermissionMenuPage).filter((entry): entry is PermissionMenuPage => entry !== null)
+    : []
+
+  return {
+    key,
+    label: permissionText(row.label) ?? key,
+    path: permissionText(row.path) ?? '',
+    icon: permissionText(row.icon) ?? 'Menu',
+    order: permissionNonNegativeInteger(row.order ?? row.sort_order),
+    expandable: row.expandable === true,
+    children,
+    pages,
+  }
+}
+
+function normalisePermissionGrant(value: unknown): PermissionGrant | null {
+  const row = permissionRecord(value)
+  const capability = permissionText(row?.capability)
+  const anchor = permissionAnchor(row?.anchor_type)
+  const profile = permissionProfile(row?.field_profile)
+  if (row === null || capability === null || anchor === null || profile === null) return null
+
+  return {
+    capability,
+    anchor_type: anchor,
+    anchor_id: permissionInteger(row.anchor_id),
+    field_profile: profile,
+    purpose_code: permissionText(row.purpose_code) ?? '',
+    valid_from: permissionText(row.valid_from) ?? '',
+    valid_to: permissionText(row.valid_to),
+    source_role: permissionText(row.source_role),
+    source_binding_key: permissionText(row.source_binding_key) ?? '',
+    ...(row.wildcard === true ? { wildcard: true } : {}),
+  }
+}
+
+function normalisePermissionActionDefinition(value: unknown): PermissionActionDefinition | null {
+  const row = permissionRecord(value)
+  const key = permissionText(row?.key)
+  if (row === null || key === null) return null
+
+  const label = permissionText(row.label)
+  const api = permissionText(row.api)
+  const state = permissionText(row.state)
+  const sortOrder = permissionInteger(row.sort_order)
+  return {
+    key,
+    capability: permissionText(row.capability) ?? '',
+    ...(label !== null ? { label } : {}),
+    ...(api !== null ? { api } : {}),
+    ...(state !== null ? { state } : {}),
+    ...(sortOrder !== null ? { sort_order: sortOrder } : {}),
+  }
+}
+
+function normaliseActionDefinitions(value: unknown): Record<string, PermissionActionDefinition[]> {
+  const row = permissionRecord(value)
+  if (row === null) return {}
+
+  const result: Record<string, PermissionActionDefinition[]> = {}
+  for (const [pageCode, entries] of Object.entries(row)) {
+    if (!Array.isArray(entries)) continue
+    result[pageCode] = entries
+      .map(normalisePermissionActionDefinition)
+      .filter((entry): entry is PermissionActionDefinition => entry !== null)
+  }
+  return result
+}
+
+function permissionHas(object: PermissionRecord, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(object, key)
+}
+
+/**
+ * Strictly normalise the unified V2.7 projection. Canonical snake_case fields
+ * win; legacy `pages`/`actions` aliases are migrated only when a canonical
+ * field is absent. Malformed rows fail closed to an honest empty value.
+ */
+export function normalisePermissionsProjection(value: unknown): PermissionProjection {
+  const row = permissionRecord(value) ?? {}
+  const canonicalPages = Array.isArray(row.accessible_pages)
+    ? row.accessible_pages
+    : Array.isArray(row.pages)
+      ? row.pages
+      : []
+  const legacyPages = !Array.isArray(row.accessible_pages)
+  const accessiblePages = canonicalPages
+    .map((page) => normalisePermissionPage(page, legacyPages))
+    .filter((page): page is PermissionPage => page !== null)
+
+  const pageActionMap: Record<string, string[]> = {}
+  const pageActionRecord = permissionRecord(row.page_actions)
+  if (pageActionRecord !== null) {
+    for (const [pageCode, actions] of Object.entries(pageActionRecord)) {
+      pageActionMap[pageCode] = permissionStrings(actions)
+    }
+  }
+  if (Object.keys(pageActionMap).length === 0) {
+    for (const page of accessiblePages) {
+      if (page.page_actions.length > 0) pageActionMap[page.page_code] = [...page.page_actions]
+    }
+  }
+
+  const canonicalActionCodes = permissionHas(row, 'action_codes')
+    ? permissionStrings(row.action_codes)
+    : permissionStrings(row.actions)
+  const roles = Array.isArray(row.roles)
+    ? row.roles.map((role): PermissionRole | null => {
+      if (typeof role === 'string') {
+        return role === '' ? null : { code: role, name: role, valid_from: '', valid_to: null }
+      }
+      const entry = permissionRecord(role)
+      const code = permissionText(entry?.code)
+      if (entry === null || code === null) return null
+      return {
+        code,
+        name: permissionText(entry.name) ?? code,
+        valid_from: permissionText(entry.valid_from) ?? '',
+        valid_to: permissionText(entry.valid_to),
+      }
+    }).filter((role): role is PermissionRole => role !== null)
+    : []
+
+  const menus = Array.isArray(row.menus)
+    ? row.menus.map(normalisePermissionMenu).filter((menu): menu is MenuNode => menu !== null)
+    : []
+  const grants = Array.isArray(row.grants)
+    ? row.grants.map(normalisePermissionGrant).filter((grant): grant is PermissionGrant => grant !== null)
+    : []
+  const denied = Array.isArray(row.denied)
+    ? row.denied.map((entry): PermissionDenial | null => {
+      const denial = permissionRecord(entry)
+      const pageCode = permissionText(denial?.page_code)
+      if (denial === null || pageCode === null) return null
+      return {
+        page_code: pageCode,
+        path: permissionText(denial.path) ?? '',
+        reason: permissionDenialReason(denial.reason),
+      }
+    }).filter((entry): entry is PermissionDenial => entry !== null)
+    : []
+  const scopeLabels = Array.isArray(row.scope_labels)
+    ? row.scope_labels.map((entry): PermissionScopeLabel | null => {
+      const label = permissionRecord(entry)
+      const anchorType = permissionText(label?.anchor_type)
+      if (label === null || anchorType === null) return null
+      return { anchor_type: anchorType, label: permissionText(label.label) ?? anchorType }
+    }).filter((entry): entry is PermissionScopeLabel => entry !== null)
+    : []
+
+  return {
+    catalog_version: permissionNonNegativeInteger(row.catalog_version),
+    auth_version: permissionNonNegativeInteger(row.auth_version),
+    roles,
+    accessible_pages: accessiblePages,
+    menus,
+    page_actions: pageActionMap,
+    grants,
+    action_codes: canonicalActionCodes,
+    denied,
+    field_capabilities: permissionStrings(row.field_capabilities),
+    scope_labels: scopeLabels,
+    action_definitions: normaliseActionDefinitions(row.action_definitions),
+    wildcard: row.wildcard === true,
+    actions: [...canonicalActionCodes],
+    pages: accessiblePages,
+  }
 }
 
 export type AuthApi = {

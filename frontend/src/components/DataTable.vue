@@ -5,8 +5,8 @@ import { Search } from '@element-plus/icons-vue'
 export type DataTableColumn = {
   key: string
   label: string
-  width?: string
-  minWidth?: string
+  width?: number | string
+  minWidth?: number | string
   align?: 'left' | 'center' | 'right'
   sortable?: boolean
   fixed?: 'left' | 'right'
@@ -26,6 +26,7 @@ const props = withDefaults(
     searchValue?: string
     showSearch?: boolean
     rowKey?: string
+    layout?: 'auto' | 'fixed'
     rowTestId?: (row: Record<string, unknown>) => string
   }>(),
   {
@@ -36,6 +37,7 @@ const props = withDefaults(
     searchValue: '',
     showSearch: false,
     rowKey: 'id',
+    layout: 'auto',
   },
 )
 
@@ -72,6 +74,10 @@ function display(row: Record<string, unknown>, key: string): string {
 }
 
 const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+
+function cssWidth(value: number | string | undefined): string | undefined {
+  return typeof value === 'number' ? `${value}px` : value
+}
 
 /**
  * Element Plus does not expose per-row DOM attributes. Preserve the Step 4
@@ -136,7 +142,7 @@ onUpdated(syncRowAttributes)
         class="data-table__el"
         border
         stripe
-        table-layout="auto"
+        :table-layout="layout"
         @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => emit('sort-change', payload)"
       >
         <template #empty>
@@ -151,8 +157,8 @@ onUpdated(syncRowAttributes)
           :key="column.key"
           :prop="column.key"
           :label="column.label"
-          :width="column.width"
-          :min-width="column.minWidth"
+          :width="cssWidth(column.width)"
+          :min-width="cssWidth(column.minWidth)"
           :align="column.align ?? 'left'"
           :sortable="column.sortable === true ? 'custom' : false"
           :fixed="column.fixed"
@@ -186,3 +192,15 @@ onUpdated(syncRowAttributes)
     </div>
   </div>
 </template>
+
+<style scoped>
+.data-table,
+.data-table__scroller {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.data-table__scroller {
+  overflow-x: auto;
+}
+</style>

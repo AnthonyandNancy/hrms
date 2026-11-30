@@ -2282,3 +2282,7 @@ Verification:
   - `backend/tests/Contract/PeopleOrgApiContractTest.php`
   - `backend/tests/Contract/PagePermissionCoverageTest.php`
 - 风险与验证：测试 helper 只发布代码 owned 的 ACTIVE capability 状态，不授予任何 role/page/action 权限；concrete grants 的多 anchor 断言改为保留每一条，不合并；兼容 facade contract 继续校验所有 action API 格式，但不复制页面读取 API 或页面数组。运行 Step 5 targeted matrix、Authorization feature suite（SOD 角色写入除外）、Contract suite 与 `actions:check`。
+
+## Plan Adjustment
+
+- **Step 11 — 2026-11-30:** Added `frontend/src/mocks/adapter.ts` to the directly coupled scope. `AuthApi.permissions()` now returns the required unified V2.7 projection, so the mock adapter must construct the same canonical `catalog_version`, `accessible_pages`, `page_actions`, `grants`, `action_codes` and compatibility fields instead of the legacy shape. This remains a transport/projection fixture change only; it adds no authorization decision, page, route or backend behaviour.
