@@ -16,6 +16,7 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
@@ -30,6 +31,7 @@ use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -101,8 +103,9 @@ final class V27PermissionProjectionTest extends TestCase
         $this->assertSame('Synthetic database navigation', $directoryLabel);
 
         $this->actAs($user);
-        $this->registerPageStateProbeRoute('people.employee.read');
-        $this->getJson('/v1/v27-page-state-probe')->assertOk();
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/employees', 'people.employee.read');
+        $this->getJson('/v1/employees')->assertOk();
     }
 
     public function test_draft_and_disabled_pages_deny_projection_and_resource_api(): void
@@ -113,7 +116,8 @@ final class V27PermissionProjectionTest extends TestCase
         $this->grantPage($role->code, 'attendance');
         $this->bind($user, 'time.attendance.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
         $this->actAs($user);
-        $this->registerPageStateProbeRoute();
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/time/attendance', 'time.attendance.read');
 
         $attendance = IamPage::query()->where('page_code', 'attendance')->sole();
         $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class);
@@ -126,7 +130,7 @@ final class V27PermissionProjectionTest extends TestCase
             $this->assertArrayNotHasKey('attendance', $this->rowsByPageCode($data['pages']));
             $this->assertContains('attendance', array_column($data['denied'], 'page_code'));
 
-            $this->getJson('/v1/v27-page-state-probe')
+            $this->getJson('/v1/time/attendance')
                 ->assertForbidden()
                 ->assertJsonPath('data.reason', 'PAGE_NOT_ACTIVE');
         }
@@ -279,7 +283,7 @@ final class V27PermissionProjectionTest extends TestCase
         $this->bind($user, 'people.employee.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
         $this->bind($user, 'people.contract.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
 
-        \App\Modules\IAM\Models\IamPageAction::query()
+        IamPageAction::query()
             ->where('page_code', 'hr-employees')
             ->where('action_key', 'hr.employees.create.employment')
             ->update(['state' => 'DISABLED']);
@@ -357,6 +361,215 @@ final class V27PermissionProjectionTest extends TestCase
         $this->assertSame($capabilityCodes, $permissionCodes);
         $this->assertContains('people.employee.read', $capabilityCodes);
         $this->assertNotContains('payroll.run.read', $capabilityCodes);
+    }
+
+    public function test_disabled_detail_page_denies_its_exact_read_api_while_list_api_remains_usable(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'people.employee.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/employees', 'people.employee.read');
+        $this->registerOwnedApiProbeRoute('GET', '/v1/employees/{employment_id}', 'people.employee.read');
+
+        IamPage::query()->where('page_code', 'employee-detail')->update(['state' => 'DISABLED']);
+
+        $this->getJson('/v1/employees')->assertOk();
+        $this->getJson('/v1/employees/999')
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PAGE_NOT_ACTIVE');
+    }
+
+    public function test_disabled_action_denies_its_exact_api_even_when_the_capability_is_shared(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'people.employee.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('POST', '/v1/employments', 'people.employee.manage');
+
+        $this->postJson('/v1/employments', [])->assertOk();
+
+        IamPageAction::query()
+            ->where('page_code', 'hr-employees')
+            ->where('action_key', 'hr.employees.create.employment')
+            ->update(['state' => 'DISABLED']);
+
+        $this->assertTrue(IamPageAction::query()
+            ->where('capability_code', 'people.employee.manage')
+            ->where('state', 'ACTIVE')
+            ->exists(), 'The capability remains active on other page actions.');
+
+        $this->postJson('/v1/employments', [])
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'ACTION_NOT_ACTIVE');
+    }
+
+    public function test_shared_exact_action_api_requires_at_least_one_active_owner(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'people.contract.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('POST', '/v1/employments/{employment_id}/contracts', 'people.contract.manage');
+
+        $this->postJson('/v1/employments/999/contracts', [])->assertOk();
+
+        IamPageAction::query()
+            ->where('page_code', 'hr-contracts')
+            ->where('action_key', 'people.contracts.create')
+            ->update(['state' => 'RETIRED']);
+        $this->assertDatabaseHas('iam_page_actions', [
+            'page_code' => 'hr-employees',
+            'action_key' => 'hr.employees.contract.create',
+            'state' => 'ACTIVE',
+        ]);
+        $this->postJson('/v1/employments/999/contracts', [])
+            ->assertOk()
+            ->assertJsonPath('data.ok', true);
+
+        IamPageAction::query()
+            ->where('page_code', 'hr-employees')
+            ->where('action_key', 'hr.employees.contract.create')
+            ->update(['state' => 'DISABLED']);
+        $this->postJson('/v1/employments/999/contracts', [])
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'ACTION_NOT_ACTIVE');
+    }
+
+    public function test_unknown_api_path_fails_closed_when_the_capability_owns_pages(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'people.employee.read', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('GET', '/v1/synthetic-unknown-owned-path', 'people.employee.read');
+
+        $this->getJson('/v1/synthetic-unknown-owned-path')
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'PAGE_OWNER_UNKNOWN');
+    }
+
+    public function test_explicit_service_only_api_is_not_blocked_by_historical_page_action_rows(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, 'people.contract.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL);
+        $this->actAs($user);
+        $this->replaceRoutesForProbe();
+        $this->registerOwnedApiProbeRoute('POST', '/v1/employments/{employment_id}/documents', 'people.contract.manage');
+
+        IamPageAction::query()
+            ->where('capability_code', 'people.contract.manage')
+            ->update(['state' => 'DISABLED']);
+        IamPageAction::query()->create([
+            'page_code' => 'hr-contracts',
+            'action_key' => 'legacy.contract.documents',
+            'capability_code' => 'people.contract.manage',
+            'label_zh' => 'Historical contract document action',
+            'sort_order' => 999,
+            'state' => 'RETIRED',
+            'registry_ref' => 'legacy@contract.documents',
+            'version' => 1,
+        ]);
+
+        $this->postJson('/v1/employments/999/documents', [])
+            ->assertOk();
+    }
+
+    public function test_wildcard_and_concrete_grants_for_the_same_capability_are_both_emitted(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $wildcardRole = $this->role('SUPER_ADMIN');
+        $concreteRole = $this->role('ORG_HR');
+        $wildcardAssignment = $this->assignRole($user, $wildcardRole);
+        $concreteAssignment = $this->assignRole($user, $concreteRole);
+
+        $this->bind($user, '*', AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED, $wildcardAssignment);
+        $this->bind($user, 'people.employee.read', AnchorType::ORG_UNIT, 44, FieldProfile::P1_INTERNAL, $concreteAssignment);
+
+        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class)
+            ->forUser((int) $user->id, 1);
+        $grants = array_values(array_filter(
+            $projection['grants'],
+            static fn (array $grant): bool => $grant['capability'] === 'people.employee.read',
+        ));
+
+        $this->assertCount(2, $grants);
+        $wildcard = array_values(array_filter(
+            $grants,
+            static fn (array $grant): bool => ($grant['wildcard'] ?? false) === true,
+        ));
+        $concrete = array_values(array_filter(
+            $grants,
+            static fn (array $grant): bool => ! isset($grant['wildcard']),
+        ));
+
+        $this->assertCount(1, $wildcard);
+        $this->assertCount(1, $concrete);
+        $this->assertSame('COMPANY', $wildcard[0]['anchor_type']);
+        $this->assertNull($wildcard[0]['anchor_id']);
+        $this->assertSame('P3_RESTRICTED', $wildcard[0]['field_profile']);
+        $this->assertSame('SUPER_ADMIN', $wildcard[0]['source_role']);
+        $this->assertSame($wildcardAssignment->binding_key, $wildcard[0]['source_binding_key']);
+        $this->assertSame('ORG_UNIT', $concrete[0]['anchor_type']);
+        $this->assertSame(44, $concrete[0]['anchor_id']);
+        $this->assertSame('P1_INTERNAL', $concrete[0]['field_profile']);
+        $this->assertSame('ORG_HR', $concrete[0]['source_role']);
+        $this->assertSame($concreteAssignment->binding_key, $concrete[0]['source_binding_key']);
+    }
+
+    public function test_capability_availability_intersects_db_state_with_the_code_catalog(): void
+    {
+        Capability::query()->create([
+            'code' => 'synthetic.db.only.active',
+            'resource' => 'synthetic_orphan',
+            'actions_json' => ['read'],
+            'anchor_types_json' => ['COMPANY'],
+            'field_profile_max' => FieldProfile::P1_INTERNAL->value,
+            'risk' => 'high',
+            'sod_group' => null,
+            'description' => 'Synthetic DB-only capability that is not code-owned.',
+            'name_zh' => '合成孤儿能力',
+            'module_code' => 'IAM',
+            'state' => 'ACTIVE',
+            'protected' => false,
+            'version' => 1,
+            'registry_ref' => 'synthetic.db.only.active',
+            'synced_at' => $this->clock->now(),
+        ]);
+        $user = User::factory()->create(['auth_version' => 1]);
+        $this->bind($user, '*', AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED);
+        $availability = app(CapabilityAvailability::class);
+
+        $this->assertFalse($availability->isActive('synthetic.db.only.active'));
+        $this->assertFalse($availability->isActive('*'));
+        $this->assertFalse($availability->isActive(''));
+        $this->assertNotContains('synthetic.db.only.active', $availability->activeCodes());
+
+        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class)
+            ->forUser((int) $user->id, 1);
+        $this->assertNotContains('synthetic.db.only.active', $projection['actions']);
+        $this->assertNotContains(
+            'synthetic.db.only.active',
+            array_column($projection['grants'], 'capability'),
+        );
+    }
+
+    public function test_deprecated_facade_preserves_canonical_read_and_write_apis_once(): void
+    {
+        $compiled = app(RegisteredResourceCatalog::class)->find('employee-detail');
+        $this->assertNotNull($compiled);
+        $facadePage = app(\App\Modules\IAM\Authorization\PermissionResourceCatalog::class)
+            ->find('employee-detail');
+
+        $this->assertNotNull($facadePage);
+        $this->assertSame($compiled['required_apis'], $facadePage['required_apis']);
+        $this->assertContains('GET /v1/employees/{employment_id}', $facadePage['required_apis']);
+        $this->assertContains('POST /v1/employments/{employment_id}/assignments', $facadePage['required_apis']);
+        $this->assertSame(
+            count($facadePage['required_apis']),
+            count(array_unique($facadePage['required_apis'])),
+        );
     }
 
     public function test_deprecated_permission_facade_does_not_fall_back_to_compiled_pages_after_publication(): void
@@ -520,12 +733,18 @@ final class V27PermissionProjectionTest extends TestCase
         });
     }
 
-    private function registerPageStateProbeRoute(string $capability = 'time.attendance.read'): void
+    private function replaceRoutesForProbe(): void
     {
-        Route::middleware([
-            'api',
-            'auth.session',
-            RequireCapability::class.':'.$capability.',COMPANY',
-        ])->get('/v1/v27-page-state-probe', static fn () => response()->json(['data' => ['ok' => true]]));
+        $this->app['router']->setRoutes(new RouteCollection);
+    }
+
+    private function registerOwnedApiProbeRoute(string $method, string $path, string $capability): void
+    {
+        Route::match([$method], $path, static fn () => response()->json(['data' => ['ok' => true]]))
+            ->middleware([
+                'api',
+                'auth.session',
+                RequireCapability::class.':'.$capability.',COMPANY',
+            ]);
     }
 }

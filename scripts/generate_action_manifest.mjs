@@ -995,6 +995,45 @@ function writeOperationEntries(openapi) {
   return entries
 }
 
+const HTTP_METHOD_NAMES = Object.freeze(['get', 'post', 'put', 'patch', 'delete'])
+
+function httpOperationEntries(openapi) {
+  const entries = []
+  for (const [path, item] of Object.entries(openapi?.paths ?? {})) {
+    if (item === null || typeof item !== 'object') continue
+    for (const method of HTTP_METHOD_NAMES) {
+      const operation = item[method]
+      if (operation === undefined || operation === null || typeof operation !== 'object') continue
+      entries.push({
+        api: `${method.toUpperCase()} ${path}`,
+        method: method.toUpperCase(),
+        path,
+        operation,
+        capabilities: normaliseCapabilityList(operation['x-capability']),
+      })
+    }
+  }
+  return entries
+}
+
+export function buildServiceApis(openapi, pages) {
+  const pageApis = new Set()
+  for (const page of pages) {
+    for (const api of page.requiredApis ?? []) pageApis.add(String(api))
+  }
+
+  const serviceApis = []
+  for (const entry of httpOperationEntries(openapi)) {
+    if (entry.capabilities.length === 0 || pageApis.has(entry.api)) continue
+    serviceApis.push({
+      api: entry.api,
+      capability_codes: entry.capabilities,
+    })
+  }
+  serviceApis.sort((left, right) => left.api.localeCompare(right.api))
+  return serviceApis
+}
+
 const MODULE_OWNER_BY_CAPABILITY_PREFIX = Object.freeze({
   iam: 'IAM module owner',
   org: 'Organization module owner',
@@ -1020,9 +1059,13 @@ export function moduleOwnerForCapability(capability) {
   return MODULE_OWNER_BY_CAPABILITY_PREFIX[prefix] ?? 'Platform contract owner'
 }
 
-export function registeredResourcesDigest(pages, serviceActions) {
+export function menuKeyForGroup(group) {
+  return `menu-group-${createHash('sha256').update(String(group)).digest('hex').slice(0, 16)}`
+}
+
+export function registeredResourcesDigest(pages, serviceActions, menus = {}, serviceApis = []) {
   return createHash('sha256')
-    .update(JSON.stringify({ pages, service_actions: serviceActions }))
+    .update(JSON.stringify({ pages, menus, service_apis: serviceApis, service_actions: serviceActions }))
     .digest('hex')
 }
 
@@ -1094,6 +1137,7 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
   }
 
   const compiledPages = {}
+  const menus = {}
   for (const page of [...pages].sort((left, right) => left.name.localeCompare(right.name))) {
     const pageActions = [...(actionsByPage.get(page.name) ?? [])]
       .sort((left, right) => left.key.localeCompare(right.key))
@@ -1103,6 +1147,16 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
         api: action.api,
         label: action.label,
       }))
+    const menuKey = page.menu === null ? null : menuKeyForGroup(page.menu.group)
+    const menu = page.menu === null
+      ? null
+      : {
+          key: menuKey,
+          group: page.menu.group,
+          label: page.menu.label,
+          order: page.menu.order,
+          icon: page.menu.icon,
+        }
     compiledPages[page.name] = {
       page_code: page.name,
       path: page.path,
@@ -1110,7 +1164,22 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
       component_key: page.componentKey,
       kind: page.kind,
       required_read_code: page.requiredRead ?? page.capability,
+      menu_key: menuKey,
+      menu,
+      required_apis: [...(page.requiredApis ?? [])],
       actions: pageActions,
+    }
+
+    if (menu !== null) {
+      const current = menus[menuKey]
+      if (current === undefined || menu.order < current.order) {
+        menus[menuKey] = {
+          menu_key: menuKey,
+          label: menu.group,
+          order: menu.order,
+          icon: menu.icon,
+        }
+      }
     }
   }
 
@@ -1144,9 +1213,16 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
     left.action_key.localeCompare(right.action_key) || left.api.localeCompare(right.api)
   ))
 
+  const sortedMenus = Object.fromEntries(
+    Object.entries(menus).sort(([left], [right]) => left.localeCompare(right)),
+  )
+  const serviceApis = buildServiceApis(openapi, pages)
+
   return {
-    registry_digest: registeredResourcesDigest(compiledPages, serviceActions),
+    registry_digest: registeredResourcesDigest(compiledPages, serviceActions, sortedMenus, serviceApis),
     pages: compiledPages,
+    menus: sortedMenus,
+    service_apis: serviceApis,
     service_actions: serviceActions,
   }
 }
@@ -1182,8 +1258,8 @@ export function renderRegisteredResourcesPhp(resources) {
   }
   assertSafeGeneratedValue(resources)
   const keys = Object.keys(resources)
-  if (keys.join(',') !== 'registry_digest,pages,service_actions') {
-    throw new Error('registered resources must contain registry_digest, pages and service_actions only')
+  if (keys.join(',') !== 'registry_digest,pages,menus,service_apis,service_actions') {
+    throw new Error('registered resources must contain registry_digest, pages, menus, service_apis and service_actions only')
   }
   return [
     '<?php',
@@ -1216,6 +1292,8 @@ export function validateRegisteredResources({
   const capabilityByCode = new Map(catalogEntries.map((entry) => [entry.code, entry]))
   const pageByName = new Map(pageList.map((page) => [page.name, page]))
   const resourcePages = resources?.pages ?? {}
+  const resourceMenus = resources?.menus ?? {}
+  const serviceApis = resources?.service_apis
   const serviceActions = resources?.service_actions
 
   if (resources === null || typeof resources !== 'object' || Array.isArray(resources)) {
@@ -1223,7 +1301,11 @@ export function validateRegisteredResources({
   }
   if (openapi === null || typeof openapi !== 'object') errors.push('openapi must be an object')
   if (!Array.isArray(actions)) errors.push('actions must be an array')
+  if (!Array.isArray(serviceApis)) errors.push('resources.service_apis must be an array')
   if (!Array.isArray(serviceActions)) errors.push('resources.service_actions must be an array')
+  if (resourceMenus === null || typeof resourceMenus !== 'object' || Array.isArray(resourceMenus)) {
+    errors.push('resources.menus must be an object')
+  }
   if (typeof resources.registry_digest !== 'string' || !/^[a-f0-9]{64}$/.test(resources.registry_digest)) {
     errors.push('resources.registry_digest must be a lowercase sha256 digest')
   }
@@ -1269,6 +1351,7 @@ export function validateRegisteredResources({
   let pageActionCount = 0
   const sharedApiCapabilities = new Map()
   const coveredPageApis = new Set()
+  const expectedMenus = {}
   for (const page of pageList) {
     const resourcePage = resourcePages[page.name]
     if (resourcePage === undefined || resourcePage === null || typeof resourcePage !== 'object') continue
@@ -1280,6 +1363,48 @@ export function validateRegisteredResources({
     if (resourcePage.kind !== page.kind) errors.push(`${page.name}: kind does not match PAGE_REGISTRY`)
     if (!['base', 'workspace', 'detail', 'governance'].includes(resourcePage.kind)) {
       errors.push(`${page.name}: invalid page kind ${String(resourcePage.kind)}`)
+    }
+    if (Object.keys(resourcePage).join(',') !== 'page_code,path,route_key,component_key,kind,required_read_code,menu_key,menu,required_apis,actions') {
+      errors.push(`${page.name}: registered page shape is invalid`)
+    }
+
+    const expectedRequiredApis = [...(page.requiredApis ?? [])]
+    if (JSON.stringify(resourcePage.required_apis) !== JSON.stringify(expectedRequiredApis)) {
+      errors.push(`${page.name}: required_apis must match PAGE_REGISTRY`)
+    } else if (new Set(resourcePage.required_apis).size !== resourcePage.required_apis.length) {
+      errors.push(`${page.name}: required_apis contains duplicates`)
+    }
+
+    const expectedMenuKey = page.menu === null ? null : menuKeyForGroup(page.menu.group)
+    if ((resourcePage.menu_key ?? null) !== expectedMenuKey) {
+      errors.push(`${page.name}: menu_key must match PAGE_REGISTRY menu group`)
+    }
+    if (page.menu === null) {
+      if (resourcePage.menu !== null) errors.push(`${page.name}: menu metadata must be null for a non-menu page`)
+    } else if (resourcePage.menu === null || typeof resourcePage.menu !== 'object' || Array.isArray(resourcePage.menu)) {
+      errors.push(`${page.name}: menu metadata must match PAGE_REGISTRY`)
+    } else if (Object.keys(resourcePage.menu).join(',') !== 'key,group,label,order,icon') {
+      errors.push(`${page.name}: menu metadata shape is invalid`)
+    } else {
+      const expectedMenu = {
+        key: expectedMenuKey,
+        group: page.menu.group,
+        label: page.menu.label,
+        order: page.menu.order,
+        icon: page.menu.icon,
+      }
+      if (JSON.stringify(resourcePage.menu) !== JSON.stringify(expectedMenu)) {
+        errors.push(`${page.name}: menu metadata must match PAGE_REGISTRY`)
+      }
+      const current = expectedMenus[expectedMenuKey]
+      if (current === undefined || expectedMenu.order < current.order) {
+        expectedMenus[expectedMenuKey] = {
+          menu_key: expectedMenuKey,
+          label: expectedMenu.group,
+          order: expectedMenu.order,
+          icon: expectedMenu.icon,
+        }
+      }
     }
 
     const requiredRead = String(resourcePage.required_read_code ?? '')
@@ -1368,6 +1493,27 @@ export function validateRegisteredResources({
     }
   }
 
+  for (const menuKey of Object.keys(resourceMenus)) {
+    const menu = resourceMenus[menuKey]
+    if (menu === null || typeof menu !== 'object' || Array.isArray(menu)) {
+      errors.push(`${menuKey}: menu map entry must be an object`)
+      continue
+    }
+    if (Object.keys(menu).join(',') !== 'menu_key,label,order,icon') {
+      errors.push(`${menuKey}: menu map entry shape is invalid`)
+    }
+    if (menu.menu_key !== menuKey) errors.push(`${menuKey}: menu_key must equal its map key`)
+  }
+  const sortedResourceMenus = Object.fromEntries(
+    Object.entries(resourceMenus).sort(([left], [right]) => left.localeCompare(right)),
+  )
+  const sortedExpectedMenus = Object.fromEntries(
+    Object.entries(expectedMenus).sort(([left], [right]) => left.localeCompare(right)),
+  )
+  if (JSON.stringify(sortedResourceMenus) !== JSON.stringify(sortedExpectedMenus)) {
+    errors.push('resources.menus must exactly equal PAGE_REGISTRY menu groups')
+  }
+
   for (const api of coveredPageApis) {
     const capabilities = sharedApiCapabilities.get(api) ?? new Set()
     if (capabilities.size > 1) {
@@ -1388,7 +1534,43 @@ export function validateRegisteredResources({
     }
   }
 
-  const serviceApis = new Set()
+  if (Array.isArray(serviceApis)) {
+    const seenServiceApis = new Set()
+    const pageApis = new Set(pageList.flatMap((page) => (page.requiredApis ?? []).map(String)))
+    for (const serviceApi of serviceApis) {
+      if (serviceApi === null || typeof serviceApi !== 'object' || Array.isArray(serviceApi)) {
+        errors.push('service API must be an object')
+        continue
+      }
+      if (Object.keys(serviceApi).join(',') !== 'api,capability_codes') {
+        errors.push(`${String(serviceApi.api ?? '(missing API)')}: service API shape is invalid`)
+      }
+      const api = String(serviceApi.api ?? '')
+      const capabilities = serviceApi.capability_codes
+      if (seenServiceApis.has(api)) errors.push(`duplicate service API ${api}`)
+      seenServiceApis.add(api)
+      if (pageApis.has(api)) errors.push(`service API ${api} is also declared by a page`)
+      if (!Array.isArray(capabilities) || capabilities.length === 0) {
+        errors.push(`service API ${api}: capability_codes must be a non-empty array`)
+        continue
+      }
+      for (const capability of capabilities) {
+        if (!capabilityByCode.has(String(capability))) {
+          errors.push(`service API ${api}: capability ${String(capability)} is absent from CapabilityCatalog`)
+        }
+      }
+      const { method, path } = splitApi(api)
+      if (operationFor(openapi, method, path) === undefined) {
+        errors.push(`service API ${api} is absent from OpenAPI`)
+      }
+    }
+    const expectedServiceApis = buildServiceApis(openapi, pageList)
+    if (JSON.stringify(serviceApis) !== JSON.stringify(expectedServiceApis)) {
+      errors.push('resources.service_apis must exactly equal capability-guarded non-page APIs')
+    }
+  }
+
+  const serviceActionApis = new Set()
   const serviceKeys = new Set()
   if (Array.isArray(serviceActions)) {
     for (const action of serviceActions) {
@@ -1406,8 +1588,8 @@ export function validateRegisteredResources({
       if (actionKey.trim() === '') errors.push('service action key is required')
       if (serviceKeys.has(actionKey)) errors.push(`duplicate service action key ${actionKey}`)
       serviceKeys.add(actionKey)
-      if (serviceApis.has(api)) errors.push(`duplicate service action API ${api}`)
-      serviceApis.add(api)
+      if (serviceActionApis.has(api)) errors.push(`duplicate service action API ${api}`)
+      serviceActionApis.add(api)
       if (reason.trim() === '') errors.push(`${actionKey}: service action reason is required`)
       if (capabilities.length === 0) errors.push(`${actionKey}: service action capability is required`)
       for (const capability of capabilities) {
@@ -1427,6 +1609,7 @@ export function validateRegisteredResources({
         }
       }
       if (coveredPageApis.has(api)) errors.push(`${actionKey}: service action API ${api} is already a page action`)
+      if (!(serviceApis ?? []).some((entry) => entry?.api === api)) errors.push(`${actionKey}: service action API ${api} is absent from service_apis`)
     }
   }
 
@@ -1443,18 +1626,18 @@ export function validateRegisteredResources({
       }
     }
     if (coveredPageApis.has(entry.api)) continue
-    if (!serviceApis.has(entry.api)) {
+    if (!serviceActionApis.has(entry.api)) {
       errors.push(`OpenAPI write ${entry.api} has no page or service action`)
     }
   }
-  for (const api of serviceApis) {
+  for (const api of serviceActionApis) {
     if (!coveredPageApis.has(api) && !writeOperationEntries(openapi).some((entry) => entry.api === api)) {
       errors.push(`service action ${api} does not match an OpenAPI write operation`)
     }
   }
 
   if (typeof resources.registry_digest === 'string') {
-    const expectedDigest = registeredResourcesDigest(resourcePages, serviceActions ?? [])
+    const expectedDigest = registeredResourcesDigest(resourcePages, serviceActions ?? [], resourceMenus, serviceApis ?? [])
     if (resources.registry_digest !== expectedDigest) {
       errors.push('resources.registry_digest does not match pages and service_actions')
     }

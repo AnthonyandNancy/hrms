@@ -568,7 +568,12 @@ test('buildRegisteredResources emits one page action matrix and service-only act
   const resources = buildRegisteredResources(resourceFixture())
 
   assert.match(resources.registry_digest, /^[a-f0-9]{64}$/)
-  assert.deepEqual(Object.keys(resources), ['registry_digest', 'pages', 'service_actions'])
+  assert.deepEqual(Object.keys(resources), ['registry_digest', 'pages', 'menus', 'service_apis', 'service_actions'])
+  const menuKey = Object.keys(resources.menus)[0]
+  assert.match(menuKey, /^menu-group-[0-9a-f]{16}$/)
+  assert.deepEqual(resources.menus, {
+    [menuKey]: { menu_key: menuKey, label: 'Fixture', order: 1, icon: 'Grid' },
+  })
   assert.deepEqual(resources.pages['fixture-page'], {
     page_code: 'fixture-page',
     path: '/fixture',
@@ -576,6 +581,9 @@ test('buildRegisteredResources emits one page action matrix and service-only act
     component_key: 'fixture/page',
     kind: 'workspace',
     required_read_code: 'fixture.read',
+    menu_key: menuKey,
+    menu: { key: menuKey, group: 'Fixture', label: 'Fixture', order: 1, icon: 'Grid' },
+    required_apis: ['GET /v1/fixture', 'POST /v1/fixture'],
     actions: [{
       action_key: 'fixture.create',
       capability_code: 'fixture.manage',
@@ -583,6 +591,10 @@ test('buildRegisteredResources emits one page action matrix and service-only act
       label: 'Create fixture',
     }],
   })
+  assert.deepEqual(resources.service_apis, [{
+    api: 'POST /v1/fixture/service',
+    capability_codes: ['fixture.manage'],
+  }])
   assert.deepEqual(resources.service_actions, [{
     action_key: 'runFixtureService',
     capability_code: 'fixture.manage',
@@ -597,6 +609,30 @@ test('buildRegisteredResources emits one page action matrix and service-only act
   assert.doesNotMatch(php, /__DIR__|file_get_contents|<\?=|<script/i)
 })
 
+test('registered resources expose exact page-code, menu-key and canonical API ownership metadata', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+  const page = resources.pages['fixture-page']
+  const menuKey = page.menu_key
+
+  assert.deepEqual(Object.keys(resources.pages), ['fixture-page'])
+  assert.equal(menuKey, page.menu.key)
+  assert.deepEqual(Object.keys(resources.menus), [menuKey])
+  assert.deepEqual(page.required_apis, RESOURCE_PAGE.requiredApis)
+  assert.deepEqual(page.menu, {
+    key: menuKey,
+    group: 'Fixture',
+    label: 'Fixture',
+    order: 1,
+    icon: 'Grid',
+  })
+  assert.deepEqual(resources.menus[menuKey], {
+    menu_key: menuKey,
+    label: 'Fixture',
+    order: 1,
+    icon: 'Grid',
+  })
+})
+
 test('buildRegisteredResources fails loudly for an orphan action', () => {
   assert.throws(
     () => buildRegisteredResources(resourceFixture({ pages: [] })),
@@ -609,6 +645,22 @@ test('validateRegisteredResources accepts a complete page/read/action/API contra
   const result = validateRegisteredResources({ resources, ...resourceFixture() })
 
   assert.equal(result.ok, true, result.errors.join('\n'))
+})
+
+test('validateRegisteredResources requires generated menu and required API metadata', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+  delete resources.pages['fixture-page'].required_apis
+  delete resources.pages['fixture-page'].menu
+  delete resources.menus[resources.pages['fixture-page'].menu_key]
+  delete resources.service_apis
+
+  const result = validateRegisteredResources({ resources, ...resourceFixture() })
+
+  assert.equal(result.ok, false)
+  const errors = result.errors.join('\n')
+  assert.match(errors, /fixture-page: required_apis must match PAGE_REGISTRY/)
+  assert.match(errors, /fixture-page: menu metadata must match PAGE_REGISTRY/)
+  assert.match(errors, /resources.service_apis must be an array/)
 })
 
 test('validateRegisteredResources rejects inactive or missing page required reads', () => {

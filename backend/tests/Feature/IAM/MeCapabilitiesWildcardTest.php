@@ -94,7 +94,7 @@ final class MeCapabilitiesWildcardTest extends TestCase
         $this->assertDatabaseCount('authority_bindings', 1);
     }
 
-    public function test_a_wildcard_holder_with_concrete_bindings_still_gets_each_code_once(): void
+    public function test_a_wildcard_holder_keeps_wildcard_and_each_concrete_grant(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);
 
@@ -120,20 +120,21 @@ final class MeCapabilitiesWildcardTest extends TestCase
             $this->assertContains($code, $codes);
         }
 
-        // Two concrete grants for iam.user.read remain two independent grants;
-        // only the synthesized wildcard row for that code is suppressed.
-        $this->assertCount(count($expected) + 1, $codes);
+        // The wildcard expansion and both concrete grants for iam.user.read
+        // remain independently visible because their identities differ.
+        $this->assertCount(count($expected) + 2, $codes);
 
         $userReadRows = array_values(array_filter(
             $rows,
             static fn (array $row): bool => $row['capability'] === 'iam.user.read',
         ));
 
-        $this->assertCount(2, $userReadRows, 'Every concrete grant must remain independently visible.');
-        $this->assertSame([2, 3], array_column($userReadRows, 'anchor_id'), 'Concrete bindings must keep their own anchors.');
-        $this->assertSame(['P1_INTERNAL', 'P2_SENSITIVE'], array_column($userReadRows, 'field_profile'), 'Profiles must not be merged across grants.');
-        $this->assertArrayNotHasKey('wildcard', $userReadRows[0], 'An existing concrete row is not a synthesized wildcard row.');
-        $this->assertArrayNotHasKey('wildcard', $userReadRows[1], 'An existing concrete row is not a synthesized wildcard row.');
+        $this->assertCount(3, $userReadRows, 'The wildcard expansion and every concrete grant must remain visible.');
+        $this->assertSame([1, 2, 3], array_column($userReadRows, 'anchor_id'), 'Each grant must keep its own anchor.');
+        $this->assertSame(['P3_RESTRICTED', 'P1_INTERNAL', 'P2_SENSITIVE'], array_column($userReadRows, 'field_profile'), 'Profiles must not be merged across grants.');
+        $this->assertTrue($userReadRows[0]['wildcard'] ?? false, 'The COMPANY/P3 wildcard expansion must be retained.');
+        $this->assertArrayNotHasKey('wildcard', $userReadRows[1], 'A concrete row is not a synthesized wildcard row.');
+        $this->assertArrayNotHasKey('wildcard', $userReadRows[2], 'A concrete row is not a synthesized wildcard row.');
 
         $expanded = array_values(array_filter(
             $rows,

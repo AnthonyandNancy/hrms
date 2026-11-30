@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
-use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
@@ -1030,13 +1029,8 @@ final class V27CatalogSyncTest extends TestCase
     public function test_catalog_publishes_menu_directories_and_page_hierarchy(): void
     {
         $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
-        $permissionPages = (new PermissionResourceCatalog)->pages();
-        $permissionPagesByCode = [];
-
-        foreach ($permissionPages as $permissionPage) {
-            $permissionPagesByCode[(string) $permissionPage['page_code']] = $permissionPage;
-        }
-
+        $registered = new RegisteredResourceCatalog;
+        $compiledMenus = $registered->menus();
         $groups = $this->expectedMenuGroups($resources['pages']);
         $directoryCount = count($groups);
         $publishedNodeCount = count($resources['pages']) + $directoryCount;
@@ -1072,7 +1066,9 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertNull($pageNodes['employee-detail']['directory_page_code']);
 
         $directories = IamPage::query()->where('node_type', 'DIRECTORY')->get()->keyBy('name_zh');
+        $directoriesByCode = $directories->keyBy('page_code');
         $this->assertCount($directoryCount, $directories);
+        $this->assertCount($directoryCount, $compiledMenus);
         $this->assertSame($publishedNodeCount, IamPage::query()->count());
 
         $pages = IamPage::query()
@@ -1095,12 +1091,13 @@ final class V27CatalogSyncTest extends TestCase
             $this->assertInstanceOf(IamPage::class, $page);
 
             if (! in_array((string) $resource['kind'], ['base', 'detail'], true)) {
-                $permissionPage = $permissionPagesByCode[$pageCode];
-                $directory = $directories->get((string) $permissionPage['menu_group']);
+                $menu = $registered->menuFor($pageCode);
+                $this->assertNotNull($menu, "{$pageCode}: generated menu metadata is required.");
+                $directory = $directoriesByCode->get((string) $menu['key']);
                 $this->assertInstanceOf(IamPage::class, $directory);
                 $this->assertSame((int) $directory->id, (int) $page->parent_id);
                 $this->assertTrue((bool) $page->menu_visible);
-                $this->assertSame((int) $permissionPage['order'], (int) $page->sort_order);
+                $this->assertSame((int) $menu['order'], (int) $page->sort_order);
 
                 continue;
             }
@@ -1122,6 +1119,14 @@ final class V27CatalogSyncTest extends TestCase
             $this->assertSame('DIRECTORY', (string) $directory->node_type);
             $this->assertNull($directory->required_read_code);
             $this->assertSame($order, (int) $directory->sort_order);
+        }
+
+        foreach ($compiledMenus as $menuKey => $menu) {
+            $directory = $directoriesByCode->get($menuKey);
+            $this->assertInstanceOf(IamPage::class, $directory, "Directory {$menuKey} must use the generated menu key.");
+            $this->assertSame((string) $menu['label'], (string) $directory->name_zh);
+            $this->assertSame((int) $menu['order'], (int) $directory->sort_order);
+            $this->assertSame((string) $menu['icon'], (string) $directory->icon_key);
         }
 
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);

@@ -2262,6 +2262,7 @@ Verification:
 
 ### Adjustment 7 — Step 5 直接耦合测试与兼容 facade 同步
 
+- 状态：用户已在 Step 5 review 后明确批准，与 Adjustment 8 一并实施。
 - 原计划：Step 5 只修改 `V27PermissionProjectionTest`、`MePermissionsTest`、`MePermissionsPageGrantTest`。
 - 新发现：运行时现在默认拒绝数据库中不存在的 capability，而多组既有 feature/contract fixtures 只写 `authority_bindings`、未发布 `capabilities`；`PermissionResourceCatalog` 改为无页面数组的兼容 facade 后，旧的 `required_apis`/layer/SYSTEM_ADMIN 断言也需要区分编译合同与运行态。
 - 为什么需要调整：这些测试直接调用本次改为 fail-closed 的 authorizer、`/me` projection 或 facade；不更新会留下与 Step 5 语义直接冲突的已知红灯，或诱使实现回退到硬编码页面/无状态能力。
@@ -2281,4 +2282,48 @@ Verification:
   - `backend/tests/Support/SeedsCapabilityStates.php`（Add）
   - `backend/tests/Contract/PeopleOrgApiContractTest.php`
   - `backend/tests/Contract/PagePermissionCoverageTest.php`
-- 风险与验证：测试 helper 只发布代码 owned 的 ACTIVE capability 状态，不授予任何 role/page/action 权限；concrete grants 的多 anchor 断言改为保留每一条，不合并；兼容 facade contract 继续校验所有 action API 格式，但不复制页面读取 API 或页面数组。运行 Step 5 targeted matrix、Authorization feature suite（SOD 角色写入除外）、Contract suite 与 `actions:check`。
+- 风险与验证：测试 helper 只发布代码 owned 的 ACTIVE capability 状态，不授予任何 role/page/action 权限；concrete grants 的多 anchor 断言改为保留每一条，不合并；兼容 facade contract 当时只校验 action API 格式；其读取 API/菜单缺口由用户批准的 Adjustment 8 在本轮补齐。运行 Step 5 targeted matrix、Authorization feature suite（SOD 角色写入除外）、Contract suite 与 `actions:check`。
+
+### Adjustment 8 — 编译期 API/菜单所有权合同与精确运行态门禁
+
+- 状态：用户已在 Step 5 review 反馈中明确批准；无需再次确认。
+- 原计划：`registeredResources.generated.php` 只包含页面、动作和 service action；运行态页面门禁只能按 capability 猜测页面，菜单元数据在 `RegisteredResourceCatalog` 中另有一份 37 项硬编码表。
+- 新发现：
+  - 页面/动作停用必须精确到 request method + normalized path；按 capability “任意页面 active”会放行 DISABLED detail/action API。
+  - 生成合同缺少 registry `requiredApis` 和菜单 group/label/order/icon，导致兼容 facade 丢失读取 API、页面目录出现第二份菜单事实源。
+  - service-only API（含读取服务 API）必须显式编译，不能因 capability 同时被页面使用而被历史 page/action 行阻断。
+  - wildcard 与 concrete grant 是不同授权身份，不能互相抑制；只可去重完全相同的 tuple。
+  - DB-only ACTIVE capability 不得进入运行态能力集合。
+- 新增修改范围：
+  - `scripts/generate_action_manifest.mjs`
+  - `scripts/tests/generate_action_manifest.test.mjs`
+  - `frontend/src/router/registry.ts`（补齐 forbidden/not-found 的 canonical `GET /v1/me/permissions`）
+  - `backend/app/Modules/IAM/Authorization/registeredResources.generated.php`（generated）
+  - `docs/generated/registered-resources.json`（generated）
+  - `docs/implementation/v27/resource-contract.json`（generated）
+  - `backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php`
+  - `backend/app/Modules/IAM/Authorization/PageCatalogRepository.php`
+  - `backend/app/Modules/IAM/Http/Middleware/RequireCapability.php`
+  - `backend/app/Modules/IAM/Authorization/CapabilityAvailability.php`
+  - `backend/app/Modules/IAM/Authorization/PermissionProjection.php`
+  - `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php`
+  - `backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php`
+  - `backend/tests/Feature/IAM/V27PermissionProjectionTest.php`
+  - `backend/tests/Feature/IAM/V27CatalogSyncTest.php`
+  - `backend/tests/Feature/IAM/MeCapabilitiesWildcardTest.php`
+  - `backend/tests/Feature/Authorization/AuthorizationScopeTest.php`
+  - `backend/tests/Feature/Reporting/ReportingTestCase.php`
+  - `backend/tests/Support/PeopleTestCase.php`
+  - `backend/tests/Support/LifecycleTestCase.php`
+  - `backend/tests/Support/PayrollTestCase.php`
+  - `backend/tests/Support/Time/TimeHttpTestCase.php`
+  - `backend/tests/Contract/V27RegisteredResourceContractTest.php`
+  - `backend/tests/Contract/PagePermissionCoverageTest.php`
+  - `backend/tests/Contract/PeopleOrgApiContractTest.php`
+- 风险与验证：
+  - 生成合同新增 `menus`、`service_apis`、page `menu_key/menu/required_apis`，registry digest 覆盖这些事实；
+  - 运行态 exact route 门禁只接受 ACTIVE 页面/动作 owner，RETIRED 永不计入；共享 API 至少一个 ACTIVE exact owner；service API 明确旁路页面停用；
+  - 菜单目录 page_code 直接等于 generated menu key，删除硬编码菜单表；
+  - wildcard expansion 与 concrete grants 均保留，仅完全相同 tuple 去重；
+  - 页面/动作精确门禁要求测试 harness 发布一致的 ACTIVE capability/page baseline；受影响的 People、Lifecycle、Payroll、Time HTTP、Reporting 与 Authorization harness 均在同一 fixture 中运行 `iam:sync-catalog`，避免测试以“无页面”状态误判运行态合同。
+  - 运行 generator tests、Step 5 projection/Me、V27 registered contract/parity、catalog sync、People/Platform/Payroll/Time HTTP 回归、`actions:check`、`arch:test`、Pint/PHPStan 与直接耦合 contract tests。

@@ -7,60 +7,13 @@ namespace App\Modules\IAM\Authorization;
 /**
  * Reader for the generated compile-time resource contract.
  *
- * This catalog describes what the application shipped (routes, components,
- * action API bindings and presentation metadata). It never decides runtime
- * authorization: page/action/capability publication state is held in the IAM
- * database and read through PageCatalogRepository, PageActionCatalog and
- * CapabilityAvailability.
+ * This catalog describes what the application shipped: routes, components,
+ * canonical APIs, page-action API bindings and menu presentation metadata. It
+ * never decides runtime authorization; ACTIVE publication state is held in the
+ * IAM database and evaluated by PageCatalogRepository/PageActionCatalog.
  */
 final class RegisteredResourceCatalog
 {
-    /**
-     * Presentation metadata is compile-owned. Keep only menu atoms here; route,
-     * component, capability and action truth still come from the generated PHP.
-     *
-     * @var array<string, array{0: string, 1: string, 2: int, 3: string}>
-     */
-    private const MENU = [
-        'login' => ['工作台与安全', '登录', 0, 'Lock'],
-        'workspace' => ['工作台与安全', '管理工作台', 0, 'HomeFilled'],
-        'forbidden' => ['工作台与安全', '无权限', 0, 'Lock'],
-        'not-found' => ['工作台与安全', '页面不存在', 0, 'QuestionFilled'],
-        'dashboard' => ['仪表盘', '首页看板', 1, 'Menu'],
-        'reports' => ['报表中心', '报表目录', 7, 'Menu'],
-        'hr-employees' => ['员工档案', '员工列表', 16, 'Menu'],
-        'employee-detail' => ['员工档案', '档案详情', 18, 'Menu'],
-        'hr-departments' => ['部门管理', '组织架构树', 27, 'Menu'],
-        'hr-positions' => ['岗位管理', '岗位目录', 33, 'Menu'],
-        'hr-movements' => ['员工档案', '异动列表', 39, 'User'],
-        'hr-movements-by-id' => ['员工档案', '异动审批详情', 46, 'User'],
-        'hr-contracts' => ['劳动合同', '合同台账', 48, 'Menu'],
-        'hr-contracts-by-id' => ['劳动合同', '合同详情', 50, 'Menu'],
-        'attendance' => ['考勤打卡', '员工考勤', 55, 'Menu'],
-        'leave' => ['请假管理', '请假管理', 65, 'Menu'],
-        'overtime' => ['加班管理', '加班管理', 73, 'Menu'],
-        'travel' => ['出差管理', '出差管理', 79, 'Menu'],
-        'payroll' => ['薪资管理', '薪资概览', 86, 'Menu'],
-        'performance' => ['绩效考核', '绩效周期', 98, 'Menu'],
-        'recruitment-requests' => ['招聘需求', '招聘需求列表', 108, 'Menu'],
-        'recruitment-candidates' => ['候选人', '候选人列表', 115, 'Menu'],
-        'recruitment-candidates-by-id' => ['候选人', '候选人档案', 116, 'Menu'],
-        'training' => ['培训管理', '培训计划', 125, 'Menu'],
-        'notices' => ['公告通知', '公告列表', 134, 'Menu'],
-        'account' => ['系统管理', '登录与账号安全', 101, 'Menu'],
-        'system-users' => ['系统管理', '用户管理', 102, 'Menu'],
-        'system-roles' => ['系统管理', '角色管理', 103, 'Menu'],
-        'system-pages' => ['系统管理', '页面目录', 104, 'Menu'],
-        'workflow' => ['系统管理', '审批流程中心', 108, 'Menu'],
-        'benefits' => ['系统管理', '社保公积金与福利', 110, 'Menu'],
-        'system-settings' => ['系统管理', '公司设置', 112, 'Menu'],
-        'notifications' => ['系统管理', '消息与通知中心', 113, 'Menu'],
-        'system-audit' => ['系统管理', '日志审计与运维', 114, 'Menu'],
-        'payroll-run-detail' => ['薪资管理', '工资批次详情', 0, 'Menu'],
-        'performance-cycle-detail' => ['绩效考核', '绩效周期详情', 0, 'Menu'],
-        'workflow-case-detail' => ['系统管理', '审批案例详情', 0, 'Menu'],
-    ];
-
     /** @var array<string, mixed>|null */
     private ?array $resources = null;
 
@@ -75,6 +28,8 @@ final class RegisteredResourceCatalog
 
             if (! is_array($resources)
                 || ! is_array($resources['pages'] ?? null)
+                || ! is_array($resources['menus'] ?? null)
+                || ! is_array($resources['service_apis'] ?? null)
                 || ! is_array($resources['service_actions'] ?? null)
                 || ! is_string($resources['registry_digest'] ?? null)) {
                 throw new \RuntimeException('The generated IAM resource contract is missing or malformed.');
@@ -100,14 +55,44 @@ final class RegisteredResourceCatalog
                 continue;
             }
 
+            $code = (string) ($page['page_code'] ?? $pageCode);
             $rows[] = [
                 ...$page,
-                'page_code' => (string) ($page['page_code'] ?? $pageCode),
-                'actions' => $this->actionsFor((string) ($page['page_code'] ?? $pageCode)),
+                'page_code' => $code,
+                'required_apis' => $this->requiredApisFor($code),
+                'actions' => $this->actionsFor($code),
             ];
         }
 
         usort($rows, static fn (array $left, array $right): int => (string) $left['page_code'] <=> (string) $right['page_code']);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array{menu_key: string, label: string, order: int, icon: string}>
+     */
+    public function menus(): array
+    {
+        /** @var array<string, mixed> $menus */
+        $menus = $this->resources()['menus'];
+        $rows = [];
+
+        foreach ($menus as $menuKey => $menu) {
+            if (! is_array($menu)) {
+                continue;
+            }
+
+            $key = (string) ($menu['menu_key'] ?? $menuKey);
+            $rows[$key] = [
+                'menu_key' => $key,
+                'label' => (string) ($menu['label'] ?? ''),
+                'order' => (int) ($menu['order'] ?? 0),
+                'icon' => (string) ($menu['icon'] ?? 'Menu'),
+            ];
+        }
+
+        ksort($rows);
 
         return $rows;
     }
@@ -146,6 +131,23 @@ final class RegisteredResourceCatalog
     /**
      * @return list<string>
      */
+    public function requiredApisFor(string $pageCode): array
+    {
+        $page = $this->resources()['pages'][$pageCode] ?? null;
+
+        if (! is_array($page) || ! is_array($page['required_apis'] ?? null)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            array_map(static fn (mixed $api): string => (string) $api, $page['required_apis']),
+            static fn (string $api): bool => $api !== '',
+        )));
+    }
+
+    /**
+     * @return list<string>
+     */
     public function pageCodes(): array
     {
         return array_map(static fn (array $page): string => (string) $page['page_code'], $this->pages());
@@ -154,6 +156,32 @@ final class RegisteredResourceCatalog
     public function registryDigest(): string
     {
         return (string) $this->resources()['registry_digest'];
+    }
+
+    /**
+     * @return list<array{api: string, capability_codes: list<string>}>
+     */
+    public function serviceApis(): array
+    {
+        /** @var array<string, mixed> $apis */
+        $apis = $this->resources()['service_apis'];
+        $rows = [];
+
+        foreach ($apis as $entry) {
+            if (! is_array($entry) || ! is_array($entry['capability_codes'] ?? null)) {
+                continue;
+            }
+
+            $rows[] = [
+                'api' => (string) ($entry['api'] ?? ''),
+                'capability_codes' => array_values(array_map(
+                    static fn (mixed $capability): string => (string) $capability,
+                    $entry['capability_codes'],
+                )),
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -168,21 +196,104 @@ final class RegisteredResourceCatalog
     }
 
     /**
-     * @return array{group: string, label: string, order: int, icon: string}|null
+     * @return array{key: string, group: string, label: string, order: int, icon: string}|null
      */
     public function menuFor(string $pageCode): ?array
     {
-        $menu = self::MENU[$pageCode] ?? null;
+        $page = $this->resources()['pages'][$pageCode] ?? null;
 
-        if ($menu === null) {
+        if (! is_array($page) || ! is_array($page['menu'] ?? null)) {
             return null;
         }
 
         return [
-            'group' => $menu[0],
-            'label' => $menu[1],
-            'order' => $menu[2],
-            'icon' => $menu[3],
+            'key' => (string) ($page['menu']['key'] ?? ''),
+            'group' => (string) ($page['menu']['group'] ?? ''),
+            'label' => (string) ($page['menu']['label'] ?? ''),
+            'order' => (int) ($page['menu']['order'] ?? 0),
+            'icon' => (string) ($page['menu']['icon'] ?? 'Menu'),
+        ];
+    }
+
+    /**
+     * Resolve exact API ownership from the compile contract.
+     *
+     * Service-only APIs deliberately bypass page/action publication gates. Page
+     * read APIs require an active owner page; page action APIs require an active
+     * exact page/action relation. If a capability is page-owned but the request
+     * API is not in the compiled contract, runtime state evaluation must fail
+     * closed rather than falling back to "any active page with this capability".
+     *
+     * @return array{
+     *     service_only: bool,
+     *     capability_owned: bool,
+     *     page_codes: list<string>,
+     *     action_owners: list<array{page_code: string, action_key: string}>
+     * }
+     */
+    public function ownershipFor(string $method, string $path, string $capability): array
+    {
+        $method = strtoupper(trim($method));
+        $path = $this->normalizePath($path);
+
+        foreach ($this->serviceApis() as $serviceApi) {
+            if (in_array($capability, $serviceApi['capability_codes'], true)
+                && $this->apiMatches($serviceApi['api'], $method, $path)) {
+                return [
+                    'service_only' => true,
+                    'capability_owned' => true,
+                    'page_codes' => [],
+                    'action_owners' => [],
+                ];
+            }
+        }
+
+        $capabilityOwned = false;
+        $pageCodes = [];
+        $actionOwners = [];
+
+        foreach ($this->pages() as $page) {
+            $pageCode = (string) $page['page_code'];
+
+            if ((string) ($page['required_read_code'] ?? '') === $capability) {
+                $capabilityOwned = true;
+            }
+
+            foreach ($page['actions'] as $action) {
+                if ((string) ($action['capability_code'] ?? '') === $capability) {
+                    $capabilityOwned = true;
+                }
+
+                if ($this->apiMatches(
+                    (string) ($action['api'] ?? ''),
+                    $method,
+                    $path,
+                ) && (string) ($action['capability_code'] ?? '') === $capability) {
+                    $actionOwners[] = [
+                        'page_code' => $pageCode,
+                        'action_key' => (string) ($action['action_key'] ?? ''),
+                    ];
+                }
+            }
+
+            foreach ($page['required_apis'] as $api) {
+                if ($this->apiMatches((string) $api, $method, $path)) {
+                    $pageCodes[] = $pageCode;
+
+                    break;
+                }
+            }
+        }
+
+        $pageCodes = array_values(array_unique($pageCodes));
+        sort($pageCodes);
+        usort($actionOwners, static fn (array $left, array $right): int => [$left['page_code'], $left['action_key']] <=> [$right['page_code'], $right['action_key']]);
+
+        return [
+            'service_only' => false,
+            'capability_owned' => $capabilityOwned,
+            'page_codes' => $pageCodes,
+            'action_owners' => $actionOwners,
         ];
     }
 
@@ -218,5 +329,26 @@ final class RegisteredResourceCatalog
         }
 
         return $bestParent;
+    }
+
+    private function apiMatches(string $api, string $method, string $path): bool
+    {
+        $parts = preg_split('/\s+/', trim($api), 2);
+
+        if (! is_array($parts) || count($parts) !== 2) {
+            return false;
+        }
+
+        return strtoupper($parts[0]) === $method
+            && $this->normalizePath($parts[1]) === $path;
+    }
+
+    private function normalizePath(string $path): string
+    {
+        $path = explode('?', $path, 2)[0];
+        $path = '/'.trim($path, '/');
+        $path = preg_replace('/\{[^}]+\}/', '{}', $path) ?? $path;
+
+        return $path === '/' ? '/' : rtrim($path, '/');
     }
 }

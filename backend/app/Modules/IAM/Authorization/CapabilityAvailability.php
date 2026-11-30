@@ -9,15 +9,17 @@ use App\Modules\IAM\Models\Capability;
 /**
  * Runtime capability-state gate.
  *
- * The published `capabilities` table is the only runtime authority state.
- * Missing rows, DRAFT/DEPRECATED/DISABLED/RETIRED states and every unknown code
- * fail closed. The wildcard is a grant selector, never an active capability.
+ * A capability is active only when it exists in both the code-owned catalog and
+ * the published database state as ACTIVE. Database-only rows can never widen
+ * runtime authority, and wildcard expansion uses this intersection.
  */
 final class CapabilityAvailability
 {
+    public function __construct(private readonly ?CapabilityCatalog $catalog = null) {}
+
     public function isActive(string $code): bool
     {
-        if ($code === '*' || $code === '') {
+        if ($code === '*' || $code === '' || ! in_array($code, $this->catalog()->activeCodes(), true)) {
             return false;
         }
 
@@ -32,30 +34,59 @@ final class CapabilityAvailability
      */
     public function activeCodes(): array
     {
-        return Capability::query()
+        $catalogCodes = $this->catalog()->activeCodes();
+
+        if ($catalogCodes === []) {
+            return [];
+        }
+
+        $active = Capability::query()
+            ->whereIn('code', $catalogCodes)
             ->where('state', 'ACTIVE')
-            ->orderBy('code')
             ->pluck('code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
+        $activeSet = array_fill_keys($active, true);
+        $codes = array_values(array_filter(
+            $catalogCodes,
+            static fn (string $code): bool => isset($activeSet[$code]),
+        ));
+        sort($codes);
+
+        return $codes;
     }
 
     /**
-     * A stable digest of the complete runtime state map. The binding cache key
-     * includes this value so an in-place DISABLED/RETIRED transition cannot
-     * keep serving authority from a prior catalog state.
+     * A stable digest over every code-owned capability's database state. The
+     * binding cache key includes this value so an in-place DISABLED/RETIRED
+     * transition cannot keep serving authority from a prior catalog state.
      */
     public function stateDigest(): string
     {
-        $rows = Capability::query()
-            ->orderBy('code')
-            ->get(['code', 'state'])
-            ->map(static fn (Capability $capability): array => [
-                (string) $capability->code,
-                (string) $capability->state,
-            ])
+        $codes = array_map(
+            static fn (CapabilityDefinition $definition): string => $definition->code,
+            $this->catalog()->all(),
+        );
+
+        if ($codes === []) {
+            return hash('sha256', '[]');
+        }
+
+        $states = Capability::query()
+            ->whereIn('code', $codes)
+            ->pluck('state', 'code')
             ->all();
+        $rows = [];
+
+        foreach ($codes as $code) {
+            $rows[] = [$code, (string) ($states[$code] ?? 'MISSING')];
+        }
 
         return hash('sha256', json_encode($rows, JSON_THROW_ON_ERROR));
+    }
+
+    private function catalog(): CapabilityCatalog
+    {
+        return $this->catalog ?? new CapabilityCatalog;
     }
 }

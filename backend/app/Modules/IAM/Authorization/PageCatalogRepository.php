@@ -153,50 +153,60 @@ final class PageCatalogRepository
     }
 
     /**
-     * Page ownership is used by the route gate to distinguish an API-only
-     * capability from a capability whose every owning page has been disabled.
+     * Resolve runtime publication state for the exact compiled API route.
      *
-     * @return array{owned: bool, active: bool}
+     * @return array{owned: bool, active: bool, reason: string|null}
      */
-    public function capabilityPageState(string $capability): array
+    public function exactRouteState(string $capability, string $method, string $path): array
     {
-        $pageOwned = IamPage::query()
-            ->where('node_type', '!=', 'DIRECTORY')
-            ->where('required_read_code', $capability)
-            ->exists();
-        $actionOwned = IamPageAction::query()
-            ->where('capability_code', $capability)
-            ->exists();
+        $ownership = $this->registered()->ownershipFor($method, $path, $capability);
 
-        if (! $pageOwned && ! $actionOwned) {
-            return ['owned' => false, 'active' => false];
+        if ($ownership['service_only'] || ! $ownership['capability_owned']) {
+            return ['owned' => $ownership['capability_owned'], 'active' => true, 'reason' => null];
         }
 
-        $activePages = array_values(array_filter(
-            $this->publishedPages(),
-            static fn (array $page): bool => $page['node_type'] !== 'DIRECTORY',
-        ));
-        $activeCodes = [];
+        $activePages = [];
+        foreach ($this->publishedPages() as $page) {
+            if ((string) $page['node_type'] !== 'DIRECTORY') {
+                $activePages[(string) $page['page_code']] = true;
+            }
+        }
 
-        foreach ($activePages as $page) {
-            if ((string) $page['required_capability'] === $capability) {
-                return ['owned' => true, 'active' => true];
+        if ($ownership['action_owners'] !== []) {
+            $ownerPairs = [];
+            foreach ($ownership['action_owners'] as $owner) {
+                $ownerPairs[$owner['page_code'].'|'.$owner['action_key']] = true;
             }
 
-            $activeCodes[(string) $page['page_code']] = true;
+            $pageCodes = array_values(array_unique(array_column($ownership['action_owners'], 'page_code')));
+            $activeOwners = IamPageAction::query()
+                ->where('capability_code', $capability)
+                ->where('state', 'ACTIVE')
+                ->whereIn('page_code', $pageCodes)
+                ->get(['page_code', 'action_key']);
+
+            foreach ($activeOwners as $activeOwner) {
+                $pair = (string) $activeOwner->page_code.'|'.(string) $activeOwner->action_key;
+
+                if (isset($ownerPairs[$pair]) && isset($activePages[(string) $activeOwner->page_code])) {
+                    return ['owned' => true, 'active' => true, 'reason' => null];
+                }
+            }
+
+            return ['owned' => true, 'active' => false, 'reason' => 'ACTION_NOT_ACTIVE'];
         }
 
-        if ($activeCodes === []) {
-            return ['owned' => true, 'active' => false];
+        if ($ownership['page_codes'] !== []) {
+            foreach ($ownership['page_codes'] as $pageCode) {
+                if (isset($activePages[$pageCode])) {
+                    return ['owned' => true, 'active' => true, 'reason' => null];
+                }
+            }
+
+            return ['owned' => true, 'active' => false, 'reason' => 'PAGE_NOT_ACTIVE'];
         }
 
-        $active = IamPageAction::query()
-            ->where('capability_code', $capability)
-            ->where('state', 'ACTIVE')
-            ->whereIn('page_code', array_keys($activeCodes))
-            ->exists();
-
-        return ['owned' => true, 'active' => $active];
+        return ['owned' => true, 'active' => false, 'reason' => 'PAGE_OWNER_UNKNOWN'];
     }
 
     private function registered(): RegisteredResourceCatalog

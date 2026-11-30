@@ -61,11 +61,16 @@ final class RequireCapability
         }
 
         if ($capability !== 'iam.session.manage') {
-            $pageState = $this->pageCatalog->capabilityPageState($capability);
+            $routePath = '/'.ltrim((string) ($request->route()?->uri() ?? $request->path()), '/');
+            $pageState = $this->pageCatalog->exactRouteState(
+                $capability,
+                $request->method(),
+                $routePath,
+            );
 
             if ($pageState['owned'] && ! $pageState['active']) {
                 return ApiResponse::error(ErrorCode::FORBIDDEN->value, 'You are not allowed to perform this action.', 403, [
-                    'reason' => 'PAGE_NOT_ACTIVE',
+                    'reason' => $pageState['reason'] ?? 'PAGE_NOT_ACTIVE',
                     'capability' => $capability,
                 ]);
             }

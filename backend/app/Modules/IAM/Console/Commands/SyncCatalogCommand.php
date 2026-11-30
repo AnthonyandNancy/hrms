@@ -183,7 +183,7 @@ final class SyncCatalogCommand extends Command
                     'route_key' => null,
                     'component_key' => null,
                     'name_zh' => (string) $directory['label'],
-                    'icon_key' => null,
+                    'icon_key' => (string) ($directory['icon'] ?? 'Menu'),
                     'sort_order' => (int) $directory['order'],
                     'menu_visible' => true,
                     'state' => $firstPublication ? 'ACTIVE' : 'DRAFT',
@@ -674,7 +674,7 @@ final class SyncCatalogCommand extends Command
      * @param  array<string, mixed>  $pages
      * @return array<string, array{
      *     kind: string,
-     *     menu: array{group: string, label: string, order: int, icon: string}|null,
+     *     menu: array{key: string, group: string, label: string, order: int, icon: string}|null,
      *     detail_of: string|null
      * }>
      */
@@ -690,6 +690,7 @@ final class SyncCatalogCommand extends Command
             if (! in_array($kind, ['base', 'detail'], true)) {
                 $compiledMenu = $registered->menuFor($pageCode);
                 $menu = [
+                    'key' => (string) ($compiledMenu['key'] ?? ''),
                     'group' => (string) ($compiledMenu['group'] ?? $this->pageDisplayName($pageCode)),
                     'label' => (string) ($compiledMenu['label'] ?? $this->pageDisplayName($pageCode)),
                     'order' => (int) ($compiledMenu['order'] ?? 0),
@@ -708,10 +709,10 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @param  list<array{page_code: string, label: string, order: int}>  $directories
+     * @param  list<array{page_code: string, label: string, order: int, icon: string}>  $directories
      * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
      * @return array{
-     *     create: list<array{page_code: string, label: string, order: int}>,
+     *     create: list<array{page_code: string, label: string, order: int, icon: string}>,
      *     update: list<array{page_code: string, changes: array<string, mixed>}>,
      *     added: list<string>,
      *     changed: list<string>,
@@ -782,15 +783,15 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @param  array<string, array{kind: string, menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
-     * @param  list<array{page_code: string, label: string, order: int}>  $directories
+     * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
+     * @param  list<array{page_code: string, label: string, order: int, icon: string}>  $directories
      * @return array{
      *     digest: string,
      *     directory_count: int,
      *     menu_page_count: int,
      *     hidden_page_count: int,
      *     published_nodes: int,
-     *     directories: list<array{page_code: string, label: string, order: int}>,
+     *     directories: list<array{page_code: string, label: string, order: int, icon: string}>,
      *     page_nodes: list<array{
      *         page_code: string,
      *         node_type: string,
@@ -854,8 +855,8 @@ final class SyncCatalogCommand extends Command
     }
 
     /**
-     * @param  array<string, array{kind: string, menu: array{group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
-     * @return list<array{page_code: string, label: string, order: int}>
+     * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $pages
+     * @return list<array{page_code: string, label: string, order: int, icon: string}>
      */
     private function menuDirectories(array $pages): array
     {
@@ -868,21 +869,21 @@ final class SyncCatalogCommand extends Command
                 continue;
             }
 
-            $label = $menu['group'];
-            $order = $menu['order'];
-            $groups[$label] = min($groups[$label] ?? PHP_INT_MAX, $order);
-        }
-
-        $directories = [];
-
-        foreach ($groups as $label => $order) {
-            $directories[] = [
-                'page_code' => 'menu-group-'.substr(hash('sha256', (string) $label), 0, 16),
-                'label' => (string) $label,
-                'order' => (int) $order,
+            $key = (string) $menu['key'];
+            $groups[$key] ??= [
+                'page_code' => $key,
+                'label' => (string) $menu['group'],
+                'order' => (int) $menu['order'],
+                'icon' => (string) $menu['icon'],
             ];
+
+            if ((int) $menu['order'] < (int) $groups[$key]['order']) {
+                $groups[$key]['order'] = (int) $menu['order'];
+                $groups[$key]['icon'] = (string) $menu['icon'];
+            }
         }
 
+        $directories = array_values($groups);
         usort($directories, static fn (array $left, array $right): int => $left['order'] <=> $right['order']
             ?: $left['label'] <=> $right['label']);
 
@@ -1284,10 +1285,10 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array{create: list<array<string, mixed>>, update: list<array<string, mixed>>, added: list<string>, changed: list<string>, retire: list<string>}  $capabilityPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $pagePlan
-     * @param  array{create: list<array{page_code: string, label: string, order: int}>, update: list<array{page_code: string, changes: array<string, mixed>}>, added: list<string>, changed: list<string>, retire: list<string>}  $directoryPlan
+     * @param  array{create: list<array{page_code: string, label: string, order: int, icon: string}>, update: list<array{page_code: string, changes: array<string, mixed>}>, added: list<string>, changed: list<string>, retire: list<string>}  $directoryPlan
      * @param  array{added: list<string>, changed: list<string>, retire: list<string>}  $actionPlan
      * @param  array{role_grants: list<RoleCapability>, authority_bindings: list<AuthorityBinding>, role_codes: list<string>, affected_user_ids: list<int>, replayed_user_ids: list<int>}  $reduction
-     * @param  array{digest: string, directory_count: int, menu_page_count: int, hidden_page_count: int, published_nodes: int, directories: list<array{page_code: string, label: string, order: int}>}  $menuEvidence
+     * @param  array{digest: string, directory_count: int, menu_page_count: int, hidden_page_count: int, published_nodes: int, directories: list<array{page_code: string, label: string, order: int, icon: string}>}  $menuEvidence
      */
     private function printPlan(
         array $capabilityPlan,

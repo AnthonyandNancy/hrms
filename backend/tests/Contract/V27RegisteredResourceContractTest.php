@@ -38,14 +38,19 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         $this->assertSame($jsonContents, $contractContents, 'resource-contract.json must be derived from the same generated contract.');
         $this->assertSame($json, $php, 'Generated JSON and runtime PHP contracts must be equivalent.');
-        $this->assertSame(['registry_digest', 'pages', 'service_actions'], array_keys($php));
+        $this->assertSame(['registry_digest', 'pages', 'menus', 'service_apis', 'service_actions'], array_keys($php));
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $php['registry_digest']);
 
         $payload = json_encode(
-            ['pages' => $php['pages'], 'service_actions' => $php['service_actions']],
+            [
+                'pages' => $php['pages'],
+                'menus' => $php['menus'],
+                'service_apis' => $php['service_apis'],
+                'service_actions' => $php['service_actions'],
+            ],
             JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
         );
-        $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages and service_actions.');
+        $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, service APIs and service actions.');
     }
 
     public function test_contract_records_37_pages_147_page_actions_82_service_actions_and_no_system_permissions_yet(): void
@@ -91,7 +96,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         foreach ($resources['pages'] as $pageCode => $page) {
             $this->assertSame(
-                ['page_code', 'path', 'route_key', 'component_key', 'kind', 'required_read_code', 'actions'],
+                ['page_code', 'path', 'route_key', 'component_key', 'kind', 'required_read_code', 'menu_key', 'menu', 'required_apis', 'actions'],
                 array_keys($page),
                 "{$pageCode}: page contract shape must stay fixed.",
             );
@@ -102,6 +107,17 @@ final class V27RegisteredResourceContractTest extends TestCase
             $this->assertContains($page['kind'], ['base', 'workspace', 'detail', 'governance']);
             $requiredRead = (string) $page['required_read_code'];
             $this->assertNotSame('', $requiredRead, "{$pageCode}: required_read_code is required.");
+            $this->assertNotEmpty($page['required_apis'], "{$pageCode}: canonical required APIs must not be empty.");
+            $this->assertSame(count($page['required_apis']), count(array_unique($page['required_apis'])), "{$pageCode}: required APIs must be unique.");
+
+            if ($page['menu'] === null) {
+                $this->assertNull($page['menu_key'], "{$pageCode}: menu_key must be null without menu metadata.");
+            } else {
+                $this->assertSame(['key', 'group', 'label', 'order', 'icon'], array_keys($page['menu']));
+                $this->assertSame($page['menu']['key'], $page['menu_key'], "{$pageCode}: menu_key must equal menu.key.");
+                $this->assertArrayHasKey($page['menu_key'], $resources['menus'], "{$pageCode}: menu_key is absent from the menu map.");
+                $this->assertSame($page['menu']['group'], $resources['menus'][$page['menu_key']]['label']);
+            }
 
             if ($requiredRead === 'public') {
                 $this->assertContains($pageCode, ['login', 'forbidden', 'not-found'], "{$pageCode}: only the public base pages may skip catalog reads.");
@@ -123,11 +139,30 @@ final class V27RegisteredResourceContractTest extends TestCase
                 $this->assertNotSame('', trim((string) $action['api']));
                 $this->assertTrue($catalog->has($action['capability_code']), "{$pageCode}: unknown action capability {$action['capability_code']}.");
                 $this->assertArrayNotHasKey($action['action_key'], $actionKeys, "{$pageCode}: duplicate action key {$action['action_key']}.");
+                $this->assertContains($action['api'], $page['required_apis'], "{$pageCode}: action API {$action['api']} is absent from required_apis.");
                 $actionKeys[$action['action_key']] = true;
             }
         }
 
+        $pageApis = [];
+        foreach ($resources['pages'] as $page) {
+            foreach ($page['required_apis'] as $api) {
+                $pageApis[$api] = true;
+            }
+        }
+        $serviceApiIndex = [];
+        foreach ($resources['service_apis'] as $serviceApi) {
+            $this->assertSame(['api', 'capability_codes'], array_keys($serviceApi));
+            $this->assertArrayNotHasKey($serviceApi['api'], $pageApis, 'Service-only APIs must not also be page APIs.');
+            $this->assertNotSame([], $serviceApi['capability_codes']);
+            $serviceApiIndex[$serviceApi['api']] = $serviceApi['capability_codes'];
+        }
+
         foreach ($resources['service_actions'] as $action) {
+            $this->assertArrayHasKey($action['api'], $serviceApiIndex);
+            foreach (preg_split('/\s*,\s*/', (string) $action['capability_code']) ?: [] as $capability) {
+                $this->assertContains($capability, $serviceApiIndex[$action['api']]);
+            }
             $this->assertSame(['action_key', 'capability_code', 'api', 'reason'], array_keys($action));
             $this->assertNotSame('', trim((string) $action['action_key']));
             $this->assertNotSame('', trim((string) $action['reason']));
@@ -135,6 +170,42 @@ final class V27RegisteredResourceContractTest extends TestCase
                 $this->assertTrue($catalog->has($capability), "Unknown service capability {$capability}.");
             }
         }
+    }
+
+    public function test_page_codes_and_generated_menu_keys_are_exactly_consistent(): void
+    {
+        $root = $this->repositoryRoot();
+        /** @var array<string, mixed> $resources */
+        $resources = json_decode(
+            (string) file_get_contents($root.'/docs/generated/registered-resources.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR,
+        );
+
+        $pageCodes = array_keys($resources['pages']);
+        $menuKeys = array_keys($resources['menus']);
+        $pageMenuKeys = [];
+
+        foreach ($resources['pages'] as $pageCode => $page) {
+            $this->assertSame($pageCode, $page['page_code']);
+            if ($page['menu'] !== null) {
+                $this->assertSame($page['menu_key'], $page['menu']['key']);
+                $pageMenuKeys[$page['menu_key']] = true;
+                $this->assertSame(['menu_key', 'label', 'order', 'icon'], array_keys($resources['menus'][$page['menu_key']]));
+                $this->assertSame($page['menu_key'], $resources['menus'][$page['menu_key']]['menu_key']);
+            }
+        }
+
+        $sortedPageCodes = $pageCodes;
+        sort($sortedPageCodes);
+        $sortedPageMenuKeys = array_keys($pageMenuKeys);
+        sort($sortedPageMenuKeys);
+        $sortedMenuKeys = $menuKeys;
+        sort($sortedMenuKeys);
+
+        $this->assertCount(37, $sortedPageCodes);
+        $this->assertCount(17, $sortedMenuKeys);
+        $this->assertSame($sortedPageMenuKeys, $sortedMenuKeys, 'The menu map must exactly equal page menu_key references.');
     }
 
     public function test_action_disposition_csv_covers_every_page_action_gap_without_fabricating_ui(): void
@@ -208,13 +279,5 @@ final class V27RegisteredResourceContractTest extends TestCase
     private function repositoryRoot(): string
     {
         return dirname(__DIR__, 3);
-    }
-
-    private function registryCapability(string $root, string $pageCode): ?string
-    {
-        $source = (string) file_get_contents($root.'/frontend/src/router/registry.ts');
-        $pattern = '/name:\s*'.preg_quote($pageCode, '/').'\b.*?capability:\s*[\'"]([^\'"]+)[\'"]/s';
-
-        return preg_match($pattern, $source, $matches) === 1 ? $matches[1] : null;
     }
 }

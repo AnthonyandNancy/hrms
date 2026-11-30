@@ -51,11 +51,8 @@ final class PagePermissionCoverageTest extends TestCase
 
     public function test_required_api_projection_is_well_formed(): void
     {
-        // The deprecated compatibility facade can project every compiled page
-        // action API. Canonical read-API declarations remain owned by the page
-        // registry/OpenAPI contract and are not duplicated in the facade.
         foreach ((new PermissionResourceCatalog)->pages() as $page) {
-            $this->assertIsArray($page['required_apis']);
+            $this->assertNotEmpty($page['required_apis'], "{$page['path']} must declare at least one canonical API.");
 
             foreach ($page['required_apis'] as $operation) {
                 $this->assertMatchesRegularExpression(
@@ -328,7 +325,7 @@ final class PagePermissionCoverageTest extends TestCase
         $businessGroups = [];
 
         foreach ($first as $page) {
-            if ($page['layer'] === 'business') {
+            if ($page['layer'] === 'business' && $page['menu_group'] !== '') {
                 $businessGroups[$page['menu_group']] = true;
             }
         }

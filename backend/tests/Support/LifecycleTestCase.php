@@ -39,6 +39,8 @@ abstract class LifecycleTestCase extends TestCase
         $this->app->instance(Clock::class, $this->clock);
         $this->authorizer = new AllowAllAuthorizer;
         $this->app->instance(Authorizer::class, $this->authorizer);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Lifecycle authorization fixture baseline'])
+            ->assertExitCode(0);
         $this->app->forgetInstance(EffectRegistry::class);
         $this->bindLifecycleEffects();
 

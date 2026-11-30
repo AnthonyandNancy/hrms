@@ -23,6 +23,8 @@ abstract class TimeHttpTestCase extends TimeTestCase
 
         $this->httpAuthorizer = new AllowAllAuthorizer;
         $this->app->instance(Authorizer::class, new TimeTestAuthorizer($this->actors));
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Time HTTP authorization fixture baseline'])
+            ->assertExitCode(0);
     }
 
     protected function actAsHttp(TimeActor $actor, ?int $userId = null): void

@@ -203,6 +203,13 @@ final class PermissionResourceCatalog
         $actionCapabilities = [];
         $requiredApis = [];
 
+        foreach ($compiled['required_apis'] ?? $page['required_apis'] ?? [] as $api) {
+            $api = (string) $api;
+            if ($api !== '' && ! isset($requiredApis[$api])) {
+                $requiredApis[$api] = true;
+            }
+        }
+
         foreach ($compiledActions as $action) {
             $capability = (string) ($action['capability_code'] ?? '');
             if ($capability !== '') {
@@ -210,7 +217,7 @@ final class PermissionResourceCatalog
             }
 
             $api = (string) ($action['api'] ?? '');
-            if ($api !== '') {
+            if ($api !== '' && ! isset($requiredApis[$api])) {
                 $requiredApis[$api] = true;
             }
         }
@@ -222,7 +229,6 @@ final class PermissionResourceCatalog
         $actions = array_keys($actionCapabilities);
         sort($actions);
         $apis = array_keys($requiredApis);
-        sort($apis);
         $layer = $this->layer($kind, $pageCode);
         $menuGroup = (string) ($page['menu_group'] ?? $menu['group'] ?? '');
 

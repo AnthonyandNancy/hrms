@@ -300,7 +300,6 @@ final class PermissionProjection
         $activeCodes = array_fill_keys($this->availability->activeCodes(), true);
         $concrete = [];
         $wildcards = [];
-        $concreteCapabilities = [];
 
         foreach ($bindings as $binding) {
             $sourceBindingKey = (string) $binding->source_binding_key;
@@ -325,26 +324,34 @@ final class PermissionProjection
             }
 
             $concrete[] = $row;
-            $concreteCapabilities[(string) $binding->capability_code] = true;
         }
 
-        $expanded = [];
+        $rows = [];
+        $seen = [];
+
+        foreach ($concrete as $grant) {
+            $identity = $this->grantIdentity($grant);
+            if (! isset($seen[$identity])) {
+                $seen[$identity] = true;
+                $rows[] = $grant;
+            }
+        }
 
         foreach ($wildcards as $wildcard) {
             foreach (array_keys($activeCodes) as $capability) {
-                if (isset($concreteCapabilities[$capability])) {
-                    continue;
-                }
-
-                $expanded[] = [
+                $grant = [
                     ...$wildcard,
                     'capability' => $capability,
                     'wildcard' => true,
                 ];
+                $identity = $this->grantIdentity($grant);
+
+                if (! isset($seen[$identity])) {
+                    $seen[$identity] = true;
+                    $rows[] = $grant;
+                }
             }
         }
-
-        $rows = [...$concrete, ...$expanded];
         usort($rows, static fn (array $left, array $right): int => [
             (string) $left['capability'],
             (string) $left['anchor_type'],
@@ -360,6 +367,24 @@ final class PermissionProjection
         ]);
 
         return [$rows, $wildcards !== []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $grant
+     */
+    private function grantIdentity(array $grant): string
+    {
+        return json_encode([
+            (string) $grant['capability'],
+            (string) $grant['anchor_type'],
+            $grant['anchor_id'],
+            (string) $grant['field_profile'],
+            (string) $grant['purpose_code'],
+            (string) $grant['valid_from'],
+            (string) $grant['valid_to'],
+            $grant['source_role'],
+            (string) $grant['source_binding_key'],
+        ], JSON_THROW_ON_ERROR);
     }
 
     /**
