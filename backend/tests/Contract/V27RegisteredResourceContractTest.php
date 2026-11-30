@@ -80,7 +80,14 @@ final class V27RegisteredResourceContractTest extends TestCase
             flags: JSON_THROW_ON_ERROR,
         );
         $catalog = new CapabilityCatalog;
-        $rolesSeen = [];
+        $settingsRead = $catalog->find('platform.settings.read');
+        $this->assertNotNull($settingsRead, 'system-settings must use a real code-owned read capability.');
+        $this->assertSame('system_setting', $settingsRead->resource);
+        $this->assertSame(['read'], $settingsRead->actions);
+        $this->assertSame(['COMPANY'], array_map(static fn ($anchor): string => $anchor->value, $settingsRead->anchorTypes));
+        $this->assertSame('P1_INTERNAL', $settingsRead->fieldProfileMax->value);
+        $this->assertSame('low', $settingsRead->risk);
+        $this->assertSame('platform.settings.read', $resources['pages']['system-settings']['required_read_code']);
 
         foreach ($resources['pages'] as $pageCode => $page) {
             $this->assertSame(
@@ -160,8 +167,27 @@ final class V27RegisteredResourceContractTest extends TestCase
         );
         $this->assertCount(82, $gapDocument['gaps']);
         $this->assertCount(8, $gapDocument['capabilityGaps']);
+        $nonPageDispositions = ['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'];
+        foreach (array_merge($gapDocument['gaps'], $gapDocument['capabilityGaps']) as $gap) {
+            $this->assertContains($gap['disposition'] ?? null, $nonPageDispositions, 'Every gap must carry an explicit non-page disposition.');
+        }
         $this->assertSame('Volume 2 Task 12', $gapDocument['pageGaps'][0]['owner']);
         $this->assertSame('system-permissions', $gapDocument['pageGaps'][0]['page']);
+        $this->assertArrayHasKey('historical', $gapDocument['measurement']);
+        $this->assertSame([
+            'measuredAt' => '2026-11-30',
+            'capabilityGuardedWrites' => 225,
+            'labelledWrites' => 225,
+            'unlabelledWrites' => 0,
+            'unguardedPublicWrites' => ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
+            'registeredPages' => 37,
+            'pageActions' => 147,
+            'uniquePageActionApis' => 143,
+            'serviceActions' => 82,
+            'writeGaps' => 82,
+            'capabilityGaps' => 8,
+            'dispositionRows' => 237,
+        ], $gapDocument['measurement']['current']);
     }
 
     public function test_generated_php_is_a_runtime_safe_array_without_executable_payloads(): void

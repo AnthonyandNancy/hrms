@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import {
+  buildActionDispositions,
   buildActionManifest,
   buildRegisteredResources,
+  parseCapabilityCatalog,
   parseRegistryPages,
   renderRegisteredResourcesPhp,
   validateActionDisposition,
@@ -631,7 +634,7 @@ test('validateRegisteredResources rejects action and route capability mismatches
   const result = validateRegisteredResources({ resources, ...resourceFixture({ openapi }) })
 
   assert.equal(result.ok, false)
-  assert.match(result.errors.join('\n'), /fixture-page\/fixture\.create: route capability fixture\.read does not match action capability fixture\.manage/)
+  assert.match(result.errors.join('\n'), /fixture-page\/fixture\.create: route capability fixture\.read does not exactly match action capability fixture\.manage/)
 })
 
 test('validateRegisteredResources rejects page actions whose API is absent from OpenAPI', () => {
@@ -677,7 +680,7 @@ test('validateRegisteredResources rejects duplicate page action keys and mismatc
 
   assert.equal(result.ok, false)
   assert.match(result.errors.join('\n'), /fixture-page: duplicate action key fixture\.create/)
-  assert.match(result.errors.join('\n'), /fixture-page\/fixture\.create: route capability fixture\.read does not match action capability fixture\.manage/)
+  assert.match(result.errors.join('\n'), /fixture-page\/fixture\.create: route capability fixture\.read does not exactly match action capability fixture\.manage/)
 })
 
 test('shared API page actions may reuse one capability on multiple pages', () => {
@@ -704,12 +707,13 @@ test('shared API page actions may reuse one capability on multiple pages', () =>
 test('validateActionDisposition covers page actions, write gaps and capability gaps exactly', () => {
   const resources = buildRegisteredResources(resourceFixture())
   const gaps = {
-    gaps: [{ api: 'POST /v1/fixture/service', owner: 'Volume 2 Task 1', reason: 'Service-only operation.' }],
+    gaps: [{ api: 'POST /v1/fixture/service', owner: 'Volume 2 Task 1', reason: 'Service-only operation.', disposition: 'SERVICE_ACTION' }],
     capabilityGaps: [{
       capability: 'fixture.export',
       pages: ['fixture-page'],
       owner: 'Volume 2 Task 2',
       reason: 'Export operation has not landed.',
+      disposition: 'NO_UI',
     }],
   }
   const dispositions = [
@@ -758,7 +762,7 @@ test('validateActionDisposition covers page actions, write gaps and capability g
 test('validateActionDisposition rejects fake PAGE_ACTION rows and service rows without owner or reason', () => {
   const resources = buildRegisteredResources(resourceFixture())
   const gaps = {
-    gaps: [{ api: 'POST /v1/fixture/service', owner: 'Volume 2 Task 1', reason: 'Service-only operation.' }],
+    gaps: [{ api: 'POST /v1/fixture/service', owner: 'Volume 2 Task 1', reason: 'Service-only operation.', disposition: 'SERVICE_ACTION' }],
     capabilityGaps: [],
   }
   const pageAction = {
@@ -823,4 +827,193 @@ test('workbench coverage reports system-permissions as an explicitly owned pendi
   assert.ok(pending)
   assert.equal(pending.owner, 'Volume 2 Task 12')
   assert.match(pending.reason, /not yet present in PAGE_REGISTRY/)
+})
+
+test('checked-in system-settings read uses the real platform.settings.read capability', () => {
+  const resources = JSON.parse(readFileSync('docs/generated/registered-resources.json', 'utf8'))
+  const catalog = parseCapabilityCatalog(readFileSync('backend/app/Modules/IAM/Authorization/CapabilityCatalog.php', 'utf8'))
+  const settingsRead = catalog.find((entry) => entry.code === 'platform.settings.read')
+
+  assert.ok(settingsRead)
+  assert.equal(settingsRead.resource, 'system_setting')
+  assert.deepEqual(settingsRead.actions, ['read'])
+  assert.deepEqual(settingsRead.anchorTypes, ['COMPANY'])
+  assert.equal(settingsRead.fieldProfileMax, 'P1_INTERNAL')
+  assert.equal(settingsRead.risk, 'low')
+  assert.equal(resources.pages['system-settings'].required_read_code, 'platform.settings.read')
+})
+
+test('buildActionDispositions rejects an unclassified write gap instead of defaulting to NO_UI', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+
+  assert.throws(
+    () => buildActionDispositions({
+      actions: RESOURCE_ACTIONS,
+      gaps: [{ api: 'POST /v1/fixture/service', owner: 'Volume 2 Task 1', reason: 'Unclassified.' }],
+      capabilityGaps: [],
+      resources,
+    }),
+    /missing disposition/i,
+  )
+})
+
+test('validateRegisteredResources requires required_read_code to equal the registry value exactly', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+  resources.pages['fixture-page'].required_read_code = 'fixture.report.read'
+  const result = validateRegisteredResources({
+    resources,
+    ...resourceFixture({
+      catalog: [
+        ...RESOURCE_CATALOG,
+        { code: 'fixture.report.read', actions: ['read'], anchorTypes: ['COMPANY'], fieldProfileMax: 'P1_INTERNAL' },
+      ],
+    }),
+  })
+
+  assert.equal(result.ok, false)
+  assert.match(result.errors.join('\n'), /required_read_code fixture\.report\.read must equal fixture\.read/)
+})
+test('validateActionDisposition cross-checks write-gap page, action, capability, owner and disposition', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+  const gaps = {
+    gaps: [{
+      api: 'POST /v1/fixture/service',
+      owner: 'Volume 2 Task 1',
+      reason: 'Service-only operation.',
+      disposition: 'SERVICE_ACTION',
+    }],
+    capabilityGaps: [],
+  }
+  const pageRow = {
+    page_code: 'fixture-page',
+    action_key: 'fixture.create',
+    api: 'POST /v1/fixture',
+    current_capability: 'fixture.manage',
+    new_capability: 'fixture.manage',
+    disposition: 'PAGE_ACTION',
+    owner: 'Fixture module owner',
+    reason: 'Existing UI action.',
+  }
+  const gapRow = {
+    page_code: 'N/A',
+    action_key: 'runFixtureService',
+    api: 'POST /v1/fixture/service',
+    current_capability: 'fixture.manage',
+    new_capability: 'fixture.manage',
+    disposition: 'SERVICE_ACTION',
+    owner: 'Volume 2 Task 1',
+    reason: 'Service-only operation with no page button.',
+  }
+
+  const valid = validateActionDisposition({ actions: [pageRow, gapRow], gaps, resources })
+  assert.equal(valid.ok, true, valid.errors.join('\n'))
+
+  const fakeCapability = validateActionDisposition({
+    actions: [pageRow, { ...gapRow, current_capability: 'fixture.read', new_capability: 'fixture.read' }],
+    gaps,
+    resources,
+  })
+  assert.equal(fakeCapability.ok, false)
+  assert.match(fakeCapability.errors.join('\n'), /write gap POST \/v1\/fixture\/service current_capability must equal fixture\.manage/)
+  assert.match(fakeCapability.errors.join('\n'), /write gap POST \/v1\/fixture\/service new_capability must equal fixture\.manage/)
+
+  const fakePage = validateActionDisposition({
+    actions: [pageRow, { ...gapRow, page_code: 'fixture-page' }],
+    gaps,
+    resources,
+  })
+  assert.equal(fakePage.ok, false)
+  assert.match(fakePage.errors.join('\n'), /write gap POST \/v1\/fixture\/service page_code must be N\/A/)
+
+  const fakeOwner = validateActionDisposition({
+    actions: [pageRow, { ...gapRow, owner: 'Someone Else' }],
+    gaps,
+    resources,
+  })
+  assert.equal(fakeOwner.ok, false)
+  assert.match(fakeOwner.errors.join('\n'), /write gap POST \/v1\/fixture\/service owner must equal Volume 2 Task 1/)
+
+  const fakeDisposition = validateActionDisposition({
+    actions: [pageRow, { ...gapRow, disposition: 'INTERNAL_ACTION' }],
+    gaps,
+    resources,
+  })
+  assert.equal(fakeDisposition.ok, false)
+  assert.match(fakeDisposition.errors.join('\n'), /write gap POST \/v1\/fixture\/service disposition must equal SERVICE_ACTION/)
+})
+test('validateActionDisposition cross-checks capability-gap page and API against the source gap', () => {
+  const pages = [
+    RESOURCE_PAGE,
+    { ...RESOURCE_PAGE, path: '/fixture-two', name: 'fixture-page-two', componentKey: 'fixture/page-two' },
+  ]
+  const resources = buildRegisteredResources(resourceFixture({ pages }))
+  const gaps = {
+    gaps: [],
+    capabilityGaps: [{
+      capability: 'fixture.export',
+      pages: ['fixture-page'],
+      missing: 'Fixture export operation (GET /v1/fixture/export) is absent from OpenAPI and routes.',
+      owner: 'Volume 2 Task 2',
+      reason: 'Export operation has not landed.',
+      disposition: 'NO_UI',
+    }],
+  }
+  const pageRow = {
+    page_code: 'fixture-page',
+    action_key: 'fixture.create',
+    api: 'POST /v1/fixture',
+    current_capability: 'fixture.manage',
+    new_capability: 'fixture.manage',
+    disposition: 'PAGE_ACTION',
+    owner: 'Fixture module owner',
+    reason: 'Existing UI action.',
+  }
+  const capabilityRow = {
+    page_code: 'fixture-page',
+    action_key: 'fixture.export',
+    api: 'GET /v1/fixture/export',
+    current_capability: 'NONE',
+    new_capability: 'fixture.export',
+    disposition: 'NO_UI',
+    owner: 'Volume 2 Task 2',
+    reason: 'No API or UI action exists yet.',
+  }
+
+  const invalidPage = validateActionDisposition({
+    actions: [pageRow, { ...capabilityRow, page_code: 'fixture-page-two' }],
+    gaps,
+    resources,
+  })
+  assert.equal(invalidPage.ok, false)
+  assert.match(invalidPage.errors.join('\n'), /capability gap fixture\.export page_code fixture-page-two is not in the declared pages/)
+
+  const wrongApi = validateActionDisposition({
+    actions: [pageRow, { ...capabilityRow, api: 'GET /v1/elsewhere' }],
+    gaps,
+    resources,
+  })
+  assert.equal(wrongApi.ok, false)
+  assert.match(wrongApi.errors.join('\n'), /capability gap fixture\.export api must equal GET \/v1\/fixture\/export/)
+})
+
+test('public write detection uses the exact allowlist and rejects an arbitrary security-empty write', () => {
+  const resources = buildRegisteredResources(resourceFixture())
+  const openapi = structuredClone(RESOURCE_OPENAPI)
+  openapi.paths['/v1/evil'] = {
+    post: { operationId: 'evilPost', security: [], responses: { 200: { description: 'No.' } } },
+  }
+  const result = validateRegisteredResources({ resources, ...resourceFixture({ openapi }) })
+
+  assert.equal(result.ok, false)
+  assert.match(result.errors.join('\n'), /POST \/v1\/evil.*no real capability.*public write allowlist/)
+})
+
+test('page action capabilities must equal the complete route capability exactly', () => {
+  const openapi = structuredClone(RESOURCE_OPENAPI)
+  openapi.paths['/v1/fixture'].post['x-capability'] = 'fixture.manage,fixture.read'
+
+  assert.throws(
+    () => buildRegisteredResources(resourceFixture({ openapi })),
+    /route capability fixture\.manage,fixture\.read does not exactly match action capability fixture\.manage/,
+  )
 })

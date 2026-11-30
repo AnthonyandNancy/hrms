@@ -139,9 +139,10 @@ class CapabilityCatalogTest extends TestCase
     {
         $catalog = new CapabilityCatalog;
 
-        // V2.5 adds nine explicit import capabilities. The V2.4 baseline was
-        // 171; the contract must stay additive rather than replacing codes.
-        $this->assertCount(180, $catalog->codes(), 'The V2.5 catalog is the V2.4 baseline plus the nine import capabilities.');
+        // V2.5 added nine explicit import capabilities to the 171-code V2.4
+        // baseline. V2.7 adds platform.settings.read for a real settings-page
+        // read decision; the contract must stay additive rather than replace codes.
+        $this->assertCount(181, $catalog->codes(), 'The catalog is the V2.4 baseline plus nine V2.5 imports and platform.settings.read.');
     }
 
     public function test_no_template_grant_exceeds_its_capability_field_profile(): void

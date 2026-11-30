@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'ce66511f76e7764487f33dda06b4a549a961e848bde69afbb1644ed3279ffcb2',
+    'registry_digest' => '8375f6815d653bf9d44e555d87f8139c0049ee06d304fcab8b448d655da2594e',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1043,7 +1043,7 @@ return [
             'route_key' => 'system-settings',
             'component_key' => 'system/system-settings',
             'kind' => 'governance',
-            'required_read_code' => 'platform.feature.manage',
+            'required_read_code' => 'platform.settings.read',
             'actions' => [
                 [
                     'action_key' => 'system.settings.calendar.publish',

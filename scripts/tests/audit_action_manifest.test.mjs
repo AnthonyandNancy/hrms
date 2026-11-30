@@ -198,3 +198,28 @@ test('checked-in resource contract has complete page, service and disposition co
   assert.equal(Object.hasOwn(resources.pages, 'system-permissions'), false)
   assert.ok(dispositions.every((row) => Object.values(row).every((value) => String(value).trim() !== '')))
 })
+
+test('gap source carries explicit dispositions and current measurement metadata', () => {
+  const document = JSON.parse(readFileSync('docs/audit/2026-11-26-v2-action-gaps.json', 'utf8'))
+  const allowed = new Set(['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'])
+
+  assert.equal(document.gaps.length, 82)
+  assert.equal(document.capabilityGaps.length, 8)
+  assert.ok(document.gaps.every((gap) => allowed.has(gap.disposition)))
+  assert.ok(document.capabilityGaps.every((gap) => allowed.has(gap.disposition)))
+  assert.ok(document.measurement.historical, 'The old measurement must be explicitly labelled historical.')
+  assert.deepEqual(document.measurement.current, {
+    measuredAt: '2026-11-30',
+    capabilityGuardedWrites: 225,
+    labelledWrites: 225,
+    unlabelledWrites: 0,
+    unguardedPublicWrites: ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
+    registeredPages: 37,
+    pageActions: 147,
+    uniquePageActionApis: 143,
+    serviceActions: 82,
+    writeGaps: 82,
+    capabilityGaps: 8,
+    dispositionRows: 237,
+  })
+})

@@ -86,6 +86,15 @@ export const PUBLIC_WRITE_EXCEPTIONS = Object.freeze([
   }),
 ])
 
+/**
+ * Exact pre-auth write allowlist. security: [] alone is never sufficient to
+ * exempt an arbitrary write from capability registration.
+ */
+export const PUBLIC_WRITE_APIS = Object.freeze([
+  'POST /v1/auth/login',
+  'POST /v1/auth/mfa/challenge',
+])
+
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const isWriteApi = (api) => /^(POST|PUT|PATCH|DELETE) /.test(String(api))
 
@@ -391,10 +400,12 @@ export function parseCapabilityCatalog(source) {
     const args = splitTopLevel(source.slice(open + 1, close), ',')
     if (args.length < 5) throw new Error('CapabilityDefinition call has too few arguments')
     let code
+    let resource
     try {
       code = readQuoted(args[0], 0).value
+      resource = readQuoted(args[1], 0).value
     } catch (error) {
-      throw new Error(`cannot read CapabilityDefinition code: ${error.message}`)
+      throw new Error(`cannot read CapabilityDefinition code or resource: ${error.message}`)
     }
     const actions = [...args[2].matchAll(/'([^']+)'/g)].map((match) => match[1])
     const anchorTypes = [...args[3].matchAll(/AnchorType::([A-Z0-9_]+)/g)].map((match) => match[1])
@@ -406,7 +417,7 @@ export function parseCapabilityCatalog(source) {
       ? null
       : (/^['"]([^'"]+)['"]$/.exec(args[6].trim())?.[1] ?? undefined)
     const description = /^['"]([^'"]+)['"]$/.exec(args[7].trim())?.[1] ?? undefined
-    entries.push({ code, actions, anchorTypes, fieldProfileMax, risk, sodGroup, description, active: true })
+    entries.push({ code, resource, actions, anchorTypes, fieldProfileMax, risk, sodGroup, description, active: true })
     index = close + 1
   }
 
@@ -1056,9 +1067,9 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
     const route = operationFor(openapi, method, path)
     if (route === undefined) throw new Error(`${pageCode}/${key}: missing OpenAPI operation ${action.api}`)
     const routeCapabilities = normaliseCapabilityList(route['x-capability'])
-    if (!routeCapabilities.includes(action.capability)) {
+    if (routeCapabilities.join(',') !== String(action.capability)) {
       throw new Error(
-        `${pageCode}/${key}: route capability ${routeCapabilities.join(',') || '(none)'} does not match action capability ${action.capability}`,
+        `${pageCode}/${key}: route capability ${routeCapabilities.join(',') || '(none)'} does not exactly match action capability ${action.capability}`,
       )
     }
     if (typeof action.label !== 'string' || action.label.trim() === '') {
@@ -1272,8 +1283,11 @@ export function validateRegisteredResources({
     }
 
     const requiredRead = String(resourcePage.required_read_code ?? '')
+    const expectedRequiredRead = page.requiredRead ?? page.capability
     if (requiredRead.trim() === '') {
       errors.push(`${page.name}: required_read_code is required`)
+    } else if (requiredRead !== expectedRequiredRead) {
+      errors.push(`${page.name}: required_read_code ${requiredRead} must equal ${expectedRequiredRead}`)
     } else if (page.capability === 'public') {
       if (requiredRead !== 'public') errors.push(`${page.name}: public page required_read_code must be public`)
     } else {
@@ -1329,9 +1343,9 @@ export function validateRegisteredResources({
         errors.push(`${actionLabel}: API ${api} is absent from OpenAPI`)
       } else {
         const routeCapabilities = normaliseCapabilityList(operation['x-capability'])
-        if (!routeCapabilities.includes(capability)) {
+        if (routeCapabilities.join(',') !== capability) {
           errors.push(
-            `${actionLabel}: route capability ${routeCapabilities.join(',') || '(none)'} does not match action capability ${capability}`,
+            `${actionLabel}: route capability ${routeCapabilities.join(',') || '(none)'} does not exactly match action capability ${capability}`,
           )
         }
       }
@@ -1418,8 +1432,8 @@ export function validateRegisteredResources({
 
   for (const entry of writeOperationEntries(openapi)) {
     if (entry.capabilities.length === 0) {
-      if (!(Array.isArray(entry.operation.security) && entry.operation.security.length === 0)) {
-        errors.push(`OpenAPI write ${entry.api} has no real capability`)
+      if (!PUBLIC_WRITE_APIS.includes(entry.api)) {
+        errors.push(`OpenAPI write ${entry.api} has no real capability and is not in the public write allowlist`)
       }
       continue
     }
@@ -1446,16 +1460,6 @@ export function validateRegisteredResources({
     }
   }
 
-  if (Array.isArray(dispositions) && dispositions.length > 0) {
-    const dispositionValidation = validateActionDisposition({
-      actions: dispositions,
-      gaps: { gaps: [], capabilityGaps: [] },
-      resources,
-      requireGapCoverage: false,
-    })
-    errors.push(...dispositionValidation.errors)
-  }
-
   return {
     ok: errors.length === 0,
     errors,
@@ -1465,61 +1469,26 @@ export function validateRegisteredResources({
   }
 }
 
-const INTERNAL_ACTION_APIS = new Set([
-  'POST /v1/auth/break-glass',
-  'POST /v1/auth/break-glass/{id}/revoke',
-  'POST /v1/auth/logout',
-  'POST /v1/auth/mfa/step-up',
-  'POST /v1/auth/webauthn/assert/options',
-  'POST /v1/auth/webauthn/register/options',
-  'POST /v1/notifications/dispatch',
-])
-
-const DEPRECATED_ACTION_APIS = new Set([
-  'POST /v1/leave/requests',
-  'POST /v1/leave/requests/{caseId}/cancel',
-  'PUT /v1/roles/{id}/capabilities',
-  'PUT /v1/roles/{id}/pages',
-])
-
-const SERVICE_ACTION_APIS = new Set([
-  'POST /v1/cases',
-  'POST /v1/cases/{id}/submit',
-  'POST /v1/contract-templates',
-  'POST /v1/contract-templates/{id}/publish',
-  'POST /v1/delegations',
-  'DELETE /v1/delegations/{id}',
-  'POST /v1/departments/{id}/members',
-  'POST /v1/employees/onboard',
-  'POST /v1/employments/{employment_id}/transfer',
-  'POST /v1/lifecycle/contract-renewals',
-  'POST /v1/lifecycle/rehires',
-  'POST /v1/org-units',
-  'POST /v1/org-units/{id}/move',
-  'POST /v1/payroll/adjustments',
-  'POST /v1/payroll/statutory-parameters',
-  'POST /v1/persons',
-  'POST /v1/reporting/definitions',
-  'POST /v1/reporting/exports',
-  'POST /v1/reporting/run',
-  'POST /v1/reporting/subscriptions',
-  'PATCH /v1/reporting/subscriptions/{subscriptionId}',
-  'DELETE /v1/reporting/subscriptions/{subscriptionId}',
-  'POST /v1/time/leave/preview',
-  'POST /v1/time/punches/import',
-  'POST /v1/users/{id}/bindings',
-  'DELETE /v1/bindings/{id}',
-  'DELETE /v1/users/{id}/roles/{roleCode}',
-  'POST /v1/notification-templates',
-  'PUT /v1/system/data-scopes/{id}',
-  'PUT /v1/system/field-policies/{field_key}',
-])
+function explicitDisposition(record, label) {
+  const disposition = record?.disposition
+  if (disposition === undefined || disposition === null || String(disposition).trim() === '') {
+    throw new Error(`${label}: missing disposition`)
+  }
+  if (!ACTION_DISPOSITIONS.includes(disposition)) {
+    throw new Error(`${label}: invalid disposition ${String(disposition)}`)
+  }
+  if (disposition === 'PAGE_ACTION') {
+    throw new Error(`${label}: PAGE_ACTION is not a valid non-page disposition`)
+  }
+  return disposition
+}
 
 function dispositionForGap(gap) {
-  if (INTERNAL_ACTION_APIS.has(gap.api)) return 'INTERNAL_ACTION'
-  if (DEPRECATED_ACTION_APIS.has(gap.api) || /alias/i.test(String(gap.api))) return 'DEPRECATED'
-  if (SERVICE_ACTION_APIS.has(gap.api)) return 'SERVICE_ACTION'
-  return 'NO_UI'
+  return explicitDisposition(gap, `write gap ${String(gap?.api ?? '(missing api)')}`)
+}
+
+function dispositionForCapabilityGap(gap) {
+  return explicitDisposition(gap, `capability gap ${String(gap?.capability ?? '(missing capability)')}`)
 }
 
 function dispositionReasonForGap(gap, disposition) {
@@ -1593,7 +1562,7 @@ export function buildActionDispositions({ actions, gaps = [], capabilityGaps = [
       api: capabilityGapApi(gap),
       current_capability: 'NONE',
       new_capability: gap.capability,
-      disposition: 'NO_UI',
+      disposition: dispositionForCapabilityGap(gap),
       owner: gap.owner,
       reason: `Capability contract gap; ${String(gap.reason ?? 'no OpenAPI operation or PAGE_ACTION exists yet.').trim()}`,
     })
@@ -1695,10 +1664,29 @@ export function validateActionDisposition({
       pageActionByPageKey.set(`${pageCode}\0${action.action_key}`, action)
     }
   }
+  const gapByApi = new Map(gapList.map((gap) => [gap.api, gap]))
+  const capabilityGapByCode = new Map(capabilityGaps.map((gap) => [gap.capability, gap]))
+  const serviceActionByApi = new Map(serviceActions.map((action) => [action.api, action]))
 
   if (!Array.isArray(actions)) errors.push('actions must be an array')
   if (!Array.isArray(gapList)) errors.push('gaps must be an array')
   if (!Array.isArray(capabilityGaps)) errors.push('capabilityGaps must be an array')
+
+  for (const gap of gapList) {
+    if (!gapByApi.has(gap.api)) continue
+    if (gap.disposition === undefined || gap.disposition === null || String(gap.disposition).trim() === '') {
+      errors.push(`write gap ${gap.api} missing disposition`)
+    } else if (!ACTION_DISPOSITIONS.includes(gap.disposition) || gap.disposition === 'PAGE_ACTION') {
+      errors.push(`write gap ${gap.api} invalid disposition ${String(gap.disposition)}`)
+    }
+  }
+  for (const gap of capabilityGaps) {
+    if (gap.disposition === undefined || gap.disposition === null || String(gap.disposition).trim() === '') {
+      errors.push(`capability gap ${gap.capability} missing disposition`)
+    } else if (!ACTION_DISPOSITIONS.includes(gap.disposition) || gap.disposition === 'PAGE_ACTION') {
+      errors.push(`capability gap ${gap.capability} invalid disposition ${String(gap.disposition)}`)
+    }
+  }
 
   const seenPageActions = new Set()
   const seenGapApis = new Set()
@@ -1722,7 +1710,12 @@ export function validateActionDisposition({
     }
 
     const pageAction = pageActionByPageKey.get(`${row.page_code}\0${row.action_key}`)
+    const writeGap = gapByApi.get(row.api)
+    const capabilityGap = capabilityGapByCode.get(row.action_key)
+    let matched = false
+
     if (row.disposition === 'PAGE_ACTION') {
+      matched = true
       pageActionCount += 1
       if (pageAction === undefined) {
         errors.push(`${rowLabel}: PAGE_ACTION has no UI pageCode/action in the page action matrix`)
@@ -1743,31 +1736,74 @@ export function validateActionDisposition({
       errors.push(`${rowLabel}: a real page action must use disposition PAGE_ACTION`)
     }
 
-    const matchingGap = gapList.find((gap) => gap.api === row.api)
-    if (matchingGap !== undefined) {
+    if (writeGap !== undefined) {
+      matched = true
       writeGapCount += 1
       if (row.disposition === 'PAGE_ACTION') {
         errors.push(`write gap ${row.api} must not be PAGE_ACTION`)
       }
       if (seenGapApis.has(row.api)) errors.push(`${rowLabel}: duplicate disposition for write gap ${row.api}`)
       seenGapApis.add(row.api)
-      if (!serviceActions.some((action) => action.api === row.api)) {
+      const serviceAction = serviceActionByApi.get(row.api)
+      if (serviceAction === undefined) {
         errors.push(`${rowLabel}: write gap ${row.api} is absent from service_actions`)
+      } else {
+        const expectedPageCode = writeGap.page_code ?? 'N/A'
+        if (row.page_code !== expectedPageCode) {
+          errors.push(`write gap ${row.api} page_code must be ${expectedPageCode}`)
+        }
+        if (row.action_key !== serviceAction.action_key) {
+          errors.push(`write gap ${row.api} action_key must equal ${serviceAction.action_key}`)
+        }
+        if (row.current_capability !== serviceAction.capability_code) {
+          errors.push(`write gap ${row.api} current_capability must equal ${serviceAction.capability_code}`)
+        }
+        if (row.new_capability !== serviceAction.capability_code) {
+          errors.push(`write gap ${row.api} new_capability must equal ${serviceAction.capability_code}`)
+        }
+        if (row.owner !== writeGap.owner) {
+          errors.push(`write gap ${row.api} owner must equal ${writeGap.owner}`)
+        }
+        if (row.disposition !== writeGap.disposition) {
+          errors.push(`write gap ${row.api} disposition must equal ${String(writeGap.disposition)}`)
+        }
       }
     }
 
-    const matchingCapabilityGap = capabilityGaps.find((gap) => (
-      gap.capability === row.action_key || gap.capability === row.new_capability
-    ))
-    if (matchingCapabilityGap !== undefined) {
+    if (capabilityGap !== undefined) {
+      matched = true
       capabilityGapCount += 1
       if (row.disposition === 'PAGE_ACTION') {
-        errors.push(`capability gap ${matchingCapabilityGap.capability} must not be PAGE_ACTION`)
+        errors.push(`capability gap ${capabilityGap.capability} must not be PAGE_ACTION`)
       }
-      if (seenCapabilityGaps.has(matchingCapabilityGap.capability)) {
-        errors.push(`${rowLabel}: duplicate disposition for capability gap ${matchingCapabilityGap.capability}`)
+      if (seenCapabilityGaps.has(capabilityGap.capability)) {
+        errors.push(`${rowLabel}: duplicate disposition for capability gap ${capabilityGap.capability}`)
       }
-      seenCapabilityGaps.add(matchingCapabilityGap.capability)
+      seenCapabilityGaps.add(capabilityGap.capability)
+      const declaredPages = Array.isArray(capabilityGap.pages) ? capabilityGap.pages : []
+      if (!declaredPages.includes(row.page_code)) {
+        errors.push(`capability gap ${capabilityGap.capability} page_code ${row.page_code} is not in the declared pages`)
+      }
+      const expectedApi = capabilityGapApi(capabilityGap)
+      if (row.api !== expectedApi) {
+        errors.push(`capability gap ${capabilityGap.capability} api must equal ${expectedApi}`)
+      }
+      if (row.current_capability !== 'NONE') {
+        errors.push(`capability gap ${capabilityGap.capability} current_capability must equal NONE`)
+      }
+      if (row.new_capability !== capabilityGap.capability) {
+        errors.push(`capability gap ${capabilityGap.capability} new_capability must equal ${capabilityGap.capability}`)
+      }
+      if (row.owner !== capabilityGap.owner) {
+        errors.push(`capability gap ${capabilityGap.capability} owner must equal ${capabilityGap.owner}`)
+      }
+      if (row.disposition !== capabilityGap.disposition) {
+        errors.push(`capability gap ${capabilityGap.capability} disposition must equal ${String(capabilityGap.disposition)}`)
+      }
+    }
+
+    if (!matched) {
+      errors.push(`${rowLabel}: disposition row does not match a page action, write gap or capability gap`)
     }
 
     if (row.disposition === 'SERVICE_ACTION') {
@@ -1811,15 +1847,13 @@ export function validateActionDisposition({
   }
 
   if (expectedCounts !== undefined) {
+    const actualCounts = {
+      pageActions: pageActionCount,
+      writeGaps: writeGapCount,
+      capabilityGaps: capabilityGapCount,
+    }
     for (const [name, expected] of Object.entries(expectedCounts)) {
-      const actual = name === 'pageActions'
-        ? pageActionByPageKey.size
-        : name === 'writeGaps'
-          ? gapList.length
-          : name === 'capabilityGaps'
-            ? capabilityGaps.length
-            : undefined
-      if (actual !== expected) errors.push(`expected ${expected} ${name}, found ${String(actual)}`)
+      if (actualCounts[name] !== expected) errors.push(`expected ${expected} ${name}, found ${String(actualCounts[name])}`)
     }
   }
 
