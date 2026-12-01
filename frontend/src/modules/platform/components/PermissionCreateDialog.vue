@@ -83,6 +83,7 @@ function submit(): void {
     code: form.code,
     name_zh: form.name.trim(),
     module_code: form.module.trim(),
+    state: 'DRAFT',
     catalog_version: props.catalogVersion,
     reason: form.reason.trim(),
   })

@@ -257,8 +257,6 @@ async function saveEdit(payload: Record<string, unknown>): Promise<void> {
       payload,
       { idempotencyKey: nextIdempotencyKey(`permission-update-${code}`) },
     )
-    editOpen.value = false
-    message.value = '权限中文元数据已保存；能力编码、API、数据范围和字段上限未改变。'
     if (detail.value?.code === code) {
       detail.value = {
         ...detail.value,
@@ -270,7 +268,10 @@ async function saveEdit(payload: Record<string, unknown>): Promise<void> {
           : detail.value.api_details,
       }
     }
+    await session.loadPermissions()
     await load()
+    editOpen.value = false
+    message.value = '权限中文元数据已保存；能力编码、API、数据范围和字段上限未改变。'
   } catch (reason) {
     if (reason instanceof ApiError && reason.code === 'CONFLICT') {
       actionError.value = '权限已被其他管理员修改，已重新加载最新数据，请复核后重试。'
@@ -659,7 +660,7 @@ onMounted(load)
               停用
             </el-button>
             <el-button
-              v-if="canActivate && (row.state === 'DISABLED' || row.state === 'RETIRED')"
+              v-if="canActivate && (row.state === 'DRAFT' || row.state === 'DISABLED' || row.state === 'RETIRED')"
               link
               size="small"
               :data-testid="`permission-activate-${row.code}`"

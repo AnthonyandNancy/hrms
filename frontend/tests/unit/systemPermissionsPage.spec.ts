@@ -255,6 +255,14 @@ describe('permission administration workspace', () => {
   it('shows a read-only capability summary and only allows Chinese metadata editing', async () => {
     const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
     await flushPromises()
+    const operationOrder: string[] = []
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockImplementation(async () => {
+      operationOrder.push('projection')
+    })
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/permissions') operationOrder.push('list')
+      return defaultGet(path)
+    })
     await wrapper.get('[data-testid="permission-detail-people.employee.manage"]').trigger('click')
     await flushPromises()
 
@@ -275,6 +283,8 @@ describe('permission administration workspace', () => {
     await wrapper.get('[data-testid="permission-edit-save"]').trigger('click')
     await flushPromises()
 
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
+    expect(operationOrder).toEqual(['projection', 'list'])
     expect(resource.patch).toHaveBeenCalledWith(
       '/v1/system/permissions/people.employee.manage',
       {
@@ -284,6 +294,45 @@ describe('permission administration workspace', () => {
         module_code: 'PEOPLE',
         description_zh: '合成中文说明。',
         reason: '权限中文元数据更新',
+      },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+  })
+
+  it('does not report the metadata update as fully successful when projection refresh fails', async () => {
+    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
+    await flushPromises()
+    vi.spyOn(useSessionStore(), 'loadPermissions').mockRejectedValue(new Error('projection unavailable'))
+
+    await wrapper.get('[data-testid="permission-edit-people.employee.manage"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="permission-edit-name"]').setValue('更新后的名称')
+    await wrapper.get('[data-testid="permission-edit-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.patch).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="system-permissions-message"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="system-permissions-action-error"]').text()).toContain('projection unavailable')
+  })
+
+  it('offers the explicit activation action for DRAFT permissions', async () => {
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.activate'),
+    )
+    await flushPromises()
+
+    const button = wrapper.find('[data-testid="permission-activate-people.employee.read"]')
+    expect(button.exists()).toBe(true)
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/system/permissions/people.employee.read/activate',
+      {
+        expected_version: 1,
+        catalog_version: 9,
+        reason: '权限管理恢复',
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
@@ -527,6 +576,7 @@ describe('permission administration workspace', () => {
         code: 'time.shift.manage',
         name_zh: '合成班次权限',
         module_code: 'TIME',
+        state: 'DRAFT',
         catalog_version: 9,
         reason: '注册编译合同中的权限草稿',
       },
