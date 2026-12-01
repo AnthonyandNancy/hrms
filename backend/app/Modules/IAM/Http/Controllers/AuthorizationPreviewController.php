@@ -491,8 +491,24 @@ final class AuthorizationPreviewController
             throw new NotFoundOrForbiddenException;
         }
 
+        $businessDate = $this->businessDates->today()->value();
+        $now = $this->clock->now();
         $currentRoles = UserRole::query()
             ->where('user_id', $userId)
+            ->where('auth_version', (int) $user->auth_version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where(static function ($query) use ($businessDate): void {
+                BindingValidity::whereActiveOn($query, $businessDate)
+                    ->orWhere(static fn ($openEnded) => $openEnded
+                        ->whereNull('valid_to')
+                        ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate)));
+            })
+            ->whereHas('role', static fn ($query) => $query
+                ->where('status', 'ACTIVE')
+                ->where(static fn ($roleQuery) => $roleQuery
+                    ->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', $now)))
             ->distinct()
             ->orderBy('role_code')
             ->pluck('role_code')

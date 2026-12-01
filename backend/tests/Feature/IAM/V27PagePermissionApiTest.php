@@ -22,6 +22,7 @@ use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthenticatesRequests;
 use Tests\Support\SeedsCapabilityStates;
 use Tests\TestCase;
@@ -1096,6 +1097,98 @@ final class V27PagePermissionApiTest extends TestCase
             ],
         ], $headers)->assertOk()->json('data');
         $this->assertFalse($this->containsBlockerReason($acknowledged, 'SOD_RISK_NOT_ACKNOWLEDGED'));
+    }
+
+    /**
+     * @param  array<string, int|string|null>  $bindingOverrides
+     * @param  array<string, string>  $roleOverrides
+     */
+    #[DataProvider('userRoleValidityCases')]
+    public function test_user_preview_calculates_role_additions_from_effective_bindings(
+        array $bindingOverrides,
+        array $roleOverrides,
+        bool $isCurrent,
+    ): void {
+        // In the configured company timezone this is already December 1.
+        $this->clock->setNow('2026-11-30T18:00:00Z');
+        [, $pageAdminHeaders] = $this->wildcardActor();
+        $this->createAndPublishPage($pageAdminHeaders, 'system-users', 0);
+        [$actor, $headers] = $this->limitedActor(['iam.permission.read', 'iam.user.read', 'iam.role.manage']);
+        $target = User::factory()->create(['auth_version' => 2]);
+        $role = $this->role('USER_PREVIEW_EFFECTIVE');
+        $role->forceFill($roleOverrides)->save();
+        foreach (['people.employee.manage', 'iam.role.manage'] as $capability) {
+            RoleCapability::query()->create([
+                'role_code' => (string) $role->code,
+                'capability_code' => $capability,
+                'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_mode' => 'FIXED',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]);
+        }
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, 2)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'iam.audit.read',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        $binding = UserRole::query()->create([
+            'user_id' => (int) $target->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => null,
+            'auth_version' => 2,
+            'state' => 'ACTIVE',
+            'reason' => 'Synthetic preview role binding.',
+            ...$bindingOverrides,
+        ]);
+        $window = ['valid_from' => '2026-12-01', 'valid_to' => '2026-12-31'];
+        $previewPayload = [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => ['roles' => [(string) $role->code], ...$window],
+        ];
+        $preview = $this->postJson('/v1/system/authorization/preview-change', $previewPayload, $headers)->assertOk()
+            ->assertJsonPath('data.writes_performed', false)
+            ->assertJsonPath('data.diff.roles_added', $isCurrent ? [] : [(string) $role->code])
+            ->assertJsonPath('data.diff.roles_removed', [])
+            ->assertJsonPath('data.diff.capabilities_added', $isCurrent ? [] : ['iam.role.manage', 'people.employee.manage'])
+            ->json('data');
+
+        if ($roleOverrides !== []) {
+            $this->assertTrue($this->containsBlockerReason($preview, 'ROLE_INACTIVE'));
+        } elseif (! $isCurrent) {
+            $this->assertTrue($this->containsBlockerReason($preview, 'PRIVILEGE_ESCALATION_FORBIDDEN'));
+        } else {
+            $this->assertSame([], $preview['blockers']);
+        }
+        $persistedBinding = $binding->refresh();
+        foreach (['auth_version', 'state', 'revoked_at', 'valid_from', 'valid_to'] as $field) {
+            $this->assertSame($binding->getRawOriginal($field), $persistedBinding->getRawOriginal($field));
+        }
+        $this->assertSame(1, UserRole::query()->where('user_id', $target->id)->count());
+        $this->assertSame(2, (int) $target->refresh()->auth_version);
+    }
+
+    /**
+     * @return array<string, array{array<string, int|string|null>, array<string, string>, bool}>
+     */
+    public static function userRoleValidityCases(): array
+    {
+        return [
+            'previous authorization generation' => [['auth_version' => 1], [], false],
+            'revoked timestamp' => [['revoked_at' => '2026-11-15 00:00:00'], [], false],
+            'inactive binding state' => [['state' => 'REVOKED'], [], false],
+            'future binding at next business day start' => [['valid_from' => '2026-12-02 00:00:00'], [], false],
+            'binding ending at business day start' => [['valid_to' => '2026-12-01 00:00:00'], [], false],
+            'disabled role' => [[], ['status' => 'DISABLED'], false],
+            'role expiring at the current instant' => [[], ['expires_at' => '2026-11-30 18:00:00'], false],
+            'open-ended binding starting within the business day' => [['valid_from' => '2026-12-01 12:00:00'], [], true],
+            'finite binding ending within the business day' => [['valid_to' => '2026-12-01 00:00:01'], [], true],
+        ];
     }
 
     /**
