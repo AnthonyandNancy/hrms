@@ -131,6 +131,7 @@ function hasUniqueBindingIds(rows: UserRoleRow[]): boolean {
 function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[] } {
   if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history'].includes(key))) throw new BindingDtoError()
   const user = value.user
+  if (Object.keys(user).some((key) => !['id', 'username', 'display_name'].includes(key))) throw new BindingDtoError()
   if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id !== userId || typeof user.username !== 'string' || user.username.trim() === '' || typeof user.display_name !== 'string' || user.display_name.trim() === '') throw new BindingDtoError()
   if (typeof value.expected_version !== 'number' || !Number.isSafeInteger(value.expected_version) || value.expected_version < 1 || typeof value.catalog_version !== 'number' || !Number.isSafeInteger(value.catalog_version) || value.catalog_version < 0) throw new BindingDtoError()
   if (!Array.isArray(value.current) || !Array.isArray(value.history) || !value.current.every(isBindingRow) || !value.history.every(isBindingRow)) throw new BindingDtoError()
@@ -336,7 +337,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting || loading || loadFailed" @update:model-value="close" @confirm="save">
+  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting" :confirm-disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null" @update:model-value="close" @confirm="save">
     <div class="user-role-drawer" data-testid="user-role-drawer">
       <p class="muted">账号：{{ displayName || props.username }} <span v-if="loading">· 正在读取授权…</span></p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>

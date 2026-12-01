@@ -48,6 +48,36 @@ describe('FormDrawer lifecycle', () => {
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 
+  it('disables confirmation without blocking cancel or close when confirmDisabled', async () => {
+    const wrapper = mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '授权数据加载中', confirmDisabled: true },
+    })
+    await flushPromises()
+    const drawer = wrapper.findComponent({ name: 'ElDrawer' })
+    const save = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('保存'))
+    const cancel = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('取消'))
+    expect(save?.disabled).toBe(true)
+    expect(cancel?.disabled).toBe(false)
+    drawer.vm.$emit('close')
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+  })
+
+  it('keeps submitting confirmation locked through the close path', async () => {
+    const wrapper = mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '正在提交', confirmLoading: true },
+    })
+    await flushPromises()
+    const drawer = wrapper.findComponent({ name: 'ElDrawer' })
+    const save = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('保存'))
+    const cancel = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('取消'))
+    expect(save?.disabled).toBe(true)
+    expect(cancel?.disabled).toBe(true)
+    drawer.vm.$emit('close')
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('blocks duplicate confirmation while saving', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: { modelValue: true, title: '保存中', confirmLoading: true },

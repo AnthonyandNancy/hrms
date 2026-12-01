@@ -32,8 +32,8 @@ const casePickerStub = makePickerStub('CasePicker')
 const payrollPickerStub = makePickerStub('PayrollRunPicker')
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
-  props: { modelValue: Boolean, confirmLoading: Boolean }, emits: ['confirm'],
-  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'save', disabled: props.confirmLoading, onClick: () => emit('confirm') }, '保存')]) : null },
+  props: { modelValue: Boolean, confirmLoading: Boolean, confirmDisabled: Boolean }, emits: ['confirm'],
+  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'save', disabled: props.confirmLoading || props.confirmDisabled, onClick: () => emit('confirm') }, '保存')]) : null },
 })
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
@@ -184,6 +184,7 @@ describe('V2.7 role binding editor', () => {
       { ...validResponse, catalog_version: null }, { ...validResponse, catalog_version: '12' },
       { ...validResponse, catalog_version: Number.NaN }, { ...validResponse, catalog_version: -1 },
       { ...validResponse, user: null }, { ...validResponse, user: { ...validResponse.user, id: 13 } },
+      { ...validResponse, user: { ...validResponse.user, user_id: 12 } },
       { ...validResponse, user: { ...validResponse.user, username: '' } },
       { ...validResponse, current: [{ ...current[0]!, binding_id: '' }] },
       { ...validResponse, current: [{ ...current[0]!, role_code: '' }] },

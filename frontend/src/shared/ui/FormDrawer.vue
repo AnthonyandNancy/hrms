@@ -11,6 +11,7 @@ const props = withDefaults(
     modelValue: boolean
     title: string
     confirmLoading?: boolean
+    confirmDisabled?: boolean
     size?: OverlaySize
     dirty?: boolean
     submitError?: string | null
@@ -20,6 +21,7 @@ const props = withDefaults(
   }>(),
   {
     confirmLoading: false,
+    confirmDisabled: false,
     size: 'md',
     dirty: false,
     submitError: null,
@@ -152,7 +154,7 @@ function focusField(field: string): void {
       <slot name="footer" :confirm="() => emit('confirm')" :cancel="() => requestClose()" :loading="props.confirmLoading">
         <div class="form-drawer__footer">
           <el-button :disabled="props.confirmLoading" @click="requestClose()">{{ props.cancelText }}</el-button>
-          <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
+          <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading || props.confirmDisabled" @click="emit('confirm')">
             {{ props.confirmText }}
           </el-button>
         </div>
