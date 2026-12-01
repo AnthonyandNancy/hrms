@@ -15,6 +15,34 @@ use PHPUnit\Framework\TestCase;
 
 final class V27CapabilityCatalogTest extends TestCase
 {
+    /**
+     * Capabilities required to inspect and repair the authorization catalog.
+     * Destructive lifecycle operations remain grantable so a recovery
+     * administrator can still retire or disable a broken resource.
+     *
+     * @var list<string>
+     */
+    private const PROTECTED_RECOVERY_CAPABILITIES = [
+        'iam.user.read',
+        'iam.audit.read',
+        'iam.audit.export',
+        'iam.permission.read',
+        'iam.permission.create',
+        'iam.permission.update',
+        'iam.permission.retire',
+        'iam.permission.activate',
+        'iam.page.read',
+        'iam.page.create',
+        'iam.page.update',
+        'iam.page.publish',
+        'iam.page.sync',
+        'iam.page.bind-permission',
+        'iam.role.read',
+        'iam.role.authorize',
+        'iam.role.assign-users',
+        'iam.user.assign-roles',
+    ];
+
     /** @var list<string> */
     private const V27_IAM_CAPABILITIES = [
         'iam.page.read',
@@ -60,7 +88,11 @@ final class V27CapabilityCatalogTest extends TestCase
             $this->assertNotSame('', (string) $definition->nameZh, "{$code} must carry its Chinese display name.");
             $this->assertSame('IAM', $definition->moduleCode);
             $this->assertSame('ACTIVE', $definition->state);
-            $this->assertFalse($definition->protected, "{$code} is grantable and must not be protected.");
+            $this->assertSame(
+                in_array($code, self::PROTECTED_RECOVERY_CAPABILITIES, true),
+                $definition->protected,
+                "{$code} has an unexpected recovery-governance protection flag.",
+            );
             $this->assertSame(1, $definition->version);
         }
     }
