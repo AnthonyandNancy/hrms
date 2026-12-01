@@ -7629,7 +7629,7 @@ components:
         field_profile: { type: string, enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED] }
     RoleCreateRequest:
       type: object
-      required: [code, name, purpose, capabilities]
+      required: [code, name, purpose]
       properties:
         code: { type: string, maxLength: 64 }
         name: { type: string, maxLength: 120 }
@@ -7637,7 +7637,6 @@ components:
         expires_at: { type: [string, 'null'], format: date-time }
         capabilities:
           type: array
-          minItems: 1
           maxItems: 64
           items:
             $ref: "#/components/schemas/RoleCapabilitySelection"
@@ -21152,8 +21151,8 @@ paths:
       operationId: renameRole
       tags:
         - IAM Administration
-      summary: Rename a custom role
-      description: Role codes are immutable; only the display name and purpose change. Template roles return 409.
+      summary: Update editable role metadata
+      description: Role codes and lifecycle status are not patchable. Use the disable/activate lifecycle operations so assignment revocation, materialization, session revocation and audit run atomically. Template roles return 409.
       parameters:
         - name: id
           in: path
@@ -21168,9 +21167,12 @@ paths:
             schema:
               type: object
               required: [name]
+              additionalProperties: false
               properties:
                 name: { type: string, minLength: 3, maxLength: 120 }
                 purpose: { type: [string, "null"], minLength: 8, maxLength: 255 }
+                kind: { type: string, enum: [NORMAL, TEMPORARY] }
+                expires_at: { type: [string, "null"], format: date-time }
       responses:
         "200":
           description: Role renamed

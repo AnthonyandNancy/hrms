@@ -142,8 +142,8 @@ final class RoleAdminController
             'name' => ['sometimes', 'required', 'string', 'min:3', 'max:120'],
             'purpose' => ['sometimes', 'nullable', 'string', 'min:8', 'max:255'],
             'kind' => ['sometimes', 'string', 'in:NORMAL,TEMPORARY'],
-            'status' => ['sometimes', 'string', 'in:ACTIVE,DRAFT,DISABLED'],
             'expires_at' => ['sometimes', 'nullable', 'date'],
+            'status' => ['prohibited'],
         ]);
 
         $payload = array_filter([

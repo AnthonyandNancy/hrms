@@ -177,23 +177,29 @@ final class RoleAdminService
      * Rename an ordinary role. The code is immutable because it is the
      * identity used by bindings, role_pages and user_roles.
      *
-     * @param  array{name?: string, purpose?: string|null, kind?: string, status?: string, expires_at?: string|null}  $data
+     * @param  array{name?: string, purpose?: string|null, kind?: string, expires_at?: string|null}  $data
      * @return array<string, mixed>
      */
     public function rename(string $roleCode, array $data, int $actorUserId = 0): array
     {
-        /** @var Role|null $role */
-        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
-
-        if ($role === null) {
-            throw new NotFoundOrForbiddenException;
+        if (array_key_exists('status', $data)) {
+            throw new ValidationException(['status' => ['Use the role lifecycle endpoint to change status.']], 'The given data was invalid.', ['reason' => 'ROLE_STATUS_LIFECYCLE_REQUIRED']);
         }
 
-        if ($role->isProtected() && ! $this->adminProtection->isSuperAdmin($actorUserId)) {
-            throw new ConflictException(self::PROTECTED_ROLE_MESSAGE, ['reason' => 'PROTECTED_ROLE_IMMUTABLE']);
-        }
+        $code = strtoupper(trim($roleCode));
 
-        return DB::transaction(function () use ($role, $data): array {
+        return DB::transaction(function () use ($code, $data, $actorUserId): array {
+            /** @var Role|null $role */
+            $role = Role::query()->whereKey($code)->lockForUpdate()->first();
+
+            if ($role === null) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ($role->isProtected() && ! $this->adminProtection->isSuperAdmin($actorUserId)) {
+                throw new ConflictException(self::PROTECTED_ROLE_MESSAGE, ['reason' => 'PROTECTED_ROLE_IMMUTABLE']);
+            }
+
             if (array_key_exists('name', $data)) {
                 $role->name = trim((string) $data['name']);
             }
@@ -204,17 +210,14 @@ final class RoleAdminService
             if (array_key_exists('kind', $data)) {
                 $role->kind = strtoupper((string) $data['kind']);
             }
-            if (array_key_exists('status', $data)) {
-                $role->status = strtoupper((string) $data['status']);
-            }
             if (array_key_exists('expires_at', $data)) {
                 $role->expires_at = $data['expires_at'];
             }
             if ((string) $role->kind === 'TEMPORARY' && $role->expires_at === null) {
                 throw new ValidationException(['expires_at' => ['Temporary roles require an expiry date.']], 'The given data was invalid.', ['reason' => 'ROLE_EXPIRY_REQUIRED']);
             }
-            if (! in_array((string) $role->kind, ['NORMAL', 'TEMPORARY'], true) || ! in_array((string) $role->status, ['ACTIVE', 'DRAFT', 'DISABLED'], true)) {
-                throw new ValidationException(['status' => ['Unsupported role kind or status.']], 'The given data was invalid.', ['reason' => 'ROLE_STATE_INVALID']);
+            if (! in_array((string) $role->kind, ['NORMAL', 'TEMPORARY'], true)) {
+                throw new ValidationException(['kind' => ['Unsupported role kind.']], 'The given data was invalid.', ['reason' => 'ROLE_STATE_INVALID']);
             }
             $role->save();
 
@@ -231,44 +234,49 @@ final class RoleAdminService
      */
     public function delete(string $roleCode): array
     {
-        /** @var Role|null $role */
-        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
+        $code = strtoupper(trim($roleCode));
 
-        if ($role === null) {
-            throw new NotFoundOrForbiddenException;
-        }
+        return DB::transaction(function () use ($code): array {
+            /** @var Role|null $role */
+            $role = Role::query()->whereKey($code)->lockForUpdate()->first();
 
-        $this->assertRoleMutable($role);
+            if ($role === null) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $references = $this->roleReferences->counts((string) $role->code);
-        if (array_sum($references) > 0) {
-            throw new ConflictException('This role is referenced by a domain workflow.', ['reason' => 'ROLE_REFERENCED', 'references' => $references]);
-        }
+            $this->assertRoleMutable($role);
 
-        $now = $this->clock->now();
-        $holders = UserRole::query()
-            ->where('role_code', (string) $role->code)
-            ->where('state', 'ACTIVE')
-            ->whereNull('revoked_at')
-            ->where(static fn ($query): mixed => $query
-                ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', $now))
-            ->count();
+            $references = $this->roleReferences->counts((string) $role->code);
+            if (array_sum($references) > 0) {
+                throw new ConflictException('This role is referenced by a domain workflow.', ['reason' => 'ROLE_REFERENCED', 'references' => $references]);
+            }
 
-        if ($holders > 0) {
-            throw new ConflictException(
-                'This role is still assigned to users.',
-                ['reason' => 'ROLE_IN_USE', 'holders' => $holders],
-            );
-        }
+            $now = $this->clock->now();
+            $holderIds = UserRole::query()
+                ->where('role_code', (string) $role->code)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where(static fn ($query): mixed => $query
+                    ->whereNull('valid_to')
+                    ->orWhere('valid_to', '>', $now))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->all();
+            $holders = count($holderIds);
 
-        return DB::transaction(function () use ($role): array {
+            if ($holders > 0) {
+                throw new ConflictException(
+                    'This role is still assigned to users.',
+                    ['reason' => 'ROLE_IN_USE', 'holders' => $holders],
+                );
+            }
+
             RoleCapability::query()->where('role_code', (string) $role->code)->delete();
             RolePage::query()->where('role_code', (string) $role->code)->delete();
-            $code = (string) $role->code;
             $role->delete();
 
-            return ['role_code' => $code, 'deleted' => true];
+            return ['role_code' => (string) $role->code, 'deleted' => true];
         });
     }
 
