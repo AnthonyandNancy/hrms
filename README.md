@@ -154,6 +154,17 @@ php artisan hrms:install   --legal-entity-code=ACME-CN --legal-entity-name="Acme
 `ADMIN_PASSWORD`, `LEGAL_ENTITY_CODE`, `LEGAL_ENTITY_NAME`, `ADMIN_USERNAME`,
 `ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`.
 
+V2.7 upgrade sequencing is **not an automated install side effect**. First
+review the generated/read-only contract with `iam:sync-catalog --dry-run`, then
+run the explicit, approved `hrms:install` path only for a new instance. For a
+legacy upgrade, `iam:migrate-v27 --dry-run` currently reports inventory and
+blockers only. No authoritative Step 3 mapping or transactional migration
+executor is included yet, so `iam:migrate-v27 --apply` is deliberately disabled
+and must not be attempted in production or against any shared/persistent DB.
+A future upgrade requires approved mapping, restricted backup/restore evidence,
+write-freeze confirmation, disposable-copy rehearsal, business reconciliation,
+and release approval; it is not run by the regular install/migrate commands.
+
 ## Optional demo dataset
 
 Demo accounts are **local-only** and must never be enabled in a deployed

@@ -58,6 +58,7 @@ final class IamServiceProvider extends ServiceProvider
     private const COMMANDS = [
         \App\Modules\IAM\Console\Commands\SyncCapabilitiesCommand::class,
         \App\Modules\IAM\Console\Commands\SyncCatalogCommand::class,
+        \App\Modules\IAM\Console\Commands\MigrateV27IamCommand::class,
         \App\Modules\IAM\Console\Commands\SeedRolePresetsCommand::class,
         \App\Modules\IAM\Console\Commands\SeedDemoCommand::class,
         \App\Modules\IAM\Console\Commands\ReapSessionsCommand::class,

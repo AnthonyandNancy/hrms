@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Workflow\Contracts;
+
+interface MigrationRoleReferenceReader
+{
+    /** @return list<array{role_code:string,source:string,reference_count:int}> */
+    public function roleReferences(): array;
+}

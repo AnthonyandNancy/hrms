@@ -12,6 +12,7 @@ use App\Modules\Workflow\Contracts\CaseCommandPort;
 use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\EffectHandler;
+use App\Modules\Workflow\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Workflow\Contracts\PayrollApprovalWorkflow;
 use App\Modules\Workflow\Contracts\ReportingApprovalDirectory;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
@@ -25,6 +26,7 @@ use App\Modules\Workflow\Services\DefaultAssigneeDirectory;
 use App\Modules\Workflow\Services\DefaultAssigneeEligibility;
 use App\Modules\Workflow\Services\DefaultWorkflowPrincipalResolver;
 use App\Modules\Workflow\Services\DomainEffectHandlerAdapter;
+use App\Modules\Workflow\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Workflow\Services\NullEffectHandler;
 use App\Modules\Workflow\Services\PayrollApprovalEffectHandler;
 use App\Modules\Workflow\Services\PayrollApprovalWorkflowService;
@@ -75,6 +77,7 @@ final class WorkflowServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ActorDirectory::class, DefaultActorDirectory::class);
         $this->app->bindIf(AssigneeDirectory::class, DefaultAssigneeDirectory::class);
         $this->app->bindIf(AssigneeEligibility::class, DefaultAssigneeEligibility::class);
