@@ -661,9 +661,14 @@ final class V27PageAdminApiTest extends TestCase
             'purpose' => 'Synthetic draft page grant rejection fixture.',
             'expires_at' => null,
         ]);
-        $this->putJson('/v1/roles/DRAFT_PAGE_GRANT/pages', [
+        $this->seedSystemRolesAuthorizationPage();
+        $this->putJson('/v1/roles/DRAFT_PAGE_GRANT/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $draftCatalog['catalog_version'],
             'pages' => ['attendance'],
-        ], $headers)
+            'capabilities' => [],
+            'reason' => 'Synthetic draft page authorization rejection.',
+        ], $this->writeHeaders($headers, 'draft-page-role-authorization'))
             ->assertUnprocessable()
             ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_CODE');
 
@@ -1115,6 +1120,46 @@ final class V27PageAdminApiTest extends TestCase
                 'sort_order' => $index + 1,
                 'state' => 'ACTIVE',
                 'registry_ref' => 'system-pages@'.(string) $action['action_key'],
+                'version' => 1,
+            ]);
+        }
+    }
+
+    private function seedSystemRolesAuthorizationPage(): void
+    {
+        if (IamPage::query()->whereKey('system-roles')->exists()) {
+            return;
+        }
+
+        $resource = app(RegisteredResourceCatalog::class)->find('system-roles');
+        $this->assertNotNull($resource);
+        IamPage::query()->create([
+            'page_code' => 'system-roles',
+            'node_type' => (string) $resource['kind'],
+            'parent_id' => null,
+            'route_key' => (string) $resource['route_key'],
+            'component_key' => (string) $resource['component_key'],
+            'name_zh' => '角色管理',
+            'icon_key' => 'Lock',
+            'sort_order' => 2,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => (string) $resource['required_read_code'],
+            'detail_of' => null,
+            'protected' => true,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+        ]);
+
+        foreach ($resource['actions'] as $index => $action) {
+            IamPageAction::query()->create([
+                'page_code' => 'system-roles',
+                'action_key' => (string) $action['action_key'],
+                'capability_code' => (string) $action['capability_code'],
+                'label_zh' => (string) $action['label'],
+                'sort_order' => $index + 1,
+                'state' => 'ACTIVE',
+                'registry_ref' => 'system-roles@'.(string) $action['action_key'],
                 'version' => 1,
             ]);
         }

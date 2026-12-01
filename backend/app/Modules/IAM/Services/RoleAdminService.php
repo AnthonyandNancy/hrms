@@ -279,7 +279,7 @@ final class RoleAdminService
      * @param  list<array<string, mixed>>  $capabilities
      * @return list<array{capability: string, anchor_type: string, anchor_mode: string, anchor_key: string, anchor_id: int|null, field_profile: string}>
      */
-    private function validateGrants(array $capabilities, bool $allowUnboundTemplateAnchors = false): array
+    public function validateGrants(array $capabilities, bool $allowUnboundTemplateAnchors = false): array
     {
         $validated = [];
         $seen = [];
@@ -435,7 +435,7 @@ final class RoleAdminService
         }
     }
 
-    private function assertRoleMutable(Role $role): void
+    public function assertRoleMutable(Role $role): void
     {
         if ($this->isProtectedRole($role)) {
             throw new ConflictException(

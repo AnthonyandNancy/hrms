@@ -66,15 +66,17 @@ final class OpenApiSchemaContractTest extends TestCase
      * @var list<string>
      */
     /**
-     * Legacy menu override writes are intentionally retired with 410 and have
-     * no success response or request-body validation contract.
+     * Legacy writes are intentionally retired with 410 and have no success
+     * response or request-body validation contract.
      *
-     * @var list<string>
+     * @var array<string, string>
      */
     private const RETIRED_OPERATIONS = [
-        'POST /v1/system/menus',
-        'PATCH /v1/system/menus/{page_code}',
-        'DELETE /v1/system/menus/{page_code}',
+        'POST /v1/system/menus' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'PATCH /v1/system/menus/{page_code}' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'DELETE /v1/system/menus/{page_code}' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'PUT /v1/roles/{id}/pages' => '#/components/schemas/RoleLegacyWriteRetiredEnvelope',
+        'PUT /v1/roles/{id}/capabilities' => '#/components/schemas/RoleLegacyWriteRetiredEnvelope',
     ];
 
     private const CONFLICT_OPERATIONS = [
@@ -115,7 +117,7 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
-            if (in_array($operation['label'], self::RETIRED_OPERATIONS, true)) {
+            if (array_key_exists($operation['label'], self::RETIRED_OPERATIONS)) {
                 continue;
             }
 
@@ -168,7 +170,7 @@ final class OpenApiSchemaContractTest extends TestCase
                 }
             }
 
-            $retired = in_array($operation['label'], self::RETIRED_OPERATIONS, true);
+            $retired = array_key_exists($operation['label'], self::RETIRED_OPERATIONS);
 
             if (! $retired && str_contains($operation['path'], '{') && ! in_array($operation['path'], self::NO_404_PATHS, true)) {
                 if (! array_key_exists('404', $operation['operation']['responses'])) {
@@ -264,9 +266,9 @@ final class OpenApiSchemaContractTest extends TestCase
         $this->assertSame([], $missing, 'Undocumented registered operations: '.implode(', ', $missing));
     }
 
-    public function test_retired_menu_writes_document_a_gone_response_and_no_success(): void
+    public function test_retired_writes_document_a_gone_response_and_no_success(): void
     {
-        foreach (self::RETIRED_OPERATIONS as $operationLabel) {
+        foreach (self::RETIRED_OPERATIONS as $operationLabel => $expectedSchema) {
             [$method, $path] = explode(' ', $operationLabel, 2);
             $responses = $this->spec['paths'][$path][strtolower($method)]['responses'] ?? [];
 
@@ -276,7 +278,7 @@ final class OpenApiSchemaContractTest extends TestCase
                 static fn (string $status): bool => preg_match('/^2\d\d$/', $status) === 1,
             )), "{$operationLabel} must not advertise a success response.");
             $this->assertSame(
-                '#/components/schemas/LegacyWriteRetiredEnvelope',
+                $expectedSchema,
                 $responses['410']['content']['application/json']['schema']['$ref'] ?? null,
                 "{$operationLabel} must document the stable retirement envelope.",
             );

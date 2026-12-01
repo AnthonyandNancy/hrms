@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -32,16 +33,27 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         [$actor, $headers] = $this->actor();
         $this->customRole('TEMP_PAGES');
         RolePage::query()->create(['role_code' => 'TEMP_PAGES', 'page_code' => 'hr-employees', 'created_at' => now()]);
+        RoleCapability::query()->create([
+            'role_code' => 'TEMP_PAGES',
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
 
         $this->getJson('/v1/roles/TEMP_PAGES/pages', $headers)
             ->assertOk()
             ->assertJsonPath('data.role_code', 'TEMP_PAGES')
+            ->assertJsonPath('data.version', 1)
             ->assertJsonPath('data.page_codes.0', 'hr-employees')
             ->assertJsonPath('data.pages.0.page_code', 'hr-employees')
-            ->assertJsonPath('data.pages.0.path', '/hr/employees');
+            ->assertJsonPath('data.pages.0.path', '/hr/employees')
+            ->assertJsonPath('data.capabilities.0.capability', 'people.employee.read');
     }
 
-    public function test_replace_pages_is_atomic_and_replays_affected_users(): void
+    public function test_legacy_page_replace_is_retired_without_writes_or_replay(): void
     {
         [$actor, $headers] = $this->actor();
         $role = $this->customRole('TEMP_PAGES');
@@ -55,27 +67,52 @@ final class RolePagesApiTest extends AuthorizationTestSupport
             'auth_version' => 1,
             'created_at' => now(),
         ]);
-
-        $this->putJson('/v1/roles/TEMP_PAGES/pages', [
-            'pages' => ['hr-employees', 'hr-contracts', 'hr-employees'],
-        ], $headers)->assertOk();
-
-        $this->assertSame(['hr-contracts', 'hr-employees'], RolePage::query()
-            ->where('role_code', 'TEMP_PAGES')->orderBy('page_code')->pluck('page_code')->all());
-        $this->assertSame(2, (int) $member->fresh()->auth_version);
-    }
-
-    public function test_unknown_page_code_is_rejected_without_writes(): void
-    {
-        [$actor, $headers] = $this->actor();
-        $this->customRole('TEMP_PAGES');
         RolePage::query()->create(['role_code' => 'TEMP_PAGES', 'page_code' => 'hr-employees', 'created_at' => now()]);
 
         $this->putJson('/v1/roles/TEMP_PAGES/pages', [
-            'pages' => ['not-a-real-page'],
-        ], $headers)->assertStatus(422)->assertJsonPath('data.reason', 'UNKNOWN_PAGE_CODE');
+            'pages' => ['hr-contracts'],
+        ], [...$headers, 'Idempotency-Key' => 'legacy-role-pages'])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.role_pages_written', false);
 
-        $this->assertSame(1, RolePage::query()->where('role_code', 'TEMP_PAGES')->count());
+        $this->assertSame(['hr-employees'], RolePage::query()
+            ->where('role_code', 'TEMP_PAGES')->pluck('page_code')->all());
+        $this->assertSame(1, (int) $member->fresh()->auth_version);
+        $this->assertSame(1, (int) $actor->fresh()->auth_version);
+    }
+
+    public function test_legacy_capability_replace_is_retired_without_writes_or_replay(): void
+    {
+        [$actor, $headers] = $this->actor();
+        $role = $this->customRole('TEMP_LEGACY_CAPABILITIES');
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/capabilities', [
+            'capabilities' => [[
+                'capability' => 'org.unit.read',
+                'anchor_type' => AnchorType::COMPANY->value,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+        ], [...$headers, 'Idempotency-Key' => 'legacy-role-capabilities'])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.role_capabilities_written', false);
+
+        $this->assertSame(['people.employee.read'], RoleCapability::query()
+            ->where('role_code', $role->code)
+            ->pluck('capability_code')
+            ->all());
         $this->assertSame(1, (int) $actor->fresh()->auth_version);
     }
 
@@ -86,8 +123,9 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $this->putJson('/v1/roles/SUPER_ADMIN/pages', ['pages' => ['hr-employees']], $headers)
-            ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
     }
 
     public function test_role_list_exposes_page_and_member_counts(): void
@@ -104,7 +142,7 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         $this->assertGreaterThanOrEqual(0, (int) $roles['SYSTEM_ADMIN']['member_count']);
     }
 
-    public function test_page_write_rejects_a_role_capability_outside_the_actor_ceiling(): void
+    public function test_atomic_authorization_rejects_a_role_capability_outside_the_actor_ceiling(): void
     {
         [$actor, $headers] = $this->actor();
         $this->organization->knownUnits[7] = true;
@@ -118,7 +156,7 @@ final class RolePagesApiTest extends AuthorizationTestSupport
                 'valid_to' => '2030-01-01 00:00:00',
             ]);
         $role = $this->customRole('TEMP_OUT_OF_SCOPE_PAGE');
-        \App\Modules\IAM\Models\RoleCapability::query()->create([
+        RoleCapability::query()->create([
             'role_code' => (string) $role->code,
             'capability_code' => 'people.employee.read',
             'anchor_type' => AnchorType::ORG_UNIT->value,
@@ -129,9 +167,19 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         ]);
         RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => now()]);
 
-        $this->putJson('/v1/roles/'.$role->code.'/pages', [
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-contracts'],
-        ], $headers)
+            'capabilities' => [[
+                'capability' => 'people.employee.read',
+                'anchor_type' => AnchorType::ORG_UNIT->value,
+                'anchor_mode' => 'FIXED',
+                'anchor_id' => 8,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic out-of-ceiling authorization.',
+        ], [...$headers, 'Idempotency-Key' => 'role-page-out-of-ceiling'])
             ->assertForbidden()
             ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
 
@@ -139,6 +187,19 @@ final class RolePagesApiTest extends AuthorizationTestSupport
             ->where('role_code', $role->code)
             ->pluck('page_code')
             ->all());
+        $this->assertSame([8], RoleCapability::query()
+            ->where('role_code', $role->code)
+            ->pluck('anchor_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all());
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
     }
 
     /**

@@ -4344,6 +4344,21 @@ components:
             replacement: { type: string }
             menu_overrides_written: { type: boolean, const: false }
         request_id: { type: string }
+    RoleLegacyWriteRetiredEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string, const: LEGACY_WRITE_RETIRED }
+        message: { type: string }
+        data:
+          type: object
+          required: [reason, replacement, role_pages_written, role_capabilities_written]
+          properties:
+            reason: { type: string, const: LEGACY_WRITE_RETIRED }
+            replacement: { type: string }
+            role_pages_written: { type: boolean, const: false }
+            role_capabilities_written: { type: boolean, const: false }
+        request_id: { type: string }
     RoleCapabilityGrant:
       type: object
       required:
@@ -4355,8 +4370,26 @@ components:
           type: string
         anchor_type:
           type: string
+          enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY, CASE, PAYROLL_RUN]
+        anchor_mode:
+          type: string
+          enum: [FIXED, BINDING]
+          default: FIXED
+          description: >
+            FIXED binds a concrete anchor id when the anchor type requires one.
+            BINDING stores a parameter key and resolves concrete anchors when
+            the role is assigned to a user.
+        anchor_key:
+          type: string
+          maxLength: 64
+          description: Derived from anchor_id for FIXED; required for BINDING.
+        anchor_id:
+          type: [integer, "null"]
+          minimum: 1
+          description: Concrete anchor id for FIXED grants that require identity.
         field_profile:
           type: string
+          enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED]
     RoleDefinition:
       type: object
       required:
@@ -4440,9 +4473,10 @@ components:
           items: { type: string }
     RolePageData:
       type: object
-      required: [role_code, pages, page_codes]
+      required: [role_code, version, pages, page_codes, capabilities]
       properties:
         role_code: { type: string }
+        version: { type: integer, minimum: 1 }
         pages:
           type: array
           items:
@@ -4450,6 +4484,10 @@ components:
         page_codes:
           type: array
           items: { type: string }
+        capabilities:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCapabilityGrant"
     RolePageReplaceRequest:
       type: object
       required: [pages]
@@ -7612,35 +7650,35 @@ components:
         purpose: { type: string, minLength: 8, maxLength: 255 }
     RoleAuthorizationRequest:
       type: object
-      required: [pages, capabilities]
+      required: [pages, capabilities, expected_version, catalog_version]
       properties:
+        expected_version:
+          type: integer
+          minimum: 1
+          description: >
+            Required role version. A stale value returns 409
+            ROLE_AUTHORIZATION_VERSION_CONFLICT without writing.
+        catalog_version:
+          type: integer
+          minimum: 0
+          description: >
+            Required published IAM catalog version. A stale value returns 409
+            CATALOG_VERSION_CONFLICT without writing.
         pages:
           type: array
           maxItems: 160
           items:
             type: string
+          description: Assignable, published page codes selected for the role.
         capabilities:
           type: array
           maxItems: 512
           items:
-            type: object
-            required: [capability, anchor_type, field_profile]
-            properties:
-              capability:
-                type: string
-              anchor_type:
-                type: string
-                enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY, CASE, PAYROLL_RUN]
-              field_profile:
-                type: string
-                enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED]
-              page_code:
-                type: string
-                description: Required when the capability is a page action.
-        expected_version:
-          type: integer
-          minimum: 1
-          description: Required by new clients; stale values return 409 ROLE_AUTHORIZATION_VERSION_CONFLICT.
+            $ref: "#/components/schemas/RoleCapabilityGrant"
+          description: >
+            Action, scope and field grants. Every selected page read must be
+            present; every page action must belong to a granted page or a
+            registered service action.
         reason:
           type: [string, "null"]
           maxLength: 255
@@ -20919,7 +20957,11 @@ paths:
       operationId: getRolePages
       tags:
         - IAM Administration
-      summary: Read a role's page grants with catalogue details
+      summary: Read a role's unified page, capability, scope and field authorization
+      description: >
+        Compatibility read for the role workbench. It returns selected page
+        details, the role version and every role capability grant from the same
+        authorization selection used by the atomic write.
       parameters:
         - name: id
           in: path
@@ -20952,8 +20994,12 @@ paths:
       operationId: replaceRolePages
       tags:
         - IAM Administration
-      summary: Replace a custom role's page grants and replay affected users
-      description: Template roles are code-owned and return 409.
+      summary: Retired split role page write
+      description: >
+        Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_pages
+        or replaying users. Use PUT /v1/roles/{id}/authorization for the single
+        atomic page, capability, scope and field write path.
+      deprecated: true
       parameters:
         - name: id
           in: path
@@ -20961,46 +21007,32 @@ paths:
           schema:
             type: string
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RolePageReplaceRequest"
       responses:
-        "200":
-          description: Page grants replaced
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/RolePageData"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
+        "410":
+          description: Split page write retired; no role data changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleLegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.role.manage
-      x-action-label: 保存角色页面权限
+      x-action-label: 旧角色页面写入已退役
   /v1/roles/{id}/capabilities:
     put:
       operationId: replaceRoleCapabilities
       tags:
         - IAM Administration
-      summary: Replace an exception role's capability selections
-      description: Template roles are code-owned and return 409.
+      summary: Retired split role capability write
+      description: >
+        Permanently returns 410 LEGACY_WRITE_RETIRED without writing
+        role_capabilities or replaying users. Use
+        PUT /v1/roles/{id}/authorization for atomic authorization.
+      deprecated: true
       parameters:
         - name: id
           in: path
@@ -21008,39 +21040,21 @@ paths:
           schema:
             type: string
         - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RoleCapabilitiesRequest"
       responses:
-        "200":
-          description: Capabilities replaced
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/RoleDefinition"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
+        "410":
+          description: Split capability write retired; no role data changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleLegacyWriteRetiredEnvelope"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: iam.role.manage
-      x-action-label: 保存角色动作权限
+      x-action-label: 旧角色动作写入已退役
   /v1/roles/{id}/authorization:
     put:
       operationId: replaceRoleAuthorization

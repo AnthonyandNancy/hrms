@@ -188,40 +188,17 @@ final class RoleAdminController
 
     public function capabilities(Request $request, string $id): JsonResponse
     {
-        $principal = $this->context->requirePrincipal();
-        $data = $request->validate([
-            'capabilities' => ['required', 'array', 'min:1', 'max:64'],
-            'capabilities.*.capability' => ['required', 'string', 'max:120'],
-            'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
-            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
-            'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
-            'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
-        ]);
-
-        $payload = [
-            'role_code' => $id,
-            'capabilities' => array_values((array) $data['capabilities']),
-        ];
-        $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $payload['capabilities']);
-
-        $result = $this->commands->run(
-            definition: $this->definition('iam.role.capabilities.replace', 'iam.role.capabilities.changed'),
-            payload: $payload,
-            operation: function () use ($payload, $id): array {
-                $role = $this->roles->replaceCapabilities($id, $payload['capabilities']);
-
-                return [
-                    'http_status' => 200,
-                    'body' => $role,
-                    'resource_type' => 'role',
-                    'resource_id' => (string) $role['code'],
-                ];
-            },
-            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            'The split role capability write is retired. Use the atomic role authorization endpoint.',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/roles/'.$id.'/authorization',
+                'role_pages_written' => false,
+                'role_capabilities_written' => false,
+            ],
         );
-
-        return $this->respond($result, created: false);
     }
 
     private function definition(string $name, string $auditAction): CommandDefinition

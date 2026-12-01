@@ -371,6 +371,131 @@ paths:
         '200': { $ref: '#/components/responses/Envelope' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /roles/{id}/pages:
+    get:
+      operationId: getLegacyRolePages
+      tags: [IAM Administration]
+      summary: Compatible unified read of role page and capability authorization
+      description: Read-only compatibility projection returning page details, the role version and every selected capability grant. It never writes or replays users.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: Role page grants
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [role_code, version, pages, page_codes, capabilities]
+                        properties:
+                          role_code: { type: string }
+                          version: { type: integer, minimum: 1 }
+                          pages:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+                          page_codes:
+                            type: array
+                            items: { type: string }
+                          capabilities:
+                            type: array
+                            items: { type: object, additionalProperties: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-capability: iam.role.manage
+    put:
+      operationId: retireRolePagesWrite
+      tags: [IAM Administration]
+      summary: Retired split role page write
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_pages or replaying users.
+      deprecated: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Split page write retired; no role data changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: iam.role.manage
+      x-action-label: 旧角色页面写入已退役
+  /roles/{id}/capabilities:
+    put:
+      operationId: retireRoleCapabilitiesWrite
+      tags: [IAM Administration]
+      summary: Retired split role capability write
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_capabilities or replaying users.
+      deprecated: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Split capability write retired; no role data changed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: iam.role.manage
+      x-action-label: 旧角色动作写入已退役
+  /roles/{id}/authorization:
+    put:
+      operationId: replaceRoleAuthorization
+      tags: [IAM Administration]
+      summary: Save role page, action, scope and field authorization atomically
+      description: >
+        Requires expected_version and the published catalog_version. The role
+        lock, catalog revision check, page reads, action ownership, anchor
+        coverage, one page/capability replacement, one user replay and audit
+        all commit or roll back together.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/IdempotencyKeyRequired' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAuthorizationRequest'
+      responses:
+        '200':
+          description: Authorization replaced
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: iam.role.manage
+      x-action-label: 保存角色授权
   /capabilities:
     get:
       operationId: listCapabilities
@@ -2236,6 +2361,55 @@ components:
                 catalog_version: { type: integer, minimum: 0 }
                 read_only: { type: boolean, const: true }
                 writes_performed: { type: boolean, const: false }
+    RoleAuthorizationRequest:
+      type: object
+      required: [pages, capabilities, expected_version, catalog_version]
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        catalog_version:
+          type: integer
+          minimum: 0
+        pages:
+          type: array
+          maxItems: 160
+          items: { type: string }
+        capabilities:
+          type: array
+          maxItems: 512
+          items:
+            type: object
+            required: [capability, anchor_type, field_profile]
+            properties:
+              capability: { type: string }
+              anchor_type:
+                type: string
+                enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY, CASE, PAYROLL_RUN]
+              anchor_mode:
+                type: string
+                enum: [FIXED, BINDING]
+              anchor_key: { type: string, maxLength: 64 }
+              anchor_id: { type: [integer, 'null'], minimum: 1 }
+              field_profile:
+                type: string
+                enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED]
+        reason: { type: [string, 'null'], maxLength: 255 }
+    RoleLegacyWriteRetiredEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string, const: LEGACY_WRITE_RETIRED }
+        message: { type: string }
+        data:
+          type: object
+          required: [reason, replacement, role_pages_written, role_capabilities_written]
+          properties:
+            reason: { type: string, const: LEGACY_WRITE_RETIRED }
+            replacement: { type: string }
+            role_pages_written: { type: boolean, const: false }
+            role_capabilities_written: { type: boolean, const: false }
+        request_id: { type: string }
     LegacyWriteRetiredEnvelope:
       type: object
       required:

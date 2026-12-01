@@ -111,14 +111,18 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             7,
         );
 
-        $this->putJson('/v1/roles/'.$targetRole->code.'/capabilities', [
+        $this->putJson('/v1/roles/'.$targetRole->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::ORG_UNIT->value,
                 'anchor_id' => 8,
                 'field_profile' => FieldProfile::P1_INTERNAL->value,
             ]],
-        ], ['Idempotency-Key' => 'legacy-role-cap-out-of-scope'] + $headers)
+            'reason' => 'Synthetic out-of-scope atomic role save.',
+        ], ['Idempotency-Key' => 'legacy-role-auth-out-of-scope'] + $headers)
             ->assertForbidden()
             ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
 
@@ -575,6 +579,13 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             ]);
 
         return $user;
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
     }
 
     private function ordinaryRole(string $code): Role
