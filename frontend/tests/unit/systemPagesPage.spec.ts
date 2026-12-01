@@ -924,6 +924,73 @@ describe('DB-published page management workspace', () => {
     )
   })
 
+  it('shows uncompiled retired relations as read-only history without resubmitting them', async () => {
+    const historicalAction = {
+      ...pagePermissionDetail.actions[0],
+      action_key: 'people.employee.legacy-import',
+      label_zh: '旧版员工导入',
+      sort_order: 30,
+      state: 'RETIRED',
+    }
+    const detailWithHistory = {
+      ...pagePermissionDetail,
+      actions: [...pagePermissionDetail.actions, historicalAction],
+    }
+    const archiveRelation = {
+      action_key: 'people.employee.archive',
+      capability_code: 'people.employee.archive',
+      sort_order: 40,
+      state: 'ACTIVE',
+    }
+    const archiveCandidate = pagePermissionDetail.available_actions[1]
+    resource.get.mockResolvedValue(detailWithHistory)
+    resource.put.mockResolvedValue({
+      ...detailWithHistory,
+      page: { ...detailWithHistory.page, version: 4 },
+      version: 4,
+      actions: [...detailWithHistory.actions, { ...archiveCandidate, ...archiveRelation }],
+      available_actions: [pagePermissionDetail.available_actions[0], { ...archiveCandidate, selected: true }],
+    })
+    const wrapper = mount(PagePermissionDrawer, {
+      props: { modelValue: true, pageCode: 'hr-employees', canWrite: true },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const historyBadge = `[data-testid="page-permission-retired-${historicalAction.action_key}"]`
+    const historyRow = () => wrapper.get(historyBadge).element.closest('li')
+    expect.soft(historyRow()?.textContent).toContain('旧版员工导入')
+    expect.soft(wrapper.get(historyBadge).text()).toContain('历史保留（只读）')
+    expect.soft(historyRow()?.querySelector('button')).toBeNull()
+    expect(wrapper.find(`[data-testid="page-permission-add-${historicalAction.action_key}"]`).exists()).toBe(false)
+
+    await wrapper.get('[data-testid="page-permission-add-people.employee.archive"]').trigger('click')
+    await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).toHaveBeenCalledWith(
+      '/v1/system/pages/hr-employees/permissions',
+      expect.objectContaining({
+        actions: [
+          {
+            action_key: 'people.employee.create',
+            capability_code: 'people.employee.manage',
+            sort_order: 10,
+            state: 'ACTIVE',
+          },
+          archiveRelation,
+        ],
+        confirm_remove_orphans: false,
+      }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect(wrapper.get('[data-testid="page-permission-add-people.employee.archive"]').text()).toBe('已关联')
+    expect(wrapper.get(historyBadge).text()).toContain('历史保留（只读）')
+    expect(historyRow()?.querySelector('button')).toBeNull()
+    wrapper.unmount()
+  })
+
   it('requires an explicit confirmation before retrying an orphaned capability removal', async () => {
     resource.get.mockResolvedValue(pagePermissionDetail)
     resource.put.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'orphan confirmation required', {

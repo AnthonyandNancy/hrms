@@ -180,8 +180,12 @@ async function load(): Promise<void> {
   }
 }
 
+function isReadOnlyHistory(key: string): boolean {
+  return existingByKey.value.get(key)?.state === 'RETIRED' && !availableByKey.value.has(key)
+}
+
 function toggle(key: string): void {
-  if (!props.canWrite) return
+  if (!props.canWrite || isReadOnlyHistory(key)) return
   selectedKeys.value = selectedSet.value.has(key)
     ? selectedKeys.value.filter((entry) => entry !== key)
     : [...selectedKeys.value, key]
@@ -206,7 +210,9 @@ function buildPayload(confirmRemoveOrphans: boolean): PagePermissionPayload | nu
     ...(detail.value.actions ?? []).map((action) => action.sort_order),
   )
 
+  // Uncompiled retired relations remain visible, but only the server preserves them on replace.
   const actions = selectedKeys.value
+    .filter((key) => !isReadOnlyHistory(key))
     .map((key) => {
       const current = existing.get(key)
       if (current !== undefined) {
@@ -458,7 +464,7 @@ onMounted(() => {
                   class="plain-chip"
                   :data-testid="`page-permission-retired-${action.action_key}`"
                 >
-                  已退役
+                  {{ isReadOnlyHistory(action.action_key) ? '已退役 · 历史保留（只读）' : '已退役' }}
                 </span>
                 <p class="mono muted small">{{ action.capability_code }}</p>
                 <p v-if="(action.shared_page_count ?? 0) > 0" class="small muted">
@@ -466,7 +472,7 @@ onMounted(() => {
                 </p>
               </div>
               <el-button
-                v-if="props.canWrite"
+                v-if="props.canWrite && !isReadOnlyHistory(action.action_key)"
                 plain
                 size="small"
                 data-testid="page-permission-remove-selected"
