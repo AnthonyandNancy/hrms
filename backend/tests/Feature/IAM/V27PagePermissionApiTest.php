@@ -19,6 +19,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\RoleAuthorityPlanner;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -1108,9 +1109,9 @@ final class V27PagePermissionApiTest extends TestCase
         array $bindingOverrides,
         array $roleOverrides,
         bool $isCurrent,
+        string $now,
     ): void {
-        // In the configured company timezone this is already December 1.
-        $this->clock->setNow('2026-11-30T18:00:00Z');
+        $this->clock->setNow($now);
         [, $pageAdminHeaders] = $this->wildcardActor();
         $this->createAndPublishPage($pageAdminHeaders, 'system-users', 0);
         [$actor, $headers] = $this->limitedActor(['iam.permission.read', 'iam.user.read', 'iam.role.manage']);
@@ -1145,7 +1146,15 @@ final class V27PagePermissionApiTest extends TestCase
             'reason' => 'Synthetic preview role binding.',
             ...$bindingOverrides,
         ]);
-        $window = ['valid_from' => '2026-12-01', 'valid_to' => '2026-12-31'];
+        $bindingSnapshot = [];
+        foreach (['auth_version', 'state', 'revoked_at', 'valid_from', 'valid_to'] as $field) {
+            $bindingSnapshot[$field] = $binding->getRawOriginal($field);
+        }
+        $planner = app(RoleAuthorityPlanner::class);
+        $plannerHasRole = $planner->effectiveUserRoles($target, 2)
+            ->contains(static fn (UserRole $effectiveRole): bool => (string) $effectiveRole->role_code === (string) $role->code);
+        $this->assertSame($isCurrent, $plannerHasRole, 'The matrix expectation must match RoleAuthorityPlanner UTC-day semantics.');
+        $window = ['valid_from' => '2026-11-30', 'valid_to' => '2026-12-02'];
         $previewPayload = [
             'change_type' => 'USER',
             'user_id' => (int) $target->id,
@@ -1162,32 +1171,36 @@ final class V27PagePermissionApiTest extends TestCase
             $this->assertTrue($this->containsBlockerReason($preview, 'ROLE_INACTIVE'));
         } elseif (! $isCurrent) {
             $this->assertTrue($this->containsBlockerReason($preview, 'PRIVILEGE_ESCALATION_FORBIDDEN'));
+            $this->assertTrue($this->containsBlockerReason($preview, 'SOD_RISK_NOT_ACKNOWLEDGED'));
         } else {
             $this->assertSame([], $preview['blockers']);
         }
-        $persistedBinding = $binding->refresh();
-        foreach (['auth_version', 'state', 'revoked_at', 'valid_from', 'valid_to'] as $field) {
-            $this->assertSame($binding->getRawOriginal($field), $persistedBinding->getRawOriginal($field));
+        $persistedBinding = UserRole::query()->whereKey($binding->id)->firstOrFail();
+        foreach ($bindingSnapshot as $field => $value) {
+            $this->assertSame($value, $persistedBinding->getRawOriginal($field));
         }
         $this->assertSame(1, UserRole::query()->where('user_id', $target->id)->count());
         $this->assertSame(2, (int) $target->refresh()->auth_version);
     }
 
     /**
-     * @return array<string, array{array<string, int|string|null>, array<string, string>, bool}>
+     * @return array<string, array{array<string, int|string|null>, array<string, string>, bool, string}>
      */
     public static function userRoleValidityCases(): array
     {
+        $utcNow = '2026-11-30T18:00:00Z';
+
         return [
-            'previous authorization generation' => [['auth_version' => 1], [], false],
-            'revoked timestamp' => [['revoked_at' => '2026-11-15 00:00:00'], [], false],
-            'inactive binding state' => [['state' => 'REVOKED'], [], false],
-            'future binding at next business day start' => [['valid_from' => '2026-12-02 00:00:00'], [], false],
-            'binding ending at business day start' => [['valid_to' => '2026-12-01 00:00:00'], [], false],
-            'disabled role' => [[], ['status' => 'DISABLED'], false],
-            'role expiring at the current instant' => [[], ['expires_at' => '2026-11-30 18:00:00'], false],
-            'open-ended binding starting within the business day' => [['valid_from' => '2026-12-01 12:00:00'], [], true],
-            'finite binding ending within the business day' => [['valid_to' => '2026-12-01 00:00:01'], [], true],
+            'previous authorization generation' => [['auth_version' => 1], [], false, $utcNow],
+            'revoked timestamp' => [['revoked_at' => '2026-11-15 00:00:00'], [], false, $utcNow],
+            'inactive binding state' => [['state' => 'REVOKED'], [], false, $utcNow],
+            'binding begins tomorrow in UTC after local date rolled over' => [['valid_from' => '2026-12-01 12:00:00'], [], false, $utcNow],
+            'binding end at local day start remains current in UTC day' => [['valid_to' => '2026-12-01 00:00:00'], [], true, $utcNow],
+            'disabled role' => [[], ['status' => 'DISABLED'], false, $utcNow],
+            'role expiring at the current instant' => [[], ['expires_at' => '2026-11-30 18:00:00'], false, $utcNow],
+            'open-ended binding starting within both current days' => [['valid_from' => '2026-11-30 12:00:00'], [], true, $utcNow],
+            'finite binding ending within both current days' => [['valid_to' => '2026-12-01 12:00:00'], [], true, $utcNow],
+            'normal company date agrees with UTC date' => [['valid_from' => '2026-12-01 12:00:00'], [], true, '2026-12-01T04:00:00Z'],
         ];
     }
 

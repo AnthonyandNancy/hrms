@@ -491,7 +491,7 @@ final class AuthorizationPreviewController
             throw new NotFoundOrForbiddenException;
         }
 
-        $businessDate = $this->businessDates->today()->value();
+        $businessDate = $this->clock->now()->toDateString();
         $now = $this->clock->now();
         $currentRoles = UserRole::query()
             ->where('user_id', $userId)
