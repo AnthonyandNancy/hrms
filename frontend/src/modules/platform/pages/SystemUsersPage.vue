@@ -55,10 +55,6 @@ const createOpen = ref(false)
 
 const roleDrawerOpen = ref(false)
 const selectedUser = ref<UserRow | null>(null)
-const roleBindings = ref<UserRoleRow[]>([])
-const roleHistory = ref<UserRoleRow[]>([])
-const roleExpectedVersion = ref<number | null>(null)
-const roleCatalogVersion = ref<number | null>(null)
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
@@ -187,17 +183,34 @@ async function loadRoles(): Promise<void> {
     const payload = await resourceGet<unknown>('/v1/roles')
     roleChoices.value = rowsFrom(payload, 'roles').map((role) => {
       const capabilities = Array.isArray(role.capabilities) ? role.capabilities : []
-      const anchorTypes = [...new Set(capabilities.flatMap((capability) => {
-        if (typeof capability !== 'object' || capability === null) return []
-        const anchorType = (capability as Record<string, unknown>).anchor_type
-        return typeof anchorType === 'string' && anchorType !== '' ? [anchorType] : []
-      }))]
+      const parameters = new Map<string, string>()
+      let parameterError = ''
+      for (const value of capabilities) {
+        if (typeof value !== 'object' || value === null) continue
+        const grant = value as Record<string, unknown>
+        if (grant.anchor_mode !== 'BINDING') continue
+        const key = typeof grant.anchor_key === 'string' ? grant.anchor_key.trim() : ''
+        const anchorType = typeof grant.anchor_type === 'string' ? grant.anchor_type : ''
+        if (key === '' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {
+          parameterError = '无法识别的角色绑定范围，已阻止分配。'
+          continue
+        }
+        const previousType = parameters.get(key)
+        if (previousType !== undefined && previousType !== anchorType) {
+          parameterError = '角色目录存在冲突的绑定参数，已阻止分配。'
+          continue
+        }
+        parameters.set(key, anchorType)
+      }
+      const bindingParameters = [...parameters.entries()].map(([key, anchor_type]) => ({ key, anchor_type }))
       return {
         code: rowText(role, 'code', ''),
         name: rowText(role, 'name', rowText(role, 'code', '')),
         is_template: role.is_template === true,
         page_count: typeof role.page_count === 'number' ? role.page_count : undefined,
-        anchor_types: anchorTypes,
+        parameters: bindingParameters,
+        anchor_types: [...new Set(bindingParameters.map((parameter) => parameter.anchor_type))],
+        parameter_error: parameterError,
       }
     })
   } catch (reason) {
@@ -214,30 +227,12 @@ function openCreate(): void {
   createOpen.value = true
 }
 
-async function openRoleDrawer(user: PlatformRow): Promise<void> {
+function openRoleDrawer(user: PlatformRow): void {
   actionError.value = ''
   actionMessage.value = ''
-  const normalized = normalizedUser(user)
-  selectedUser.value = normalized
-  roleBindings.value = []
-  roleHistory.value = []
-  roleExpectedVersion.value = null
-  roleCatalogVersion.value = null
+  selectedUser.value = normalizedUser(user)
   roleDrawerOpen.value = true
   if (roleChoices.value.length === 0 && !rolePermissionDenied.value) void loadRoles()
-  try {
-    const payload = await resourceGet<Record<string, unknown>>(`/v1/users/${normalized.id}/role-bindings`)
-    const userSnapshot = payload.user as Record<string, unknown> | undefined
-    if (userSnapshot && typeof userSnapshot.display_name === 'string') {
-      selectedUser.value = { ...normalized, display_name: userSnapshot.display_name }
-    }
-    roleExpectedVersion.value = Number(payload.expected_version)
-    roleCatalogVersion.value = Number(payload.catalog_version)
-    roleBindings.value = Array.isArray(payload.current) ? payload.current as UserRoleRow[] : []
-    roleHistory.value = Array.isArray(payload.history) ? payload.history as UserRoleRow[] : []
-  } catch (reason) {
-    actionError.value = friendlyError(reason)
-  }
 }
 
 async function openPreview(user: PlatformRow): Promise<void> {
@@ -562,10 +557,6 @@ onMounted(async () => {
       v-model="roleDrawerOpen"
       :user-id="selectedUser?.id ?? null"
       :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
-      :current-roles="roleBindings"
-      :history-rows="roleHistory"
-      :expected-version-value="roleExpectedVersion"
-      :catalog-version-value="roleCatalogVersion"
       :role-choices="roleChoices"
       :role-choices-loading="roleLoading"
       :role-choices-permission-denied="rolePermissionDenied"

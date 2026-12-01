@@ -30,6 +30,7 @@ export type RoleChoice = {
   page_count?: number
   anchor_types?: string[]
   parameters?: Array<{ key: string; anchor_type: string }>
+  parameter_error?: string
 }
 type DraftBinding = {
   binding_id?: string
@@ -37,6 +38,10 @@ type DraftBinding = {
   parameters: BindingParameter[]
   valid_from: string
   valid_to: string | null
+  original_valid_from?: string | null
+  original_valid_to?: string | null
+  original_valid_from_input?: string
+  original_valid_to_input?: string | null
 }
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -62,15 +67,37 @@ const reason = ref('')
 const error = ref('')
 const submitting = ref(false)
 const loading = ref(false)
+let requestGeneration = 0
 const todayUtc = new Date().toISOString().slice(0, 10)
 function formatUtcInstant(value: string): string {
   const instant = new Date(value)
   if (Number.isNaN(instant.getTime())) return ''
   return instant.toISOString().slice(0, 16)
 }
+function historyDate(value: string | null | undefined): string {
+  if (!value) return '未设'
+  const instant = new Date(value)
+  return Number.isNaN(instant.getTime()) ? '日期不可用' : instant.toISOString().slice(0, 10)
+}
+function utcMillis(value: string): number | null {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
+  if (!match) return null
+  const [, yearText, monthText, dayText, hourText, minuteText] = match
+  const year = Number(yearText)
+  const month = Number(monthText)
+  const day = Number(dayText)
+  const hour = Number(hourText)
+  const minute = Number(minuteText)
+  const milliseconds = Date.UTC(year, month - 1, day, hour, minute)
+  const parsed = new Date(milliseconds)
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day || parsed.getUTCHours() !== hour || parsed.getUTCMinutes() !== minute) return null
+  return milliseconds
+}
+function validUtcDateTime(value: string): boolean { return utcMillis(value) !== null }
 function toUtcIso(value: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) throw new Error('请输入有效的 UTC 时间。')
-  return new Date(`${value}:00Z`).toISOString()
+  const milliseconds = utcMillis(value)
+  if (milliseconds === null) throw new Error('请输入有效的 UTC 日期时间。')
+  return new Date(milliseconds).toISOString()
 }
 const added = computed(() => draft.value.filter((item) => !item.binding_id))
 const removed = computed(() => rows.value.filter((row) => !draft.value.some((item) => item.binding_id === row.binding_id)))
@@ -86,11 +113,17 @@ const anchorLabels: Record<string, string> = {
   ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批案例', PAYROLL_RUN: '工资批次',
 }
 function toDraft(row: UserRoleRow): DraftBinding {
+  const validFromInput = row.valid_from ? formatUtcInstant(row.valid_from) : `${todayUtc}T00:00`
+  const validToInput = row.valid_to ? formatUtcInstant(row.valid_to) : null
   return {
     ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
     parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })),
-    valid_from: row.valid_from ? formatUtcInstant(row.valid_from) : `${todayUtc}T00:00`,
-    valid_to: row.valid_to ? formatUtcInstant(row.valid_to) : null,
+    valid_from: validFromInput,
+    valid_to: validToInput,
+    original_valid_from: row.valid_from ?? null,
+    original_valid_to: row.valid_to ?? null,
+    original_valid_from_input: validFromInput,
+    original_valid_to_input: validToInput,
   }
 }
 function setRows(value: UserRoleRow[]): void {
@@ -98,12 +131,14 @@ function setRows(value: UserRoleRow[]): void {
   draft.value = rows.value.map(toDraft)
   selectedAnchors.value = draft.value.map((item) => item.parameters.map((parameter) => parameter.anchor_id ?? null))
 }
-async function loadBindings(): Promise<void> {
-  if (props.userId === null) return
+async function loadBindings(generation: number): Promise<void> {
+  const userId = props.userId
+  if (userId === null) return
   loading.value = true
   error.value = ''
   try {
-    const response = await resourceGet<Record<string, unknown>>(`/v1/users/${props.userId}/role-bindings`)
+    const response = await resourceGet<Record<string, unknown>>(`/v1/users/${userId}/role-bindings`)
+    if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
     const user = response.user as Record<string, unknown> | undefined
     displayName.value = typeof user?.display_name === 'string' ? user.display_name : props.username
     expectedVersion.value = Number(response.expected_version)
@@ -112,12 +147,17 @@ async function loadBindings(): Promise<void> {
     history.value = Array.isArray(response.history) ? response.history as UserRoleRow[] : []
     setRows(rows.value)
   } catch (cause) {
+    if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
     rows.value = []
     history.value = []
     error.value = errorCopy(cause)
-  } finally { loading.value = false }
+  } finally {
+    if (generation === requestGeneration) loading.value = false
+  }
 }
 function reset(): void {
+  requestGeneration += 1
+  const generation = requestGeneration
   expectedVersion.value = null
   catalogVersion.value = null
   rows.value = []
@@ -134,13 +174,19 @@ function reset(): void {
     displayName.value = props.username
     setRows(props.currentRoles ?? [])
   } else {
-    void loadBindings()
+    void loadBindings(generation)
   }
 }
-watch(() => [props.modelValue, props.userId] as const, ([open]) => { if (open) reset() }, { immediate: true })
+watch(() => [props.modelValue, props.userId] as const, ([open]) => {
+  if (open) reset()
+  else {
+    requestGeneration += 1
+    loading.value = false
+  }
+}, { immediate: true })
 watch(() => props.currentRoles, (value) => { if (!props.modelValue && value.length) rows.value = value }, { deep: true })
 function addBinding(code: string): void {
-  if (submitting.value) return
+  if (submitting.value || props.roleChoices.find((item) => item.code === code)?.parameter_error) return
   const parameters = parametersByRole(code).map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
   draft.value.push({ role_code: code, parameters, valid_from: `${todayUtc}T00:00`, valid_to: null })
   selectedAnchors.value.push(parameters.map(() => null))
@@ -164,10 +210,11 @@ function hasOverlap(bindings: DraftBinding[]): boolean {
     const item = bindings[index]!
     for (const other of bindings.slice(index + 1)) {
       if (item.role_code !== other.role_code || JSON.stringify(item.parameters) !== JSON.stringify(other.parameters)) continue
-      const itemStart = new Date(item.valid_from).getTime()
-      const otherStart = new Date(other.valid_from).getTime()
-      const itemEnd = item.valid_to ? new Date(item.valid_to).getTime() : Infinity
-      const otherEnd = other.valid_to ? new Date(other.valid_to).getTime() : Infinity
+      const itemStart = utcMillis(item.valid_from)
+      const otherStart = utcMillis(other.valid_from)
+      const itemEnd = item.valid_to ? utcMillis(item.valid_to) : Infinity
+      const otherEnd = other.valid_to ? utcMillis(other.valid_to) : Infinity
+      if (itemStart === null || otherStart === null || itemEnd === null || otherEnd === null) continue
       if (itemStart <= otherEnd && otherStart <= itemEnd) return true
     }
   }
@@ -185,7 +232,8 @@ async function save(): Promise<void> {
   if (reason.value.trim().length < 3) { error.value = '请填写至少 3 个字符的变更原因。'; return }
   if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null) { error.value = '授权版本尚未加载，请刷新后重试。'; return }
   if (draft.value.some((item) => item.parameters.some((parameter) => !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id <= 0))) { error.value = '请选择每项授权的业务范围。'; return }
-  if (draft.value.some((item) => item.valid_to && new Date(item.valid_to) <= new Date(item.valid_from))) { error.value = '有效期截止时间必须晚于起始时间。'; return }
+  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 UTC 日期时间。'; return }
+  if (draft.value.some((item) => item.valid_to && item.valid_to !== '' && utcMillis(item.valid_to)! <= utcMillis(item.valid_from)!)) { error.value = '有效期截止时间必须晚于起始时间。'; return }
   if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
   submitting.value = true
   try {
@@ -194,7 +242,12 @@ async function save(): Promise<void> {
       bindings: draft.value.map((item) => ({
         ...(item.binding_id ? { binding_id: item.binding_id } : {}), role_code: item.role_code,
         parameters: item.parameters.map((parameter) => ({ key: parameter.key, anchor_type: parameter.anchor_type, anchor_id: parameter.anchor_id })),
-        valid_from: toUtcIso(item.valid_from), valid_to: item.valid_to ? toUtcIso(item.valid_to) : null,
+        valid_from: item.binding_id && item.valid_from === item.original_valid_from_input && item.original_valid_from !== null && item.original_valid_from !== undefined
+          ? item.original_valid_from
+          : toUtcIso(item.valid_from),
+        valid_to: item.valid_to === item.original_valid_to_input
+          ? item.original_valid_to ?? null
+          : item.valid_to ? toUtcIso(item.valid_to) : null,
       })), reason: reason.value.trim(),
     }, { idempotencyKey: `user-role-bindings-${props.userId}-${Date.now()}` })
     emit('saved')
@@ -215,7 +268,7 @@ async function save(): Promise<void> {
         <h3 class="section-title">当前角色绑定</h3>
         <p class="muted small">有效期按 UTC instant 显示与编辑；不代表公司业务日期，时区展示待公司业务日历契约。</p>
         <el-button v-if="!expectedVersion" text size="small" data-testid="role-retry" @click="loadBindings">刷新授权</el-button>
-        <p v-if="rows.length === 0" class="muted">该用户尚未分配角色。</p>
+        <p v-if="draft.length === 0" class="muted">该用户尚未分配角色。</p>
         <ul v-else class="role-list">
           <li v-for="(binding, index) in draft" :key="binding.binding_id ?? `new-${index}`" class="role-list__item" :data-testid="'role-binding-row'">
             <div class="binding-fields">
@@ -242,9 +295,9 @@ async function save(): Promise<void> {
         <h3 class="section-title">添加绑定实例</h3>
         <p v-if="props.roleChoicesPermissionDenied" class="inline-warning">当前账号没有读取角色目录的权限，暂时无法分配角色。</p>
         <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
-        <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><el-button link :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
+        <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
       </section>
-      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? new Date(item.valid_from).toISOString().slice(0, 10) : '未设起始时间' }} 至 {{ item.valid_to ? new Date(item.valid_to).toISOString().slice(0, 10) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
+      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
   </FormDrawer>

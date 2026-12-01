@@ -44,9 +44,9 @@ const users = [
 ]
 
 const roles = [
-  { code: 'HR_SPECIALIST', name: '人事专员' },
-  { code: 'HR_ADMIN', name: '人事管理员' },
-  { code: 'PAYROLL_SPECIALIST', name: '薪酬专员', capabilities: [{ anchor_type: 'ORG_UNIT' }, { anchor_type: 'PAYROLL_RUN' }] },
+  { code: 'HR_SPECIALIST', name: '人事专员', capabilities: [] },
+  { code: 'HR_ADMIN', name: '人事管理员', capabilities: [] },
+  { code: 'PAYROLL_SPECIALIST', name: '薪酬专员', capabilities: [{ anchor_mode: 'BINDING', anchor_key: 'department', anchor_type: 'ORG_UNIT' }, { anchor_mode: 'BINDING', anchor_key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] },
 ]
 
 const preview = {
@@ -172,6 +172,80 @@ function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: stri
 }
 
 describe('system users permissions management', () => {
+  it('builds role binding parameters from exact BINDING capability keys and ignores FIXED grants', async () => {
+    resourceGet.mockImplementation((path: string) => {
+      if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [{
+        code: 'MULTI_SCOPE', name: '合成多范围角色', capabilities: [
+          { capability: 'people.employee.read', anchor_mode: 'FIXED', anchor_type: 'COMPANY', anchor_key: '0' },
+          { capability: 'people.employee.read', anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'department_primary' },
+          { capability: 'people.employee.read', anchor_mode: 'BINDING', anchor_type: 'ORG_SUBTREE', anchor_key: 'department_secondary' },
+          { capability: 'workflow.case.read', anchor_mode: 'BINDING', anchor_type: 'CASE', anchor_key: 'case_id' },
+        ],
+      }] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({
+        user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [],
+      })
+      return Promise.resolve({})
+    })
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="role-add-MULTI_SCOPE"]').trigger('click')
+    const departments = wrapper.findAllComponents({ name: 'DepartmentPicker' })
+    expect(departments).toHaveLength(2)
+    const cases = wrapper.findAllComponents({ name: 'CasePicker' })
+    expect(cases).toHaveLength(1)
+    departments[0]!.vm.$emit('update:modelValue', 21)
+    departments[1]!.vm.$emit('update:modelValue', 35)
+    cases[0]!.vm.$emit('update:modelValue', 88)
+    await wrapper.get('[data-testid="role-reason"]').setValue('多范围角色参数验证')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+    const payload = resourcePut.mock.calls[0]?.[1]
+    expect(payload.bindings[0].parameters).toEqual([
+      { key: 'department_primary', anchor_type: 'ORG_UNIT', anchor_id: 21 },
+      { key: 'department_secondary', anchor_type: 'ORG_SUBTREE', anchor_id: 35 },
+      { key: 'case_id', anchor_type: 'CASE', anchor_id: 88 },
+    ])
+    expect(JSON.stringify(payload)).not.toContain('COMPANY')
+  })
+
+  it('fails closed on unknown BINDING anchors and conflicting duplicate parameter keys', async () => {
+    resourceGet.mockImplementation((path: string) => {
+      if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [
+        { code: 'UNKNOWN_SCOPE', name: '未知范围', capabilities: [{ anchor_mode: 'BINDING', anchor_type: 'REMOTE_UNKNOWN', anchor_key: 'remote' }] },
+        { code: 'CONFLICTING_SCOPE', name: '冲突范围', capabilities: [
+          { anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'scope' },
+          { anchor_mode: 'BINDING', anchor_type: 'CASE', anchor_key: 'scope' },
+        ] },
+        { code: 'VALID_SCOPE', name: '有效范围', capabilities: [{ anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'department' }] },
+      ] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      return Promise.resolve({})
+    })
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="role-add-UNKNOWN_SCOPE"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="role-add-CONFLICTING_SCOPE"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="role-parameter-error-UNKNOWN_SCOPE"]').text()).toContain('无法识别')
+    expect(wrapper.get('[data-testid="role-parameter-error-CONFLICTING_SCOPE"]').text()).toContain('冲突')
+    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
+    expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(0)
+    await wrapper.get('[data-testid="role-add-VALID_SCOPE"]').trigger('click')
+    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(1)
+    wrapper.findComponent({ name: 'DepartmentPicker' }).vm.$emit('update:modelValue', 21)
+    await wrapper.get('[data-testid="role-reason"]').setValue('只保存有效目录项')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({
+      role_code: 'VALID_SCOPE', parameters: [{ key: 'department', anchor_type: 'ORG_UNIT', anchor_id: 21 }],
+    })])
+  })
+
   it('shows real roles from the user list instead of the privileged flag', async () => {
     const wrapper = await mountPage()
     expect(wrapper.find('[data-testid="user-roles"]').text()).toBe('HR_SPECIALIST')
@@ -184,6 +258,7 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
     expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
+    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users/12/role-bindings')).toHaveLength(1)
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
     await wrapper.get('[data-testid="binding-to-0"]').setValue('2027-02-01T00:00')
     await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic atomic assignment')
@@ -194,7 +269,7 @@ describe('system users permissions management', () => {
     expect(resourcePut.mock.calls[0]?.[1]).toMatchObject({
       expected_version: 3, catalog_version: 12, reason: 'Synthetic atomic assignment',
       bindings: [expect.objectContaining({
-        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01T00:00:00.000Z', valid_to: '2027-02-01T00:00:00.000Z',
+        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01T00:00:00Z', valid_to: '2027-02-01T00:00:00.000Z',
       })],
     })
     expect(resourcePut.mock.calls[0]?.[2]).toMatchObject({ idempotencyKey: expect.any(String) })
