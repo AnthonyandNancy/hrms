@@ -154,7 +154,7 @@ async function submit(): Promise<void> {
         {{ row.startLocalTime ?? '——' }} – {{ row.endLocalTime ?? '——' }}<span v-if="row.crossesMidnight">（跨夜）</span>
       </template>
     </DataTable>
-    <FormDialog v-model="formOpen" title="新增排班" size="sm">
+    <FormDialog v-model="formOpen" title="新增排班" size="sm" :confirm-loading="saving">
       <BusinessForm :model="form" :columns="1" data-testid="attendance-schedule-form" @submit="submit">
         <BusinessField label="员工" prop="employmentId">
           <EmployeePicker
@@ -177,13 +177,13 @@ async function submit(): Promise<void> {
             />
           </el-select>
         </BusinessField>
-        <template #actions>
-          <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
-          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-schedule-submit">
-            {{ saving ? '保存中…' : '保存排班' }}
-          </el-button>
-        </template>
       </BusinessForm>
+      <template #footer="{ cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="attendance-schedule-submit" @click="submit">
+          {{ saving ? '保存中…' : '保存排班' }}
+        </el-button>
+      </template>
     </FormDialog>
   </section>
 </template>

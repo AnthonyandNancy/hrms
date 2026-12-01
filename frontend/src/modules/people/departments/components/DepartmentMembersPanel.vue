@@ -253,7 +253,7 @@ function memberLabel(member: DepartmentMember | null): string {
       <el-button type="primary" data-testid="member-add-open" @click="addOpen = true">调入成员</el-button>
     </div>
 
-    <FormDialog v-model="addOpen" title="调入成员" size="sm">
+    <FormDialog v-model="addOpen" title="调入成员" size="sm" :confirm-loading="adding">
       <BusinessForm
         class="department-member-form"
         :model="addFormModel"
@@ -274,13 +274,13 @@ function memberLabel(member: DepartmentMember | null): string {
         <BusinessField label="调整原因" prop="reason" :error="firstFieldError('reason')" data-testid="member-field-error-reason">
           <el-input v-model="draft.reason" maxlength="255" data-testid="member-reason" autocomplete="off" />
         </BusinessField>
-        <template #actions>
-          <el-button :disabled="adding" @click="addOpen = false">取消</el-button>
-          <el-button type="primary" :loading="adding" :disabled="adding" data-testid="member-add" @click="submitAdd">
-            {{ adding ? '提交中…' : '调入成员' }}
-          </el-button>
-        </template>
       </BusinessForm>
+      <template #footer="{ cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="member-add" @click="submitAdd">
+          {{ adding ? '提交中…' : '调入成员' }}
+        </el-button>
+      </template>
 
       <p v-if="addError" class="department-form__error" role="alert" data-testid="member-add-error">
         提交内容未通过校验：{{ addError.message }}

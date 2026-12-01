@@ -478,7 +478,7 @@ watch(
         </div>
       </ActionGate>
 
-      <FormDialog v-model="uploadOpen" title="上传附件" size="sm" :data-testid="'file-upload'">
+      <FormDialog v-model="uploadOpen" title="上传附件" size="sm" :data-testid="'file-upload'" :confirm-loading="upload.uploading">
         <BusinessForm class="file-upload__form" :model="uploadFormModel" :columns="1" @submit="submitUpload">
           <BusinessField label="文件" prop="file">
             <el-upload
@@ -517,19 +517,19 @@ watch(
           <p v-if="upload.localError" class="file-upload__error" role="alert" data-testid="file-upload-error">
             {{ upload.localError }}
           </p>
-          <template #actions>
-            <el-button :disabled="upload.uploading" @click="uploadOpen = false">取消</el-button>
-            <el-button
-              type="primary"
-              :loading="upload.uploading"
-              :disabled="upload.uploading"
-              data-testid="file-upload-submit"
-              @click="submitUpload"
-            >
-              {{ upload.uploading ? '上传中…' : '上传' }}
-            </el-button>
-          </template>
         </BusinessForm>
+        <template #footer="{ cancel, loading: confirmLoading }">
+          <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+          <el-button
+            type="primary"
+            :loading="confirmLoading"
+            :disabled="confirmLoading"
+            data-testid="file-upload-submit"
+            @click="submitUpload"
+          >
+            {{ upload.uploading ? '上传中…' : '上传' }}
+          </el-button>
+        </template>
       </FormDialog>
 
       <p class="file-list__retention-note">

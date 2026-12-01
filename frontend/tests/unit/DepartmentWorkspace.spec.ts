@@ -425,6 +425,11 @@ describe('department workspace', () => {
     // The add-member form lives in a dialog opened from the panel entry.
     await panel.get('[data-testid="member-add-open"]').trigger('click')
     await flushPromises()
+    const addDialog = wrapper.get('.el-overlay-stub[role="dialog"]')
+    const dialogButtons = addDialog.findAll('button').map((button) => button.text().trim())
+    expect(dialogButtons.filter((text) => text === '取消')).toHaveLength(1)
+    expect(dialogButtons.filter((text) => text === '调入成员')).toHaveLength(1)
+    expect(dialogButtons).not.toContain('保存')
     panel.findComponent({ name: 'EmployeePicker' }).vm.$emit('update:modelValue', 44)
     await panel.get('[data-testid="member-effective-date"]').setValue('2026-12-01')
     await flushPromises()

@@ -1146,7 +1146,7 @@ onMounted(() => {
       </BusinessForm>
     </FormDrawer>
 
-    <FormDialog v-model="transactionEditorOpen" title="登记缴费台账" size="md" data-testid="benefit-transaction-editor-panel">
+    <FormDialog v-model="transactionEditorOpen" title="登记缴费台账" size="md" data-testid="benefit-transaction-editor-panel" :confirm-loading="transactionSaving">
       <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
       <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
       <BusinessForm
@@ -1184,11 +1184,11 @@ onMounted(() => {
         <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
           <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
         </BusinessField>
-        <template #actions>
-          <el-button :disabled="transactionSaving" @click="transactionEditorOpen = false">取消</el-button>
-          <el-button type="primary" :loading="transactionSaving" data-testid="benefit-transaction-submit" @click="submitTransaction">登记缴费台账</el-button>
-        </template>
       </BusinessForm>
+      <template #footer="{ cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="benefit-transaction-submit" @click="submitTransaction">登记缴费台账</el-button>
+      </template>
     </FormDialog>
   </PageShell>
 </template>

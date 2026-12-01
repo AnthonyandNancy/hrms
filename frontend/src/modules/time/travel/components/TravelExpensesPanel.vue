@@ -251,7 +251,7 @@ onMounted(() => {
         当前账号可查看费用，但没有费用登记权限。
       </p>
     </template>
-    <FormDialog v-model="formOpen" title="登记费用" size="md">
+    <FormDialog v-model="formOpen" title="登记费用" size="md" :confirm-loading="submitting">
       <BusinessForm :model="form" :columns="1" data-testid="travel-expense-form" @submit="submit">
         <BusinessField label="出差申请" prop="travelId">
           <el-select v-model="form.travelId" data-testid="travel-expense-request" placeholder="请选择已批准的出差">
@@ -278,13 +278,13 @@ onMounted(() => {
         <BusinessField label="备注" prop="note">
           <el-input v-model="form.note" data-testid="travel-expense-note" maxlength="500" placeholder="可填写票据说明" />
         </BusinessField>
-        <template #actions>
-          <el-button :disabled="submitting" @click="formOpen = false">取消</el-button>
-          <el-button type="primary" native-type="submit" :loading="submitting" :disabled="submitting" data-testid="travel-expense-submit">
-            {{ submitting ? '提交中…' : '登记费用' }}
-          </el-button>
-        </template>
       </BusinessForm>
+      <template #footer="{ cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="travel-expense-submit" @click="submit">
+          {{ submitting ? '提交中…' : '登记费用' }}
+        </el-button>
+      </template>
     </FormDialog>
   </section>
 </template>
