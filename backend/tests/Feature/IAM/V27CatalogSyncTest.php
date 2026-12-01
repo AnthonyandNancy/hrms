@@ -17,6 +17,7 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
+use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\Platform\Models\MenuOverride;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
@@ -411,11 +412,40 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame(7, (int) $preservedAction->version);
 
         $this->assertSame('ACTIVE', (string) Capability::query()->whereKey('iam.permission.create')->sole()->state);
-        $this->assertSame('ACTIVE', (string) IamPageAction::query()
-            ->where('page_code', 'account')
-            ->where('action_key', 'account.password.change')
-            ->sole()
-            ->state);
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'account',
+            'action_key' => 'account.password.change',
+        ]);
+    }
+
+    public function test_catalog_sync_does_not_restore_page_actions_removed_through_page_permissions(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'action-removal-baseline'])->assertExitCode(0);
+        $page = IamPage::query()->where('page_code', 'attendance')->firstOrFail();
+        $actor = User::factory()->create(['auth_version' => 1]);
+        $catalogVersion = (int) (IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+
+        app(PagePermissionService::class)->replace('attendance', [
+            'catalog_version' => $catalogVersion,
+            'read_capability' => 'time.attendance.read',
+            'actions' => [],
+            'reason' => '管理员显式移除页面动作，sync 不得恢复。',
+            'confirm_remove_orphans' => false,
+        ], (int) $page->version, (int) $actor->id);
+
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'action-removal-resync'])->assertExitCode(0);
+
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+        ]);
     }
 
     public function test_second_sync_preserves_db_owned_page_fields_and_ordinary_role_authority(): void

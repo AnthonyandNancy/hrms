@@ -499,6 +499,53 @@ final class V27PageAdminApiTest extends TestCase
         $this->assertGreaterThan(7, (int) $persisted->version);
     }
 
+    public function test_republish_does_not_restore_page_actions_removed_through_page_permissions(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $page = $this->createRegisteredPage($headers, 'attendance', 0);
+        $published = $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $page['version'],
+            'catalog_version' => $page['catalog_version'],
+        ], $this->writeHeaders($headers, 'page-action-preserve-publish'))
+            ->assertOk()
+            ->json('data');
+
+        $configured = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => $published['version'],
+            'catalog_version' => $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [],
+            'reason' => '管理员显式移除页面动作。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-action-preserve-replace'))
+            ->assertOk()
+            ->json('data');
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+        ]);
+
+        $disabled = $this->postJson('/v1/system/pages/attendance/disable', [
+            'expected_version' => $configured['page']['version'],
+            'catalog_version' => $configured['catalog_version'],
+            'reason' => '合成页面动作保持验证。',
+        ], $this->writeHeaders($headers, 'page-action-preserve-disable'))
+            ->assertOk()
+            ->json('data');
+
+        $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $disabled['version'],
+            'catalog_version' => $disabled['catalog_version'],
+        ], $this->writeHeaders($headers, 'page-action-preserve-republish'))
+            ->assertOk()
+            ->assertJsonPath('data.state', 'ACTIVE');
+
+        $this->assertDatabaseMissing('iam_page_actions', [
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.shift.create',
+        ]);
+    }
+
     public function test_sync_endpoint_dry_runs_then_publishes_only_the_compiled_diff(): void
     {
         [$actor, $headers] = $this->wildcardActor();

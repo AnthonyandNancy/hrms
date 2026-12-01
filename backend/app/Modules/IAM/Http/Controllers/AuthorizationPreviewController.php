@@ -7,6 +7,9 @@ namespace App\Modules\IAM\Http\Controllers;
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\PageActionCatalog;
+use App\Modules\IAM\Authorization\PermissionResourceCatalog;
+use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
@@ -15,14 +18,22 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\SodRules;
+use App\Shared\Exceptions\DomainException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
+use App\Shared\Time\CompanyBusinessDate;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,11 +52,17 @@ final class AuthorizationPreviewController
         private readonly PagePermissionService $pagePermissions,
         private readonly CapabilityCatalog $catalog,
         private readonly Clock $clock,
+        private readonly Authorizer $authorizer,
+        private readonly CompanyBusinessDate $businessDates,
+        private readonly PermissionResourceCatalog $resourcePages,
+        private readonly PageActionCatalog $pageActions,
+        private readonly AdminProtectionGuard $adminProtection,
     ) {}
 
     public function preview(Request $request): JsonResponse
     {
-        $this->context->requirePrincipal();
+        $principal = $this->context->requirePrincipal();
+        $rawRequest = $request->all();
         $data = $request->validate([
             'change_type' => ['sometimes', 'nullable', 'string', Rule::in(['PAGE', 'PERMISSION', 'ROLE', 'USER', 'page', 'permission', 'role', 'user'])],
             'type' => ['sometimes', 'nullable', 'string'],
@@ -83,6 +100,13 @@ final class AuthorizationPreviewController
             );
         }
 
+        $proposed = is_array($data['proposed'] ?? null)
+            ? $data['proposed']
+            : (is_array($data['changes'] ?? null) ? $data['changes'] : []);
+        $target = is_array($data['target'] ?? null) ? $data['target'] : [];
+
+        $this->assertPreviewAuthorized($principal, $type, $data, $proposed);
+
         $catalogVersion = $this->catalogVersion();
         $blockers = [];
         if (isset($data['catalog_version']) && (int) $data['catalog_version'] !== $catalogVersion) {
@@ -94,14 +118,9 @@ final class AuthorizationPreviewController
             ];
         }
 
-        $proposed = is_array($data['proposed'] ?? null)
-            ? $data['proposed']
-            : (is_array($data['changes'] ?? null) ? $data['changes'] : []);
-        $target = is_array($data['target'] ?? null) ? $data['target'] : [];
-
         $result = match ($type) {
             'PAGE' => $this->previewPage($data, $proposed, $target),
-            'PERMISSION' => $this->previewPermission($data, $proposed, $target),
+            'PERMISSION' => $this->previewPermission($data, $proposed, $target, $rawRequest),
             'ROLE' => $this->previewRole($data, $proposed, $target),
             'USER' => $this->previewUser($data, $proposed, $target),
         };
@@ -122,6 +141,52 @@ final class AuthorizationPreviewController
             'read_only' => true,
             'writes_performed' => false,
         ]);
+    }
+
+    /**
+     * The route keeps its broad iam.permission.read gate for auditability.
+     * This second check narrows the preview to the administrative surface
+     * whose detail is actually returned.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $proposed
+     */
+    private function assertPreviewAuthorized(
+        \App\Modules\IAM\Contracts\Principal $principal,
+        string $type,
+        array $data,
+        array $proposed,
+    ): void {
+        $businessDate = $this->businessDates->today()->value();
+        $permitted = match ($type) {
+            'PAGE' => $this->authorizer->permits($principal, 'iam.page.read', $businessDate)
+                && (! $this->hasPageRelationChange($data, $proposed)
+                    || $this->authorizer->permits($principal, 'iam.permission.read', $businessDate)),
+            'PERMISSION' => $this->authorizer->permits($principal, 'iam.permission.read', $businessDate),
+            'ROLE' => $this->authorizer->permits($principal, 'iam.role.read', $businessDate)
+                || $this->authorizer->permits($principal, 'iam.role.manage', $businessDate),
+            'USER' => $this->authorizer->permits($principal, 'iam.user.read', $businessDate),
+            default => false,
+        };
+
+        if (! $permitted) {
+            throw new AuthorizationException('Forbidden.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $proposed
+     */
+    private function hasPageRelationChange(array $data, array $proposed): bool
+    {
+        foreach (['actions', 'permission_actions', 'read_capability'] as $field) {
+            if (array_key_exists($field, $proposed) || array_key_exists($field, $data)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -205,9 +270,10 @@ final class AuthorizationPreviewController
      * @param  array<string, mixed>  $data
      * @param  array<string, mixed>  $proposed
      * @param  array<string, mixed>  $target
+     * @param  array<string, mixed>  $rawRequest
      * @return array<string, mixed>
      */
-    private function previewPermission(array $data, array $proposed, array $target): array
+    private function previewPermission(array $data, array $proposed, array $target, array $rawRequest = []): array
     {
         $code = (string) (
             $data['capability_code']
@@ -224,7 +290,38 @@ final class AuthorizationPreviewController
         }
 
         $proposedState = $this->stateValue($data, $proposed) ?? (string) $capability->state;
+        $metadataDiff = [];
+        foreach (['name_zh', 'module_code', 'description_zh'] as $field) {
+            if (! array_key_exists($field, $proposed)
+                && ! array_key_exists($field, $data)
+                && ! array_key_exists($field, $rawRequest)) {
+                continue;
+            }
+
+            $from = $capability->getAttribute($field);
+            $to = array_key_exists($field, $proposed)
+                ? $proposed[$field]
+                : (array_key_exists($field, $rawRequest) ? $rawRequest[$field] : $this->value($data, $proposed, $field));
+            if ($from === $to) {
+                continue;
+            }
+
+            $metadataDiff[$field] = ['from' => $from, 'to' => $to];
+        }
+
         $blockers = [];
+        $identityChanges = array_values(array_unique([
+            ...$this->permissions->identityMutationFields($proposed),
+            ...$this->permissions->identityMutationFields($rawRequest),
+        ]));
+        foreach ($identityChanges as $field) {
+            $blockers[] = [
+                'reason' => 'CAPABILITY_IDENTITY_IMMUTABLE',
+                'message' => 'Capability identity, executable API, actions, anchors and field ceiling are code-owned.',
+                'field' => $field,
+            ];
+        }
+
         if ((bool) $capability->protected && $proposedState !== 'ACTIVE') {
             $blockers[] = [
                 'reason' => 'PROTECTED_CAPABILITY_IMMUTABLE',
@@ -252,6 +349,7 @@ final class AuthorizationPreviewController
             ],
             'diff' => [
                 'state' => ['from' => (string) $capability->state, 'to' => $proposedState],
+                'metadata' => $metadataDiff,
                 'role_codes' => $impact['role_codes'],
                 'page_codes' => $impact['page_codes'],
             ],
@@ -297,6 +395,52 @@ final class AuthorizationPreviewController
             : $this->normaliseProposedGrants($proposedGrantRows);
         [$scopeDelta, $fieldDelta, $grantDiff, $grantBlockers] = $this->grantDiff($currentGrants, $proposedGrants);
         $blockers = $grantBlockers;
+
+        if (is_array($proposedPagesValue)) {
+            $assignable = array_fill_keys($this->resourcePages->assignablePageCodes(), true);
+            foreach ($proposedPages as $pageCode) {
+                if (! isset($assignable[$pageCode])) {
+                    $blockers[] = [
+                        'reason' => 'UNKNOWN_PAGE_CODE',
+                        'message' => 'A proposed page is not assignable or is not published.',
+                        'page_code' => $pageCode,
+                    ];
+                }
+            }
+        }
+
+        if ($proposedGrantRows !== null) {
+            try {
+                $this->adminProtection->assertRoleGrantListAllowed(
+                    (int) $this->context->requirePrincipal()->userId(),
+                    $proposedGrantRows,
+                );
+            } catch (DomainException $exception) {
+                $blockers[] = [
+                    'message' => $exception->getMessage(),
+                    ...$exception->details(),
+                ];
+            }
+
+            $selectedPages = array_fill_keys($proposedPages, true);
+            foreach ($proposedGrants as $grant) {
+                $capability = (string) $grant['capability'];
+                $ownedPages = $this->pageActions->pagesForCapability($capability);
+                if ($ownedPages === []) {
+                    continue;
+                }
+                if (array_intersect($ownedPages, $proposedPages) !== []) {
+                    continue;
+                }
+                $blockers[] = [
+                    'reason' => 'PAGE_REQUIRED_FOR_ACTION',
+                    'message' => 'An action capability requires at least one of its owning pages to be selected.',
+                    'capability' => $capability,
+                    'missing_pages' => $ownedPages,
+                    'selected_pages' => array_keys($selectedPages),
+                ];
+            }
+        }
         if ((string) $role->kind === 'PROTECTED' || $roleCode === 'SUPER_ADMIN') {
             $blockers[] = [
                 'reason' => 'PROTECTED_ROLE_IMMUTABLE',
@@ -362,12 +506,143 @@ final class AuthorizationPreviewController
         $rolesRemoved = array_values(array_diff($currentRoles, $proposedRoles));
         $blockers = [];
 
+        /** @var array<string, Role> $addedRoles */
+        $addedRoles = [];
         foreach ([...$rolesAdded, ...$rolesRemoved] as $code) {
             $role = Role::query()->whereKey($code)->first();
             if (! $role instanceof Role) {
                 $blockers[] = ['reason' => 'UNKNOWN_ROLE', 'message' => 'A proposed role does not exist.', 'role_code' => $code];
-            } elseif ((string) $role->status !== 'ACTIVE') {
-                $blockers[] = ['reason' => 'ROLE_NOT_ACTIVE', 'message' => 'A proposed role is not active.', 'role_code' => $code];
+
+                continue;
+            }
+
+            if (! in_array($code, $rolesAdded, true)) {
+                continue;
+            }
+
+            $addedRoles[$code] = $role;
+            $expiresAt = $role->expires_at;
+            if ((string) $role->status !== 'ACTIVE'
+                || ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThanOrEqualTo($this->clock->now()))) {
+                $blockers[] = [
+                    'reason' => 'ROLE_INACTIVE',
+                    'message' => 'A proposed role is not active for assignment.',
+                    'role_code' => $code,
+                ];
+            }
+        }
+
+        $bindingAnchorsValue = $this->value($data, $proposed, 'binding_anchors');
+        $bindingAnchors = is_array($bindingAnchorsValue) ? $bindingAnchorsValue : [];
+        $fromValue = $this->value($data, $proposed, 'valid_from');
+        $toValue = $this->value($data, $proposed, 'valid_to');
+        $parsedFrom = $this->assignmentDate($fromValue);
+        $parsedTo = $this->assignmentDate($toValue);
+        $from = $parsedFrom ?? $this->clock->now()->startOfDay();
+        $to = $parsedTo ?? $from->addYear();
+        $windowValid = $to->greaterThan($from);
+        if ($this->hasPresentValue($data, $proposed, 'valid_from') && $parsedFrom === null) {
+            $windowValid = false;
+        }
+        if ($this->hasPresentValue($data, $proposed, 'valid_to') && $parsedTo === null) {
+            $windowValid = false;
+        }
+        if (! $windowValid) {
+            $blockers[] = [
+                'reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID',
+                'message' => 'The assignment validity must intersect the active role window.',
+            ];
+        }
+
+        $actorId = (int) $this->context->requirePrincipal()->userId();
+        $addedCapabilities = [];
+        foreach ($rolesAdded as $code) {
+            $role = $addedRoles[$code] ?? null;
+            if (! $role instanceof Role || (string) $role->status !== 'ACTIVE') {
+                continue;
+            }
+
+            $expiresAt = $role->expires_at;
+            if ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThanOrEqualTo($this->clock->now())) {
+                continue;
+            }
+
+            $grants = RoleCapability::query()
+                ->where('role_code', $code)
+                ->orderBy('id')
+                ->get();
+            [$resolvedAnchors, $anchorBlockers] = $this->resolvePreviewRoleAnchors($grants, $bindingAnchors);
+            foreach ($anchorBlockers as $blocker) {
+                $blockers[] = $blocker;
+            }
+
+            $roleTo = $to;
+            if ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThan($roleTo)) {
+                $roleTo = $expiresAt;
+            }
+
+            if ($roleTo->lessThanOrEqualTo($from)) {
+                $blockers[] = [
+                    'reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID',
+                    'message' => 'The assignment validity must intersect the active role window.',
+                    'role_code' => $code,
+                ];
+
+                continue;
+            }
+
+            if ($windowValid && $anchorBlockers === []) {
+                try {
+                    $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
+                        $actorId,
+                        $code,
+                        $resolvedAnchors,
+                        $from->format('Y-m-d H:i:s'),
+                        $roleTo->format('Y-m-d H:i:s'),
+                    );
+                } catch (DomainException $exception) {
+                    $blockers[] = [
+                        'message' => $exception->getMessage(),
+                        ...$exception->details(),
+                    ];
+                }
+            }
+
+            foreach ($grants as $grant) {
+                $addedCapabilities[] = (string) $grant->capability_code;
+            }
+        }
+
+        foreach ($rolesRemoved as $code) {
+            try {
+                $this->adminProtection->assertRoleGrantAllowed($actorId, $code);
+                $this->adminProtection->assertNotLastSuperAdminRoleCodeRemoval($userId, $code, $actorId);
+            } catch (DomainException $exception) {
+                $blockers[] = [
+                    'message' => $exception->getMessage(),
+                    ...$exception->details(),
+                ];
+            }
+        }
+
+        $acknowledgeSod = (bool) $this->value($data, $proposed, 'acknowledge_sod_risk');
+        if ($addedCapabilities !== []) {
+            $currentCapabilities = BindingValidity::whereActiveOn(
+                AuthorityBinding::query()
+                    ->where('principal_id', $userId)
+                    ->where('auth_version', (int) $user->auth_version),
+                $this->clock->now()->toDateString(),
+            )
+                ->pluck('capability_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->all();
+            $risks = SodRules::risks(array_values(array_unique([...$currentCapabilities, ...$addedCapabilities])));
+            if ($risks !== [] && ! $acknowledgeSod) {
+                $blockers[] = [
+                    'reason' => 'SOD_RISK_NOT_ACKNOWLEDGED',
+                    'message' => 'This grant creates a separation-of-duties risk. Confirm to proceed.',
+                    'risks' => $risks,
+                ];
             }
         }
 
@@ -402,6 +677,83 @@ final class AuthorizationPreviewController
             'affected_users' => [$userId],
             'blockers' => $blockers,
         ];
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Collection<int, RoleCapability>  $grants
+     * @param  array<string, mixed>  $provided
+     * @return array{0: array<string, array{type: string, id: int}>, 1: list<array<string, mixed>>}
+     */
+    private function resolvePreviewRoleAnchors($grants, array $provided): array
+    {
+        $resolved = [];
+        $blockers = [];
+
+        foreach ($grants as $grant) {
+            $anchor = AnchorType::tryFrom(strtoupper((string) $grant->anchor_type));
+            if ($anchor === null) {
+                $blockers[] = [
+                    'reason' => 'ROLE_ANCHOR_INVALID',
+                    'message' => 'A role contains an unknown anchor type.',
+                    'parameter_key' => (string) $grant->anchor_key,
+                ];
+
+                continue;
+            }
+
+            if (strtoupper((string) $grant->anchor_mode) !== 'BINDING') {
+                continue;
+            }
+
+            $parameterKey = trim((string) $grant->anchor_key);
+            if ($parameterKey === '' || isset($resolved[$parameterKey])) {
+                continue;
+            }
+
+            $value = $provided[$parameterKey]
+                ?? $provided[$anchor->value]
+                ?? $provided[strtolower($anchor->value)]
+                ?? null;
+
+            if (! is_numeric($value) || (int) $value <= 0) {
+                $blockers[] = [
+                    'reason' => 'ROLE_ANCHOR_REQUIRED',
+                    'message' => 'This role requires an anchor id for '.$parameterKey.'.',
+                    'parameter_key' => $parameterKey,
+                ];
+
+                continue;
+            }
+
+            $resolved[$parameterKey] = [
+                'type' => $anchor->value,
+                'id' => (int) $value,
+            ];
+        }
+
+        return [$resolved, $blockers];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $proposed
+     */
+    private function hasPresentValue(array $data, array $proposed, string $key): bool
+    {
+        return array_key_exists($key, $proposed) || array_key_exists($key, $data);
+    }
+
+    private function assignmentDate(mixed $value): ?CarbonImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse((string) $value, 'UTC')->startOfDay();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -549,7 +901,7 @@ final class AuthorizationPreviewController
 
     /**
      * @param  array<int|string, mixed>  $rows
-     * @return list<array{capability: string, anchor_type: string, anchor_id: int|null, field_profile: string}>
+     * @return list<array{capability: string, anchor_type: string, anchor_id: int|null, field_profile: string, anchor_mode: string, anchor_key: string, valid_from: string|null, valid_to: string|null}>
      */
     private function normaliseProposedGrants(array $rows): array
     {
@@ -565,6 +917,10 @@ final class AuthorizationPreviewController
                 'anchor_type' => strtoupper((string) ($row['anchor_type'] ?? 'COMPANY')),
                 'anchor_id' => $anchorId !== null && $anchorId > 0 ? $anchorId : null,
                 'field_profile' => (string) ($row['field_profile'] ?? 'P0_PUBLIC'),
+                'anchor_mode' => strtoupper((string) ($row['anchor_mode'] ?? 'FIXED')),
+                'anchor_key' => (string) ($row['anchor_key'] ?? ''),
+                'valid_from' => isset($row['valid_from']) ? (string) $row['valid_from'] : null,
+                'valid_to' => isset($row['valid_to']) ? (string) $row['valid_to'] : null,
             ];
         }
 

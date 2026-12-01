@@ -426,6 +426,8 @@ final class SyncCatalogCommand extends Command
             }
         }
 
+        $addedActions = array_fill_keys($actionPlan['added'], true);
+
         foreach ($resources['pages'] as $pageCode => $resource) {
             foreach ($resource['actions'] as $actionIndex => $action) {
                 $key = (string) $pageCode.'|'.(string) $action['action_key'];
@@ -439,6 +441,10 @@ final class SyncCatalogCommand extends Command
                 ];
 
                 if (! $existing instanceof IamPageAction) {
+                    if (! isset($addedActions[$key])) {
+                        continue;
+                    }
+
                     IamPageAction::query()->create([
                         ...$row,
                         'sort_order' => $actionIndex + 1,
@@ -658,7 +664,7 @@ final class SyncCatalogCommand extends Command
             ];
         }
 
-        $actionPlan = $this->actionPlan($resources['pages'], $existingActions);
+        $actionPlan = $this->actionPlan($resources['pages'], $existingActions, $existingPages);
         $menuEvidence = $this->menuEvidence($publicationPages, $directories);
         $reduction = $this->currentSecurityReduction($definitions, $now, $lockPlan);
 
@@ -1473,11 +1479,17 @@ final class SyncCatalogCommand extends Command
     /**
      * @param  array<string, mixed>  $pages
      * @param  \Illuminate\Support\Collection<string, IamPageAction>  $existing
+     * @param  \Illuminate\Support\Collection<string, IamPage>  $existingPages
      * @return array{added: list<string>, changed: list<string>, retire: list<string>}
      */
-    private function actionPlan(array $pages, $existing): array
+    private function actionPlan(array $pages, $existing, $existingPages): array
     {
         $generated = [];
+        $existingByPage = [];
+
+        foreach ($existing as $action) {
+            $existingByPage[(string) $action->page_code] = true;
+        }
 
         foreach ($pages as $pageCode => $page) {
             foreach ((array) $page['actions'] as $action) {
@@ -1489,12 +1501,18 @@ final class SyncCatalogCommand extends Command
         $changed = [];
 
         foreach ($pages as $pageCode => $page) {
-            foreach ((array) $page['actions'] as $index => $action) {
+            $currentPage = $existingPages->get((string) $pageCode);
+            $materializeMissing = ! $currentPage instanceof IamPage
+                || ((int) $currentPage->version === 1 && ! isset($existingByPage[(string) $pageCode]));
+
+            foreach ((array) $page['actions'] as $action) {
                 $key = (string) $pageCode.'|'.(string) $action['action_key'];
                 $current = $existing->get($key);
 
                 if (! $current instanceof IamPageAction) {
-                    $added[] = $key;
+                    if ($materializeMissing) {
+                        $added[] = $key;
+                    }
 
                     continue;
                 }

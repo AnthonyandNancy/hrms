@@ -16,6 +16,7 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
@@ -347,6 +348,10 @@ final class V27PagePermissionApiTest extends TestCase
                 'valid_to' => '2027-01-01 00:00:00',
             ]);
         $versionBefore = (int) $configured['page']['version'];
+        Role::query()->whereKey((string) $role->code)->update(['updated_at' => '2026-01-01 00:00:00']);
+        $role->refresh();
+        $roleVersionBefore = (int) $role->version;
+        $roleUpdatedBefore = $role->updated_at;
         $catalogBefore = (int) $configured['catalog_version'];
         $revisionBefore = IamCatalogRevision::query()->count();
         $authVersionBefore = (int) $actor->auth_version;
@@ -410,6 +415,32 @@ final class V27PagePermissionApiTest extends TestCase
         $this->assertDatabaseMissing('iam_page_actions', [
             'page_code' => 'attendance',
             'action_key' => 'attendance.shift.create',
+        ]);
+        $cleanupRole = $role->fresh();
+        $this->assertSame($roleVersionBefore + 1, (int) $cleanupRole->version);
+        $this->assertNotNull($roleUpdatedBefore);
+        $this->assertNotNull($cleanupRole->updated_at);
+        $this->assertTrue($cleanupRole->updated_at->greaterThan($roleUpdatedBefore));
+
+        [, $staleHeaders] = $this->wildcardActor();
+        $staleResponse = $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'pages' => ['attendance'],
+            'capabilities' => [[
+                'capability' => 'time.shift.manage',
+                'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_mode' => 'FIXED',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'expected_version' => $roleVersionBefore,
+            'reason' => '旧角色版本不得恢复被清理的授权。',
+        ], $this->writeHeaders($staleHeaders, 'page-permission-orphan-stale-role-save'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'ROLE_AUTHORIZATION_VERSION_CONFLICT');
+
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.shift.manage',
         ]);
         $this->assertSame($authVersionBefore + 1, (int) $actor->fresh()->auth_version);
         $this->assertSame($versionBefore + 1, (int) $confirmed['page']['version']);
@@ -508,8 +539,14 @@ final class V27PagePermissionApiTest extends TestCase
             ->json('data');
 
         $this->assertCount(9, $pagePreview['diff']['actions_removed']);
-        $orphanBlocker = collect($pagePreview['blockers'])
-            ->firstWhere('reason', 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED');
+        $orphanBlocker = null;
+        foreach ((array) $pagePreview['blockers'] as $candidateBlocker) {
+            if (is_array($candidateBlocker)
+                && ($candidateBlocker['reason'] ?? null) === 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED') {
+                $orphanBlocker = $candidateBlocker;
+                break;
+            }
+        }
         $this->assertIsArray($orphanBlocker);
         $this->assertContains('time.attendance.manage', $orphanBlocker['orphaned_capabilities']);
         $this->assertContains((string) $role->code, $orphanBlocker['affected_roles']);
@@ -532,8 +569,9 @@ final class V27PagePermissionApiTest extends TestCase
                 ]],
             ],
         ], $headers)->assertOk()->json('data');
-        $this->assertTrue(collect($inactivePreview['blockers'])->contains(
-            static fn (array $blocker): bool => ($blocker['reason'] ?? null) === 'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
+        $this->assertTrue($this->containsBlockerReason(
+            $inactivePreview,
+            'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
         ));
         Capability::query()->whereKey((string) $inactiveAction['capability_code'])->update(['state' => 'ACTIVE']);
 
@@ -638,6 +676,464 @@ final class V27PagePermissionApiTest extends TestCase
         $this->assertSame($authVersion, (int) $actor->fresh()->auth_version);
     }
 
+    public function test_preview_requires_a_secondary_permission_for_each_change_type_even_when_the_route_gate_allows(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        IamPage::query()->create([
+            'page_code' => 'attendance',
+            'node_type' => 'workspace',
+            'parent_id' => null,
+            'route_key' => 'attendance',
+            'component_key' => 'attendance/index',
+            'name_zh' => '合成预览页面',
+            'icon_key' => null,
+            'description' => null,
+            'sort_order' => 1,
+            'menu_visible' => true,
+            'state' => 'ACTIVE',
+            'required_read_code' => 'time.attendance.read',
+            'detail_of' => null,
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+            'created_by' => null,
+            'updated_by' => null,
+        ]);
+        $role = $this->role('SECONDARY_AUTH_ROLE');
+
+        $authorizer = \Mockery::mock(Authorizer::class);
+        $authorizer->shouldReceive('allows')->andReturnTrue();
+        $authorizer->shouldReceive('permits')->andReturnFalse();
+        $this->app->instance(Authorizer::class, $authorizer);
+
+        $requests = [
+            'PAGE' => [
+                'change_type' => 'PAGE',
+                'page_code' => 'attendance',
+                'proposed' => ['actions' => []],
+            ],
+            'PERMISSION' => [
+                'change_type' => 'PERMISSION',
+                'capability_code' => 'time.attendance.manage',
+                'proposed' => ['state' => 'RETIRED'],
+            ],
+            'ROLE' => [
+                'change_type' => 'ROLE',
+                'role_code' => (string) $role->code,
+                'proposed' => ['pages' => [], 'grants' => []],
+            ],
+            'USER' => [
+                'change_type' => 'USER',
+                'user_id' => (int) $actor->id,
+                'proposed' => ['roles' => []],
+            ],
+        ];
+
+        foreach ($requests as $changeType => $payload) {
+            $this->postJson('/v1/system/authorization/preview-change', $payload, $headers)
+                ->assertForbidden();
+            $this->assertSame(0, IamCatalogRevision::query()->count(), $changeType.' preview must not write.');
+        }
+    }
+
+    public function test_page_preview_affected_users_use_only_effective_user_roles(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $role = $this->role('PREVIEW_EFFECTIVE_USER_ROLE');
+        RoleCapability::query()->create([
+            'role_code' => (string) $role->code,
+            'capability_code' => 'time.shift.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+
+        $effective = User::factory()->create(['auth_version' => 1]);
+        $expired = User::factory()->create(['auth_version' => 1]);
+        $future = User::factory()->create(['auth_version' => 1]);
+        $revoked = User::factory()->create(['auth_version' => 1]);
+        $inactive = User::factory()->create(['auth_version' => 1]);
+
+        $base = [
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => null,
+            'granted_by' => null,
+            'reason' => 'Synthetic effective user role matrix.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+        ];
+        UserRole::query()->create([...$base, 'user_id' => (int) $effective->id]);
+        UserRole::query()->create([
+            ...$base,
+            'user_id' => (int) $expired->id,
+            'valid_to' => '2026-11-01 00:00:00',
+        ]);
+        UserRole::query()->create([
+            ...$base,
+            'user_id' => (int) $future->id,
+            'valid_from' => '2027-01-01 00:00:00',
+        ]);
+        UserRole::query()->create([
+            ...$base,
+            'user_id' => (int) $revoked->id,
+            'revoked_at' => '2026-11-15 00:00:00',
+        ]);
+        UserRole::query()->create([
+            ...$base,
+            'user_id' => (int) $inactive->id,
+            'state' => 'REVOKED',
+        ]);
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PAGE',
+            'page_code' => 'attendance',
+            'catalog_version' => $published['catalog_version'],
+            'proposed' => [
+                'actions' => [],
+            ],
+        ], $headers)->assertOk()
+            ->assertJsonPath('data.affected_user_count', 1)
+            ->assertJsonPath('data.affected_users', [(int) $effective->id])
+            ->json('data');
+
+        $orphanBlocker = null;
+        foreach ((array) $preview['blockers'] as $blocker) {
+            if (is_array($blocker) && ($blocker['reason'] ?? null) === 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED') {
+                $orphanBlocker = $blocker;
+                break;
+            }
+        }
+        $this->assertIsArray($orphanBlocker);
+        $this->assertSame([(int) $effective->id], $orphanBlocker['affected_users']);
+    }
+
+    public function test_permission_preview_returns_metadata_diff_and_reports_code_owned_identity_fields(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $capability = Capability::query()->whereKey('time.attendance.manage')->firstOrFail();
+        $before = $capability->only([
+            'name_zh',
+            'module_code',
+            'description_zh',
+            'resource',
+            'actions_json',
+            'anchor_types_json',
+            'field_profile_max',
+            'risk',
+            'registry_ref',
+        ]);
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PERMISSION',
+            'capability_code' => 'time.attendance.manage',
+            'resource' => 'invented_resource',
+            'proposed' => [
+                'name_zh' => '合成放大的考勤权限',
+                'module_code' => 'ATT',
+                'description_zh' => '仅用于 preview metadata diff 的合成说明。',
+                'code' => 'invented.permission',
+                'actions' => ['delete-everything'],
+                'anchor_types' => ['SELF'],
+                'field_profile_max' => 'P3_RESTRICTED',
+                'risk' => 'critical',
+                'registry_ref' => 'invented.registry',
+            ],
+        ], $headers)->assertOk()->json('data');
+
+        $this->assertSame($capability->name_zh, $preview['diff']['metadata']['name_zh']['from']);
+        $this->assertSame('合成放大的考勤权限', $preview['diff']['metadata']['name_zh']['to']);
+        $this->assertSame('ATT', $preview['diff']['metadata']['module_code']['to']);
+        $this->assertSame('仅用于 preview metadata diff 的合成说明。', $preview['diff']['metadata']['description_zh']['to']);
+
+        $reasons = array_values(array_filter(array_map(
+            static fn (mixed $blocker): string => is_array($blocker) ? (string) ($blocker['reason'] ?? '') : '',
+            (array) $preview['blockers'],
+        )));
+        $this->assertSame(7, count(array_keys($reasons, 'CAPABILITY_IDENTITY_IMMUTABLE', true)));
+        foreach (['code', 'resource', 'actions', 'anchor_types', 'field_profile_max', 'risk', 'registry_ref'] as $field) {
+            $this->assertContains($field, array_column($preview['blockers'], 'field'));
+        }
+
+        $this->assertSame($before, $capability->fresh()->only(array_keys($before)));
+        $this->assertSame(0, IamCatalogRevision::query()->count());
+    }
+
+    public function test_role_preview_rejects_nonassignable_unpublished_pages_and_actions_from_ungranted_pages(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $this->createAndPublishPage($headers, 'hr-employees', 0);
+        $this->createAndPublishPage($headers, 'attendance', $this->catalogVersion());
+        $role = $this->role('ROLE_PREVIEW_PARITY');
+
+        IamPage::query()->create([
+            'page_code' => 'employee-detail',
+            'node_type' => 'detail',
+            'parent_id' => null,
+            'route_key' => 'employee-detail',
+            'component_key' => 'employee/detail',
+            'name_zh' => '合成未发布详情页',
+            'icon_key' => null,
+            'description' => null,
+            'sort_order' => 10,
+            'menu_visible' => false,
+            'state' => 'DRAFT',
+            'required_read_code' => 'people.employee.read',
+            'detail_of' => 'hr-employees',
+            'protected' => false,
+            'origin' => IamPage::ORIGIN_CATALOG,
+            'version' => 1,
+            'created_by' => null,
+            'updated_by' => null,
+        ]);
+
+        $nonAssignable = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'ROLE',
+            'role_code' => (string) $role->code,
+            'proposed' => [
+                'pages' => ['workspace'],
+                'grants' => [],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($nonAssignable, 'UNKNOWN_PAGE_CODE'));
+
+        $unpublished = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'ROLE',
+            'role_code' => (string) $role->code,
+            'proposed' => [
+                'pages' => ['employee-detail'],
+                'grants' => [],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($unpublished, 'UNKNOWN_PAGE_CODE'));
+
+        $wrongPage = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'ROLE',
+            'role_code' => (string) $role->code,
+            'proposed' => [
+                'pages' => ['hr-employees'],
+                'grants' => [[
+                    'capability' => 'time.shift.manage',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
+                    'field_profile' => 'P1_INTERNAL',
+                ]],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($wrongPage, 'PAGE_REQUIRED_FOR_ACTION'));
+    }
+
+    public function test_role_preview_converts_actor_ceiling_refusals_to_blockers(): void
+    {
+        [, $ownerHeaders] = $this->wildcardActor();
+        $this->createAndPublishPage($ownerHeaders, 'attendance', 0);
+        $role = $this->role('ROLE_PREVIEW_CEILING');
+
+        [, $readOnlyHeaders] = $this->limitedActor(['iam.permission.read', 'iam.role.read']);
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'ROLE',
+            'role_code' => (string) $role->code,
+            'proposed' => [
+                'pages' => ['attendance'],
+                'grants' => [[
+                    'capability' => 'time.shift.manage',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
+                    'field_profile' => 'P1_INTERNAL',
+                ]],
+            ],
+        ], $readOnlyHeaders)->assertOk()->json('data');
+
+        $this->assertTrue($this->containsBlockerReason($preview, 'PRIVILEGE_ESCALATION_FORBIDDEN'));
+    }
+
+    public function test_user_preview_rejects_inactive_roles_and_invalid_assignment_windows(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $target = User::factory()->create(['auth_version' => 1]);
+
+        $expired = $this->role('USER_PREVIEW_EXPIRED');
+        $expired->forceFill(['expires_at' => '2026-01-01 00:00:00'])->save();
+        $active = $this->role('USER_PREVIEW_ACTIVE');
+
+        $expiredPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $expired->code],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($expiredPreview, 'ROLE_INACTIVE'));
+
+        $windowPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $active->code],
+                'valid_from' => '2026-12-10',
+                'valid_to' => '2026-12-01',
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($windowPreview, 'ROLE_ASSIGNMENT_WINDOW_INVALID'));
+    }
+
+    public function test_user_preview_reports_binding_anchor_actor_ceiling_and_last_super_admin_blockers(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $target = User::factory()->create(['auth_version' => 1]);
+
+        $bindingRole = $this->role('USER_PREVIEW_BINDING');
+        RoleCapability::query()->create([
+            'role_code' => (string) $bindingRole->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_mode' => 'BINDING',
+            'anchor_key' => 'org_unit_id',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        $anchorPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $bindingRole->code],
+                'binding_anchors' => [],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($anchorPreview, 'ROLE_ANCHOR_REQUIRED'));
+
+        $ceilingRole = $this->role('USER_PREVIEW_CEILING');
+        RoleCapability::query()->create([
+            'role_code' => (string) $ceilingRole->code,
+            'capability_code' => 'time.shift.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        [, $userReaderHeaders] = $this->limitedActor(['iam.permission.read', 'iam.user.read']);
+        $ceilingPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $ceilingRole->code],
+            ],
+        ], $userReaderHeaders)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($ceilingPreview, 'PRIVILEGE_ESCALATION_FORBIDDEN'));
+
+        $auth = $this->loginAs($actor);
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+
+        $superAdmin = Role::query()->create([
+            'code' => 'SUPER_ADMIN',
+            'name' => '合成最后超级管理员',
+            'kind' => 'PROTECTED',
+            'status' => 'ACTIVE',
+            'owner' => null,
+            'purpose' => 'Synthetic final super-administrator fixture.',
+            'expires_at' => null,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $actor->id,
+            'role_code' => (string) $superAdmin->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic final super-administrator role.',
+            'auth_version' => (int) $actor->auth_version,
+            'state' => 'ACTIVE',
+        ]);
+        $lastAdminPreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $actor->id,
+            'proposed' => [
+                'roles' => [],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($lastAdminPreview, 'LAST_ENABLED_ADMIN_PROTECTED'));
+    }
+
+    public function test_user_preview_reports_sod_risks_unless_acknowledged(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $target = User::factory()->create(['auth_version' => 1]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, (int) $target->auth_version)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'iam.audit.read',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        $sodRole = $this->role('USER_PREVIEW_SOD');
+        RoleCapability::query()->create([
+            'role_code' => (string) $sodRole->code,
+            'capability_code' => 'iam.role.manage',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+
+        $blocked = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $sodRole->code],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($blocked, 'SOD_RISK_NOT_ACKNOWLEDGED'));
+
+        $acknowledged = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'USER',
+            'user_id' => (int) $target->id,
+            'proposed' => [
+                'roles' => [(string) $sodRole->code],
+                'acknowledge_sod_risk' => true,
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertFalse($this->containsBlockerReason($acknowledged, 'SOD_RISK_NOT_ACKNOWLEDGED'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $preview
+     */
+    private function containsBlockerReason(array $preview, string $reason): bool
+    {
+        foreach ((array) ($preview['blockers'] ?? []) as $blocker) {
+            if (is_array($blocker) && ($blocker['reason'] ?? null) === $reason) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  list<string>  $capabilities
+     * @return array{0: User, 1: array<string, string>}
+     */
+    private function limitedActor(array $capabilities): array
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        foreach ($capabilities as $capability) {
+            AuthorityBinding::factory()
+                ->forPrincipal((int) $actor->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+                ->create([
+                    'capability_code' => $capability,
+                    'valid_from' => '2026-01-01 00:00:00',
+                    'valid_to' => '2027-01-01 00:00:00',
+                ]);
+        }
+        $auth = $this->loginAs($actor);
+
+        return [$actor, ['X-CSRF-Token' => $auth['csrf']]];
+    }
+
     /**
      * @return array{0: User, 1: array<string, string>}
      */
@@ -710,40 +1206,42 @@ final class V27PagePermissionApiTest extends TestCase
      */
     private function seedPageAdminBootstrap(): void
     {
-        $resource = app(RegisteredResourceCatalog::class)->find('system-pages');
-        $this->assertNotNull($resource);
+        foreach (['system-pages', 'system-roles'] as $pageCode) {
+            $resource = app(RegisteredResourceCatalog::class)->find($pageCode);
+            $this->assertNotNull($resource);
 
-        IamPage::query()->create([
-            'page_code' => 'system-pages',
-            'node_type' => (string) $resource['kind'],
-            'parent_id' => null,
-            'route_key' => (string) $resource['route_key'],
-            'component_key' => (string) $resource['component_key'],
-            'name_zh' => '页面目录管理',
-            'icon_key' => 'Lock',
-            'description' => null,
-            'sort_order' => 1,
-            'menu_visible' => true,
-            'state' => 'ACTIVE',
-            'required_read_code' => (string) $resource['required_read_code'],
-            'detail_of' => null,
-            'protected' => true,
-            'version' => 1,
-            'created_by' => null,
-            'updated_by' => null,
-        ]);
-
-        foreach ($resource['actions'] as $index => $action) {
-            IamPageAction::query()->create([
-                'page_code' => 'system-pages',
-                'action_key' => (string) $action['action_key'],
-                'capability_code' => (string) $action['capability_code'],
-                'label_zh' => (string) $action['label'],
-                'sort_order' => $index + 1,
+            IamPage::query()->create([
+                'page_code' => $pageCode,
+                'node_type' => (string) $resource['kind'],
+                'parent_id' => null,
+                'route_key' => (string) $resource['route_key'],
+                'component_key' => (string) $resource['component_key'],
+                'name_zh' => $pageCode === 'system-pages' ? '页面目录管理' : '角色管理',
+                'icon_key' => 'Lock',
+                'description' => null,
+                'sort_order' => 1,
+                'menu_visible' => true,
                 'state' => 'ACTIVE',
-                'registry_ref' => 'system-pages@'.(string) $action['action_key'],
+                'required_read_code' => (string) $resource['required_read_code'],
+                'detail_of' => null,
+                'protected' => true,
                 'version' => 1,
+                'created_by' => null,
+                'updated_by' => null,
             ]);
+
+            foreach ($resource['actions'] as $index => $action) {
+                IamPageAction::query()->create([
+                    'page_code' => $pageCode,
+                    'action_key' => (string) $action['action_key'],
+                    'capability_code' => (string) $action['capability_code'],
+                    'label_zh' => (string) $action['label'],
+                    'sort_order' => $index + 1,
+                    'state' => 'ACTIVE',
+                    'registry_ref' => $pageCode.'@'.(string) $action['action_key'],
+                    'version' => 1,
+                ]);
+            }
         }
     }
 

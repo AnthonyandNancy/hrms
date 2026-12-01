@@ -620,6 +620,21 @@ final class PermissionAdminService
     }
 
     /**
+     * Return code-owned fields present in a proposed update. Preview and
+     * update both consume this list so the read-only contract cannot drift.
+     *
+     * @param  array<string, mixed>  $changes
+     * @return list<string>
+     */
+    public function identityMutationFields(array $changes): array
+    {
+        return array_values(array_filter(
+            self::IDENTITY_FIELDS,
+            static fn (string $field): bool => array_key_exists($field, $changes),
+        ));
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @param  list<string>  $fields
      */

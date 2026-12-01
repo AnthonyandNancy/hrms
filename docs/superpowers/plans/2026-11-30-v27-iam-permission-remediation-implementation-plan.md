@@ -2477,3 +2477,24 @@ Verification:
 - 新发现：受保护恢复能力必须同时由编译定义、目录同步和写命令锁内校验维护，否则仅靠 DB 标记可被绕过；角色授权保存必须拒绝 DISABLED/RETIRED capability；权限反查在页面已发布时只能使用 `iam_page_actions` 的 ACTIVE 关系，不能继续把编译动作显示为 PUBLISHED；页面影响预览必须复用写服务的 action/read 校验和 orphan 计算，才能报告与写入一致的阻断和受影响角色/用户。
 - 新增/修改范围：`backend/app/Modules/IAM/Authorization/CapabilityCatalog.php` 的恢复治理能力 `protected` 定义；`backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php` 的 `protected` 同步字段；`backend/app/Modules/IAM/Services/RoleAdminService.php` 的非 ACTIVE capability grant 拒绝；`backend/app/Modules/IAM/Services/PermissionAdminService.php` 的已发布关系反查；`backend/app/Modules/IAM/Services/PagePermissionService.php` 与 `backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php` 的只读预览共享校验；相应的 `V27PermissionAdminApiTest.php`、`V27PagePermissionApiTest.php`、`V27CapabilityCatalogTest.php` 回归（后者显式区分 recovery-governance 保护集与仍可授权的生命周期能力）。
 - 风险与验证：不改变角色写事务语义，不在预览中写入，不恢复 base/public 页面 grant；预览校验与写侧共享同一 service 逻辑。运行 Step 8 exact/coupled suite、contract/OpenAPI/actions、capability:audit、arch:test、Pint/PHPStan、typecheck/lint 与 `git diff --check`；完整 `gate:all`/E2E 仍标记 NOT RUN。
+### Adjustment 15c — Step 8 preview parity, orphan versioning and persistent page-action relations
+
+- 状态：Step 8 第二轮审查发现后按用户指示在隔离 worktree 修复；本调整只覆盖 Step 8 直接耦合文件，不进入 Step 9 role lifecycle、Step 10 user-role UI 或业务算法/薪资。
+- 原计划/已批准范围：Step 8 的 `AuthorizationPreviewController` 只依赖路由 `iam.permission.read` guard，ROLE/USER preview 也随之暴露 grant 明细；页面关系 preview 已复用部分关系校验，但 ROLE/USER preview 未完全复用写侧 assignable page、actor ceiling、last-super-admin、SOD 与 assignment window 规则；PERMISSION preview 只覆盖 state lifecycle。
+- 新发现：
+  - `POST /v1/system/authorization/preview-change` 必须保留基础 route guard，同时在 controller 按 `change_type` 用现有 `Authorizer::permits` 以 principal 与 company business date 二次授权：PAGE `iam.page.read`（动作/read relation 还需 `iam.permission.read`）、PERMISSION `iam.permission.read`、ROLE `iam.role.read`/`iam.role.manage`、USER `iam.user.read`；仅有 `iam.permission.read` 不得读取 ROLE/USER grant 明细。
+  - ROLE preview 必须与写侧共享 assignable/published page 规则、`AdminProtectionGuard::assertRoleGrantListAllowed` actor ceiling，并用 `PageActionCatalog` 要求 action capability 属于已选页面或注册 service action；USER preview 必须复用 role ACTIVE/expiry、assignment validity/anchor resolution、last-super-admin、SOD 与 actor-ceiling 只读校验，避免 preview 无 blocker 而写入 403/422。
+  - PERMISSION preview 需返回 metadata diff，并把 `code/resource/actions/anchor_types/field_profile_max/risk/registry_ref` 等代码所有字段报告为 `CAPABILITY_IDENTITY_IMMUTABLE` blocker。
+  - `PagePermissionService::removeOrphans` 在同一事务删除 `role_capabilities` 后未锁定并递增受影响 `roles.version`/`updated_at`，旧 `expected_version` 仍可能覆盖清理结果；清理必须使角色授权 save 返回 409 且不能恢复 grant。
+  - `PageAdminService::publish` 与 `SyncCatalogCommand` 会在 republish/sync 时把管理员通过 page replace 删除的 compiled page action 静默重建；首次创建/首次发布且 page version==1 且没有任何 action rows 时允许 materialize，一旦已有配置（version>1 或存在任意 action rows，含 RETIRED）只能保留当前 DB relations。
+  - `PagePermissionService::removalImpact` 的 affected user 统计未限定 `state=ACTIVE`、`revoked_at IS NULL` 与有效业务日期窗口，和 permission/page impact 及 materializer 的有效用户口径不一致。
+  - `V27PagePermissionApiTest` 新增 `collect()` 调用触发 PHPStan 泛型推断失败，需要显式数组形状或 typed loop。
+- 为什么需要调整：预览与写入的授权/校验不一致会让只读接口泄露 ROLE/USER grant 明细或承诺可写，orphan cleanup 的无版本变更会让并发保存恢复已撤销权限，catalog republish 会违背管理员显式页面动作缩减，影响统计则会产生错误用户数。以上均为 Step 8 页面/权限关系、preview 与授权清理的直接安全边界。
+- 新增/修改范围：
+  - Modify `backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php` — dynamic secondary Authorizer checks；ROLE/USER/PERMISSION preview parity、blockers 与 metadata diff；必要的只读 helper。
+  - Modify `backend/app/Modules/IAM/Services/PagePermissionService.php` — effective affected users；same-transaction role locks/version/updated_at bump before orphan grant deletion/rebuild；必要的只读关系校验复用。
+  - Modify `backend/app/Modules/IAM/Services/PermissionAdminService.php` — 复用不可变字段集合给 preview identity blockers（如需）。
+  - Modify `backend/app/Modules/IAM/Services/PageAdminService.php`、`backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php` — configured page action relation preservation without missing-action rematerialization。
+  - Modify 直接耦合 tests：`V27PagePermissionApiTest.php`、`V27PermissionAdminApiTest.php`、`V27PageAdminApiTest.php`、`V27CatalogSyncTest.php`、`V27CapabilityCatalogTest.php`（仅必要回归与 PHPStan typed fixture）。
+  - 不改 OpenAPI intent；如需 response 新字段，沿用已有 object `additionalProperties`。若需上述清单之外文件，先停止并报告。
+- 风险与验证：不改变 Step 9 role lifecycle 写事务、不改变 Step 10 user-role UI 或业务算法/薪资；preview 保持零业务写入；首次发布 materialization 与后续 DB relation preservation 明确分层。运行 Step 8 exact/coupled suite、contract suites、相关 page-admin/catalog-sync tests、`capability:audit`、`arch:test`、`pnpm actions:check`、OpenAPI lint/validate/check、targeted Pint/PHPStan（含上述 tests）与 `git diff --check`；完整 `gate:all`/Playwright 标记 NOT RUN。

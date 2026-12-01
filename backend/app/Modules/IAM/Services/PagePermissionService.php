@@ -12,6 +12,7 @@ use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
@@ -550,10 +551,15 @@ final class PagePermissionService
                 ->pluck('role_code')
                 ->map(static fn (mixed $value): string => (string) $value)
                 ->all();
+        $now = $this->clock->now();
         $userIds = $roleCodes === []
             ? []
             : UserRole::query()
                 ->whereIn('role_code', $roleCodes)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where('valid_from', '<=', $now)
+                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
                 ->distinct()
                 ->orderBy('user_id')
                 ->pluck('user_id')
@@ -587,24 +593,48 @@ final class PagePermissionService
             return $result;
         }
 
-        $rebuildUserIds = UserRole::query()
-            ->whereIn('role_code', $roleCodes)
-            ->orderBy('user_id')
-            ->pluck('user_id')
-            ->map(static fn (mixed $value): int => (int) $value)
-            ->unique()
-            ->values()
-            ->all();
-
-        $result['role_grants_deleted'] = RoleCapability::query()
+        $deletedGrants = RoleCapability::query()
             ->whereIn('capability_code', $capabilities)
             ->whereIn('role_code', $roleCodes)
+            ->orderBy('role_code')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($deletedGrants->isEmpty()) {
+            return $result;
+        }
+
+        $deletedRoleCodes = $deletedGrants
+            ->pluck('role_code')
+            ->map(static fn (mixed $value): string => (string) $value)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+        $affectedRoles = Role::query()
+            ->whereIn('code', $deletedRoleCodes)
+            ->orderBy('code')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($affectedRoles as $role) {
+            $role->forceFill([
+                'version' => (int) $role->version + 1,
+                'updated_at' => $this->clock->now(),
+            ])->save();
+        }
+
+        $result['role_count'] = count($deletedRoleCodes);
+        $result['role_codes'] = $deletedRoleCodes;
+        $result['role_grants_deleted'] = RoleCapability::query()
+            ->whereKey($deletedGrants->modelKeys())
             ->delete();
 
         // Role-derived authority is owned by AuthorizationMaterializer. Rebuild
-        // from current role definitions so a capability still granted by
-        // another role survives this cleanup.
-        foreach ($rebuildUserIds as $userId) {
+        // only currently effective users from current role definitions so a
+        // capability still granted by another role survives this cleanup.
+        foreach ($userIds as $userId) {
             $user = User::query()->whereKey($userId)->first();
 
             if ($user instanceof User) {

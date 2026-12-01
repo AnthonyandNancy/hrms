@@ -349,7 +349,14 @@ final class PageAdminService
                 }
 
                 $this->assertParentChainPublishable($page);
-                $this->materializeAndValidateActions($page, $resource);
+                $hasActionConfiguration = IamPageAction::query()
+                    ->where('page_code', (string) $page->page_code)
+                    ->exists();
+                $this->materializeAndValidateActions(
+                    $page,
+                    $resource,
+                    (int) $page->version === 1 && ! $hasActionConfiguration,
+                );
             }
 
             $previousState = (string) $page->state;
@@ -990,7 +997,7 @@ final class PageAdminService
     /**
      * @param  array<string, mixed>  $resource
      */
-    private function materializeAndValidateActions(IamPage $page, array $resource): void
+    private function materializeAndValidateActions(IamPage $page, array $resource, bool $materializeMissing): void
     {
         $compiled = [];
 
@@ -999,14 +1006,6 @@ final class PageAdminService
             $capability = (string) $action['capability_code'];
             $compiled[$key] = true;
 
-            if (! $this->availability->isActive($capability)) {
-                throw PageAdminException::conflict(
-                    'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
-                    'A compiled page action capability is not active.',
-                    ['action_key' => $key, 'capability' => $capability],
-                );
-            }
-
             $existing = IamPageAction::query()
                 ->where('page_code', (string) $page->page_code)
                 ->where('action_key', $key)
@@ -1014,6 +1013,18 @@ final class PageAdminService
                 ->first();
 
             if (! $existing instanceof IamPageAction) {
+                if (! $materializeMissing) {
+                    continue;
+                }
+
+                if (! $this->availability->isActive($capability)) {
+                    throw PageAdminException::conflict(
+                        'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
+                        'A compiled page action capability is not active.',
+                        ['action_key' => $key, 'capability' => $capability],
+                    );
+                }
+
                 IamPageAction::query()->create([
                     'page_code' => (string) $page->page_code,
                     'action_key' => $key,
@@ -1026,6 +1037,14 @@ final class PageAdminService
                 ]);
 
                 continue;
+            }
+
+            if ($existing->state === 'ACTIVE' && ! $this->availability->isActive($capability)) {
+                throw PageAdminException::conflict(
+                    'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
+                    'A compiled page action capability is not active.',
+                    ['action_key' => $key, 'capability' => $capability],
+                );
             }
 
             $expected = [
@@ -1060,6 +1079,10 @@ final class PageAdminService
                     ['action_key' => (string) $action->action_key],
                 );
             }
+        }
+
+        if (! $materializeMissing) {
+            return;
         }
 
         foreach (array_keys($compiled) as $key) {
