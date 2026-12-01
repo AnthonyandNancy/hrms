@@ -71,43 +71,53 @@ final class NoticeGovernanceService
     public function submit(Principal $principal, int $noticeId, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->manageable($principal, $noticeId, $today);
 
-        if ($notice->status !== Notice::STATUS_DRAFT) {
-            throw new ConflictException('Only a draft notice can be submitted for approval.', [
-                'reason' => 'NOTICE_NOT_DRAFT',
-                'status' => (string) $notice->status,
-            ]);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        $workflowPrincipal = $this->workflowPrincipal($principal);
-        $audience = (array) $notice->audience_json;
-        $recipients = $this->audience->recipientsForSnapshot($audience, $today);
-        $case = $this->approval->open(
-            principal: $workflowPrincipal,
-            noticeId: (int) $notice->id,
-            title: (string) $notice->title,
-            audienceCount: count($recipients),
-            recipientUserIds: $recipients,
-            businessDate: $today,
-        );
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $notice->forceFill([
-            'status' => Notice::STATUS_PENDING_APPROVAL,
-            'approval_case_id' => $case['case_id'],
-            'audience_count' => count($recipients),
-            'publish_at' => $this->clock->now(),
-        ])->save();
+            if ($notice->status !== Notice::STATUS_DRAFT) {
+                throw new ConflictException('Only a draft notice can be submitted for approval.', [
+                    'reason' => 'NOTICE_NOT_DRAFT',
+                    'status' => (string) $notice->status,
+                ]);
+            }
 
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'engagement.notice.submitted',
-            aggregateType: 'notice',
-            aggregateId: (int) $notice->id,
-            after: ['case_id' => $case['case_id'], 'case_no' => $case['case_no']],
-        );
+            $workflowPrincipal = $this->workflowPrincipal($principal);
+            $audience = (array) $notice->audience_json;
+            $recipients = $this->audience->recipientsForSnapshot($audience, $today);
+            $case = $this->approval->open(
+                principal: $workflowPrincipal,
+                noticeId: (int) $notice->id,
+                title: (string) $notice->title,
+                audienceCount: count($recipients),
+                recipientUserIds: $recipients,
+                businessDate: $today,
+            );
 
-        return $this->noticesPayload($principal, $notice->refresh(), $today);
+            $notice->forceFill([
+                'status' => Notice::STATUS_PENDING_APPROVAL,
+                'approval_case_id' => $case['case_id'],
+                'audience_count' => count($recipients),
+                'publish_at' => $this->clock->now(),
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.submitted',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                after: ['case_id' => $case['case_id'], 'case_no' => $case['case_no']],
+            );
+
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
     }
 
     /**
@@ -121,58 +131,68 @@ final class NoticeGovernanceService
     public function decide(Principal $principal, int $noticeId, string $action, string $comment, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->noticeOrFail($noticeId);
 
-        if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
-            throw new ConflictException('This notice has no approval case awaiting a decision.', [
-                'reason' => 'NOTICE_NOT_PENDING_APPROVAL',
-                'status' => (string) $notice->status,
-            ]);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $action, $comment, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        $decision = $this->approval->decide(
-            principal: $this->workflowPrincipal($principal),
-            noticeId: (int) $notice->id,
-            caseId: (int) $notice->approval_case_id,
-            action: $action,
-            comment: $comment,
-            businessDate: $today,
-        );
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $caseStatus = strtoupper($decision['case_status']);
-        $status = match ($caseStatus) {
-            'APPROVED' => Notice::STATUS_APPROVED,
-            'REJECTED' => Notice::STATUS_REJECTED,
-            default => Notice::STATUS_PENDING_APPROVAL,
-        };
+            if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
+                throw new ConflictException('This notice has no approval case awaiting a decision.', [
+                    'reason' => 'NOTICE_NOT_PENDING_APPROVAL',
+                    'status' => (string) $notice->status,
+                ]);
+            }
 
-        $notice->forceFill([
-            'status' => $status,
-            'approved_at' => $caseStatus === 'APPROVED' ? $this->clock->now() : null,
-            'approved_by' => $caseStatus === 'APPROVED' ? $principal->userId() : null,
-        ])->save();
+            $decision = $this->approval->decide(
+                principal: $this->workflowPrincipal($principal),
+                noticeId: (int) $notice->id,
+                caseId: (int) $notice->approval_case_id,
+                action: $action,
+                comment: $comment,
+                businessDate: $today,
+            );
 
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'engagement.notice.decision',
-            aggregateType: 'notice',
-            aggregateId: (int) $notice->id,
-            after: [
-                'case_id' => $decision['case_id'],
-                'case_status' => $caseStatus,
+            $caseStatus = strtoupper($decision['case_status']);
+            $status = match ($caseStatus) {
+                'APPROVED' => Notice::STATUS_APPROVED,
+                'REJECTED' => Notice::STATUS_REJECTED,
+                default => Notice::STATUS_PENDING_APPROVAL,
+            };
+
+            $notice->forceFill([
+                'status' => $status,
+                'approved_at' => $caseStatus === 'APPROVED' ? $this->clock->now() : null,
+                'approved_by' => $caseStatus === 'APPROVED' ? $principal->userId() : null,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.decision',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                after: [
+                    'case_id' => $decision['case_id'],
+                    'case_status' => $caseStatus,
+                    'notice_status' => $status,
+                    'action' => strtoupper($action),
+                ],
+            );
+
+            $payload = $this->noticesPayload($principal, $notice->refresh(), $today);
+
+            return [
+                ...$payload,
                 'notice_status' => $status,
-                'action' => strtoupper($action),
-            ],
-        );
-
-        $payload = $this->noticesPayload($principal, $notice->refresh(), $today);
-
-        return [
-            ...$payload,
-            'notice_status' => $status,
-            'application_status' => $caseStatus,
-            'case_id' => $decision['case_id'],
-        ];
+                'application_status' => $caseStatus,
+                'case_id' => $decision['case_id'],
+            ];
+        });
     }
 
     /**
@@ -374,32 +394,40 @@ final class NoticeGovernanceService
     public function remind(Principal $principal, int $noticeId, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->manageable($principal, $noticeId, $today);
 
-        if ($notice->status !== Notice::STATUS_PUBLISHED) {
-            throw new ConflictException('Only a published notice can be reminded.', [
-                'reason' => 'NOTICE_NOT_PUBLISHED',
-                'status' => (string) $notice->status,
-            ]);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        $recipients = $this->snapshotRecipients($notice, $today);
-        $acknowledged = NoticeAcknowledgement::query()
-            ->where('notice_id', (int) $notice->id)
-            ->whereIn('user_id', $recipients === [] ? [-1] : $recipients)
-            ->pluck('user_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
-        $acknowledgedSet = array_fill_keys($acknowledged, true);
-        $unread = array_values(array_filter(
-            $recipients,
-            static fn (int $userId): bool => ! isset($acknowledgedSet[$userId]),
-        ));
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $remindedCount = 0;
-        $notificationIds = [];
+            if ($notice->status !== Notice::STATUS_PUBLISHED) {
+                throw new ConflictException('Only a published notice can be reminded.', [
+                    'reason' => 'NOTICE_NOT_PUBLISHED',
+                    'status' => (string) $notice->status,
+                ]);
+            }
 
-        DB::transaction(function () use ($principal, $notice, $unread, $today, &$remindedCount, &$notificationIds): void {
+            $recipients = $this->snapshotRecipients($notice, $today);
+            $acknowledged = NoticeAcknowledgement::query()
+                ->where('notice_id', (int) $notice->id)
+                ->whereIn('user_id', $recipients === [] ? [-1] : $recipients)
+                ->pluck('user_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+            $acknowledgedSet = array_fill_keys($acknowledged, true);
+            $unread = array_values(array_filter(
+                $recipients,
+                static fn (int $userId): bool => ! isset($acknowledgedSet[$userId]),
+            ));
+
+            $remindedCount = 0;
+            $notificationIds = [];
+
             foreach ($unread as $userId) {
                 $reminder = NoticeReminder::query()->firstOrCreate(
                     [
@@ -445,12 +473,12 @@ final class NoticeGovernanceService
                 ],
                 metadata: ['business_date' => $today],
             );
-        });
 
-        return [
-            'reminded_count' => $remindedCount,
-            'notification_ids' => array_values(array_map('intval', $notificationIds)),
-        ];
+            return [
+                'reminded_count' => $remindedCount,
+                'notification_ids' => array_values(array_map('intval', $notificationIds)),
+            ];
+        });
     }
 
     /**
