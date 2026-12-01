@@ -18,6 +18,43 @@ export type PagePermissionAction = {
   capability?: { name_zh?: string; state?: string; risk?: string }
 }
 
+type PagePermissionAvailableAction = {
+  action_key: string
+  capability_code: string
+  label?: string
+  label_zh?: string
+  api?: string
+  selected?: boolean
+  allowed?: boolean
+  sort_order?: number
+  shared_page_count?: number
+  shared_page_codes?: string[]
+  capability?: { name_zh?: string; state?: string; risk?: string }
+}
+
+type PagePermissionActionPayload = {
+  action_key: string
+  capability_code: string
+  sort_order: number
+  state: 'ACTIVE' | 'RETIRED'
+}
+
+type PagePermissionPayload = {
+  expected_version: number
+  catalog_version: number
+  read_capability: string
+  actions: PagePermissionActionPayload[]
+  reason: string
+  confirm_remove_orphans: boolean
+}
+
+type OrphanConfirmation = {
+  orphaned_capabilities: string[]
+  affected_roles: string[]
+  affected_users: string[]
+  shared_pages: unknown
+}
+
 type PagePermissionDetail = {
   page: {
     page_code: string
@@ -31,19 +68,7 @@ type PagePermissionDetail = {
   }
   read_capability?: { code?: string; name_zh?: string; state?: string }
   actions: PagePermissionAction[]
-  available_actions: Array<{
-    action_key: string
-    capability_code: string
-    label?: string
-    label_zh?: string
-    api?: string
-    selected?: boolean
-    allowed?: boolean
-    sort_order?: number
-    shared_page_count?: number
-    shared_page_codes?: string[]
-    capability?: { name_zh?: string; state?: string; risk?: string }
-  }>
+  available_actions: PagePermissionAvailableAction[]
   impact?: {
     role_count?: number
     role_codes?: string[]
@@ -88,15 +113,26 @@ const conflict = ref('')
 const detail = ref<PagePermissionDetail | null>(null)
 const selectedKeys = ref<string[]>([])
 const search = ref('')
+const orphanConfirmation = ref<OrphanConfirmation | null>(null)
+const pendingOrphanPayload = ref<PagePermissionPayload | null>(null)
 
 const title = computed(() => `配置页面权限 · ${props.pageName || props.pageCode}`)
 const selectedSet = computed(() => new Set(selectedKeys.value))
-const selectedActions = computed(() => {
-  const available = detail.value?.available_actions ?? []
-  return selectedKeys.value
-    .map((key) => available.find((entry) => entry.action_key === key))
-    .filter((entry): entry is NonNullable<typeof entry> => entry !== undefined)
+const existingByKey = computed(() => new Map(
+  (detail.value?.actions ?? []).map((action) => [action.action_key, action]),
+))
+const availableByKey = computed(() => new Map(
+  (detail.value?.available_actions ?? []).map((action) => [action.action_key, action]),
+))
+const knownActions = computed(() => {
+  const actions = new Map<string, PagePermissionAction | PagePermissionAvailableAction>()
+  for (const action of detail.value?.available_actions ?? []) actions.set(action.action_key, action)
+  for (const action of detail.value?.actions ?? []) actions.set(action.action_key, action)
+  return actions
 })
+const selectedActions = computed(() => selectedKeys.value
+  .map((key) => knownActions.value.get(key))
+  .filter((entry): entry is PagePermissionAction | PagePermissionAvailableAction => entry !== undefined))
 const filteredAvailable = computed(() => {
   const term = search.value.trim().toLowerCase()
   return (detail.value?.available_actions ?? []).filter((action) => {
@@ -110,7 +146,7 @@ const sharedPageCount = computed(() => detail.value?.shared_page_count ?? detail
 const affectedRoles = computed(() => detail.value?.impact?.role_codes ?? [])
 const affectedUserCount = computed(() => detail.value?.impact?.user_count ?? 0)
 const dirty = computed(() => {
-  const original = new Set((detail.value?.actions ?? []).filter((entry) => entry.state === 'ACTIVE').map((entry) => entry.action_key))
+  const original = new Set((detail.value?.actions ?? []).map((entry) => entry.action_key))
   if (original.size !== selectedSet.value.size) return true
   for (const key of original) {
     if (!selectedSet.value.has(key)) return true
@@ -120,9 +156,9 @@ const dirty = computed(() => {
 
 function applyDetail(next: PagePermissionDetail): void {
   detail.value = next
-  selectedKeys.value = next.actions
-    .filter((action) => action.state === 'ACTIVE')
-    .map((action) => action.action_key)
+  selectedKeys.value = next.actions.map((action) => action.action_key)
+  orphanConfirmation.value = null
+  pendingOrphanPayload.value = null
 }
 
 async function load(): Promise<void> {
@@ -149,29 +185,119 @@ function toggle(key: string): void {
   selectedKeys.value = selectedSet.value.has(key)
     ? selectedKeys.value.filter((entry) => entry !== key)
     : [...selectedKeys.value, key]
+  orphanConfirmation.value = null
+  pendingOrphanPayload.value = null
+}
+
+function actionState(action: PagePermissionAction | PagePermissionAvailableAction): 'ACTIVE' | 'RETIRED' {
+  return 'state' in action ? action.state : 'ACTIVE'
+}
+
+function operationLabel(action: PagePermissionAction | PagePermissionAvailableAction): string {
+  return action.label ?? action.label_zh ?? action.capability?.name_zh ?? action.action_key
+}
+
+function buildPayload(confirmRemoveOrphans: boolean): PagePermissionPayload | null {
+  if (detail.value === null) return null
+  const existing = existingByKey.value
+  const available = availableByKey.value
+  let nextSortOrder = Math.max(
+    0,
+    ...(detail.value.actions ?? []).map((action) => action.sort_order),
+  )
+
+  const actions = selectedKeys.value
+    .map((key) => {
+      const current = existing.get(key)
+      if (current !== undefined) {
+        return {
+          action_key: current.action_key,
+          capability_code: current.capability_code,
+          sort_order: current.sort_order,
+          state: current.state,
+        }
+      }
+
+      const candidate = available.get(key)
+      if (candidate === undefined) return null
+      nextSortOrder += 10
+      return {
+        action_key: candidate.action_key,
+        capability_code: candidate.capability_code,
+        sort_order: candidate.sort_order ?? nextSortOrder,
+        state: 'ACTIVE' as const,
+      }
+    })
+    .filter((entry): entry is PagePermissionActionPayload => entry !== null)
+    .sort((left, right) => left.sort_order - right.sort_order || left.action_key.localeCompare(right.action_key))
+
+  return {
+    expected_version: detail.value.version,
+    catalog_version: detail.value.catalog_version,
+    read_capability: String(detail.value.page.required_read_code ?? detail.value.read_capability?.code ?? ''),
+    actions,
+    reason: '页面权限关系保存',
+    confirm_remove_orphans: confirmRemoveOrphans,
+  }
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
+    : []
+}
+
+function identifyList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value
+      .filter((entry) => typeof entry === 'string' || typeof entry === 'number')
+      .map((entry) => String(entry))
+    : []
+}
+
+function captureOrphanConfirmation(reason: ApiError): void {
+  orphanConfirmation.value = {
+    orphaned_capabilities: stringList(reason.details.orphaned_capabilities),
+    affected_roles: stringList(reason.details.affected_roles),
+    affected_users: identifyList(reason.details.affected_users),
+    shared_pages: reason.details.shared_pages ?? [],
+  }
+}
+
+function sharedPageLines(): string[] {
+  const value = orphanConfirmation.value?.shared_pages
+  if (Array.isArray(value)) {
+    return value.flatMap((entry) => {
+      if (typeof entry === 'string') return [entry]
+      if (entry === null || typeof entry !== 'object') return [String(entry)]
+      const record = entry as Record<string, unknown>
+      const pages = Array.isArray(record.page_codes)
+        ? record.page_codes.filter((page): page is string => typeof page === 'string')
+        : []
+      const capability = typeof record.capability_code === 'string' ? record.capability_code : '共享能力'
+      return [`${capability}：${pages.length > 0 ? pages.join('、') : '服务动作'}`]
+    })
+  }
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).map(([key, entry]) => `${key}：${String(entry)}`)
+  }
+  return value === undefined || value === null || value === '' ? [] : [String(value)]
+}
+
+function applyConflictMessage(): void {
+  conflict.value = '页面权限关系已被其他管理员修改，已重新加载最新关系，请复核后再次保存。'
 }
 
 async function save(): Promise<void> {
   if (!props.canWrite || saving.value || detail.value === null) return
+  const payload = buildPayload(false)
+  if (payload === null) return
   saving.value = true
   actionError.value = null
   conflict.value = ''
+  orphanConfirmation.value = null
+  pendingOrphanPayload.value = null
   try {
-    const payload = {
-      expected_version: detail.value.version,
-      catalog_version: detail.value.catalog_version,
-      read_capability: String(detail.value.page.required_read_code ?? detail.value.read_capability?.code ?? ''),
-      actions: (detail.value.available_actions ?? [])
-        .filter((action) => selectedSet.value.has(action.action_key))
-        .map((action, index) => ({
-          action_key: action.action_key,
-          capability_code: action.capability_code,
-          sort_order: (index + 1) * 10,
-          state: 'ACTIVE' as const,
-        })),
-      reason: '页面权限关系保存',
-      confirm_remove_orphans: false,
-    }
     const saved = await resourcePut<PagePermissionDetail>(
       `/v1/system/pages/${encodeURIComponent(props.pageCode)}/permissions`,
       payload,
@@ -180,14 +306,42 @@ async function save(): Promise<void> {
     applyDetail(saved)
     emit('saved', saved)
   } catch (reason) {
-    if (reason instanceof ApiError && reason.code === 'CONFLICT') {
-      conflict.value = '页面权限关系已被其他管理员修改，已重新加载最新关系，请复核后再次保存。'
-      await load()
-    } else if (reason instanceof ApiError && reason.status === 409) {
-      conflict.value = '页面权限关系已被其他管理员修改，已重新加载最新关系，请复核后再次保存。'
+    if (reason instanceof ApiError && (reason.code === 'CONFLICT' || reason.status === 409)) {
+      applyConflictMessage()
       await load()
     } else if (reason instanceof ApiError && reason.serverReason === 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED') {
-      actionError.value = '移除该关系会遗留角色动作授权；请先在角色授权中复核受影响角色，再确认安全降级。'
+      pendingOrphanPayload.value = payload
+      captureOrphanConfirmation(reason)
+      actionError.value = '移除该关系会遗留角色动作授权；请复核影响范围并显式确认安全降级。'
+    } else {
+      actionError.value = errorCopy(reason)
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function confirmOrphanRemoval(): Promise<void> {
+  if (!props.canWrite || saving.value || pendingOrphanPayload.value === null) return
+  const payload: PagePermissionPayload = {
+    ...pendingOrphanPayload.value,
+    confirm_remove_orphans: true,
+  }
+  saving.value = true
+  actionError.value = null
+  conflict.value = ''
+  try {
+    const saved = await resourcePut<PagePermissionDetail>(
+      `/v1/system/pages/${encodeURIComponent(props.pageCode)}/permissions`,
+      payload,
+      { idempotencyKey: nextIdempotencyKey(`page-permissions-${props.pageCode}`) },
+    )
+    applyDetail(saved)
+    emit('saved', saved)
+  } catch (reason) {
+    if (reason instanceof ApiError && (reason.code === 'CONFLICT' || reason.status === 409)) {
+      applyConflictMessage()
+      await load()
     } else {
       actionError.value = errorCopy(reason)
     }
@@ -213,6 +367,8 @@ watch(
       loadError.value = null
       actionError.value = null
       conflict.value = ''
+      orphanConfirmation.value = null
+      pendingOrphanPayload.value = null
     }
   },
   { immediate: true },
@@ -253,14 +409,57 @@ onMounted(() => {
       <p v-if="conflict" class="inline-warning" role="alert" data-testid="page-permission-conflict">{{ conflict }}</p>
       <p v-if="actionError" class="inline-error" role="alert" data-testid="page-permission-action-error">{{ actionError }}</p>
 
+      <section
+        v-if="orphanConfirmation !== null"
+        class="page-permission__orphans"
+        role="alert"
+        data-testid="page-permission-orphan-confirmation"
+      >
+        <h3>需要确认安全降级</h3>
+        <p>移除下列页面权限会同时清理失去用途的角色授权并重建受影响用户权限。未确认前不会执行任何清理。</p>
+        <dl>
+          <div>
+            <dt>遗留能力</dt>
+            <dd class="mono">{{ orphanConfirmation.orphaned_capabilities.join('、') || '无' }}</dd>
+          </div>
+          <div>
+            <dt>受影响角色</dt>
+            <dd class="mono">{{ orphanConfirmation.affected_roles.join('、') || '无' }}</dd>
+          </div>
+          <div>
+            <dt>受影响用户</dt>
+            <dd class="mono">{{ orphanConfirmation.affected_users.join('、') || '无' }}</dd>
+          </div>
+          <div>
+            <dt>共享页面</dt>
+            <dd class="mono">{{ sharedPageLines().join('；') || '无' }}</dd>
+          </div>
+        </dl>
+        <el-button
+          type="danger"
+          :loading="saving"
+          data-testid="page-permission-confirm-orphans"
+          @click="confirmOrphanRemoval"
+        >
+          确认移除并重试
+        </el-button>
+      </section>
+
       <div v-if="detail !== null && !loading && loadError === null" class="page-permission__columns">
         <section class="page-permission__column" aria-labelledby="page-permission-selected-title">
           <h3 id="page-permission-selected-title">该页面已关联权限</h3>
           <p v-if="selectedActions.length === 0" class="muted">尚未关联动作权限。</p>
-          <ul v-else class="page-permission__list">
+          <ul v-else class="page-permission__list" data-testid="page-permission-selected-list">
             <li v-for="action in selectedActions" :key="action.action_key" class="page-permission__item">
               <div>
-                <strong>{{ action.label ?? action.label_zh ?? action.capability?.name_zh ?? action.action_key }}</strong>
+                <strong>{{ operationLabel(action) }}</strong>
+                <span
+                  v-if="actionState(action) === 'RETIRED'"
+                  class="plain-chip"
+                  :data-testid="`page-permission-retired-${action.action_key}`"
+                >
+                  已退役
+                </span>
                 <p class="mono muted small">{{ action.capability_code }}</p>
                 <p v-if="(action.shared_page_count ?? 0) > 0" class="small muted">
                   共享能力 · 另有 {{ action.shared_page_count }} 个页面使用
@@ -330,7 +529,7 @@ onMounted(() => {
         v-if="props.canWrite"
         type="primary"
         :loading="saving"
-        :disabled="saving || detail === null"
+        :disabled="saving || detail === null || orphanConfirmation !== null"
         data-testid="page-permission-save"
         @click="save"
       >
@@ -418,6 +617,37 @@ onMounted(() => {
 
 .page-permission__item p {
   margin: var(--v25-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.page-permission__orphans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-2);
+  padding: var(--v25-space-3);
+  background: var(--v25-danger-soft, #fef0f0);
+  border: 1px solid var(--v25-danger, #f56c6c);
+  border-radius: var(--v25-radius-card);
+}
+
+.page-permission__orphans h3 {
+  font-size: var(--v25-font-size-base);
+}
+
+.page-permission__orphans dl {
+  display: grid;
+  gap: var(--v25-space-1);
+  margin: 0;
+}
+
+.page-permission__orphans dl div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--v25-space-2);
+}
+
+.page-permission__orphans dd {
+  margin: 0;
   overflow-wrap: anywhere;
 }
 

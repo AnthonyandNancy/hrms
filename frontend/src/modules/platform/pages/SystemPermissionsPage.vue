@@ -9,7 +9,9 @@ import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/
 import { useSessionStore } from '@/stores/session'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import PagePermissionDrawer from '../components/PagePermissionDrawer.vue'
+import PermissionCreateDialog, { type CompiledPermissionOption } from '../components/PermissionCreateDialog.vue'
 import PermissionEditDialog from '../components/PermissionEditDialog.vue'
+import { PAGE_REGISTRY } from '@/router/registry'
 
 type PermissionRow = PlatformRow & {
   code: string
@@ -20,10 +22,18 @@ type PermissionRow = PlatformRow & {
   risk: string
   role_count: number
   related_pages: PlatformRow[]
+  related_page_codes: string[]
   related_page_count: number
   additional_page_count: number
   version: number
   catalog_version: number
+}
+
+type BindPageOption = {
+  page_code: string
+  label: string
+  path: string
+  related: boolean
 }
 
 type PermissionDetail = PermissionRow & {
@@ -34,10 +44,29 @@ type PermissionDetail = PermissionRow & {
 
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.permission.read'))
-const canUpdate = computed(() => session.can('iam.permission.update'))
-const canRetire = computed(() => session.can('iam.permission.retire'))
-const canActivate = computed(() => session.can('iam.permission.activate'))
-const canBindPage = computed(() => session.can('iam.page.bind-permission'))
+const canCreate = computed(() => session.canAction('system-permissions', 'system.permissions.create'))
+const canUpdate = computed(() => session.canAction('system-permissions', 'system.permissions.update'))
+const canRetire = computed(() => session.canAction('system-permissions', 'system.permissions.retire'))
+const canActivate = computed(() => session.canAction('system-permissions', 'system.permissions.activate'))
+const canBindPage = computed(() => session.canAction('system-permissions', 'system.permissions.bind-page'))
+const compiledPermissionResources = computed<CompiledPermissionOption[]>(() => {
+  const options = new Map<string, CompiledPermissionOption>()
+  const add = (code: string, label: string): void => {
+    if (code === '' || code === 'public' || options.has(code)) return
+    options.set(code, {
+      code,
+      label,
+      module_code: code.split('.')[0]?.toUpperCase() ?? '',
+    })
+  }
+
+  for (const page of PAGE_REGISTRY) {
+    add(page.capability, `${page.menu?.label ?? page.name} · 读取`)
+    for (const action of page.actions) add(action.capability, action.label)
+  }
+
+  return [...options.values()].sort((left, right) => left.code.localeCompare(right.code))
+})
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
@@ -75,6 +104,11 @@ const roleTarget = ref<PermissionRow | null>(null)
 const permissionDrawerOpen = ref(false)
 const permissionDrawerPage = ref('')
 const permissionDrawerName = ref('')
+const createOpen = ref(false)
+const createSaving = ref(false)
+const bindPageOpen = ref(false)
+const bindPageCode = ref('')
+const bindPageOptions = ref<BindPageOption[]>([])
 
 const columns: DataTableColumn[] = [
   { key: 'name_zh', label: '名称', minWidth: 180, sortable: true },
@@ -129,6 +163,9 @@ function normalisePermission(row: PlatformRow): PermissionRow {
     risk: rowText(row, 'risk', ''),
     role_count: rowNumber(row, 'role_count') ?? 0,
     related_pages: related,
+    related_page_codes: stringArray(row.related_page_codes).length > 0
+      ? stringArray(row.related_page_codes)
+      : related.map((entry) => rowText(entry, 'page_code', '')).filter((code) => code !== ''),
     related_page_count: rowNumber(row, 'related_page_count') ?? related.length,
     additional_page_count: rowNumber(row, 'additional_page_count') ?? Math.max(0, related.length - 2),
     version: rowNumber(row, 'version') ?? 1,
@@ -176,6 +213,11 @@ async function load(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+async function refreshAfterMutation(): Promise<void> {
+  await load()
+  await session.loadPermissions()
 }
 
 async function openDetail(row: PermissionRow): Promise<void> {
@@ -242,6 +284,29 @@ async function saveEdit(payload: Record<string, unknown>): Promise<void> {
   }
 }
 
+function openCreatePermission(): void {
+  createOpen.value = true
+}
+
+async function saveCreate(payload: Record<string, unknown>): Promise<void> {
+  if (createSaving.value) return
+  createSaving.value = true
+  actionError.value = null
+  message.value = ''
+  try {
+    await resourcePost<PlatformRow>('/v1/system/permissions', payload, {
+      idempotencyKey: nextIdempotencyKey('permission-create'),
+    })
+    createOpen.value = false
+    message.value = '权限草稿已创建；真实能力身份来自编译注册合同。'
+    await refreshAfterMutation()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  } finally {
+    createSaving.value = false
+  }
+}
+
 function askRetire(row: PermissionRow): void {
   pendingRetire.value = row
 }
@@ -263,7 +328,7 @@ async function confirmRetire(): Promise<void> {
       { idempotencyKey: nextIdempotencyKey(`permission-retire-${row.code}`) },
     )
     message.value = '权限已停用；已有角色授权关系保留但不再生效。'
-    await load()
+    await refreshAfterMutation()
     if (detail.value?.code === row.code) await openDetail({ ...row, state: 'RETIRED' } as PermissionRow)
   } catch (reason) {
     actionError.value = errorCopy(reason)
@@ -284,7 +349,7 @@ async function activate(row: PermissionRow): Promise<void> {
       { idempotencyKey: nextIdempotencyKey(`permission-activate-${row.code}`) },
     )
     message.value = '权限已恢复；不会自动恢复任何角色授权。'
-    await load()
+    await refreshAfterMutation()
   } catch (reason) {
     actionError.value = errorCopy(reason)
   }
@@ -301,20 +366,69 @@ async function confirmDeleteDraft(): Promise<void> {
   actionError.value = null
   message.value = ''
   try {
+    if (row.state !== 'DRAFT') return
     await resourceDelete<unknown>(`/v1/system/permissions/${encodeURIComponent(row.code)}`, {
+      body: { expected_version: row.version, catalog_version: row.catalog_version || catalogVersion.value },
       idempotencyKey: nextIdempotencyKey(`permission-delete-${row.code}`),
     })
     message.value = '权限草稿已删除。'
-    await load()
+    await refreshAfterMutation()
   } catch (reason) {
     actionError.value = errorCopy(reason)
   }
 }
 
+function bindPageOptionsFor(row: PermissionRow): BindPageOption[] {
+  const relatedPages = new Map(row.related_pages.map((page) => [
+    rowText(page, 'page_code', ''),
+    rowText(page, 'name_zh', rowText(page, 'page_code', '')),
+  ]))
+  const relatedCodes = new Set([...relatedPages.keys(), ...row.related_page_codes])
+  const order = new Map<string, number>()
+  let position = 0
+  for (const code of relatedCodes) {
+    if (code !== '') order.set(code, position++)
+  }
+  const options = new Map<string, BindPageOption>()
+
+  for (const page of PAGE_REGISTRY) {
+    if (page.capability === 'public') continue
+    options.set(page.name, {
+      page_code: page.name,
+      label: page.menu?.label ?? page.name,
+      path: page.path,
+      related: relatedCodes.has(page.name),
+    })
+    if (!order.has(page.name)) order.set(page.name, position++)
+  }
+
+  for (const pageCode of relatedCodes) {
+    if (pageCode === '' || options.has(pageCode)) continue
+    options.set(pageCode, {
+      page_code: pageCode,
+      label: relatedPages.get(pageCode) ?? pageCode,
+      path: '',
+      related: true,
+    })
+  }
+
+  return [...options.values()].sort(
+    (left, right) => (order.get(left.page_code) ?? position) - (order.get(right.page_code) ?? position),
+  )
+}
+
 function openBindPage(row: PermissionRow): void {
-  const page = row.related_pages[0]
-  permissionDrawerPage.value = page === undefined ? '' : rowText(page, 'page_code', '')
-  permissionDrawerName.value = page === undefined ? '' : rowText(page, 'name_zh', '')
+  bindPageOptions.value = bindPageOptionsFor(row)
+  bindPageCode.value = bindPageOptions.value[0]?.page_code ?? ''
+  bindPageOpen.value = true
+}
+
+function confirmBindPage(): void {
+  const selected = bindPageOptions.value.find((option) => option.page_code === bindPageCode.value)
+  if (selected === undefined) return
+  permissionDrawerPage.value = selected.page_code
+  permissionDrawerName.value = selected.label
+  bindPageOpen.value = false
   permissionDrawerOpen.value = true
 }
 
@@ -381,6 +495,14 @@ onMounted(load)
   >
     <template #actions>
       <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
+      <el-button
+        v-if="canCreate"
+        type="primary"
+        data-testid="system-permissions-create"
+        @click="openCreatePermission"
+      >
+        新增权限
+      </el-button>
     </template>
 
     <section v-if="forbidden" class="panel" data-testid="system-permissions-forbidden">
@@ -516,7 +638,7 @@ onMounted(load)
               编辑
             </el-button>
             <el-button
-              v-if="canBindPage && row.related_pages.length > 0"
+              v-if="canBindPage"
               link
               size="small"
               :data-testid="`permission-bind-page-${row.code}`"
@@ -537,7 +659,7 @@ onMounted(load)
               停用
             </el-button>
             <el-button
-              v-if="canActivate"
+              v-if="canActivate && (row.state === 'DISABLED' || row.state === 'RETIRED')"
               link
               size="small"
               :data-testid="`permission-activate-${row.code}`"
@@ -608,6 +730,14 @@ onMounted(load)
       </section>
     </template>
 
+    <PermissionCreateDialog
+      v-model="createOpen"
+      :resources="compiledPermissionResources"
+      :catalog-version="catalogVersion"
+      :saving="createSaving"
+      @save="saveCreate"
+    />
+
     <PermissionEditDialog
       v-model="editOpen"
       :permission="editTarget"
@@ -615,11 +745,46 @@ onMounted(load)
       @save="saveEdit"
     />
 
+    <el-dialog
+      v-model="bindPageOpen"
+      title="选择需要打开的页面"
+      width="min(560px, calc(100vw - 32px))"
+      data-testid="permission-bind-page-dialog"
+    >
+      <p class="muted">只能打开编译注册表中的真实页面；除编译注册表外，当前权限的反查页面代码会优先排列。</p>
+      <el-select
+        v-model="bindPageCode"
+        filterable
+        placeholder="选择页面"
+        data-testid="permission-bind-page-select"
+        style="width: 100%"
+      >
+        <el-option
+          v-for="option in bindPageOptions"
+          :key="option.page_code"
+          :label="`${option.label} · ${option.page_code}${option.related ? ' · 当前关联' : ''}`"
+          :value="option.page_code"
+        />
+      </el-select>
+      <template #footer>
+        <el-button @click="bindPageOpen = false">取消</el-button>
+        <el-button
+          type="primary"
+          :disabled="bindPageCode === ''"
+          data-testid="permission-bind-page-open"
+          @click="confirmBindPage"
+        >
+          打开页面权限
+        </el-button>
+      </template>
+    </el-dialog>
+
     <PagePermissionDrawer
       v-model="permissionDrawerOpen"
       :page-code="permissionDrawerPage"
       :page-name="permissionDrawerName"
       :can-write="canBindPage"
+      @saved="refreshAfterMutation"
     />
 
     <el-dialog

@@ -16,11 +16,11 @@ final class PagePermissionCoverageTest extends TestCase
 {
     private const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
-    public function test_the_catalog_contains_exactly_37_consolidated_page_resources(): void
+    public function test_the_catalog_contains_exactly_38_consolidated_page_resources(): void
     {
         $pages = (new PermissionResourceCatalog)->pages();
 
-        $this->assertCount(37, $pages);
+        $this->assertCount(38, $pages);
 
         $paths = array_map(static fn (array $page): string => $page['path'], $pages);
         $codes = array_map(static fn (array $page): string => $page['page_code'], $pages);
@@ -30,7 +30,7 @@ final class PagePermissionCoverageTest extends TestCase
 
         $layers = array_count_values(array_map(static fn (array $page): string => $page['layer'], $pages));
         $this->assertSame(23, $layers['business'] ?? 0);
-        $this->assertSame(10, $layers['platform'] ?? 0);
+        $this->assertSame(11, $layers['platform'] ?? 0);
         $this->assertSame(4, $layers['base'] ?? 0);
     }
 
@@ -90,7 +90,7 @@ final class PagePermissionCoverageTest extends TestCase
             '/travel', '/payroll', '/payroll/runs/:id', '/performance',
             '/performance/cycles/:id', '/recruitment/requests', '/recruitment/candidates',
             '/recruitment/candidates/:id', '/training', '/notices', '/account',
-            '/system/users', '/system/roles', '/system/pages', '/workflow',
+            '/system/users', '/system/roles', '/system/pages', '/system/permissions', '/workflow',
             '/workflow/cases/:id', '/benefits', '/system/settings', '/notifications',
             '/system/audit',
         ] as $path) {
@@ -134,7 +134,7 @@ final class PagePermissionCoverageTest extends TestCase
 
         $superPages = array_column($assignments->pagesForRole('SUPER_ADMIN'), 'page_code');
         sort($superPages);
-        $this->assertSame($allCodes, $superPages, 'SUPER_ADMIN must be assigned all 37 pages.');
+        $this->assertSame($allCodes, $superPages, 'SUPER_ADMIN must be assigned all 38 pages.');
 
         // V2.7 Step 4 made SYSTEM_ADMIN an ordinary, explicitly scoped IAM
         // governance role. Only the protected SUPER_ADMIN retains all pages.
@@ -144,6 +144,7 @@ final class PagePermissionCoverageTest extends TestCase
             'account',
             'system-audit',
             'system-pages',
+            'system-permissions',
             'system-roles',
             'system-settings',
             'system-users',

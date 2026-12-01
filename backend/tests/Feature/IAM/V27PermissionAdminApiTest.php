@@ -571,16 +571,21 @@ final class V27PermissionAdminApiTest extends TestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $serviceActions = [];
+        $generatedActions = [];
         foreach ($resources['service_actions'] ?? [] as $action) {
-            $serviceActions[(string) $action['api']] = (string) $action['capability_code'];
+            $generatedActions[(string) $action['api']] = (string) $action['capability_code'];
+        }
+        foreach ($resources['pages'] ?? [] as $page) {
+            foreach ($page['actions'] ?? [] as $action) {
+                $generatedActions[(string) $action['api']] = (string) $action['capability_code'];
+            }
         }
         foreach ($expected as $operation => $capability) {
             [$method] = explode(' ', $operation, 2);
             if (! in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
                 continue;
             }
-            $this->assertSame($capability, $serviceActions[$operation] ?? null, "Generated service action drifted for {$operation}");
+            $this->assertSame($capability, $generatedActions[$operation] ?? null, "Generated action drifted for {$operation}");
         }
     }
 
@@ -679,17 +684,22 @@ final class V27PermissionAdminApiTest extends TestCase
      */
     private function seedPageAdminBootstrap(): void
     {
-        foreach (['system-pages', 'system-roles'] as $pageCode) {
+        foreach (['system-pages', 'system-roles', 'system-permissions'] as $pageCode) {
             $resource = app(RegisteredResourceCatalog::class)->find($pageCode);
             $this->assertNotNull($resource);
 
+            $name = match ($pageCode) {
+                'system-pages' => '页面目录管理',
+                'system-roles' => '角色管理',
+                default => '权限目录管理',
+            };
             IamPage::query()->create([
                 'page_code' => $pageCode,
                 'node_type' => (string) $resource['kind'],
                 'parent_id' => null,
                 'route_key' => (string) $resource['route_key'],
                 'component_key' => (string) $resource['component_key'],
-                'name_zh' => $pageCode === 'system-pages' ? '页面目录管理' : '角色管理',
+                'name_zh' => $name,
                 'icon_key' => 'Lock',
                 'description' => null,
                 'sort_order' => 1,

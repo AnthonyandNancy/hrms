@@ -2464,3 +2464,13 @@ Verification:
   - `frontend/tests/unit/gapMarkers.spec.ts`、`frontend/tests/unit/pageComponentUniqueness.spec.ts`、`frontend/tests/unit/platformPages.spec.ts`。
   - `docs/superpowers/plans/2026-11-30-v27-iam-permission-remediation-implementation-plan.md`（本记录）。
 - 风险与验证：不修改后端 PHP 业务代码或 Step 13/14 角色/用户页面，只更新 registry 合同所需的生成物/计数/allowed metadata；后端仅由现有生成器写 `pageActions.generated.php` 与 `registeredResources.generated.php`。运行 Step 12 targeted suites、navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck、lint、`VITE_API_MODE=http` build；全量 `gate:all` 与 Playwright 标记 **NOT RUN**。
+
+### Adjustment 16a — Step 12 direct-coupled role page assignments and contract counts
+
+- 状态：用户已明确要求按已批准计划推荐方案继续；本调整限于 Step 12 新增页面的直接消费者，不改角色授权业务写路径。
+- 原批准范围：Adjustment 16 允许 Step 12 前端、生成器、页面统计、action/source 与直接耦合测试/生成合同更新；原文未列后端角色页面静态分配和 PHP count contract tests。
+- 新发现：`system-permissions` 已按编译注册合同作为 governance 页面注册并绑定 `iam.permission.read`，但现有 `RolePageAssignmentCatalog` 对 `SYSTEM_ADMIN` 使用的显式页面 grant 不含该 page_code；该角色即使拥有读取 capability 仍没有页面访问授权。只授 capability 会违反 capability×page grant 双重门禁。Step 12 生成合同由 37→38 页、250→251 disposition 后，直接断言旧数字的 PHP resource/page-coverage contracts 也必然失败。组件审计中的 AccountSecurityView shared allowlist 是无真实共享关系的过期例外，必须保留真实空例外集。
+- 为什么需要调整：页面新增与已有授权 preset、合同消费者必须一起维护；不能通过 capability-only 逻辑绕过 role_pages，也不能跳过旧断言测试。
+- 新增/修改范围：Modify `backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php`，仅为现有 `SYSTEM_ADMIN` 页面 grant 列表补入 `system-permissions`，不改变 SUPER_ADMIN 保护/普通角色可编辑语义、角色写事务或 Step 13/14 UI；Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/PagePermissionCoverageTest.php` 等经同源 autoload 证实直接受 38 页/251 disposition 影响的 fixture；Modify `scripts/audit_page_components_lib.mjs` 保持无共享页面组件例外。
+- 测试环境约束：当前 `backend/vendor` 是指向主工作目录的 symlink，可能导致测试进程加载错误 checkout 的 `App` 类。必须先确保隔离工作树 PHP autoload 指向本工作树，再将代码回归与 contract fixtures 失败归因；混合 checkout 测试输出只记 BLOCKED/不确定，不按它修改 unrelated semantics。
+- 验证：使用本工作树同源 autoload 运行 38 页/251 disposition resource contracts、角色页面分配测试、Step 12 targeted Vitest/navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck/lint/build；完整 `gate:all`、E2E 和视觉黄金基线标记 NOT RUN。

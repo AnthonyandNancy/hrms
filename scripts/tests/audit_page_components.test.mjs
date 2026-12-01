@@ -12,7 +12,7 @@ import {
 } from '../audit_page_components_lib.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const accountSecurityView = 'frontend/src/views/AccountSecurityView.vue'
+const syntheticSharedView = 'frontend/src/views/SyntheticSharedView.vue'
 
 function auditFixture(overrides = {}) {
   return auditPageComponents({
@@ -96,74 +96,58 @@ test('fails when a manifest key is not declared by the registry', () => {
   assert.match(result.failures.join('\n'), /stale: manifest key is not in the registry/)
 })
 
-test('allows only the documented AccountSecurityView base-page pair', () => {
+test('keeps the shared page-component allowlist empty and fails shared mappings closed', () => {
   const result = auditPageComponents({
-    registryKeys: ['base/AccountMfaView', 'base/AccountSessionsView'],
+    registryKeys: ['base/SyntheticAView', 'base/SyntheticBView'],
     manifest: {
-      'base/AccountMfaView': accountSecurityView,
-      'base/AccountSessionsView': accountSecurityView,
+      'base/SyntheticAView': syntheticSharedView,
+      'base/SyntheticBView': syntheticSharedView,
     },
-    existingFiles: new Set([accountSecurityView]),
+    existingFiles: new Set([syntheticSharedView]),
+    expectedRegistryCount: 2,
+  })
+
+  assert.equal(result.ok, false)
+  assert.deepEqual(DEFAULT_SHARED_ALLOWLIST, [])
+  assert.deepEqual(result.allowedSharedGroups, [])
+  assert.match(result.failures.join(' '), /shared component used by base\/SyntheticAView/)
+})
+
+test('honors an explicit documented shared group only when supplied at review time', () => {
+  const explicitAllowlist = [
+    {
+      keys: ['base/SyntheticAView', 'base/SyntheticBView'],
+      file: syntheticSharedView,
+      reason: 'Synthetic explicit audit exception with named reviewer evidence.',
+    },
+  ]
+  const result = auditPageComponents({
+    registryKeys: ['base/SyntheticAView', 'base/SyntheticBView'],
+    manifest: {
+      'base/SyntheticAView': syntheticSharedView,
+      'base/SyntheticBView': syntheticSharedView,
+    },
+    existingFiles: new Set([syntheticSharedView]),
+    sharedAllowlist: explicitAllowlist,
     expectedRegistryCount: 2,
   })
 
   assert.equal(result.ok, true)
-  assert.equal(DEFAULT_SHARED_ALLOWLIST.length, 1)
-  assert.deepEqual(DEFAULT_SHARED_ALLOWLIST[0].keys, [
-    'base/AccountMfaView',
-    'base/AccountSessionsView',
-  ])
-  assert.equal(DEFAULT_SHARED_ALLOWLIST[0].file, accountSecurityView)
-  assert.match(DEFAULT_SHARED_ALLOWLIST[0].reason, /MFA/)
   assert.equal(result.allowedSharedGroups.length, 1)
 })
 
-test('does not let the allowlisted pair share any other component file', () => {
-  const otherFile = 'frontend/src/views/OtherAccountView.vue'
+test('fails closed when an explicitly configured shared group has no documented reason', () => {
   const result = auditPageComponents({
-    registryKeys: ['base/AccountMfaView', 'base/AccountSessionsView'],
+    registryKeys: ['base/SyntheticAView', 'base/SyntheticBView'],
     manifest: {
-      'base/AccountMfaView': otherFile,
-      'base/AccountSessionsView': otherFile,
+      'base/SyntheticAView': syntheticSharedView,
+      'base/SyntheticBView': syntheticSharedView,
     },
-    existingFiles: new Set([otherFile]),
-    sharedAllowlist: DEFAULT_SHARED_ALLOWLIST,
-    expectedRegistryCount: 2,
-  })
-
-  assert.equal(result.ok, false)
-  assert.match(result.failures.join('\n'), /shared component used by base\/AccountMfaView/)
-})
-
-test('does not let a third page join the allowlisted shared component', () => {
-  const result = auditPageComponents({
-    registryKeys: ['base/AccountMfaView', 'base/AccountSessionsView', 'base/AccountExtraView'],
-    manifest: {
-      'base/AccountMfaView': accountSecurityView,
-      'base/AccountSessionsView': accountSecurityView,
-      'base/AccountExtraView': accountSecurityView,
-    },
-    existingFiles: new Set([accountSecurityView]),
-    sharedAllowlist: DEFAULT_SHARED_ALLOWLIST,
-    expectedRegistryCount: 3,
-  })
-
-  assert.equal(result.ok, false)
-  assert.match(result.failures.join('\n'), /shared component used by base\/AccountMfaView/)
-})
-
-test('fails closed when an allowlisted shared group has no documented reason', () => {
-  const result = auditPageComponents({
-    registryKeys: ['base/AccountMfaView', 'base/AccountSessionsView'],
-    manifest: {
-      'base/AccountMfaView': accountSecurityView,
-      'base/AccountSessionsView': accountSecurityView,
-    },
-    existingFiles: new Set([accountSecurityView]),
+    existingFiles: new Set([syntheticSharedView]),
     sharedAllowlist: [
       {
-        keys: ['base/AccountMfaView', 'base/AccountSessionsView'],
-        file: accountSecurityView,
+        keys: ['base/SyntheticAView', 'base/SyntheticBView'],
+        file: syntheticSharedView,
         reason: '',
       },
     ],
@@ -171,7 +155,7 @@ test('fails closed when an allowlisted shared group has no documented reason', (
   })
 
   assert.equal(result.ok, false)
-  assert.match(result.failures.join('\n'), /must document a reason/)
+  assert.match(result.failures.join(' '), /must document a reason/)
 })
 
 test('parses the actual registry component keys and pins 38 unique keys', () => {

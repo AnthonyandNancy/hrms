@@ -6,6 +6,7 @@ import DataTable from '@/components/DataTable.vue'
 import { ApiError } from '@/api/errors'
 import SystemPermissionsPage from '@/modules/platform/pages/SystemPermissionsPage.vue'
 import PagePermissionDrawer from '@/modules/platform/components/PagePermissionDrawer.vue'
+import PermissionCreateDialog from '@/modules/platform/components/PermissionCreateDialog.vue'
 import { useSessionStore } from '@/stores/session'
 import { PAGE_REGISTRY } from '@/router/registry'
 
@@ -44,9 +45,9 @@ const permissionRows = [
       { page_code: 'employee-detail', name_zh: '员工详情', state: 'ACTIVE', source: 'PUBLISHED', relations: ['ACTION'], read_capability: false, action_keys: ['people.employee.update'], action_count: 1 },
       { page_code: 'hr-movements', name_zh: '异动列表', state: 'ACTIVE', source: 'PUBLISHED', relations: ['ACTION'], read_capability: false, action_keys: ['people.employee.transfer'], action_count: 1 },
     ],
-    related_page_count: 3,
-    additional_page_count: 1,
-    related_page_codes: ['hr-employees', 'employee-detail', 'hr-movements'],
+    related_page_count: 4,
+    additional_page_count: 2,
+    related_page_codes: ['hr-employees', 'employee-detail', 'hr-movements', 'hr-contracts'],
     role_count: 2,
     role_codes: ['HR_ADMIN', 'AUDITOR'],
     user_count: 3,
@@ -116,10 +117,21 @@ const pagePermissionDetail = {
   version: 3,
 }
 
-function mountWith(capabilitiesGranted: string[]) {
+function pageActions(...keys: string[]): Record<string, string[]> {
+  return { 'system-permissions': keys }
+}
+
+function mountWith(
+  capabilitiesGranted: string[],
+  actionGrants: Record<string, string[]> = {},
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities: capabilitiesGranted })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities: capabilitiesGranted,
+    pageActions: actionGrants,
+  })
   return mount(SystemPermissionsPage, {
     global: { plugins: [pinia, ElementPlus] },
     attachTo: document.body,
@@ -142,7 +154,18 @@ function defaultGet(path: string): Promise<unknown> {
     })
   }
   if (path === '/v1/system/permissions/people.employee.manage') return Promise.resolve(permissionRows[0])
-  if (path === '/v1/system/pages/hr-employees/permissions') return Promise.resolve(pagePermissionDetail)
+  if (path.startsWith('/v1/system/pages/') && path.endsWith('/permissions')) {
+    const pageCode = decodeURIComponent(path.split('/')[4] ?? '')
+    return Promise.resolve({
+      ...pagePermissionDetail,
+      page: {
+        ...pagePermissionDetail.page,
+        page_code: pageCode,
+        name_zh: pageCode === 'hr-movements' ? '异动列表' : pagePermissionDetail.page.name_zh,
+        path: pageCode === 'hr-movements' ? '/hr/movements' : pagePermissionDetail.page.path,
+      },
+    })
+  }
   return Promise.reject(new Error(`Unexpected path ${path}`))
 }
 
@@ -173,7 +196,7 @@ describe('permission administration workspace', () => {
     expect(tableText).toContain('高风险')
     expect(tableText).toContain('员工档案')
     expect(tableText).toContain('员工详情')
-    expect(tableText).toContain('+1')
+    expect(tableText).toContain('+2')
     // Capability codes belong only in secondary/technical details.
     expect(tableText).not.toContain('people.employee.manage')
     expect(tableText).not.toContain('>manage<')
@@ -230,7 +253,7 @@ describe('permission administration workspace', () => {
   })
 
   it('shows a read-only capability summary and only allows Chinese metadata editing', async () => {
-    const wrapper = mountWith(['iam.permission.read', 'iam.permission.update'])
+    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.update'))
     await flushPromises()
     await wrapper.get('[data-testid="permission-detail-people.employee.manage"]').trigger('click')
     await flushPromises()
@@ -267,24 +290,36 @@ describe('permission administration workspace', () => {
   })
 
   it('retires, activates and deletes a draft through the confirmation flow', async () => {
+    const retiredPermission = {
+      ...permissionRows[0],
+      code: 'people.employee.disabled',
+      name_zh: '停用权限',
+      state: 'RETIRED',
+      status: 'RETIRED',
+      version: 5,
+      related_pages: [],
+      related_page_codes: [],
+      related_page_count: 0,
+      additional_page_count: 0,
+    }
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/system/permissions') {
         return Promise.resolve({
-          items: permissionRows,
+          items: [...permissionRows, retiredPermission],
           page: 1,
           page_size: 20,
-          total: 2,
+          total: 3,
           catalog_version: 9,
         })
       }
       return Promise.resolve(permissionRows[0])
     })
-    const wrapper = mountWith([
-      'iam.permission.read',
-      'iam.permission.retire',
-      'iam.permission.activate',
-    ])
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.retire', 'system.permissions.activate'),
+    )
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
 
     await wrapper.get('[data-testid="permission-retire-people.employee.manage"]').trigger('click')
     await flushPromises()
@@ -300,13 +335,13 @@ describe('permission administration workspace', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
 
-    resource.post.mockResolvedValueOnce({ ...permissionRows[0], state: 'ACTIVE', version: 6, catalog_version: 11 })
-    await wrapper.get('[data-testid="permission-activate-people.employee.manage"]').trigger('click')
+    resource.post.mockResolvedValueOnce({ ...retiredPermission, state: 'ACTIVE', version: 6, catalog_version: 11 })
+    await wrapper.get('[data-testid="permission-activate-people.employee.disabled"]').trigger('click')
     await flushPromises()
     expect(resource.post).toHaveBeenCalledWith(
-      '/v1/system/permissions/people.employee.manage/activate',
+      '/v1/system/permissions/people.employee.disabled/activate',
       {
-        expected_version: 4,
+        expected_version: 5,
         catalog_version: 9,
         reason: '权限管理恢复',
       },
@@ -321,24 +356,31 @@ describe('permission administration workspace', () => {
       '/v1/system/permissions/people.employee.read',
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(3)
   })
 
-  it('opens the same page-permission drawer as the page workspace', async () => {
-    const wrapper = mountWith([
-      'iam.permission.read',
-      'iam.page.bind-permission',
-    ])
+  it('opens the same page-permission drawer as the page workspace after choosing a related page', async () => {
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.bind-page'),
+    )
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
 
     await wrapper.get('[data-testid="permission-bind-page-people.employee.manage"]').trigger('click')
     await flushPromises()
-    expect(wrapper.getComponent(PagePermissionDrawer).props('pageCode')).toBe('hr-employees')
-    expect(resource.get).toHaveBeenCalledWith('/v1/system/pages/hr-employees/permissions')
+    expect(wrapper.get('[data-testid="permission-bind-page-dialog"]').text()).toContain('选择需要打开的页面')
+    ;(wrapper.getComponent('[data-testid="permission-bind-page-select"]') as VueWrapper)
+      .vm.$emit('update:modelValue', 'hr-movements')
+    await wrapper.get('[data-testid="permission-bind-page-open"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(PagePermissionDrawer).props('pageCode')).toBe('hr-movements')
+    expect(resource.get).toHaveBeenCalledWith('/v1/system/pages/hr-movements/permissions')
 
     await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
     await flushPromises()
     expect(resource.put).toHaveBeenCalledWith(
-      '/v1/system/pages/hr-employees/permissions',
+      '/v1/system/pages/hr-movements/permissions',
       expect.objectContaining({
         expected_version: 3,
         catalog_version: 9,
@@ -348,14 +390,17 @@ describe('permission administration workspace', () => {
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
   it('reloads the drawer relations after a 409 and exposes role navigation', async () => {
     resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'changed', { status: 409 }))
-    const wrapper = mountWith(['iam.permission.read', 'iam.page.bind-permission'])
+    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
     await flushPromises()
 
     await wrapper.get('[data-testid="permission-bind-page-people.employee.manage"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="permission-bind-page-open"]').trigger('click')
     await flushPromises()
     const before = resource.get.mock.calls.filter(
       (call) => call[0] === '/v1/system/pages/hr-employees/permissions',
@@ -371,6 +416,151 @@ describe('permission administration workspace', () => {
     await flushPromises()
     expect(wrapper.get('[data-testid="permission-role-list"]').text()).toContain('HR_ADMIN')
     expect(wrapper.get('[data-testid="permission-role-list"]').text()).toContain('AUDITOR')
+  })
+
+  it('gates permission writes on page actions while keeping the permission list readable', async () => {
+    const retiredRow = {
+      ...permissionRows[0],
+      code: 'time.shift.manage',
+      name_zh: '班次维护',
+      state: 'RETIRED',
+      status: 'RETIRED',
+      version: 5,
+      related_pages: [],
+      related_page_codes: [],
+      related_page_count: 0,
+      additional_page_count: 0,
+    }
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/permissions') {
+        return Promise.resolve({
+          items: [...permissionRows, retiredRow],
+          page: 1,
+          page_size: 20,
+          total: 3,
+          catalog_version: 9,
+        })
+      }
+      return defaultGet(path)
+    })
+    const writeCapabilities = [
+      'iam.permission.create',
+      'iam.permission.update',
+      'iam.permission.retire',
+      'iam.permission.activate',
+      'iam.page.bind-permission',
+    ]
+
+    const withoutActions = mountWith(['iam.permission.read', ...writeCapabilities])
+    await flushPromises()
+    expect(withoutActions.get('[data-testid="system-permissions-table"]').text()).toContain('维护员工')
+    for (const testId of [
+      'system-permissions-create',
+      'permission-edit-people.employee.manage',
+      'permission-bind-page-people.employee.manage',
+      'permission-retire-people.employee.manage',
+      'permission-activate-time.shift.manage',
+      'permission-delete-people.employee.read',
+    ]) {
+      expect(withoutActions.find(`[data-testid="${testId}"]`).exists()).toBe(false)
+    }
+
+    const actionGrants = [
+      'system.permissions.create',
+      'system.permissions.update',
+      'system.permissions.retire',
+      'system.permissions.activate',
+      'system.permissions.bind-page',
+    ]
+    const withActions = mountWith(
+      ['iam.permission.read'],
+      pageActions(...actionGrants),
+    )
+    await flushPromises()
+    for (const testId of [
+      'system-permissions-create',
+      'permission-edit-people.employee.manage',
+      'permission-bind-page-people.employee.manage',
+      'permission-retire-people.employee.manage',
+      'permission-activate-time.shift.manage',
+      'permission-delete-people.employee.read',
+    ]) {
+      expect(withActions.find(`[data-testid="${testId}"]`).exists()).toBe(true)
+    }
+
+    useSessionStore().$patch({
+      pageActions: pageActions(...actionGrants.filter((key) => key !== 'system.permissions.update')),
+    })
+    await flushPromises()
+    expect(withActions.find('[data-testid="permission-edit-people.employee.manage"]').exists()).toBe(false)
+    expect(withActions.get('[data-testid="system-permissions-table"]').text()).toContain('维护员工')
+  })
+
+  it('creates a permission draft from compiled capability options and refreshes the projection', async () => {
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.create'),
+    )
+    await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    await wrapper.get('[data-testid="system-permissions-create"]').trigger('click')
+    await flushPromises()
+
+    const createDialog = wrapper.getComponent(PermissionCreateDialog)
+    const candidates = createDialog.props('resources') as Array<{ code: string }>
+    expect(candidates.map((candidate) => candidate.code)).toContain('time.shift.manage')
+    expect(candidates.map((candidate) => candidate.code)).not.toContain('invented.arbitrary.permission')
+    expect(wrapper.find('[data-testid="permission-create-code"]').exists()).toBe(true)
+
+    ;(wrapper.getComponent('[data-testid="permission-create-code"]') as VueWrapper)
+      .vm.$emit('update:modelValue', 'time.shift.manage')
+    await flushPromises()
+    await wrapper.get('[data-testid="permission-create-name"]').setValue('合成班次权限')
+    await wrapper.get('[data-testid="permission-create-module"]').setValue('TIME')
+    await wrapper.get('[data-testid="permission-create-reason"]').setValue('注册编译合同中的权限草稿')
+    await wrapper.get('[data-testid="permission-create-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/system/permissions',
+      {
+        code: 'time.shift.manage',
+        name_zh: '合成班次权限',
+        module_code: 'TIME',
+        catalog_version: 9,
+        reason: '注册编译合同中的权限草稿',
+      },
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the create dialog open and reports a server rejection without refreshing', async () => {
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'unknown capability', {
+      status: 422,
+      details: { reason: 'UNKNOWN_CAPABILITY_CODE', code: 'time.shift.manage' },
+    }))
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.create'),
+    )
+    await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
+    await wrapper.get('[data-testid="system-permissions-create"]').trigger('click')
+    await flushPromises()
+    ;(wrapper.getComponent('[data-testid="permission-create-code"]') as VueWrapper)
+      .vm.$emit('update:modelValue', 'time.shift.manage')
+    await flushPromises()
+    await wrapper.get('[data-testid="permission-create-name"]').setValue('合成班次权限')
+    await wrapper.get('[data-testid="permission-create-module"]').setValue('TIME')
+    await wrapper.get('[data-testid="permission-create-reason"]').setValue('注册失败测试')
+    await wrapper.get('[data-testid="permission-create-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-testid="system-permissions-action-error"]').text()).toContain('提交内容未通过校验')
+    expect(wrapper.getComponent(PermissionCreateDialog).props('modelValue')).toBe(true)
+    expect(refreshProjection).not.toHaveBeenCalled()
   })
 
   it('registers the 38th page with its loader, read capability and five actions', async () => {

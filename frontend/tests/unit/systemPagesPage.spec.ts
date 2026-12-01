@@ -5,6 +5,8 @@ import ElementPlus from 'element-plus'
 import DataTable from '@/components/DataTable.vue'
 import { ApiError } from '@/api/errors'
 import SystemPagesPage from '@/modules/platform/pages/SystemPagesPage.vue'
+import PagePermissionDrawer from '@/modules/platform/components/PagePermissionDrawer.vue'
+import PageEditDrawer from '@/modules/platform/components/PageEditDrawer.vue'
 import { useSessionStore } from '@/stores/session'
 import { PAGE_REGISTRY } from '@/router/registry'
 
@@ -108,6 +110,7 @@ const registeredResources = {
       page_code: 'hr-departments',
       route_key: 'hr-departments',
       path: '/hr/departments',
+      name_zh: '部门管理',
       component_key: 'hr/departments/index',
       kind: 'workspace',
       type: 'PAGE',
@@ -117,6 +120,59 @@ const registeredResources = {
       actions: [],
       apis: [],
       publication_state: 'UNPUBLISHED',
+      active: false,
+      publishable: false,
+      version: null,
+      compatibility: { actor_mode: 'management', subject_mode: 'managed_subject' },
+    },
+    {
+      page_code: 'hr-active-page',
+      route_key: 'hr-active-page',
+      path: '/hr/active-page',
+      component_key: 'hr/active-page/index',
+      kind: 'workspace',
+      type: 'PAGE',
+      required_read_code: 'people.employee.read',
+      required_read_anchor_types: ['COMPANY'],
+      required_read_field_profile_max: 'P2_SENSITIVE',
+      actions: [],
+      apis: [],
+      publication_state: 'ACTIVE',
+      active: true,
+      publishable: true,
+      version: 3,
+      compatibility: { actor_mode: 'management', subject_mode: 'managed_subject' },
+    },
+    {
+      page_code: 'hr-existing-draft',
+      route_key: 'hr-existing-draft',
+      path: '/hr/existing-draft',
+      component_key: 'hr/existing-draft/index',
+      kind: 'workspace',
+      type: 'PAGE',
+      required_read_code: 'people.employee.read',
+      required_read_anchor_types: ['COMPANY'],
+      required_read_field_profile_max: 'P2_SENSITIVE',
+      actions: [],
+      apis: [],
+      publication_state: 'UNPUBLISHED',
+      active: false,
+      publishable: false,
+      version: 1,
+      compatibility: { actor_mode: 'management', subject_mode: 'managed_subject' },
+    },
+    {
+      page_code: 'hr-unknown-state',
+      route_key: 'hr-unknown-state',
+      path: '/hr/unknown-state',
+      component_key: 'hr/unknown-state/index',
+      kind: 'workspace',
+      type: 'PAGE',
+      required_read_code: 'people.employee.read',
+      required_read_anchor_types: ['COMPANY'],
+      required_read_field_profile_max: 'P2_SENSITIVE',
+      actions: [],
+      apis: [],
       active: false,
       publishable: false,
       version: null,
@@ -230,15 +286,61 @@ const syncPreview = {
   catalog_version: 9,
   diff: {
     pages: { added: ['hr-departments'], changed: [], retired: [] },
-    directories: { added: [], changed: [], retired: [] },
+    directories: {
+      added: ['dir-recruitment'],
+      changed: ['dir-people'],
+      retired: [],
+      reparented_pages: ['hr-positions'],
+      published: 17,
+    },
     actions: { added: ['hr-departments@org.unit.read'], changed: [], retired: [] },
+    capabilities: { added: ['org.unit.read'], changed: ['people.employee.read'], retired: [] },
+    page_actions: {
+      added: ['hr-departments@org.unit.read'],
+      changed: ['hr-employees@people.employee.create'],
+      retired: ['hr-movements@people.employee.transfer'],
+    },
+    node_counts: { pages: 38, directories: 17, published_nodes: 55 },
+    menu: {
+      digest: 'a'.repeat(64),
+      menu_page_count: 27,
+      hidden_page_count: 11,
+      directory_count: 17,
+      page_nodes: [
+        {
+          page_code: 'employee-detail',
+          menu_visible: false,
+          directory_page_code: null,
+        },
+      ],
+    },
+    security_reduction: {
+      role_grants: 2,
+      authority_bindings: 1,
+      role_codes: ['HR_ADMIN'],
+      affected_user_ids: [11],
+      replayed_user_ids: [],
+      affected_users: 1,
+      replayed_users: 0,
+    },
   },
 }
 
-function mountWith(capabilitiesGranted: string[]) {
+function pageActions(...keys: string[]): Record<string, string[]> {
+  return { 'system-pages': keys }
+}
+
+function mountWith(
+  capabilitiesGranted: string[],
+  actionGrants: Record<string, string[]> = {},
+) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities: capabilitiesGranted })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities: capabilitiesGranted,
+    pageActions: actionGrants,
+  })
   return mount(SystemPagesPage, {
     global: { plugins: [pinia, ElementPlus] },
     attachTo: document.body,
@@ -354,8 +456,9 @@ describe('DB-published page management workspace', () => {
   })
 
   it('creates a directory through the drawer with only presentation metadata', async () => {
-    const wrapper = mountWith(['iam.page.read', 'iam.page.create'])
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.create'))
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="system-pages-create-directory"]').trigger('click')
     await flushPromises()
 
@@ -380,11 +483,22 @@ describe('DB-published page management workspace', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(resource.post.mock.calls[0]?.[1]).not.toHaveProperty('component_key')
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
+    const refreshOrder = refreshProjection.mock.invocationCallOrder[0]!
+    const pageReloadOrder = resource.get.mock.invocationCallOrder[
+      resource.get.mock.calls.findIndex((call) => call[0] === '/v1/system/pages')
+    ]!
+    const resourceReloadOrder = resource.get.mock.invocationCallOrder[
+      resource.get.mock.calls.findIndex((call) => call[0] === '/v1/system/registered-resources')
+    ]!
+    expect(pageReloadOrder).toBeLessThan(refreshOrder)
+    expect(resourceReloadOrder).toBeLessThan(refreshOrder)
   })
 
   it('creates a registered page by selecting a real resource and derives identity fields', async () => {
-    const wrapper = mountWith(['iam.page.read', 'iam.page.create'])
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.create'))
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="system-pages-create-page"]').trigger('click')
     await flushPromises()
 
@@ -411,11 +525,13 @@ describe('DB-published page management workspace', () => {
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
   it('edits page metadata from the drawer without resubmitting immutable identity', async () => {
-    const wrapper = mountWith(['iam.page.read', 'iam.page.update'])
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.update'))
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="page-edit-hr-employees"]').trigger('click')
     await flushPromises()
 
@@ -440,6 +556,7 @@ describe('DB-published page management workspace', () => {
     )
     expect(resource.patch.mock.calls[0]?.[1]).not.toHaveProperty('page_code')
     expect(resource.patch.mock.calls[0]?.[1]).not.toHaveProperty('required_read_code')
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
   it('publishes, disables and deletes drafts through row actions', async () => {
@@ -459,13 +576,12 @@ describe('DB-published page management workspace', () => {
       if (path === '/v1/system/registered-resources') return Promise.resolve(registeredResources)
       return Promise.resolve(pagePermissionDetail)
     })
-    const wrapper = mountWith([
-      'iam.page.read',
-      'iam.page.publish',
-      'iam.page.disable',
-      'iam.page.delete',
-    ])
+    const wrapper = mountWith(
+      ['iam.page.read'],
+      pageActions('system.pages.publish', 'system.pages.disable', 'system.pages.delete'),
+    )
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
 
     await wrapper.get('[data-testid="page-publish-hr-draft-page"]').trigger('click')
     await flushPromises()
@@ -485,14 +601,21 @@ describe('DB-published page management workspace', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
 
-    await wrapper.get('[data-testid="page-delete-hr-active-page"]').trigger('click')
+    expect(wrapper.find('[data-testid="page-delete-hr-active-page"]').exists()).toBe(false)
+    expect(resource.delete).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-testid="page-delete-hr-draft-page"]').trigger('click')
     await flushPromises()
     await wrapper.get('[data-testid="page-delete-confirm"]').trigger('click')
     await flushPromises()
     expect(resource.delete).toHaveBeenCalledWith(
-      '/v1/system/pages/hr-active-page',
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+      '/v1/system/pages/hr-draft-page',
+      expect.objectContaining({
+        body: { expected_version: 3, catalog_version: 9 },
+        idempotencyKey: expect.any(String),
+      }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(3)
   })
 
   it('previews and applies resource synchronization only with the sync capability', async () => {
@@ -501,10 +624,31 @@ describe('DB-published page management workspace', () => {
     await flushPromises()
     expect(readOnly.find('[data-testid="system-pages-sync"]').exists()).toBe(false)
 
-    const wrapper = mountWith(['iam.page.read', 'iam.page.sync'])
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.sync'))
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
     await wrapper.get('[data-testid="system-pages-sync"]').trigger('click')
     await flushPromises()
+
+    const previewText = wrapper.text()
+    for (const label of ['页面', '目录', '动作', '能力', '页面动作', '目录节点数量', '菜单变化', '安全降级影响']) {
+      expect(previewText).toContain(label)
+    }
+    for (const value of [
+      'hr-departments',
+      'dir-recruitment',
+      'hr-departments@org.unit.read',
+      'org.unit.read',
+      'hr-employees@people.employee.create',
+      'published_nodes：55',
+      'menu_visible：否',
+      'role_grants：2',
+      'HR_ADMIN',
+    ]) {
+      expect(previewText).toContain(value)
+    }
+    expect(previewText).not.toContain('[object Object]')
+    expect(refreshProjection).not.toHaveBeenCalled()
 
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/system/pages/sync',
@@ -518,11 +662,13 @@ describe('DB-published page management workspace', () => {
       { reason: '页面资源同步', dry_run: false, catalog_version: 9 },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
   it('opens the shared permission drawer and saves the exact Step 8 payload', async () => {
-    const wrapper = mountWith(['iam.page.read', 'iam.permission.read', 'iam.page.bind-permission'])
+    const wrapper = mountWith(['iam.page.read', 'iam.permission.read'], pageActions('system.pages.configure-permissions'))
     await flushPromises()
+    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
     await openPermissionDrawer(wrapper)
 
     expect(wrapper.get('[data-testid="page-permission-drawer"]').text()).toContain('该页面已关联权限')
@@ -557,11 +703,12 @@ describe('DB-published page management workspace', () => {
       },
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
   it('reloads page permission relations and keeps the drawer open on a 409 conflict', async () => {
     resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'changed', { status: 409 }))
-    const wrapper = mountWith(['iam.page.read', 'iam.permission.read', 'iam.page.bind-permission'])
+    const wrapper = mountWith(['iam.page.read', 'iam.permission.read'], pageActions('system.pages.configure-permissions'))
     await flushPromises()
     await openPermissionDrawer(wrapper)
     const readsBefore = resource.get.mock.calls.filter(
@@ -576,6 +723,261 @@ describe('DB-published page management workspace', () => {
     ).toHaveLength(readsBefore + 1)
     expect(wrapper.get('[data-testid="page-permission-conflict"]').text()).toContain('重新加载')
     expect(wrapper.find('[data-testid="page-permission-drawer"]').exists()).toBe(true)
+  })
+
+  it('gates every write control on the page action projection while keeping read access independent', async () => {
+    const draftPage = {
+      ...pageRows[0],
+      page_code: 'hr-draft-page',
+      name_zh: '合成草稿页',
+      state: 'DRAFT',
+    }
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages') {
+        return Promise.resolve({
+          items: [pageRows[0], draftPage, pageRows[1]],
+          page: 1,
+          page_size: 20,
+          total: 3,
+          catalog_version: 9,
+          tree: [pageRows[0], draftPage, pageRows[1]],
+        })
+      }
+      if (path === '/v1/system/registered-resources') return Promise.resolve(registeredResources)
+      return Promise.resolve(pagePermissionDetail)
+    })
+    const writeCapabilities = [
+      'iam.page.create',
+      'iam.page.update',
+      'iam.page.publish',
+      'iam.page.disable',
+      'iam.page.delete',
+      'iam.page.sync',
+      'iam.page.bind-permission',
+    ]
+
+    const withoutActions = mountWith(['iam.page.read', 'iam.permission.read', ...writeCapabilities])
+    await flushPromises()
+    expect(withoutActions.get('[data-testid="system-pages-table"]').text()).toContain('员工档案')
+    for (const testId of [
+      'system-pages-create-directory',
+      'system-pages-create-page',
+      'system-pages-sync',
+      'page-edit-hr-employees',
+      'page-permissions-hr-employees',
+      'page-disable-hr-employees',
+      'page-publish-hr-draft-page',
+      'page-delete-hr-draft-page',
+    ]) {
+      expect(withoutActions.find(`[data-testid="${testId}"]`).exists()).toBe(false)
+    }
+
+    const actionGrants = [
+      'system.pages.create',
+      'system.pages.update',
+      'system.pages.publish',
+      'system.pages.disable',
+      'system.pages.delete',
+      'system.pages.sync',
+      'system.pages.configure-permissions',
+    ]
+    const withActions = mountWith(
+      ['iam.page.read', 'iam.permission.read'],
+      pageActions(...actionGrants),
+    )
+    await flushPromises()
+    for (const testId of [
+      'system-pages-create-directory',
+      'system-pages-create-page',
+      'system-pages-sync',
+      'page-edit-hr-employees',
+      'page-permissions-hr-employees',
+      'page-disable-hr-employees',
+      'page-publish-hr-draft-page',
+      'page-delete-hr-draft-page',
+    ]) {
+      expect(withActions.find(`[data-testid="${testId}"]`).exists()).toBe(true)
+    }
+    expect(withActions.find('[data-testid="page-delete-hr-employees"]').exists()).toBe(false)
+
+    useSessionStore().$patch({
+      pageActions: pageActions(...actionGrants.filter((key) => key !== 'system.pages.publish')),
+    })
+    await flushPromises()
+    expect(withActions.find('[data-testid="page-publish-hr-draft-page"]').exists()).toBe(false)
+    expect(withActions.get('[data-testid="system-pages-table"]').text()).toContain('员工档案')
+  })
+
+  it('offers only genuinely creatable registered resources in the create-page drawer', async () => {
+    const existingDraft = {
+      ...pageRows[0],
+      page_code: 'hr-existing-draft',
+      name_zh: '已有草稿页',
+      state: 'DRAFT',
+    }
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages') {
+        return Promise.resolve({
+          items: [...pageRows, existingDraft],
+          page: 1,
+          page_size: 20,
+          total: 3,
+          catalog_version: 9,
+          tree: [...pageRows, existingDraft],
+        })
+      }
+      if (path === '/v1/system/registered-resources') return Promise.resolve(registeredResources)
+      return Promise.resolve(pagePermissionDetail)
+    })
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.create'))
+    await flushPromises()
+    await wrapper.get('[data-testid="system-pages-create-page"]').trigger('click')
+    await flushPromises()
+
+    const options = wrapper.getComponent(PageEditDrawer).props('resources') as Array<{ page_code: string }>
+    expect(options.map((entry) => entry.page_code)).toEqual(['hr-departments'])
+  })
+
+  it('preserves retired relations and their sort order while assigning stable new relation order', async () => {
+    const activeAction = pagePermissionDetail.actions[0]
+    const retiredAction = {
+      ...activeAction,
+      action_key: 'people.employee.archive',
+      capability_code: 'people.employee.archive',
+      label_zh: '归档员工',
+      sort_order: 70,
+      state: 'RETIRED',
+      shared_page_codes: [],
+      shared_page_count: 0,
+    }
+    const detailWithRetired = {
+      ...pagePermissionDetail,
+      actions: [{ ...activeAction, sort_order: 40 }, retiredAction],
+      available_actions: [
+        { ...pagePermissionDetail.available_actions[0], selected: true },
+        {
+          action_key: 'people.employee.archive',
+          capability_code: 'people.employee.archive',
+          label: '归档员工',
+          api: 'DELETE /v1/employees/{employment_id}',
+          selected: true,
+          allowed: true,
+          capability: { code: 'people.employee.archive', name_zh: '归档员工', exists: true, state: 'ACTIVE' },
+        },
+        {
+          action_key: 'people.employee.export',
+          capability_code: 'people.employee.export',
+          label: '导出员工',
+          api: 'GET /v1/employees/export',
+          selected: false,
+          allowed: true,
+          capability: { code: 'people.employee.export', name_zh: '导出员工', exists: true, state: 'ACTIVE' },
+        },
+      ],
+    }
+    resource.get.mockResolvedValue(detailWithRetired)
+    resource.put.mockResolvedValue(detailWithRetired)
+    const wrapper = mount(PagePermissionDrawer, {
+      props: {
+        modelValue: true,
+        pageCode: 'hr-employees',
+        pageName: '员工档案',
+        canWrite: true,
+      },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="page-permission-summary"]').text()).toContain('员工档案')
+    expect(wrapper.get('[data-testid="page-permission-selected-list"]').text()).toContain('已退役')
+    await wrapper.get('[data-testid="page-permission-add-people.employee.export"]').trigger('click')
+    await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).toHaveBeenCalledWith(
+      '/v1/system/pages/hr-employees/permissions',
+      expect.objectContaining({
+        actions: [
+          {
+            action_key: 'people.employee.create',
+            capability_code: 'people.employee.manage',
+            sort_order: 40,
+            state: 'ACTIVE',
+          },
+          {
+            action_key: 'people.employee.archive',
+            capability_code: 'people.employee.archive',
+            sort_order: 70,
+            state: 'RETIRED',
+          },
+          {
+            action_key: 'people.employee.export',
+            capability_code: 'people.employee.export',
+            sort_order: 80,
+            state: 'ACTIVE',
+          },
+        ],
+        confirm_remove_orphans: false,
+      }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+  })
+
+  it('requires an explicit confirmation before retrying an orphaned capability removal', async () => {
+    resource.get.mockResolvedValue(pagePermissionDetail)
+    resource.put.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'orphan confirmation required', {
+      status: 422,
+      details: {
+        reason: 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED',
+        orphaned_capabilities: ['people.employee.manage'],
+        affected_roles: ['HR_ADMIN', 'AUDITOR'],
+        affected_users: [11, 12],
+        shared_pages: [
+          {
+            capability_code: 'people.employee.manage',
+            page_codes: ['employee-detail'],
+            shared_page_count: 1,
+          },
+        ],
+      },
+    }))
+    const wrapper = mount(PagePermissionDrawer, {
+      props: {
+        modelValue: true,
+        pageCode: 'hr-employees',
+        pageName: '员工档案',
+        canWrite: true,
+      },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="page-permission-remove-selected"]').trigger('click')
+    await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
+    await flushPromises()
+
+    const firstPayload = resource.put.mock.calls[0]?.[1] as Record<string, unknown>
+    expect(firstPayload).toMatchObject({ actions: [], confirm_remove_orphans: false })
+    expect(resource.put).toHaveBeenCalledTimes(1)
+    const confirmation = wrapper.get('[data-testid="page-permission-orphan-confirmation"]')
+    expect(confirmation.text()).toContain('people.employee.manage')
+    expect(confirmation.text()).toContain('HR_ADMIN')
+    expect(confirmation.text()).toContain('AUDITOR')
+    expect(confirmation.text()).toContain('11')
+    expect(confirmation.text()).toContain('12')
+    expect(confirmation.text()).toContain('employee-detail')
+    expect(wrapper.find('[data-testid="page-permission-confirm-orphans"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="page-permission-confirm-orphans"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).toHaveBeenCalledTimes(2)
+    expect(resource.put.mock.calls[1]?.[1]).toEqual({
+      ...firstPayload,
+      confirm_remove_orphans: true,
+    })
   })
 
   it('registers /system/pages and /system/permissions as distinct IAM entry pages', () => {

@@ -25,21 +25,22 @@ type PageRow = PlatformRow & {
   catalog_version: number
 }
 
-type SyncDiff = {
-  pages?: { added?: string[]; changed?: string[]; retired?: string[] }
-  directories?: { added?: string[]; changed?: string[]; retired?: string[] }
-  actions?: { added?: string[]; changed?: string[]; retired?: string[] }
+type SyncDiff = Record<string, unknown>
+type SyncPreview = {
+  catalog_version: number
+  diff: SyncDiff
+  [key: string]: unknown
 }
 
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.page.read'))
-const canCreate = computed(() => session.can('iam.page.create'))
-const canUpdate = computed(() => session.can('iam.page.update'))
-const canPublish = computed(() => session.can('iam.page.publish'))
-const canDisable = computed(() => session.can('iam.page.disable'))
-const canDelete = computed(() => session.can('iam.page.delete'))
-const canSync = computed(() => session.can('iam.page.sync'))
-const canBindPermissions = computed(() => session.can('iam.page.bind-permission'))
+const canCreate = computed(() => session.canAction('system-pages', 'system.pages.create'))
+const canUpdate = computed(() => session.canAction('system-pages', 'system.pages.update'))
+const canPublish = computed(() => session.canAction('system-pages', 'system.pages.publish'))
+const canDisable = computed(() => session.canAction('system-pages', 'system.pages.disable'))
+const canDelete = computed(() => session.canAction('system-pages', 'system.pages.delete'))
+const canSync = computed(() => session.canAction('system-pages', 'system.pages.sync'))
+const canBindPermissions = computed(() => session.canAction('system-pages', 'system.pages.configure-permissions'))
 const canReadPermissions = computed(() => session.can('iam.permission.read'))
 
 const loading = ref(true)
@@ -55,7 +56,17 @@ const sort = ref('sort_order')
 const direction = ref<'asc' | 'desc'>('asc')
 const catalogVersion = ref(0)
 const directories = ref<PlatformRow[]>([])
+const pageTree = ref<PlatformRow[]>([])
 const registeredResources = ref<RegisteredPageResource[]>([])
+const availableResources = computed(() => {
+  const present = new Set([
+    ...pages.value.map((entry) => entry.page_code),
+    ...flattenPageTree(pageTree.value).map((entry) => rowText(entry, 'page_code', '')),
+  ])
+  return registeredResources.value.filter((resource) =>
+    resource.publication_state === 'UNPUBLISHED' && !present.has(resource.page_code),
+  )
+})
 const technicalOpen = ref(false)
 
 const filters = reactive<Record<string, unknown>>({
@@ -83,20 +94,82 @@ const pendingDisable = ref<PageRow | null>(null)
 
 const syncOpen = ref(false)
 const syncLoading = ref(false)
-const syncPreview = ref<{ catalog_version: number; diff: SyncDiff } | null>(null)
-const syncDiff = computed(() => syncPreview.value?.diff ?? {})
-const syncChanges = computed(() => {
-  const diff = syncDiff.value
-  return (diff.pages?.added?.length ?? 0)
-    + (diff.pages?.changed?.length ?? 0)
-    + (diff.pages?.retired?.length ?? 0)
-    + (diff.directories?.added?.length ?? 0)
-    + (diff.directories?.changed?.length ?? 0)
-    + (diff.directories?.retired?.length ?? 0)
-    + (diff.actions?.added?.length ?? 0)
-    + (diff.actions?.changed?.length ?? 0)
-    + (diff.actions?.retired?.length ?? 0)
+const syncPreview = ref<SyncPreview | null>(null)
+const syncDiff = computed<SyncDiff>(() => syncPreview.value?.diff ?? {})
+const syncSections = computed(() => {
+  const labels: Record<string, string> = {
+    pages: '页面',
+    directories: '目录',
+    actions: '动作',
+    capabilities: '能力',
+    page_actions: '页面动作',
+    node_counts: '目录节点数量',
+    menu: '菜单变化',
+    security_reduction: '安全降级影响',
+  }
+  return Object.entries(syncDiff.value).map(([key, value]) => ({
+    key,
+    label: labels[key] ?? key,
+    lines: formatDiff(value),
+  }))
 })
+const syncChanges = computed(() => {
+  const changeKeys = ['pages', 'directories', 'actions', 'capabilities', 'page_actions']
+  return changeKeys.some((key) => hasChange(syncDiff.value[key]))
+    || securityReductionChanged(syncDiff.value.security_reduction)
+})
+
+function formatPrimitive(value: unknown): string {
+  if (value === null) return '空'
+  if (value === undefined) return '未定义'
+  if (value === true) return '是'
+  if (value === false) return '否'
+  if (value === '') return '空'
+  return String(value)
+}
+
+function formatDiff(value: unknown, prefix = ''): string[] {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return []
+    return value.flatMap((entry, index) => {
+      if (entry !== null && typeof entry === 'object') {
+        return formatDiff(entry, `${prefix}[${index}] `)
+      }
+      return [`${prefix}${formatPrimitive(entry)}`]
+    })
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, entry]) => {
+      const label = key === 'added' ? '新增' : key === 'changed' ? '变更' : key === 'retired' ? '退役' : key
+      const childPrefix = `${prefix}${label}：`
+      if (Array.isArray(entry) && entry.length === 0) return []
+      if (entry !== null && typeof entry === 'object') return formatDiff(entry, childPrefix)
+      return [`${childPrefix}${formatPrimitive(entry)}`]
+    })
+  }
+
+  return [`${prefix}${formatPrimitive(value)}`]
+}
+
+function hasChange(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  if (value === null || typeof value !== 'object') return false
+  return ['added', 'changed', 'retired', 'reparented_pages'].some((key) => {
+    const entries = (value as Record<string, unknown>)[key]
+    return Array.isArray(entries) && entries.length > 0
+  })
+}
+
+function securityReductionChanged(value: unknown): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  return Object.entries(value as Record<string, unknown>).some(([, entry]) => {
+    if (Array.isArray(entry)) return entry.length > 0
+    if (typeof entry === 'number') return entry > 0
+    if (entry !== null && typeof entry === 'object') return securityReductionChanged(entry)
+    return false
+  })
+}
 
 const columns: DataTableColumn[] = [
   { key: 'name_zh', label: '页面名称', minWidth: 180, sortable: true },
@@ -121,6 +194,15 @@ const stateLabels: Record<string, string> = {
   DRAFT: '草稿',
   DISABLED: '已停用',
   RETIRED: '已退役',
+}
+
+function flattenPageTree(rows: PlatformRow[]): PlatformRow[] {
+  return rows.flatMap((row) => {
+    const children = Array.isArray(row.children)
+      ? row.children.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+      : []
+    return [row, ...flattenPageTree(children)]
+  })
 }
 
 function normalisePage(row: PlatformRow): PageRow {
@@ -163,11 +245,15 @@ async function load(): Promise<void> {
     const payload = await resourceGet<unknown>('/v1/system/pages', queryParams())
     const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
     pages.value = rowsFrom(payload).map(normalisePage).filter((entry) => entry.page_code !== '')
+    pageTree.value = Array.isArray(record.tree)
+      ? record.tree.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+      : []
+    directories.value = flattenPageTree(pageTree.value)
+      .filter((entry) => rowText(entry, 'type', '') === 'DIRECTORY')
     total.value = rowNumber(record, 'total') ?? pages.value.length
     page.value = rowNumber(record, 'page') ?? page.value
     pageSize.value = rowNumber(record, 'page_size') ?? pageSize.value
     catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
-    directories.value = pages.value.filter((entry) => entry.type === 'DIRECTORY')
   } catch (reason) {
     if (isForbidden(reason)) {
       forbidden.value = true
@@ -192,7 +278,7 @@ async function loadResources(): Promise<void> {
       component_key: rowText(row, 'component_key', ''),
       type: rowText(row, 'type', 'PAGE'),
       required_read_code: rowText(row, 'required_read_code', ''),
-      publication_state: rowText(row, 'publication_state', 'UNPUBLISHED'),
+      publication_state: rowText(row, 'publication_state', ''),
     })).filter((entry) => entry.page_code !== '')
     catalogVersion.value = rowNumber(record, 'catalog_version') ?? catalogVersion.value
   } catch {
@@ -207,6 +293,7 @@ function isForbidden(reason: unknown): boolean {
 async function refreshAfterMutation(): Promise<void> {
   await load()
   await loadResources()
+  await session.loadPermissions()
 }
 
 function openCreateDirectory(): void {
@@ -321,10 +408,12 @@ async function confirmDelete(): Promise<void> {
   actionError.value = null
   message.value = ''
   try {
+    if (row.state !== 'DRAFT') return
     await resourceDelete<unknown>(`/v1/system/pages/${encodeURIComponent(row.page_code)}`, {
+      body: { expected_version: row.version, catalog_version: row.catalog_version },
       idempotencyKey: nextIdempotencyKey(`page-delete-${row.page_code}`),
     })
-    message.value = row.state === 'DRAFT' ? '页面草稿已删除。' : '页面已退役；历史授权关系保留。'
+    message.value = '页面草稿已删除。'
     await refreshAfterMutation()
   } catch (reason) {
     actionError.value = errorCopy(reason)
@@ -338,7 +427,7 @@ async function previewSync(): Promise<void> {
   message.value = ''
   syncPreview.value = null
   try {
-    syncPreview.value = await resourcePost<{ catalog_version: number; diff: SyncDiff }>(
+    syncPreview.value = await resourcePost<SyncPreview>(
       '/v1/system/pages/sync',
       { reason: '页面资源同步预览', dry_run: true, catalog_version: catalogVersion.value },
       { idempotencyKey: nextIdempotencyKey('page-sync-preview') },
@@ -606,14 +695,14 @@ onMounted(async () => {
               停用
             </el-button>
             <el-button
-              v-if="canDelete"
+              v-if="canDelete && row.state === 'DRAFT'"
               link
               size="small"
               danger
               :data-testid="`page-delete-${String(row.page_code ?? '')}`"
               @click="askDelete(row)"
             >
-              删除
+              删除草稿
             </el-button>
           </div>
         </template>
@@ -630,7 +719,7 @@ onMounted(async () => {
       v-model="editOpen"
       :mode="editMode"
       :page="editPage"
-      :resources="registeredResources"
+      :resources="availableResources"
       :directories="directories"
       :catalog-version="catalogVersion"
       :saving="editSaving"
@@ -661,12 +750,12 @@ onMounted(async () => {
 
     <el-dialog
       :model-value="pendingDelete !== null"
-      title="删除或退役页面"
+      title="删除页面草稿"
       width="min(480px, calc(100vw - 32px))"
       data-testid="page-delete-dialog"
       @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
     >
-      <p>草稿会物理删除；已发布或停用页面会退役并保留历史角色关系。确认处理“{{ pendingDelete?.name_zh }}”？</p>
+      <p>仅草稿页面可以物理删除；其他状态不会提交删除请求。确认删除“{{ pendingDelete?.name_zh }}”？</p>
       <template #footer>
         <el-button @click="pendingDelete = null">取消</el-button>
         <el-button type="danger" data-testid="page-delete-confirm" @click="confirmDelete">确认</el-button>
@@ -676,13 +765,13 @@ onMounted(async () => {
     <el-dialog v-model="syncOpen" title="同步注册页面资源" width="min(720px, calc(100vw - 32px))" data-testid="sync-preview-dialog">
       <div v-if="syncPreview" class="sync-preview">
         <p>当前目录版本：<span class="mono">{{ syncPreview.catalog_version }}</span>；预览不会写入任何页面或动作。</p>
-        <p v-if="syncChanges === 0" class="muted">编译资源与已发布页面一致，无差异。</p>
+        <p v-if="!syncChanges" class="muted">编译资源与已发布页面一致，无差异。</p>
         <div v-else class="sync-preview__groups">
-          <section v-for="(section, key) in syncDiff" :key="key">
-            <h3>{{ key === 'pages' ? '页面' : key === 'directories' ? '目录' : '动作' }}</h3>
-            <p v-for="(values, change) in section" :key="`${String(key)}-${String(change)}`" class="small">
-              <span class="muted">{{ change === 'added' ? '新增' : change === 'changed' ? '变更' : '退役' }}</span>
-              <span class="mono">{{ (values as string[]).join('、') || '无' }}</span>
+          <section v-for="section in syncSections" :key="section.key" :data-testid="`sync-section-${section.key}`">
+            <h3>{{ section.label }}</h3>
+            <p v-if="section.lines.length === 0" class="muted small">无变化</p>
+            <p v-for="(line, index) in section.lines" :key="`${section.key}-${index}`" class="small mono">
+              {{ line }}
             </p>
           </section>
         </div>

@@ -23,13 +23,13 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
             ->assertExitCode(0);
     }
 
-    public function test_catalog_returns_all_37_active_pages_to_a_page_reader(): void
+    public function test_catalog_returns_all_38_active_pages_to_a_page_reader(): void
     {
         [, $headers] = $this->viewer(true);
 
         $data = $this->getJson('/v1/pages/catalog', $headers)->assertOk()->json('data');
 
-        $this->assertCount(37, $data['pages']);
+        $this->assertCount(38, $data['pages']);
         $this->assertTrue($data['read_only']);
         $codes = array_column($data['pages'], 'page_code');
         $this->assertContains('hr-employees', $codes);
@@ -48,7 +48,7 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $data = $this->getJson('/v1/pages/catalog', $headers)->assertOk()->json('data');
         $codes = array_column($data['pages'], 'page_code');
 
-        $this->assertCount(35, $data['pages']);
+        $this->assertCount(36, $data['pages']);
         $this->assertNotContains('system-roles', $codes);
         $this->assertNotContains('system-users', $codes);
         $this->assertContains('system-pages', $codes);

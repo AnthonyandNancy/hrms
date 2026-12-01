@@ -23,10 +23,10 @@ final class RolePagesTest extends TestCase
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        $this->assertSame(7, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame(8, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
+        $this->assertSame(38, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
         $this->assertGreaterThan(0, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
-        $this->assertLessThan(37, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
+        $this->assertLessThan(38, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
         $this->assertSame(0, RolePage::query()->where('role_code', 'EMPLOYEE')->count());
         $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
         $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);

@@ -25,16 +25,10 @@ import { pathToFileURL } from 'node:url'
 const EXPECTED_REGISTRY_COUNT = 38
 
 /**
- * Page-level reuse is forbidden. M01 folded MFA and session management into
- * the single `/account` page, so the previous two-key exception is gone.
+ * Page-level reuse is forbidden. The historical AccountSecurityView exception
+ * is obsolete after M01 folded account security into one page.
  */
-export const DEFAULT_SHARED_ALLOWLIST = [
-  {
-    keys: ['base/AccountMfaView', 'base/AccountSessionsView'],
-    file: 'frontend/src/views/AccountSecurityView.vue',
-    reason: 'M01 intentionally folds MFA and session management into the single /account security view.',
-  },
-]
+export const DEFAULT_SHARED_ALLOWLIST = []
 
 function toPosix(path) {
   return path.split(sep).join('/')

@@ -82,6 +82,7 @@ export async function resourceGet<T = unknown>(path: string, params?: Record<str
 
 export type ResourceRequestOptions = {
   /** Required by every backend write command. */
+  body?: Record<string, unknown>
   idempotencyKey?: string
   headers?: Record<string, string>
 }
@@ -142,7 +143,10 @@ export async function resourceDelete<T = unknown>(
     const headers: Record<string, string> = { ...(options.headers ?? {}) }
     if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey
 
-    const response = await http().delete<ApiEnvelope<T>>(apiPath(path), { headers })
+    const response = await http().delete<ApiEnvelope<T>>(apiPath(path), {
+      data: options.body ?? {},
+      headers,
+    })
     return response.data.data
   } catch (error) {
     translate(error)
