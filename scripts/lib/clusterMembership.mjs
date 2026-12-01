@@ -57,6 +57,7 @@ export const CLUSTER_MEMBERSHIP = {
   'reports/talent': 'K12',
   'system/system-audit': 'K11',
   'system/system-pages': 'K11',
+  'system/system-permissions': 'K11',
   'system/system-roles': 'K11',
   'system/system-settings': 'K11',
   'training/checkins': 'K10',

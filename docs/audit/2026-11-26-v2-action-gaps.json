@@ -30,23 +30,17 @@
         "POST /v1/auth/login",
         "POST /v1/auth/mfa/challenge"
       ],
-      "registeredPages": 37,
-      "pageActions": 150,
-      "uniquePageActionApis": 146,
-      "serviceActions": 92,
-      "writeGaps": 92,
+      "registeredPages": 38,
+      "pageActions": 156,
+      "uniquePageActionApis": 151,
+      "serviceActions": 87,
+      "writeGaps": 87,
       "capabilityGaps": 8,
-      "dispositionRows": 250
+      "dispositionRows": 251
     }
   },
   "dispositionArtifact": "docs/implementation/v27/action-disposition.csv",
-  "pageGaps": [
-    {
-      "page": "system-permissions",
-      "owner": "Volume 2 Task 12",
-      "reason": "system-permissions is intentionally absent from PAGE_REGISTRY until Step 12 lands; it is a pending page gap, not an accepted omission."
-    }
-  ],
+  "pageGaps": [],
   "gaps": [
     {
       "api": "DELETE /v1/bindings/{id}",
@@ -559,38 +553,8 @@
       "disposition": "DEPRECATED"
     },
     {
-      "api": "POST /v1/system/permissions",
-      "reason": "Permission creation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "PATCH /v1/system/permissions/{code}",
-      "reason": "Permission metadata editing is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/permissions/{code}/retire",
-      "reason": "Permission retirement is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/permissions/{code}/activate",
-      "reason": "Permission activation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
       "api": "DELETE /v1/system/permissions/{code}",
-      "reason": "Draft permission deletion is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "PUT /v1/system/pages/{pageCode}/permissions",
-      "reason": "Shared page-permission relation editing is a Step 8 service operation used by the future page and permission drawers.",
+      "reason": "Draft permission deletion from the management row action reuses the retire capability; it has no separate PAGE_ACTION key so the explicit service-only disposition remains.",
       "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
     },

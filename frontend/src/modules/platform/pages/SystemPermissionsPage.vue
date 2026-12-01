@@ -1,0 +1,750 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import PageShell from '@/shared/ui/PageShell.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
+import { ApiError, errorCopy } from '@/api/errors'
+import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
+import { useSessionStore } from '@/stores/session'
+import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
+import PagePermissionDrawer from '../components/PagePermissionDrawer.vue'
+import PermissionEditDialog from '../components/PermissionEditDialog.vue'
+
+type PermissionRow = PlatformRow & {
+  code: string
+  name_zh: string
+  module_code: string
+  actions: string[]
+  state: string
+  risk: string
+  role_count: number
+  related_pages: PlatformRow[]
+  related_page_count: number
+  additional_page_count: number
+  version: number
+  catalog_version: number
+}
+
+type PermissionDetail = PermissionRow & {
+  anchors: string[]
+  apis: string[]
+  api_details: PlatformRow[]
+}
+
+const session = useSessionStore()
+const canRead = computed(() => session.can('iam.permission.read'))
+const canUpdate = computed(() => session.can('iam.permission.update'))
+const canRetire = computed(() => session.can('iam.permission.retire'))
+const canActivate = computed(() => session.can('iam.permission.activate'))
+const canBindPage = computed(() => session.can('iam.page.bind-permission'))
+
+const loading = ref(true)
+const loadError = ref<string | null>(null)
+const forbidden = ref(false)
+const actionError = ref<string | null>(null)
+const message = ref('')
+const rows = ref<PermissionRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const sort = ref('code')
+const direction = ref<'asc' | 'desc'>('asc')
+const catalogVersion = ref(0)
+
+const filters = reactive<Record<string, unknown>>({
+  name: '',
+  code: '',
+  module: '',
+  action: '',
+  state: '',
+  risk: '',
+})
+const filterDefaults: Record<string, unknown> = { ...filters }
+
+const detail = ref<PermissionDetail | null>(null)
+const detailLoading = ref(false)
+const technicalOpen = ref(false)
+const editOpen = ref(false)
+const editTarget = ref<PlatformRow | null>(null)
+const editSaving = ref(false)
+const pendingRetire = ref<PermissionRow | null>(null)
+const pendingDelete = ref<PermissionRow | null>(null)
+const roleOpen = ref(false)
+const roleTarget = ref<PermissionRow | null>(null)
+const permissionDrawerOpen = ref(false)
+const permissionDrawerPage = ref('')
+const permissionDrawerName = ref('')
+
+const columns: DataTableColumn[] = [
+  { key: 'name_zh', label: '名称', minWidth: 180, sortable: true },
+  { key: 'module_code', label: '模块', width: 130, sortable: true },
+  { key: 'actions', label: '动作类型', width: 100 },
+  { key: 'related_pages', label: '关联页面', minWidth: 220 },
+  { key: 'state', label: '状态', width: 90, sortable: true },
+  { key: 'risk', label: '风险', width: 90, sortable: true },
+  { key: 'role_count', label: '角色数', width: 100, sortable: true },
+  { key: 'operations', label: '操作', fixed: 'right', width: 180 },
+]
+
+const stateLabels: Record<string, string> = {
+  ACTIVE: '启用',
+  DRAFT: '草稿',
+  DISABLED: '停用',
+  RETIRED: '已退役',
+}
+const riskLabels: Record<string, string> = {
+  low: '低风险',
+  medium: '中风险',
+  high: '高风险',
+  critical: '极高风险',
+}
+const actionLabels: Record<string, string> = {
+  read: '查看',
+  create: '新增',
+  update: '编辑',
+  delete: '删除',
+  manage: '管理',
+  retire: '退役',
+  activate: '启用',
+  bind: '绑定',
+  export: '导出',
+  publish: '发布',
+  sync: '同步',
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
+}
+
+function normalisePermission(row: PlatformRow): PermissionRow {
+  const related = Array.isArray(row.related_pages) ? row.related_pages.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null) : []
+  return {
+    ...row,
+    code: rowText(row, 'code', ''),
+    name_zh: rowText(row, 'name_zh', rowText(row, 'name', '未命名权限')),
+    module_code: rowText(row, 'module_code', rowText(row, 'module', '—')),
+    actions: stringArray(row.actions ?? row.action_types),
+    state: rowText(row, 'state', rowText(row, 'status', 'DRAFT')),
+    risk: rowText(row, 'risk', ''),
+    role_count: rowNumber(row, 'role_count') ?? 0,
+    related_pages: related,
+    related_page_count: rowNumber(row, 'related_page_count') ?? related.length,
+    additional_page_count: rowNumber(row, 'additional_page_count') ?? Math.max(0, related.length - 2),
+    version: rowNumber(row, 'version') ?? 1,
+    catalog_version: rowNumber(row, 'catalog_version') ?? 0,
+  }
+}
+
+function isForbidden(reason: unknown): boolean {
+  return reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')
+}
+
+function queryParams(): Record<string, unknown> {
+  return {
+    ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value !== null && value !== undefined)),
+    page: page.value,
+    page_size: pageSize.value,
+    sort: sort.value,
+    direction: direction.value,
+  }
+}
+
+async function load(): Promise<void> {
+  if (!canRead.value) {
+    forbidden.value = true
+    loading.value = false
+    return
+  }
+  loading.value = true
+  loadError.value = null
+  forbidden.value = false
+  try {
+    const payload = await resourceGet<unknown>('/v1/system/permissions', queryParams())
+    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
+    rows.value = rowsFrom(payload).map(normalisePermission).filter((row) => row.code !== '')
+    total.value = rowNumber(record, 'total') ?? rows.value.length
+    page.value = rowNumber(record, 'page') ?? page.value
+    pageSize.value = rowNumber(record, 'page_size') ?? pageSize.value
+    catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
+  } catch (reason) {
+    if (isForbidden(reason)) {
+      forbidden.value = true
+    } else {
+      loadError.value = errorCopy(reason)
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function openDetail(row: PermissionRow): Promise<void> {
+  detailLoading.value = true
+  actionError.value = null
+  try {
+    const payload = await resourceGet<PlatformRow>(`/v1/system/permissions/${encodeURIComponent(row.code)}`)
+    detail.value = {
+      ...normalisePermission(payload),
+      anchors: stringArray(payload.anchor_types),
+      apis: stringArray(payload.apis),
+      api_details: Array.isArray(payload.api_details)
+        ? payload.api_details.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+        : [],
+    }
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function openEdit(row: PlatformRow): void {
+  editTarget.value = row
+  editOpen.value = true
+}
+
+async function saveEdit(payload: Record<string, unknown>): Promise<void> {
+  if (editSaving.value || editTarget.value === null) return
+  editSaving.value = true
+  actionError.value = null
+  message.value = ''
+  const code = String(editTarget.value.code ?? '')
+  try {
+    const updated = await resourcePatch<PlatformRow>(
+      `/v1/system/permissions/${encodeURIComponent(code)}`,
+      payload,
+      { idempotencyKey: nextIdempotencyKey(`permission-update-${code}`) },
+    )
+    editOpen.value = false
+    message.value = '权限中文元数据已保存；能力编码、API、数据范围和字段上限未改变。'
+    if (detail.value?.code === code) {
+      detail.value = {
+        ...detail.value,
+        ...normalisePermission(updated),
+        anchors: stringArray(updated.anchor_types),
+        apis: stringArray(updated.apis),
+        api_details: Array.isArray(updated.api_details)
+          ? updated.api_details.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+          : detail.value.api_details,
+      }
+    }
+    await load()
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.code === 'CONFLICT') {
+      actionError.value = '权限已被其他管理员修改，已重新加载最新数据，请复核后重试。'
+      await load()
+      await openDetail(normalisePermission({ code }))
+    } else {
+      actionError.value = errorCopy(reason)
+    }
+  } finally {
+    editSaving.value = false
+  }
+}
+
+function askRetire(row: PermissionRow): void {
+  pendingRetire.value = row
+}
+
+async function confirmRetire(): Promise<void> {
+  const row = pendingRetire.value
+  if (row === null) return
+  pendingRetire.value = null
+  actionError.value = null
+  message.value = ''
+  try {
+    await resourcePost<unknown>(
+      `/v1/system/permissions/${encodeURIComponent(row.code)}/retire`,
+      {
+        expected_version: row.version,
+        catalog_version: row.catalog_version || catalogVersion.value,
+        reason: '权限管理停用',
+      },
+      { idempotencyKey: nextIdempotencyKey(`permission-retire-${row.code}`) },
+    )
+    message.value = '权限已停用；已有角色授权关系保留但不再生效。'
+    await load()
+    if (detail.value?.code === row.code) await openDetail({ ...row, state: 'RETIRED' } as PermissionRow)
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  }
+}
+
+async function activate(row: PermissionRow): Promise<void> {
+  actionError.value = null
+  message.value = ''
+  try {
+    await resourcePost<unknown>(
+      `/v1/system/permissions/${encodeURIComponent(row.code)}/activate`,
+      {
+        expected_version: row.version,
+        catalog_version: row.catalog_version || catalogVersion.value,
+        reason: '权限管理恢复',
+      },
+      { idempotencyKey: nextIdempotencyKey(`permission-activate-${row.code}`) },
+    )
+    message.value = '权限已恢复；不会自动恢复任何角色授权。'
+    await load()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  }
+}
+
+function askDeleteDraft(row: PermissionRow): void {
+  pendingDelete.value = row
+}
+
+async function confirmDeleteDraft(): Promise<void> {
+  const row = pendingDelete.value
+  if (row === null) return
+  pendingDelete.value = null
+  actionError.value = null
+  message.value = ''
+  try {
+    await resourceDelete<unknown>(`/v1/system/permissions/${encodeURIComponent(row.code)}`, {
+      idempotencyKey: nextIdempotencyKey(`permission-delete-${row.code}`),
+    })
+    message.value = '权限草稿已删除。'
+    await load()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  }
+}
+
+function openBindPage(row: PermissionRow): void {
+  const page = row.related_pages[0]
+  permissionDrawerPage.value = page === undefined ? '' : rowText(page, 'page_code', '')
+  permissionDrawerName.value = page === undefined ? '' : rowText(page, 'name_zh', '')
+  permissionDrawerOpen.value = true
+}
+
+function openRoles(row: PermissionRow): void {
+  roleTarget.value = row
+  roleOpen.value = true
+}
+
+function onSearch(value: Record<string, unknown>): void {
+  for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
+  page.value = 1
+  void load()
+}
+
+function onReset(value: Record<string, unknown>): void {
+  for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
+  page.value = 1
+  void load()
+}
+
+function changePage(value: number): void {
+  page.value = value
+  void load()
+}
+
+function changePageSize(value: number): void {
+  pageSize.value = value
+  page.value = 1
+  void load()
+}
+
+function onSort(payload: { prop: string; order: 'ascending' | 'descending' | null }): void {
+  const allowed = new Set([
+    'code', 'name_zh', 'module_code', 'state', 'risk', 'role_count', 'user_count', 'version',
+  ])
+  if (payload.order === null || !allowed.has(payload.prop)) {
+    sort.value = 'code'
+    direction.value = 'asc'
+  } else {
+    sort.value = payload.prop
+    direction.value = payload.order === 'descending' ? 'desc' : 'asc'
+  }
+  void load()
+}
+
+function actionLabel(action: string): string {
+  return actionLabels[action] ?? action
+}
+
+function relatedPageLabel(page: PlatformRow): string {
+  return rowText(page, 'name_zh', rowText(page, 'page_code', '页面'))
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <PageShell
+    data-testid="system-permissions-page"
+    title="权限管理"
+    description="管理数据库发布的权限元数据、生命周期和页面关系。真实能力编码、API、数据范围和字段上限由代码注册表维护。"
+    :state="loading ? 'loading' : 'ready'"
+    @retry="load"
+  >
+    <template #actions>
+      <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
+    </template>
+
+    <section v-if="forbidden" class="panel" data-testid="system-permissions-forbidden">
+      <div class="panel__body">
+        <h2 class="panel__title">无权访问权限管理</h2>
+        <p class="muted">当前账号缺少“读取权限目录”能力，请联系系统管理员。</p>
+      </div>
+    </section>
+
+    <template v-else>
+      <SearchPanel
+        :model-value="filters"
+        :defaults="filterDefaults"
+        :whitelist="['name', 'code', 'module', 'action', 'state', 'risk']"
+        :loading="loading"
+        submit-test-id="system-permissions-search-submit"
+        reset-test-id="system-permissions-search-reset"
+        @update:model-value="(value: Record<string, unknown>) => Object.assign(filters, value)"
+        @query="onSearch"
+        @reset="onReset"
+      >
+        <SearchField label="中文名称" prop="name">
+          <el-input v-model="filters.name as string" clearable data-testid="system-permissions-filter-name" />
+        </SearchField>
+        <SearchField label="权限编码" prop="code">
+          <el-input v-model="filters.code as string" clearable data-testid="system-permissions-filter-code" />
+        </SearchField>
+        <SearchField label="模块" prop="module">
+          <el-input v-model="filters.module as string" clearable data-testid="system-permissions-filter-module" />
+        </SearchField>
+        <SearchField label="动作类型" prop="action">
+          <el-input v-model="filters.action as string" clearable data-testid="system-permissions-filter-action" />
+        </SearchField>
+        <SearchField label="状态" prop="state">
+          <el-select v-model="filters.state as string" clearable data-testid="system-permissions-filter-state">
+            <el-option label="启用" value="ACTIVE" />
+            <el-option label="草稿" value="DRAFT" />
+            <el-option label="停用" value="DISABLED" />
+            <el-option label="已退役" value="RETIRED" />
+          </el-select>
+        </SearchField>
+        <SearchField label="风险" prop="risk">
+          <el-select v-model="filters.risk as string" clearable data-testid="system-permissions-filter-risk">
+            <el-option label="低风险" value="low" />
+            <el-option label="中风险" value="medium" />
+            <el-option label="高风险" value="high" />
+            <el-option label="极高风险" value="critical" />
+          </el-select>
+        </SearchField>
+      </SearchPanel>
+
+      <p v-if="loadError" class="inline-error" role="alert" data-testid="system-permissions-error">{{ loadError }}</p>
+      <el-button v-if="loadError" plain data-testid="system-permissions-retry" @click="load">重试</el-button>
+      <p v-if="actionError" class="inline-error" role="alert" data-testid="system-permissions-action-error">{{ actionError }}</p>
+      <p v-if="message" class="inline-success" data-testid="system-permissions-message">{{ message }}</p>
+
+      <section v-if="!loading && loadError === null && rows.length === 0" class="panel" data-testid="system-permissions-empty">
+        <div class="panel__body">
+          <h2 class="panel__title">暂无权限资源</h2>
+          <p class="muted">当前筛选条件下没有权限资源。</p>
+        </div>
+      </section>
+
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="rows as unknown as Array<Record<string, unknown>>"
+        :total="total"
+        :page="page"
+        :page-size="pageSize"
+        :loading="loading"
+        :error="loadError"
+        layout="fixed"
+        row-key="code"
+        data-testid="system-permissions-table"
+        empty-title="暂无权限资源"
+        @update:page="(value: number) => changePage(value)"
+        @update:page-size="(value: number) => changePageSize(value)"
+        @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
+        @retry="load"
+      >
+        <template #cell-name_zh="{ row }">
+          <div>
+            <strong>{{ row.name_zh }}</strong>
+            <el-collapse v-if="technicalOpen" class="small muted">
+              <el-collapse-item title="管理员技术详情">
+                <p class="mono">{{ row.code }}</p>
+              </el-collapse-item>
+            </el-collapse>
+          </div>
+        </template>
+        <template #cell-module_code="{ row }">
+          <span>{{ row.module_code }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <span>{{ (row.actions as string[]).map(actionLabel).join('、') || '—' }}</span>
+        </template>
+        <template #cell-related_pages="{ row }">
+          <span v-if="(row.related_pages as PlatformRow[]).length === 0" class="muted">未关联页面</span>
+          <span v-else class="relation-tags">
+            <el-tag
+              v-for="entry in (row.related_pages as PlatformRow[]).slice(0, 2)"
+              :key="String(entry.page_code)"
+              size="small"
+              effect="plain"
+            >
+              {{ relatedPageLabel(entry) }}
+            </el-tag>
+            <span v-if="row.additional_page_count > 0" class="muted">+{{ row.additional_page_count }}</span>
+          </span>
+        </template>
+        <template #cell-state="{ row }">
+          <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>
+        </template>
+        <template #cell-risk="{ row }">
+          <span>{{ riskLabels[String(row.risk)] ?? (row.risk || '未标注') }}</span>
+        </template>
+        <template #cell-role_count="{ row }">
+          <span>{{ row.role_count }}</span>
+        </template>
+        <template #cell-operations="{ row }">
+          <div class="permission-actions">
+            <el-button link size="small" :data-testid="`permission-detail-${row.code}`" @click="openDetail(row)">
+              详情
+            </el-button>
+            <el-button
+              v-if="canUpdate"
+              link
+              size="small"
+              :data-testid="`permission-edit-${row.code}`"
+              @click="openEdit(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canBindPage && row.related_pages.length > 0"
+              link
+              size="small"
+              :data-testid="`permission-bind-page-${row.code}`"
+              @click="openBindPage(row)"
+            >
+              关联页面
+            </el-button>
+            <el-button link size="small" :data-testid="`permission-roles-${row.code}`" @click="openRoles(row)">
+              角色
+            </el-button>
+            <el-button
+              v-if="canRetire && row.state !== 'RETIRED'"
+              link
+              size="small"
+              :data-testid="`permission-retire-${row.code}`"
+              @click="askRetire(row)"
+            >
+              停用
+            </el-button>
+            <el-button
+              v-if="canActivate"
+              link
+              size="small"
+              :data-testid="`permission-activate-${row.code}`"
+              @click="activate(row)"
+            >
+              恢复
+            </el-button>
+            <el-button
+              v-if="canRetire && row.state === 'DRAFT'"
+              link
+              size="small"
+              danger
+              :data-testid="`permission-delete-${row.code}`"
+              @click="askDeleteDraft(row)"
+            >
+              删除草稿
+            </el-button>
+          </div>
+        </template>
+      </DataTable>
+
+      <div class="permission-catalog__technical">
+        <el-checkbox v-model="technicalOpen" data-testid="system-permissions-technical-toggle">
+          显示管理员技术详情
+        </el-checkbox>
+      </div>
+
+      <section v-if="detail !== null" class="panel" data-testid="permission-detail-panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">{{ detail.name_zh }}</h2>
+            <p class="panel__subtitle mono">{{ detail.code }}</p>
+          </div>
+          <el-button plain size="small" :disabled="detailLoading" @click="detail = null">收起详情</el-button>
+        </div>
+        <div class="panel__body permission-detail">
+          <p v-if="detailLoading" class="muted">正在加载权限详情…</p>
+          <template v-else>
+            <dl class="permission-detail__grid">
+              <div><dt>模块</dt><dd>{{ detail.module_code }}</dd></div>
+              <div><dt>动作</dt><dd>{{ detail.actions.map(actionLabel).join('、') }}</dd></div>
+              <div><dt>状态</dt><dd>{{ stateLabels[detail.state] ?? detail.state }}</dd></div>
+              <div><dt>风险</dt><dd>{{ riskLabels[detail.risk] ?? detail.risk }}</dd></div>
+              <div><dt>数据范围</dt><dd class="mono">{{ detail.anchors.join('、') || '—' }}</dd></div>
+              <div><dt>字段上限</dt><dd class="mono">{{ rowText(detail, 'field_profile_max', '—') }}</dd></div>
+              <div><dt>角色/用户</dt><dd>{{ detail.role_count }} 个角色 · {{ rowText(detail, 'user_count', '0') }} 个用户</dd></div>
+              <div><dt>关联页面</dt><dd>{{ detail.related_page_count }} 个</dd></div>
+            </dl>
+            <section v-if="detail.related_pages.length > 0" class="permission-detail__section">
+              <h3>关联页面</h3>
+              <ul class="permission-detail__list">
+                <li v-for="entry in detail.related_pages" :key="String(entry.page_code)">
+                  <strong>{{ relatedPageLabel(entry) }}</strong>
+                  <span class="mono muted small">{{ entry.page_code }}</span>
+                  <span class="small">{{ stringArray(entry.relations).join('、') }}</span>
+                </li>
+              </ul>
+            </section>
+            <section class="permission-detail__section">
+              <h3>真实 API 与能力身份（只读）</h3>
+              <ul class="permission-detail__list">
+                <li v-for="api in detail.apis" :key="api" class="mono small">{{ api }}</li>
+                <li v-if="detail.apis.length === 0" class="muted">未登记 API。</li>
+              </ul>
+            </section>
+          </template>
+        </div>
+      </section>
+    </template>
+
+    <PermissionEditDialog
+      v-model="editOpen"
+      :permission="editTarget"
+      :saving="editSaving"
+      @save="saveEdit"
+    />
+
+    <PagePermissionDrawer
+      v-model="permissionDrawerOpen"
+      :page-code="permissionDrawerPage"
+      :page-name="permissionDrawerName"
+      :can-write="canBindPage"
+    />
+
+    <el-dialog
+      :model-value="pendingRetire !== null"
+      title="停用权限资源"
+      width="min(480px, calc(100vw - 32px))"
+      data-testid="permission-retire-dialog"
+      @update:model-value="(open: boolean) => { if (!open) pendingRetire = null }"
+    >
+      <p>停用后已有角色授权关系保留但不再生效。确认停用“{{ pendingRetire?.name_zh }}”？</p>
+      <template #footer>
+        <el-button @click="pendingRetire = null">取消</el-button>
+        <el-button type="danger" data-testid="permission-confirm-retire" @click="confirmRetire">确认停用</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      :model-value="pendingDelete !== null"
+      title="删除权限草稿"
+      width="min(480px, calc(100vw - 32px))"
+      data-testid="permission-delete-dialog"
+      @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
+    >
+      <p>仅未引用的草稿可以物理删除。确认删除“{{ pendingDelete?.name_zh }}”？</p>
+      <template #footer>
+        <el-button @click="pendingDelete = null">取消</el-button>
+        <el-button type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="roleOpen" title="关联角色与用户" width="min(640px, calc(100vw - 32px))" data-testid="permission-role-dialog">
+      <div v-if="roleTarget" class="permission-roles">
+        <p>该权限影响 {{ roleTarget.role_count }} 个角色、{{ rowText(roleTarget, 'user_count', '0') }} 个用户。</p>
+        <ul v-if="stringArray(roleTarget.role_codes).length > 0" data-testid="permission-role-list" class="permission-roles__list">
+          <li v-for="role in stringArray(roleTarget.role_codes)" :key="role" class="mono">{{ role }}</li>
+        </ul>
+        <p v-else class="muted">当前没有角色持有该权限。</p>
+      </div>
+      <template #footer>
+        <el-button @click="roleOpen = false">关闭</el-button>
+      </template>
+    </el-dialog>
+  </PageShell>
+</template>
+
+<style scoped>
+.permission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--v25-space-1);
+}
+
+.relation-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-1);
+}
+
+.permission-catalog__technical {
+  margin-top: var(--v25-space-2);
+}
+
+.permission-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-4);
+}
+
+.permission-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v25-space-2) var(--v25-space-4);
+  margin: 0;
+}
+
+.permission-detail__grid div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--v25-space-2);
+}
+
+.permission-detail__grid dt {
+  color: var(--v25-text-muted);
+}
+
+.permission-detail__grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.permission-detail__section h3 {
+  margin-bottom: var(--v25-space-2);
+  font-size: var(--v25-font-size-base);
+}
+
+.permission-detail__list {
+  display: grid;
+  gap: var(--v25-space-1);
+  margin: 0;
+  padding-left: var(--v25-space-5);
+  overflow-wrap: anywhere;
+}
+
+.permission-detail__list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
+}
+
+.permission-roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-3);
+}
+
+.permission-roles__list {
+  display: grid;
+  gap: var(--v25-space-1);
+  margin: 0;
+  padding-left: var(--v25-space-5);
+}
+
+@media (max-width: 900px) {
+  .permission-detail__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

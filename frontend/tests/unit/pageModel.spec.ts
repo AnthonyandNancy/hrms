@@ -89,13 +89,16 @@ describe('page model', () => {
     expect(result.errors.join('\n')).toContain('base page must have menu: null')
   })
 
-  it('classifies the consolidated V2.3 registry', () => {
-    expect(PAGE_REGISTRY).toHaveLength(37)
+  it('classifies the consolidated V2.7 registry', () => {
+    expect(PAGE_REGISTRY).toHaveLength(38)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'detail')).toHaveLength(7)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'base')).toHaveLength(4)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'workspace')).toHaveLength(17)
-    expect(PAGE_REGISTRY.filter((page) => page.kind === 'governance')).toHaveLength(9)
-    expect(PAGE_REGISTRY.filter((page) => page.menu !== null)).toHaveLength(26)
+    expect(PAGE_REGISTRY.filter((page) => page.kind === 'governance')).toHaveLength(10)
+    expect(PAGE_REGISTRY.filter((page) => page.menu !== null)).toHaveLength(27)
+    expect(PAGE_REGISTRY.filter((page) => page.menu !== null).length).toBe(
+      PAGE_REGISTRY.filter((page) => page.kind !== 'detail' && page.kind !== 'base').length,
+    )
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'detail').every((page) => page.menu === null)).toBe(true)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'base').every((page) => page.menu === null)).toBe(true)
     expect(PAGE_REGISTRY.filter((page) => page.kind === 'detail').every((page) => page.detailOf !== undefined)).toBe(true)

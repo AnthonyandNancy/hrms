@@ -43,13 +43,7 @@ export const ACTION_DISPOSITION_COLUMNS = Object.freeze([
   'owner',
   'reason',
 ])
-export const PENDING_PAGE_GAPS = Object.freeze([
-  Object.freeze({
-    pageCode: 'system-permissions',
-    owner: 'Volume 2 Task 12',
-    reason: 'system-permissions is intentionally absent from PAGE_REGISTRY until Step 12 lands; it is a pending page gap, not an accepted omission.',
-  }),
-])
+export const PENDING_PAGE_GAPS = Object.freeze([])
 
 /**
  * Frozen permission-workbench coverage contract. A writable page must expose
@@ -61,7 +55,7 @@ export const WORKBENCH_PAGES = Object.freeze({
   'system-users': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 6' }),
   'system-roles': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 7' }),
   'system-menus': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 8' }),
-  'system-permissions': Object.freeze({ mode: 'read-only', owner: 'Volume 2 Task 12' }),
+  'system-permissions': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 12' }),
   'system-data-scopes': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 8' }),
   'system-field-policies': Object.freeze({ mode: 'writable', owner: 'Volume 2 Task 8' }),
 })
@@ -1768,7 +1762,7 @@ function capabilityGapApi(gap) {
 /**
  * Turn the complete action inventory, explicit write gaps and owned capability
  * gaps into the fixed eight-column disposition contract. No gap is promoted to
- * a page action; PAGE_ACTION is reserved for the 150 compiled UI actions.
+ * a page action; PAGE_ACTION is reserved for the 156 compiled UI actions.
  */
 export function buildActionDispositions({ actions, gaps = [], capabilityGaps = [], resources }) {
   const rows = []
@@ -2267,7 +2261,7 @@ export function runCli() {
       actions: dispositions,
       gaps: gapDocument,
       resources,
-      expectedCounts: { pageActions: 150, writeGaps: 92, capabilityGaps: 8 },
+      expectedCounts: { pageActions: 156, writeGaps: 87, capabilityGaps: 8 },
     })
     const errors = [
       ...validation.errors,

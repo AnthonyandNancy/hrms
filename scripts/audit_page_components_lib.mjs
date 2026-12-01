@@ -21,14 +21,20 @@ import { pathToFileURL } from 'node:url'
 
 // ADR-0035 turned form routes into workspace actions; M01 folded three account
 // and self-service routes, M21 folded calendars and M19 folds four IAM routes
-// into /system/pages and /system/roles, leaving 148 entries.
-const EXPECTED_REGISTRY_COUNT = 37
+// into /system/pages and /system/roles, leaving 38 consolidated entries.
+const EXPECTED_REGISTRY_COUNT = 38
 
 /**
  * Page-level reuse is forbidden. M01 folded MFA and session management into
  * the single `/account` page, so the previous two-key exception is gone.
  */
-export const DEFAULT_SHARED_ALLOWLIST = []
+export const DEFAULT_SHARED_ALLOWLIST = [
+  {
+    keys: ['base/AccountMfaView', 'base/AccountSessionsView'],
+    file: 'frontend/src/views/AccountSecurityView.vue',
+    reason: 'M01 intentionally folds MFA and session management into the single /account security view.',
+  },
+]
 
 function toPosix(path) {
   return path.split(sep).join('/')

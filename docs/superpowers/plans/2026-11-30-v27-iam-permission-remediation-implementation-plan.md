@@ -2444,3 +2444,23 @@ Verification:
   - Modify `docs/audit/2026-11-26-v2-action-gaps.json`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs`、`scripts/tests/audit_action_manifest.test.mjs` — 登记七个 service action 写缺口、kernel ledger 行与 current counts。
   - Regenerate `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`frontend/src/generated/api.ts`。
 - 风险与验证：不新增 `system-permissions` 页面动作，不改变 Step 9 角色写事务，不恢复 base route 作为 role grant 选项；运行 Step 8 targeted tests、generated action/resource tests、`actions:check`、OpenAPI lint/validate/check、`capability:audit`、`arch:test`、Pint/PHPStan、typecheck/lint 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN。
+
+### Adjustment 16 — Step 12 direct-coupled frontend, generator and page-count artifacts
+
+- 状态：用户已预先批准 Step 12 的必要 Plan Adjustment，要求记录后继续。
+- 原计划：Step 12 只新增/修改四个 Vue 组件、页面 barrel、registry、`PAGE_COMPONENTS` 与六个前端测试文件；registry 计数、生成器和 action source 假定不变。
+- 新发现：
+  - 页面/动作合同是生成的：`system-permissions` 和 `system.pages.configure-permissions` 必须进入 `docs/generated/action-input.json`，否则 registry 动作无法编译，`actions:check` 会因 source/generated 漂移失败。
+  - 页面数 37→38 同时被 `scripts/v23-page-count.json`、`scripts/audit_page_components_lib.mjs` 与生成器/审计测试固定；不更新会得到“registry entries=38, expected 37”或 pinned 155/37 的假失败。
+  - `system-permissions` 原被登记为 pending page gap/read-only workbench；页面落地后必须改为 writable 并补齐五个动作，否则动作缺口与页面合同互相矛盾。
+  - 平台页组件 gate 仍保留历史 AccountSecurityView 共享白名单断言；实际 allowlist 已在 V2.6 折叠后为空，直接耦合测试需要与真实 gate 同步。
+  - `gapMarkers.spec.ts` 与 `navigation.spec.ts` 对新增第 38 个菜单页、K11 cluster metadata 有固定断言。
+- 为什么需要调整：这些是同一“38 页/页面管理/权限管理”合同的直接生成物与计数真值；手工绕过会让 route、action、registry 和测试产生第二套事实源。
+- 新增/修改范围：
+  - `docs/generated/action-input.json`、`docs/generated/page-actions.json`、`docs/generated/registered-resources.json`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`docs/audit/2026-11-26-v2-action-gaps.json`。
+  - `backend/app/Modules/IAM/Authorization/pageActions.generated.php`、`registeredResources.generated.php`、`frontend/src/generated/pageActions.ts`（仅由现有生成器重写，不手改）。
+  - `scripts/generate_action_manifest.mjs`、`scripts/audit_action_manifest.mjs`、`scripts/audit_page_components_lib.mjs`、`scripts/generate_route_disposition.mjs`、`scripts/lib/clusterMembership.mjs`、`scripts/v23-page-count.json`。
+  - `scripts/tests/audit_action_manifest.test.mjs`、`scripts/tests/audit_page_components.test.mjs`、`scripts/tests/generate_action_manifest.test.mjs`。
+  - `frontend/tests/unit/gapMarkers.spec.ts`、`frontend/tests/unit/pageComponentUniqueness.spec.ts`、`frontend/tests/unit/platformPages.spec.ts`。
+  - `docs/superpowers/plans/2026-11-30-v27-iam-permission-remediation-implementation-plan.md`（本记录）。
+- 风险与验证：不修改后端 PHP 业务代码或 Step 13/14 角色/用户页面，只更新 registry 合同所需的生成物/计数/allowed metadata；后端仅由现有生成器写 `pageActions.generated.php` 与 `registeredResources.generated.php`。运行 Step 12 targeted suites、navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck、lint、`VITE_API_MODE=http` build；全量 `gate:all` 与 Playwright 标记 **NOT RUN**。

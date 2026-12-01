@@ -1830,6 +1830,23 @@
     "system-pages": [
       {
         "pageCode": "system-pages",
+        "key": "system.pages.configure-permissions",
+        "label": "配置页面权限",
+        "capability": "iam.page.bind-permission",
+        "api": "PUT /v1/system/pages/{pageCode}/permissions",
+        "ui": "primary",
+        "confirm": "none",
+        "services": [
+          "PagePermissionService::replace"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-pages",
         "key": "system.pages.create",
         "label": "新增页面节点",
         "capability": "iam.page.create",
@@ -1923,6 +1940,93 @@
         "confirm": "none",
         "services": [
           "PageAdminService::update"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      }
+    ],
+    "system-permissions": [
+      {
+        "pageCode": "system-permissions",
+        "key": "system.permissions.activate",
+        "label": "恢复权限资源",
+        "capability": "iam.permission.activate",
+        "api": "POST /v1/system/permissions/{code}/activate",
+        "ui": "secondary",
+        "confirm": "none",
+        "services": [
+          "PermissionAdminService::activate"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-permissions",
+        "key": "system.permissions.bind-page",
+        "label": "关联页面权限",
+        "capability": "iam.page.bind-permission",
+        "api": "PUT /v1/system/pages/{pageCode}/permissions",
+        "ui": "secondary",
+        "confirm": "none",
+        "services": [
+          "PagePermissionService::replace"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-permissions",
+        "key": "system.permissions.create",
+        "label": "新增权限资源",
+        "capability": "iam.permission.create",
+        "api": "POST /v1/system/permissions",
+        "ui": "primary",
+        "confirm": "none",
+        "services": [
+          "PermissionAdminService::create"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-permissions",
+        "key": "system.permissions.retire",
+        "label": "停用权限资源",
+        "capability": "iam.permission.retire",
+        "api": "POST /v1/system/permissions/{code}/retire",
+        "ui": "danger",
+        "confirm": "danger",
+        "services": [
+          "PermissionAdminService::retire"
+        ],
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-permissions",
+        "key": "system.permissions.update",
+        "label": "编辑权限元数据",
+        "capability": "iam.permission.update",
+        "api": "PATCH /v1/system/permissions/{code}",
+        "ui": "primary",
+        "confirm": "none",
+        "services": [
+          "PermissionAdminService::update"
         ],
         "disposition": "PAGE_ACTION",
         "anchorTypes": [

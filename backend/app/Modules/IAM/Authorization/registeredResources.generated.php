@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '8c703db067f4711cad119ac8dc51a5ec07d43207420ca844022d0eff17b97fe5',
+    'registry_digest' => '98b5f76a91614d47514a37fc147138b1b79276317ac654d78cf758fa5a53e427',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1391,7 +1391,7 @@ return [
             'menu' => [
                 'key' => 'menu-group-848b1b96e1e8429b',
                 'group' => '系统管理',
-                'label' => '页面目录',
+                'label' => '页面管理',
                 'order' => 104,
                 'icon' => 'Lock',
             ],
@@ -1399,17 +1399,22 @@ return [
                 'GET /v1/system/pages',
                 'GET /v1/system/pages/{pageCode}',
                 'GET /v1/system/registered-resources',
-                'GET /v1/pages/catalog',
-                'GET /v1/system/menus',
                 'POST /v1/system/pages',
                 'PATCH /v1/system/pages/{pageCode}',
                 'POST /v1/system/pages/{pageCode}/publish',
                 'POST /v1/system/pages/{pageCode}/disable',
                 'DELETE /v1/system/pages/{pageCode}',
                 'POST /v1/system/pages/sync',
-                'GET /v1/capabilities',
+                'GET /v1/system/pages/{pageCode}/permissions',
+                'PUT /v1/system/pages/{pageCode}/permissions',
             ],
             'actions' => [
+                [
+                    'action_key' => 'system.pages.configure-permissions',
+                    'capability_code' => 'iam.page.bind-permission',
+                    'api' => 'PUT /v1/system/pages/{pageCode}/permissions',
+                    'label' => '配置页面权限',
+                ],
                 [
                     'action_key' => 'system.pages.create',
                     'capability_code' => 'iam.page.create',
@@ -1445,6 +1450,64 @@ return [
                     'capability_code' => 'iam.page.update',
                     'api' => 'PATCH /v1/system/pages/{pageCode}',
                     'label' => '编辑页面元数据',
+                ],
+            ],
+        ],
+        'system-permissions' => [
+            'page_code' => 'system-permissions',
+            'path' => '/system/permissions',
+            'route_key' => 'system-permissions',
+            'component_key' => 'system/system-permissions',
+            'kind' => 'governance',
+            'required_read_code' => 'iam.permission.read',
+            'menu_key' => 'menu-group-848b1b96e1e8429b',
+            'menu' => [
+                'key' => 'menu-group-848b1b96e1e8429b',
+                'group' => '系统管理',
+                'label' => '权限管理',
+                'order' => 105,
+                'icon' => 'Lock',
+            ],
+            'required_apis' => [
+                'GET /v1/system/permissions',
+                'POST /v1/system/permissions',
+                'GET /v1/system/permissions/{code}',
+                'PATCH /v1/system/permissions/{code}',
+                'POST /v1/system/permissions/{code}/retire',
+                'POST /v1/system/permissions/{code}/activate',
+                'GET /v1/system/pages/{pageCode}/permissions',
+                'PUT /v1/system/pages/{pageCode}/permissions',
+            ],
+            'actions' => [
+                [
+                    'action_key' => 'system.permissions.activate',
+                    'capability_code' => 'iam.permission.activate',
+                    'api' => 'POST /v1/system/permissions/{code}/activate',
+                    'label' => '恢复权限资源',
+                ],
+                [
+                    'action_key' => 'system.permissions.bind-page',
+                    'capability_code' => 'iam.page.bind-permission',
+                    'api' => 'PUT /v1/system/pages/{pageCode}/permissions',
+                    'label' => '关联页面权限',
+                ],
+                [
+                    'action_key' => 'system.permissions.create',
+                    'capability_code' => 'iam.permission.create',
+                    'api' => 'POST /v1/system/permissions',
+                    'label' => '新增权限资源',
+                ],
+                [
+                    'action_key' => 'system.permissions.retire',
+                    'capability_code' => 'iam.permission.retire',
+                    'api' => 'POST /v1/system/permissions/{code}/retire',
+                    'label' => '停用权限资源',
+                ],
+                [
+                    'action_key' => 'system.permissions.update',
+                    'capability_code' => 'iam.permission.update',
+                    'api' => 'PATCH /v1/system/permissions/{code}',
+                    'label' => '编辑权限元数据',
                 ],
             ],
         ],
@@ -4725,6 +4788,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/pages/catalog',
+            'capability_codes' => [
+                'iam.page.read',
+            ],
+        ],
+        [
             'api' => 'GET /v1/payroll/adjustments',
             'capability_codes' => [
                 'payroll.compensation.read',
@@ -4917,21 +4986,9 @@ return [
             ],
         ],
         [
-            'api' => 'GET /v1/system/pages/{pageCode}/permissions',
+            'api' => 'GET /v1/system/menus',
             'capability_codes' => [
-                'iam.permission.read',
-            ],
-        ],
-        [
-            'api' => 'GET /v1/system/permissions',
-            'capability_codes' => [
-                'iam.permission.read',
-            ],
-        ],
-        [
-            'api' => 'GET /v1/system/permissions/{code}',
-            'capability_codes' => [
-                'iam.permission.read',
+                'iam.menu.manage',
             ],
         ],
         [
@@ -5088,12 +5145,6 @@ return [
             'api' => 'PATCH /v1/system/menus/{page_code}',
             'capability_codes' => [
                 'iam.menu.manage',
-            ],
-        ],
-        [
-            'api' => 'PATCH /v1/system/permissions/{code}',
-            'capability_codes' => [
-                'iam.permission.update',
             ],
         ],
         [
@@ -5434,24 +5485,6 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/system/permissions',
-            'capability_codes' => [
-                'iam.permission.create',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/system/permissions/{code}/activate',
-            'capability_codes' => [
-                'iam.permission.activate',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/system/permissions/{code}/retire',
-            'capability_codes' => [
-                'iam.permission.retire',
-            ],
-        ],
-        [
             'api' => 'POST /v1/time/leave/preview',
             'capability_codes' => [
                 'time.leave.read',
@@ -5547,20 +5580,8 @@ return [
                 'iam.field.manage',
             ],
         ],
-        [
-            'api' => 'PUT /v1/system/pages/{pageCode}/permissions',
-            'capability_codes' => [
-                'iam.page.bind-permission',
-            ],
-        ],
     ],
     'service_actions' => [
-        [
-            'action_key' => 'activateAdminPermission',
-            'capability_code' => 'iam.permission.activate',
-            'api' => 'POST /v1/system/permissions/{code}/activate',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Permission activation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.',
-        ],
         [
             'action_key' => 'activateBreakGlass',
             'capability_code' => 'iam.session.manage',
@@ -5590,12 +5611,6 @@ return [
             'capability_code' => 'performance.calibration.manage',
             'api' => 'POST /v1/performance/reviews/{id}/calibration',
             'reason' => 'No page action is exposed; POST /v1/performance/reviews/{id}/calibration has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
-        ],
-        [
-            'action_key' => 'createAdminPermission',
-            'capability_code' => 'iam.permission.create',
-            'api' => 'POST /v1/system/permissions',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Permission creation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.',
         ],
         [
             'action_key' => 'createContractTemplate',
@@ -5691,7 +5706,7 @@ return [
             'action_key' => 'deleteAdminPermissionDraft',
             'capability_code' => 'iam.permission.retire',
             'api' => 'DELETE /v1/system/permissions/{code}',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Draft permission deletion is a Step 8 service operation; the system-permissions page action is not registered until Step 12.',
+            'reason' => 'Service-only operation used by an owning backend/UI workflow; Draft permission deletion from the management row action reuses the retire capability; it has no separate PAGE_ACTION key so the explicit service-only disposition remains.',
         ],
         [
             'action_key' => 'deleteBinding',
@@ -5856,12 +5871,6 @@ return [
             'reason' => 'No page action is exposed; POST /v1/recruitment/candidates/{id}/interviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
         ],
         [
-            'action_key' => 'replacePagePermissions',
-            'capability_code' => 'iam.page.bind-permission',
-            'api' => 'PUT /v1/system/pages/{pageCode}/permissions',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Shared page-permission relation editing is a Step 8 service operation used by the future page and permission drawers.',
-        ],
-        [
             'action_key' => 'replaceRoleCapabilities',
             'capability_code' => 'iam.role.manage',
             'api' => 'PUT /v1/roles/{id}/capabilities',
@@ -5914,12 +5923,6 @@ return [
             'capability_code' => 'people.contract.restore',
             'api' => 'POST /v1/employment-contracts/{id}/restore',
             'reason' => 'No page action is exposed; POST /v1/employment-contracts/{id}/restore has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.',
-        ],
-        [
-            'action_key' => 'retireAdminPermission',
-            'capability_code' => 'iam.permission.retire',
-            'api' => 'POST /v1/system/permissions/{code}/retire',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Permission retirement is a Step 8 service operation; the system-permissions page action is not registered until Step 12.',
         ],
         [
             'action_key' => 'revokeBreakGlass',
@@ -6010,12 +6013,6 @@ return [
             'capability_code' => 'people.employee.manage',
             'api' => 'POST /v1/employments/{employment_id}/transfer',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/employments/{employment_id}/transfer has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7.',
-        ],
-        [
-            'action_key' => 'updateAdminPermission',
-            'capability_code' => 'iam.permission.update',
-            'api' => 'PATCH /v1/system/permissions/{code}',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Permission metadata editing is a Step 8 service operation; the system-permissions page action is not registered until Step 12.',
         ],
         [
             'action_key' => 'updateDataScopePolicy',
