@@ -25,7 +25,7 @@ Every item below is required to be dispositioned with real evidence before GO. F
 | ID | Release acceptance evidence required | Current status |
 |---|---|---|
 | E01 | Empty-install, one protected SUPER_ADMIN, no demo/business data | NOT RUN |
-| E02 | Repeat installation does not duplicate admins/reset passwords/overwrite ordinary roles; catalog sync repeat remains idempotent and does not reset ordinary roles (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, requirement wording supplied by reviewer) | NOT RUN |
+| E02 | **重复安装、同步能力：**不复制账号/角色、不重置密码、不覆盖普通角色与自定义菜单。 Source: `FactoryHR_V2.7权限等专项整改包.zip` → `FactoryHR_V2.7/03_逐模块施工计划_全系统闭环验收.md`, line 72. | NOT RUN |
 | E03 | Role mutation and user assignment lifecycle / revocation | NOT RUN |
 | E04 | Organization/module authority after upgrade | NOT RUN |
 | E05 | Employee identity/management scope survives unchanged | NOT RUN |
@@ -54,8 +54,8 @@ Every item below is required to be dispositioned with real evidence before GO. F
 | E28 | Application and all registered commands/contracts resolve after deployment | NOT RUN |
 | E29 | Backup restore trial reproduces source manifest and IAM history | NOT RUN |
 | E30 | Disposable-copy rehearsal repeats with the same reviewed mapping digest | NOT RUN |
-| E31 | Four IAM entry points measured in a real browser at 1440, 1920, 1280, and 1024 widths; capture layout evidence and verify no single-character wraps, fixed action column, internal table horizontal scrolling, fixed overlay header/footer, 36px controls, and 24px page padding (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, values cross-checked against V2.7 implementation plan) | NOT RUN |
-| E32 | Negative tests prove authorization cannot be bypassed through legacy API, CLI, Web, or fabricated page/resource paths; each legacy entry rejects unauthorized actor/forged resource use (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, requirement wording supplied by reviewer) | NOT RUN |
+| E31 | **四个管理入口多尺寸截图，展开树、长文案、空态、错误态：**左 Label 右组件、表格不挤成单字、固定操作列、弹窗 24px、控件 36px、页面不横溢；运行浏览器测量而非只截图。详细：表头/单元格正常水平文字；页面名最小 180px、角色名最小 160px；固定操作列不遮盖正文；表格必要时内部横滚；工具栏空槽不留额外行；标准 SearchPanel；权限树在独立抽屉内部滚动且关闭时无残留；截图 1440×900、1920×1080、窄屏至少 1280×720 并额外检查 1024 宽；page padding、同列对齐、控件高度按 V2.6 标准测量；禁止截图裁剪掩盖问题；运行真实 Playwright `test`，不能以 `--list` 代替。Source: `FactoryHR_V2.7权限等专项整改包.zip` → `FactoryHR_V2.7/03_逐模块施工计划_全系统闭环验收.md`, lines 101, 104. | NOT RUN |
+| E32 | **普通权限管理人员调用旧 API、CLI/Web 写路径及伪造 page_code：**旧路径收口或拒绝；任何路径不能绕过新鉴权；用户预览与实际一致。Source: `FactoryHR_V2.7权限等专项整改包.zip` → `FactoryHR_V2.7/03_逐模块施工计划_全系统闭环验收.md`, line 102. | NOT RUN |
 
 ## 21-module real-data matrix
 

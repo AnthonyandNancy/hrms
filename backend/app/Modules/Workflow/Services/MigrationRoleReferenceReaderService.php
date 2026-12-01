@@ -35,17 +35,13 @@ final class MigrationRoleReferenceReaderService implements MigrationRoleReferenc
             }
         }
 
-        ksort($references);
         $result = [];
-        foreach ($references as $signature => $count) {
-            [$code, $source] = explode("\0", $signature, 2);
-            $result[] = [
-                'role_code' => $code,
-                'source' => $source,
-                'reference_count' => $count,
-                'canonical' => preg_match('/^[A-Z][A-Z0-9_]{2,63}$/D', $code) === 1,
-            ];
+        foreach ($references as $bySource) {
+            foreach ($bySource as $reference) {
+                $result[] = $reference;
+            }
         }
+        usort($result, static fn (array $left, array $right): int => [$left['source'], $left['role_code']] <=> [$right['source'], $right['role_code']]);
 
         return $result;
     }
@@ -53,14 +49,22 @@ final class MigrationRoleReferenceReaderService implements MigrationRoleReferenc
     /** @param array<string, int> $references */
     /**
      * @param  array<array-key, mixed>  $value
-     * @param  array<string, int>  $references
+     * @param  array<string, array<string, array{role_code:string,source:string,reference_count:int,canonical:bool}>>  $references
      */
     private function collect(array $value, string $source, array &$references): void
     {
         foreach ($value as $key => $child) {
             if ($key === 'role_code' && is_string($child) && $child !== '') {
-                $signature = $child."\0".$source;
-                $references[$signature] = ($references[$signature] ?? 0) + 1;
+                $codeKey = base64_encode($child);
+                if (! isset($references[$source][$codeKey])) {
+                    $references[$source][$codeKey] = [
+                        'role_code' => $child,
+                        'source' => $source,
+                        'reference_count' => 0,
+                        'canonical' => preg_match('/^[A-Z][A-Z0-9_]{2,63}$/D', $child) === 1,
+                    ];
+                }
+                $references[$source][$codeKey]['reference_count']++;
             } elseif (is_array($child)) {
                 $this->collect($child, $source, $references);
             }

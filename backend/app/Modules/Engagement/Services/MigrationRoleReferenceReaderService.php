@@ -26,18 +26,21 @@ final class MigrationRoleReferenceReaderService implements MigrationRoleReferenc
                 if (! is_string($roleCode) || $roleCode === '') {
                     continue;
                 }
-                $code = $roleCode;
-                $signature = $code."\0notices.audience_json";
-                $references[$signature] = ($references[$signature] ?? 0) + 1;
+                $codeKey = base64_encode($roleCode);
+                if (! isset($references[$codeKey])) {
+                    $references[$codeKey] = [
+                        'role_code' => $roleCode,
+                        'source' => 'notices.audience_json',
+                        'reference_count' => 0,
+                        'canonical' => preg_match('/^[A-Z][A-Z0-9_]{2,63}$/D', $roleCode) === 1,
+                    ];
+                }
+                $references[$codeKey]['reference_count']++;
             }
         }
 
-        ksort($references);
-        $result = [];
-        foreach ($references as $signature => $count) {
-            [$code, $source] = explode("\0", $signature, 2);
-            $result[] = ['role_code' => $code, 'source' => $source, 'reference_count' => $count, 'canonical' => preg_match('/^[A-Z][A-Z0-9_]{2,63}$/D', $code) === 1];
-        }
+        $result = array_values($references);
+        usort($result, static fn (array $left, array $right): int => [$left['source'], $left['role_code']] <=> [$right['source'], $right['role_code']]);
 
         return $result;
     }

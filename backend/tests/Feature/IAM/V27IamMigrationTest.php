@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader as NoticeRoleReferenceReader;
 use App\Modules\Lifecycle\Contracts\MigrationRoleReferenceReader as LifecycleRoleReferenceReader;
 use App\Modules\Workflow\Contracts\MigrationRoleReferenceReader as WorkflowRoleReferenceReader;
 use App\Modules\Workflow\Models\CaseModel;
@@ -200,6 +201,148 @@ final class V27IamMigrationTest extends TestCase
 
         self::assertContains('cases.template_snapshot_json', array_column($references, 'source'));
         self::assertContains('CASE_ROLE_NOT_INSTALLED', array_column($references, 'role_code'));
+    }
+
+    public function test_lifecycle_assignee_role_values_are_not_merged_by_mysql_style_collation(): void
+    {
+        DB::connection()->getPdo()->sqliteCreateCollation(
+            'MYSQL_UTF8MB4_UNICODE_CI_PAD',
+            static fn (string $left, string $right): int => strcmp(
+                strtolower(rtrim($left, ' ')),
+                strtolower(rtrim($right, ' ')),
+            ),
+        );
+        DB::statement('DROP TABLE lifecycle_tasks');
+        DB::statement('CREATE TABLE lifecycle_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, assignee_role TEXT COLLATE MYSQL_UTF8MB4_UNICODE_CI_PAD NULL)');
+        DB::table('lifecycle_tasks')->insert([
+            ['assignee_role' => 'HR_ADMIN'],
+            ['assignee_role' => 'hr_admin'],
+            ['assignee_role' => 'HR_ADMIN '],
+        ]);
+
+        $sqlGroups = DB::table('lifecycle_tasks')
+            ->select('assignee_role')
+            ->selectRaw('COUNT(*) AS reference_count')
+            ->groupBy('assignee_role')
+            ->get();
+        self::assertCount(1, $sqlGroups, 'The MySQL-compatible PAD SPACE collation should merge these SQL groups.');
+        self::assertSame(3, (int) $sqlGroups[0]->reference_count);
+
+        $references = app(LifecycleRoleReferenceReader::class)->roleReferences();
+        $taskReferences = array_values(array_filter($references, static fn (array $row): bool => $row['source'] === 'lifecycle_tasks.assignee_role'));
+        usort($taskReferences, static fn (array $a, array $b): int => strcmp($a['role_code'], $b['role_code']));
+
+        self::assertSame(['HR_ADMIN', 'HR_ADMIN ', 'hr_admin'], array_column($taskReferences, 'role_code'));
+        self::assertSame([1, 1, 1], array_column($taskReferences, 'reference_count'));
+    }
+
+    public function test_lifecycle_case_snapshot_references_aggregate_across_cases_and_occurrences(): void
+    {
+        foreach ([
+            'SYNTHETIC-MIGRATION-AGGREGATE-001' => ['REPEATED_ROLE', 'REPEATED_ROLE', 'OTHER_ROLE'],
+            'SYNTHETIC-MIGRATION-AGGREGATE-002' => ['REPEATED_ROLE'],
+        ] as $caseNo => $codes) {
+            $nodes = [];
+            foreach ($codes as $code) {
+                $nodes[] = ['assignee_rule' => ['type' => 'ROLE', 'role_code' => $code]];
+            }
+            CaseModel::query()->create([
+                'case_no' => $caseNo,
+                'type' => 'SYNTHETIC',
+                'subject_type' => 'SYNTHETIC',
+                'subject_id' => null,
+                'title' => 'Synthetic duplicate lifecycle role reference',
+                'payload_json' => [],
+                'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
+                'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+                'requester_user_id' => 1,
+                'template_id' => null,
+                'template_version' => 1,
+                'template_snapshot_json' => ['nodes' => $nodes],
+                'business_date' => now()->toDateString(),
+            ]);
+        }
+
+        $references = app(LifecycleRoleReferenceReader::class)->roleReferences();
+        $caseReferences = array_values(array_filter($references, static fn (array $row): bool => $row['source'] === 'cases.template_snapshot_json'));
+        usort($caseReferences, static fn (array $a, array $b): int => strcmp($a['role_code'], $b['role_code']));
+
+        self::assertCount(2, $caseReferences);
+        self::assertSame(['OTHER_ROLE', 'REPEATED_ROLE'], array_column($caseReferences, 'role_code'));
+        self::assertSame([1, 3], array_column($caseReferences, 'reference_count'));
+    }
+
+    public function test_workflow_role_code_with_embedded_null_is_preserved_exactly(): void
+    {
+        $rawCode = "HR_ADMIN\0junk";
+        DB::table('workflow_templates')->insert([
+            'code' => 'synthetic.workflow.embedded-null',
+            'name' => 'Synthetic embedded-null workflow',
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'definition_json' => json_encode(['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => $rawCode]]]], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        $references = app(WorkflowRoleReferenceReader::class)->roleReferences();
+        $reference = array_values(array_filter($references, static fn (array $row): bool => $row['source'] === 'workflow_templates.definition_json'))[0];
+
+        self::assertSame($rawCode, $reference['role_code']);
+        self::assertFalse($reference['canonical']);
+    }
+
+    public function test_notice_role_code_with_embedded_null_is_preserved_exactly(): void
+    {
+        $rawCode = "HR_ADMIN\0junk";
+        DB::table('notices')->insert([
+            'title' => 'Synthetic embedded-null notice',
+            'body' => 'Synthetic body',
+            'audience_json' => json_encode(['type' => 'ROLE', 'role_codes' => [$rawCode]], JSON_THROW_ON_ERROR),
+            'publish_at' => now(),
+            'created_by' => 1,
+            'status' => 'DRAFT',
+            'requires_ack' => false,
+            'audience_count' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $references = app(NoticeRoleReferenceReader::class)->roleReferences();
+        $reference = array_values(array_filter($references, static fn (array $row): bool => $row['source'] === 'notices.audience_json'))[0];
+
+        self::assertSame($rawCode, $reference['role_code']);
+        self::assertFalse($reference['canonical']);
+    }
+
+    public function test_lifecycle_snapshot_role_code_with_embedded_null_is_preserved_and_blocked(): void
+    {
+        $rawCode = "HR_ADMIN\0junk";
+        CaseModel::query()->create([
+            'case_no' => 'SYNTHETIC-MIGRATION-NULL-001',
+            'type' => 'SYNTHETIC',
+            'subject_type' => 'SYNTHETIC',
+            'subject_id' => null,
+            'title' => 'Synthetic embedded-null role code',
+            'payload_json' => [],
+            'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
+            'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+            'requester_user_id' => 1,
+            'template_id' => null,
+            'template_version' => 1,
+            'template_snapshot_json' => ['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => $rawCode]]]],
+            'business_date' => now()->toDateString(),
+        ]);
+
+        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $lifecycleReference = array_values(array_filter(
+            $plan['unknown_role_references'],
+            static fn (array $reference): bool => $reference['source'] === 'cases.template_snapshot_json',
+        ));
+
+        self::assertSame($rawCode, $lifecycleReference[0]['role_code']);
+        self::assertFalse($lifecycleReference[0]['canonical']);
+        self::assertSame($rawCode, $plan['unresolved_role_mappings'][0]['role_code']);
+        self::assertTrue($plan['unresolved_role_mappings'][0]['template_candidate'] === false);
     }
 
     public function test_apply_without_backup_confirmation_and_reason_is_rejected(): void
