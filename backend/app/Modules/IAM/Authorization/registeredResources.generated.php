@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '8c703db067f4711cad119ac8dc51a5ec07d43207420ca844022d0eff17b97fe5',
+    'registry_digest' => '691b685b2ead8b15d9479d22dd011a5df18fb030c2d330f2b9f75bb93348faf7',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -2760,6 +2760,18 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/roles/{id}/authorization',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/roles/{id}/disable-preview',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
             'api' => 'GET /v1/roles/{id}/pages',
             'capability_codes' => [
                 'iam.role.manage',
@@ -4051,7 +4063,19 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/roles/{id}/activate',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
             'api' => 'POST /v1/roles/{id}/copy',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/roles/{id}/disable',
             'capability_codes' => [
                 'iam.role.manage',
             ],
@@ -4905,6 +4929,18 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/roles/{id}/authorization',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/roles/{id}/disable-preview',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
             'api' => 'GET /v1/system/data-scopes',
             'capability_codes' => [
                 'iam.scope.manage',
@@ -5416,6 +5452,18 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/roles/{id}/activate',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/roles/{id}/disable',
+            'capability_codes' => [
+                'iam.role.manage',
+            ],
+        ],
+        [
             'api' => 'POST /v1/system/authorization/preview-change',
             'capability_codes' => [
                 'iam.permission.read',
@@ -5568,6 +5616,12 @@ return [
             'reason' => 'Internal authentication or delivery flow; POST /v1/auth/break-glass has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9.',
         ],
         [
+            'action_key' => 'activateRole',
+            'capability_code' => 'iam.role.manage',
+            'api' => 'POST /v1/roles/{id}/activate',
+            'reason' => 'Service-only operation used by an owning backend/UI workflow; Role activation is a role-workbench lifecycle operation; it does not restore revoked memberships.',
+        ],
+        [
             'action_key' => 'addDepartmentMember',
             'capability_code' => 'org.unit.manage',
             'api' => 'POST /v1/departments/{id}/members',
@@ -5710,6 +5764,12 @@ return [
             'capability_code' => 'iam.menu.manage',
             'api' => 'DELETE /v1/system/menus/{page_code}',
             'reason' => 'Deprecated compatibility or alias endpoint; DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.',
+        ],
+        [
+            'action_key' => 'disableRole',
+            'capability_code' => 'iam.role.manage',
+            'api' => 'POST /v1/roles/{id}/disable',
+            'reason' => 'Service-only operation used by an owning backend/UI workflow; Role disable is a role-workbench lifecycle operation, called through the role admin API with session revocation and replay.',
         ],
         [
             'action_key' => 'dispatchNotification',

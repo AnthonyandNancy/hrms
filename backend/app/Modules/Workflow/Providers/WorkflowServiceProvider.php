@@ -14,6 +14,7 @@ use App\Modules\Workflow\Contracts\DomainEffectHandler;
 use App\Modules\Workflow\Contracts\EffectHandler;
 use App\Modules\Workflow\Contracts\PayrollApprovalWorkflow;
 use App\Modules\Workflow\Contracts\ReportingApprovalDirectory;
+use App\Modules\Workflow\Contracts\RoleReferenceReader;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Modules\Workflow\Contracts\WorkflowDelegationRevoker;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
@@ -25,6 +26,7 @@ use App\Modules\Workflow\Services\DefaultAssigneeDirectory;
 use App\Modules\Workflow\Services\DefaultAssigneeEligibility;
 use App\Modules\Workflow\Services\DefaultWorkflowPrincipalResolver;
 use App\Modules\Workflow\Services\DomainEffectHandlerAdapter;
+use App\Modules\Workflow\Services\EloquentRoleReferenceReader;
 use App\Modules\Workflow\Services\NullEffectHandler;
 use App\Modules\Workflow\Services\PayrollApprovalEffectHandler;
 use App\Modules\Workflow\Services\PayrollApprovalWorkflowService;
@@ -84,6 +86,7 @@ final class WorkflowServiceProvider extends ServiceProvider
         $this->app->bind(WorkflowCaseGateway::class, WorkflowCaseGatewayService::class);
         $this->app->bind(WorkflowDelegationRevoker::class, WorkflowDelegationRevocationService::class);
         $this->app->bind(PayrollApprovalWorkflow::class, PayrollApprovalWorkflowService::class);
+        $this->app->bind(RoleReferenceReader::class, EloquentRoleReferenceReader::class);
         $this->app->bindIf(ReportingApprovalDirectory::class, ReportingApprovalDirectoryService::class);
         if (! $this->app->environment('testing')) {
             $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);

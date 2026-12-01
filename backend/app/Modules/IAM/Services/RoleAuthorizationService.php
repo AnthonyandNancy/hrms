@@ -36,6 +36,7 @@ final class RoleAuthorizationService
         private readonly PageActionCatalog $actions,
         private readonly RegisteredResourceCatalog $registered,
         private readonly AuditRecorder $audit,
+        private readonly CatalogPublicationLock $publicationLock,
     ) {}
 
     /**
@@ -54,7 +55,7 @@ final class RoleAuthorizationService
     ): array {
         $roleCode = strtoupper(trim($roleCode));
 
-        return DB::transaction(function () use (
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use (
             $roleCode,
             $expectedVersion,
             $catalogVersion,
@@ -124,7 +125,7 @@ final class RoleAuthorizationService
                 'role' => $rolePayload,
                 'pages' => $pagePayload['page_codes'] ?? $pageCodes,
             ];
-        });
+        }));
     }
 
     private function assertCatalogVersion(int $expectedVersion): void
@@ -203,12 +204,24 @@ final class RoleAuthorizationService
     private function assertActionPagesGranted(array $pageCodes, array $grants): void
     {
         $serviceActions = [];
+        $pageReadCodes = [];
+        foreach ($this->registered->pages() as $page) {
+            $code = (string) ($page['required_read_code'] ?? '');
+            if ($code !== '') {
+                $pageReadCodes[$code] = true;
+            }
+        }
 
         foreach ($this->registered->serviceActions() as $action) {
             $capability = (string) ($action['capability_code'] ?? '');
 
             if ($capability !== '') {
-                $serviceActions[$capability] = true;
+                foreach (explode(',', $capability) as $serviceCapability) {
+                    $serviceCapability = trim($serviceCapability);
+                    if ($serviceCapability !== '') {
+                        $serviceActions[$serviceCapability] = true;
+                    }
+                }
             }
         }
 
@@ -219,14 +232,18 @@ final class RoleAuthorizationService
             static fn (array $grant): string => (string) $grant['capability'],
             $grants,
         )) as $capability) {
-            if (isset($serviceActions[$capability])) {
+            if (isset($serviceActions[$capability]) || isset($pageReadCodes[$capability])) {
                 continue;
             }
 
             $ownedPages = $this->actions->pagesForCapability($capability);
 
             if ($ownedPages === []) {
-                continue;
+                throw new ValidationException(
+                    ['capabilities' => ['Action grant has no active page or registered service owner.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ACTION_OWNER_UNKNOWN', 'capability' => $capability],
+                );
             }
 
             $covered = false;

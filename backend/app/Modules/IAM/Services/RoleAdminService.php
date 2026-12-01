@@ -11,12 +11,14 @@ use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
@@ -34,10 +36,14 @@ final class RoleAdminService
         private readonly CapabilityAvailability $availability,
         private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
+        private readonly SessionManager $sessions,
+        private readonly AuditRecorder $audit,
+        private readonly AdminProtectionGuard $adminProtection,
+        private readonly RoleReferenceService $roleReferences,
     ) {}
 
     /**
-     * @param  array{code: string, name: string, purpose: string, owner: int, expires_at?: string|null, capabilities: list<array{capability: string, anchor_type: string, anchor_mode?: string, anchor_key?: string, anchor_id?: int|null, field_profile: string}>}  $data
+     * @param  array{code: string, name: string, purpose: string, owner: int, kind?: string, status?: string, expires_at?: string|null, capabilities?: list<array{capability: string, anchor_type: string, anchor_mode?: string, anchor_key?: string, anchor_id?: int|null, field_profile: string}>}  $data
      * @return array<string, mixed>
      */
     public function create(array $data): array
@@ -61,19 +67,28 @@ final class RoleAdminService
         }
 
         $this->assertNonEmptyPurpose((string) $data['purpose']);
-        $grants = $this->validateGrants($data['capabilities']);
+        $kind = strtoupper((string) ($data['kind'] ?? 'NORMAL'));
+        $status = strtoupper((string) ($data['status'] ?? 'ACTIVE'));
+        $expiresAt = $data['expires_at'] ?? null;
+        if ($kind === 'TEMPORARY' && $expiresAt === null) {
+            throw new ValidationException(['expires_at' => ['Temporary roles require an expiry date.']], 'The given data was invalid.', ['reason' => 'ROLE_EXPIRY_REQUIRED']);
+        }
+        if (! in_array($kind, ['NORMAL', 'TEMPORARY'], true) || ! in_array($status, ['ACTIVE', 'DRAFT'], true)) {
+            throw new ValidationException(['kind' => ['Unsupported role kind or status.']], 'The given data was invalid.', ['reason' => 'ROLE_STATE_INVALID']);
+        }
+        $grants = $this->validateGrants((array) ($data['capabilities'] ?? []));
 
-        return DB::transaction(function () use ($data, $code, $grants): array {
+        return DB::transaction(function () use ($data, $code, $grants, $kind, $status, $expiresAt): array {
             /** @var Role $role */
             $role = Role::query()->create([
                 'code' => $code,
                 'name' => trim((string) $data['name']),
-                'kind' => 'NORMAL',
-                'status' => 'ACTIVE',
+                'kind' => $kind,
+                'status' => $status,
                 'version' => 1,
                 'owner' => (int) $data['owner'],
                 'purpose' => trim((string) $data['purpose']),
-                'expires_at' => array_key_exists('expires_at', $data) ? $data['expires_at'] : null,
+                'expires_at' => $expiresAt,
             ]);
 
             $this->replaceGrants($code, $grants);
@@ -134,20 +149,25 @@ final class RoleAdminService
         // never on the role definition.
         $validated = $this->validateGrants($grants, allowUnboundTemplateAnchors: true);
 
-        return DB::transaction(function () use ($data, $code, $validated): array {
+        $pages = RolePage::query()->where('role_code', (string) $source->code)->orderBy('page_code')->pluck('page_code')->all();
+
+        return DB::transaction(function () use ($data, $code, $validated, $pages, $source): array {
             /** @var Role $role */
             $role = Role::query()->create([
                 'code' => $code,
                 'name' => trim((string) $data['name']),
                 'kind' => 'NORMAL',
-                'status' => 'ACTIVE',
+                'status' => 'DRAFT',
                 'version' => 1,
                 'owner' => (int) $data['owner'],
                 'purpose' => trim((string) $data['purpose']),
-                'expires_at' => $this->clock->now()->addYear(),
+                'expires_at' => (string) $source->kind === 'TEMPORARY' ? $source->expires_at : null,
             ]);
 
             $this->replaceGrants($code, $validated);
+            foreach ($pages as $pageCode) {
+                RolePage::query()->create(['role_code' => $code, 'page_code' => $pageCode, 'created_at' => $this->clock->now()]);
+            }
 
             return $this->payload($role);
         });
@@ -157,10 +177,10 @@ final class RoleAdminService
      * Rename an ordinary role. The code is immutable because it is the
      * identity used by bindings, role_pages and user_roles.
      *
-     * @param  array{name: string, purpose?: string|null}  $data
+     * @param  array{name?: string, purpose?: string|null, kind?: string, status?: string, expires_at?: string|null}  $data
      * @return array<string, mixed>
      */
-    public function rename(string $roleCode, array $data): array
+    public function rename(string $roleCode, array $data, int $actorUserId = 0): array
     {
         /** @var Role|null $role */
         $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
@@ -169,16 +189,33 @@ final class RoleAdminService
             throw new NotFoundOrForbiddenException;
         }
 
-        $this->assertRoleMutable($role);
+        if ($role->isProtected() && ! $this->adminProtection->isSuperAdmin($actorUserId)) {
+            throw new ConflictException(self::PROTECTED_ROLE_MESSAGE, ['reason' => 'PROTECTED_ROLE_IMMUTABLE']);
+        }
 
         return DB::transaction(function () use ($role, $data): array {
-            $role->name = trim((string) $data['name']);
-
-            if (array_key_exists('purpose', $data) && $data['purpose'] !== null) {
+            if (array_key_exists('name', $data)) {
+                $role->name = trim((string) $data['name']);
+            }
+            if (array_key_exists('purpose', $data)) {
                 $this->assertNonEmptyPurpose((string) $data['purpose']);
                 $role->purpose = trim((string) $data['purpose']);
             }
-
+            if (array_key_exists('kind', $data)) {
+                $role->kind = strtoupper((string) $data['kind']);
+            }
+            if (array_key_exists('status', $data)) {
+                $role->status = strtoupper((string) $data['status']);
+            }
+            if (array_key_exists('expires_at', $data)) {
+                $role->expires_at = $data['expires_at'];
+            }
+            if ((string) $role->kind === 'TEMPORARY' && $role->expires_at === null) {
+                throw new ValidationException(['expires_at' => ['Temporary roles require an expiry date.']], 'The given data was invalid.', ['reason' => 'ROLE_EXPIRY_REQUIRED']);
+            }
+            if (! in_array((string) $role->kind, ['NORMAL', 'TEMPORARY'], true) || ! in_array((string) $role->status, ['ACTIVE', 'DRAFT', 'DISABLED'], true)) {
+                throw new ValidationException(['status' => ['Unsupported role kind or status.']], 'The given data was invalid.', ['reason' => 'ROLE_STATE_INVALID']);
+            }
             $role->save();
 
             return $this->payload($role->refresh());
@@ -202,6 +239,11 @@ final class RoleAdminService
         }
 
         $this->assertRoleMutable($role);
+
+        $references = $this->roleReferences->counts((string) $role->code);
+        if (array_sum($references) > 0) {
+            throw new ConflictException('This role is referenced by a domain workflow.', ['reason' => 'ROLE_REFERENCED', 'references' => $references]);
+        }
 
         $now = $this->clock->now();
         $holders = UserRole::query()
@@ -228,6 +270,129 @@ final class RoleAdminService
 
             return ['role_code' => $code, 'deleted' => true];
         });
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function list(): array
+    {
+        return Role::query()->orderByDesc('kind')->orderBy('code')->get()
+            ->map(fn (Role $role): array => $this->listRow($role))->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function listRow(Role $role): array
+    {
+        $code = (string) $role->code;
+        $row = $this->payload($role);
+        $assignments = UserRole::query()->where('role_code', $code)->orderBy('id')->get();
+        $now = $this->clock->now();
+        $activeUserIds = $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
+            && $assignment->revoked_at === null && $assignment->valid_from <= $now
+            && ($assignment->valid_to === null || $assignment->valid_to > $now))->pluck('user_id')->unique()->values()->all();
+        $activeCount = User::query()->whereIn('id', $activeUserIds)->where('status', User::STATUS_ACTIVE)->count();
+        $pageCount = RolePage::query()->where('role_code', $code)->count();
+        $memberCount = $assignments->pluck('user_id')->unique()->count();
+        $protected = $role->isProtected();
+        $lastSuper = $code === 'SUPER_ADMIN' && $activeCount <= 1;
+
+        return $row + [
+            'is_template' => $protected, 'capability_count' => count($row['capabilities']), 'page_count' => $pageCount,
+            'member_count' => $memberCount, 'active_member_count' => $activeCount,
+            'counts' => ['capabilities' => count($row['capabilities']), 'pages' => $pageCount, 'members' => $memberCount, 'active_members' => $activeCount],
+            'last_superadmin_safe' => ['is_super_admin' => $code === 'SUPER_ADMIN', 'is_last_super_admin' => $lastSuper,
+                'can_assign_users' => ! $protected, 'can_edit' => ! $protected, 'can_disable' => ! $protected && (string) $role->status === 'ACTIVE',
+                'can_delete' => ! $protected && $memberCount === 0],
+            'actions' => ['edit' => ! $protected, 'copy' => true, 'disable' => ! $protected && (string) $role->status === 'ACTIVE',
+                'activate' => ! $protected && (string) $role->status === 'DISABLED', 'delete' => ! $protected && $memberCount === 0, 'assign_users' => ! $protected],
+            'blockers' => $protected ? [['reason' => 'PROTECTED_ROLE_IMMUTABLE', 'message' => self::PROTECTED_ROLE_MESSAGE]] : [],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function disablePreview(string $roleCode): array
+    {
+        $role = $this->getRole($roleCode);
+        $rows = $this->effectiveAssignmentRows((string) $role->code);
+        $ids = $rows->pluck('user_id')->unique()->map(static fn ($id): int => (int) $id)->values()->all();
+
+        return ['role_code' => (string) $role->code, 'status' => (string) $role->status,
+            'affected_user_ids' => $ids, 'affected_user_count' => count($ids)];
+    }
+
+    /** @return array<string, mixed> */
+    public function disable(string $roleCode, int $actorUserId, ?string $reason = null): array
+    {
+        $code = strtoupper(trim($roleCode));
+
+        return DB::transaction(function () use ($code, $actorUserId, $reason): array {
+            $role = Role::query()->whereKey($code)->lockForUpdate()->first();
+            if (! $role instanceof Role) {
+                throw new NotFoundOrForbiddenException;
+            }
+            $this->assertRoleMutable($role);
+            if ((string) $role->status !== 'ACTIVE') {
+                throw new ConflictException('Only an active role can be disabled.', ['reason' => 'ROLE_NOT_ACTIVE']);
+            }
+            $rows = $this->effectiveAssignmentRows($code, true);
+            $byUser = $rows->groupBy(static fn (UserRole $row): int => (int) $row->user_id);
+            foreach ($byUser as $userId => $assignments) {
+                $this->adminProtection->assertNotLastSuperAdminRoleCodeRemoval((int) $userId, $code, $actorUserId);
+                foreach ($assignments as $assignment) {
+                    $assignment->forceFill(['state' => 'REVOKED', 'revoked_at' => $this->clock->now(),
+                        'revoked_by' => $actorUserId, 'row_version' => (int) $assignment->row_version + 1])->save();
+                }
+            }
+            $ids = array_map('intval', $byUser->keys()->all());
+            $role->forceFill(['status' => 'DISABLED', 'version' => (int) $role->version + 1])->save();
+            foreach ($ids as $userId) {
+                $this->sessions->revokeAllForUser($userId);
+            }
+            $bindings = $this->materializer->rebuildForUsers($ids, 'role.disabled', true);
+            $this->audit->record($actorUserId, 'iam.role.disabled', 'role', $code, ['status' => 'ACTIVE'],
+                ['status' => 'DISABLED'], ['reason' => $reason, 'affected_user_ids' => $ids]);
+
+            return ['role' => $this->payload($role->refresh()), 'revoked_user_count' => count($ids),
+                'affected_user_ids' => $ids, 'replayed_bindings' => $bindings];
+        }, 3);
+    }
+
+    /** @return array<string, mixed> */
+    public function activate(string $roleCode, int $actorUserId): array
+    {
+        return DB::transaction(function () use ($roleCode, $actorUserId): array {
+            $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->lockForUpdate()->first();
+            if (! $role instanceof Role) {
+                throw new NotFoundOrForbiddenException;
+            }
+            $this->assertRoleMutable($role);
+            if ((string) $role->status !== 'DISABLED') {
+                throw new ConflictException('Only a disabled role can be activated.', ['reason' => 'ROLE_NOT_DISABLED']);
+            }
+            $role->forceFill(['status' => 'ACTIVE', 'version' => (int) $role->version + 1])->save();
+            $this->audit->record($actorUserId, 'iam.role.activated', 'role', (string) $role->code,
+                ['status' => 'DISABLED'], ['status' => 'ACTIVE']);
+
+            return ['role' => $this->payload($role->refresh())];
+        }, 3);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, UserRole> */
+    private function effectiveAssignmentRows(string $code, bool $lock = false): \Illuminate\Support\Collection
+    {
+        $now = $this->clock->now();
+        $query = UserRole::query()->where('role_code', $code)->where('state', 'ACTIVE')->whereNull('revoked_at')
+            ->where('valid_from', '<', $now->addDay()->startOfDay())
+            ->where(static fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>', $now->startOfDay()));
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->orderBy('user_id')->orderBy('id')->get();
+    }
+
+    private function getRole(string $code): Role
+    {
+        return Role::query()->whereKey(strtoupper(trim($code)))->first() ?? throw new NotFoundOrForbiddenException;
     }
 
     /**

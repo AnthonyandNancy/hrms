@@ -34,14 +34,17 @@ final class RoleAdminController
             'code' => ['required', 'string', 'max:64'],
             'name' => ['required', 'string', 'min:3', 'max:120'],
             'purpose' => ['required', 'string', 'min:8', 'max:255'],
+            'kind' => ['sometimes', 'string', 'in:NORMAL,TEMPORARY'],
+            'status' => ['sometimes', 'string', 'in:ACTIVE,DRAFT'],
             'expires_at' => ['sometimes', 'nullable', 'date'],
-            'capabilities' => ['required', 'array', 'min:1', 'max:64'],
-            'capabilities.*.capability' => ['required', 'string', 'max:120'],
-            'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
+            'reason' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'capabilities' => ['sometimes', 'array', 'max:64'],
+            'capabilities.*.capability' => ['required_with:capabilities', 'string', 'max:120'],
+            'capabilities.*.anchor_type' => ['required_with:capabilities', 'string', 'max:24'],
             'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
             'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
             'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
+            'capabilities.*.field_profile' => ['required_with:capabilities', 'string', 'max:24'],
         ]);
 
         $payload = [
@@ -49,8 +52,11 @@ final class RoleAdminController
             'name' => (string) $data['name'],
             'purpose' => (string) $data['purpose'],
             'owner' => $principal->userId(),
+            'kind' => (string) ($data['kind'] ?? 'NORMAL'),
+            'status' => (string) ($data['status'] ?? 'ACTIVE'),
             'expires_at' => isset($data['expires_at']) ? (string) $data['expires_at'] : null,
-            'capabilities' => array_values((array) $data['capabilities']),
+            'capabilities' => array_values((array) ($data['capabilities'] ?? [])),
+            'reason' => isset($data['reason']) ? (string) $data['reason'] : null,
         ];
         $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $payload['capabilities']);
 
@@ -133,8 +139,11 @@ final class RoleAdminController
     {
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:120'],
+            'name' => ['sometimes', 'required', 'string', 'min:3', 'max:120'],
             'purpose' => ['sometimes', 'nullable', 'string', 'min:8', 'max:255'],
+            'kind' => ['sometimes', 'string', 'in:NORMAL,TEMPORARY'],
+            'status' => ['sometimes', 'string', 'in:ACTIVE,DRAFT,DISABLED'],
+            'expires_at' => ['sometimes', 'nullable', 'date'],
         ]);
 
         $payload = array_filter([
@@ -147,10 +156,7 @@ final class RoleAdminController
             definition: $this->definition('iam.role.rename', 'iam.role.renamed'),
             payload: $payload,
             operation: function () use ($id, $data): array {
-                $role = $this->roles->rename($id, [
-                    'name' => (string) $data['name'],
-                    'purpose' => $data['purpose'] ?? null,
-                ]);
+                $role = $this->roles->rename($id, $data, (int) $this->context->requirePrincipal()->userId());
 
                 return [
                     'http_status' => 200,
@@ -180,6 +186,43 @@ final class RoleAdminController
                     'resource_id' => $id,
                 ];
             },
+            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+        );
+
+        return $this->respond($result, created: false);
+    }
+
+    public function disablePreview(string $id): JsonResponse
+    {
+        return ApiResponse::ok($this->roles->disablePreview($id));
+    }
+
+    public function disable(Request $request, string $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $data = $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:255']]);
+        $payload = ['role_code' => $id, 'reason' => $data['reason'] ?? null];
+        $result = $this->commands->run(
+            definition: $this->definition('iam.role.disable', 'iam.role.disabled'),
+            payload: $payload,
+            operation: fn (): array => ['http_status' => 200,
+                'body' => $this->roles->disable($id, (int) $principal->userId(), $payload['reason']),
+                'resource_type' => 'role', 'resource_id' => strtoupper($id)],
+            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+        );
+
+        return $this->respond($result, created: false);
+    }
+
+    public function activate(Request $request, string $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $result = $this->commands->run(
+            definition: $this->definition('iam.role.activate', 'iam.role.activated'),
+            payload: ['role_code' => $id],
+            operation: fn (): array => ['http_status' => 200,
+                'body' => $this->roles->activate($id, (int) $principal->userId()),
+                'resource_type' => 'role', 'resource_id' => strtoupper($id)],
             idempotencyKey: (string) $request->header('Idempotency-Key', ''),
         );
 

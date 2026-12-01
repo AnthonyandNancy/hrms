@@ -20952,6 +20952,23 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.page.read
       x-action-label: 读取页面目录
+  /v1/roles/{id}/disable-preview:
+    get:
+      operationId: previewRoleDisable
+      tags: [IAM Administration]
+      summary: Preview users affected by disabling a role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200": { $ref: "#/components/responses/Envelope" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+      x-capability: iam.role.manage
   /v1/roles/{id}/pages:
     get:
       operationId: getRolePages
@@ -21056,6 +21073,23 @@ paths:
       x-capability: iam.role.manage
       x-action-label: 旧角色动作写入已退役
   /v1/roles/{id}/authorization:
+    get:
+      operationId: getRoleAuthorization
+      tags: [IAM Administration]
+      summary: Read a role's canonical page and grant authorization
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200": { $ref: "#/components/responses/Envelope" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+      x-capability: iam.role.manage
     put:
       operationId: replaceRoleAuthorization
       tags:
@@ -21205,6 +21239,55 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.role.manage
       x-action-label: 删除角色
+  /v1/roles/{id}/disable:
+    post:
+      operationId: disableRole
+      tags: [IAM Administration]
+      summary: Disable a role and revoke current memberships
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: [string, "null"], maxLength: 255 }
+      responses:
+        "200": { $ref: "#/components/responses/Envelope" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+      x-capability: iam.role.manage
+      x-action-label: 停用角色
+  /v1/roles/{id}/activate:
+    post:
+      operationId: activateRole
+      tags: [IAM Administration]
+      summary: Activate a disabled role without restoring revoked memberships
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      responses:
+        "200": { $ref: "#/components/responses/Envelope" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+      x-capability: iam.role.manage
+      x-action-label: 激活角色
   /v1/roles/{id}/copy:
     post:
       operationId: copyRole
