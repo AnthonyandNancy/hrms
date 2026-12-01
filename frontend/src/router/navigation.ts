@@ -192,8 +192,8 @@ export function buildMenu(pages: PageSpec[]): MenuGroup[] {
  * Build the 16 top-level menu groups from the controlled registry.
  *
  * A parent menu is never sufficient to see a child: every child keeps its own
- * capability and is filtered independently. The workspace base entry is the
- * only non-menu item exposed at the top.
+ * capability and is filtered independently. Non-menu routes are not exposed in
+ * the shell navigation.
  */
 export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; path: string }[]): NavigationItem[] {
   const groups = new Map<NavigationGroup, NavigationChild[]>()
@@ -224,32 +224,21 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
     groupOrder.set(group, GROUP_ORDER.indexOf(group))
   }
 
-  return [
-    {
-      key: 'workspace',
-      label: '管理工作台',
-      path: '/workspace',
-      icon: 'HomeFilled',
-      expandable: false,
-      group: 'dashboard',
-      children: [],
-    },
-    ...[...groups.entries()]
-      .sort(([a], [b]) => (groupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) - (groupOrder.get(b) ?? Number.MAX_SAFE_INTEGER))
-      .map(([group, children]) => {
-        const first = children[0]
-        return {
-          key: group,
-          label: GROUP_LABEL[group],
-          path: first?.path ?? '/workspace',
-          icon: ICON_BY_GROUP[group],
-          expandable: children.length > 0,
-          group,
-          badge: BADGE_BY_GROUP[group],
-          children: children.sort((a, b) => a.order - b.order),
-        }
-      }),
-  ]
+  return [...groups.entries()]
+    .sort(([a], [b]) => (groupOrder.get(a) ?? Number.MAX_SAFE_INTEGER) - (groupOrder.get(b) ?? Number.MAX_SAFE_INTEGER))
+    .map(([group, children]) => {
+      const first = children[0]
+      return {
+        key: group,
+        label: GROUP_LABEL[group],
+        path: first?.path ?? '/',
+        icon: ICON_BY_GROUP[group],
+        expandable: children.length > 0,
+        group,
+        badge: BADGE_BY_GROUP[group],
+        children: children.sort((a, b) => a.order - b.order),
+      }
+    })
 }
 
 export const NAVIGATION: NavigationItem[] = buildNavigation()
@@ -268,7 +257,7 @@ export function visibleNavigation(
       ...item,
       children: item.children.filter((child) => granted.has(child.capability)),
     }))
-    .filter((item) => item.children.length > 0 || item.key === 'workspace')
+    .filter((item) => item.children.length > 0)
 }
 
 export function can(capabilities: readonly string[], capability: string | undefined): boolean {
@@ -289,7 +278,10 @@ export function visibleCaseActions(
   return actions.filter((action) => capabilities.includes(CASE_ACTION_CAPABILITY[action]))
 }
 
-export function firstAllowedPath(capabilities: readonly string[]): string {
-  const navigation = visibleNavigation(capabilities)
-  return navigation[0]?.path ?? '/workspace'
+export function firstAllowedPath(
+  capabilities: readonly string[],
+  pages?: readonly { pageCode: string; path: string }[],
+): string {
+  const navigation = visibleNavigation(capabilities, pages)
+  return navigation[0]?.path ?? '/forbidden'
 }

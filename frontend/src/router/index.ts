@@ -1,7 +1,13 @@
+import { defineComponent } from 'vue'
 import { createRouter, createWebHistory, type RouteLocationNormalized, type RouteRecordRaw } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import { PAGE_REGISTRY, type PageSpec } from '@/router/registry'
 import { matureView } from '@/router/pageComponents'
+
+const HomeRoute = defineComponent({
+  name: 'HomeRoute',
+  render: () => null,
+})
 
 /**
  * Build a route from the controlled registry.
@@ -52,7 +58,7 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('@/layouts/AppShell.vue'),
     children: [
-      { path: '', redirect: '/workspace' },
+      { path: '', name: 'home', component: HomeRoute },
       ...shellPages.map((page) => registryRoute(page)),
     ],
   },
@@ -87,7 +93,10 @@ export async function pageAccessGuard(
     }
   }
   if (to.name === 'login' && session.isAuthenticated && to.query.mfa !== '1') {
-    return { path: '/workspace' }
+    return { path: session.landingPath }
+  }
+  if (to.name === 'home') {
+    return { path: session.landingPath }
   }
   const required = typeof to.meta.capability === 'string' ? to.meta.capability : undefined
   const pageCode = typeof to.meta.pageCode === 'string' ? to.meta.pageCode : undefined

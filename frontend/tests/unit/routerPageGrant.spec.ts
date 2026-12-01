@@ -8,12 +8,16 @@ vi.mock('@/api', () => ({
   getApi: () => ({ auth: { bootstrap: vi.fn(), permissions: vi.fn() } }),
 }))
 
-function route(meta: Record<string, unknown>): RouteLocationNormalized {
+function route(
+  meta: Record<string, unknown>,
+  name = 'hr-employees',
+  fullPath = '/hr/employees',
+): RouteLocationNormalized {
   return {
-    name: 'hr-employees',
+    name,
     meta,
     query: {},
-    fullPath: '/hr/employees',
+    fullPath,
   } as unknown as RouteLocationNormalized
 }
 
@@ -76,6 +80,18 @@ describe('router page and action gates', () => {
     )
 
     expect(result).toBe(true)
+  })
+
+  it('redirects authenticated login and home routes to the first granted menu page', async () => {
+    setActivePinia(createPinia())
+    const session = authenticate({ pages: ['account'], capabilities: ['iam.session.manage'] })
+
+    await expect(pageAccessGuard(route({ public: true }, 'login', '/login'), session)).resolves.toEqual({
+      path: '/account',
+    })
+    await expect(pageAccessGuard(route({}, 'home', '/'), session)).resolves.toEqual({
+      path: '/account',
+    })
   })
 })
 

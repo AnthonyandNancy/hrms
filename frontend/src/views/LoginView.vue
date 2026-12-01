@@ -32,9 +32,13 @@ function clearErrors(): void {
   totpError.value = ''
 }
 
-function redirectTarget(): string {
+function requestedRedirect(): string | null {
   const redirect = route.query.redirect
-  return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/workspace'
+  return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : null
+}
+
+function redirectTarget(): string {
+  return requestedRedirect() ?? session.landingPath
 }
 
 async function submitLogin(): Promise<void> {
@@ -50,7 +54,11 @@ async function submitLogin(): Promise<void> {
     if (outcome === 'authenticated') {
       await router.replace(redirectTarget())
     } else {
-      await router.replace({ name: 'login', query: { mfa: '1', redirect: redirectTarget() } })
+      const redirect = requestedRedirect()
+      await router.replace({
+        name: 'login',
+        query: redirect === null ? { mfa: '1' } : { mfa: '1', redirect },
+      })
     }
   } catch (error) {
     errors.form = errorCopy(error)

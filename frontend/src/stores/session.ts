@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { LoginRequest, Principal, SessionBootstrap } from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { getApi } from '@/api'
-import { visibleCaseActions, visibleNavigation } from '@/router/navigation'
+import { firstAllowedPath, visibleCaseActions, visibleNavigation } from '@/router/navigation'
 
 export type SessionStatus = 'idle' | 'bootstrapping' | 'anonymous' | 'mfa_required' | 'authenticated' | 'expired'
 
@@ -22,6 +22,7 @@ export const useSessionStore = defineStore('session', () => {
 
   const isAuthenticated = computed(() => status.value === 'authenticated' && principal.value !== null)
   const navigation = computed(() => visibleNavigation(capabilities.value, pages.value))
+  const landingPath = computed(() => firstAllowedPath(capabilities.value, pages.value))
   const can = (capability: string | undefined): boolean =>
     !capability || capabilities.value.includes(capability)
   const canPage = (pageCode: string | undefined): boolean =>
@@ -185,6 +186,7 @@ export const useSessionStore = defineStore('session', () => {
     unauthorizedMessage,
     isAuthenticated,
     navigation,
+    landingPath,
     can,
     canPage,
     caseActions,

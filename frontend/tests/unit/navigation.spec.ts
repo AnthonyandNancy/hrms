@@ -31,7 +31,7 @@ describe('capability-driven navigation', () => {
   it('hides child pages for which the server did not grant the capability', () => {
     const navigation = visibleNavigation(['workflow.case.read'])
     const paths = navigation.flatMap((item) => item.children.map((child) => child.path))
-    expect(navigation[0]?.key).toBe('workspace')
+    expect(navigation[0]?.key).toBe('system')
     expect(paths).not.toContain('/hr/employees')
     expect(paths).not.toContain('/reports')
   })
@@ -59,7 +59,7 @@ describe('capability-driven navigation', () => {
       'engagement.notice.read',
       'iam.user.read',
     ]).map((item) => item.key)
-    expect(full[0]).toBe('workspace')
+    expect(full[0]).toBe('dashboard')
     expect(full.indexOf('people')).toBeLessThan(full.indexOf('leave'))
     expect(full.indexOf('reports')).toBeLessThan(full.indexOf('people'))
     expect(full.indexOf('payroll')).toBeLessThan(full.indexOf('engagement'))
@@ -150,8 +150,15 @@ describe('capability-driven navigation', () => {
   })
 
   it('provides deterministic fallback paths and capability checks', () => {
-    expect(firstAllowedPath([])).toBe('/workspace')
-    expect(firstAllowedPath(['people.employee.read'])).toBe('/workspace')
+    expect(firstAllowedPath([])).toBe('/forbidden')
+    expect(firstAllowedPath(['people.employee.read'])).toBe('/hr/employees')
+    expect(
+      firstAllowedPath(
+        ['people.employee.read'],
+        [{ pageCode: 'hr-employees', path: '/hr/employees' }],
+      ),
+    ).toBe('/hr/employees')
+    expect(firstAllowedPath(['people.employee.read'], [])).toBe('/forbidden')
     expect(can([], undefined)).toBe(true)
     expect(can([], 'people.employee.read')).toBe(false)
   })
@@ -159,11 +166,11 @@ describe('capability-driven navigation', () => {
 
 
 describe('expandable navigation affordance', () => {
-  it('marks every child-bearing menu group expandable while leaving the workspace entry plain', () => {
-    const parents = NAVIGATION.filter((item) => item.children.length > 0 && item.key !== 'workspace')
+  it('marks every menu group expandable and does not expose the hidden workspace entry', () => {
+    const parents = NAVIGATION.filter((item) => item.children.length > 0)
     expect(parents.length).toBeGreaterThan(0)
     expect(parents.every((item) => item.expandable === true)).toBe(true)
-    expect(NAVIGATION.find((item) => item.key === 'workspace')?.expandable).toBe(false)
+    expect(NAVIGATION.some((item) => item.key === 'workspace' || item.path === '/workspace')).toBe(false)
   })
 
   it('gives every child an explicit icon inherited from its registry page', () => {

@@ -18,7 +18,7 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 type NavGeometry = {
-  workspaceIconX: number
+  peerGroupIconX: number
   groupIconX: number
   groupLabelX: number
   childIconX: number
@@ -37,21 +37,22 @@ async function openDashboardGroup(page: Page): Promise<void> {
 
 async function readNavGeometry(page: Page): Promise<NavGeometry> {
   return page.evaluate(() => {
-    const workspaceIcon = document.querySelector('a.nav-link[href="/workspace"] .nav-link__icon')
     const group = document.querySelector('button.nav-link--group[aria-controls="nav-group-dashboard"]')
+    const peerGroup = document.querySelector('button.nav-link--group[aria-controls="nav-group-reports"]')
     const groupIcon = group?.querySelector('.nav-link__icon')
+    const peerGroupIcon = peerGroup?.querySelector('.nav-link__icon')
     const groupLabel = group?.querySelector('.nav-link__label')
     const child = document.querySelector('#nav-group-dashboard .nav-link--child')
     const childIcon = child?.querySelector('.nav-link__child-icon')
     const childLabel = child?.querySelector('.nav-link__label')
     const sidebar = document.querySelector('.sidebar')
 
-    if (!workspaceIcon || !group || !groupIcon || !groupLabel || !childIcon || !childLabel || !sidebar) {
+    if (!group || !peerGroup || !groupIcon || !peerGroupIcon || !groupLabel || !childIcon || !childLabel || !sidebar) {
       throw new Error('sidebar navigation geometry is incomplete')
     }
 
     return {
-      workspaceIconX: workspaceIcon.getBoundingClientRect().x,
+      peerGroupIconX: peerGroupIcon.getBoundingClientRect().x,
       groupIconX: groupIcon.getBoundingClientRect().x,
       groupLabelX: groupLabel.getBoundingClientRect().x,
       childIconX: childIcon.getBoundingClientRect().x,
@@ -69,7 +70,7 @@ test('@real sidebar groups share the top-level baseline and indent their childre
   await openDashboardGroup(page)
 
   const desktop = await readNavGeometry(page)
-  expect(Math.abs(desktop.groupIconX - desktop.workspaceIconX)).toBeLessThanOrEqual(1)
+  expect(Math.abs(desktop.groupIconX - desktop.peerGroupIconX)).toBeLessThanOrEqual(1)
   expect(desktop.groupLabelX).toBeGreaterThan(desktop.groupIconX)
   expect(desktop.childIconX).toBeGreaterThan(desktop.groupIconX)
   expect(desktop.childLabelX).toBeGreaterThan(desktop.childIconX)
@@ -83,10 +84,11 @@ test('@real sidebar groups share the top-level baseline and indent their childre
 
   const collapsed = await page.evaluate(() => {
     const group = document.querySelector('button.nav-link--group[aria-controls="nav-group-dashboard"]')
+    const peerGroup = document.querySelector('button.nav-link--group[aria-controls="nav-group-reports"]')
     const groupIcon = group?.querySelector('.nav-link__icon')
-    const workspaceIcon = document.querySelector('a.nav-link[href="/workspace"] .nav-link__icon')
+    const peerGroupIcon = peerGroup?.querySelector('.nav-link__icon')
 
-    if (!group || !groupIcon || !workspaceIcon) {
+    if (!group || !groupIcon || !peerGroupIcon) {
       throw new Error('collapsed sidebar navigation is incomplete')
     }
 
@@ -94,7 +96,7 @@ test('@real sidebar groups share the top-level baseline and indent their childre
     const iconBox = groupIcon.getBoundingClientRect()
 
     return {
-      laneDelta: Math.abs(iconBox.x - workspaceIcon.getBoundingClientRect().x),
+      laneDelta: Math.abs(iconBox.x - peerGroupIcon.getBoundingClientRect().x),
       iconCenterDelta: Math.abs((iconBox.x + iconBox.width / 2) - (groupBox.x + groupBox.width / 2)),
     }
   })
@@ -112,7 +114,7 @@ test('@real sidebar groups stay aligned in the mobile drawer', async ({ page }) 
   await openDashboardGroup(page)
 
   const mobile = await readNavGeometry(page)
-  expect(Math.abs(mobile.groupIconX - mobile.workspaceIconX)).toBeLessThanOrEqual(1)
+  expect(Math.abs(mobile.groupIconX - mobile.peerGroupIconX)).toBeLessThanOrEqual(1)
   expect(mobile.groupLabelX).toBeGreaterThan(mobile.groupIconX)
   expect(mobile.childIconX).toBeGreaterThan(mobile.groupIconX)
   expect(mobile.childLabelX).toBeGreaterThan(mobile.childIconX)

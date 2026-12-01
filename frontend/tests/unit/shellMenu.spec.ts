@@ -216,11 +216,11 @@ describe('V1.1 expandable shell menu', () => {
     expect(window.localStorage.getItem(NAV_EXPANDED_KEY)).toBeNull()
   })
 
-  it('marks the active workspace link with aria-current="page"', async () => {
+  it('does not render the hidden workspace route in the sidebar or account menu', async () => {
     const wrapper = await mountShell()
-    const workspace = wrapper.find('a.nav-link[href="/workspace"]')
 
-    expect(workspace.attributes('aria-current')).toBe('page')
+    expect(wrapper.find('a.nav-link[href="/workspace"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('管理工作台')
   })
 
   it('restores and persists the expanded-group preference under hrms.nav.expanded', async () => {

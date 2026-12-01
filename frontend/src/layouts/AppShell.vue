@@ -158,8 +158,6 @@ async function handleCommand(command: string): Promise<void> {
     await router.push({ name: 'login' })
   } else if (command === 'mfa') {
     await router.push({ name: 'login', query: { mfa: 'enroll' } })
-  } else if (command === 'workspace') {
-    await router.push({ name: 'workspace' })
   }
 }
 
@@ -299,7 +297,6 @@ onBeforeUnmount(() => {
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="workspace">管理工作台</el-dropdown-item>
               <el-dropdown-item v-if="mfaEnabled" command="mfa">
                 {{ session.principal?.hasMfa ? '重新绑定 MFA' : '启用 MFA' }}
               </el-dropdown-item>
