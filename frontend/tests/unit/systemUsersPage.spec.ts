@@ -171,6 +171,26 @@ function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: stri
 }
 
 describe('system users permissions management', () => {
+  it('allows role bindings when catalog_version is zero', async () => {
+    resourceGet.mockImplementation((path: string) => {
+      if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [{ code: 'GLOBAL_ZERO_CATALOG', name: '零版本全局角色', capabilities: [] }] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 0, current: [], history: [] })
+      return Promise.resolve({})
+    })
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="role-add-GLOBAL_ZERO_CATALOG"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="role-add-GLOBAL_ZERO_CATALOG"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('使用零版本目录')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+    expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
+      expected_version: 3, catalog_version: 0, bindings: [expect.objectContaining({ role_code: 'GLOBAL_ZERO_CATALOG', parameters: [] })],
+    }), expect.any(Object))
+  })
+
   it('builds role binding parameters from exact BINDING capability keys and ignores FIXED grants', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })

@@ -15,10 +15,12 @@
 ## TDD 与刚完成的验证
 
 - 初始指定测试基线：Step9A 既有 system-users/navigation 用例 34/34 通过。
+- 4251a3d8 R3 follow-up RED→GREEN：binding row 严格验证必填 role_name/granted_by/reason/schema，参数 anchor_type 必须 JSON string 且仅允许精确枚举，拒绝多余 parameter fields；current/history 间及各自内部 binding_id 唯一。`catalog_version=0` 可正常添加并 PUT；GET 初始加载或失败时 FormDrawer footer confirmation disabled。对应 DTO malformed、0 catalog 和 pending/failed footer tests 均先 RED 后 GREEN。
 - RED：首轮新增 binding 单测中，尚无按 binding-instance 管理、详情 GET、原子 PUT 和 hidden-menu deep-link 语义；相关新增行为用例失败。
 - RED→GREEN：A 空 current 添加 binding UI；B 未编辑瞬间的秒/毫秒保留与修改后UTC分钟序列化；C UTC calendar 无效日期拒绝、Honolulu 时区下 overlap 按 UTC 比较；D Drawer retry/user switch/close-reopen 旧GET不覆盖当前摘要/版本/rows；E role capability catalog 只使用 BINDING anchor_key/type、排除FIXED、同类型不同key有可辨识picker标签，未知/缺失 mode 与 malformed grants fail closed；另含空 valid_to→null、畸形 history timestamp fallback、精确 sub-minute interval、同分钟不相交窗口、相邻半开窗口及 anchor tuple comparator 测试。
-- 上一轮 GET/label 修改后的首轮 4-suite matrix 曾失败 **12/61**；严格 DTO 校验暴露已有 mock envelope/rows 不符合 Step10 response shape（多余 user_id、缺 username/display_name、重复 binding_id），另有输入值错误地通过 wrapper.text 断言；该轮 typecheck pass、lint 因 factory 组件 test double suppression 行位置错误而 fail。已逐项更新为合法 contract fixtures、通过 datetime input value 断言，并将 eslint suppression 移至组件工厂返回行。最新 fresh verification：
-  - `TZ=Pacific/Honolulu pnpm --dir frontend exec vitest run tests/unit/systemUsersPage.spec.ts tests/unit/v27UserRoleBindings.spec.ts tests/unit/navigation.spec.ts tests/unit/v27ActionGate.spec.ts` — **4 files passed, 61/61 tests passed**, exit 0。
+- 上一轮 GET/label 修改后的首轮 4-suite matrix 曾失败 **12/61**；严格 DTO 校验暴露已有 mock envelope/rows 不符合 Step10 response shape（多余 user_id、缺 username/display_name、重复 binding_id），另有输入值错误地通过 wrapper.text 断言；该轮 typecheck pass、lint 因 factory 组件 test double suppression 行位置错误而 fail。已更新为合法 contract fixtures、通过 datetime input value 断言并修正 suppression 位置。
+- 本次 R3 follow-up 首轮四套件 **4 files / 64 tests passed**，lint pass；typecheck 指出新增断言使用了错误的 wrapper `.get(...).exists` API，已改为 `.find`。修正后再 fresh 运行：
+  - `TZ=Pacific/Honolulu pnpm --dir frontend exec vitest run tests/unit/systemUsersPage.spec.ts tests/unit/v27UserRoleBindings.spec.ts tests/unit/navigation.spec.ts tests/unit/v27ActionGate.spec.ts` — **4 files passed, 64/64 tests passed**, exit 0。
   - `pnpm --dir frontend run typecheck` — exit 0。
   - `pnpm --dir frontend run lint` — exit 0。
   - `git diff --check` — exit 0（commit 前再确认）。

@@ -98,20 +98,35 @@ function isUtcInstant(value: unknown): value is string {
   return Number.isFinite(Date.parse(value))
 }
 function isBindingRow(value: unknown): value is UserRoleRow {
-  if (!isRecord(value) || Object.keys(value).some((key) => !['binding_id', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version'].includes(key)) || typeof value.binding_id !== 'string' || value.binding_id.trim() === '' || typeof value.role_code !== 'string' || value.role_code.trim() === '') return false
+  const allowed = ['binding_id', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version']
+  if (!isRecord(value) || Object.keys(value).some((key) => !allowed.includes(key))
+    || typeof value.binding_id !== 'string' || value.binding_id.trim() === ''
+    || typeof value.role_code !== 'string' || value.role_code.trim() === ''
+    || typeof value.role_name !== 'string' || value.role_name.trim() === ''
+    || !(value.granted_by === null || (typeof value.granted_by === 'number' && Number.isSafeInteger(value.granted_by) && value.granted_by > 0))
+    || typeof value.reason !== 'string' || typeof value.state !== 'string' || value.state.trim() === ''
+    || value.source !== 'USER_ROLE' || typeof value.row_version !== 'number' || !Number.isSafeInteger(value.row_version) || value.row_version < 0) return false
   if (!isUtcInstant(value.valid_from) || !(value.valid_to === null || isUtcInstant(value.valid_to))) return false
   if (value.valid_to !== null && Date.parse(value.valid_to as string) <= Date.parse(value.valid_from)) return false
-  if (typeof value.state !== 'string' || value.state.trim() === '' || typeof value.source !== 'string' || value.source.trim() === '' || typeof value.row_version !== 'number' || !Number.isSafeInteger(value.row_version) || value.row_version < 0) return false
   if (!Array.isArray(value.parameters)) return false
   const keys = new Set<string>()
   return value.parameters.every((parameter) => {
-    if (!isRecord(parameter) || typeof parameter.key !== 'string' || parameter.key.trim() === '' || parameter.key.length > 64
-      || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(String(parameter.anchor_type))
+    if (!isRecord(parameter) || Object.keys(parameter).some((key) => !['key', 'anchor_type', 'anchor_id'].includes(key))
+      || typeof parameter.key !== 'string' || parameter.key.trim() === '' || parameter.key.length > 64
+      || typeof parameter.anchor_type !== 'string' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(parameter.anchor_type)
       || typeof parameter.anchor_id !== 'number' || !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id < 1
       || keys.has(parameter.key)) return false
     keys.add(parameter.key)
     return true
   })
+}
+function hasUniqueBindingIds(rows: UserRoleRow[]): boolean {
+  const ids = new Set<string>()
+  for (const row of rows) {
+    if (ids.has(row.binding_id!)) return false
+    ids.add(row.binding_id!)
+  }
+  return true
 }
 function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[] } {
   if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history'].includes(key))) throw new BindingDtoError()
@@ -119,7 +134,11 @@ function parseBindingResponse(value: unknown, userId: number): { displayName: st
   if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id !== userId || typeof user.username !== 'string' || user.username.trim() === '' || typeof user.display_name !== 'string' || user.display_name.trim() === '') throw new BindingDtoError()
   if (typeof value.expected_version !== 'number' || !Number.isSafeInteger(value.expected_version) || value.expected_version < 1 || typeof value.catalog_version !== 'number' || !Number.isSafeInteger(value.catalog_version) || value.catalog_version < 0) throw new BindingDtoError()
   if (!Array.isArray(value.current) || !Array.isArray(value.history) || !value.current.every(isBindingRow) || !value.history.every(isBindingRow)) throw new BindingDtoError()
-  return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current: value.current, history: value.history }
+  const current = value.current as UserRoleRow[]
+  const history = value.history as UserRoleRow[]
+  const allRows = [...current, ...history]
+  if (!hasUniqueBindingIds(allRows)) throw new BindingDtoError()
+  return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history }
 }
 function utcMillis(value: string): number | null {
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
@@ -317,7 +336,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting" @update:model-value="close" @confirm="save">
+  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting || loading || loadFailed" @update:model-value="close" @confirm="save">
     <div class="user-role-drawer" data-testid="user-role-drawer">
       <p class="muted">账号：{{ displayName || props.username }} <span v-if="loading">· 正在读取授权…</span></p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>
@@ -352,7 +371,7 @@ async function save(): Promise<void> {
         <h3 class="section-title">添加绑定实例</h3>
         <p v-if="props.roleChoicesPermissionDenied" class="inline-warning">当前账号没有读取角色目录的权限，暂时无法分配角色。</p>
         <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
-        <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="loading || loadFailed || !expectedVersion || !catalogVersion || Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
+        <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null || Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
       </section>
       <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>

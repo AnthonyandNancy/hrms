@@ -32,8 +32,8 @@ const casePickerStub = makePickerStub('CasePicker')
 const payrollPickerStub = makePickerStub('PayrollRunPicker')
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
-  props: { modelValue: Boolean }, emits: ['confirm'],
-  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.(), h('button', { 'data-testid': 'save', onClick: () => emit('confirm') }, '保存')]) : null },
+  props: { modelValue: Boolean, confirmLoading: Boolean }, emits: ['confirm'],
+  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'save', disabled: props.confirmLoading, onClick: () => emit('confirm') }, '保存')]) : null },
 })
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
@@ -188,6 +188,15 @@ describe('V2.7 role binding editor', () => {
       { ...validResponse, current: [{ ...current[0]!, binding_id: '' }] },
       { ...validResponse, current: [{ ...current[0]!, role_code: '' }] },
       { ...validResponse, current: [{ ...current[0]!, binding_id: 12 }] },
+      { ...validResponse, current: [{ ...current[0]!, role_name: undefined }] },
+      { ...validResponse, current: [{ ...current[0]!, role_name: null }] },
+      { ...validResponse, current: [{ ...current[0]!, granted_by: '1' }] },
+      { ...validResponse, current: [{ ...current[0]!, reason: null }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: ['ORG_UNIT'], anchor_id: 1 }] }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: 1, unexpected: true }] }] },
+      { ...validResponse, current: [{ ...current[0]! }, { ...current[0]!, role_code: 'ANOTHER_ROLE' }] },
+      { ...validResponse, current: currentForValidation('DUPLICATE'), history: [{ ...history[0]!, binding_id: currentForValidation('DUPLICATE')[0]!.binding_id }] },
+      { ...validResponse, history: [{ ...history[0]!, binding_id: current[0]!.binding_id }] },
       { ...validResponse, current: [{ ...current[0]!, valid_from: 'not-a-date' }] },
       { ...validResponse, current: [{ ...current[0]!, valid_from: '2026-02-30T00:00:00Z' }] },
       { ...validResponse, current: [{ ...current[0]!, valid_to: '2026-02-30T00:00:00Z' }] },
@@ -214,6 +223,26 @@ describe('V2.7 role binding editor', () => {
       expect(resourcePut).not.toHaveBeenCalled()
       wrapper.unmount()
     }
+  })
+
+  it('disables the footer confirmation while the initial binding response is pending', async () => {
+    const pending = deferred<Record<string, unknown>>()
+    resourceGet.mockImplementationOnce(() => pending.promise)
+    const wrapper = mountDrawer()
+    expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeDefined()
+    pending.resolve({ user: { id: 12, username: 'synth', display_name: '加载完成用户' }, expected_version: 3, catalog_version: 12, current: currentForValidation('LOADING'), history: [] })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('disables the footer confirmation after malformed GET response', async () => {
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '坏数据用户' }, expected_version: 3, catalog_version: 12, current: [], history: null })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="role-retry"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    expect(resourcePut).not.toHaveBeenCalled()
   })
 
   it('retry fetch applies a successful response with a fresh request generation', async () => {
