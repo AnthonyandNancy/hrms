@@ -129,8 +129,7 @@ beforeEach(() => {
     if (path === '/v1/users/12/role-bindings') return Promise.resolve({
       user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' },
       expected_version: 3, catalog_version: 12,
-      current: users[0]!.roles.map((role) => ({ binding_id: '01JROLE00000000000000000001', role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
-      user_id: 12,
+      current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
       history: [],
     })
     if (path === '/v1/roles') return Promise.resolve({ roles: roles.map((role) => ({ ...role, parameters: role.code === 'HR_ADMIN' ? [] : role.code === 'PAYROLL_SPECIALIST' ? [{ key: 'department', anchor_type: 'ORG_UNIT' }, { key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] : [] })) })
@@ -222,7 +221,7 @@ describe('system users permissions management', () => {
         ] },
         { code: 'VALID_SCOPE', name: '有效范围', capabilities: [{ anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'department' }] },
       ] })
-      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()
@@ -258,7 +257,7 @@ describe('system users permissions management', () => {
         { code: 'FIXED_ONLY', name: '固定范围', capabilities: [{ anchor_mode: 'FIXED', anchor_key: '0', anchor_type: 'COMPANY' }] },
         { code: 'EMPTY_GLOBAL', name: '无动态范围角色', capabilities: [] },
       ] })
-      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()

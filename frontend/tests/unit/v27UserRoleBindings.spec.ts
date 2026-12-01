@@ -15,14 +15,21 @@ const current = [
   { binding_id: '01JDEPARTMENT00000000000021', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }], valid_from: '2026-01-01T00:00:00Z', valid_to: null, granted_by: 4, reason: '合成授权一', source: 'USER_ROLE', row_version: 3 },
   { binding_id: '01JDEPARTMENT00000000000035', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 35 }], valid_from: '2026-01-01T00:00:00Z', valid_to: null, granted_by: 4, reason: '合成授权二', source: 'USER_ROLE', row_version: 3 },
 ]
-const history = [{ ...current[0]!, binding_id: '01JDEPARTMENTHISTORY000000001', state: 'REVOKED', valid_to: '2025-12-01T00:00:00Z' }]
-// eslint-disable-next-line vue/one-component-per-file -- semantic object picker test double
-const pickerStub = defineComponent({
-  name: 'DepartmentPicker',
-  props: { modelValue: Number, disabled: Boolean, asOf: String, label: String },
-  emits: ['update:modelValue'],
-  setup(props, { emit }) { return () => h('button', { 'data-picker-value': props.modelValue ?? '', onClick: () => emit('update:modelValue', (props.modelValue ?? 20) + 1) }, props.label) },
-})
+const currentForOtherUser = (id: string) => ({ ...current[0]!, binding_id: id })
+const history = [{ ...current[0]!, binding_id: '01JDEPARTMENTHISTORY000000001', state: 'REVOKED', valid_from: '2025-11-01T00:00:00Z', valid_to: '2025-12-01T00:00:00Z' }]
+const currentForValidation = (suffix: string) => current.map((row, index) => ({ ...row, binding_id: `01JVALIDATION${suffix}${String(index + 1).padStart(16, '0')}` }))
+function makePickerStub(name: string) {
+  // eslint-disable-next-line vue/one-component-per-file -- semantic picker test doubles
+  return defineComponent({
+    name,
+    props: { modelValue: Number, disabled: Boolean, asOf: String, label: String },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) { return () => h('button', { 'data-picker-value': props.modelValue ?? '', 'aria-label': props.label, onClick: () => emit('update:modelValue', (props.modelValue ?? 20) + 1) }, '搜索并选择对象') },
+  })
+}
+const pickerStub = makePickerStub('DepartmentPicker')
+const casePickerStub = makePickerStub('CasePicker')
+const payrollPickerStub = makePickerStub('PayrollRunPicker')
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
   props: { modelValue: Boolean }, emits: ['confirm'],
@@ -55,7 +62,7 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-history-row"]')).toHaveLength(1)
     expect(wrapper.text()).toContain('有效期起（UTC）')
-    expect(wrapper.text()).toContain('2026-01-01')
+    expect((wrapper.get('[data-testid="binding-from-0"]') as unknown as { element: HTMLInputElement }).element.value).toBe('2026-01-01T00:00')
     expect(wrapper.text()).toContain('部门及子部门')
   })
   it('renders and saves a scoped role when the user has no current bindings', async () => {
@@ -122,10 +129,10 @@ describe('V2.7 role binding editor', () => {
     await wrapper.setProps({ modelValue: false })
     await wrapper.setProps({ userId: 13 })
     await wrapper.setProps({ modelValue: true })
-    newResponse.resolve({ user: { id: 13, display_name: '新用户合成' }, expected_version: 13, catalog_version: 23, current: [], history: [] })
+    newResponse.resolve({ user: { id: 13, username: 'new-user', display_name: '新用户合成' }, expected_version: 13, catalog_version: 23, current: [], history: [] })
     await flushPromises()
     expect(wrapper.text()).toContain('新用户合成')
-    oldResponse.resolve({ user: { id: 12, display_name: '旧用户不应显示' }, expected_version: 12, catalog_version: 22, current: [current[0]!], history: [] })
+    oldResponse.resolve({ user: { id: 12, username: 'old-user', display_name: '旧用户不应显示' }, expected_version: 12, catalog_version: 22, current: [current[0]!], history: [] })
     await flushPromises()
     expect(wrapper.text()).not.toContain('旧用户不应显示')
     expect(wrapper.text()).toContain('新用户合成')
@@ -147,12 +154,12 @@ describe('V2.7 role binding editor', () => {
     const wrapper = mountDrawer(12)
     await flushPromises()
     await wrapper.setProps({ modelValue: false })
-    pending.resolve({ user: { id: 12, display_name: '关闭后的旧响应' }, expected_version: 3, catalog_version: 12, current, history })
+    pending.resolve({ user: { id: 12, username: 'old-user', display_name: '关闭后的旧响应' }, expected_version: 3, catalog_version: 12, current, history })
     await flushPromises()
     expect(wrapper.text()).not.toContain('关闭后的旧响应')
     await wrapper.setProps({ userId: 13 })
     await wrapper.setProps({ modelValue: true })
-    next.resolve({ user: { id: 13, display_name: '重新打开的新响应' }, expected_version: 13, catalog_version: 23, current: [], history: [] })
+    next.resolve({ user: { id: 13, username: 'new-user', display_name: '重新打开的新响应' }, expected_version: 13, catalog_version: 23, current: [], history: [] })
     await flushPromises()
     expect(wrapper.text()).toContain('重新打开的新响应')
     expect(wrapper.text()).not.toContain('关闭后的旧响应')
@@ -167,12 +174,54 @@ describe('V2.7 role binding editor', () => {
     expect(resourcePut.mock.calls.at(-1)?.[1]).toMatchObject({ expected_version: 13, catalog_version: 23 })
   })
 
+  it('fails closed on malformed binding DTOs and never permits replacement writes', async () => {
+    const validResponse = { user: { id: 12, username: 'synth', display_name: '校验合成用户' }, expected_version: 3, catalog_version: 12, current, history }
+    const malformedResponses = [
+      { ...validResponse, current: undefined }, { ...validResponse, current: null }, { ...validResponse, current: {} },
+      { ...validResponse, history: undefined }, { ...validResponse, history: null }, { ...validResponse, history: {} },
+      { ...validResponse, expected_version: null }, { ...validResponse, expected_version: 0 },
+      { ...validResponse, expected_version: 3.5 }, { ...validResponse, expected_version: Number.MAX_SAFE_INTEGER + 1 },
+      { ...validResponse, catalog_version: null }, { ...validResponse, catalog_version: '12' },
+      { ...validResponse, catalog_version: Number.NaN }, { ...validResponse, catalog_version: -1 },
+      { ...validResponse, user: null }, { ...validResponse, user: { ...validResponse.user, id: 13 } },
+      { ...validResponse, user: { ...validResponse.user, username: '' } },
+      { ...validResponse, current: [{ ...current[0]!, binding_id: '' }] },
+      { ...validResponse, current: [{ ...current[0]!, role_code: '' }] },
+      { ...validResponse, current: [{ ...current[0]!, binding_id: 12 }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_from: 'not-a-date' }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_from: '2026-02-30T00:00:00Z' }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_to: '2026-02-30T00:00:00Z' }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: {} }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: '', anchor_type: 'ORG_UNIT', anchor_id: 1 }] }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'COMPANY', anchor_id: 1 }] }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: null }] }] },
+      { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: 1 }, { key: 'x', anchor_type: 'CASE', anchor_id: 1 }] }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_to: '2025-12-31T00:00:00Z' }] },
+      { ...validResponse, history: [{ ...history[0]!, valid_from: 'not-a-date' }] },
+      { ...validResponse, user: { ...validResponse.user, id: '12' } },
+      { ...validResponse, user: { ...validResponse.user, display_name: '' } },
+    ]
+    for (const invalidResponse of malformedResponses) {
+      resourceGet.mockResolvedValueOnce(invalidResponse)
+      resourcePut.mockClear()
+      const wrapper = mountDrawer()
+      await flushPromises()
+      expect(wrapper.get('[data-testid="role-error"]').text()).toContain('无法验证')
+      expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(0)
+      expect(wrapper.get('[data-testid="role-add-HR"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('[data-testid="role-retry"]').exists()).toBe(true)
+      await wrapper.get('[data-testid="save"]').trigger('click')
+      expect(resourcePut).not.toHaveBeenCalled()
+      wrapper.unmount()
+    }
+  })
+
   it('retry fetch applies a successful response with a fresh request generation', async () => {
     resourceGet.mockRejectedValueOnce(new Error('offline'))
     const wrapper = mountDrawer()
     await flushPromises()
     expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(true)
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '重试成功用户' }, expected_version: 8, catalog_version: 15, current: [current[0]!], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '重试成功用户' }, expected_version: 8, catalog_version: 15, current: [currentForOtherUser('01JDEPARTMENTRETRY0000000000001')], history: [] })
     await wrapper.get('[data-testid="role-retry"]').trigger('click')
     await flushPromises()
     expect(resourceGet).toHaveBeenCalledTimes(2)
@@ -197,27 +246,31 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.text()).not.toContain('正在读取授权')
   })
 
-  it('uses anchor keys to distinguish same-type Department pickers', async () => {
+  it('visibly distinguishes default and type-like keys across every picker type', async () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '参数键合成' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
     const wrapper = mount(UserRoleDrawer, { props: {
       modelValue: true, userId: 12, username: '参数键合成',
-      roleChoices: [{ code: 'MULTI_ANCHOR_KEYS', name: '多范围键合成角色', parameters: [
-        { key: 'department_primary', anchor_type: 'ORG_UNIT' },
-        { key: 'department_secondary', anchor_type: 'ORG_UNIT' },
-        { key: 'case_primary', anchor_type: 'CASE' },
-        { key: 'case_secondary', anchor_type: 'CASE' },
-        { key: 'payroll_primary', anchor_type: 'PAYROLL_RUN' },
-        { key: 'payroll_secondary', anchor_type: 'PAYROLL_RUN' },
-      ] }],
-    }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: pickerStub, PayrollRunPicker: pickerStub } } })
+      roleChoices: [
+        { code: 'TWO_DEPARTMENTS', name: '双部门', parameters: [
+          { key: 'department', anchor_type: 'ORG_UNIT' }, { key: 'org_unit', anchor_type: 'ORG_UNIT' },
+        ] },
+        { code: 'TWO_CASES', name: '双案例', parameters: [
+          { key: 'department', anchor_type: 'CASE' }, { key: 'case', anchor_type: 'CASE' },
+        ] },
+        { code: 'TWO_PAYROLL_RUNS', name: '双工资批次', parameters: [
+          { key: 'department', anchor_type: 'PAYROLL_RUN' }, { key: 'payroll_run', anchor_type: 'PAYROLL_RUN' },
+        ] },
+      ],
+    }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: casePickerStub, PayrollRunPicker: payrollPickerStub } } })
     await flushPromises()
-    await wrapper.get('[data-testid="role-add-MULTI_ANCHOR_KEYS"]').trigger('click')
-    const labels = wrapper.findAll('button').map((button) => button.text()).filter((text) => /^(部门|审批案例|工资批次)（/.test(text))
-    expect(labels).toHaveLength(6)
-    for (const key of ['department_primary', 'department_secondary', 'case_primary', 'case_secondary', 'payroll_primary', 'payroll_secondary']) {
-      expect(labels.some((label) => label.includes(key))).toBe(true)
-    }
+    for (const code of ['TWO_DEPARTMENTS', 'TWO_CASES', 'TWO_PAYROLL_RUNS']) await wrapper.get(`[data-testid="role-add-${code}"]`).trigger('click')
+    const labels = wrapper.findAll('.binding-anchor-field__label').map((label) => label.text())
+    expect(labels).toEqual(['部门（department）', '部门（org_unit）', '审批案例（department）', '审批案例（case）', '工资批次（department）', '工资批次（payroll_run）'])
     expect(new Set(labels).size).toBe(6)
+    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(2)
+    expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(2)
+    expect(wrapper.findAllComponents({ name: 'PayrollRunPicker' })).toHaveLength(2)
+    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(3)
   })
 
   it('compares anchor tuples independent of parameter order and ignores parameter keys like the service', async () => {
@@ -244,7 +297,7 @@ describe('V2.7 role binding editor', () => {
 
   it('accepts an untouched sub-minute binding interval while replacing another binding', async () => {
     const precise = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '亚分钟合成' }, expected_version: 3, catalog_version: 12, current: [precise, current[1]!], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '亚分钟合成' }, expected_version: 3, catalog_version: 12, current: [precise, currentForOtherUser('01JDEPARTMENTOTHER000000000001')], history: [] })
     const wrapper = mountDrawer()
     await flushPromises()
     await wrapper.get('[data-testid="binding-remove-1"]').trigger('click')
@@ -299,14 +352,16 @@ describe('V2.7 role binding editor', () => {
     expect(resourcePut.mock.calls[0]?.[1].bindings[0]).toMatchObject({ valid_to: null })
   })
 
-  it('renders an unavailable label instead of throwing for malformed history instants', async () => {
+  it('fails closed when a history row contains malformed instants', async () => {
     resourceGet.mockResolvedValueOnce({
       user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12,
-      current, history: [{ ...history[0]!, valid_from: 'not-a-date', valid_to: 'also-invalid' }],
+      current: currentForValidation('HISTORY'), history: [{ ...history[0]!, valid_from: 'not-a-date', valid_to: 'also-invalid' }],
     })
     const wrapper = mountDrawer()
     await flushPromises()
-    expect(wrapper.text()).toContain('日期不可用')
+    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('无法验证')
+    expect(wrapper.find('[data-testid="role-retry"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="role-history"]').exists()).toBe(false)
   })
 
   it('preserves seconds and milliseconds for an untouched retained binding', async () => {
