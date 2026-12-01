@@ -247,19 +247,33 @@ final class NoticeService
     public function retract(Principal $principal, int $noticeId): array
     {
         $today = $this->businessDates->today()->value();
-        $notice = $this->findVisible($principal, $noticeId, $today);
 
-        if (! $this->policy->canManage($principal, $notice, $today)) {
-            throw new NotFoundOrForbiddenException;
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        if ($notice->status !== Notice::STATUS_RETRACTED) {
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ($notice->status === Notice::STATUS_RETRACTED) {
+                return $this->payload($principal, $notice, $today);
+            }
+
+            if ($notice->status !== Notice::STATUS_PUBLISHED) {
+                throw new ConflictException('Only a published notice can be retracted.', [
+                    'reason' => 'NOTICE_NOT_RETRACTABLE',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
             $previous = (string) $notice->status;
             $notice->forceFill([
                 'status' => Notice::STATUS_RETRACTED,
                 'retract_at' => $this->clock->now(),
             ])->save();
-            $notice->refresh();
 
             $this->audit()->record(
                 actorUserId: $principal->userId(),
@@ -269,9 +283,9 @@ final class NoticeService
                 before: ['status' => $previous],
                 after: ['status' => Notice::STATUS_RETRACTED],
             );
-        }
 
-        return $this->payload($principal, $notice, $today);
+            return $this->payload($principal, $notice->refresh(), $today);
+        });
     }
 
     public function findVisible(Principal $principal, int $noticeId, string $today): Notice
