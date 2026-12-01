@@ -31,7 +31,7 @@ const Drawer = defineComponent({
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
     modelValue: true, userId, username: '合成员工',
-    roleChoices: [{ code: 'HR', name: '人事专员', anchor_types: ['ORG_SUBTREE'] }],
+    roleChoices: [{ code: 'HR', name: '人事专员', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE' }] }],
   }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: true, PayrollRunPicker: true } } })
 }
 function deferred<T>() {
@@ -165,6 +165,126 @@ describe('V2.7 role binding editor', () => {
     await flushPromises()
     expect(resourcePut.mock.calls.at(-1)?.[0]).toBe('/v1/users/13/role-bindings')
     expect(resourcePut.mock.calls.at(-1)?.[1]).toMatchObject({ expected_version: 13, catalog_version: 23 })
+  })
+
+  it('retry fetch applies a successful response with a fresh request generation', async () => {
+    resourceGet.mockRejectedValueOnce(new Error('offline'))
+    const wrapper = mountDrawer()
+    await flushPromises()
+    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(true)
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '重试成功用户' }, expected_version: 8, catalog_version: 15, current: [current[0]!], history: [] })
+    await wrapper.get('[data-testid="role-retry"]').trigger('click')
+    await flushPromises()
+    expect(resourceGet).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('重试成功用户')
+    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('验证重试版本')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(resourcePut.mock.calls[0]?.[1]).toMatchObject({ expected_version: 8, catalog_version: 15, bindings: [] })
+  })
+
+  it('retry fetch surfaces its own failure and clears loading', async () => {
+    resourceGet.mockRejectedValueOnce(new Error('first failure'))
+    const wrapper = mountDrawer()
+    await flushPromises()
+    resourceGet.mockRejectedValueOnce(new Error('retry failure'))
+    await wrapper.get('[data-testid="role-retry"]').trigger('click')
+    await flushPromises()
+    expect(resourceGet).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('retry failure')
+    expect(wrapper.text()).not.toContain('正在读取授权')
+  })
+
+  it('uses anchor keys to distinguish same-type Department pickers', async () => {
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '参数键合成' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+    const wrapper = mount(UserRoleDrawer, { props: {
+      modelValue: true, userId: 12, username: '参数键合成',
+      roleChoices: [{ code: 'MULTI_ANCHOR_KEYS', name: '多范围键合成角色', parameters: [
+        { key: 'department_primary', anchor_type: 'ORG_UNIT' },
+        { key: 'department_secondary', anchor_type: 'ORG_UNIT' },
+        { key: 'case_primary', anchor_type: 'CASE' },
+        { key: 'case_secondary', anchor_type: 'CASE' },
+        { key: 'payroll_primary', anchor_type: 'PAYROLL_RUN' },
+        { key: 'payroll_secondary', anchor_type: 'PAYROLL_RUN' },
+      ] }],
+    }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: pickerStub, PayrollRunPicker: pickerStub } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="role-add-MULTI_ANCHOR_KEYS"]').trigger('click')
+    const labels = wrapper.findAll('button').map((button) => button.text()).filter((text) => /^(部门|审批案例|工资批次)（/.test(text))
+    expect(labels).toHaveLength(6)
+    for (const key of ['department_primary', 'department_secondary', 'case_primary', 'case_secondary', 'payroll_primary', 'payroll_secondary']) {
+      expect(labels.some((label) => label.includes(key))).toBe(true)
+    }
+    expect(new Set(labels).size).toBe(6)
+  })
+
+  it('compares anchor tuples independent of parameter order and ignores parameter keys like the service', async () => {
+    const params = [
+      { key: 'department_primary', anchor_type: 'ORG_UNIT' as const, anchor_id: 21 },
+      { key: 'department_secondary', anchor_type: 'ORG_UNIT' as const, anchor_id: 35 },
+    ]
+    const first = { ...current[0]!, parameters: params, valid_from: '2026-01-01T00:00:00Z', valid_to: '2026-01-02T00:00:00Z' }
+    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', parameters: [
+      { key: 'secondary_alias', anchor_type: 'ORG_UNIT' as const, anchor_id: 35 },
+      { key: 'primary_alias', anchor_type: 'ORG_UNIT' as const, anchor_id: 21 },
+    ], valid_from: '2026-01-01T12:00:00Z', valid_to: null }
+    const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: 'anchor语义合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-from-1"]').setValue('2026-01-01T13:00')
+    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-01T23:00')
+    await wrapper.get('[data-testid="role-reason"]').setValue('只修改别名键但anchor相同')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
+    expect(resourcePut).not.toHaveBeenCalled()
+  })
+
+  it('accepts an untouched sub-minute binding interval while replacing another binding', async () => {
+    const precise = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '亚分钟合成' }, expected_version: 3, catalog_version: 12, current: [precise, current[1]!], history: [] })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-1"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('移除第二实例而保留短期授权')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ valid_from: precise.valid_from, valid_to: precise.valid_to })])
+  })
+
+  it('allows adjacent half-open intervals with a shared endpoint', async () => {
+    const first = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
+    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01T00:00:56.789Z', valid_to: '2026-01-01T00:00:59.999Z' }
+    const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '边界合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-2"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('删除其他角色，保留相邻授权')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(false)
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toHaveLength(2)
+  })
+
+  it('does not treat distinct precise windows in the same minute as overlapping', async () => {
+    const first = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
+    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01T00:00:57.000Z', valid_to: '2026-01-01T00:00:59.999Z' }
+    const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '同分钟合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-2"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('仅删除其他角色实例')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(false)
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toHaveLength(2)
   })
 
   it('clearing an existing expiration sends null for an open-ended binding', async () => {

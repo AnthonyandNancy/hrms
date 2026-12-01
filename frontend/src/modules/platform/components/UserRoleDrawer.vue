@@ -28,8 +28,7 @@ export type RoleChoice = {
   name: string
   is_template?: boolean
   page_count?: number
-  anchor_types?: string[]
-  parameters?: Array<{ key: string; anchor_type: string }>
+  parameters: Array<{ key: string; anchor_type: string }>
   parameter_error?: string
 }
 type DraftBinding = {
@@ -94,6 +93,17 @@ function utcMillis(value: string): number | null {
   return milliseconds
 }
 function validUtcDateTime(value: string): boolean { return utcMillis(value) !== null }
+function effectiveMillis(binding: DraftBinding, field: 'valid_from' | 'valid_to'): number | null {
+  const input = binding[field]
+  const originalInput = binding[field === 'valid_from' ? 'original_valid_from_input' : 'original_valid_to_input']
+  const originalValue = binding[field === 'valid_from' ? 'original_valid_from' : 'original_valid_to']
+  if (input === originalInput && originalValue) {
+    const originalMillis = Date.parse(originalValue)
+    return Number.isFinite(originalMillis) ? originalMillis : null
+  }
+  if (input === null || input === '') return null
+  return utcMillis(input)
+}
 function toUtcIso(value: string): string {
   const milliseconds = utcMillis(value)
   if (milliseconds === null) throw new Error('请输入有效的 UTC 日期时间。')
@@ -102,13 +112,6 @@ function toUtcIso(value: string): string {
 const added = computed(() => draft.value.filter((item) => !item.binding_id))
 const removed = computed(() => rows.value.filter((row) => !draft.value.some((item) => item.binding_id === row.binding_id)))
 const hasChanges = computed(() => JSON.stringify(draft.value) !== JSON.stringify(rows.value.map(toDraft)))
-const parametersByRole = (code: string) => {
-  const role = props.roleChoices.find((item) => item.code === code)
-  return role?.parameters ?? (role?.anchor_types ?? []).map((anchor_type) => ({
-    key: anchor_type === 'ORG_UNIT' || anchor_type === 'ORG_SUBTREE' ? 'department' : anchor_type.toLowerCase(),
-    anchor_type,
-  }))
-}
 const anchorLabels: Record<string, string> = {
   ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批案例', PAYROLL_RUN: '工资批次',
 }
@@ -131,9 +134,10 @@ function setRows(value: UserRoleRow[]): void {
   draft.value = rows.value.map(toDraft)
   selectedAnchors.value = draft.value.map((item) => item.parameters.map((parameter) => parameter.anchor_id ?? null))
 }
-async function loadBindings(generation: number): Promise<void> {
+async function loadBindings(): Promise<void> {
   const userId = props.userId
-  if (userId === null) return
+  if (userId === null || !props.modelValue) return
+  const generation = ++requestGeneration
   loading.value = true
   error.value = ''
   try {
@@ -157,7 +161,7 @@ async function loadBindings(generation: number): Promise<void> {
 }
 function reset(): void {
   requestGeneration += 1
-  const generation = requestGeneration
+  loading.value = false
   expectedVersion.value = null
   catalogVersion.value = null
   rows.value = []
@@ -174,7 +178,7 @@ function reset(): void {
     displayName.value = props.username
     setRows(props.currentRoles ?? [])
   } else {
-    void loadBindings(generation)
+    void loadBindings()
   }
 }
 watch(() => [props.modelValue, props.userId] as const, ([open]) => {
@@ -186,8 +190,9 @@ watch(() => [props.modelValue, props.userId] as const, ([open]) => {
 }, { immediate: true })
 watch(() => props.currentRoles, (value) => { if (!props.modelValue && value.length) rows.value = value }, { deep: true })
 function addBinding(code: string): void {
-  if (submitting.value || props.roleChoices.find((item) => item.code === code)?.parameter_error) return
-  const parameters = parametersByRole(code).map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
+  const role = props.roleChoices.find((item) => item.code === code)
+  if (submitting.value || !role || role.parameter_error) return
+  const parameters = role.parameters.map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
   draft.value.push({ role_code: code, parameters, valid_from: `${todayUtc}T00:00`, valid_to: null })
   selectedAnchors.value.push(parameters.map(() => null))
 }
@@ -205,17 +210,27 @@ function roleLabel(code: string): string {
   const role = props.roleChoices.find((item) => item.code === code)
   return role ? `${role.name}（${code}）` : code
 }
+function anchorLabel(parameter: Pick<BindingParameter, 'key' | 'anchor_type'>): string {
+  const typeLabel = anchorLabels[parameter.anchor_type] ?? parameter.anchor_type
+  const suffix = parameter.key && parameter.key !== 'department' && parameter.key !== parameter.anchor_type.toLowerCase()
+    ? `（${parameter.key}）`
+    : ''
+  return `${typeLabel}${suffix}`
+}
 function hasOverlap(bindings: DraftBinding[]): boolean {
+  // Match the service's scope comparison: sorted anchor type/ID pairs, not parameter names.
+  const scopes = bindings.map((item) => JSON.stringify(item.parameters.map(({ anchor_type, anchor_id }) => `${anchor_type}:${anchor_id}`).sort()))
   for (let index = 0; index < bindings.length; index += 1) {
     const item = bindings[index]!
-    for (const other of bindings.slice(index + 1)) {
-      if (item.role_code !== other.role_code || JSON.stringify(item.parameters) !== JSON.stringify(other.parameters)) continue
-      const itemStart = utcMillis(item.valid_from)
-      const otherStart = utcMillis(other.valid_from)
-      const itemEnd = item.valid_to ? utcMillis(item.valid_to) : Infinity
-      const otherEnd = other.valid_to ? utcMillis(other.valid_to) : Infinity
+    for (let otherIndex = index + 1; otherIndex < bindings.length; otherIndex += 1) {
+      const other = bindings[otherIndex]!
+      if (item.role_code !== other.role_code || scopes[index] !== scopes[otherIndex]) continue
+      const itemStart = effectiveMillis(item, 'valid_from')
+      const otherStart = effectiveMillis(other, 'valid_from')
+      const itemEnd = item.valid_to ? effectiveMillis(item, 'valid_to') : Infinity
+      const otherEnd = other.valid_to ? effectiveMillis(other, 'valid_to') : Infinity
       if (itemStart === null || otherStart === null || itemEnd === null || otherEnd === null) continue
-      if (itemStart <= otherEnd && otherStart <= itemEnd) return true
+      if (itemStart < otherEnd && otherStart < itemEnd) return true
     }
   }
   return false
@@ -233,7 +248,12 @@ async function save(): Promise<void> {
   if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null) { error.value = '授权版本尚未加载，请刷新后重试。'; return }
   if (draft.value.some((item) => item.parameters.some((parameter) => !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id <= 0))) { error.value = '请选择每项授权的业务范围。'; return }
   if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 UTC 日期时间。'; return }
-  if (draft.value.some((item) => item.valid_to && item.valid_to !== '' && utcMillis(item.valid_to)! <= utcMillis(item.valid_from)!)) { error.value = '有效期截止时间必须晚于起始时间。'; return }
+  if (draft.value.some((item) => {
+    if (!item.valid_to || item.valid_to === '') return false
+    const startsAt = effectiveMillis(item, 'valid_from')
+    const endsAt = effectiveMillis(item, 'valid_to')
+    return startsAt === null || endsAt === null || endsAt <= startsAt
+  })) { error.value = '有效期截止时间必须晚于起始时间。'; return }
   if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
   submitting.value = true
   try {
@@ -274,9 +294,9 @@ async function save(): Promise<void> {
             <div class="binding-fields">
               <strong>{{ roleLabel(binding.role_code) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
               <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
-                <DepartmentPicker v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabels[parameter.anchor_type]" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
-                <CasePicker v-else-if="parameter.anchor_type === 'CASE'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabels.CASE" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
-                <PayrollRunPicker v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabels.PAYROLL_RUN" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
+                <DepartmentPicker v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
+                <CasePicker v-else-if="parameter.anchor_type === 'CASE'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
+                <PayrollRunPicker v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
               </template>
               <BusinessField label="有效期起（UTC）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="datetime-local" :data-testid="`binding-from-${index}`" /></BusinessField>
               <BusinessField label="有效期止（UTC）" :prop="`valid_to_${index}`"><el-input v-model="binding.valid_to" type="datetime-local" :data-testid="`binding-to-${index}`" /></BusinessField>

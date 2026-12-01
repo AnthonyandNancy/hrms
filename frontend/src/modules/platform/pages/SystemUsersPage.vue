@@ -182,13 +182,23 @@ async function loadRoles(): Promise<void> {
   try {
     const payload = await resourceGet<unknown>('/v1/roles')
     roleChoices.value = rowsFrom(payload, 'roles').map((role) => {
-      const capabilities = Array.isArray(role.capabilities) ? role.capabilities : []
+      const capabilityRows = role.capabilities
+      const capabilities = Array.isArray(capabilityRows) ? capabilityRows : []
       const parameters = new Map<string, string>()
-      let parameterError = ''
+      let parameterError = !Array.isArray(capabilityRows)
+        ? '角色权限目录格式无法识别，已阻止分配。'
+        : ''
       for (const value of capabilities) {
-        if (typeof value !== 'object' || value === null) continue
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+          parameterError = '角色权限目录格式无法识别，已阻止分配。'
+          continue
+        }
         const grant = value as Record<string, unknown>
-        if (grant.anchor_mode !== 'BINDING') continue
+        if (grant.anchor_mode === 'FIXED') continue
+        if (grant.anchor_mode !== 'BINDING') {
+          parameterError = '角色权限目录缺少有效范围模式，已阻止分配。'
+          continue
+        }
         const key = typeof grant.anchor_key === 'string' ? grant.anchor_key.trim() : ''
         const anchorType = typeof grant.anchor_type === 'string' ? grant.anchor_type : ''
         if (key === '' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {

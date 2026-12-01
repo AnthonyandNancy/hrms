@@ -246,6 +246,40 @@ describe('system users permissions management', () => {
     })])
   })
 
+  it('fails closed for malformed grant rows, unknown anchor mode and missing anchor mode while allowing explicit FIXED-only roles', async () => {
+    resourceGet.mockImplementation((path: string) => {
+      if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [
+        { code: 'UNKNOWN_MODE', name: '未知模式', capabilities: [{ anchor_mode: 'MAYBE', anchor_key: 'scope', anchor_type: 'ORG_UNIT' }] },
+        { code: 'MISSING_MODE', name: '缺失模式', capabilities: [{ anchor_key: 'scope', anchor_type: 'ORG_UNIT' }] },
+        { code: 'MALFORMED_GRANT', name: '损坏授权', capabilities: ['not-an-object'] },
+        { code: 'MISSING_CAPABILITIES', name: '缺少权限目录' },
+        { code: 'MALFORMED_CAPABILITIES', name: '损坏权限目录', capabilities: {} },
+        { code: 'FIXED_ONLY', name: '固定范围', capabilities: [{ anchor_mode: 'FIXED', anchor_key: '0', anchor_type: 'COMPANY' }] },
+        { code: 'EMPTY_GLOBAL', name: '无动态范围角色', capabilities: [] },
+      ] })
+      if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
+      return Promise.resolve({})
+    })
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    for (const code of ['UNKNOWN_MODE', 'MISSING_MODE', 'MALFORMED_GRANT', 'MISSING_CAPABILITIES', 'MALFORMED_CAPABILITIES']) {
+      expect(wrapper.get(`[data-testid="role-add-${code}"]`).attributes('disabled')).toBeDefined()
+      expect(wrapper.find(`[data-testid="role-parameter-error-${code}"]`).exists()).toBe(true)
+    }
+    await wrapper.get('[data-testid="role-add-FIXED_ONLY"]').trigger('click')
+    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-add-EMPTY_GLOBAL"]').trigger('click')
+    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
+    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
+    await wrapper.get('[data-testid="role-reason"]').setValue('绑定固定范围角色')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ role_code: 'EMPTY_GLOBAL', parameters: [] })])
+  })
+
   it('shows real roles from the user list instead of the privileged flag', async () => {
     const wrapper = await mountPage()
     expect(wrapper.find('[data-testid="user-roles"]').text()).toBe('HR_SPECIALIST')
