@@ -15,17 +15,16 @@
 ## TDD 与刚完成的验证
 
 - 初始指定测试基线：Step9A 既有 system-users/navigation 用例 34/34 通过。
-- R4 follow-up RED→GREEN：确认共享 `FormDrawer.confirmLoading` 必须只代表正在提交，不应被加载 GET/加载失败复用为 close lock；新增兼容默认false的 `confirmDisabled` 只禁用 footer 确认按钮，保留 cancel/X/Esc/遮罩关闭语义。Step14 加载/失败使用该专用 prop，实际 PUT 提交仍通过 `confirmLoading` 禁止关闭；共享 overlay tests 覆盖上述两种行为。额外严格拒绝 user envelope 中额外键；R4 focused malformed user envelope test 先 RED（未知user_id仍加载成功）后 GREEN。
+- R4/R5 follow-up RED→GREEN：确认共享 `FormDrawer.confirmLoading` 必须只代表正在提交，不应被加载 GET/加载失败复用为 close lock；新增兼容默认false的 `confirmDisabled` 只禁用 footer 确认按钮。Step14 加载/失败使用该专用 prop，实际 PUT 提交仍通过 `confirmLoading` 禁止关闭。shared primitive 测试真实点击取消按钮，并断言 confirmDisabled 时 X/遮罩/Esc仍启用、confirmLoading 时 X/取消禁用且关闭无效；Step14 stub 明确分离两个 prop，加载/失败时可取消、失败可 retry，提交中锁定关闭。额外严格拒绝 user envelope 中额外键；focused malformed user envelope test 先 RED（未知user_id仍加载成功）后 GREEN。
 - 4251a3d8 R3 follow-up RED→GREEN：binding row 严格验证必填 role_name/granted_by/reason/schema，参数 anchor_type 必须 JSON string 且仅允许精确枚举，拒绝多余 parameter fields；current/history 间及各自内部 binding_id 唯一。`catalog_version=0` 可正常添加并 PUT；GET 初始加载或失败时 FormDrawer footer confirmation disabled，但加载失败/进行中仍允许取消或关闭；实际提交期间仍由 `confirmLoading` 按共享 overlay 合约锁定关闭。新增 shared FormDrawer contract tests 覆盖 `confirmDisabled` 与 `confirmLoading` 两种独立语义。对应 DTO malformed、0 catalog 和 pending/failed footer tests 均先 RED 后 GREEN。
 - RED：首轮新增 binding 单测中，尚无按 binding-instance 管理、详情 GET、原子 PUT 和 hidden-menu deep-link 语义；相关新增行为用例失败。
 - RED→GREEN：A 空 current 添加 binding UI；B 未编辑瞬间的秒/毫秒保留与修改后UTC分钟序列化；C UTC calendar 无效日期拒绝、Honolulu 时区下 overlap 按 UTC 比较；D Drawer retry/user switch/close-reopen 旧GET不覆盖当前摘要/版本/rows；E role capability catalog 只使用 BINDING anchor_key/type、排除FIXED、同类型不同key有可辨识picker标签，未知/缺失 mode 与 malformed grants fail closed；另含空 valid_to→null、畸形 history timestamp fallback、精确 sub-minute interval、同分钟不相交窗口、相邻半开窗口及 anchor tuple comparator 测试。
 - 上一轮 GET/label 修改后的首轮 4-suite matrix 曾失败 **12/61**；严格 DTO 校验暴露已有 mock envelope/rows 不符合 Step10 response shape（多余 user_id、缺 username/display_name、重复 binding_id），另有输入值错误地通过 wrapper.text 断言；该轮 typecheck pass、lint 因 factory 组件 test double suppression 行位置错误而 fail。已更新为合法 contract fixtures、通过 datetime input value 断言并修正 suppression 位置。
-- 本次 R3 follow-up 首轮四套件 **4 files / 64 tests passed**，lint pass；typecheck 指出新增断言使用了错误的 wrapper `.get(...).exists` API，已改为 `.find`。修正后再 fresh 运行：
-  - `TZ=Pacific/Honolulu pnpm --dir frontend exec vitest run tests/unit/systemUsersPage.spec.ts tests/unit/v27UserRoleBindings.spec.ts tests/unit/navigation.spec.ts tests/unit/v27ActionGate.spec.ts` — **4 files passed, 64/64 tests passed**, exit 0。
-  - `pnpm --dir frontend run typecheck` — exit 0。
-  - `pnpm --dir frontend run lint` — exit 0。
+- R4/R5 final fresh verification：Windows/Git Bash 普通 `TZ=Pacific/Honolulu` 不会改变 Node 的系统时区（检测到 `Asia/Singapore`），因此 full matrix 用已验证的 Node preload（设置 `process.env.TZ` 并 assert `Intl.DateTimeFormat().resolvedOptions().timeZone === 'Pacific/Honolulu'`）；vitest runner 明确输出 `[timezone-preload] Pacific/Honolulu`。
+  - `TZ=Pacific/Honolulu NODE_OPTIONS="--require=$(cygpath -w /tmp/step14-honolulu-tz.cjs)" pnpm --dir frontend exec vitest run tests/unit/systemUsersPage.spec.ts tests/unit/v27UserRoleBindings.spec.ts tests/unit/navigation.spec.ts tests/unit/v27ActionGate.spec.ts` — **4 files passed, 64/64 tests passed**, exit 0。
   - `pnpm --dir frontend exec vitest run tests/unit/sharedUiPrimitives.spec.ts tests/unit/v27IamPrimitives.spec.ts` — **2 files passed, 52/52 tests passed**, exit 0。
-  - `VITE_API_MODE=http pnpm --dir frontend run build` — exit 0（Vite 给出已有 large-chunk warning）。未设置该环境变量的首次 build 按配置拒绝用 mock adapter 生成 production build；显式使用 HTTP adapter 后构建通过。
+  - `pnpm --dir frontend run typecheck` — exit 0；`pnpm --dir frontend run lint` — exit 0。
+  - `VITE_API_MODE=http pnpm --dir frontend run build` — exit 0（Vite 提示已有 large-chunk warning）。
   - `git diff --check` — exit 0（commit 前再确认）。
 - 这些是前端 unit/mock-contract 证据，不等同 HTTP/server/browser integration。
 

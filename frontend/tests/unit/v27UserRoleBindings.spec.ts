@@ -32,8 +32,9 @@ const casePickerStub = makePickerStub('CasePicker')
 const payrollPickerStub = makePickerStub('PayrollRunPicker')
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
-  props: { modelValue: Boolean, confirmLoading: Boolean, confirmDisabled: Boolean }, emits: ['confirm'],
-  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'save', disabled: props.confirmLoading || props.confirmDisabled, onClick: () => emit('confirm') }, '保存')]) : null },
+  name: 'FormDrawer',
+  props: { modelValue: Boolean, confirmLoading: Boolean, confirmDisabled: Boolean }, emits: ['confirm', 'update:modelValue'],
+  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'drawer-close', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '关闭'), h('button', { 'data-testid': 'drawer-cancel', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '取消'), h('button', { 'data-testid': 'save', disabled: props.confirmLoading || props.confirmDisabled, onClick: () => emit('confirm') }, '保存')]) : null },
 })
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
@@ -230,20 +231,50 @@ describe('V2.7 role binding editor', () => {
     const pending = deferred<Record<string, unknown>>()
     resourceGet.mockImplementationOnce(() => pending.promise)
     const wrapper = mountDrawer()
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    expect(drawer.props('confirmDisabled')).toBe(true)
+    expect(drawer.props('confirmLoading')).toBe(false)
     expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeDefined()
-    pending.resolve({ user: { id: 12, username: 'synth', display_name: '加载完成用户' }, expected_version: 3, catalog_version: 12, current: currentForValidation('LOADING'), history: [] })
+    expect(wrapper.get('[data-testid="drawer-cancel"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="drawer-close"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="drawer-cancel"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+    wrapper.unmount()
+
+    const reopenedPending = deferred<Record<string, unknown>>()
+    resourceGet.mockImplementationOnce(() => reopenedPending.promise)
+    const reopened = mountDrawer()
+    const reopenedDrawer = reopened.findComponent({ name: 'FormDrawer' })
+    expect(reopenedDrawer.props('confirmDisabled')).toBe(true)
+    expect(reopenedDrawer.props('confirmLoading')).toBe(false)
+    expect(reopened.get('[data-testid="drawer-cancel"]').attributes('disabled')).toBeUndefined()
+    reopenedPending.resolve({ user: { id: 12, username: 'synth', display_name: '加载完成用户' }, expected_version: 3, catalog_version: 12, current: currentForValidation('LOADING'), history: [] })
     await flushPromises()
-    expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeUndefined()
+    expect(reopened.get('[data-testid="save"]').attributes('disabled')).toBeUndefined()
   })
 
-  it('disables the footer confirmation after malformed GET response', async () => {
+  it('disables confirmation but keeps cancel and retry available after malformed GET response', async () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '坏数据用户' }, expected_version: 3, catalog_version: 12, current: [], history: null })
     const wrapper = mountDrawer()
     await flushPromises()
     expect(wrapper.find('[data-testid="role-retry"]').exists()).toBe(true)
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    expect(drawer.props('confirmDisabled')).toBe(true)
+    expect(drawer.props('confirmLoading')).toBe(false)
     expect(wrapper.get('[data-testid="save"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="drawer-cancel"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-testid="drawer-close"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="drawer-cancel"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(resourcePut).not.toHaveBeenCalled()
+
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '重试恢复用户' }, expected_version: 4, catalog_version: 12, current: currentForValidation('RETRY'), history: [] })
+    await wrapper.get('[data-testid="role-retry"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('重试恢复用户')
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmDisabled')).toBe(false)
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmLoading')).toBe(false)
   })
 
   it('retry fetch applies a successful response with a fresh request generation', async () => {
@@ -255,6 +286,7 @@ describe('V2.7 role binding editor', () => {
     await wrapper.get('[data-testid="role-retry"]').trigger('click')
     await flushPromises()
     expect(resourceGet).toHaveBeenCalledTimes(2)
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmLoading')).toBe(false)
     expect(wrapper.text()).toContain('重试成功用户')
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
     await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
@@ -435,12 +467,18 @@ describe('V2.7 role binding editor', () => {
     }, expect.objectContaining({ idempotencyKey: expect.any(String) })])
   })
   it('preserves draft and does not emit saved when the atomic replacement fails', async () => {
-    resourcePut.mockRejectedValueOnce(new ApiError('CONFLICT', 'Untrusted message', { details: { reason: 'STALE_CATALOG' } }))
+    const pendingPut = deferred<void>()
+    resourcePut.mockImplementationOnce(() => pendingPut.promise)
     const wrapper = mountDrawer()
     await flushPromises()
     await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
     await wrapper.get('[data-testid="role-reason"]').setValue('测试原子写入失败')
     await wrapper.get('[data-testid="save"]').trigger('click')
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmLoading')).toBe(true)
+    expect(wrapper.findComponent({ name: 'FormDrawer' }).props('confirmDisabled')).toBe(false)
+    expect(wrapper.get('[data-testid="drawer-cancel"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="drawer-close"]').attributes('disabled')).toBeDefined()
+    pendingPut.reject(new ApiError('CONFLICT', 'Untrusted message', { details: { reason: 'STALE_CATALOG' } }))
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledTimes(1)
     expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(true)
