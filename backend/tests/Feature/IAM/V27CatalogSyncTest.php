@@ -25,11 +25,15 @@ use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsCapabilityStates;
 use Tests\TestCase;
 
 final class V27CatalogSyncTest extends TestCase
 {
+    use AuthenticatesRequests;
     use RefreshDatabase;
+    use SeedsCapabilityStates;
 
     protected function setUp(): void
     {
@@ -67,7 +71,7 @@ final class V27CatalogSyncTest extends TestCase
 
         $this->assertArrayNotHasKey('error', $preview);
         $this->assertSame(0, (int) $preview['catalog_version']);
-        $this->assertSame(37, (int) $preview['node_counts']['pages']);
+        $this->assertSame(38, (int) $preview['node_counts']['pages']);
         $this->assertGreaterThan(0, (int) $preview['node_counts']['directories']);
         $this->assertSame([], $preview['diff']['security_reduction']['role_codes']);
         $this->assertArrayHasKey('capabilities', $preview['diff']);
@@ -575,10 +579,10 @@ final class V27CatalogSyncTest extends TestCase
         $resources = require base_path('app/Modules/IAM/Authorization/registeredResources.generated.php');
         $directoryCount = count($this->expectedMenuGroups($resources['pages']));
 
-        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
+        $this->assertSame(38, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
         $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->count());
         $this->assertSame(1, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'ACTIVE')->count());
-        $this->assertSame(36, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'DRAFT')->count());
+        $this->assertSame(37, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'DRAFT')->count());
         $this->assertSame($directoryCount, IamPage::query()->where('node_type', 'DIRECTORY')->where('state', 'DRAFT')->count());
         $this->assertSame('ACTIVE', (string) IamPage::query()->where('page_code', 'attendance')->sole()->state);
         $this->assertSame(1, RolePage::query()->where('role_code', $role->code)->count());
@@ -1318,14 +1322,14 @@ final class V27CatalogSyncTest extends TestCase
         $publishedNodeCount = count($resources['pages']) + $directoryCount;
 
         $this->artisan('iam:sync-catalog', ['--dry-run' => true, '--reason' => 'menu baseline dry run'])
-            ->expectsOutputToContain('pages added=37 changed=0 retired=0')
+            ->expectsOutputToContain('pages added=38 changed=0 retired=0')
             ->expectsOutputToContain('dry-run directories: added='.$directoryCount.' changed=0 retired=0')
             ->expectsOutputToContain('dry-run published_nodes='.$publishedNodeCount)
             ->expectsOutputToContain('menu_digest=')
             ->assertExitCode(0);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'menu baseline'])
-            ->expectsOutputToContain('published-node summary: pages=37 directories='.$directoryCount.' total='.$publishedNodeCount)
+            ->expectsOutputToContain('published-node summary: pages=38 directories='.$directoryCount.' total='.$publishedNodeCount)
             ->assertExitCode(0);
 
         $firstRevision = IamCatalogRevision::query()->where('status', 'PUBLISHED')->sole();
@@ -1336,11 +1340,11 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($publishedNodeCount, $firstDiff['node_counts']['published_nodes']);
         $this->assertSame($directoryCount, $firstDiff['node_counts']['directories']);
         $this->assertSame($directoryCount, $firstDiff['menu']['directory_count']);
-        $this->assertSame(26, $firstDiff['menu']['menu_page_count']);
+        $this->assertSame(27, $firstDiff['menu']['menu_page_count']);
         $this->assertSame(11, $firstDiff['menu']['hidden_page_count']);
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', (string) $firstDiff['menu']['digest']);
         $this->assertCount($directoryCount, $firstDiff['menu']['directories']);
-        $this->assertCount(37, $firstDiff['menu']['page_nodes']);
+        $this->assertCount(38, $firstDiff['menu']['page_nodes']);
         $pageNodes = array_column($firstDiff['menu']['page_nodes'], null, 'page_code');
         $this->assertTrue($pageNodes['dashboard']['menu_visible']);
         $this->assertSame('hr-employees', $pageNodes['employee-detail']['detail_of']);
@@ -1418,7 +1422,7 @@ final class V27CatalogSyncTest extends TestCase
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
         $this->assertSame(0, RolePage::query()->whereIn('page_code', $directoryCodes)->count());
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame(38, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
 
         $changedDirectory = IamPage::query()
             ->where('page_code', $directoryCodes[0])
@@ -1448,7 +1452,7 @@ final class V27CatalogSyncTest extends TestCase
             ->assertExitCode(0);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'directory delta apply'])
-            ->expectsOutputToContain('published-node summary: pages=37 directories='.$directoryCount.' total='.$publishedNodeCount)
+            ->expectsOutputToContain('published-node summary: pages=38 directories='.$directoryCount.' total='.$publishedNodeCount)
             ->assertExitCode(0);
 
         $changedDirectory->refresh();
@@ -1526,6 +1530,265 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame('Synthetic preserved converted directory', (string) $converted->fresh()->name_zh);
         $this->assertSame(IamPage::ORIGIN_MANUAL, (string) $converted->fresh()->origin);
         $this->assertSame('RETIRED', (string) $obsolete->fresh()->state);
+    }
+
+    public function test_seed_role_presets_repairs_existing_system_admin_only_after_a_new_catalog_page_is_published(): void
+    {
+        $oldResources = (new RegisteredResourceCatalog)->resources();
+        unset($oldResources['pages']['system-permissions']);
+        $this->bindRegisteredResources($oldResources);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'system admin repair baseline'])->assertExitCode(0);
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $this->assertDatabaseMissing('iam_pages', ['page_code' => 'system-permissions']);
+
+        $role = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+
+        $publisher = User::factory()->create([
+            'username' => 'synthetic-system-admin-upgrade-publisher',
+            'auth_version' => 1,
+        ]);
+        $this->artisan('iam:bind-role', [
+            '--user' => (int) $publisher->id,
+            '--role' => 'SYSTEM_ADMIN',
+        ])->assertExitCode(0);
+
+        $this->bindRegisteredResources((new RegisteredResourceCatalog)->resources());
+        $this->artisan('iam:sync-catalog', ['--reason' => 'publish new system permissions page'])->assertExitCode(0);
+        $targetPage = IamPage::query()->where('page_code', 'system-permissions')->sole();
+        $this->assertSame('DRAFT', (string) $targetPage->state);
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+
+        config()->set('iam.mfa.enabled', true);
+        $this->enableMfa($publisher);
+        $auth = $this->loginAs($publisher);
+        $this->stepUp($auth['session']);
+
+        $publishResponse = $this->postJson('/v1/system/pages/system-permissions/publish', [
+            'expected_version' => (int) $targetPage->version,
+            'catalog_version' => (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version'),
+            'reason' => 'Synthetic existing catalog upgrade publication',
+        ], [
+            'X-CSRF-Token' => $auth['csrf'],
+            'Idempotency-Key' => 'system-permissions-upgrade-publish',
+        ]);
+        $publishResponse->assertOk()->assertJsonPath('data.state', 'ACTIVE');
+        $targetPage->refresh();
+        $this->assertSame('ACTIVE', (string) $targetPage->state);
+
+        $role->forceFill([
+            'name' => 'Synthetic customized system administrator',
+            'purpose' => 'Preserve operator-owned role metadata during additive repair.',
+            'version' => 7,
+            'updated_at' => '2026-11-29 00:00:00',
+        ])->save();
+
+        $member = User::factory()->create([
+            'username' => 'synthetic-system-admin-repair-member',
+            'password_hash' => 'synthetic-password-hash',
+            'auth_version' => 1,
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => 'SYSTEM_ADMIN',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2030-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic SYSTEM_ADMIN page repair replay.',
+            'auth_version' => 1,
+        ]);
+
+        $pageCodesBefore = RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $capabilitiesBefore = RoleCapability::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('id')
+            ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])
+            ->toArray();
+        $roleBefore = $role->fresh()->getAttributes();
+        $superAdminPageCodesBefore = RolePage::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $auditorPageCodesBefore = RolePage::query()
+            ->where('role_code', 'AUDITOR')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $auditorCapabilitiesBefore = RoleCapability::query()
+            ->where('role_code', 'AUDITOR')
+            ->orderBy('id')
+            ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])
+            ->toArray();
+        $revisionCount = IamCatalogRevision::query()->count();
+
+        $rolePagesBeforeRepair = RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $this->assertDatabaseHas('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+        $this->assertDatabaseHas('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-pages',
+        ]);
+        $pageCodesAfter = RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $expectedPageCodes = [...$rolePagesBeforeRepair, 'system-permissions'];
+        sort($expectedPageCodes);
+        $this->assertSame($expectedPageCodes, $pageCodesAfter);
+        $this->assertSame($rolePagesBeforeRepair, $pageCodesBefore);
+        $this->assertSame($capabilitiesBefore, RoleCapability::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('id')
+            ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])
+            ->toArray());
+
+        $superAdminPageCodesAfter = RolePage::query()
+            ->where('role_code', 'SUPER_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $expectedSuperAdminPageCodes = [...$superAdminPageCodesBefore, 'system-permissions'];
+        sort($expectedSuperAdminPageCodes);
+        $this->assertSame(
+            $expectedSuperAdminPageCodes,
+            $superAdminPageCodesAfter,
+            'SUPER_ADMIN receives active pages under the pre-existing full protected-role seed policy, independently of the SYSTEM_ADMIN additive repair.',
+        );
+
+        $roleAfter = $role->fresh()->getAttributes();
+        $this->assertSame('Synthetic customized system administrator', (string) $roleAfter['name']);
+        $this->assertSame('Preserve operator-owned role metadata during additive repair.', (string) $roleAfter['purpose']);
+        $this->assertSame((int) $roleBefore['version'] + 1, (int) $roleAfter['version']);
+        $this->assertNotSame($roleBefore['updated_at'], $roleAfter['updated_at']);
+        $this->assertSame(2, (int) $member->fresh()->auth_version);
+        $this->assertDatabaseHas('audit_events', [
+            'actor_user_id' => null,
+            'action' => 'iam.role.page_grant.repaired',
+            'aggregate_type' => 'role',
+            'aggregate_id' => 'SYSTEM_ADMIN',
+        ]);
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertSame(0, RolePage::query()->where('role_code', 'AUDITOR')->where('page_code', 'system-permissions')->count());
+        $this->assertSame($expectedSuperAdminPageCodes, $superAdminPageCodesAfter);
+        $auditorPageCodesAfter = RolePage::query()
+            ->where('role_code', 'AUDITOR')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all();
+        $auditorCapabilitiesAfter = RoleCapability::query()
+            ->where('role_code', 'AUDITOR')
+            ->orderBy('id')
+            ->get(['capability_code', 'anchor_type', 'anchor_mode', 'anchor_key', 'anchor_id', 'field_profile'])
+            ->toArray();
+        $this->assertSame($auditorPageCodesBefore, $auditorPageCodesAfter);
+        $this->assertSame($auditorCapabilitiesBefore, $auditorCapabilitiesAfter);
+
+        $roleVersionAfterRepair = (int) $roleAfter['version'];
+        $roleUpdatedAtAfterRepair = (string) $roleAfter['updated_at'];
+        $memberAuthVersionAfterRepair = (int) $member->fresh()->auth_version;
+        $auditCountAfterRepair = \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'iam.role.page_grant.repaired')
+            ->count();
+        $rolePagesAfterRepair = $pageCodesAfter;
+
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $roleAfterSecondRun = $role->fresh();
+        $this->assertSame($roleVersionAfterRepair, (int) $roleAfterSecondRun->version);
+        $this->assertSame($roleUpdatedAtAfterRepair, $roleAfterSecondRun->updated_at?->toDateTimeString());
+        $this->assertSame($memberAuthVersionAfterRepair, (int) $member->fresh()->auth_version);
+        $this->assertSame($auditCountAfterRepair, \App\Modules\Platform\Models\AuditEvent::query()
+            ->where('action', 'iam.role.page_grant.repaired')
+            ->count());
+        $this->assertSame($rolePagesAfterRepair, RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->orderBy('page_code')
+            ->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->all());
+    }
+
+    public function test_seed_role_presets_does_not_repair_system_admin_when_target_page_is_not_active(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'inactive target repair guard'])->assertExitCode(0);
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $role = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
+        RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('page_code', 'system-permissions')
+            ->delete();
+        $page = IamPage::query()->where('page_code', 'system-permissions')->sole();
+        $page->forceFill(['state' => 'DRAFT'])->save();
+        $roleVersion = (int) $role->version;
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+        $this->assertSame('DRAFT', (string) $page->fresh()->state);
+        $this->assertSame($roleVersion, (int) $role->fresh()->version);
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+    }
+
+    public function test_seed_role_presets_does_not_repair_a_suspended_system_admin(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'suspended role repair guard'])->assertExitCode(0);
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $role = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
+        RolePage::query()
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('page_code', 'system-permissions')
+            ->delete();
+        $role->forceFill(['status' => 'SUSPENDED'])->save();
+        $roleVersion = (int) $role->version;
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+
+        $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+
+        $this->assertDatabaseMissing('role_pages', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'page_code' => 'system-permissions',
+        ]);
+        $this->assertSame('SUSPENDED', (string) $role->fresh()->status);
+        $this->assertSame($roleVersion, (int) $role->fresh()->version);
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void

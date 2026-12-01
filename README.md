@@ -150,6 +150,50 @@ php artisan hrms:install   --legal-entity-code=ACME-CN --legal-entity-name="Acme
 后，特权账号与持有 P2/P3 绑定的账号会被要求先完成 `POST /v1/auth/mfa/challenge`，
 安装器也会在控制台打印一次性的 TOTP 密钥与恢复码。
 
+### Upgrade deployment note for the system-permissions page grant
+
+The installer seeds built-in role presets only during first-run installation;
+re-running `hrms:install` is **not** the upgrade repair procedure. On an existing
+published catalog, `iam:sync-catalog` introduces the newly compiled
+`system-permissions` page as `DRAFT`; seeding before a protected page publication
+intentionally does not grant it. An authorized IAM administrator must publish the
+page through the existing page-administration API, then rerun the idempotent preset
+seed so an eligible existing `SYSTEM_ADMIN` receives only the missing page grant.
+
+First, synchronize the compiled catalog and inspect the newly added page:
+
+```bash
+cd backend
+php artisan iam:sync-catalog --reason="add system-permissions page"
+curl --fail-with-body -b "$SESSION_COOKIE" \
+  -H "X-CSRF-Token: $CSRF_TOKEN" \
+  "http://localhost:8000/v1/system/pages/system-permissions"
+```
+
+Then publish the DRAFT using the version values returned by the page record and
+current page listing. Authenticate as an active `SYSTEM_ADMIN` (or other actor with
+company-anchored `iam.page.publish` authority), complete MFA enrollment and a fresh
+step-up, and submit the session CSRF token plus a unique idempotency key:
+
+```bash
+curl --fail-with-body -X POST -b "$SESSION_COOKIE" \
+  -H "Content-Type: application/json" \
+  -H "X-CSRF-Token: $CSRF_TOKEN" \
+  -H "Idempotency-Key: publish-system-permissions-<unique-value>" \
+  -d '{"expected_version":<page-version>,"catalog_version":<published-catalog-version>,"reason":"Publish compiled system-permissions page"}' \
+  "http://localhost:8000/v1/system/pages/system-permissions/publish"
+
+php artisan iam:seed-role-presets
+```
+
+Do not send the seed command until the protected publish request returns `ACTIVE`.
+The seed command preserves other ordinary roles, grants and metadata. The repair is a
+no-op when the grant already exists, the page is not active/published, or
+`SYSTEM_ADMIN` is not an active normal role. The pre-existing protected
+`SUPER_ADMIN` seed policy continues to receive active pages; that is separate from
+the additive existing-`SYSTEM_ADMIN` repair. Verify `/system/permissions` access after
+deployment.
+
 `deploy/scripts/docker_up.sh` runs the installer by default. It requires
 `ADMIN_PASSWORD`, `LEGAL_ENTITY_CODE`, `LEGAL_ENTITY_NAME`, `ADMIN_USERNAME`,
 `ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`.

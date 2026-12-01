@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\PermissionResourceCatalog;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +20,10 @@ final class RolePageService
 {
     public function __construct(
         private readonly PermissionResourceCatalog $catalog,
+        private readonly PageCatalogRepository $publishedPages,
+        private readonly RegisteredResourceCatalog $registered,
         private readonly AuthorizationMaterializer $materializer,
+        private readonly AuditRecorder $audit,
         private readonly Clock $clock,
     ) {}
 
@@ -48,10 +54,56 @@ final class RolePageService
     }
 
     /**
-     * Replace a single role's compatibility page grants. The authorization
-     * materializer is the only path that rebuilds role-derived authority and
-     * replays every affected user once in the same transaction.
-     *
+     * Add the compiled system-permissions page to an existing eligible
+     * SYSTEM_ADMIN without replacing any operator-managed grants.
+     */
+    public function ensureSystemAdminPermissionsPageGrant(): bool
+    {
+        return DB::transaction(function (): bool {
+            $role = Role::query()->whereKey('SYSTEM_ADMIN')->lockForUpdate()->first();
+
+            if (! $role instanceof Role || (string) $role->kind !== 'NORMAL' || (string) $role->status !== 'ACTIVE') {
+                return false;
+            }
+
+            $resource = $this->registered->find('system-permissions');
+            $page = $this->publishedPages->findActive('system-permissions');
+            if ($resource === null || $page === null || (string) $page['page_code'] !== 'system-permissions') {
+                return false;
+            }
+
+            $assignment = RolePage::query()->firstOrCreate([
+                'role_code' => 'SYSTEM_ADMIN',
+                'page_code' => 'system-permissions',
+            ], [
+                'created_at' => $this->clock->now(),
+            ]);
+
+            if (! $assignment->wasRecentlyCreated) {
+                return false;
+            }
+
+            $role->forceFill([
+                'version' => (int) $role->version + 1,
+                'updated_at' => $this->clock->now(),
+            ])->save();
+
+            $this->materializer->rebuildForRole('SYSTEM_ADMIN', 'iam.role.page_grant.repaired', true);
+            $this->audit->record(
+                actorUserId: null,
+                action: 'iam.role.page_grant.repaired',
+                aggregateType: 'role',
+                aggregateId: 'SYSTEM_ADMIN',
+                before: ['page_grant_exists' => false],
+                after: ['page_grant_exists' => true, 'page_code' => 'system-permissions'],
+                metadata: ['reason' => 'repair system-permissions page grant'],
+            );
+
+            return true;
+        });
+    }
+
+    /**
      * @param  list<string>  $pageCodes
      * @return array{role_code: string, pages: list<array<string, mixed>>, page_codes: list<string>}
      */

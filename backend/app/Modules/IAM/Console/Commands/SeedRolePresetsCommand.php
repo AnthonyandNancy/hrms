@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Services\RolePageService;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -28,7 +29,7 @@ final class SeedRolePresetsCommand extends Command
 
     protected $description = 'Create missing ordinary role presets and the single protected SUPER_ADMIN (idempotent)';
 
-    public function handle(Clock $clock): int
+    public function handle(Clock $clock, RolePageService $rolePages): int
     {
         $now = $clock->now();
         $activePageCodes = IamPage::query()
@@ -40,7 +41,7 @@ final class SeedRolePresetsCommand extends Command
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
         $activePageSet = array_fill_keys($activePageCodes, true);
-        $rolePages = new RolePageAssignmentCatalog;
+        $roleAssignments = new RolePageAssignmentCatalog;
 
         $created = 0;
         $skipped = 0;
@@ -50,6 +51,7 @@ final class SeedRolePresetsCommand extends Command
             $now,
             $activePageCodes,
             $activePageSet,
+            $roleAssignments,
             $rolePages,
             &$created,
             &$skipped,
@@ -117,6 +119,9 @@ final class SeedRolePresetsCommand extends Command
                 }
 
                 if ($role instanceof Role) {
+                    if ($template->code === 'SYSTEM_ADMIN' && $rolePages->ensureSystemAdminPermissionsPageGrant()) {
+                        $pageGrants++;
+                    }
                     $skipped++;
 
                     continue;
@@ -148,7 +153,7 @@ final class SeedRolePresetsCommand extends Command
                     ]);
                 }
 
-                foreach ($rolePages->pagesForRole($template->code) as $page) {
+                foreach ($roleAssignments->pagesForRole($template->code) as $page) {
                     $pageCode = (string) $page['page_code'];
 
                     if (! isset($activePageSet[$pageCode])) {
