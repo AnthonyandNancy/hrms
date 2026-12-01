@@ -72,6 +72,9 @@ final class LegacyBindingDateMapper
             return $this->review(self::REASON_SENTINEL_UNPROVEN);
         }
 
+        $hasProvenNullEnd = $sourceValidToIsNull
+            && ($legacyValidTo === null || $legacyValidTo === self::OPEN_END_SENTINEL);
+
         $start = $this->parseLegacyTimestamp($legacyValidFrom);
 
         if ($start === null) {
@@ -117,7 +120,7 @@ final class LegacyBindingDateMapper
         $validFromDate = substr($start, 0, 10);
         $validToDate = null;
 
-        if ($end !== null) {
+        if ($end !== null && ! $hasProvenNullEnd) {
             $endDate = substr($end, 0, 10);
             $validToDate = $end === $endDate.' 00:00:00'
                 ? $endDate
@@ -133,11 +136,19 @@ final class LegacyBindingDateMapper
         }
 
         $candidate = new BindingDateRange($validFromDate, $validToDate);
-        $reasonCode = $sourceValidToIsNull && $legacyValidTo === null
+        $reasonCode = $hasProvenNullEnd
             ? self::REASON_MAPPED_PROVEN_NULL
             : self::REASON_MAPPED_FINITE;
 
-        return $this->verifyCandidate($candidate, $start, $end, $utcCheckFrom, $utcCheckThrough, $reasonCode);
+        return $this->verifyCandidate(
+            $candidate,
+            $start,
+            $hasProvenNullEnd ? null : $end,
+            $utcCheckFrom,
+            $utcCheckThrough,
+            $reasonCode,
+            $end,
+        );
     }
 
     private function verifyCandidate(
@@ -147,11 +158,12 @@ final class LegacyBindingDateMapper
         string $utcCheckFrom,
         string $utcCheckThrough,
         string $mappedReasonCode,
+        ?string $legacyProjectionEnd = null,
     ): LegacyBindingDateMappingResult {
         $date = $utcCheckFrom;
 
         while (true) {
-            $legacyEnd = $legacyValidTo ?? $utcCheckThrough.' 23:59:59';
+            $legacyEnd = $legacyProjectionEnd ?? $legacyValidTo ?? $utcCheckThrough.' 23:59:59';
             $legacyIsActive = BindingValidity::isActiveOn($legacyValidFrom, $legacyEnd, $date);
             $candidateIsActive = $candidate->includesUtcDate($date);
 

@@ -168,7 +168,23 @@ final class LegacyBindingDateMapperTest extends TestCase
         $this->assertLegacyActiveDaysMatch($result->range, '2025-01-01 00:00:00', '2026-01-02 00:00:00', '2025-01-01', '2026-01-02');
     }
 
-    public function test_a_proven_null_source_flag_does_not_convert_the_2038_sentinel_to_an_open_end(): void
+    public function test_a_proven_null_source_with_2038_projection_maps_open_ended_before_cutoff(): void
+    {
+        $result = (new LegacyBindingDateMapper)->map(
+            '2038-01-18 18:00:00',
+            '2038-01-19 03:14:06',
+            true,
+            '2038-01-18',
+            '2038-01-19',
+        );
+
+        $this->assertSame(LegacyDateMappingStatus::MAPPED, $result->status);
+        $this->assertSame(['valid_from_date' => '2038-01-18', 'valid_to_date' => null], $result->range?->toStorage());
+        $this->assertSame(LegacyBindingDateMapper::REASON_MAPPED_PROVEN_NULL, $result->reasonCode);
+        $this->assertLegacyActiveDaysMatch($result->range, '2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-18', '2038-01-19');
+    }
+
+    public function test_a_proven_null_source_with_2038_projection_requires_review_past_cutoff(): void
     {
         $result = (new LegacyBindingDateMapper)->map(
             '2038-01-18 18:00:00',
@@ -178,10 +194,11 @@ final class LegacyBindingDateMapperTest extends TestCase
             '2038-01-20',
         );
 
-        $this->assertSame(LegacyDateMappingStatus::MAPPED, $result->status);
-        $this->assertSame(['valid_from_date' => '2038-01-18', 'valid_to_date' => '2038-01-20'], $result->range?->toStorage());
-        $this->assertSame(LegacyBindingDateMapper::REASON_MAPPED_FINITE, $result->reasonCode);
-        $this->assertLegacyActiveDaysMatch($result->range, '2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-18', '2038-01-20');
+        $this->assertSame(LegacyDateMappingStatus::REVIEW_REQUIRED, $result->status);
+        $this->assertNull($result->range);
+        $this->assertSame(LegacyBindingDateMapper::REASON_ACTIVE_DAYS_MISMATCH, $result->reasonCode);
+        $this->assertTrue(BindingValidity::isActiveOn('2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-19'));
+        $this->assertFalse(BindingValidity::isActiveOn('2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-20'));
     }
 
     public function test_a_finite_end_on_the_last_supported_date_requires_review_when_ceil_is_unrepresentable(): void
