@@ -7,16 +7,15 @@ namespace App\Modules\IAM\Http\Controllers;
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
-use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
-use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -39,8 +38,8 @@ final class AuthorizationPreviewController
     public function __construct(
         private readonly AuthenticationContext $context,
         private readonly PermissionAdminService $permissions,
+        private readonly PagePermissionService $pagePermissions,
         private readonly CapabilityCatalog $catalog,
-        private readonly RegisteredResourceCatalog $registered,
         private readonly Clock $clock,
     ) {}
 
@@ -140,88 +139,19 @@ final class AuthorizationPreviewController
             throw new NotFoundOrForbiddenException;
         }
 
-        $resource = $this->registered->find($pageCode);
-        $compiled = [];
-        foreach ($resource['actions'] ?? [] as $action) {
-            $compiled[(string) $action['action_key']] = $action;
-        }
-
-        $blockers = [];
-        $currentActions = IamPageAction::query()
-            ->where('page_code', $pageCode)
-            ->get()
-            ->keyBy('action_key');
-        $proposedActionsRaw = $this->arrayValue($proposed, 'actions', $this->arrayValue($proposed, 'permission_actions', $this->arrayValue($data, 'actions', $this->arrayValue($data, 'permission_actions'))));
-        $actionsAdded = [];
-        $actionsRemoved = [];
-        $actionsChanged = [];
-
-        if ($proposedActionsRaw !== null) {
-            $proposedActions = [];
-            foreach (array_values($proposedActionsRaw) as $index => $action) {
-                if (! is_array($action)) {
-                    $blockers[] = compact('index') + ['reason' => 'PAGE_ACTION_INVALID', 'message' => 'Each proposed action must be an object.'];
-
-                    continue;
-                }
-
-                $actionKey = trim((string) ($action['action_key'] ?? ''));
-                if (! isset($compiled[$actionKey])) {
-                    $blockers[] = [
-                        'reason' => 'UNKNOWN_PAGE_ACTION',
-                        'message' => 'A proposed action is not in the compiled page contract.',
-                        'action_key' => $actionKey,
-                    ];
-
-                    continue;
-                }
-
-                $expectedCapability = (string) ($compiled[$actionKey]['capability_code'] ?? '');
-                $capability = (string) ($action['capability_code'] ?? $expectedCapability);
-                if ($capability !== $expectedCapability) {
-                    $blockers[] = [
-                        'reason' => 'ACTION_CAPABILITY_NOT_ALLOWED',
-                        'message' => 'The proposed capability is not the compiled action capability.',
-                        'action_key' => $actionKey,
-                        'expected_capability' => $expectedCapability,
-                    ];
-
-                    continue;
-                }
-
-                $proposedActions[$actionKey] = [
-                    'capability_code' => $expectedCapability,
-                    'state' => strtoupper((string) ($action['state'] ?? 'ACTIVE')),
-                ];
-            }
-
-            foreach ($currentActions as $actionKey => $current) {
-                if (! isset($proposedActions[$actionKey])) {
-                    $actionsRemoved[] = (string) $actionKey;
-
-                    continue;
-                }
-
-                if ((string) $current->capability_code !== $proposedActions[$actionKey]['capability_code']
-                    || (string) $current->state !== $proposedActions[$actionKey]['state']) {
-                    $actionsChanged[] = (string) $actionKey;
-                }
-            }
-            foreach ($proposedActions as $actionKey => $action) {
-                if (! $currentActions->has($actionKey)) {
-                    $actionsAdded[] = (string) $actionKey;
-                }
-            }
-        }
-
+        $proposedActions = $this->arrayValue($proposed, 'actions')
+            ?? $this->arrayValue($proposed, 'permission_actions')
+            ?? $this->arrayValue($data, 'actions')
+            ?? $this->arrayValue($data, 'permission_actions');
         $readCapability = $this->value($data, $proposed, 'read_capability');
-        if ($readCapability !== null && (string) $readCapability !== (string) $page->required_read_code) {
-            $blockers[] = [
-                'reason' => 'PAGE_READ_CAPABILITY_IMMUTABLE',
-                'message' => 'The page read capability is compiled identity.',
-                'expected_capability' => $page->required_read_code,
-            ];
-        }
+        $relations = $proposedActions === null && $readCapability === null
+            ? []
+            : $this->pagePermissions->previewRelationChange(
+                $page,
+                $readCapability === null ? null : (string) $readCapability,
+                $proposedActions,
+                ($this->value($data, $proposed, 'confirm_remove_orphans')) === true,
+            );
 
         $proposedState = $this->stateValue($data, $proposed);
         $stateDiff = [
@@ -235,7 +165,13 @@ final class AuthorizationPreviewController
             ->pluck('role_code')
             ->map(static fn (mixed $value): string => (string) $value)
             ->all();
-        $userIds = $this->activeUserIdsForRoles($roleCodes);
+        $userIds = array_values(array_unique([
+            ...$this->activeUserIdsForRoles($roleCodes),
+            ...($relations['affected_users'] ?? []),
+        ]));
+        $roleCodes = array_values(array_unique([...$roleCodes, ...($relations['affected_roles'] ?? [])]));
+        sort($roleCodes);
+        sort($userIds);
 
         return [
             'target' => [
@@ -250,9 +186,10 @@ final class AuthorizationPreviewController
                     'from' => $page->required_read_code,
                     'to' => $readCapability ?? $page->required_read_code,
                 ],
-                'actions_added' => $actionsAdded,
-                'actions_removed' => $actionsRemoved,
-                'actions_changed' => $actionsChanged,
+                'actions_added' => $relations['actions_added'] ?? [],
+                'actions_removed' => $relations['actions_removed'] ?? [],
+                'actions_changed' => $relations['actions_changed'] ?? [],
+                'orphaned_capabilities' => $relations['orphaned_capabilities'] ?? [],
             ],
             'scope_delta' => [],
             'field_delta' => [],
@@ -260,7 +197,7 @@ final class AuthorizationPreviewController
             'affected_user_count' => count($userIds),
             'affected_roles' => $roleCodes,
             'affected_users' => $userIds,
-            'blockers' => $blockers,
+            'blockers' => $relations['blockers'] ?? [],
         ];
     }
 

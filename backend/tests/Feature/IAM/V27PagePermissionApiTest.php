@@ -508,6 +508,34 @@ final class V27PagePermissionApiTest extends TestCase
             ->json('data');
 
         $this->assertCount(9, $pagePreview['diff']['actions_removed']);
+        $orphanBlocker = collect($pagePreview['blockers'])
+            ->firstWhere('reason', 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED');
+        $this->assertIsArray($orphanBlocker);
+        $this->assertContains('time.attendance.manage', $orphanBlocker['orphaned_capabilities']);
+        $this->assertContains((string) $role->code, $orphanBlocker['affected_roles']);
+        $this->assertContains((int) $actor->id, $orphanBlocker['affected_users']);
+
+        $inactiveAction = $this->compiledAction(
+            app(RegisteredResourceCatalog::class)->find('attendance'),
+            'attendance.shift.create',
+        );
+        Capability::query()->whereKey((string) $inactiveAction['capability_code'])->update(['state' => 'DISABLED']);
+        $inactivePreview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PAGE',
+            'page_code' => 'attendance',
+            'catalog_version' => $published['catalog_version'],
+            'proposed' => [
+                'actions' => [[
+                    'action_key' => 'attendance.shift.create',
+                    'capability_code' => (string) $inactiveAction['capability_code'],
+                    'state' => 'ACTIVE',
+                ]],
+            ],
+        ], $headers)->assertOk()->json('data');
+        $this->assertTrue(collect($inactivePreview['blockers'])->contains(
+            static fn (array $blocker): bool => ($blocker['reason'] ?? null) === 'PAGE_ACTION_CAPABILITY_NOT_ACTIVE',
+        ));
+        Capability::query()->whereKey((string) $inactiveAction['capability_code'])->update(['state' => 'ACTIVE']);
 
         $permissionPreview = $this->postJson('/v1/system/authorization/preview-change', [
             'change_type' => 'PERMISSION',

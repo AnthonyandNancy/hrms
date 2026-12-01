@@ -61,6 +61,72 @@ final class PagePermissionService
     }
 
     /**
+     * Validate a proposed page relation change and calculate the same orphan
+     * impact used by replace(), without mutating the catalog or authorization.
+     *
+     * @param  array<int|string, mixed>|null  $actions
+     * @return array<string, mixed>
+     */
+    public function previewRelationChange(IamPage $page, ?string $readCapability, ?array $actions, bool $confirmed): array
+    {
+        $read = trim($readCapability ?? (string) $page->required_read_code);
+        try {
+            $resource = $this->relationResource($page, $read);
+            if ($actions === null) {
+                return [];
+            }
+            $requested = $this->validateActions($actions, $resource);
+        } catch (ValidationException|ConflictException $exception) {
+            return ['blockers' => [['message' => $exception->getMessage(), ...$exception->details()]]];
+        }
+
+        $existing = IamPageAction::query()->where('page_code', $page->page_code)->orderBy('id')->get()->keyBy('action_key');
+        [$orphanCapabilities, $sharedImpact, $affectedRoles, $affectedUsers] = $this->removalImpact(
+            $page,
+            $existing,
+            $requested,
+            $read,
+        );
+        $added = [];
+        $removed = [];
+        $changed = [];
+        foreach ($existing as $key => $action) {
+            if (! isset($requested[$key])) {
+                $removed[] = (string) $key;
+            } elseif ($this->relationChanged($action, $requested[$key])) {
+                $changed[] = (string) $key;
+            }
+        }
+        foreach (array_keys($requested) as $key) {
+            if (! $existing->has($key)) {
+                $added[] = (string) $key;
+            }
+        }
+
+        $blockers = [];
+        if ($orphanCapabilities !== [] && $affectedRoles !== [] && ! $confirmed) {
+            $blockers[] = [
+                'reason' => 'ORPHANED_CAPABILITY_CONFIRMATION_REQUIRED',
+                'message' => 'Removing these relations orphans role capability grants; confirm the security reduction.',
+                'orphaned_capabilities' => $orphanCapabilities,
+                'affected_roles' => $affectedRoles,
+                'affected_users' => $affectedUsers,
+                'shared_pages' => $sharedImpact,
+            ];
+        }
+
+        return [
+            'blockers' => $blockers,
+            'orphaned_capabilities' => $orphanCapabilities,
+            'affected_roles' => $affectedRoles,
+            'affected_users' => $affectedUsers,
+            'actions_added' => $added,
+            'actions_removed' => $removed,
+            'actions_changed' => $changed,
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
@@ -76,47 +142,8 @@ final class PagePermissionService
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $this->assertPageVersion($page, $expectedVersion);
 
-            $resource = $this->registered->find($pageCode);
-
-            if ($resource === null) {
-                throw new ConflictException(
-                    'The page is no longer present in the compiled resource contract.',
-                    ['reason' => 'PAGE_RESOURCE_UNREGISTERED', 'page_code' => $pageCode],
-                );
-            }
-
-            if ((string) $page->node_type === 'DIRECTORY') {
-                throw new ValidationException(
-                    ['page_code' => ['Directory nodes do not own page read or action permissions.']],
-                    'The given data was invalid.',
-                    ['reason' => 'PAGE_PERMISSIONS_NOT_APPLICABLE'],
-                );
-            }
-
             $readCapability = trim((string) ($data['read_capability'] ?? ''));
-            if ($readCapability !== (string) $page->required_read_code) {
-                throw new ValidationException(
-                    ['read_capability' => ['The compiled page read capability is immutable.']],
-                    'The given data was invalid.',
-                    [
-                        'reason' => 'PAGE_READ_CAPABILITY_IMMUTABLE',
-                        'expected_read_capability' => $page->required_read_code,
-                    ],
-                );
-            }
-
-            if ($readCapability !== 'public'
-                && $readCapability !== ''
-                && ! $this->availability->isActive($readCapability)) {
-                throw new ConflictException(
-                    'The compiled page read capability is not active.',
-                    [
-                        'reason' => 'PAGE_READ_CAPABILITY_NOT_ACTIVE',
-                        'capability' => $readCapability,
-                    ],
-                );
-            }
-
+            $resource = $this->relationResource($page, $readCapability);
             $requested = $this->validateActions((array) ($data['actions'] ?? []), $resource);
             $existing = IamPageAction::query()
                 ->where('page_code', $pageCode)
@@ -245,6 +272,53 @@ final class PagePermissionService
 
             return $after;
         }));
+    }
+
+    /** @return array<string, mixed> */
+    private function relationResource(IamPage $page, string $readCapability): array
+    {
+        $pageCode = (string) $page->page_code;
+        $resource = $this->registered->find($pageCode);
+
+        if ($resource === null) {
+            throw new ConflictException(
+                'The page is no longer present in the compiled resource contract.',
+                ['reason' => 'PAGE_RESOURCE_UNREGISTERED', 'page_code' => $pageCode],
+            );
+        }
+
+        if ((string) $page->node_type === 'DIRECTORY') {
+            throw new ValidationException(
+                ['page_code' => ['Directory nodes do not own page read or action permissions.']],
+                'The given data was invalid.',
+                ['reason' => 'PAGE_PERMISSIONS_NOT_APPLICABLE'],
+            );
+        }
+
+        if ($readCapability !== (string) $page->required_read_code) {
+            throw new ValidationException(
+                ['read_capability' => ['The compiled page read capability is immutable.']],
+                'The given data was invalid.',
+                [
+                    'reason' => 'PAGE_READ_CAPABILITY_IMMUTABLE',
+                    'expected_read_capability' => $page->required_read_code,
+                ],
+            );
+        }
+
+        if ($readCapability !== 'public'
+            && $readCapability !== ''
+            && ! $this->availability->isActive($readCapability)) {
+            throw new ConflictException(
+                'The compiled page read capability is not active.',
+                [
+                    'reason' => 'PAGE_READ_CAPABILITY_NOT_ACTIVE',
+                    'capability' => $readCapability,
+                ],
+            );
+        }
+
+        return $resource;
     }
 
     /**

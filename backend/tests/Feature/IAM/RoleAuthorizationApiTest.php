@@ -184,7 +184,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         ]);
 
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [
-            'pages' => ['workspace', 'account'],
+            'pages' => ['hr-employees', 'hr-departments'],
             'capabilities' => [],
             'reason' => 'Synthetic single replay authorization.',
         ], [...$headers, 'Idempotency-Key' => 'role-one-replay'])->assertOk();

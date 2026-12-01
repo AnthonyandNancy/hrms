@@ -2168,7 +2168,13 @@ Status for every unchecked item is `NOT RUN`, never `PASS` or `GO`.
 
 ## 6. Execution Log
 
-Status: NOT STARTED — awaiting approval.
+Status: IN PROGRESS — approved V2.7 execution is continuing in the isolated worktree; Step 8 targeted implementation checks are green, with independent review still outstanding.
+
+### Step 8 verification checkpoint — 2026-12-01
+
+- Implemented code and coupled tests were exercised in the integration worktree; the approved Adjustment 15a updates the directly coupled API test fixture without weakening the assignable-page boundary.
+- Verification: targeted Step 8 and role authorization PHPUnit suite — 80 tests / 1,480 assertions PASS; resource/OpenAPI contract tests — 22 tests / 6,590 assertions PASS; `actions:check` PASS (37 pages, 150 page actions, 92 service actions, 92 write gaps, 8 owned capability gaps); `capability:audit` PASS; `arch:test` PASS with 4 existing dynamic-table warnings; targeted Pint PASS (6 files); targeted PHPStan PASS; frontend `pnpm typecheck` and `pnpm lint` PASS; OpenAPI lint and generated `openapi:check` PASS; `pnpm openapi:validate` valid with 8 warnings; `git diff --check` PASS.
+- Review status: the required independent Step 8 review remains pending because the only listed child route is DeepSeek, which the user explicitly prohibited; no reviewer verdict is inferred from tests.
 
 When a Step is executed, append:
 
@@ -2444,3 +2450,30 @@ Verification:
   - Modify `docs/audit/2026-11-26-v2-action-gaps.json`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs`、`scripts/tests/audit_action_manifest.test.mjs` — 登记七个 service action 写缺口、kernel ledger 行与 current counts。
   - Regenerate `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`frontend/src/generated/api.ts`。
 - 风险与验证：不新增 `system-permissions` 页面动作，不改变 Step 9 角色写事务，不恢复 base route 作为 role grant 选项；运行 Step 8 targeted tests、generated action/resource tests、`actions:check`、OpenAPI lint/validate/check、`capability:audit`、`arch:test`、Pint/PHPStan、typecheck/lint 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN。
+
+### Adjustment 15a — Step 8 coupled role-authorization fixture
+
+- 状态：用户于 2026-12-01 明确批准本项调整后继续。
+- 原计划/已批准范围：Step 8 已更新 `RoleAuthorizationConcurrencyTest` 使用可授权业务页，但 Step 8 影响清单遗漏同样提交 `workspace`/`account` 旧基础页面的 API fixture。
+- 新发现：Step 8 的角色授权树现只允许业务页面；`RoleAuthorizationApiTest::test_atomic_role_authorization_bumps_each_member_generation_once` 因提交 `workspace`、`account` 返回 422，与测试所验证的“单次 authorization replay”无关。
+- 为什么需要调整：保持生产角色页限制不变，同时让被直接耦合的测试仍验证版本递增；不得为了旧夹具放宽产品页面边界。
+- 新增修改范围：Modify `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php`，将该用例页面 fixture 改为 `hr-employees` 与 `hr-departments`。
+- 验证：修改后单例测试 1/1、6 assertions 通过；Step 8 coupled suite 80/80、1,480 assertions 通过。
+
+### Adjustment 16a — Step 12 direct-coupled role page assignments and contract counts
+
+- 状态：用户已明确要求按已批准计划推荐方案继续；本调整限于 Step 12 新增页面的直接消费者，不改角色授权业务写路径。
+- 原批准范围：Adjustment 16 允许 Step 12 前端、生成器、页面统计、action/source 与直接耦合测试/生成合同更新；原文未列后端角色页面静态分配和 PHP count contract tests。
+- 新发现：`system-permissions` 已按编译注册合同作为 governance 页面注册并绑定 `iam.permission.read`，但现有 `RolePageAssignmentCatalog` 对 `SYSTEM_ADMIN` 使用的显式页面 grant 不含该 page_code；该角色即使拥有读取 capability 仍没有页面访问授权。只授 capability 会违反 capability×page grant 双重门禁。Step 12 生成合同由 37→38 页、250→251 disposition 后，直接断言旧数字的 PHP resource/page-coverage contracts 也必然失败。组件审计中的 AccountSecurityView shared allowlist 是无真实共享关系的过期例外，必须保留真实空例外集。
+- 为什么需要调整：页面新增与已有授权 preset、合同消费者必须一起维护；不能通过 capability-only 逻辑绕过 role_pages，也不能跳过旧断言测试。
+- 新增/修改范围：Modify `backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php`，仅为现有 `SYSTEM_ADMIN` 页面 grant 列表补入 `system-permissions`，不改变 SUPER_ADMIN 保护/普通角色可编辑语义、角色写事务或 Step 13/14 UI；Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/PagePermissionCoverageTest.php` 等经同源 autoload 证实直接受 38 页/251 disposition 影响的 fixture；Modify `scripts/audit_page_components_lib.mjs` 保持无共享页面组件例外。
+- 测试环境约束：当前 `backend/vendor` 是指向主工作目录的 symlink，可能导致测试进程加载错误 checkout 的 `App` 类。必须先确保隔离工作树 PHP autoload 指向本工作树，再将代码回归与 contract fixtures 失败归因；混合 checkout 测试输出只记 BLOCKED/不确定，不按它修改 unrelated semantics。
+- 验证：使用本工作树同源 autoload 运行 38 页/251 disposition resource contracts、角色页面分配测试、Step 12 targeted Vitest/navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck/lint/build；完整 `gate:all`、E2E 和视觉黄金基线标记 NOT RUN。
+
+### Adjustment 15b — Step 8 review: compiled protection sync, inactive grants and shared page-relation preview
+
+- 状态：Step 8 独立审查发现后按用户“按推荐执行、后续无需逐项询问”的指示处理。
+- 原批准范围：Adjustment 15 列出新服务/控制器、授权树页面过滤、生成资源/合同测试和生成物，但未明确列出编译能力保护标记、目录同步保护字段、新授权 grant 状态拒绝，以及页面 preview 与写侧共享校验。
+- 新发现：受保护恢复能力必须同时由编译定义、目录同步和写命令锁内校验维护，否则仅靠 DB 标记可被绕过；角色授权保存必须拒绝 DISABLED/RETIRED capability；权限反查在页面已发布时只能使用 `iam_page_actions` 的 ACTIVE 关系，不能继续把编译动作显示为 PUBLISHED；页面影响预览必须复用写服务的 action/read 校验和 orphan 计算，才能报告与写入一致的阻断和受影响角色/用户。
+- 新增/修改范围：`backend/app/Modules/IAM/Authorization/CapabilityCatalog.php` 的恢复治理能力 `protected` 定义；`backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php` 的 `protected` 同步字段；`backend/app/Modules/IAM/Services/RoleAdminService.php` 的非 ACTIVE capability grant 拒绝；`backend/app/Modules/IAM/Services/PermissionAdminService.php` 的已发布关系反查；`backend/app/Modules/IAM/Services/PagePermissionService.php` 与 `backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php` 的只读预览共享校验；相应的 `V27PermissionAdminApiTest.php`、`V27PagePermissionApiTest.php` 回归。
+- 风险与验证：不改变角色写事务语义，不在预览中写入，不恢复 base/public 页面 grant；预览校验与写侧共享同一 service 逻辑。运行 Step 8 exact/coupled suite、contract/OpenAPI/actions、capability:audit、arch:test、Pint/PHPStan、typecheck/lint 与 `git diff --check`；完整 `gate:all`/E2E 仍标记 NOT RUN。

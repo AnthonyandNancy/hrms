@@ -824,29 +824,33 @@ final class PermissionAdminService
             $pageCode = (string) $resource['page_code'];
             $page = $databasePages->get($pageCode);
             /** @var IamPage|null $page */
-            $read = (string) ($resource['required_read_code'] ?? '');
+            $read = $page instanceof IamPage ? (string) ($page->required_read_code ?? '') : (string) ($resource['required_read_code'] ?? '');
             $actionKeys = [];
             $relationTypes = [];
 
             if ($read !== '' && $read !== 'public') {
-                $relationTypes[(string) $read][] = 'READ';
+                $relationTypes[$read][] = 'READ';
             }
 
-            foreach ($resource['actions'] as $action) {
-                $capability = (string) ($action['capability_code'] ?? '');
-                if ($capability === '') {
-                    continue;
-                }
+            if ($page instanceof IamPage) {
+                foreach ($databaseActionMap[$pageCode] ?? [] as $databaseAction) {
+                    if ((string) $databaseAction->state !== 'ACTIVE') {
+                        continue;
+                    }
 
-                $relationTypes[$capability][] = 'ACTION';
-                $actionKeys[$capability][] = (string) ($action['action_key'] ?? '');
-            }
-
-            foreach ($databaseActionMap[$pageCode] ?? [] as $databaseAction) {
-                $capability = (string) $databaseAction->capability_code;
-                if (! isset($actionKeys[$capability])) {
+                    $capability = (string) $databaseAction->capability_code;
                     $relationTypes[$capability][] = 'ACTION';
                     $actionKeys[$capability][] = (string) $databaseAction->action_key;
+                }
+            } else {
+                foreach ($resource['actions'] as $action) {
+                    $capability = (string) ($action['capability_code'] ?? '');
+                    if ($capability === '') {
+                        continue;
+                    }
+
+                    $relationTypes[$capability][] = 'ACTION';
+                    $actionKeys[$capability][] = (string) ($action['action_key'] ?? '');
                 }
             }
 

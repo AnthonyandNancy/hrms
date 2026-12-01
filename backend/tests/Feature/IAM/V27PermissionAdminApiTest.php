@@ -109,6 +109,30 @@ final class V27PermissionAdminApiTest extends TestCase
         $this->assertSame((int) $published['catalog_version'], (int) $detail['catalog_version']);
     }
 
+    public function test_permission_detail_uses_published_page_action_relations_not_all_compiled_actions(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $this->createAndPublishPage($headers, 'attendance', 0);
+        $actions = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('capability_code', 'time.attendance.manage');
+        $this->assertGreaterThan(0, $actions->count());
+
+        $before = $this->getJson('/v1/system/permissions/time.attendance.manage')
+            ->assertOk()
+            ->assertJsonPath('data.related_page_count', 1)
+            ->assertJsonPath('data.related_pages.0.page_code', 'attendance')
+            ->json('data');
+        $this->assertContains('ACTION', $before['related_pages'][0]['relations']);
+
+        $actions->update(['state' => 'RETIRED']);
+
+        $this->getJson('/v1/system/permissions/time.attendance.manage')
+            ->assertOk()
+            ->assertJsonPath('data.related_page_count', 0)
+            ->assertJsonPath('data.related_pages', []);
+    }
+
     public function test_capability_identity_is_code_owned_while_chinese_metadata_is_editable_and_versioned(): void
     {
         [$actor, $headers] = $this->wildcardActor();
