@@ -67,20 +67,34 @@ final class V27IamMigrationPlanner
             ...app(LifecycleRoleReferenceReader::class)->roleReferences(),
             ...app(NoticeRoleReferenceReader::class)->roleReferences(),
         ];
-        $knownRoleCodes = $schema->hasTable('roles')
-            ? \App\Modules\IAM\Models\Role::query()->pluck('code')->all()
+        $installedRoleCodes = $schema->hasTable('roles')
+            ? array_fill_keys(array_map('strval', \App\Modules\IAM\Models\Role::query()->pluck('code')->all()), true)
             : [];
-        $knownRoles = array_fill_keys(array_map('strval', $knownRoleCodes), true);
-        foreach (RoleTemplateCatalog::templates() as $template) {
-            $knownRoles[$template->code] = true;
-        }
+        $templateRoleCodes = array_fill_keys(array_map(
+            static fn ($template): string => $template->code,
+            RoleTemplateCatalog::templates(),
+        ), true);
+        $approvedRoleMappings = $this->approvedRoleMappings();
         $unknownRoleReferences = [];
+        $unresolvedRoleMappings = [];
         foreach ($roleReferences as $reference) {
-            if (! isset($knownRoles[$reference['role_code']])) {
+            $rawCode = $reference['role_code'];
+            $canonical = ($reference['canonical'] ?? trim($rawCode) === $rawCode) && trim($rawCode) === $rawCode;
+            $isKnownCurrentOrTemplate = $canonical && (isset($installedRoleCodes[$rawCode]) || isset($templateRoleCodes[$rawCode]));
+            if (! $isKnownCurrentOrTemplate) {
                 $unknownRoleReferences[] = $reference;
             }
+            if (! isset($approvedRoleMappings[$rawCode])) {
+                $unresolvedRoleMappings[] = $reference + [
+                    'installed_current_role' => isset($installedRoleCodes[$rawCode]),
+                    'template_candidate' => isset($templateRoleCodes[$rawCode]),
+                    'status' => 'REVIEW_REQUIRED',
+                ];
+            }
         }
-        usort($unknownRoleReferences, static fn (array $a, array $b): int => [$a['role_code'], $a['source']] <=> [$b['role_code'], $b['source']]);
+        $sortRoleReferences = static fn (array $a, array $b): int => [$a['role_code'], $a['source']] <=> [$b['role_code'], $b['source']];
+        usort($unknownRoleReferences, $sortRoleReferences);
+        usort($unresolvedRoleMappings, $sortRoleReferences);
 
         $reasons = [];
         if (count(array_filter($requiredSchema)) !== count(self::REQUIRED_IAM_TABLES)) {
@@ -94,7 +108,10 @@ final class V27IamMigrationPlanner
             $reasons[] = 'Existing IAM capability grants have unknown or unapproved mappings: '.implode(', ', $unmappedCapabilities).'.';
         }
         if ($unknownRoleReferences !== []) {
-            $reasons[] = 'Historical workflow/lifecycle/notice data references unknown roles and blocks migration cutover.';
+            $reasons[] = 'Historical workflow/lifecycle/notice data contains unknown or non-canonical raw role codes and blocks migration cutover.';
+        }
+        if ($unresolvedRoleMappings !== []) {
+            $reasons[] = 'Historical role references match installed/template role candidates but have no approved legacy role mapping; cutover remains blocked.';
         }
         if (! app()->isDownForMaintenance()) {
             $reasons[] = 'R01 business write freeze is not confirmed; application maintenance mode is off.';
@@ -125,9 +142,49 @@ final class V27IamMigrationPlanner
             'unmapped_capabilities' => $unmappedCapabilities,
             'role_references_scanned' => count($roleReferences),
             'unknown_role_references' => $unknownRoleReferences,
+            'unresolved_role_mappings' => $unresolvedRoleMappings,
+            'unapproved_role_mapping_count' => count($unresolvedRoleMappings),
+            'approved_role_mapping_count' => count($approvedRoleMappings),
             'blocking_reasons' => array_values(array_unique($reasons)),
             'mutation_enabled' => false,
         ];
+    }
+
+    /** @return array<string, true> */
+    private function approvedRoleMappings(): array
+    {
+        $path = base_path('../docs/implementation/v27/migration-map.csv');
+        if (! is_file($path) || ! is_readable($path)) {
+            return [];
+        }
+        $file = fopen($path, 'rb');
+        if ($file === false) {
+            return [];
+        }
+        try {
+            $header = fgetcsv($file);
+            if ($header !== ['source_kind', 'legacy_code', 'target_code', 'page_code', 'capability_code', 'disposition', 'owner', 'validation', 'status']) {
+                return [];
+            }
+            $approved = [];
+            while (($row = fgetcsv($file)) !== false) {
+                if (count($row) !== count($header)) {
+                    continue;
+                }
+                $entry = array_combine($header, $row);
+                if (($entry['source_kind'] ?? '') !== 'ROLE'
+                    || ($entry['status'] ?? '') !== 'APPROVED'
+                    || ($entry['legacy_code'] ?? '') === ''
+                    || ($entry['legacy_code'] ?? '') !== ($entry['target_code'] ?? '')) {
+                    continue;
+                }
+                $approved[$entry['legacy_code']] = true;
+            }
+
+            return $approved;
+        } finally {
+            fclose($file);
+        }
     }
 
     /** @return array<string, true> */

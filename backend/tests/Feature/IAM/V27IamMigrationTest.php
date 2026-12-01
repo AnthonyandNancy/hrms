@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\Lifecycle\Contracts\MigrationRoleReferenceReader as LifecycleRoleReferenceReader;
+use App\Modules\Workflow\Contracts\MigrationRoleReferenceReader as WorkflowRoleReferenceReader;
+use App\Modules\Workflow\Models\CaseModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -100,7 +103,103 @@ final class V27IamMigrationTest extends TestCase
         $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
 
         self::assertSame(['MISSING_SYNTHETIC_ROLE'], array_column($plan['unknown_role_references'], 'role_code'));
-        self::assertStringContainsString('references unknown roles', implode(' ', $plan['blocking_reasons']));
+        self::assertSame(['MISSING_SYNTHETIC_ROLE'], array_column($plan['unresolved_role_mappings'], 'role_code'));
+        self::assertStringContainsString('unknown or non-canonical raw role codes', implode(' ', $plan['blocking_reasons']));
+    }
+
+    public function test_catalog_template_code_without_installed_role_is_unresolved_not_a_mapping(): void
+    {
+        DB::table('workflow_templates')->insert([
+            'code' => 'synthetic.workflow.template-only',
+            'name' => 'Synthetic template-only workflow',
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'definition_json' => json_encode(['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN']]]], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+
+        self::assertSame(0, $plan['approved_role_mapping_count']);
+        self::assertSame('HR_ADMIN', $plan['unresolved_role_mappings'][0]['role_code']);
+        self::assertSame('workflow_templates.definition_json', $plan['unresolved_role_mappings'][0]['source']);
+        self::assertFalse($plan['unresolved_role_mappings'][0]['installed_current_role']);
+        self::assertTrue($plan['unresolved_role_mappings'][0]['template_candidate']);
+        self::assertSame('REVIEW_REQUIRED', $plan['unresolved_role_mappings'][0]['status']);
+        self::assertStringContainsString('no approved legacy role mapping', implode(' ', $plan['blocking_reasons']));
+    }
+
+    public function test_installed_current_role_with_unapproved_legacy_mapping_is_review_required(): void
+    {
+        DB::table('roles')->insert([
+            'code' => 'HR_ADMIN',
+            'name' => 'Synthetic current HR administrator',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic review fixture',
+            'expires_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workflow_templates')->insert([
+            'code' => 'synthetic.workflow.installed-role',
+            'name' => 'Synthetic installed-role workflow',
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'definition_json' => json_encode(['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN']]]], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+
+        self::assertSame([], $plan['unknown_role_references']);
+        self::assertSame('HR_ADMIN', $plan['unresolved_role_mappings'][0]['role_code']);
+        self::assertTrue($plan['unresolved_role_mappings'][0]['installed_current_role']);
+        self::assertTrue($plan['unresolved_role_mappings'][0]['template_candidate']);
+        self::assertSame('REVIEW_REQUIRED', $plan['unresolved_role_mappings'][0]['status']);
+        self::assertStringContainsString('no approved legacy role mapping', implode(' ', $plan['blocking_reasons']));
+    }
+
+    public function test_workflow_reader_preserves_raw_whitespace_in_role_codes(): void
+    {
+        DB::table('workflow_templates')->insert([
+            'code' => 'synthetic.workflow.padded-role',
+            'name' => 'Synthetic padded-role workflow',
+            'version' => 1,
+            'status' => 'PUBLISHED',
+            'definition_json' => json_encode(['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => ' HR_ADMIN ']]]], JSON_THROW_ON_ERROR),
+            'created_at' => now(),
+        ]);
+
+        $references = app(WorkflowRoleReferenceReader::class)->roleReferences();
+
+        self::assertContains(' HR_ADMIN ', array_column($references, 'role_code'));
+    }
+
+    public function test_lifecycle_reader_reports_lifecycle_owned_case_snapshot_references(): void
+    {
+        CaseModel::query()->create([
+            'case_no' => 'SYNTHETIC-MIGRATION-001',
+            'type' => 'SYNTHETIC',
+            'subject_type' => 'SYNTHETIC',
+            'subject_id' => null,
+            'title' => 'Synthetic lifecycle-owned case',
+            'payload_json' => [],
+            'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
+            'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+            'requester_user_id' => 1,
+            'template_id' => null,
+            'template_version' => 1,
+            'template_snapshot_json' => ['nodes' => [['assignee_rule' => ['type' => 'ROLE', 'role_code' => 'CASE_ROLE_NOT_INSTALLED']]]],
+            'business_date' => now()->toDateString(),
+        ]);
+
+        $references = app(LifecycleRoleReferenceReader::class)->roleReferences();
+
+        self::assertContains('cases.template_snapshot_json', array_column($references, 'source'));
+        self::assertContains('CASE_ROLE_NOT_INSTALLED', array_column($references, 'role_code'));
     }
 
     public function test_apply_without_backup_confirmation_and_reason_is_rejected(): void
@@ -134,7 +233,8 @@ final class V27IamMigrationTest extends TestCase
             '--backup-confirmed' => true,
             '--reason' => 'Synthetic isolated SQLite test only',
         ])
-            ->expectsOutputToContain('references unknown roles')
+            ->expectsOutputToContain('unknown or non-canonical raw role codes')
+            ->expectsOutputToContain('no approved legacy role mapping')
             ->assertExitCode(1);
 
         self::assertSame($before, DB::table('roles')->count());

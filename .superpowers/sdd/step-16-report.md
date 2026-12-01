@@ -15,17 +15,20 @@ RED command: `cd backend && ../.tools/php/php.exe -d memory_limit=1G vendor/bin/
 
 - Corrected-feature RED: 4 errors / 4 tests: three `CommandNotFoundException: iam:migrate-v27`; one `BindingResolutionException: Target class App\Modules\IAM\Services\V27IamMigrationPlanner does not exist`.
 - Earlier first invocation also exposed incorrect fixture assumptions (`roles.tenant_id`, then `roles.is_template` absent in current post-V2.7 schema); fixed test setup before relying on the feature-missing RED.
-- GREEN on final slice: same test command, PHPUnit 12.5.45 / PHP 8.4.28, **7 tests / 21 assertions PASS**.
+- Initial inventory GREEN: PHPUnit 12.5.45 / PHP 8.4.28, 7 tests / 21 assertions PASS.
+- Review regression RED tests: `test_catalog_template_code_without_installed_role_is_unresolved_not_a_mapping` and `test_installed_current_role_with_unapproved_legacy_mapping_is_review_required` errored because `unresolved_role_mappings` was absent; `test_workflow_reader_preserves_raw_whitespace_in_role_codes` failed because `' HR_ADMIN '` had been trimmed; `test_lifecycle_reader_reports_lifecycle_owned_case_snapshot_references` failed because the Lifecycle reader did not inspect `cases.template_snapshot_json`.
+- Review regression GREEN: same feature file now passes **11 tests / 39 assertions**. The unknown/noncanonical blocker tests assert raw codes stay in both unknown and unresolved lists; current installed/template candidates remain unresolved until exact row approval.
 - Tests use only the test runner's per-test in-memory SQLite (`DB_DATABASE=:memory:`). Dry-run and even fully supplied backup/reason `--apply` test compare IAM row counts before/after and observe no changes.
 
 ## Delivered scope
 
 - Added and registered `iam:migrate-v27 {--dry-run} {--backup-confirmed} {--apply} {--reason=}`.
 - Added `V27IamMigrationPlanner`: best-effort current-connection fingerprint, migration repository status, IAM schema/count inventory, installed capability grant review, and module-owned role reference scan.
-- Added and consumed read-only role reference contracts/readers within Workflow, Lifecycle, and Engagement; owners handle their own persistence/schema. Unknown historical `role_code`/`role_codes` values are listed and block cutover. Workflow node/template/snapshot data, Lifecycle role-like `assignee_role` values, and role-targeted Notice audiences are included. Source-defined Lifecycle labels `HR`, `IT`, `PAYROLL` are explicitly not IAM role identifiers; other unknown values are not remapped.
+- Added and consumed read-only role reference contracts/readers within Workflow, Lifecycle, and Engagement; owners query their own persistence. Workflow scans only its owned templates/nodes; Lifecycle scans Lifecycle-owned `cases.template_snapshot_json` plus lifecycle templates/tasks. Unknown and raw noncanonical role strings are preserved and block cutover. `unknown_role_references` includes any unmatched/noncanonical raw role; `unresolved_role_mappings` separately includes every raw role string without an explicitly approved exact legacy role mapping, including template-only and installed-current role codes. `approved_role_mapping_count` remains 0; code coincidence is never approval. Tests distinguish template-only `HR_ADMIN`, installed-current `HR_ADMIN` (still REVIEW_REQUIRED), unrelated missing role code, padded raw ` HR_ADMIN `, and Lifecycle-owned `cases.template_snapshot_json`. Source-defined Lifecycle labels `HR`, `IT`, `PAYROLL` are opaque assignee categories, not IAM roles.
 - `--apply` rejects absent `--backup-confirmed` and non-empty `--reason`, but even when both exist it exits nonzero as **`BLOCKED: MISSING_AUTHORITY_MAP; apply path is deliberately disabled`**, does not mutate, and reports inventory blockers.
-- Migration map: 225 rows (207 current `CapabilityCatalog` candidate rows, 14 code-owned role identity candidates, 3 reference-field rows, 1 legacy menu candidate), **all `REVIEW_REQUIRED`; zero `APPROVED`**. Candidate rows are not authoritative old→new migration mappings. Planner accepts only explicit same-code rows with `status=APPROVED`, and therefore currently yields `MISSING_AUTHORITY_MAP`.
+- Migration map: 225 rows total (207 capability candidates, 14 role identity candidates, 3 reference-field rows, 1 legacy menu candidate). Across all rows: **0 approved / 225 REVIEW_REQUIRED**; by kind, capability **0/207 approved**, role identity **0/14 approved**. Exact current/template role code is not treated as resolved without an explicit exact same-code ROLE row with `status=APPROVED`. Planner output includes `approved_role_mapping_count=0` and `unapproved_role_mapping_count` for unresolved historical refs.
 - Permission matrix: 1,510 populated rows derived from current generated resource contract/catalogs: page/action/API/service-action/capability/role-grant information and anchors/field ceilings. Every row is `REVIEW_REQUIRED`, not a validated legacy-grant disposition.
+- Corrected E02/E31/E32 per review: E02 repeat install/catalog sync idempotency; E31 real-browser four-entry measurements at multiple sizes; E32 legacy API/CLI/Web/fabricated-page authorization-bypass negative tests. All remain `NOT RUN`. The cited canonical `03_逐模块施工计划_全系统闭环验收.md` is absent/untracked in this checkout, so its original text could not be verified here; requirement intent is attributed to review. E31 widths/layout values cross-check the current V2.7 plan.
 - Added an evidence README and non-placeholder release checklist with R01–R09, E01–E32, and the canonical V2.3 M01–M21 module acceptance requirements explicitly dispositioned. The direct-coupling adjustment is documented in this report; no execution-plan log is included in the task commit.
 - Deliberately untouched shared commands: `InstallCommand`, `VerifySuperadminCommand`, `BindRoleCommand`, `SeedDemoCommand`; no production/snapshot install behavior changed.
 
@@ -33,11 +36,11 @@ RED command: `cd backend && ../.tools/php/php.exe -d memory_limit=1G vendor/bin/
 
 | Verification | Result |
 |---|---|
-| Target `V27IamMigrationTest.php` | PASS, 7 tests / 21 assertions (final run) |
+| Target `V27IamMigrationTest.php` | PASS, 11 tests / 39 assertions after review follow-up (latest run) |
 | Changed PHP `pint --test` | PASS, 13 files |
 | Changed PHP `phpstan analyse --no-progress` | PASS, `[OK] No errors` |
 | `php artisan capability:audit` | PASS, `Capability audit OK.` Existing warnings: 47 routes lack negative-test manifest entries. |
-| `php artisan arch:test` | PASS, scanned 873 module PHP files, `Module boundaries OK.` Seven non-blocking dynamic-table/owner warnings remain (three refer to dynamic table scans in this slice). |
+| `php artisan arch:test` | PASS, scanned 873 module PHP files, `Module boundaries OK.` Seven non-blocking dynamic-table/owner warnings remain (3 planner table-name loop warnings, 1 Lifecycle dynamic `cases` name warning, 3 Platform warnings). Workflow no longer reads Lifecycle-owned `cases`. |
 | `DB_CONNECTION=sqlite DB_DATABASE=:memory: APP_ENV=testing php artisan iam:migrate-v27 --dry-run` | PASS; empty in-memory DB reports all 11 IAM schema tables missing, `MISSING_AUTHORITY_MAP`, `mutation_enabled=false`, zero row counts, no writes. Synthetic only; not a representative source DB. |
 | `php artisan iam:migrate-v27 --help` | PASS; exact output confirms `--apply` description: `Request migration apply; currently always blocked`. |
 | `node deploy/scripts/openapi-lint.mjs` | PASS, 331 paths / 423 operations / OpenAPI 3.1.0. |

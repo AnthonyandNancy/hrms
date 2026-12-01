@@ -23,10 +23,10 @@ final class MigrationRoleReferenceReaderService implements MigrationRoleReferenc
                 continue;
             }
             foreach ((array) ($audience['role_codes'] ?? []) as $roleCode) {
-                if (! is_string($roleCode) || trim($roleCode) === '') {
+                if (! is_string($roleCode) || $roleCode === '') {
                     continue;
                 }
-                $code = trim($roleCode);
+                $code = $roleCode;
                 $signature = $code."\0notices.audience_json";
                 $references[$signature] = ($references[$signature] ?? 0) + 1;
             }
@@ -36,7 +36,7 @@ final class MigrationRoleReferenceReaderService implements MigrationRoleReferenc
         $result = [];
         foreach ($references as $signature => $count) {
             [$code, $source] = explode("\0", $signature, 2);
-            $result[] = ['role_code' => $code, 'source' => $source, 'reference_count' => $count];
+            $result[] = ['role_code' => $code, 'source' => $source, 'reference_count' => $count, 'canonical' => preg_match('/^[A-Z][A-Z0-9_]{2,63}$/D', $code) === 1];
         }
 
         return $result;

@@ -25,7 +25,7 @@ Every item below is required to be dispositioned with real evidence before GO. F
 | ID | Release acceptance evidence required | Current status |
 |---|---|---|
 | E01 | Empty-install, one protected SUPER_ADMIN, no demo/business data | NOT RUN |
-| E02 | Active superadmin authentication/recovery and expired/deactivated identity negatives | NOT RUN |
+| E02 | Repeat installation does not duplicate admins/reset passwords/overwrite ordinary roles; catalog sync repeat remains idempotent and does not reset ordinary roles (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, requirement wording supplied by reviewer) | NOT RUN |
 | E03 | Role mutation and user assignment lifecycle / revocation | NOT RUN |
 | E04 | Organization/module authority after upgrade | NOT RUN |
 | E05 | Employee identity/management scope survives unchanged | NOT RUN |
@@ -54,8 +54,8 @@ Every item below is required to be dispositioned with real evidence before GO. F
 | E28 | Application and all registered commands/contracts resolve after deployment | NOT RUN |
 | E29 | Backup restore trial reproduces source manifest and IAM history | NOT RUN |
 | E30 | Disposable-copy rehearsal repeats with the same reviewed mapping digest | NOT RUN |
-| E31 | On-call monitors and rollback/forward-fix owners acknowledge handover | NOT RUN |
-| E32 | Final independent security, product, data-owner and release sign-off | NOT RUN |
+| E31 | Four IAM entry points measured in a real browser at 1440, 1920, 1280, and 1024 widths; capture layout evidence and verify no single-character wraps, fixed action column, internal table horizontal scrolling, fixed overlay header/footer, 36px controls, and 24px page padding (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, values cross-checked against V2.7 implementation plan) | NOT RUN |
+| E32 | Negative tests prove authorization cannot be bypassed through legacy API, CLI, Web, or fabricated page/resource paths; each legacy entry rejects unauthorized actor/forged resource use (source requested by review: `03_逐模块施工计划_全系统闭环验收.md`; source file is absent from this checkout, requirement wording supplied by reviewer) | NOT RUN |
 
 ## 21-module real-data matrix
 
