@@ -62,6 +62,56 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('Synthetic history fixture', $result['history'][0]['reason']);
     }
 
+    public function test_replacement_reuses_binding_identity_and_keeps_omitted_binding_in_history(): void
+    {
+        [$actor] = $this->roleManager();
+        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => '2038-01-19 03:14:06']);
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->organization->knownUnits[21] = true;
+        $this->organization->knownUnits[35] = true;
+        $this->seedBindingRole('USER_BINDING_A', 'people.employee.read', 'department');
+        $this->seedBindingRole('USER_BINDING_B', 'time.attendance.read', 'department');
+        $service = app(UserRoleBindingService::class);
+        $initial = $service->replace(
+            (int) $target->id,
+            1,
+            $this->publishedCatalogVersion(),
+            [
+                ['role_code' => 'USER_BINDING_A', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]], 'valid_from' => '2026-11-23T00:00:00Z', 'valid_to' => '2027-01-01T00:00:00Z'],
+                ['role_code' => 'USER_BINDING_B', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]], 'valid_from' => '2026-11-23T00:00:00Z', 'valid_to' => '2027-01-01T00:00:00Z'],
+            ],
+            'Synthetic initial user bindings',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+        );
+        $bindingA = collect($initial['bindings'])->firstWhere('role_code', 'USER_BINDING_A');
+        $bindingB = collect($initial['bindings'])->firstWhere('role_code', 'USER_BINDING_B');
+
+        $updated = $service->replace(
+            (int) $target->id,
+            $initial['row_version'],
+            $initial['catalog_version'],
+            [[
+                'binding_id' => $bindingA['binding_id'],
+                'role_code' => 'USER_BINDING_A',
+                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]],
+                'valid_from' => '2026-11-23T00:00:00Z',
+                'valid_to' => '2027-01-01T00:00:00Z',
+            ]],
+            'Synthetic replacement and revoke',
+            (int) $actor->id,
+            Request::create('/test', 'PUT'),
+        );
+        $listed = $service->list($target->fresh());
+
+        $this->assertCount(1, $listed['current']);
+        $this->assertSame($bindingA['binding_id'], $listed['current'][0]['binding_id']);
+        $this->assertSame(35, $listed['current'][0]['parameters'][0]['anchor_id']);
+        $this->assertContains($bindingB['binding_id'], array_column($listed['history'], 'binding_id'));
+        $this->assertSame(3, $updated['auth_version']);
+        $this->assertSame(3, $updated['row_version']);
+    }
+
     public function test_invalid_second_binding_rolls_back_all_rows_and_user_version(): void
     {
         [$actor, $headers] = $this->roleManager();
