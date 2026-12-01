@@ -6,11 +6,13 @@ namespace App\Modules\Lifecycle\Providers;
 
 use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Lifecycle\Contracts\ExportTaskCanceller;
+use App\Modules\Lifecycle\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
 use App\Modules\Lifecycle\Contracts\TalentOnboardingDraftPort;
 use App\Modules\Lifecycle\Contracts\TurnoverDirectory;
 use App\Modules\Lifecycle\Services\EmploymentContractVersionLedgerService;
 use App\Modules\Lifecycle\Services\LifecycleService;
+use App\Modules\Lifecycle\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Lifecycle\Services\NullExportTaskCanceller;
 use App\Modules\Lifecycle\Services\TalentOnboardingDraftService;
 use App\Modules\Lifecycle\Services\UnavailableTurnoverDirectory;
@@ -45,6 +47,7 @@ final class LifecycleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bind(ExportTaskCanceller::class, NullExportTaskCanceller::class);
         $this->app->bind(EmploymentContractVersionLedger::class, EmploymentContractVersionLedgerService::class);
         $this->app->bind(OnboardingCaseCommand::class, LifecycleService::class);
