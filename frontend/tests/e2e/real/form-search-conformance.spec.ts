@@ -227,6 +227,60 @@ test.describe('V2.6 form and search conformance', () => {
     saveEvidence('leave-drawer-640', { overflow })
   })
 
+  test('contract search is bounded and has no standalone business-date hint', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 893 })
+    await page.goto('/hr/contracts')
+    const panel = page.locator('.search-panel').first()
+    await expect(panel).toBeVisible()
+
+    const geometry = await panel.evaluate((panelElement) => {
+      const grid = panelElement.querySelector<HTMLElement>('.search-panel__grid')
+      const field = grid?.querySelector<HTMLElement>('.search-field') ?? null
+      const label = field?.querySelector<HTMLElement>('.el-form-item__label') ?? null
+      const control = field?.querySelector<HTMLElement>('.el-form-item__content input') ?? null
+      const gridRect = grid?.getBoundingClientRect()
+      const fieldRect = field?.getBoundingClientRect()
+      const labelRect = label?.getBoundingClientRect()
+      const controlRect = control?.getBoundingClientRect()
+
+      return {
+        gridWidth: gridRect?.width ?? null,
+        fieldWidth: fieldRect?.width ?? null,
+        controlWidth: controlRect?.width ?? null,
+        labelRight: labelRect?.right ?? null,
+        controlLeft: controlRect?.left ?? null,
+        documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      }
+    })
+
+    expect(geometry.gridWidth).not.toBeNull()
+    expect(geometry.fieldWidth).not.toBeNull()
+    expect(geometry.controlWidth).not.toBeNull()
+    expect(geometry.labelRight).not.toBeNull()
+    expect(geometry.controlLeft).not.toBeNull()
+    expect(geometry.fieldWidth ?? Infinity).toBeLessThan((geometry.gridWidth ?? 0) * 0.5)
+    expect(geometry.controlWidth ?? Infinity).toBeLessThan((geometry.gridWidth ?? 0) * 0.5)
+    expect(geometry.labelRight ?? Infinity).toBeLessThanOrEqual(geometry.controlLeft ?? -Infinity)
+    expect(geometry.documentOverflowX).toBe(false)
+
+    await expect(page.locator('.contract-toolbar__asof')).toHaveCount(0)
+    await expect(page.getByText(/业务日期\s+\d{4}-\d{2}-\d{2}/)).toHaveCount(0)
+
+    await page.setViewportSize({ width: 640, height: 900 })
+    await page.reload()
+    await expect(page.locator('.search-panel').first()).toBeVisible()
+
+    const mobile = await page.locator('.search-panel__grid').first().evaluate((grid) => ({
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    }))
+
+    expect(mobile.columns).toBe(1)
+    expect(mobile.documentOverflowX).toBe(false)
+
+    saveEvidence('contract-search-width', { geometry, mobile })
+  })
+
   test('captures the conformance viewports', async ({ page }) => {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })

@@ -483,6 +483,13 @@ describe('shared field layout contracts', () => {
     expect(source).toMatch(/search-panel__actions[\s\S]{0,200}?min-height:\s*var\(--v25-control-height\)/)
   })
 
+  it('keeps a lone search field inside one responsive grid column', () => {
+    const source = sourceOf('SearchPanel.vue')
+    expect(source).not.toMatch(
+      /\.search-panel__grid\s*>\s*:only-child\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/s,
+    )
+  })
+
   it('keeps the business date picker root full width', () => {
     const source = sourceOf('BusinessDatePicker.vue')
     expect(source).toMatch(/width:\s*100%/)
@@ -503,17 +510,18 @@ describe('shared field layout contracts', () => {
     const offenders: string[] = []
     for (const file of modules) {
       const source = readFileSync(file, 'utf8')
-      const openTag = source.match(/<SearchPanel[\s\S]*?>/)
-      if (openTag === null) continue
-      const classAttr = openTag[0].match(/class="([^"]+)"/)
-      if (classAttr === null) continue
-      for (const cls of (classAttr[1] ?? '').split(/\s+/).filter(Boolean)) {
-        const ruleStart = source.indexOf('.' + cls + ' {')
-        if (ruleStart === -1) continue
-        const ruleEnd = source.indexOf('}', ruleStart)
-        const rule = source.slice(ruleStart, ruleEnd)
-        if (rule.includes('display: flex') || rule.includes('display: flex;')) {
-          offenders.push(file + ': .' + cls)
+      for (const openTagMatch of source.matchAll(/<SearchPanel\b[\s\S]*?>/g)) {
+        const openTag = openTagMatch[0]
+        const classAttr = openTag.match(/class="([^"]+)"/)
+        if (classAttr === null) continue
+        for (const cls of (classAttr[1] ?? '').split(/\s+/).filter(Boolean)) {
+          const ruleStart = source.indexOf('.' + cls + ' {')
+          if (ruleStart === -1) continue
+          const ruleEnd = source.indexOf('}', ruleStart)
+          const rule = source.slice(ruleStart, ruleEnd)
+          if (rule.includes('display: flex') || rule.includes('display: flex;')) {
+            offenders.push(file + ': .' + cls)
+          }
         }
       }
     }

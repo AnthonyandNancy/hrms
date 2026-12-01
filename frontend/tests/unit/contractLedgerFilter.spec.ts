@@ -207,4 +207,17 @@ describe('contract ledger filtering and workspace tabs', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/hr/contracts/41?employment_id=7')
   })
+
+  it('does not render a standalone business-date hint in any contract search tab', async () => {
+    for (const path of [
+      '/hr/contracts',
+      '/hr/contracts?tab=expiry',
+      '/hr/contracts?tab=templates',
+    ]) {
+      const wrapper = await mountAt(path)
+
+      expect(wrapper.find('.contract-toolbar__asof').exists()).toBe(false)
+      expect(wrapper.text()).not.toMatch(/业务日期\s+\d{4}-\d{2}-\d{2}/)
+    }
+  })
 })

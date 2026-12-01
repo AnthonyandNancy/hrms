@@ -126,13 +126,6 @@ function reset(): void {
   min-width: 0;
 }
 
-/* A field that is the only child of a multi-column grid should not be
-   stretched to a third of the row and then squeezed by its own label; give a
-   lone condition the full row so the label and control keep their rhythm. */
-.search-panel__grid > :only-child {
-  grid-column: 1 / -1;
-}
-
 .search-panel__actions {
   display: flex;
   justify-content: flex-end;

@@ -574,7 +574,6 @@ onBeforeUnmount(() => {
               :model-value="{ expiryWindow: expiryWindowDraft }"
               :defaults="{ expiryWindow: defaultExpirySearch.expiryWindow }"
               :loading="loading"
-              class="contract-toolbar__filters"
               aria-label="到期窗口筛选"
               submit-test-id="contract-expiry-submit"
               reset-test-id="contract-expiry-reset"
@@ -592,7 +591,6 @@ onBeforeUnmount(() => {
                 </el-radio-group>
               </SearchField>
             </SearchPanel>
-            <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
         </section>
 
@@ -619,7 +617,6 @@ onBeforeUnmount(() => {
                 />
               </SearchField>
             </SearchPanel>
-            <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
         </section>
 
@@ -850,19 +847,9 @@ onBeforeUnmount(() => {
   flex: 1 1 520px;
   min-width: min(360px, 100%);
 }
-.contract-toolbar__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.contract-toolbar__label,
-.contract-toolbar__asof {
+.contract-toolbar__label {
   color: var(--color-ink-muted);
   font-size: 11px;
-}
-.contract-toolbar__asof {
-  margin-left: auto;
 }
 .contract-filter {
   padding: 5px 10px;
@@ -931,10 +918,5 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   font-size: 12px;
-}
-@media (max-width: 760px) {
-  .contract-toolbar__asof {
-    margin-left: 0;
-  }
 }
 </style>
