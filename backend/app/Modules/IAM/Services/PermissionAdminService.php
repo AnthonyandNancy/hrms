@@ -97,6 +97,7 @@ final class PermissionAdminService
         private readonly RegisteredResourceCatalog $registered,
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
+        private readonly CatalogPublicationLock $publicationLock,
     ) {}
 
     /**
@@ -188,7 +189,7 @@ final class PermissionAdminService
      */
     public function create(array $data, int $actorId): array
     {
-        return DB::transaction(function () use ($data, $actorId): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($data, $actorId): array {
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $code = trim((string) ($data['code'] ?? ''));
 
@@ -257,7 +258,7 @@ final class PermissionAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -266,7 +267,7 @@ final class PermissionAdminService
      */
     public function update(string $code, array $data, int $expectedVersion, int $actorId): array
     {
-        return DB::transaction(function () use ($code, $data, $expectedVersion, $actorId): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $data, $expectedVersion, $actorId): array {
             $capability = $this->lockCapability($code);
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $this->assertVersion($capability, $expectedVersion);
@@ -332,7 +333,7 @@ final class PermissionAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -340,7 +341,7 @@ final class PermissionAdminService
      */
     public function activate(string $code, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null, ?string $reason = null): array
     {
-        return DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
             $capability = $this->lockCapability($code);
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $this->assertVersion($capability, $expectedVersion);
@@ -401,7 +402,7 @@ final class PermissionAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -409,7 +410,7 @@ final class PermissionAdminService
      */
     public function retire(string $code, int $expectedVersion, string $reason, int $actorId, ?int $expectedCatalogVersion = null): array
     {
-        return DB::transaction(function () use ($code, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
             $capability = $this->lockCapability($code);
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $this->assertVersion($capability, $expectedVersion);
@@ -467,7 +468,7 @@ final class PermissionAdminService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -475,7 +476,7 @@ final class PermissionAdminService
      */
     public function delete(string $code, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null): array
     {
-        return DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion): array {
             $capability = $this->lockCapability($code);
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $this->assertVersion($capability, $expectedVersion);
@@ -528,7 +529,7 @@ final class PermissionAdminService
                 'version' => $version,
                 'catalog_version' => $catalogVersion,
             ];
-        });
+        }));
     }
 
     /**
@@ -605,6 +606,14 @@ final class PermissionAdminService
 
         if (! $capability instanceof Capability) {
             throw new NotFoundOrForbiddenException;
+        }
+
+        $definition = $this->catalog->find($code);
+
+        if ($definition instanceof CapabilityDefinition && $definition->protected && ! (bool) $capability->protected) {
+            // Protection is compiled authority, not a DB-only toggle.
+            $capability->forceFill(['protected' => true])->save();
+            $capability->setAttribute('protected', true);
         }
 
         return $capability;
@@ -698,15 +707,28 @@ final class PermissionAdminService
             ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
 
         $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
-        IamCatalogRevision::query()->create([
-            'version' => $version,
-            'registry_digest' => $registryDigest,
-            'status' => 'PUBLISHED',
-            'actor_user_id' => $actorId,
-            'diff_json' => $diff,
-            'reason' => mb_substr(trim($reason), 0, 255),
-            'published_at' => $now,
-        ]);
+
+        try {
+            IamCatalogRevision::query()->create([
+                'version' => $version,
+                'registry_digest' => $registryDigest,
+                'status' => 'PUBLISHED',
+                'actor_user_id' => $actorId,
+                'diff_json' => $diff,
+                'reason' => mb_substr(trim($reason), 0, 255),
+                'published_at' => $now,
+            ]);
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (str_contains($exception->getMessage(), 'iam_catalog_revisions_version_unique')
+                || str_contains($exception->getMessage(), 'UNIQUE constraint failed: iam_catalog_revisions.version')) {
+                throw new ConflictException(
+                    'The IAM catalog changed since it was loaded.',
+                    ['reason' => 'CATALOG_VERSION_CONFLICT', 'current_catalog_version' => $this->catalogVersion()],
+                );
+            }
+
+            throw $exception;
+        }
 
         return $version;
     }
@@ -870,7 +892,7 @@ final class PermissionAdminService
     {
         $result = [];
 
-        foreach ($this->registered->apiCapabilities() as $apiCapability) {
+        foreach ([...$this->registered->apiCapabilities(), ...$this->registered->serviceApis()] as $apiCapability) {
             $api = (string) $apiCapability['api'];
 
             foreach ($apiCapability['capability_codes'] as $capability) {

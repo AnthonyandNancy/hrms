@@ -928,6 +928,7 @@ final class SyncCatalogCommand extends Command
             'sod_group' => $definition->sodGroup,
             'description' => $definition->description,
             'registry_ref' => $definition->registryRef,
+            'protected' => $definition->protected,
         ];
     }
 

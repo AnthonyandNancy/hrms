@@ -8,15 +8,14 @@ use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
-use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
@@ -41,9 +40,10 @@ final class PagePermissionService
         private readonly RegisteredResourceCatalog $registered,
         private readonly CapabilityCatalog $catalog,
         private readonly CapabilityAvailability $availability,
-        private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuthorizationMaterializer $materializer,
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
+        private readonly CatalogPublicationLock $publicationLock,
     ) {}
 
     /**
@@ -66,7 +66,7 @@ final class PagePermissionService
      */
     public function replace(string $pageCode, array $data, int $expectedVersion, int $actorId): array
     {
-        return DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
             $page = IamPage::query()->where('page_code', $pageCode)->lockForUpdate()->first();
 
             if (! $page instanceof IamPage) {
@@ -244,7 +244,7 @@ final class PagePermissionService
             );
 
             return $after;
-        });
+        }));
     }
 
     /**
@@ -450,7 +450,7 @@ final class PagePermissionService
                 ->map(static fn (mixed $value): string => (string) $value)
                 ->all();
             $readUse = in_array($readCapability, [$capability], true) || $readPages !== [];
-            $isServiceOwned = isset($serviceOwned[$capability]) || ! isset($pageOwned[$capability]);
+            $isServiceOwned = isset($serviceOwned[$capability]);
             $usedElsewhere = $otherPages !== [] || $readUse || $isServiceOwned;
 
             $sharedImpact[] = [
@@ -513,17 +513,9 @@ final class PagePermissionService
             return $result;
         }
 
-        $userRoleRows = UserRole::query()
+        $rebuildUserIds = UserRole::query()
             ->whereIn('role_code', $roleCodes)
             ->orderBy('user_id')
-            ->get();
-        $sourceKeys = $userRoleRows
-            ->pluck('binding_key')
-            ->filter(static fn (mixed $value): bool => is_string($value) && trim($value) !== '')
-            ->map(static fn (mixed $value): string => (string) $value)
-            ->values()
-            ->all();
-        $rebuildUserIds = $userRoleRows
             ->pluck('user_id')
             ->map(static fn (mixed $value): int => (int) $value)
             ->unique()
@@ -535,24 +527,16 @@ final class PagePermissionService
             ->whereIn('role_code', $roleCodes)
             ->delete();
 
-        $bindingQuery = AuthorityBinding::query()
-            ->whereIn('principal_id', $rebuildUserIds)
-            ->whereIn('capability_code', $capabilities);
-        if ($sourceKeys === []) {
-            $bindingQuery->where('source_type', 'ROLE');
-        } else {
-            $bindingQuery->where(static function ($query) use ($sourceKeys): void {
-                $query->whereIn('source_binding_key', $sourceKeys)
-                    ->orWhere('source_type', 'ROLE');
-            });
-        }
-        $result['authority_bindings_deleted'] = $bindingQuery->delete();
+        // Role-derived authority is owned by AuthorizationMaterializer. Rebuild
+        // from current role definitions so a capability still granted by
+        // another role survives this cleanup.
+        foreach ($rebuildUserIds as $userId) {
+            $user = User::query()->whereKey($userId)->first();
 
-        if ($rebuildUserIds !== []) {
-            $result['users_rebuilt'] = $this->snapshot->replayUsers(
-                $rebuildUserIds,
-                'iam.page.permissions.orphans.removed',
-            );
+            if ($user instanceof User) {
+                $this->materializer->rebuildForUser($user, 'iam.page.permissions.orphans.removed');
+                $result['users_rebuilt']++;
+            }
         }
 
         return $result;
@@ -878,15 +862,28 @@ final class PagePermissionService
             ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
 
         $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
-        IamCatalogRevision::query()->create([
-            'version' => $version,
-            'registry_digest' => $registryDigest,
-            'status' => 'PUBLISHED',
-            'actor_user_id' => $actorId,
-            'diff_json' => $diff,
-            'reason' => mb_substr(trim($reason), 0, 255),
-            'published_at' => $now,
-        ]);
+
+        try {
+            IamCatalogRevision::query()->create([
+                'version' => $version,
+                'registry_digest' => $registryDigest,
+                'status' => 'PUBLISHED',
+                'actor_user_id' => $actorId,
+                'diff_json' => $diff,
+                'reason' => mb_substr(trim($reason), 0, 255),
+                'published_at' => $now,
+            ]);
+        } catch (\Illuminate\Database\QueryException $exception) {
+            if (str_contains($exception->getMessage(), 'iam_catalog_revisions_version_unique')
+                || str_contains($exception->getMessage(), 'UNIQUE constraint failed: iam_catalog_revisions.version')) {
+                throw new ConflictException(
+                    'The IAM catalog changed since it was loaded.',
+                    ['reason' => 'CATALOG_VERSION_CONFLICT', 'current_catalog_version' => $this->catalogVersion()],
+                );
+            }
+
+            throw $exception;
+        }
 
         return $version;
     }

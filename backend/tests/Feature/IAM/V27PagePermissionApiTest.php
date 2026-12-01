@@ -401,7 +401,12 @@ final class V27PagePermissionApiTest extends TestCase
             'role_code' => (string) $role->code,
             'capability_code' => 'time.shift.manage',
         ]);
-        $this->assertDatabaseMissing('authority_bindings', ['id' => (int) $binding->id]);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => (int) $actor->id,
+            'capability_code' => 'time.shift.manage',
+            'auth_version' => (int) $actor->fresh()->auth_version,
+            'source_type' => 'ROLE',
+        ]);
         $this->assertDatabaseMissing('iam_page_actions', [
             'page_code' => 'attendance',
             'action_key' => 'attendance.shift.create',

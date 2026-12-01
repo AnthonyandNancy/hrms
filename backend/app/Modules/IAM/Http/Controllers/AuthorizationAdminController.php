@@ -44,37 +44,10 @@ final class AuthorizationAdminController
     public function roles(): JsonResponse
     {
         $roles = Role::query()
-            ->orderBy('kind')
+            ->orderByDesc('kind')
             ->orderBy('code')
             ->get()
-            ->map(function (Role $role): array {
-                /** @var Role $role */
-                $grants = RoleCapability::query()
-                    ->where('role_code', $role->code)
-                    ->orderBy('capability_code')
-                    ->get()
-                    ->map(static fn (RoleCapability $grant): array => [
-                        'capability' => $grant->capability_code,
-                        'anchor_type' => $grant->anchor_type,
-                        'field_profile' => $grant->field_profile,
-                    ])->all();
-
-                return [
-                    'code' => $role->code,
-                    'name' => $role->name,
-                    'kind' => (string) $role->kind,
-                    'status' => (string) $role->status,
-                    'protected' => $role->isProtected(),
-                    'purpose' => $role->purpose,
-                    'expires_at' => $role->expires_at instanceof \Carbon\CarbonInterface ? $role->expires_at->toIso8601ZuluString() : null,
-                    'capabilities' => $grants,
-                    'page_count' => RolePage::query()->where('role_code', $role->code)->count(),
-                    'member_count' => UserRole::query()
-                        ->where('role_code', $role->code)
-                        ->distinct()
-                        ->count('user_id'),
-                ];
-            })
+            ->map(fn (Role $role): array => $this->roleRow($role))
             ->all();
 
         return ApiResponse::ok(['roles' => $roles]);

@@ -4362,18 +4362,23 @@ components:
       required:
         - code
         - name
-        - is_template
+        - kind
+        - status
+        - protected
         - version
         - purpose
         - expires_at
         - capabilities
       properties:
-        code:
+        code: { type: string }
+        name: { type: string }
+        kind:
           type: string
-        name:
+          enum: [PROTECTED, NORMAL, TEMPORARY]
+        status:
           type: string
-        is_template:
-          type: boolean
+          enum: [DRAFT, ACTIVE, DISABLED, RETIRED]
+        protected: { type: boolean }
         version:
           type: integer
           minimum: 1
@@ -4390,12 +4395,36 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RoleCapabilityGrant"
-        page_count:
-          type: integer
-          minimum: 0
-        member_count:
-          type: integer
-          minimum: 0
+        capability_count: { type: integer, minimum: 0 }
+        page_count: { type: integer, minimum: 0 }
+        member_count: { type: integer, minimum: 0 }
+        active_member_count: { type: integer, minimum: 0 }
+        counts:
+          type: object
+          required: [capabilities, pages, members, active_members]
+          properties:
+            capabilities: { type: integer, minimum: 0 }
+            pages: { type: integer, minimum: 0 }
+            members: { type: integer, minimum: 0 }
+            active_members: { type: integer, minimum: 0 }
+        last_superadmin_safe:
+          type: object
+          required: [is_super_admin, is_last_super_admin, can_assign_users, can_edit, can_disable, can_delete]
+          properties:
+            is_super_admin: { type: boolean }
+            is_last_super_admin: { type: boolean }
+            can_assign_users: { type: boolean }
+            can_edit: { type: boolean }
+            can_disable: { type: boolean }
+            can_delete: { type: boolean }
+        actions:
+          type: object
+          additionalProperties: { type: boolean }
+        blockers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
     RolePage:
       type: object
       required: [page_code, path, menu_group, menu_label, required_capability]

@@ -260,7 +260,6 @@ final class V27PermissionAdminApiTest extends TestCase
             'state' => 'ACTIVE',
         ]);
 
-        Capability::query()->whereKey('iam.permission.read')->update(['protected' => true]);
         $protected = Capability::query()->whereKey('iam.permission.read')->firstOrFail();
         $this->postJson('/v1/system/permissions/iam.permission.read/retire', [
             'expected_version' => (int) $protected->version,
@@ -323,6 +322,32 @@ final class V27PermissionAdminApiTest extends TestCase
             'aggregate_type' => 'capability',
             'aggregate_id' => 'time.attendance.manage',
         ]);
+    }
+
+    public function test_role_grants_reject_a_retired_capability_even_when_requested_directly(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $target = $this->getJson('/v1/system/permissions/time.attendance.manage')->assertOk()->json('data');
+        $this->postJson('/v1/system/permissions/time.attendance.manage/retire', [
+            'expected_version' => $target['version'],
+            'catalog_version' => $target['catalog_version'],
+            'reason' => '停用合成考勤维护权限。',
+        ], $this->writeHeaders($headers, 'permission-inactive-role-check-retire'))
+            ->assertOk();
+
+        $this->postJson('/v1/roles', [
+            'code' => 'INACTIVE_CAPABILITY_ROLE',
+            'name' => '合成失效能力角色',
+            'purpose' => 'Synthetic inactive capability role.',
+            'owner' => (int) $actor->id,
+            'capabilities' => [[
+                'capability' => 'time.attendance.manage',
+                'anchor_type' => AnchorType::COMPANY->value,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+        ], $this->writeHeaders($headers, 'role-inactive-capability-create'))
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'CAPABILITY_NOT_ACTIVE');
     }
 
     public function test_delete_is_limited_to_unreferenced_drafts(): void

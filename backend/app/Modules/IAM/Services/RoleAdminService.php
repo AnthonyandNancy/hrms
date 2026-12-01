@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
@@ -30,6 +31,7 @@ final class RoleAdminService
 
     public function __construct(
         private readonly CapabilityCatalog $catalog,
+        private readonly CapabilityAvailability $availability,
         private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
     ) {}
@@ -293,6 +295,14 @@ final class RoleAdminService
                     ["capabilities.{$index}.capability" => ['Unknown capability code.']],
                     'The given data was invalid.',
                     ['reason' => 'UNKNOWN_CAPABILITY'],
+                );
+            }
+
+            if (! $this->availability->isActive($code)) {
+                throw new ValidationException(
+                    ["capabilities.{$index}.capability" => ['This capability is not active in the published catalog.']],
+                    'The given data was invalid.',
+                    ['reason' => 'CAPABILITY_NOT_ACTIVE', 'capability' => $code],
                 );
             }
 

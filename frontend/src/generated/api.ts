@@ -8393,14 +8393,40 @@ export interface components {
         RoleDefinition: {
             code: string;
             name: string;
-            is_template: boolean;
+            /** @enum {string} */
+            kind: "PROTECTED" | "NORMAL" | "TEMPORARY";
+            /** @enum {string} */
+            status: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            protected: boolean;
             version: number;
             purpose: string | null;
             /** Format: date-time */
             expires_at: string | null;
             capabilities: components["schemas"]["RoleCapabilityGrant"][];
+            capability_count?: number;
             page_count?: number;
             member_count?: number;
+            active_member_count?: number;
+            counts?: {
+                capabilities: number;
+                pages: number;
+                members: number;
+                active_members: number;
+            };
+            last_superadmin_safe?: {
+                is_super_admin: boolean;
+                is_last_super_admin: boolean;
+                can_assign_users: boolean;
+                can_edit: boolean;
+                can_disable: boolean;
+                can_delete: boolean;
+            };
+            actions?: {
+                [key: string]: boolean;
+            };
+            blockers?: {
+                [key: string]: unknown;
+            }[];
         };
         RolePage: {
             page_code: string;
