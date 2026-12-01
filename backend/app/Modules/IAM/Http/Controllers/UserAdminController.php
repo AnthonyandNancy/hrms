@@ -18,6 +18,7 @@ use App\Modules\IAM\Services\PasswordHasher;
 use App\Modules\IAM\Services\RoleAssignmentRevalidationHook;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Modules\IAM\Services\SessionManager;
+use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Contracts\PeopleEmploymentWriter;
 use App\Modules\People\Contracts\PeopleWorkspaceDirectory;
@@ -50,6 +51,7 @@ final class UserAdminController
         private readonly PeopleEmploymentWriter $employments,
         private readonly CompanyBusinessDate $businessDates,
         private readonly AdminProtectionGuard $adminProtection,
+        private readonly UserRoleBindingService $roleBindings,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -276,6 +278,51 @@ final class UserAdminController
             'status' => $result['status'],
             'auth_version' => $result['auth_version'],
         ]);
+    }
+
+    public function roleBindings(Request $request, int $id): JsonResponse
+    {
+        $target = User::query()->whereKey($id)->first();
+        if (! $target instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return ApiResponse::ok($this->roleBindings->list($target));
+    }
+
+    public function replaceRoleBindings(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:1'],
+            'catalog_version' => ['required', 'integer', 'min:0'],
+            'bindings' => ['present', 'array'],
+            'bindings.*.binding_id' => ['sometimes', 'string', 'size:26'],
+            'bindings.*.role_code' => ['required', 'string', 'max:64'],
+            'bindings.*.parameters' => ['sometimes', 'array'],
+            'bindings.*.parameters.*.key' => ['required_with:bindings.*.parameters', 'string', 'max:64'],
+            'bindings.*.parameters.*.anchor_type' => ['required_with:bindings.*.parameters', 'string', 'max:24'],
+            'bindings.*.parameters.*.anchor_id' => ['required_with:bindings.*.parameters', 'integer', 'min:1'],
+            'bindings.*.valid_from' => ['sometimes', 'date'],
+            'bindings.*.valid_to' => ['sometimes', 'nullable', 'date'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        $target = User::query()->whereKey($id)->first();
+        if (! $target instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = $this->roleBindings->replace(
+            userId: $id,
+            expectedVersion: (int) $validated['expected_version'],
+            catalogVersion: (int) $validated['catalog_version'],
+            bindings: $validated['bindings'],
+            reason: (string) $validated['reason'],
+            actorUserId: (int) $principal->userId(),
+            request: $request,
+        );
+
+        return ApiResponse::ok($result);
     }
 
     public function assignRole(Request $request, int $id): JsonResponse
