@@ -13,12 +13,14 @@ const resourceGet = vi.fn()
 const resourcePost = vi.fn()
 const resourcePatch = vi.fn()
 const resourceDelete = vi.fn()
+const resourcePut = vi.fn()
 
 vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resourceGet(...args),
   resourcePost: (...args: unknown[]) => resourcePost(...args),
   resourcePatch: (...args: unknown[]) => resourcePatch(...args),
   resourceDelete: (...args: unknown[]) => resourceDelete(...args),
+  resourcePut: (...args: unknown[]) => resourcePut(...args),
 }))
 
 const users = [
@@ -113,7 +115,7 @@ const OverlayStub = defineComponent({
 function sessionWith(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({ status: 'authenticated', capabilities, principal: { userId: 1, tenantTimezone: 'Asia/Shanghai' } as never })
 }
 
 beforeEach(() => {
@@ -121,9 +123,17 @@ beforeEach(() => {
   resourcePost.mockReset()
   resourcePatch.mockReset()
   resourceDelete.mockReset()
+  resourcePut.mockReset()
   resourceGet.mockImplementation((path: string) => {
     if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
-    if (path === '/v1/roles') return Promise.resolve({ roles })
+    if (path === '/v1/users/12/role-bindings') return Promise.resolve({
+      user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' },
+      expected_version: 3, catalog_version: 12,
+      current: users[0]!.roles.map((role) => ({ binding_id: '01JROLE00000000000000000001', role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
+      user_id: 12,
+      history: [],
+    })
+    if (path === '/v1/roles') return Promise.resolve({ roles: roles.map((role) => ({ ...role, parameters: role.code === 'HR_ADMIN' ? [] : role.code === 'PAYROLL_SPECIALIST' ? [{ key: 'department', anchor_type: 'ORG_UNIT' }, { key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] : [] })) })
     if (path === '/v1/users/12/permissions-preview') return Promise.resolve(preview)
     if (path === '/v1/employees') {
       return Promise.resolve({ items: [{ employment_id: 88, employee_no: 'E1001', person_name: '爱丽丝（合成）' }] })
@@ -133,6 +143,7 @@ beforeEach(() => {
   resourcePost.mockResolvedValue({})
   resourcePatch.mockResolvedValue({})
   resourceDelete.mockResolvedValue({})
+  resourcePut.mockResolvedValue({})
 })
 
 async function mountPage(capabilities = ALL_CAPABILITIES) {
@@ -144,6 +155,9 @@ async function mountPage(capabilities = ALL_CAPABILITIES) {
         ElDialog: OverlayStub,
         ElPagination: true,
         FormDrawer: FormDrawerStub,
+        DepartmentPicker: true,
+        CasePicker: true,
+        PayrollRunPicker: true,
       },
     },
   })
@@ -165,21 +179,43 @@ describe('system users permissions management', () => {
     expect(wrapper.find('[data-testid="user-roles"]').text()).not.toBe('未分配')
   })
 
+  it('loads user binding current and history then persists a whole replacement with one versioned PUT', async () => {
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
+    await flushPromises()
+    expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
+    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
+    await wrapper.get('[data-testid="binding-to-0"]').setValue('2027-02-01T00:00')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic atomic assignment')
+    await buttonByText(wrapper, '保存').trigger('click')
+    await flushPromises()
+    expect(resourcePut).toHaveBeenCalledTimes(1)
+    expect(resourcePut.mock.calls[0]?.[0]).toBe('/v1/users/12/role-bindings')
+    expect(resourcePut.mock.calls[0]?.[1]).toMatchObject({
+      expected_version: 3, catalog_version: 12, reason: 'Synthetic atomic assignment',
+      bindings: [expect.objectContaining({
+        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01T00:00:00.000Z', valid_to: '2027-02-01T00:00:00.000Z',
+      })],
+    })
+    expect(resourcePut.mock.calls[0]?.[2]).toMatchObject({ idempotencyKey: expect.any(String) })
+  })
+
   it('assigns a selected role with a reason and idempotency key', async () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
+    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').trigger('click')
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic acceptance assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(resourcePost).toHaveBeenCalledWith(
-      '/v1/users/12/roles',
-      expect.objectContaining({ role_code: 'HR_ADMIN', reason: 'Synthetic acceptance assignment' }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('role-assign-12-HR_ADMIN') }),
-    )
+    expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
+      expected_version: 3, catalog_version: 12, reason: 'Synthetic acceptance assignment',
+      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN', parameters: [] })]),
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(resourcePost).not.toHaveBeenCalled()
+    expect(resourceDelete).not.toHaveBeenCalled()
   })
 
   it('requires and submits binding anchors for org and payroll-run roles', async () => {
@@ -187,27 +223,33 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"] .el-checkbox__original').setValue(true)
+    await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"]').trigger('click')
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic scoped role assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('组织单元')
-    expect(resourcePost).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('请选择每项授权的业务范围')
+    expect(resourcePut).not.toHaveBeenCalled()
 
-    await wrapper.find('[data-testid="role-anchor-PAYROLL_SPECIALIST-ORG_UNIT"]').setValue('3')
-    await wrapper.find('[data-testid="role-anchor-PAYROLL_SPECIALIST-PAYROLL_RUN"]').setValue('7')
+    await wrapper.findComponent({ name: 'DepartmentPicker' }).vm.$emit('update:modelValue', 3)
+    await wrapper.findComponent({ name: 'PayrollRunPicker' }).vm.$emit('update:modelValue', 7)
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(resourcePost).toHaveBeenCalledWith(
-      '/v1/users/12/roles',
+    expect(resourcePut).toHaveBeenCalledWith(
+      '/v1/users/12/role-bindings',
       expect.objectContaining({
-        role_code: 'PAYROLL_SPECIALIST',
+        expected_version: 3, catalog_version: 12,
+        bindings: expect.arrayContaining([expect.objectContaining({
+          role_code: 'PAYROLL_SPECIALIST',
+          parameters: [
+            { key: 'department', anchor_type: 'ORG_UNIT', anchor_id: 3 },
+            { key: 'payroll_run', anchor_type: 'PAYROLL_RUN', anchor_id: 7 },
+          ],
+        })]),
         reason: 'Synthetic scoped role assignment',
-        binding_anchors: { ORG_UNIT: 3, PAYROLL_RUN: 7 },
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('role-assign-12-PAYROLL_SPECIALIST') }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
   })
 
@@ -223,14 +265,15 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic revocation')
-    await wrapper.find('[data-testid="role-remove-HR_SPECIALIST"]').trigger('click')
+    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(resourceDelete).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/users/12/roles/HR_SPECIALIST'),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('role-revoke-12-HR_SPECIALIST') }),
-    )
+    expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
+      expected_version: 3, catalog_version: 12, bindings: [], reason: 'Synthetic revocation',
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(resourcePost).not.toHaveBeenCalled()
+    expect(resourceDelete).not.toHaveBeenCalled()
   })
 
   it('shows Chinese status, display name, employee binding and last login without tenant or legal-entity columns', async () => {
@@ -305,8 +348,8 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
-    await wrapper.find('[data-testid="role-remove-HR_SPECIALIST"]').trigger('click')
+    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').trigger('click')
+    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
     await flushPromises()
 
     const diff = wrapper.find('[data-testid="role-diff"]').text()
@@ -319,15 +362,12 @@ describe('system users permissions management', () => {
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(resourcePost).toHaveBeenCalledWith(
-      '/v1/users/12/roles',
-      expect.objectContaining({ role_code: 'HR_ADMIN', reason: 'Synthetic role diff' }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('role-assign-12-HR_ADMIN') }),
-    )
-    expect(resourceDelete).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/users/12/roles/HR_SPECIALIST'),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('role-revoke-12-HR_SPECIALIST') }),
-    )
+    expect(resourcePut).toHaveBeenCalledExactlyOnceWith('/v1/users/12/role-bindings', expect.objectContaining({
+      expected_version: 3, catalog_version: 12, reason: 'Synthetic role diff',
+      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN', parameters: [] })]),
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(resourcePost).not.toHaveBeenCalled()
+    expect(resourceDelete).not.toHaveBeenCalled()
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(2)
   })
 
@@ -374,24 +414,26 @@ describe('system users permissions management', () => {
   })
 
   it('shows a Chinese role conflict and refreshes the list after a conflict', async () => {
-    resourcePost.mockRejectedValueOnce(
-      new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
-        status: 422,
-        details: { reason: 'LAST_ENABLED_ADMIN_PROTECTED' },
+    resourcePut.mockRejectedValueOnce(
+      new ApiError('CONFLICT', 'Conflict.', {
+        status: 409,
+        details: { reason: 'STALE_VERSION' },
       }),
     )
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"] .el-checkbox__original').setValue(true)
+    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic conflict')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('最后一名可用系统管理员')
+    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('授权已发生变化')
     expect(wrapper.text()).not.toContain('Conflict.')
-    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(2)
+    expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({ bindings: [], reason: 'Synthetic conflict' }), expect.any(Object))
+    expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
+    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(1)
   })
 
   it('confirms revoking every session by display name and uses the audited status command', async () => {

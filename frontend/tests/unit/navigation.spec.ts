@@ -4,6 +4,7 @@ import { PAGE_REGISTRY } from '@/router/registry'
 import {
   NAVIGATION,
   buildMenu,
+  navigationFromServer,
   can,
   firstAllowedPath,
   visibleCaseActions,
@@ -261,6 +262,16 @@ describe('menu-only navigation model', () => {
     expect(menu).toHaveLength(17)
     expect(new Set(children.map((page) => page.name)).size).toBe(children.length)
     expect(children.every((page) => page.menu !== null)).toBe(true)
+  })
+})
+
+describe('server navigation adapter', () => {
+  it('keeps server labels, routes and visible membership without static grouping inference', () => {
+    const page = { kind: 'page' as const, key: 'custom', page_code: 'custom', path: '/custom', label: '服务器菜单标题', icon: 'Lock', order: 3, capability: 'unrelated.capability' }
+    const directory = { kind: 'directory' as const, key: 'CUSTOM', label: '服务端自定义分组', path: '/custom', icon: 'Lock', order: 11, expandable: true, pages: [], children: [page] }
+    const [workspace, group] = navigationFromServer([directory])
+    expect(workspace?.key).toBe('workspace')
+    expect(group).toMatchObject({ key: 'CUSTOM', label: '服务端自定义分组', children: [{ label: '服务器菜单标题', path: '/custom', capability: 'unrelated.capability' }] })
   })
 })
 

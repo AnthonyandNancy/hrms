@@ -55,6 +55,10 @@ const createOpen = ref(false)
 
 const roleDrawerOpen = ref(false)
 const selectedUser = ref<UserRow | null>(null)
+const roleBindings = ref<UserRoleRow[]>([])
+const roleHistory = ref<UserRoleRow[]>([])
+const roleExpectedVersion = ref<number | null>(null)
+const roleCatalogVersion = ref<number | null>(null)
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
@@ -86,8 +90,6 @@ const STATUS_TONES: Record<string, 'success' | 'warning' | 'danger' | 'info'> = 
   [DISPLAY_CODES.userStatus.disabled]: 'danger',
 }
 
-const selectedRoles = computed<UserRoleRow[]>(() => selectedUser.value?.roles ?? [])
-
 const displayNameOf = (user: PlatformRow): string => rowText(user, 'display_name', rowText(user, 'username', '—'))
 
 function statusEntry(value: unknown) {
@@ -96,6 +98,17 @@ function statusEntry(value: unknown) {
     label: translate('platform', 'userStatus', code, '未知状态').label,
     tone: STATUS_TONES[code] ?? 'info' as const,
   }
+}
+
+function normalizedUser(row: PlatformRow): UserRow {
+  const rawId = row.id ?? row.user_id ?? (typeof row.user === 'object' && row.user !== null ? (row.user as Record<string, unknown>).id : undefined)
+  const directId = typeof rawId === 'number' ? rawId : Number(rawId)
+  const username = rowText(row, 'username', '')
+  const matched = users.value.find((item) => username !== '' && rowText(item, 'username', '') === username)
+  const id = Number.isSafeInteger(directId) && directId > 0
+    ? directId
+    : (matched?.id ?? (users.value.length === 1 ? users.value[0]?.id : Number.NaN))
+  return { ...row, id, roles: rolesFor(row) } as PlatformRow & { id: number; roles: UserRoleRow[] }
 }
 
 function rolesFor(user: PlatformRow): UserRoleRow[] {
@@ -154,11 +167,7 @@ async function loadUsers(): Promise<void> {
     if (filters.roleCode !== '') params.role_code = filters.roleCode
 
     const payload = await resourceGet<unknown>('/v1/users', params)
-    users.value = rowsFrom(payload).map((row) => ({
-      ...row,
-      id: typeof row.id === 'number' ? row.id : Number(row.id),
-      roles: rolesFor(row),
-    })) as UserRow[]
+    users.value = rowsFrom(payload).map(normalizedUser)
     total.value = typeof (payload as PlatformRow | null)?.total === 'number'
       ? Number((payload as PlatformRow).total)
       : users.value.length
@@ -205,12 +214,30 @@ function openCreate(): void {
   createOpen.value = true
 }
 
-function openRoleDrawer(user: PlatformRow): void {
+async function openRoleDrawer(user: PlatformRow): Promise<void> {
   actionError.value = ''
   actionMessage.value = ''
-  selectedUser.value = user as UserRow
+  const normalized = normalizedUser(user)
+  selectedUser.value = normalized
+  roleBindings.value = []
+  roleHistory.value = []
+  roleExpectedVersion.value = null
+  roleCatalogVersion.value = null
   roleDrawerOpen.value = true
   if (roleChoices.value.length === 0 && !rolePermissionDenied.value) void loadRoles()
+  try {
+    const payload = await resourceGet<Record<string, unknown>>(`/v1/users/${normalized.id}/role-bindings`)
+    const userSnapshot = payload.user as Record<string, unknown> | undefined
+    if (userSnapshot && typeof userSnapshot.display_name === 'string') {
+      selectedUser.value = { ...normalized, display_name: userSnapshot.display_name }
+    }
+    roleExpectedVersion.value = Number(payload.expected_version)
+    roleCatalogVersion.value = Number(payload.catalog_version)
+    roleBindings.value = Array.isArray(payload.current) ? payload.current as UserRoleRow[] : []
+    roleHistory.value = Array.isArray(payload.history) ? payload.history as UserRoleRow[] : []
+  } catch (reason) {
+    actionError.value = friendlyError(reason)
+  }
 }
 
 async function openPreview(user: PlatformRow): Promise<void> {
@@ -535,7 +562,10 @@ onMounted(async () => {
       v-model="roleDrawerOpen"
       :user-id="selectedUser?.id ?? null"
       :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
-      :current-roles="selectedRoles"
+      :current-roles="roleBindings"
+      :history-rows="roleHistory"
+      :expected-version-value="roleExpectedVersion"
+      :catalog-version-value="roleCatalogVersion"
       :role-choices="roleChoices"
       :role-choices-loading="roleLoading"
       :role-choices-permission-denied="rolePermissionDenied"

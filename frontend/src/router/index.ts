@@ -89,7 +89,6 @@ export async function pageAccessGuard(
   if (to.name === 'login' && session.isAuthenticated && to.query.mfa !== '1') {
     return { path: '/workspace' }
   }
-  const required = typeof to.meta.capability === 'string' ? to.meta.capability : undefined
   const pageCode = typeof to.meta.pageCode === 'string' ? to.meta.pageCode : undefined
 
   // Public and terminal pages are never subject to a page grant. /forbidden and
@@ -101,10 +100,6 @@ export async function pageAccessGuard(
   if (!isTerminal && pageCode && !session.canPage(pageCode)) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'PAGE_NOT_GRANTED' } }
   }
-  if (!isTerminal && required && !session.can(required)) {
-    return { name: 'forbidden', query: { from: to.fullPath, reason: 'ACTION_NOT_GRANTED' } }
-  }
-
   return true
 }
 
