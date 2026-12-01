@@ -101,6 +101,17 @@ const STYLE_FORBIDDEN = [
   { pattern: /#176375\b/i, label: 'legacy green primary hover' },
 ]
 
+const ROOT_PAGE_PADDING_SELECTORS = new Map([
+  ['frontend/src/modules/payroll/pages/PayrollRunDetailPage.vue', '.payroll-detail'],
+  ['frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue', '.payroll-workspace'],
+  ['frontend/src/modules/people/lifecycle/pages/MovementDetailPage.vue', '.movement-detail'],
+  ['frontend/src/modules/people/lifecycle/pages/MovementWorkspacePage.vue', '.movement-workspace'],
+  ['frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue', '.performance-detail'],
+  ['frontend/src/modules/talent/performance/pages/PerformanceWorkspacePage.vue', '.performance-workspace'],
+  ['frontend/src/modules/time/leave/pages/LeaveWorkspacePage.vue', '.leave-workspace'],
+  ['frontend/src/modules/time/overtime/pages/OvertimeWorkspacePage.vue', '.overtime-workspace'],
+])
+
 const MANUAL_ID = /^(?:employment|employee|person|assignment|orgUnit|org_unit|department|position|contract|scheme|shift|policy|benefit|plan|approver|user|role|manager|owner)(?:_?id|_?code)$/i
 const PERMANENT_PICKER_SELECTORS = ['ul[role="listbox"]', 'ul[role="listbox"]', '[role="listbox"]']
 const FORM_CONTROL_SELECTORS = [
@@ -125,6 +136,40 @@ const FORM_CONTROL_SELECTORS = [
 
 function toPosix(value) {
   return value.replaceAll('\\', '/')
+}
+
+function cssRules(source) {
+  const rules = []
+  const stack = []
+  let boundary = 0
+
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index]
+    if (character === '{') {
+      const selector = source.slice(boundary, index).trim()
+      stack.push({ selector, bodyStart: index + 1 })
+      boundary = index + 1
+    } else if (character === '}') {
+      const rule = stack.pop()
+      if (rule !== undefined && rule.selector !== '' && !rule.selector.startsWith('@')) {
+        rules.push({ selector: rule.selector, declarations: source.slice(rule.bodyStart, index) })
+      }
+      boundary = index + 1
+    }
+  }
+
+  return rules
+}
+
+function cssDeclarations(source) {
+  return source.split(';').flatMap((declaration) => {
+    const separator = declaration.indexOf(':')
+    if (separator < 0) return []
+    return [{
+      property: declaration.slice(0, separator).trim().toLowerCase(),
+      value: declaration.slice(separator + 1).trim(),
+    }]
+  })
 }
 
 function lineOf(source, index) {
@@ -290,6 +335,29 @@ export function auditStyles({ files = [] } = {}) {
     const path = toPosix(file.path)
     const source = String(file.source ?? '').replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '))
     const lines = source.split('\n')
+
+    const rules = cssRules(source)
+    if (path === 'frontend/src/shared/ui/PageShell.vue') {
+      const bodyRules = rules.filter((rule) => rule.selector.split(',').some((selector) => selector.trim() === '.page-shell__body'))
+      const hasVerticalGap = bodyRules.some((rule) => cssDeclarations(rule.declarations).some(({ property, value }) =>
+        (property === 'gap' || property === 'row-gap') && value === 'var(--v25-space-4)',
+      ))
+      if (!hasVerticalGap) failures.push(`${path}: PageShell body must own vertical spacing with the V2.6 token`)
+    }
+
+    const rootSelector = ROOT_PAGE_PADDING_SELECTORS.get(path)
+    if (rootSelector !== undefined) {
+      const rootRules = rules.filter((rule) => rule.selector.split(',').some((selector) => selector.trim() === rootSelector))
+      const hasRootPadding = rootRules.some((rule) => cssDeclarations(rule.declarations).some(({ property }) =>
+        property === 'padding' || property.startsWith('padding-'),
+      ))
+      if (hasRootPadding) failures.push(`${path}: ${rootSelector} must not own duplicate outer page padding`)
+    }
+
+    if (path === 'frontend/src/modules/people/contracts/components/ContractFormDrawer.vue'
+      && /\.contract-form__grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(\s*2\s*,/s.test(source)) {
+      failures.push(`${path}: contract fields must use BusinessForm layout, not a nested fixed two-column grid`)
+    }
 
     for (const [index, line] of lines.entries()) {
       const globalStyle = GLOBAL_STYLE_PATHS.some((prefix) => path.startsWith(prefix))

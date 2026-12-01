@@ -505,7 +505,6 @@ function sectionLabel(key: string): string {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
 }
 
 .leave-workspace__header {

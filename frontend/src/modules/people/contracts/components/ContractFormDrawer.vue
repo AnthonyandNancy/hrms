@@ -331,103 +331,100 @@ function submit(): void {
         <p>新版本提交后，当前版本会标记为已续签，日期与签署信息不会被改写。</p>
       </div>
 
-      <div class="contract-form__grid">
-        <BusinessField
-          label="员工 *"
-          prop="employment_id"
-          :error="firstFieldError('employment_id')"
-          help="员工来自服务端授权目录；目录不可读时不能手工输入编号。"
-        >
-          <el-input
-            v-if="mode !== 'create'"
-            :model-value="employeeLabel"
-            data-testid="contract-employee"
-            disabled
-            aria-label="员工"
-          />
-          <EmployeePicker
-            v-else
-            :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
-            :as-of="pickerDate"
-            label="选择合同员工"
-            @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
-          />
-        </BusinessField>
-
-        <BusinessField label="合同编号 *" prop="contract_no" :error="firstFieldError('contract_no')" data-testid="contract-no-error">
-          <el-input
-            v-model="draft.contractNo"
-            data-testid="contract-no"
-            maxlength="80"
-            :disabled="mode === 'edit'"
-            autocomplete="off"
-          />
-        </BusinessField>
-
-        <BusinessField label="合同类型 *" prop="contract_type" :error="firstFieldError('contract_type')">
-          <el-select v-model="draft.contractType" data-testid="contract-type">
-            <el-option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
-          </el-select>
-        </BusinessField>
-
-        <BusinessField label="开始日期 *" prop="start_date" :error="firstFieldError('start_date')">
-          <BusinessDatePicker
-            v-model="draft.startDate"
-            data-testid="contract-start"
-            :disabled="mode !== 'create'"
-          />
-        </BusinessField>
-
-        <BusinessField label="结束日期" prop="end_date" :error="firstFieldError('end_date')" help="无固定期限时可留空。">
-          <BusinessDatePicker
-            v-model="draft.endDate"
-            data-testid="contract-end"
-          />
-        </BusinessField>
-
-        <BusinessField label="试用期结束" prop="probation_end_date" :error="firstFieldError('probation_end_date')" help="不得超过六个月且须在合同期限内。">
-          <BusinessDatePicker
-            v-model="draft.probationEndDate"
-            data-testid="contract-probation"
-          />
-        </BusinessField>
-
-        <BusinessField label="工作地点" prop="work_location" :error="firstFieldError('work_location')" help="工作地点随版本快照保存。">
-          <el-input
-            v-model="draft.workLocation"
-            data-testid="contract-location"
-            maxlength="160"
-          />
-        </BusinessField>
-
-        <BusinessField label="签署日期" prop="signed_on" :error="firstFieldError('signed_on')">
-          <BusinessDatePicker
-            v-model="draft.signedOn"
-            data-testid="contract-signed"
-          />
-        </BusinessField>
-
-        <BusinessField v-if="mode === 'edit'" label="变更生效日期 *" prop="effective_date" :error="firstFieldError('effective_date')">
-          <BusinessDatePicker
-            v-model="draft.effectiveDate"
-            data-testid="contract-effective"
-          />
-        </BusinessField>
-
-        <BusinessField
+      <BusinessField
+        label="员工 *"
+        prop="employment_id"
+        :error="firstFieldError('employment_id')"
+        help="员工来自服务端授权目录；目录不可读时不能手工输入编号。"
+      >
+        <el-input
           v-if="mode !== 'create'"
-          :label="mode === 'renew' ? '续签原因 *' : '变更原因 *'"
-          prop="reason"
-          :error="firstFieldError('reason')"
-          :span="2"
-        >
-          <el-input v-model="draft.reason" data-testid="contract-reason" maxlength="500" />
-        </BusinessField>
+          :model-value="employeeLabel"
+          data-testid="contract-employee"
+          disabled
+          aria-label="员工"
+        />
+        <EmployeePicker
+          v-else
+          :model-value="draft.employmentId === '' ? null : Number(draft.employmentId)"
+          :as-of="pickerDate"
+          label="选择合同员工"
+          @update:model-value="(value) => (draft.employmentId = value === null ? '' : String(value))"
+        />
+      </BusinessField>
 
-        <BusinessField label="条款摘要" prop="terms_summary" :error="firstFieldError('terms_summary')" :span="2">
-          <el-input v-model="draft.termsSummary" data-testid="contract-terms" type="textarea" :rows="3" maxlength="2000" />
-        </BusinessField>
-      </div>
+      <BusinessField label="合同编号 *" prop="contract_no" :error="firstFieldError('contract_no')" data-testid="contract-no-error">
+        <el-input
+          v-model="draft.contractNo"
+          data-testid="contract-no"
+          maxlength="80"
+          :disabled="mode === 'edit'"
+          autocomplete="off"
+        />
+      </BusinessField>
+
+      <BusinessField label="合同类型 *" prop="contract_type" :error="firstFieldError('contract_type')">
+        <el-select v-model="draft.contractType" data-testid="contract-type">
+          <el-option v-for="type in CONTRACT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
+        </el-select>
+      </BusinessField>
+
+      <BusinessField label="开始日期 *" prop="start_date" :error="firstFieldError('start_date')">
+        <BusinessDatePicker
+          v-model="draft.startDate"
+          data-testid="contract-start"
+          :disabled="mode !== 'create'"
+        />
+      </BusinessField>
+
+      <BusinessField label="结束日期" prop="end_date" :error="firstFieldError('end_date')" help="无固定期限时可留空。">
+        <BusinessDatePicker
+          v-model="draft.endDate"
+          data-testid="contract-end"
+        />
+      </BusinessField>
+
+      <BusinessField label="试用期结束" prop="probation_end_date" :error="firstFieldError('probation_end_date')" help="不得超过六个月且须在合同期限内。">
+        <BusinessDatePicker
+          v-model="draft.probationEndDate"
+          data-testid="contract-probation"
+        />
+      </BusinessField>
+
+      <BusinessField label="工作地点" prop="work_location" :error="firstFieldError('work_location')" help="工作地点随版本快照保存。">
+        <el-input
+          v-model="draft.workLocation"
+          data-testid="contract-location"
+          maxlength="160"
+        />
+      </BusinessField>
+
+      <BusinessField label="签署日期" prop="signed_on" :error="firstFieldError('signed_on')">
+        <BusinessDatePicker
+          v-model="draft.signedOn"
+          data-testid="contract-signed"
+        />
+      </BusinessField>
+
+      <BusinessField v-if="mode === 'edit'" label="变更生效日期 *" prop="effective_date" :error="firstFieldError('effective_date')">
+        <BusinessDatePicker
+          v-model="draft.effectiveDate"
+          data-testid="contract-effective"
+        />
+      </BusinessField>
+
+      <BusinessField
+        v-if="mode !== 'create'"
+        :label="mode === 'renew' ? '续签原因 *' : '变更原因 *'"
+        prop="reason"
+        :error="firstFieldError('reason')"
+      >
+        <el-input v-model="draft.reason" data-testid="contract-reason" maxlength="500" />
+      </BusinessField>
+
+      <BusinessField label="条款摘要" prop="terms_summary" :error="firstFieldError('terms_summary')">
+        <el-input v-model="draft.termsSummary" data-testid="contract-terms" type="textarea" :rows="3" maxlength="2000" />
+      </BusinessField>
 
       <p v-if="mode === 'edit'" class="contract-form__gap" data-testid="contract-edit-gap">
         合同不可直接覆盖：本抽屉会把合同类型、起止日期、签署信息、工作地点、试用期与条款摘要追加为新的变更版本，历史版本保留。
@@ -443,7 +440,6 @@ function submit(): void {
         v-if="mode === 'create'"
         label="立即生效"
         prop="activateImmediately"
-        :span="2"
         help="生效合同会进入有效期与到期管理；草稿不会。"
       >
         <el-checkbox v-model="draft.activateImmediately" data-testid="contract-activate-immediately">
@@ -474,12 +470,7 @@ function submit(): void {
   color: var(--color-ink-muted);
   font-size: 12px;
 }
-.contract-form__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.contract-form__grid :deep(.el-form-item) {
+.contract-form :deep(.el-form-item) {
   margin-bottom: 0;
 }
 .contract-form__comparison {
@@ -537,7 +528,6 @@ function submit(): void {
   gap: 8px;
 }
 @media (max-width: 640px) {
-  .contract-form__grid,
   .contract-form__comparison dl {
     grid-template-columns: minmax(0, 1fr);
   }

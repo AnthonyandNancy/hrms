@@ -33,6 +33,17 @@ describe('FormDrawer lifecycle', () => {
     document.body.innerHTML = ''
   })
 
+  it('keeps one shared footer wrapper around the default buttons', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '默认操作' },
+    })
+    await flushPromises()
+
+    const footers = document.querySelectorAll('.form-drawer__footer')
+    expect(footers).toHaveLength(1)
+    expect(footers[0]?.querySelectorAll(':scope > .el-button')).toHaveLength(2)
+  })
+
   it('emits close only through the public contract and keeps the confirm event compatible', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: { modelValue: true, title: '编辑员工', confirmLoading: false },
@@ -112,6 +123,47 @@ describe('FormDrawer lifecycle', () => {
     expect(document.querySelectorAll('.form-drawer__body').length).toBe(1)
   })
 
+  it('uses a shared spaced footer for custom buttons without changing their order', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '确认操作' },
+      slots: { footer: '<button>取消</button><button>确认</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.textContent).toContain('取消')
+    expect(footer?.textContent).toContain('确认')
+    expect(footer?.querySelectorAll(':scope > button')).toHaveLength(2)
+  })
+
+  it('keeps single conditional-style footer content inside the shared wrapper', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '关闭' },
+      slots: { footer: '<button>关闭</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    expect(footer?.querySelectorAll(':scope > button')).toHaveLength(1)
+    expect(footer?.textContent).toContain('关闭')
+  })
+
+  it('preserves caller-owned full-width space-between footer content', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '工资条' },
+      slots: { footer: '<footer class="custom-footer" style="display:flex;width:100%;justify-content:space-between"><span>实发合计</span><button>关闭</button></footer>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    const custom = footer?.querySelector<HTMLElement>('.custom-footer')
+    expect(custom).not.toBeNull()
+    expect(custom?.textContent).toContain('实发合计')
+    expect(custom?.querySelectorAll(':scope > button')).toHaveLength(1)
+    expect(document.querySelectorAll('.form-drawer__footer')).toHaveLength(1)
+  })
+
   it('supports a server field-error slot and retry-safe footer state', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: {
@@ -142,8 +194,24 @@ describe('FormDialog primitive', () => {
     await flushPromises()
 
     expect(document.querySelector('.form-dialog__body')).not.toBeNull()
-    expect(document.querySelector('.form-dialog__footer')).not.toBeNull()
+    const footers = document.querySelectorAll('.form-dialog__footer')
+    expect(footers).toHaveLength(1)
+    expect(footers[0]?.querySelectorAll(':scope > .el-button')).toHaveLength(2)
     expect(document.body.textContent).toContain('确认操作')
+  })
+
+  it('uses a shared spaced footer for custom buttons without changing their order', async () => {
+    mountWithElement(FormDialog, {
+      props: { modelValue: true, title: '确认操作' },
+      slots: { footer: '<button>取消</button><button>确认</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-dialog__footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.textContent).toContain('取消')
+    expect(footer?.textContent).toContain('确认')
+    expect(footer?.querySelectorAll('button')).toHaveLength(2)
   })
 
   it('guards dirty close and keeps errors in the scrolling body', async () => {
@@ -167,6 +235,13 @@ describe('FormDialog primitive', () => {
 })
 
 describe('PageShell primitive', () => {
+  it('gives PageShell body a tokenized vertical gap between direct content blocks', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/shared/ui/PageShell.vue'), 'utf8')
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*flex-direction:\s*column/s)
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*gap:\s*var\(--v25-space-4\)/s)
+  })
+
   it('renders title, description, actions and body slots', () => {
     const wrapper = mount(PageShell, {
       global: { plugins: [ElementPlus] },
@@ -327,6 +402,17 @@ describe('PageShell state contract', () => {
 })
 
 describe('BusinessForm contract', () => {
+  it('does not override the contract BusinessForm with a second fixed field grid', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/modules/people/contracts/components/ContractFormDrawer.vue'),
+      'utf8',
+    )
+    expect(source).not.toContain('contract-form__grid')
+    expect(source).toMatch(/\.contract-form__comparison dl\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
+    expect(source).not.toMatch(/<BusinessField\b(?:(?!<BusinessField\b)[\s\S])*?:span="2"/g)
+  })
+
+
   it('defaults to left labels, one column and passes real form-item rules', async () => {
     const wrapper = mountWithElement(BusinessForm, {
       props: {
@@ -532,6 +618,11 @@ describe('shared field layout contracts', () => {
     const drawer = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDrawer.vue'), 'utf8')
     const dialog = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDialog.vue'), 'utf8')
     expect(drawer).toMatch(/\.form-drawer__body\s*\{[^}]*padding:/s)
+    expect(drawer).toMatch(/\.form-drawer__footer\s*\{[^}]*gap:\s*var\(--v25-space-2\)/s)
+    expect(drawer).toMatch(/\.form-drawer__footer :deep\(> \.el-button \+ \.el-button\)\s*\{[^}]*margin-left:\s*0/s)
+    expect(dialog).toMatch(/\.form-dialog__footer\s*\{[^}]*gap:\s*var\(--v25-space-2\)/s)
+    expect(dialog).toMatch(/\.form-dialog__footer :deep\(> \.el-button \+ \.el-button\)\s*\{[^}]*margin-left:\s*0/s)
+
     expect(dialog).toMatch(/\.form-dialog__body\s*\{[^}]*padding:/s)
 
     // Callers must not re-add a full four-side page padding on the outer form.

@@ -418,7 +418,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--v25-space-4);
-  padding: var(--v25-space-5);
 }
 
 .performance-workspace__breadcrumb {

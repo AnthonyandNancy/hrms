@@ -1078,7 +1078,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 24px;
 }
 
 .payroll-detail__header {

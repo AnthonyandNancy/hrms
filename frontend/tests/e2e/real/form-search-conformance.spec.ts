@@ -281,6 +281,128 @@ test.describe('V2.6 form and search conformance', () => {
     saveEvidence('contract-search-width', { geometry, mobile })
   })
 
+  test('contract drawer follows a single business-form column at desktop and narrow viewports', async ({ page }) => {
+    const measurements: Array<Record<string, unknown>> = []
+
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await page.goto('/hr/contracts')
+      const create = page.getByTestId('contract-create')
+      await expect(create).toBeVisible()
+      await create.click()
+
+      const drawer = page.locator('.form-drawer__body').first()
+      await expect(drawer).toBeVisible()
+      const geometry = await page.evaluate(() => {
+        const body = document.querySelector('.form-drawer__body') as HTMLElement | null
+        const form = body?.querySelector<HTMLElement>('.business-form') ?? null
+        const grid = form?.querySelector<HTMLElement>('.business-form__grid') ?? null
+        const firstField = grid?.querySelector<HTMLElement>('.business-field') ?? null
+        const drawerFooter = document.querySelector('.form-drawer__footer') as HTMLElement | null
+        const bodyRect = body?.getBoundingClientRect()
+        const firstFieldRect = firstField?.getBoundingClientRect()
+        const footerButtons = Array.from(drawerFooter?.querySelectorAll<HTMLElement>('.el-button') ?? [])
+          .map((button) => button.getBoundingClientRect())
+        return {
+          bodyPaddingLeft: body === null ? null : getComputedStyle(body).paddingLeft,
+          gridColumns: grid === null ? null : getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+          gridWidth: grid?.getBoundingClientRect().width ?? null,
+          firstFieldWidth: firstFieldRect?.width ?? null,
+          bodyWidth: bodyRect?.width ?? null,
+          bodyOverflowX: body === null ? null : body.scrollWidth > body.clientWidth,
+          footerButtonGap: footerButtons.length > 1 ? footerButtons[1]!.left - footerButtons[0]!.right : null,
+          documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        }
+      })
+
+      expect(geometry.bodyPaddingLeft).toBe(viewport.width <= 640 ? '16px' : '24px')
+      expect(geometry.gridColumns).toBe(1)
+      expect(geometry.firstFieldWidth).toBeGreaterThan(0)
+      expect(geometry.bodyOverflowX).toBe(false)
+      expect(geometry.documentOverflowX).toBe(false)
+      if (typeof geometry.footerButtonGap === 'number') expect(geometry.footerButtonGap).toBeGreaterThanOrEqual(8)
+      measurements.push({ viewport, geometry })
+      await page.getByRole('button', { name: '取消', exact: true }).last().click()
+    }
+
+    saveEvidence('contract-drawer-spacing', { measurements })
+  })
+
+  test.describe('payroll payslip spacing', () => {
+    test.use({ storageState: 'test-results/auth/payroll.json' })
+
+    test('search and action controls keep measured spacing', async ({ page }) => {
+      const measurements: Array<Record<string, unknown>> = []
+
+      for (const viewport of VIEWPORTS) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height })
+        await page.goto('/payroll?tab=payslips')
+        const panel = page.getByTestId('payroll-payslips-panel')
+        await expect(panel).toBeVisible()
+        await expect(panel.getByTestId('payroll-payslip-open-run')).toBeVisible()
+        await expect(panel.getByTestId('payroll-payslip-export')).toBeVisible()
+        const geometry = await page.evaluate(() => {
+        const section = document.querySelector('[data-testid="payroll-payslips-panel"]') as HTMLElement | null
+        const search = section?.querySelector<HTMLElement>('.search-panel') ?? null
+        const actions = section?.querySelector<HTMLElement>('.payroll-payslips__actions') ?? null
+        const buttons = Array.from(actions?.querySelectorAll<HTMLElement>('.el-button') ?? [])
+          .map((button) => button.getBoundingClientRect())
+        const sectionStyle = section === null ? null : getComputedStyle(section)
+        const searchRect = search?.getBoundingClientRect()
+        const actionsRect = actions?.getBoundingClientRect()
+        return {
+          sectionGap: sectionStyle?.gap ?? null,
+          searchToActionsGap: searchRect !== undefined && actionsRect !== undefined ? actionsRect.top - searchRect.bottom : null,
+          buttonGap: buttons.length > 1 ? buttons[1]!.left - buttons[0]!.right : null,
+          buttonCount: buttons.length,
+          documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        }
+      })
+      expect(geometry.searchToActionsGap).toBeGreaterThanOrEqual(12)
+      if (geometry.buttonCount > 1) expect(geometry.buttonGap).toBeGreaterThanOrEqual(8)
+      expect(geometry.documentOverflowX).toBe(false)
+      measurements.push({ viewport, geometry })
+    }
+
+      saveEvidence('payroll-payslip-actions-spacing', { measurements })
+    })
+  })
+
+  test('requisition search has page-shell spacing and shares the main-content baseline', async ({ page }) => {
+    const measurements: Array<Record<string, unknown>> = []
+
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height })
+      await page.goto('/recruitment/requests')
+      await expect(page.getByRole('heading', { name: '招聘需求', level: 1 })).toBeVisible()
+      const searchPanel = page.getByTestId('requisition-filters')
+      await expect(searchPanel).toBeVisible()
+      const geometry = await page.evaluate(() => {
+        const body = document.querySelector('.page-shell__body') as HTMLElement | null
+        const search = body?.querySelector<HTMLElement>('.search-panel') ?? null
+        const searchRect = search?.getBoundingClientRect()
+        const following = search?.nextElementSibling as HTMLElement | null
+        const followingRect = following?.getBoundingClientRect()
+        const shell = document.querySelector('.main-content') as HTMLElement | null
+        return {
+          bodyGap: body === null ? null : getComputedStyle(body).gap,
+          searchToFollowingGap: searchRect !== undefined && followingRect !== null && followingRect !== undefined
+            ? followingRect.top - searchRect.bottom
+            : null,
+          mainPaddingLeft: shell === null ? null : getComputedStyle(shell).paddingLeft,
+          documentOverflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        }
+      })
+      expect(geometry.bodyGap).toBe('16px')
+      expect(geometry.searchToFollowingGap).toBeGreaterThanOrEqual(16)
+      expect(geometry.mainPaddingLeft).toBe(viewport.width <= 640 ? '16px' : '24px')
+      expect(geometry.documentOverflowX).toBe(false)
+      measurements.push({ viewport, geometry })
+    }
+
+    saveEvidence('requisition-page-spacing', { measurements })
+  })
+
   test('captures the conformance viewports', async ({ page }) => {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })

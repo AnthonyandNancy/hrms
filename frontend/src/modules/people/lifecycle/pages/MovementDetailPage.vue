@@ -729,7 +729,6 @@ onMounted(() => {
 .movement-detail {
   display: grid;
   gap: 16px;
-  padding: 20px;
   color: #0f172a;
 }
 

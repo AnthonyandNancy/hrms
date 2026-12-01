@@ -556,7 +556,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
 }
 
 .overtime-workspace__header {

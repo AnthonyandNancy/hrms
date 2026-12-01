@@ -298,3 +298,109 @@ test('accepts custom pickers wrapped in BusinessField with a prop', () => {
 
   assert.equal(result.ok, true, result.failures.join('\n'))
 })
+
+test('detects horizontal-only PageShell gap and root padding through grouped or responsive rules', () => {
+  const shell = auditStyles({
+    files: [{
+      path: 'frontend/src/shared/ui/PageShell.vue',
+      source: '.page-shell__body{display:flex;flex-direction:column;column-gap:var(--v25-space-4)}',
+    }],
+  })
+  const roots = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue',
+      source: '.panel, .payroll-workspace { gap: 16px; }\n@media (max-width: 640px) { .payroll-workspace { padding-inline-start: 24px; } }',
+    }],
+  })
+
+  assert.equal(shell.ok, false)
+  assert.ok(shell.failures.join('\\n').includes('PageShell body must own vertical spacing'))
+  assert.equal(roots.ok, false)
+  assert.ok(roots.failures.join('\\n').includes('duplicate outer page padding'))
+})
+
+test('rejects repeated outer padding on the approved route root wrappers but allows panel padding', () => {
+  const rootResult = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue',
+      source: '.payroll-workspace { display:flex; padding: 24px; gap: 16px; }',
+    }],
+  })
+  const panelResult = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue',
+      source: '.panel { padding: 16px; }',
+    }],
+  })
+
+  assert.equal(rootResult.ok, false)
+  assert.ok(rootResult.failures.join('\n').includes('duplicate outer page padding'))
+  assert.deepEqual(panelResult, { ok: true, failures: [] })
+})
+
+test('requires PageShell body to own a tokenized vertical gap', () => {
+  const result = auditStyles({
+    files: [{
+      path: 'frontend/src/shared/ui/PageShell.vue',
+      source: '.page-shell__body { display: block; }',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\n').includes('PageShell body must own vertical spacing'))
+})
+
+test('rejects horizontal-only PageShell gap and accepts a vertical row gap token', () => {
+  const horizontalOnly = auditStyles({
+    files: [{
+      path: 'frontend/src/shared/ui/PageShell.vue',
+      source: '.page-shell__body{display:flex;flex-direction:column;column-gap:var(--v25-space-4)}',
+    }],
+  })
+  const vertical = auditStyles({
+    files: [{
+      path: 'frontend/src/shared/ui/PageShell.vue',
+      source: '.page-shell__body { display:flex; flex-direction:column; row-gap:var(--v25-space-4); }',
+    }],
+  })
+
+  assert.equal(horizontalOnly.ok, false)
+  assert.ok(horizontalOnly.failures.join('\\n').includes('PageShell body must own vertical spacing'))
+  assert.equal(vertical.ok, true, vertical.failures.join('\\n'))
+})
+
+test('rejects root padding declared without a trailing semicolon', () => {
+  const result = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue',
+      source: '.payroll-workspace { padding: 24px }',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\\n').includes('duplicate outer page padding'))
+})
+
+test('rejects logical, grouped and responsive padding on approved route roots', () => {
+  const result = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/payroll/pages/PayrollWorkspacePage.vue',
+      source: '.panel, .payroll-workspace { gap: 16px; }\n@media (max-width: 640px) { .payroll-workspace { padding-inline-start: 24px; } }',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\\n').includes('duplicate outer page padding'))
+})
+
+test('rejects a fixed two-column contract grid nested in the single-column BusinessForm', () => {
+  const result = auditStyles({
+    files: [{
+      path: 'frontend/src/modules/people/contracts/components/ContractFormDrawer.vue',
+      source: '.contract-form__grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\n').includes('contract fields must use BusinessForm layout'))
+})
