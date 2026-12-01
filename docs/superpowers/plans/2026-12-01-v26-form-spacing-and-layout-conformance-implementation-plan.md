@@ -534,9 +534,9 @@ pnpm exec playwright test --config=playwright.real.config.ts tests/e2e/real/form
 ### Step 1 Completed — 扩展 V2.6 布局静态审计
 
 - **Modified:** `scripts/audit_ui_primitives.mjs`, `scripts/tests/audit_ui_primitives.test.mjs`。
-- **Changes:** 新增针对 8 个已确认页面根 selector、PageShell body 纵向 token gap 和合同双列字段网格的精确样式检查；CSS 检查遍历指定 selector 所有规则（含媒体查询、分组 selector 和逻辑 padding），只接受 `gap`/`row-gap` 的纵向间距。
+- **Changes:** 新增针对 8 个已确认页面根 selector、PageShell body 纵向 token gap 和合同双列字段网格的精确样式检查；CSS 检查遍历指定 selector 所有规则（含媒体查询、分组 selector 和逻辑 padding），并要求 PageShell 正文保持 `display:flex; flex-direction:column` 与 token 化纵向 gap。
 - **Reason:** 现有审计解析全部 SFC，但只对共享/白名单样式执行布局规则，无法发现这些业务模块布局回归。
-- **Verification:** 初始 3 条负例先失败；审查又识别横向 gap、逻辑 padding、媒体查询/分组 selector 绕过及无分号声明漏判，针对性负例先失败后修复。最终静态审计测试 PASS 21/21；全仓扫描 `ok:true`, `failures:[]`, `scannedVueFiles:201`。
+- **Verification:** 初始 3 条负例先失败；审查又识别横向 gap、逻辑 padding、媒体查询/分组 selector 绕过及无分号声明漏判，针对性负例先失败后修复。最终静态审计测试 PASS 22/22（追加 PageShell 横排 flex 负例）；全仓扫描 `ok:true`, `failures:[]`, `scannedVueFiles:201`。
 
 ### Step 2 Completed — 统一 PageShell 正文兄弟项间距
 
@@ -571,21 +571,21 @@ pnpm exec playwright test --config=playwright.real.config.ts tests/e2e/real/form
 - **Modified:** `frontend/tests/e2e/real/form-search-conformance.spec.ts`。
 - **Changes:** 增加合同 Drawer 字段单列/正文 padding/footer button gap，工资条 SearchPanel 到 action strip 与按钮间距，以及招聘 SearchPanel 到后继内容/PageShell/main-content padding 的 1920×893、1440×900、640px 几何检查。
 - **Reason:** 静态源码无法证明截图中的最终 computed layout；PayrollPayslipsPanel 的父级已经有 12px gap，不能在未测量前增写间距。
-- **Verification:** `pnpm exec playwright test --config=playwright.real.config.ts tests/e2e/real/form-search-conformance.spec.ts` 已正确解析 13 个用例，但全部 skipped，因为没有设置 `HRMS_DEMO_PASSWORD` 或 `DEMO_SEED_PASSWORD`；该项为 **BLOCKED**，没有浏览器几何 evidence。因此没有修改 `PayrollPayslipsPanel.vue`。工资条用例使用 `test-results/auth/payroll.json`，要求实际 seed 的 `demo.payroll` 拥有 `payroll.run.read`、`payroll.payslip.read`、`payroll.payslip.export`；招聘用例等待 `[data-testid="requisition-filters"]` 可见后才测量，避免读取 loading 分支。
+- **Verification:** `pnpm exec playwright test --config=playwright.real.config.ts tests/e2e/real/form-search-conformance.spec.ts` 已正确解析 13 个用例，但全部 skipped，因为没有设置 `HRMS_DEMO_PASSWORD` 或 `DEMO_SEED_PASSWORD`；该项为 **BLOCKED**，没有浏览器几何 evidence。因此没有修改 `PayrollPayslipsPanel.vue`。工资条用例使用 `test-results/auth/payroll.json`，要求实际 seed 的 `demo.payroll` 拥有 `payroll.run.read`、`payroll.payslip.read`、`payroll.export`；招聘用例等待 `[data-testid="requisition-filters"]` 可见后才测量，避免读取 loading 分支。
 
 ### Step 7 Completed — 集成验证与执行记录
 
 - **Modified:** 本计划文件（本节、Changed Files Tracking、Plan Adjustment）。
 - **Changes:** 按 `git status` 更新实际变更文件；记录完整验证结果、基线错误与浏览器 blocked 原因。
 - **Reason:** 计划最终状态必须反映真实代码和实际门禁，而不是初始拟修改清单。
-- **Verification:** 最终受影响五个测试文件 PASS 79/79（reviewer 对早先快照独立复验 77/77）；UI audit 21/21，仓库扫描 201 SFC `ok:true`；typecheck、lint、production build 通过；全量 `pnpm test:unit` 有 124 files/796 tests pass，但因 24 个未处理 ElSelect recursive-update 错误退出码 1。该同一错误也在未修改的 `main` worktree 单独复现（NotificationFactsBoundary.spec.ts，2 tests pass + 24 errors），为已存在问题；真实浏览器 13 个用例全部 skip，BLOCKED。`git diff --check` 通过。
+- **Verification:** 最终受影响五个测试文件 PASS 79/79；UI audit 22/22，仓库扫描 201 SFC `ok:true`；typecheck、lint、production build 通过；全量 `pnpm test:unit` 有 124 files/796 tests pass，但因 24 个未处理 ElSelect recursive-update 错误退出码 1。该同一错误也在未修改的 `main` worktree 单独复现（NotificationFactsBoundary.spec.ts，2 tests pass + 24 errors），为已存在问题；真实浏览器 13 个用例全部 skip，BLOCKED。`git diff --check` 通过。
 
 ### Verification Result
 
 | Gate | Command | Result |
 | --- | --- | --- |
 | Targeted unit | `pnpm exec vitest run tests/unit/PageShell.spec.ts tests/unit/sharedUiPrimitives.spec.ts tests/unit/ContractWorkspace.spec.ts tests/unit/PayrollWorkspace.spec.ts tests/unit/RecruitmentWorkspace.spec.ts` | PASS 5 files / 79 tests |
-| UI audit fixtures | `node --test scripts/tests/audit_ui_primitives.test.mjs` | PASS 21/21 |
+| UI audit fixtures | `node --test scripts/tests/audit_ui_primitives.test.mjs` | PASS 22/22 |
 | Repository UI audit | `node scripts/audit_ui_primitives.mjs` | PASS `ok:true`, 201 Vue SFC, no failures |
 | Frontend Typecheck | `pnpm typecheck` | PASS |
 | Frontend lint | `pnpm lint` | PASS `--max-warnings=0` |

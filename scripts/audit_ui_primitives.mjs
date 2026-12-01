@@ -339,10 +339,15 @@ export function auditStyles({ files = [] } = {}) {
     const rules = cssRules(source)
     if (path === 'frontend/src/shared/ui/PageShell.vue') {
       const bodyRules = rules.filter((rule) => rule.selector.split(',').some((selector) => selector.trim() === '.page-shell__body'))
-      const hasVerticalGap = bodyRules.some((rule) => cssDeclarations(rule.declarations).some(({ property, value }) =>
+      const bodyDeclarations = bodyRules.flatMap((rule) => cssDeclarations(rule.declarations))
+      const hasVerticalLayout = bodyDeclarations.some(({ property, value }) => property === 'display' && value === 'flex')
+        && bodyDeclarations.some(({ property, value }) => property === 'flex-direction' && value === 'column')
+      const hasVerticalGap = bodyDeclarations.some(({ property, value }) =>
         (property === 'gap' || property === 'row-gap') && value === 'var(--v25-space-4)',
-      ))
-      if (!hasVerticalGap) failures.push(`${path}: PageShell body must own vertical spacing with the V2.6 token`)
+      )
+      if (!hasVerticalLayout || !hasVerticalGap) {
+        failures.push(`${path}: PageShell body must use a vertical flex layout and own vertical spacing with the V2.6 token`)
+      }
     }
 
     const rootSelector = ROOT_PAGE_PADDING_SELECTORS.get(path)

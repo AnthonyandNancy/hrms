@@ -314,7 +314,7 @@ test('detects horizontal-only PageShell gap and root padding through grouped or 
   })
 
   assert.equal(shell.ok, false)
-  assert.ok(shell.failures.join('\\n').includes('PageShell body must own vertical spacing'))
+  assert.ok(shell.failures.join('\\n').includes('PageShell body must use a vertical flex layout'))
   assert.equal(roots.ok, false)
   assert.ok(roots.failures.join('\\n').includes('duplicate outer page padding'))
 })
@@ -347,7 +347,19 @@ test('requires PageShell body to own a tokenized vertical gap', () => {
   })
 
   assert.equal(result.ok, false)
-  assert.ok(result.failures.join('\n').includes('PageShell body must own vertical spacing'))
+  assert.ok(result.failures.join('\n').includes('PageShell body must use a vertical flex layout'))
+})
+
+test('rejects horizontal PageShell flex direction even when a gap token is present', () => {
+  const result = auditStyles({
+    files: [{
+      path: 'frontend/src/shared/ui/PageShell.vue',
+      source: '.page-shell__body{display:flex;flex-direction:row;gap:var(--v25-space-4)}',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.ok(result.failures.join('\\n').includes('PageShell body must use a vertical flex layout'))
 })
 
 test('rejects horizontal-only PageShell gap and accepts a vertical row gap token', () => {
@@ -365,7 +377,7 @@ test('rejects horizontal-only PageShell gap and accepts a vertical row gap token
   })
 
   assert.equal(horizontalOnly.ok, false)
-  assert.ok(horizontalOnly.failures.join('\\n').includes('PageShell body must own vertical spacing'))
+  assert.ok(horizontalOnly.failures.join('\\n').includes('PageShell body must use a vertical flex layout'))
   assert.equal(vertical.ok, true, vertical.failures.join('\\n'))
 })
 
