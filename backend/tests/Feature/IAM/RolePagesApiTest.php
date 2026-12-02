@@ -209,14 +209,16 @@ final class RolePagesApiTest extends AuthorizationTestSupport
     {
         $actor = User::factory()->create(['auth_version' => 1]);
         $this->people->employmentByUser[(int) $actor->id] = [1];
-        AuthorityBinding::factory()
-            ->forPrincipal((int) $actor->id, 1)
-            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
-            ->create([
-                'capability_code' => 'iam.role.manage',
-                'valid_from' => '2025-01-01 00:00:00',
-                'valid_to' => '2030-01-01 00:00:00',
-            ]);
+        foreach (['iam.role.read', 'iam.role.authorize', 'iam.role.manage'] as $capability) {
+            AuthorityBinding::factory()
+                ->forPrincipal((int) $actor->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+                ->create([
+                    'capability_code' => $capability,
+                    'valid_from' => '2025-01-01 00:00:00',
+                    'valid_to' => '2030-01-01 00:00:00',
+                ]);
+        }
 
         $this->enableMfa($actor);
         $auth = $this->loginAs($actor);

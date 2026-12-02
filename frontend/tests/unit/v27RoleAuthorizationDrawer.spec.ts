@@ -29,7 +29,7 @@ beforeEach(() => {
 function authorizedPinia() {
   const pinia = createPinia(); setActivePinia(pinia)
   const session = useSessionStore()
-  session.$patch({ status: 'authenticated', capabilities: ['iam.role.manage', 'iam.page.read', 'iam.permission.read'] })
+  session.$patch({ status: 'authenticated', capabilities: ['iam.role.read', 'iam.page.read', 'iam.permission.read'] })
   session.pageActions['system-roles'] = ['system.roles.save-authorization']
   return pinia
 }

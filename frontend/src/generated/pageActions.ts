@@ -2055,7 +2055,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.activate",
       "label": "启用角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.update",
       "api": "POST /v1/roles/{id}/activate",
       "ui": "secondary",
       "confirm": "none",
@@ -2069,7 +2069,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.copy",
       "label": "复制角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.copy",
       "api": "POST /v1/roles/{id}/copy",
       "ui": "primary",
       "confirm": "none",
@@ -2083,7 +2083,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.create",
       "label": "新增角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.create",
       "api": "POST /v1/roles",
       "ui": "primary",
       "confirm": "none",
@@ -2097,7 +2097,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.delete",
       "label": "删除角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.delete",
       "api": "DELETE /v1/roles/{id}",
       "ui": "danger",
       "confirm": "danger",
@@ -2111,7 +2111,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.disable",
       "label": "停用角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.update",
       "api": "POST /v1/roles/{id}/disable",
       "ui": "danger",
       "confirm": "danger",
@@ -2139,7 +2139,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.rename",
       "label": "重命名角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.update",
       "api": "PATCH /v1/roles/{id}",
       "ui": "secondary",
       "confirm": "none",
@@ -2153,7 +2153,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.save-authorization",
       "label": "保存角色授权",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.authorize",
       "api": "PUT /v1/roles/{id}/authorization",
       "ui": "primary",
       "confirm": "none",
@@ -2161,7 +2161,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "anchorTypes": [
         "COMPANY"
       ],
-      "fieldProfileMax": "P1_INTERNAL"
+      "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
   "system-settings": [
@@ -2257,14 +2257,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-users",
       "key": "system.users.create",
       "label": "新增用户",
-      "capability": "iam.user.manage",
+      "capability": "iam.user.create",
       "api": "POST /v1/users",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "ORG_UNIT",
-        "ORG_SUBTREE",
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"
@@ -2287,14 +2285,12 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-users",
       "key": "system.users.edit",
       "label": "编辑用户",
-      "capability": "iam.user.manage",
+      "capability": "iam.user.update",
       "api": "PATCH /v1/users/{id}",
       "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "ORG_UNIT",
-        "ORG_SUBTREE",
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"

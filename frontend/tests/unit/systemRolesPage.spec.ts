@@ -199,7 +199,7 @@ function piniaWithCapabilities(capabilities: string[]) {
   return pinia
 }
 
-async function mountPage(capabilities = ['iam.role.manage']) {
+async function mountPage(capabilities = ['iam.role.read']) {
   const pinia = piniaWithCapabilities(capabilities)
   const wrapper = mount(SystemRolesPage, { global: { plugins: [pinia, ElementPlus] } })
   await flushPromises()
@@ -497,7 +497,7 @@ describe('role authorization workbench', () => {
     )
   })
 
-  it('shows a forbidden state and no mutating controls without iam.role.manage', async () => {
+  it('shows a forbidden state and no mutating controls without iam.role.read', async () => {
     const wrapper = await mountPage([])
 
     expect(wrapper.get('[data-testid="roles-forbidden"]').text()).toContain('无权')

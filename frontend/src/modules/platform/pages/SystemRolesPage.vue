@@ -17,10 +17,10 @@ import RoleMembersDrawer from '../components/RoleMembersDrawer.vue'
 import { todayBusinessDate } from '@/utils/format'
 
 const PAGE = 'system-roles'
-const ROLE_MANAGE = 'iam.role.manage'
+const ROLE_READ = 'iam.role.read'
 const session = useSessionStore()
-const canManage = computed(() => session.can(ROLE_MANAGE))
-const allowed = (key: string) => canManage.value && session.canAction(PAGE, key)
+const canRead = computed(() => session.can(ROLE_READ))
+const allowed = (key: string) => canRead.value && session.canAction(PAGE, key)
 const roles = ref<PlatformRow[]>([])
 const loading = ref(false)
 const error = ref('')
@@ -80,7 +80,7 @@ const expectedReferenceText = computed(() => {
 })
 
 async function load(): Promise<void> {
-  if (!canManage.value) { forbidden.value = true; roles.value = []; return }
+  if (!canRead.value) { forbidden.value = true; roles.value = []; return }
   loading.value = true; error.value = ''; forbidden.value = false
   try { roles.value = rowsFrom(await resourceGet<unknown>('/v1/roles'), 'roles'); page.value = Math.min(page.value, Math.max(1, Math.ceil(filteredRoles.value.length / pageSize.value))) }
   catch (reason) { forbidden.value = reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN'); error.value = forbidden.value ? '' : errorCopy(reason); roles.value = [] }
@@ -203,14 +203,14 @@ onMounted(load)
       <div class="platform-inline-actions">
         <span class="plain-chip">{{ filteredRoles.length }} 个角色</span>
         <el-button text :disabled="loading" @click="load">刷新</el-button>
-        <ActionGate v-if="canManage && !forbidden" page-code="system-roles" action-key="system.roles.create"><el-button data-testid="role-create" @click="openCreate">新增角色</el-button></ActionGate>
+        <ActionGate v-if="canRead && !forbidden" page-code="system-roles" action-key="system.roles.create"><el-button data-testid="role-create" @click="openCreate">新增角色</el-button></ActionGate>
       </div>
     </header>
-    <p v-if="forbidden || !canManage" class="inline-error" role="alert" data-testid="roles-forbidden">无权读取角色目录；需要 iam.role.manage 能力。</p>
+    <p v-if="forbidden || !canRead" class="inline-error" role="alert" data-testid="roles-forbidden">无权读取角色目录；需要 iam.role.read 能力。</p>
     <p v-if="error" role="alert" class="inline-error">{{ error }}</p>
     <p v-if="message" role="status" class="inline-success">{{ message }}</p>
     <p v-if="authorizationConflict" class="inline-warning" role="alert" data-testid="role-conflict-message">{{ authorizationConflict }}</p>
-    <section v-if="canManage && !forbidden" class="panel role-list-panel">
+    <section v-if="canRead && !forbidden" class="panel role-list-panel">
       <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">SUPER_ADMIN 由服务端保护；普通内置预设可按其 action policy 管理。</span></div>
       <div class="panel__body">
         <SearchPanel :model-value="query" :defaults="{ keyword: '', status: '', kind: '' }" :whitelist="['keyword', 'status', 'kind']" :loading="loading" submit-test-id="role-search-submit" reset-test-id="role-search-reset" @update:model-value="Object.assign(query, $event)" @query="search" @reset="resetSearch">

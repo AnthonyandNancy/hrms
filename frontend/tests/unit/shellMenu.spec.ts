@@ -205,7 +205,7 @@ describe('V1.1 expandable shell menu', () => {
   })
 
   it('opens the group containing the active route without persisting permission state', async () => {
-    const wrapper = await mountShell({ path: '/system/roles', capabilities: ['iam.role.manage'] })
+    const wrapper = await mountShell({ path: '/system/roles', capabilities: ['iam.role.read'] })
     const system = groupButton(wrapper, '系统管理')
     const active = wrapper.find('.nav-link--child[aria-current="page"]')
 
@@ -242,7 +242,7 @@ describe('V1.1 expandable shell menu', () => {
   })
 
   it('never writes capability decisions to storage when a group is toggled', async () => {
-    const wrapper = await mountShell({ capabilities: ['iam.role.manage'] })
+    const wrapper = await mountShell({ capabilities: ['iam.role.read'] })
     const system = groupButton(wrapper, '系统管理')
 
     await system.trigger('click')
@@ -250,7 +250,7 @@ describe('V1.1 expandable shell menu', () => {
     expect(Object.keys(window.localStorage)).toEqual([NAV_EXPANDED_KEY])
     const stored = window.localStorage.getItem(NAV_EXPANDED_KEY) ?? ''
     expect(JSON.parse(stored)).toEqual(['system'])
-    expect(stored).not.toContain('iam.role.manage')
+    expect(stored).not.toContain('iam.role.read')
     expect(stored.toLowerCase()).not.toContain('permission')
   })
 

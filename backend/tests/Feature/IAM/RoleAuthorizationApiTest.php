@@ -79,7 +79,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
                     'field_profile' => 'P1_INTERNAL',
                 ],
                 [
-                    'capability' => 'iam.role.manage',
+                    'capability' => 'iam.role.read',
                     'anchor_type' => 'COMPANY',
                     'anchor_id' => null,
                     'field_profile' => 'P1_INTERNAL',
@@ -105,7 +105,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'anchor_id' => 7,
         ]);
         $this->assertSame(
-            ['iam.role.manage', 'people.employee.manage', 'people.employee.read'],
+            ['iam.role.read', 'people.employee.manage', 'people.employee.read'],
             RoleCapability::query()
                 ->where('role_code', 'TEMP_ATOMIC')
                 ->orderBy('capability_code')
@@ -166,7 +166,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'pages' => ['system-roles'],
             'capabilities' => [
                 [
-                    'capability' => 'iam.role.manage',
+                    'capability' => 'iam.role.read',
                     'anchor_type' => 'COMPANY',
                     'anchor_id' => null,
                     'field_profile' => 'P1_INTERNAL',
@@ -498,9 +498,9 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
             'capabilities' => [
-                ['capability' => 'iam.role.manage', 'anchor_type' => AnchorType::COMPANY->value,
+                ['capability' => 'iam.role.read', 'anchor_type' => AnchorType::COMPANY->value,
                     'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value],
-                ['capability' => 'iam.role.create', 'anchor_type' => AnchorType::COMPANY->value,
+                ['capability' => 'iam.role.assign-users', 'anchor_type' => AnchorType::COMPANY->value,
                     'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value],
             ],
             'reason' => 'Synthetic ownerless action rejection.',
@@ -516,7 +516,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'catalog_version' => $this->catalogVersion(),
             'pages' => [],
             'capabilities' => [[
-                'capability' => 'iam.permission.activate', 'anchor_type' => AnchorType::COMPANY->value,
+                'capability' => 'iam.binding.manage', 'anchor_type' => AnchorType::COMPANY->value,
                 'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
             ]],
             'reason' => 'Synthetic registered service action owner exception.',

@@ -77,7 +77,7 @@ const preview = {
   wildcard: false,
 }
 
-const ALL_CAPABILITIES = ['iam.user.read', 'iam.user.manage', 'iam.role.manage', 'people.employee.read']
+const ALL_CAPABILITIES = ['iam.user.read', 'iam.user.manage', 'iam.role.read', 'people.employee.read']
 const ALL_USER_ACTION_KEYS = [
   'system.users.assign.roles',
   'system.users.create',

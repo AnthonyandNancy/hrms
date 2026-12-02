@@ -141,7 +141,7 @@ describe('page model', () => {
   it('keeps the frozen registry helper exports available', () => {
     expect(findPage('employee-detail')?.kind).toBe('detail')
     expect(findPage('missing-page')).toBeUndefined()
-    expect(pagesByCapability('iam.role.manage').map((page) => page.name)).toEqual(['system-roles'])
+    expect(pagesByCapability('iam.role.read').map((page) => page.name)).toEqual(['system-roles'])
     expect(pagesByCluster('K3')).toHaveLength(0)
   })
 })

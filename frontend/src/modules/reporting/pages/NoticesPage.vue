@@ -104,7 +104,7 @@ function syncQuery(patch: Record<string, string | undefined>): void {
 
 async function loadRoleCatalog(): Promise<void> {
   if (!canManage.value) return
-  if (!session.can('iam.role.manage')) {
+  if (!session.can('iam.role.read')) {
     // The only existing role directory is IAM-governed. Do not invent role
     // codes for the audience selector; say the directory is unavailable.
     roleOptions.value = []

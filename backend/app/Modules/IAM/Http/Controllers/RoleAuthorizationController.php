@@ -82,7 +82,7 @@ final class RoleAuthorizationController
         $result = $this->commands->run(
             definition: new CommandDefinition(
                 name: 'iam.role.authorization.replace',
-                capability: 'iam.role.manage',
+                capability: 'iam.role.authorize',
                 anchor: AnchorType::COMPANY,
                 idempotent: true,
                 invariants: [],

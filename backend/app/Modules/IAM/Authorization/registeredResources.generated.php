@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'e17a88bead30024dd43589ab5c173bdc887c6512ff8aa21e194fd96b638ba133',
+    'registry_digest' => '17b9e6c3fc564739b481d548751e2592c70c2461423045b4b5eb53f31c8e4d4f',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1517,7 +1517,7 @@ return [
             'route_key' => 'system-roles',
             'component_key' => 'system/system-roles',
             'kind' => 'governance',
-            'required_read_code' => 'iam.role.manage',
+            'required_read_code' => 'iam.role.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
                 'key' => 'menu-group-848b1b96e1e8429b',
@@ -1546,31 +1546,31 @@ return [
             'actions' => [
                 [
                     'action_key' => 'system.roles.activate',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.update',
                     'api' => 'POST /v1/roles/{id}/activate',
                     'label' => '启用角色',
                 ],
                 [
                     'action_key' => 'system.roles.copy',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.copy',
                     'api' => 'POST /v1/roles/{id}/copy',
                     'label' => '复制角色',
                 ],
                 [
                     'action_key' => 'system.roles.create',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.create',
                     'api' => 'POST /v1/roles',
                     'label' => '新增角色',
                 ],
                 [
                     'action_key' => 'system.roles.delete',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.delete',
                     'api' => 'DELETE /v1/roles/{id}',
                     'label' => '删除角色',
                 ],
                 [
                     'action_key' => 'system.roles.disable',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.update',
                     'api' => 'POST /v1/roles/{id}/disable',
                     'label' => '停用角色',
                 ],
@@ -1582,13 +1582,13 @@ return [
                 ],
                 [
                     'action_key' => 'system.roles.rename',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.update',
                     'api' => 'PATCH /v1/roles/{id}',
                     'label' => '重命名角色',
                 ],
                 [
                     'action_key' => 'system.roles.save-authorization',
-                    'capability_code' => 'iam.role.manage',
+                    'capability_code' => 'iam.role.authorize',
                     'api' => 'PUT /v1/roles/{id}/authorization',
                     'label' => '保存角色授权',
                 ],
@@ -1693,7 +1693,7 @@ return [
                 ],
                 [
                     'action_key' => 'system.users.create',
-                    'capability_code' => 'iam.user.manage',
+                    'capability_code' => 'iam.user.create',
                     'api' => 'POST /v1/users',
                     'label' => '新增用户',
                 ],
@@ -1705,7 +1705,7 @@ return [
                 ],
                 [
                     'action_key' => 'system.users.edit',
-                    'capability_code' => 'iam.user.manage',
+                    'capability_code' => 'iam.user.update',
                     'api' => 'PATCH /v1/users/{id}',
                     'label' => '编辑用户',
                 ],
@@ -2121,7 +2121,7 @@ return [
         [
             'api' => 'DELETE /v1/roles/{id}',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.delete',
             ],
         ],
         [
@@ -2872,37 +2872,37 @@ return [
         [
             'api' => 'GET /v1/roles',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
             'api' => 'GET /v1/roles/{id}',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
             'api' => 'GET /v1/roles/{id}/authorization',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
             'api' => 'GET /v1/roles/{id}/disable-preview',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
             'api' => 'GET /v1/roles/{id}/members',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
             'api' => 'GET /v1/roles/{id}/pages',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [
@@ -3322,7 +3322,7 @@ return [
         [
             'api' => 'PATCH /v1/roles/{id}',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.update',
             ],
         ],
         [
@@ -3388,7 +3388,7 @@ return [
         [
             'api' => 'PATCH /v1/users/{id}',
             'capability_codes' => [
-                'iam.user.manage',
+                'iam.user.update',
             ],
         ],
         [
@@ -4193,25 +4193,25 @@ return [
         [
             'api' => 'POST /v1/roles',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.create',
             ],
         ],
         [
             'api' => 'POST /v1/roles/{id}/activate',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.update',
             ],
         ],
         [
             'api' => 'POST /v1/roles/{id}/copy',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.copy',
             ],
         ],
         [
             'api' => 'POST /v1/roles/{id}/disable',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.update',
             ],
         ],
         [
@@ -4529,7 +4529,7 @@ return [
         [
             'api' => 'POST /v1/users',
             'capability_codes' => [
-                'iam.user.manage',
+                'iam.user.create',
             ],
         ],
         [
@@ -4583,7 +4583,7 @@ return [
         [
             'api' => 'PUT /v1/roles/{id}/authorization',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.authorize',
             ],
         ],
         [
@@ -5107,7 +5107,7 @@ return [
         [
             'api' => 'GET /v1/roles/{id}/authorization',
             'capability_codes' => [
-                'iam.role.manage',
+                'iam.role.read',
             ],
         ],
         [

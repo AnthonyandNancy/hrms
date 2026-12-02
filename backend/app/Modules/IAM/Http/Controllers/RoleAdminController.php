@@ -77,7 +77,7 @@ final class RoleAdminController
         $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $payload['capabilities']);
 
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.create', 'iam.role.created'),
+            definition: $this->definition('iam.role.create', 'iam.role.created', 'iam.role.create'),
             payload: $payload,
             operation: function () use ($payload): array {
                 $role = $this->roles->create($payload);
@@ -138,7 +138,7 @@ final class RoleAdminController
         $this->adminProtection->assertRoleGrantListAllowed((int) $principal->userId(), $sourceGrants);
 
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.copy', 'iam.role.copied'),
+            definition: $this->definition('iam.role.copy', 'iam.role.copied', 'iam.role.copy'),
             payload: $payload,
             operation: function () use ($payload, $id): array {
                 $role = $this->roles->copy($id, $payload);
@@ -175,7 +175,7 @@ final class RoleAdminController
         $payload = ['role_code' => strtoupper($id), 'patch' => $data];
 
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.rename', 'iam.role.renamed'),
+            definition: $this->definition('iam.role.rename', 'iam.role.renamed', 'iam.role.update'),
             payload: $payload,
             operation: function () use ($id, $data): array {
                 $role = $this->roles->rename($id, $data, (int) $this->context->requirePrincipal()->userId());
@@ -203,7 +203,7 @@ final class RoleAdminController
         $principal = $this->context->requirePrincipal();
 
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.delete', 'iam.role.deleted'),
+            definition: $this->definition('iam.role.delete', 'iam.role.deleted', 'iam.role.delete'),
             payload: ['role_code' => $id],
             operation: function () use ($id): array {
                 return [
@@ -230,7 +230,7 @@ final class RoleAdminController
         $data = $request->validate(['reason' => ['sometimes', 'nullable', 'string', 'max:255']]);
         $payload = ['role_code' => $id, 'reason' => $data['reason'] ?? null];
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.disable', 'iam.role.disabled'),
+            definition: $this->definition('iam.role.disable', 'iam.role.disabled', 'iam.role.update'),
             payload: $payload,
             operation: fn (): array => ['http_status' => 200,
                 'body' => $this->roles->disable($id, (int) $principal->userId(), $payload['reason']),
@@ -245,7 +245,7 @@ final class RoleAdminController
     {
         $principal = $this->context->requirePrincipal();
         $result = $this->commands->run(
-            definition: $this->definition('iam.role.activate', 'iam.role.activated'),
+            definition: $this->definition('iam.role.activate', 'iam.role.activated', 'iam.role.update'),
             payload: ['role_code' => $id],
             operation: fn (): array => ['http_status' => 200,
                 'body' => $this->roles->activate($id, (int) $principal->userId()),
@@ -334,11 +334,11 @@ final class RoleAdminController
         }
     }
 
-    private function definition(string $name, string $auditAction): CommandDefinition
+    private function definition(string $name, string $auditAction, string $capability): CommandDefinition
     {
         return new CommandDefinition(
             name: $name,
-            capability: 'iam.role.manage',
+            capability: $capability,
             anchor: AnchorType::COMPANY,
             idempotent: true,
             invariants: [],

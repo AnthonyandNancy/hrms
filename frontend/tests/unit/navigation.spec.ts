@@ -43,7 +43,7 @@ describe('capability-driven navigation', () => {
     const system = visibleNavigation(['iam.user.read']).find((item) => item.group === 'system')
     expect(system?.children.some((child) => child.path === '/system/users')).toBe(true)
 
-    const roleManager = visibleNavigation(['iam.role.manage']).find((item) => item.group === 'system')
+    const roleManager = visibleNavigation(['iam.role.read']).find((item) => item.group === 'system')
     expect(roleManager?.children.some((child) => child.path === '/system/roles')).toBe(true)
     expect(visibleNavigation(['random.capability']).find((item) => item.group === 'system')).toBeUndefined()
   })
@@ -329,7 +329,7 @@ describe('canonical V2.7 menu projection', () => {
       auth_version: 2,
       accessible_pages: [
         page('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
-        page('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101),
+        page('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101),
         page('system-audit', '/system/audit', '审计日志', 'iam.audit.read', 104),
       ],
       menus: [{
@@ -349,16 +349,16 @@ describe('canonical V2.7 menu projection', () => {
             icon: 'Lock',
             order: 101,
             expandable: true,
-            pages: [child('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101)],
-            children: [child('system-roles', '/system/roles', '角色管理', 'iam.role.manage', 101)],
+            pages: [child('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101)],
+            children: [child('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101)],
           },
           child('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
         ],
       }],
       page_actions: {},
       grants: [],
-      action_codes: ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
-      actions: ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
+      action_codes: ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
+      actions: ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
       denied: [],
       field_capabilities: [],
       scope_labels: [],
@@ -381,7 +381,7 @@ describe('canonical V2.7 menu projection', () => {
     })
 
     const all = visibleNavigationFromProjection(
-      ['iam.user.read', 'iam.role.manage', 'iam.audit.read'],
+      ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
       projection.accessible_pages,
       projection.menus,
     )
@@ -392,7 +392,7 @@ describe('canonical V2.7 menu projection', () => {
       capability: entry.capability,
     }))).toEqual([
       { key: 'system-users', path: '/system/users', capability: 'iam.user.read' },
-      { key: 'system-roles', path: '/system/roles', capability: 'iam.role.manage' },
+      { key: 'system-roles', path: '/system/roles', capability: 'iam.role.read' },
       { key: 'system-audit', path: '/system/audit', capability: 'iam.audit.read' },
     ])
 

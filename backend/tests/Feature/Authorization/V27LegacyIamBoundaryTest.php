@@ -86,6 +86,9 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         $this->organization->knownUnits[8] = true;
         $actor = $this->actorWithBindings([
             ['iam.role.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['iam.role.create', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['iam.role.copy', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['iam.role.authorize', AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE],
             [CapabilityWildcard::WILDCARD, AnchorType::ORG_UNIT, 7, FieldProfile::P3_RESTRICTED],
         ]);
         $headers = $this->loginHeaders($actor);
