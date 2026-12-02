@@ -15,6 +15,11 @@ use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
  */
 final class EloquentPayrollRunMembershipDirectory implements PayrollRunMembershipDirectory
 {
+    public function runExists(int $payrollRunId): bool
+    {
+        return PayrollRun::query()->whereKey($payrollRunId)->exists();
+    }
+
     public function isMember(int $userId, int $payrollRunId, string $capabilityCode): bool
     {
         $run = PayrollRun::query()

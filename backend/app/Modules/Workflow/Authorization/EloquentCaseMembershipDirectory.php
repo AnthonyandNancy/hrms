@@ -14,6 +14,11 @@ use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
  */
 final class EloquentCaseMembershipDirectory implements CaseMembershipDirectory
 {
+    public function caseExists(int $caseId): bool
+    {
+        return CaseModel::query()->whereKey($caseId)->exists();
+    }
+
     public function isMember(int $userId, int $caseId, string $capabilityCode): bool
     {
         $case = CaseModel::query()

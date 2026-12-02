@@ -40,6 +40,7 @@ final class AuthorizationSnapshot
             $toVersion = $fromVersion + 1;
 
             $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
+            $this->copyScheduledRoles($locked, $fromVersion, $toVersion);
             $this->copyDirectBindings($locked, $fromVersion, $toVersion);
             $rolePlan = $this->planner->planForVersion($locked, $toVersion);
             $this->insertRoleBindings($locked, $toVersion, $rolePlan['rows']);
@@ -137,6 +138,51 @@ final class AuthorizationSnapshot
     private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): void
     {
         foreach ($this->planner->effectiveUserRoles($user, $fromVersion) as $role) {
+            $copy = $role->replicate();
+            $copy->auth_version = $toVersion;
+            $copy->save();
+
+            foreach ($role->anchors as $anchor) {
+                $anchorCopy = $anchor->replicate();
+                $anchorCopy->user_role_id = (int) $copy->id;
+                $anchorCopy->save();
+            }
+        }
+    }
+
+    /**
+     * Preserve scheduled role assignments across a generation change without
+     * making them effective early. The planner still selects only assignments
+     * effective on the current business date; it will rebuild the authority
+     * rows once the scheduled window starts.
+     */
+    private function copyScheduledRoles(User $user, int $fromVersion, int $toVersion): void
+    {
+        $now = $this->clock->now();
+        $rows = UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('auth_version', $fromVersion)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '>=', BindingValidity::nextDayStart($now->toDateString()))
+            ->where(static function ($query): void {
+                $query->whereNull('valid_to')->orWhereColumn('valid_to', '>', 'valid_from');
+            })
+            ->whereHas('role', static function ($query) use ($now): void {
+                $query->where('status', 'ACTIVE')
+                    ->where(static function ($expiry): void {
+                        $expiry->whereNull('expires_at')
+                            ->orWhereColumn('expires_at', '>', 'user_roles.valid_from');
+                    })
+                    ->where(static function ($expiry) use ($now): void {
+                        $expiry->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+                    });
+            })
+            ->with('anchors')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($rows as $role) {
             $copy = $role->replicate();
             $copy->auth_version = $toVersion;
             $copy->save();

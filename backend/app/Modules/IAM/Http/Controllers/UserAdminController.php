@@ -14,6 +14,7 @@ use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PasswordHasher;
 use App\Modules\IAM\Services\RoleAssignmentRevalidationHook;
 use App\Modules\IAM\Services\SecurityEventService;
@@ -52,6 +53,7 @@ final class UserAdminController
         private readonly CompanyBusinessDate $businessDates,
         private readonly AdminProtectionGuard $adminProtection,
         private readonly UserRoleBindingService $roleBindings,
+        private readonly CatalogPublicationLock $catalogLock,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -236,6 +238,11 @@ final class UserAdminController
 
     public function update(Request $request, int $id): JsonResponse
     {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->updateWithCatalogLock($request, $id));
+    }
+
+    private function updateWithCatalogLock(Request $request, int $id): JsonResponse
+    {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
             'status' => ['required', Rule::in(User::STATUS_ACTIVE, User::STATUS_LOCKED, User::STATUS_DISABLED)],
@@ -306,6 +313,7 @@ final class UserAdminController
             'bindings.*.valid_from' => ['sometimes', 'date'],
             'bindings.*.valid_to' => ['sometimes', 'nullable', 'date'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'acknowledge_sod_risk' => ['sometimes', 'boolean'],
         ]);
         $target = User::query()->whereKey($id)->first();
         if (! $target instanceof User) {
@@ -320,12 +328,18 @@ final class UserAdminController
             reason: (string) $validated['reason'],
             actorUserId: (int) $principal->userId(),
             request: $request,
+            acknowledgeSodRisk: (bool) ($validated['acknowledge_sod_risk'] ?? false),
         );
 
         return ApiResponse::ok($result);
     }
 
     public function assignRole(Request $request, int $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->assignRoleWithCatalogLock($request, $id));
+    }
+
+    private function assignRoleWithCatalogLock(Request $request, int $id): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
@@ -548,6 +562,11 @@ final class UserAdminController
     }
 
     public function revokeRole(Request $request, int $id, string $roleCode): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->revokeRoleWithCatalogLock($request, $id, $roleCode));
+    }
+
+    private function revokeRoleWithCatalogLock(Request $request, int $id, string $roleCode): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([

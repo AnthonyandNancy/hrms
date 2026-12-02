@@ -8,15 +8,55 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
 final class RoleAdminTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+
+    public function test_role_admin_commands_wait_for_catalog_lock_before_runner_transaction(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        Role::query()->create(['code' => 'LOCK_ROLE_EDIT', 'name' => 'Lock role edit', 'kind' => 'NORMAL', 'status' => 'ACTIVE', 'version' => 1, 'owner' => (int) $actor->id, 'purpose' => 'Synthetic lock test role', 'expires_at' => null]);
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->postJson('/v1/roles', [
+                'code' => 'LOCK_ROLE_CREATE',
+                'name' => 'Lock role create',
+                'purpose' => 'Synthetic lock test role creation',
+                'capabilities' => [['capability' => 'reporting.export', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL']],
+            ], ['Idempotency-Key' => 'lock-role-create', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseMissing('roles', ['code' => 'LOCK_ROLE_CREATE']);
+
+            $this->patchJson('/v1/roles/LOCK_ROLE_EDIT', ['name' => 'Changed lock role', 'purpose' => 'Synthetic changed lock role purpose'], ['Idempotency-Key' => 'lock-role-update', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseHas('roles', ['code' => 'LOCK_ROLE_EDIT', 'name' => 'Lock role edit']);
+
+            $this->deleteJson('/v1/roles/LOCK_ROLE_EDIT', ['Idempotency-Key' => 'lock-role-delete', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseHas('roles', ['code' => 'LOCK_ROLE_EDIT']);
+        } finally {
+            $lock->release();
+        }
+    }
 
     public function test_admin_creates_exception_role_and_idempotent_replay_returns_the_same_role(): void
     {

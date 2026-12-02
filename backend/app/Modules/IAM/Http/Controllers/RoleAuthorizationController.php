@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Http\Controllers;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RoleAuthorizationService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -27,9 +28,15 @@ final class RoleAuthorizationController
         private readonly AuthenticationContext $context,
         private readonly RoleAuthorizationService $authorizations,
         private readonly CommandRunner $commands,
+        private readonly CatalogPublicationLock $catalogLock,
     ) {}
 
     public function update(Request $request, string $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->updateWithCatalogLock($request, $id));
+    }
+
+    private function updateWithCatalogLock(Request $request, string $id): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
 
