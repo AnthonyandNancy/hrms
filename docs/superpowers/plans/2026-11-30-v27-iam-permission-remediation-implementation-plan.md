@@ -2549,3 +2549,10 @@ Verification:
   - Modify `RoleAdminTest`、`RoleAdminWriteTest`、`RolePagesApiTest`、`RolePagesTest`、`RoleAuthorizationApiTest`、`RoleAuthorizationConcurrencyTest`、`V27PermissionAdminApiTest`、`V27LegacyIamBoundaryTest` and add `V27RoleAdminApiTest`.
   - Modify `docs/openapi/openapi.yaml`, `docs/openapi/iam.yaml`, negative-test matrix, action disposition/gap ledger, generated registered-resource/page-action artifacts and `frontend/src/generated/api.ts` (generated only; no handwritten frontend/UI, Step 7/8 page/permission implementation, or Step 10 user-role UI files).
 - 风险与验证：保留旧路径/动作 capability 以兼容当前 UI，只退役旧拆分写行为；运行 Step 9 exact tests、coupled role/user/authorization/contract tests、`arch:test`、`capability:audit`、`pnpm actions:check`、OpenAPI lint/validate/check、targeted Pint/PHPStan 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN；若 Step 6/10 文件仍残留 `is_template`，只记录 BLOCKED 给 owning Step。
+
+## Plan Adjustment
+
+- **Step 11 — 2026-11-30:** Added `frontend/src/mocks/adapter.ts` to the directly coupled scope. `AuthApi.permissions()` now returns the required unified V2.7 projection, so the mock adapter must construct the same canonical `catalog_version`, `accessible_pages`, `page_actions`, `grants`, `action_codes` and compatibility fields instead of the legacy shape. This remains a transport/projection fixture change only; it adds no authorization decision, page, route or backend behaviour.
+## Plan Adjustment — Step 11 Review Follow-up
+
+- **Step 11 follow-up — 2026-11-30:** Added `frontend/src/router/navigation.ts` and `frontend/tests/unit/navigation.spec.ts` to the directly coupled scope. Review requires the sidebar to consume the canonical mixed directory/page menu projection while hidden pages remain deep-linkable, plus a navigation-level mixed-node/order test. Legacy `visibleNavigation` fallback remains unchanged for callers without a canonical projection. No new authorization source or page registry was introduced.
