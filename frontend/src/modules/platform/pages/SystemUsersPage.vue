@@ -86,8 +86,6 @@ const STATUS_TONES: Record<string, 'success' | 'warning' | 'danger' | 'info'> = 
   [DISPLAY_CODES.userStatus.disabled]: 'danger',
 }
 
-const selectedRoles = computed<UserRoleRow[]>(() => selectedUser.value?.roles ?? [])
-
 const displayNameOf = (user: PlatformRow): string => rowText(user, 'display_name', rowText(user, 'username', '—'))
 
 function statusEntry(value: unknown) {
@@ -96,6 +94,17 @@ function statusEntry(value: unknown) {
     label: translate('platform', 'userStatus', code, '未知状态').label,
     tone: STATUS_TONES[code] ?? 'info' as const,
   }
+}
+
+function normalizedUser(row: PlatformRow): UserRow {
+  const rawId = row.id ?? row.user_id ?? (typeof row.user === 'object' && row.user !== null ? (row.user as Record<string, unknown>).id : undefined)
+  const directId = typeof rawId === 'number' ? rawId : Number(rawId)
+  const username = rowText(row, 'username', '')
+  const matched = users.value.find((item) => username !== '' && rowText(item, 'username', '') === username)
+  const id = Number.isSafeInteger(directId) && directId > 0
+    ? directId
+    : (matched?.id ?? (users.value.length === 1 ? users.value[0]?.id : Number.NaN))
+  return { ...row, id, roles: rolesFor(row) } as PlatformRow & { id: number; roles: UserRoleRow[] }
 }
 
 function rolesFor(user: PlatformRow): UserRoleRow[] {
@@ -154,11 +163,7 @@ async function loadUsers(): Promise<void> {
     if (filters.roleCode !== '') params.role_code = filters.roleCode
 
     const payload = await resourceGet<unknown>('/v1/users', params)
-    users.value = rowsFrom(payload).map((row) => ({
-      ...row,
-      id: typeof row.id === 'number' ? row.id : Number(row.id),
-      roles: rolesFor(row),
-    })) as UserRow[]
+    users.value = rowsFrom(payload).map(normalizedUser)
     total.value = typeof (payload as PlatformRow | null)?.total === 'number'
       ? Number((payload as PlatformRow).total)
       : users.value.length
@@ -177,18 +182,45 @@ async function loadRoles(): Promise<void> {
   try {
     const payload = await resourceGet<unknown>('/v1/roles')
     roleChoices.value = rowsFrom(payload, 'roles').map((role) => {
-      const capabilities = Array.isArray(role.capabilities) ? role.capabilities : []
-      const anchorTypes = [...new Set(capabilities.flatMap((capability) => {
-        if (typeof capability !== 'object' || capability === null) return []
-        const anchorType = (capability as Record<string, unknown>).anchor_type
-        return typeof anchorType === 'string' && anchorType !== '' ? [anchorType] : []
-      }))]
+      const capabilityRows = role.capabilities
+      const capabilities = Array.isArray(capabilityRows) ? capabilityRows : []
+      const parameters = new Map<string, string>()
+      let parameterError = !Array.isArray(capabilityRows)
+        ? '角色权限目录格式无法识别，已阻止分配。'
+        : ''
+      for (const value of capabilities) {
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+          parameterError = '角色权限目录格式无法识别，已阻止分配。'
+          continue
+        }
+        const grant = value as Record<string, unknown>
+        if (grant.anchor_mode === 'FIXED') continue
+        if (grant.anchor_mode !== 'BINDING') {
+          parameterError = '角色权限目录缺少有效范围模式，已阻止分配。'
+          continue
+        }
+        const key = typeof grant.anchor_key === 'string' ? grant.anchor_key.trim() : ''
+        const anchorType = typeof grant.anchor_type === 'string' ? grant.anchor_type : ''
+        if (key === '' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {
+          parameterError = '无法识别的角色绑定范围，已阻止分配。'
+          continue
+        }
+        const previousType = parameters.get(key)
+        if (previousType !== undefined && previousType !== anchorType) {
+          parameterError = '角色目录存在冲突的绑定参数，已阻止分配。'
+          continue
+        }
+        parameters.set(key, anchorType)
+      }
+      const bindingParameters = [...parameters.entries()].map(([key, anchor_type]) => ({ key, anchor_type }))
       return {
         code: rowText(role, 'code', ''),
         name: rowText(role, 'name', rowText(role, 'code', '')),
         is_template: role.is_template === true,
         page_count: typeof role.page_count === 'number' ? role.page_count : undefined,
-        anchor_types: anchorTypes,
+        parameters: bindingParameters,
+        anchor_types: [...new Set(bindingParameters.map((parameter) => parameter.anchor_type))],
+        parameter_error: parameterError,
       }
     })
   } catch (reason) {
@@ -208,7 +240,7 @@ function openCreate(): void {
 function openRoleDrawer(user: PlatformRow): void {
   actionError.value = ''
   actionMessage.value = ''
-  selectedUser.value = user as UserRow
+  selectedUser.value = normalizedUser(user)
   roleDrawerOpen.value = true
   if (roleChoices.value.length === 0 && !rolePermissionDenied.value) void loadRoles()
 }
@@ -535,7 +567,6 @@ onMounted(async () => {
       v-model="roleDrawerOpen"
       :user-id="selectedUser?.id ?? null"
       :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
-      :current-roles="selectedRoles"
       :role-choices="roleChoices"
       :role-choices-loading="roleLoading"
       :role-choices-permission-denied="rolePermissionDenied"

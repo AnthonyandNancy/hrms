@@ -48,6 +48,43 @@ describe('FormDrawer lifecycle', () => {
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 
+  it('disables confirmation without blocking cancel or close when confirmDisabled', async () => {
+    const wrapper = mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '授权数据加载中', confirmDisabled: true },
+    })
+    await flushPromises()
+    const save = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('保存'))
+    const control = wrapper.findComponent({ name: 'ElDrawer' })
+    const cancel = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('取消'))
+    const close = document.querySelector<HTMLButtonElement>('.el-drawer__close-btn')
+    expect(save?.disabled).toBe(true)
+    expect(cancel?.disabled).toBe(false)
+    expect(close).not.toBeNull()
+    expect(control.props('closeOnClickModal')).toBe(true)
+    expect(control.props('closeOnPressEscape')).toBe(true)
+    expect(control.props('showClose')).toBe(true)
+    cancel?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+  })
+
+  it('keeps submitting confirmation locked through the close path', async () => {
+    const wrapper = mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '正在提交', confirmLoading: true },
+    })
+    await flushPromises()
+    const drawer = wrapper.findComponent({ name: 'ElDrawer' })
+    const save = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('保存'))
+    const cancel = Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes('取消'))
+    const close = document.querySelector<HTMLButtonElement>('.el-drawer__close-btn')
+    expect(save?.disabled).toBe(true)
+    expect(cancel?.disabled).toBe(true)
+    expect(close).toBeNull()
+    drawer.vm.$emit('close')
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('blocks duplicate confirmation while saving', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: { modelValue: true, title: '保存中', confirmLoading: true },

@@ -300,6 +300,39 @@ function projectedPageGroup(
  * pages are excluded here but remain available to `canPage` for deep links.
  * Legacy callers without a canonical projection keep using `visibleNavigation`.
  */
+export function navigationFromServer(menus: readonly MenuNode[]): NavigationItem[] {
+  const pageCodes = new Set<string>()
+  const nodes: Array<{ key: string; label: string; icon: string; order: number; pages: NavigationChild[] }> = []
+  const append = (page: PermissionMenuPage, target: NavigationChild[]): void => {
+    if (pageCodes.has(page.page_code)) return
+    pageCodes.add(page.page_code)
+    target.push({ key: page.key, label: page.label, path: page.path, icon: page.icon, order: page.order, capability: page.capability })
+  }
+  const directory = (node: PermissionMenuDirectory, target: NavigationChild[]): void => {
+    for (const child of node.children) {
+      if (child.kind === 'page') append(child, target)
+      else directory(child, target)
+    }
+    node.pages.forEach((page) => append(page, target))
+  }
+  for (const menu of menus) {
+    if (menu.kind === 'page') {
+      const pages: NavigationChild[] = []
+      append(menu, pages)
+      if (pages.length) nodes.push({ key: 'server-pages', label: '导航', icon: 'Menu', order: menu.order, pages })
+    } else {
+      const pages: NavigationChild[] = []
+      directory(menu, pages)
+      if (pages.length) nodes.push({ key: menu.key, label: menu.label, icon: menu.icon, order: menu.order, pages })
+    }
+  }
+  return [workspaceNavigationItem(), ...nodes.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key)).map((node): NavigationItem => ({
+    key: node.key, label: node.label, path: node.pages[0]?.path ?? '/workspace', icon: node.icon, expandable: true,
+    group: (GROUP_BY_MENU[node.label] ?? node.key) as NavigationGroup, badge: BADGE_BY_GROUP[GROUP_BY_MENU[node.label] ?? 'system'],
+    children: node.pages.sort((a, b) => a.order - b.order || a.key.localeCompare(b.key)),
+  }))]
+}
+
 export function visibleNavigationFromProjection(
   capabilities: readonly string[],
   accessiblePages: readonly PermissionPage[],
