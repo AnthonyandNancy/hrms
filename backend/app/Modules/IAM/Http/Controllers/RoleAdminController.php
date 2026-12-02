@@ -146,11 +146,7 @@ final class RoleAdminController
             'status' => ['prohibited'],
         ]);
 
-        $payload = array_filter([
-            'role_code' => $id,
-            'name' => (string) $data['name'],
-            'purpose' => $data['purpose'] ?? null,
-        ], static fn (mixed $value): bool => $value !== null);
+        $payload = ['role_code' => strtoupper($id), 'patch' => $data];
 
         $result = $this->commands->run(
             definition: $this->definition('iam.role.rename', 'iam.role.renamed'),

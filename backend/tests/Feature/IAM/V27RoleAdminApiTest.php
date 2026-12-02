@@ -11,6 +11,8 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -88,6 +90,184 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertSame('ACTIVE', (string) $role->fresh()->status);
         $this->assertDatabaseHas('user_roles', ['id' => $assignment->id, 'state' => 'ACTIVE']);
         $this->assertNull(Session::query()->where('id', 'patch-disable-session')->value('revoked_at'));
+    }
+
+    public function test_patch_can_omit_name_without_undefined_index_error(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('PATCH_METADATA_ROLE', (int) $actor->id);
+
+        $this->patchJson('/v1/roles/PATCH_METADATA_ROLE', ['purpose' => 'Updated purpose with omitted display name.'],
+            $this->writeHeaders($headers, 'patch-omitted-name'))
+            ->assertOk()
+            ->assertJsonPath('data.name', $role->name)
+            ->assertJsonPath('data.purpose', 'Updated purpose with omitted display name.');
+    }
+
+    public function test_patch_idempotency_detects_changes_to_every_optional_field_and_null_presence(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('PATCH_METADATA_ROLE', (int) $actor->id);
+        $request = ['purpose' => $role->purpose, 'kind' => 'NORMAL'];
+        $headers = $this->writeHeaders($headers, 'patch-metadata-idempotency');
+
+        $this->patchJson('/v1/roles/PATCH_METADATA_ROLE', $request, $headers)->assertOk();
+        $this->patchJson('/v1/roles/PATCH_METADATA_ROLE', $request, $headers)->assertOk();
+        foreach ([
+            array_replace($request, ['name' => 'Different metadata role']),
+            array_replace($request, ['purpose' => 'Different purpose for role.']),
+            array_replace($request, ['kind' => 'TEMPORARY']),
+            array_replace($request, ['expires_at' => '2027-11-23']),
+            array_replace($request, ['expires_at' => null]),
+        ] as $changedRequest) {
+            $response = $this->patchJson('/v1/roles/PATCH_METADATA_ROLE', $changedRequest, $headers);
+            $response->assertStatus(409)
+                ->assertJsonPath('data.reason', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
+        }
+    }
+
+    public function test_patch_rejects_expiry_change_with_current_assignment_and_preserves_authority(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $holder = User::factory()->create(['auth_version' => 1]);
+        $role = $this->role('PATCH_EXPIRY_ROLE', (int) $actor->id);
+        $role->forceFill(['kind' => 'TEMPORARY', 'expires_at' => '2027-11-23 00:00:00'])->save();
+        RoleCapability::query()->create([
+            'role_code' => $role->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+        ]);
+        $assignment = $this->roleAssignment($role, $holder, $actor);
+        $this->app->make(AuthorizationMaterializer::class)
+            ->rebuildForRole((string) $role->code, 'test.role.expiry.seed', true);
+        $beforeVersion = (int) $holder->fresh()->auth_version;
+        $binding = [
+            'principal_id' => $holder->id, 'auth_version' => $beforeVersion,
+            'capability_code' => 'people.employee.read', 'source_type' => 'ROLE', 'source_binding_key' => $assignment->binding_key,
+        ];
+        $this->assertDatabaseHas('authority_bindings', $binding);
+
+        $sequence = 0;
+        $roleReads = [];
+        $assignmentReads = [];
+        DB::listen(static function (QueryExecuted $query) use (&$sequence, &$roleReads, &$assignmentReads): void {
+            $sequence++;
+            $sql = strtolower($query->sql);
+            $bindings = array_map('strval', $query->bindings);
+            $normalizedSql = str_replace(['`', '"'], '', $sql);
+            if (str_starts_with($sql, 'select') && str_contains($normalizedSql, 'from roles')
+                && in_array('PATCH_EXPIRY_ROLE', $bindings, true)) {
+                $roleReads[] = ['sequence' => $sequence, 'level' => DB::transactionLevel(), 'sql' => $sql];
+            }
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'from "user_roles"')
+                && in_array('PATCH_EXPIRY_ROLE', $bindings, true)) {
+                $assignmentReads[] = ['sequence' => $sequence, 'level' => DB::transactionLevel(), 'sql' => $sql];
+            }
+        });
+
+        $this->patchJson('/v1/roles/PATCH_EXPIRY_ROLE', ['expires_at' => '2026-11-22'],
+            $this->writeHeaders($headers, 'patch-expiry-current-assignment'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE');
+
+        $this->assertNotEmpty($roleReads);
+        $this->assertNotEmpty($assignmentReads);
+        $this->assertGreaterThan($roleReads[0]['sequence'], $assignmentReads[0]['sequence']);
+        $this->assertSame($roleReads[0]['level'], $assignmentReads[0]['level']);
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->assertStringContainsString('for update', $roleReads[0]['sql']);
+        }
+        $this->assertStringNotContainsString('for update', $assignmentReads[0]['sql']);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'expires_at' => '2027-11-23 00:00:00', 'version' => 1]);
+        $this->assertSame($beforeVersion, (int) $holder->fresh()->auth_version);
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => $holder->id, 'auth_version' => $beforeVersion, 'binding_key' => $assignment->binding_key, 'state' => 'ACTIVE',
+        ]);
+        $this->assertDatabaseHas('authority_bindings', $binding);
+
+        $this->patchJson('/v1/roles/PATCH_EXPIRY_ROLE', [
+            'name' => 'Renamed assigned role', 'kind' => 'TEMPORARY', 'expires_at' => '2027-11-23T08:00:00+08:00',
+        ], $this->writeHeaders($headers, 'patch-same-expiry-assigned-role'))
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Renamed assigned role')
+            ->assertJsonPath('data.version', 1);
+        $this->assertSame('2027-11-23 00:00:00', (string) $role->fresh()->getRawOriginal('expires_at'));
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'expires_at' => '2027-11-23 00:00:00', 'version' => 1]);
+    }
+
+    public function test_patch_uses_company_business_day_start_for_assignment_overlap(): void
+    {
+        $this->clock->set('2026-11-23T16:30:00Z');
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('PATCH_BUSINESS_DAY_ROLE', (int) $actor->id);
+        $expiredHolder = User::factory()->create(['auth_version' => 1]);
+        $expiredAssignment = $this->roleAssignment($role, $expiredHolder, $actor, [
+            'valid_from' => '2026-11-20 00:00:00', 'valid_to' => '2026-11-24 00:00:00',
+        ]);
+
+        $this->patchJson('/v1/roles/PATCH_BUSINESS_DAY_ROLE', [
+            'kind' => 'TEMPORARY', 'expires_at' => '2027-11-24',
+        ], $this->writeHeaders($headers, 'patch-expired-at-business-day-start'))
+            ->assertOk()
+            ->assertJsonPath('data.kind', 'TEMPORARY');
+        $this->assertDatabaseHas('user_roles', ['id' => $expiredAssignment->id, 'state' => 'ACTIVE']);
+
+        $liveRole = $this->role('PATCH_BUSINESS_DAY_LIVE', (int) $actor->id);
+        $liveHolder = User::factory()->create(['auth_version' => 1]);
+        RoleCapability::query()->create([
+            'role_code' => $liveRole->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+        ]);
+        $assignment = $this->roleAssignment($liveRole, $liveHolder, $actor, [
+            'valid_from' => '2026-11-20 00:00:00', 'valid_to' => '2026-11-24 00:00:01',
+        ]);
+        $this->app->make(AuthorizationMaterializer::class)->rebuildForRole((string) $liveRole->code, 'test.business-day.seed', true);
+        $binding = [
+            'principal_id' => $liveHolder->id, 'auth_version' => (int) $liveHolder->fresh()->auth_version,
+            'source_type' => 'ROLE', 'source_binding_key' => $assignment->binding_key,
+        ];
+        $this->assertDatabaseHas('authority_bindings', $binding);
+
+        $this->patchJson('/v1/roles/PATCH_BUSINESS_DAY_LIVE', [
+            'kind' => 'TEMPORARY', 'expires_at' => '2027-11-24',
+        ], $this->writeHeaders($headers, 'patch-live-after-business-day-start'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE');
+        $this->assertDatabaseHas('user_roles', ['id' => $assignment->id, 'state' => 'ACTIVE']);
+        $this->assertDatabaseHas('authority_bindings', $binding);
+    }
+
+    public function test_patch_rejects_kind_change_with_scheduled_assignment_but_allows_ended_and_revoked_rows(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $holder = User::factory()->create(['auth_version' => 1]);
+        $role = $this->role('PATCH_SCHEDULED_ROLE', (int) $actor->id);
+        $ended = $this->roleAssignment($role, $holder, $actor, [
+            'valid_from' => $this->clock->now()->subYear(), 'valid_to' => $this->clock->now()->startOfDay(),
+        ]);
+        $scheduled = $this->roleAssignment($role, $holder, $actor, ['valid_from' => $this->clock->now()->addWeek()]);
+        $payload = ['kind' => 'TEMPORARY', 'expires_at' => $this->clock->now()->addYear()->toDateString()];
+
+        $this->patchJson('/v1/roles/PATCH_SCHEDULED_ROLE', $payload, $this->writeHeaders($headers, 'patch-scheduled-role'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE');
+
+        $scheduled->forceFill(['state' => 'REVOKED', 'revoked_at' => $this->clock->now()])->save();
+        $this->patchJson('/v1/roles/PATCH_SCHEDULED_ROLE', $payload, $this->writeHeaders($headers, 'patch-no-live-assignment'))
+            ->assertOk()
+            ->assertJsonPath('data.kind', 'TEMPORARY')
+            ->assertJsonPath('data.version', 2);
+        $this->assertDatabaseHas('user_roles', ['id' => $ended->id, 'state' => 'ACTIVE']);
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function roleAssignment(Role $role, User $holder, User $actor, array $overrides = []): UserRole
+    {
+        return UserRole::query()->create($overrides + [
+            'user_id' => (int) $holder->id, 'role_code' => $role->code, 'valid_from' => $this->clock->now()->subDay(),
+            'valid_to' => $this->clock->now()->addYear(), 'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic expiry assignment.', 'auth_version' => (int) $holder->auth_version,
+            'state' => 'ACTIVE', 'created_at' => $this->clock->now(),
+        ]);
     }
 
     public function test_patch_edits_regular_preset_but_super_admin_is_only_editable_by_super_admin(): void
@@ -371,6 +551,54 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('roles', ['code' => 'ROLLBACK_DELETE_ROLE']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'ROLLBACK_DELETE_ROLE', 'capability_code' => 'people.employee.read']);
         $this->assertDatabaseHas('role_pages', ['role_code' => 'ROLLBACK_DELETE_ROLE', 'page_code' => 'hr-employees']);
+    }
+
+    public function test_draft_role_can_be_activated_without_restoring_memberships_and_audit_records_transition(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('DRAFT_ACTIVATE_ROLE', (int) $actor->id);
+        $role->forceFill(['status' => 'DRAFT'])->save();
+        $assignment = UserRole::query()->create([
+            'user_id' => (int) $actor->id, 'role_code' => $role->code, 'valid_from' => $this->clock->now()->subDay(),
+            'valid_to' => $this->clock->now()->addYear(), 'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic pre-activation history.', 'auth_version' => (int) $actor->auth_version,
+            'state' => 'REVOKED', 'revoked_at' => $this->clock->now()->subHour(), 'created_at' => $this->clock->now()->subDay(),
+        ]);
+
+        $this->postJson('/v1/roles/DRAFT_ACTIVATE_ROLE/activate', [], $this->writeHeaders($headers, 'role-activate-draft'))
+            ->assertOk()
+            ->assertJsonPath('data.role.status', 'ACTIVE');
+
+        $this->assertSame('ACTIVE', (string) $role->fresh()->status);
+        $this->assertDatabaseHas('user_roles', ['id' => $assignment->id, 'state' => 'REVOKED']);
+        $audit = AuditEvent::query()
+            ->where('aggregate_type', 'role')
+            ->where('aggregate_id', 'DRAFT_ACTIVATE_ROLE')
+            ->where('action', 'iam.role.activated')
+            ->firstOrFail();
+        $this->assertSame(['status' => 'DRAFT'], $audit->before_json);
+        $this->assertSame(['status' => 'ACTIVE'], $audit->after_json);
+        $this->assertSame(['transition' => 'DRAFT->ACTIVE'], $audit->metadata_json);
+    }
+
+    public function test_role_list_offers_activate_for_draft_and_disabled_roles(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $draft = $this->role('DRAFT_ACTION_ROLE', (int) $actor->id);
+        $draft->forceFill(['status' => 'DRAFT'])->save();
+        $disabled = $this->role('DISABLED_ACTION_ROLE', (int) $actor->id);
+        $disabled->forceFill(['status' => 'DISABLED'])->save();
+
+        $roles = (array) $this->getJson('/v1/roles', $headers)->assertOk()->json('data.roles');
+        $byCode = [];
+        foreach ($roles as $role) {
+            if (is_array($role) && isset($role['code'])) {
+                $byCode[(string) $role['code']] = $role;
+            }
+        }
+
+        $this->assertTrue($byCode['DRAFT_ACTION_ROLE']['actions']['activate']);
+        $this->assertTrue($byCode['DISABLED_ACTION_ROLE']['actions']['activate']);
     }
 
     public function test_lifecycle_seeded_template_reference_prevents_role_deletion(): void

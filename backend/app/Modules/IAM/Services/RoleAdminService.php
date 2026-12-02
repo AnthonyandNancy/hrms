@@ -19,7 +19,9 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
+use App\Shared\Time\CompanyBusinessDate;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -36,6 +38,7 @@ final class RoleAdminService
         private readonly CapabilityAvailability $availability,
         private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
+        private readonly CompanyBusinessDate $businessDates,
         private readonly SessionManager $sessions,
         private readonly AuditRecorder $audit,
         private readonly AdminProtectionGuard $adminProtection,
@@ -200,6 +203,27 @@ final class RoleAdminService
                 throw new ConflictException(self::PROTECTED_ROLE_MESSAGE, ['reason' => 'PROTECTED_ROLE_IMMUTABLE']);
             }
 
+            $nextKind = array_key_exists('kind', $data) ? strtoupper((string) $data['kind']) : (string) $role->kind;
+            $nextExpiry = array_key_exists('expires_at', $data) ? $data['expires_at'] : $role->expires_at;
+            $expiryChanged = $nextKind !== (string) $role->kind
+                || $this->normalizedExpiry($nextExpiry) !== $this->normalizedExpiry($role->expires_at);
+            if ($expiryChanged) {
+                $businessDayStart = BusinessDate::parse($this->businessDates->today()->value());
+                $liveAssignments = UserRole::query()
+                    ->where('role_code', (string) $role->code)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $businessDayStart))
+                    ->orderBy('id')
+                    ->exists();
+                if ($liveAssignments) {
+                    throw new ConflictException(
+                        'Role kind or expiry cannot change while current or scheduled assignments exist.',
+                        ['reason' => 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE'],
+                    );
+                }
+            }
+
             if (array_key_exists('name', $data)) {
                 $role->name = trim((string) $data['name']);
             }
@@ -211,7 +235,7 @@ final class RoleAdminService
                 $role->kind = strtoupper((string) $data['kind']);
             }
             if (array_key_exists('expires_at', $data)) {
-                $role->expires_at = $data['expires_at'];
+                $role->expires_at = $this->normalizedExpiry($data['expires_at']);
             }
             if ((string) $role->kind === 'TEMPORARY' && $role->expires_at === null) {
                 throw new ValidationException(['expires_at' => ['Temporary roles require an expiry date.']], 'The given data was invalid.', ['reason' => 'ROLE_EXPIRY_REQUIRED']);
@@ -219,10 +243,22 @@ final class RoleAdminService
             if (! in_array((string) $role->kind, ['NORMAL', 'TEMPORARY'], true)) {
                 throw new ValidationException(['kind' => ['Unsupported role kind.']], 'The given data was invalid.', ['reason' => 'ROLE_STATE_INVALID']);
             }
+            if ($expiryChanged) {
+                $role->version = (int) $role->version + 1;
+            }
             $role->save();
 
             return $this->payload($role->refresh());
         });
+    }
+
+    private function normalizedExpiry(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return \Carbon\CarbonImmutable::parse((string) $value, 'UTC')->utc()->format('Y-m-d H:i:s');
     }
 
     /**
@@ -311,7 +347,7 @@ final class RoleAdminService
                 'can_assign_users' => ! $protected, 'can_edit' => ! $protected, 'can_disable' => ! $protected && (string) $role->status === 'ACTIVE',
                 'can_delete' => ! $protected && $memberCount === 0],
             'actions' => ['edit' => ! $protected, 'copy' => true, 'disable' => ! $protected && (string) $role->status === 'ACTIVE',
-                'activate' => ! $protected && (string) $role->status === 'DISABLED', 'delete' => ! $protected && $memberCount === 0, 'assign_users' => ! $protected],
+                'activate' => ! $protected && in_array((string) $role->status, ['DRAFT', 'DISABLED'], true), 'delete' => ! $protected && $memberCount === 0, 'assign_users' => ! $protected],
             'blockers' => $protected ? [['reason' => 'PROTECTED_ROLE_IMMUTABLE', 'message' => self::PROTECTED_ROLE_MESSAGE]] : [],
         ];
     }
@@ -373,12 +409,13 @@ final class RoleAdminService
                 throw new NotFoundOrForbiddenException;
             }
             $this->assertRoleMutable($role);
-            if ((string) $role->status !== 'DISABLED') {
-                throw new ConflictException('Only a disabled role can be activated.', ['reason' => 'ROLE_NOT_DISABLED']);
+            $previousStatus = (string) $role->status;
+            if (! in_array($previousStatus, ['DRAFT', 'DISABLED'], true)) {
+                throw new ConflictException('Only draft or disabled roles can be activated.', ['reason' => 'ROLE_NOT_ACTIVATABLE']);
             }
             $role->forceFill(['status' => 'ACTIVE', 'version' => (int) $role->version + 1])->save();
             $this->audit->record($actorUserId, 'iam.role.activated', 'role', (string) $role->code,
-                ['status' => 'DISABLED'], ['status' => 'ACTIVE']);
+                ['status' => $previousStatus], ['status' => 'ACTIVE'], ['transition' => $previousStatus.'->ACTIVE']);
 
             return ['role' => $this->payload($role->refresh())];
         }, 3);
