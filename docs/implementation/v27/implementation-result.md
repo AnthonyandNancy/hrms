@@ -1,6 +1,46 @@
 # V2.7 IAM Permission Remediation — Implementation Result
 
-**Result: PARTIAL / BLOCKED. Steps 1–16 were not all completed or signed off. This is not a release/merge approval.**
+**Current result (2026-12-02): the scoped V2.7 remediation Steps 1–8 are code-complete. Production migration/cutover remains NO-GO / BLOCKED. This is not a production release approval.**
+
+## Current remediation result (supersedes the historical rows for Steps 1–8)
+
+- Worktree: `v27-iam-remediation`; branch: `v27-iam-remediation`; Step 6 code HEAD: `4da1c002`.
+- Discovery baseline: `46dccb38`. Coding execution baseline: `91d7a006`. `main` at integration time: `e0cd9060`. Main integration merge: `b4dcea40`. `main` was not modified, pushed or merged by this delivery.
+- Commits: `e1722a96` baseline, `a502b4e4` role bindings/UTC/legacy retirement, `ebe39277` role lifecycle/members, `22d431bf` user lifecycle/strict dates, `932c90b5` granular capabilities, `4da1c002` exports/action promotion/capability retirement.
+
+| Step | Status | Current evidence |
+|---|---|---|
+| 1. Page/action ownership and real route registration | **PASS** | Generated ownership/resource artifacts are current; `actions:check`, `openapi:check` and the registered-resource contract pass. New IAM and export routes are in the route ledger and negative-test manifest. |
+| 2. Role binding replacement, UTC dates, legacy writes retired | **PASS** | Real HTTP GET/PUT `users/{id}/role-bindings` tests pass; strict `YYYY-MM-DD` range validation, SoD acknowledgement and legacy write `410` paths are covered. |
+| 3. Role lifecycle and members | **PASS** | Disable preview/disable/activate, member listing and atomic member-change routes, services and UI tests pass. Recovery does not restore historical members. |
+| 4. User lifecycle and strict dates | **PASS** | Dedicated disable/enable/reset-password/revoke-session endpoints and strict-date role drawer pass backend and frontend tests. |
+| 5. Granular IAM capabilities | **PASS** | IAM routes use `iam.role.*`, `iam.user.*`, `iam.page.*`, `iam.permission.*`; compatibility bridge and capability audit are green. |
+| 6. Exports, real page actions and capability retirement | **PASS** | Four scoped CSV exports, 38 real page-action promotions and the three-to-narrow-capability retirement migration are covered. Eleven true `NO_UI` rows and 12 service-only actions retain explicit reasons; no UI was fabricated. |
+| 7. Generated contracts and current evidence | **PASS** | `actions:generate/check`, `openapi:generate/check`, `openapi:validate`, `page-model:check` and regenerated typed client are current. |
+| 8. External/production evidence | **BLOCKED / NOT RUN** | DATE shadow cutover, approved source restore, R08 reconciliation, MySQL 8.4 RR/lock evidence, E01–E32, full Playwright and `iam:migrate-v27 --apply` were not executed. `--apply` remains fail-closed. |
+
+### Verification evidence
+
+| Check | Disposition |
+|---|---|
+| Backend affected matrix: `tests/Contract`, `tests/Unit/Authorization`, `tests/Architecture/V27IamGovernanceTest.php`, all `tests/Feature/IAM/*Test.php` except `EmployeeSelfServiceRetirementMigrationTest.php` | **PASS** — 498 tests / 28,189 assertions |
+| Frontend affected suites (24 files, including IAM, role/user lifecycle, business action gates and navigation) | **PASS** — 250 tests |
+| `vue-tsc -b` and ESLint on the changed authored frontend files | **PASS** |
+| Pint, PHPStan on changed application files, PHP syntax lint | **PASS** |
+| `capability:audit` | **PASS** — 47 pre-existing negative-manifest warnings remain |
+| `arch:test` | **PASS** — 7 existing dynamic-table warnings |
+| `openapi:validate` | **PASS** — 16 warnings (retired 410 operations, existing schema warnings and health responses) |
+| `actions:check`, `openapi:check`, `page-model:check`, `git diff --check` | **PASS** |
+| Migration guard: temporary in-memory SQLite dry-run / apply | **PASS AS FAIL-CLOSED** — dry-run exits 0 with `status=BLOCKED`, `mutation_enabled=false`; apply exits 1 with `BLOCKED`, no writes |
+
+Known non-green/out-of-scope checks:
+
+- `EmployeeSelfServiceRetirementMigrationTest` was excluded from the affected matrix: 3 errors occur when the test replays the already-merged `2026_11_29_000200` migration after the newer V2.7 schema has made `user_roles.binding_key` non-null. This is a schema-order test-harness issue and was not changed in this delivery; it is not claimed as PASS.
+- An exploratory `tests/Feature/Time` run reported 21 failures caused by test fixtures not loading active capability state (403 responses). It is not used as Step 6 evidence; the Step 6 leave-alias behavior is covered by the focused V2.7 capability/leave-alias test.
+
+Blocked/not run: `pnpm gate:all`, full PHPUnit matrix, full Playwright, E01–E32, 21-module matrix, production/shared database migrations, MySQL RR/lock/Fiber/lease evidence, DATE shadow columns/cutover, Step16 `--apply`, source backup/restore and R08 reconciliation.
+
+## Historical baseline (pre-isolation status retained for Steps 9–16)
 
 Date: 2026-12-02 (Asia/Singapore)
 

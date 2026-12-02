@@ -73,3 +73,12 @@
 ## 更新验证规则
 
 实现阶段必须按每个以上raw reader所在方法增加同一FrozenClock矩阵测试；记录那些用于session/MFA/token/技术TTL的精确instant比较为retained exceptions。新增或迁移失败必须标`FAIL/BLOCKED/NOT RUN`，不得把本只读inventory称为代码已修复。
+
+
+## 2026-12-02 implementation status update
+
+- IAM role-binding write APIs now accept strict UTC calendar dates (`YYYY-MM-DD`) only; `valid_to` is exclusive, `null` is unbounded, and same-day finite ranges are rejected.
+- The application stores those calendar boundaries in the existing UTC-midnight timestamp columns; no destructive column rewrite was performed.
+- `LegacyBindingDateMapper` retains the old instant-overlap predicate only inside the migration-equivalence analyzer. Runtime authorization uses `BindingValidity` date-window semantics.
+- The frontend role and user drawers use strict `type=date` controls and do not send `datetime-local` values or end-of-day sentinels.
+- ADR-0043 DATE shadow columns, production cutover, real source-row mapping and MySQL 8.4 RR/lock evidence remain **BLOCKED / NOT RUN**. This update does not claim DATE shadow implementation.

@@ -968,11 +968,133 @@ cd backend
 
 | File | Action | Reason |
 | --- | --- | --- |
-| `docs/superpowers/plans/2026-12-02-v27-iam-remaining-remediation-implementation-plan.md` | Add | 本正式执行计划文档 |
-
-Action 取值：`Add`、`Modify`、`Delete`。
-
----
+| `backend/app/Modules/IAM/Authorization/CapabilityCatalog.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Authorization/ManagementShortcutCatalog.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Authorization/PermissionProjection.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Authorization/pageActions.generated.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Authorization/registeredResources.generated.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Console/Commands/BindRoleCommand.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Http/Controllers/AuthorizationAdminController.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Http/Controllers/RoleAuthorizationController.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Services/RoleAdminService.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/IAM/Services/UserRoleBindingService.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Modules/Organization/Http/Controllers/OrgUnitController.php` | Modify | 有作用域和字段白名单的 CSV 导出 |
+| `backend/app/Modules/Organization/Http/Controllers/PositionController.php` | Modify | 有作用域和字段白名单的 CSV 导出 |
+| `backend/app/Modules/People/Http/Controllers/ContractLifecycleController.php` | Modify | 有作用域和字段白名单的 CSV 导出 |
+| `backend/app/Modules/Talent/Http/Controllers/RecruitmentController.php` | Modify | 有作用域和字段白名单的 CSV 导出 |
+| `backend/app/Modules/Time/Http/Controllers/LeaveController.php` | Modify | 旧 leave 写别名 410 退役 |
+| `backend/app/Modules/Workflow/Services/WorkflowCommandService.php` | Modify | 流程模板写权限改用专用 capability |
+| `backend/app/Shared/Authorization/BindingValidity.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/app/Shared/Authorization/LegacyBindingDateMapper.php` | Modify | IAM 能力、角色绑定、UTC 或退役写实现 |
+| `backend/database/migrations/2026_12_02_000100_bridge_v27_granular_iam_capabilities.php` | Add | 前向迁移：权限桥接或旧宽能力退役 |
+| `backend/database/migrations/2026_12_02_000200_retire_v27_legacy_capabilities.php` | Add | 前向迁移：权限桥接或旧宽能力退役 |
+| `backend/routes/api.php` | Modify | capability 保护的真实路由注册 |
+| `backend/tests/Authorization/endpoint_matrix.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Authorization/iam_endpoint_matrix.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Contract/ActionManifestParityTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Contract/IamOpenApiContractTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Contract/OpenApiSchemaContractTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Contract/V27RegisteredResourceContractTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/Authorization/V27LegacyIamBoundaryTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/BindRoleCommandTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/ManagementWorkspaceTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/MeCapabilitiesWildcardTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/RoleAuthorizationApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/RolePagesApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/SyncCapabilitiesPreservesCustomGrantsTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27CatalogSyncTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27ExportApiTest.php` | Add | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27GranularIamCapabilityApiTest.php` | Add | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27PagePermissionApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27RoleAdminApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27UserAdminApiTest.php` | Add | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Feature/IAM/V27UserRoleBindingApiTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Unit/Authorization/BindingValidityTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Unit/Authorization/CapabilityCatalogCoverageTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Unit/Authorization/CapabilityCatalogTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Unit/Authorization/LegacyBindingDateMapperTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `backend/tests/Unit/Authorization/V27CapabilityCatalogTest.php` | Modify | 后端契约、负向、生命周期或导出回归测试 |
+| `docs/audit/2026-11-25-v11-legacy-routes.md` | Modify | 新路由的 legacy ledger 分类 |
+| `docs/audit/2026-11-26-v2-action-gaps.json` | Modify | 真实页面动作提升和残余 gap 处置 |
+| `docs/generated/action-input.json` | Modify | 由 action/OpenAPI 源重新生成的契约产物 |
+| `docs/generated/page-actions.json` | Modify | 由 action/OpenAPI 源重新生成的契约产物 |
+| `docs/generated/registered-resources.json` | Modify | 由 action/OpenAPI 源重新生成的契约产物 |
+| `docs/implementation/v27/action-disposition.csv` | Modify | 由生成器输出的动作/资源处置契约 |
+| `docs/implementation/v27/implementation-result.md` | Modify | 当前代码交付和 BLOCKED 边界结果 |
+| `docs/implementation/v27/release-checklist.md` | Modify | 代码层交付状态和生产 NO-GO 边界 |
+| `docs/implementation/v27/resource-contract.json` | Modify | 由生成器输出的动作/资源处置契约 |
+| `docs/implementation/v27/utc-iam-consumer-inventory.md` | Modify | UTC 日期实现状态及 DATE cutover 未完成说明 |
+| `docs/openapi/iam.yaml` | Modify | V2.7 IAM/export 契约和退役写说明 |
+| `docs/openapi/openapi.yaml` | Modify | V2.7 IAM/export 契约和退役写说明 |
+| `docs/superpowers/plans/2026-12-02-v27-iam-remaining-remediation-implementation-plan.md` | Add | 正式实施计划、Plan Adjustment 和执行记录 |
+| `frontend/src/generated/api.ts` | Modify | 重生成的前端 typed action/API 契约 |
+| `frontend/src/generated/pageActions.ts` | Modify | 重生成的前端 typed action/API 契约 |
+| `frontend/src/mocks/adapter.ts` | Modify | V2.7 隔离整改相关更新 |
+| `frontend/src/modules/people/contracts/pages/ContractWorkspacePage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/people/departments/components/DepartmentMembersPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/people/employees/components/EmployeeFileList.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/people/employees/components/EmployeeProfileSection.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/people/employees/pages/EmployeeListPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/RoleAuthorizationDrawer.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/RoleMembersDrawer.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/StatutoryParametersPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/UserEditDialog.vue` | Add | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/UserResetPasswordDialog.vue` | Add | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/components/UserRoleDrawer.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/pages/NotificationsPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/pages/SystemPermissionsPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/pages/SystemRolesPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/platform/pages/SystemUsersPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/reporting/components/ExportPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/reporting/components/NoticeComposer.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/reporting/pages/NoticesPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/reporting/pages/ReportsPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/performance/components/PerformanceScoreDrawer.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/performance/pages/PerformanceCycleDetailPage.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/recruiting/components/CandidateCommunicationsPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/recruiting/components/CandidateEvaluationsPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/recruiting/components/CandidateInterviewsPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/recruiting/components/RequisitionDetailTabs.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingCheckinPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingCoursesPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingEnrollmentPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingEnrollmentTable.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingExamPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingFeedbackPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingPlansPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/modules/talent/training/components/TrainingSessionsPanel.vue` | Modify | 真实业务动作 ActionGate 或生命周期 UI |
+| `frontend/src/router/registry.ts` | Modify | 页面 requiredApis 和 IAM capability 对齐 |
+| `frontend/tests/unit/BenefitsWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/ContractWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/DepartmentWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/EmployeeListPage.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/EmployeeProfileSection.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/NoticeDetailTabs.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/NotificationAuditWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/PerformanceSnapshotWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/PerformanceWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/RecruitmentWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/ReportingWorkspace.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/TrainingWorkspaceTabs.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/employeeProfileRetire.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/navigation.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/pageModel.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/platformWorkspaces.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/recruitmentCandidateDetailTabs.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/shellMenu.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/systemPermissionsPage.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/systemRolesPage.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/systemUsersPage.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/v27ActionGate.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/v27RoleAuthorizationDrawer.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/v27RoleMembersDrawer.spec.ts` | Add | 前端 action-gate/生命周期回归测试 |
+| `frontend/tests/unit/v27UserRoleBindings.spec.ts` | Modify | 前端 action-gate/生命周期回归测试 |
+| `scripts/audit_action_manifest.mjs` | Modify | 动作生成/审计 expectedCounts 与真实源同步 |
+| `scripts/generate_action_manifest.mjs` | Modify | 动作生成/审计 expectedCounts 与真实源同步 |
 
 ## 5. Verification Checklist
 

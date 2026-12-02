@@ -1,5 +1,22 @@
 # V2.7 IAM migration release checklist
 
+## 2026-12-02 scoped V2.7 remediation delivery
+
+**Code-level disposition: COMPLETE for the scoped Steps 1–8 on `v27-iam-remediation` code HEAD `4da1c002`.**
+
+Delivered in this isolated branch:
+
+- granular IAM page/action/capability ownership and generated contract artifacts;
+- real HTTP role-binding replacement, role lifecycle/member changes and user lifecycle endpoints;
+- strict `YYYY-MM-DD` IAM date validation and legacy IAM/leave write retirement with `410 LEGACY_WRITE_RETIRED`;
+- four scoped CSV exports for contracts, organization, positions and recruitment requisitions;
+- 38 real business page-action promotions and a forward-only migration replacing retired broad capabilities;
+- frontend business action gates, strict-date role/user drawers and role-member management.
+
+Affected verification is recorded in `implementation-result.md`: backend 498 tests / 28,189 assertions PASS; frontend 24 files / 250 tests PASS; generated contract, typecheck, lint, Pint, PHPStan, capability audit, architecture and OpenAPI validation checks have the dispositions documented there. The known excluded migration test and out-of-scope failures are explicitly listed, not reported as PASS.
+
+**This does not change the production release decision below.** DATE shadow cutover, source backup/restore, R08 reconciliation, MySQL 8.4 RR/lock evidence, E01–E32, full Playwright and `iam:migrate-v27 --apply` remain **BLOCKED / NOT RUN**. The guarded apply command was exercised only against transient in-memory SQLite and remained fail-closed.
+
 ## Release decision
 
 **Current decision: NO-GO / BLOCKED.** The delivered Step 16 slice is read-only inventory with an intentionally disabled `--apply`; it is not a migration implementation and cannot be used to cut over any environment. Do not run `iam:migrate-v27 --apply` in production, staging, a shared development DB, or any persistent DB. Production apply was not run and is forbidden by the task.
