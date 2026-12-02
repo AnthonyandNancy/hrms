@@ -8,7 +8,6 @@ use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\BindingValidity;
-use App\Shared\Time\Clock;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -17,8 +16,6 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class EloquentUserAudienceDirectory implements UserAudienceDirectory
 {
-    public function __construct(private readonly Clock $clock) {}
-
     /** @return list<int> */
     public function activeUserIds(): array
     {
@@ -34,13 +31,13 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
      * @param  list<string>  $roleCodes
      * @return list<int>
      */
-    public function userIdsWithRoles(array $roleCodes, string $businessDate): array
+    public function userIdsWithRoles(array $roleCodes, string $utcDate): array
     {
         if ($roleCodes === []) {
             return [];
         }
 
-        return $this->activeRoleBindings($businessDate)
+        return $this->activeRoleBindings($utcDate)
             ->whereIn('user_roles.role_code', $roleCodes)
             ->orderBy('user_roles.user_id')
             ->pluck('user_roles.user_id')
@@ -51,9 +48,9 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
     }
 
     /** @return list<string> */
-    public function roleCodesForUser(int $userId, string $businessDate): array
+    public function roleCodesForUser(int $userId, string $utcDate): array
     {
-        return $this->activeRoleBindings($businessDate)
+        return $this->activeRoleBindings($utcDate)
             ->where('user_roles.user_id', $userId)
             ->orderBy('user_roles.role_code')
             ->distinct()
@@ -65,10 +62,8 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
     /**
      * @return Builder<UserRole>
      */
-    private function activeRoleBindings(string $businessDate): Builder
+    private function activeRoleBindings(string $utcDate): Builder
     {
-        $now = $this->clock->now();
-
         return UserRole::query()
             ->join('users', 'users.id', '=', 'user_roles.user_id')
             ->join('roles', 'roles.code', '=', 'user_roles.role_code')
@@ -77,13 +72,15 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
             ->where('user_roles.state', 'ACTIVE')
             ->whereNull('user_roles.revoked_at')
             ->where('roles.status', 'ACTIVE')
-            ->where(static fn (Builder $query): Builder => $query
-                ->whereNull('roles.expires_at')
-                ->orWhere('roles.expires_at', '>', $now))
-            ->where('user_roles.valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where(static fn (Builder $query): Builder => BindingValidity::whereRoleActiveOn(
+                $query,
+                $utcDate,
+                'roles.expires_at',
+            ))
+            ->where('user_roles.valid_from', '<', BindingValidity::nextDayStart($utcDate))
             ->where(static fn (Builder $query): Builder => $query
                 ->whereNull('user_roles.valid_to')
-                ->orWhere('user_roles.valid_to', '>', BindingValidity::dayStart($businessDate)));
+                ->orWhere('user_roles.valid_to', '>=', BindingValidity::nextDayStart($utcDate)));
     }
 
     public function displayName(int $userId): ?string

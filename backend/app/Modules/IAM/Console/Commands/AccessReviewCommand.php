@@ -40,7 +40,7 @@ final class AccessReviewCommand extends Command
             ->whereIn('capability_code', $highRiskCodes)
             ->where('created_at', '<', $cutoff);
 
-        $unused = BindingValidity::whereActiveOn($unusedQuery, $clock->now()->toDateString())
+        $unused = BindingValidity::whereActiveOn($unusedQuery, $clock->now()->utc()->toDateString())
             ->orderBy('id')
             ->get()
             ->map(static fn (AuthorityBinding $binding): array => [
@@ -55,7 +55,7 @@ final class AccessReviewCommand extends Command
         $activeQuery = AuthorityBinding::query();
 
         $byPrincipal = [];
-        foreach (BindingValidity::whereActiveOn($activeQuery, $clock->now()->toDateString())->get() as $binding) {
+        foreach (BindingValidity::whereActiveOn($activeQuery, $clock->now()->utc()->toDateString())->get() as $binding) {
             $byPrincipal[(int) $binding->principal_id][] = $binding->capability_code;
         }
 

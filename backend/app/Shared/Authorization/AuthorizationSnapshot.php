@@ -158,25 +158,23 @@ final class AuthorizationSnapshot
      */
     private function copyScheduledRoles(User $user, int $fromVersion, int $toVersion): void
     {
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $rows = UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', $fromVersion)
             ->where('state', 'ACTIVE')
             ->whereNull('revoked_at')
-            ->where('valid_from', '>=', BindingValidity::nextDayStart($now->toDateString()))
+            ->where('valid_from', '>=', BindingValidity::nextDayStart($utcDate))
             ->where(static function ($query): void {
                 $query->whereNull('valid_to')->orWhereColumn('valid_to', '>', 'valid_from');
             })
-            ->whereHas('role', static function ($query) use ($now): void {
+            ->whereHas('role', static function ($query) use ($utcDate): void {
                 $query->where('status', 'ACTIVE')
                     ->where(static function ($expiry): void {
                         $expiry->whereNull('expires_at')
                             ->orWhereColumn('expires_at', '>', 'user_roles.valid_from');
                     })
-                    ->where(static function ($expiry) use ($now): void {
-                        $expiry->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-                    });
+                    ->where(static fn ($expiry) => BindingValidity::whereRoleActiveOn($expiry, $utcDate));
             })
             ->with('anchors')
             ->orderBy('id')
@@ -201,13 +199,13 @@ final class AuthorizationSnapshot
      */
     private function copyDirectBindings(User $user, int $fromVersion, int $toVersion): void
     {
-        $businessDate = $this->clock->now()->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
         BindingValidity::whereActiveOn(
             AuthorityBinding::query()
                 ->where('principal_id', (int) $user->id)
                 ->where('auth_version', $fromVersion),
-            $businessDate,
+            $utcDate,
         )
             ->orderBy('id')
             ->get()
@@ -263,7 +261,7 @@ final class AuthorizationSnapshot
             strtoupper((string) $binding->anchor_type),
             (int) $binding->anchor_key,
             $binding->valid_from->format('Y-m-d H:i:s'),
-            $binding->valid_to->format('Y-m-d H:i:s'),
+            $binding->valid_to?->format('Y-m-d H:i:s') ?? 'NULL',
         ]);
 
         return 'M'.strtoupper(substr(hash('sha256', $identity), 0, 25));

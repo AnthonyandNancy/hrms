@@ -20,13 +20,13 @@ final class EloquentPrincipalAuthorityReader implements PrincipalAuthorityReader
 {
     public function __construct(private readonly CapabilityCatalog $catalog) {}
 
-    public function grants(Principal $principal, string $businessDate): array
+    public function grants(Principal $principal, string $utcDate): array
     {
         $query = AuthorityBinding::query()
             ->where('principal_id', $principal->userId())
             ->where('auth_version', $principal->authVersion());
 
-        $rows = BindingValidity::whereActiveOn($query, $businessDate)
+        $rows = BindingValidity::whereActiveOn($query, $utcDate)
             ->orderBy('capability_code')
             ->orderBy('anchor_type')
             ->orderBy('anchor_id')

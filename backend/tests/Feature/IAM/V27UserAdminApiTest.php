@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Auth\PrincipalResolver;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
@@ -11,15 +12,57 @@ use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\PasswordHasher;
+use App\Modules\IAM\Services\SessionManager;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Mockery;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
 final class V27UserAdminApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+
+    public function test_principal_employment_link_uses_the_server_utc_date(): void
+    {
+        $this->clock->set('2026-11-23T16:30:00Z');
+        $user = User::factory()->create(['auth_version' => 1]);
+        $token = 'synthetic-principal-utc-token';
+        Session::query()->create([
+            'id' => 'synthetic-principal-utc-session',
+            'tenant_id' => (int) $user->tenant_id,
+            'user_id' => (int) $user->id,
+            'token_hash' => hash('sha256', $token),
+            'auth_version' => 1,
+            'csrf_hash' => hash('sha256', 'synthetic-principal-utc-csrf'),
+            'mfa_verified' => true,
+            'last_seen_at' => $this->clock->now(),
+            'idle_expires_at' => $this->clock->now()->addHour(),
+            'absolute_expires_at' => $this->clock->now()->addDay(),
+            'created_at' => $this->clock->now(),
+        ]);
+        $people = Mockery::mock(PersonEmploymentDirectory::class);
+        $people->shouldReceive('employmentIdsForUser')
+            ->once()
+            ->with((int) $user->id, '2026-11-23')
+            ->andReturn([42]);
+        $cookieName = (string) config('iam.session.cookie', 'hrms_session');
+        $request = Request::create('/v1/me', 'GET', [], [$cookieName => $token]);
+
+        $resolver = new PrincipalResolver(
+            app(SessionManager::class),
+            $people,
+            $this->clock,
+        );
+        [$principal] = $resolver->resolve($request);
+
+        $this->assertSame(42, $principal->employmentId());
+    }
 
     public function test_create_user_persists_display_name_without_employee_or_default_roles_and_rejects_client_privilege_flag(): void
     {
@@ -86,6 +129,42 @@ final class V27UserAdminApiTest extends AuthorizationTestSupport
             ->assertStatus(422)
             ->assertJsonPath('data.reason', 'DEDICATED_USER_STATUS_ENDPOINT');
         $this->assertSame(User::STATUS_ACTIVE, (string) $user->fresh()->status);
+    }
+
+    public function test_user_disable_locks_super_admin_role_before_the_target_user(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $target = User::factory()->create(['auth_version' => 1]);
+        $targetId = (string) $target->id;
+        $roleSequences = [];
+        $userSequences = [];
+        $sequence = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$sequence, &$roleSequences, &$userSequences, $targetId): void {
+            $level = DB::transactionLevel();
+            if ($query->sql === '' || $level === 0) {
+                return;
+            }
+            $sequence++;
+            $sql = strtolower($query->sql);
+            $bindings = array_map('strval', $query->bindings);
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'from "roles"') && in_array('SUPER_ADMIN', $bindings, true)) {
+                $roleSequences[] = ['sequence' => $sequence, 'level' => $level];
+            }
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'from "users"') && in_array($targetId, $bindings, true)) {
+                $userSequences[] = ['sequence' => $sequence, 'level' => $level];
+            }
+        });
+
+        $this->postJson('/v1/users/'.$target->id.'/disable', [
+            'reason' => 'Synthetic role-first lock order check.',
+        ], $this->writeHeaders($headers, 'user-disable-role-first-lock'))->assertOk();
+
+        $this->assertNotEmpty($roleSequences);
+        $roleLock = $roleSequences[0];
+        $targetUserRead = collect($userSequences)->first(
+            static fn (array $read): bool => $read['sequence'] > $roleLock['sequence'] && $read['level'] === $roleLock['level'],
+        );
+        $this->assertNotNull($targetUserRead, json_encode(['roles' => $roleSequences, 'users' => $userSequences], JSON_THROW_ON_ERROR));
     }
 
     public function test_dedicated_disable_and_enable_change_status_and_revoke_sessions_without_restoring_roles(): void

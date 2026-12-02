@@ -443,8 +443,8 @@ components:
                   anchor_id: { type: [integer, 'null'] }
                   field_profile: { type: string }
                   purpose_code: { type: string }
-                  valid_from: { type: [string, 'null'], format: date-time }
-                  valid_to: { type: [string, 'null'], format: date-time }
+                  valid_from: { type: [string, 'null'], format: date }
+                  valid_to: { type: [string, 'null'], format: date }
                   wildcard:
                     type: boolean
                     description: Present and true only on rows synthesized from a wildcard grant.
@@ -3405,12 +3405,12 @@ components:
                 type:
                   - string
                   - "null"
-                format: date-time
+                format: date
               valid_to:
                 type:
                   - string
                   - "null"
-                format: date-time
+                format: date
               wildcard:
                 type: boolean
         wildcard:
@@ -4307,6 +4307,15 @@ components:
           properties:
             actor_mode: { type: string, enum: [public, management] }
             subject_mode: { type: string, enum: [managed_subject, record, none] }
+    RegisteredResourceServiceAction:
+      type: object
+      required: [action_key, capability_code]
+      additionalProperties: true
+      properties:
+        action_key: { type: string }
+        capability_code: { type: string }
+        api: { type: string }
+        reason: { type: string }
     RegisteredResourceCatalogEnvelope:
       allOf:
         - $ref: "#/components/schemas/Envelope"
@@ -4315,7 +4324,7 @@ components:
           properties:
             data:
               type: object
-              required: [registry_digest, catalog_version, items, publishable_page_codes, total]
+              required: [registry_digest, catalog_version, items, service_actions, publishable_page_codes, total]
               properties:
                 registry_digest:
                   type: string
@@ -4325,6 +4334,10 @@ components:
                   type: array
                   items:
                     $ref: "#/components/schemas/RegisteredResource"
+                service_actions:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/RegisteredResourceServiceAction"
                 publishable_page_codes:
                   type: array
                   description: Only ACTIVE pages with an ACTIVE complete parent chain.
@@ -4436,7 +4449,7 @@ components:
           type:
             - string
             - "null"
-          format: date-time
+          format: date
         capabilities:
           type: array
           items:
@@ -4566,6 +4579,78 @@ components:
             $ref: "#/components/schemas/CapabilityDefinition"
         read_only:
           type: boolean
+    UserRoleBindingParameter:
+      type: object
+      required: [key, anchor_type, anchor_id]
+      properties:
+        key: { type: string, maxLength: 64 }
+        anchor_type:
+          type: string
+          enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
+        anchor_id: { type: [integer, 'null'], minimum: 1 }
+    UserRoleBindingRow:
+      type: object
+      required: [binding_id, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
+      properties:
+        binding_id: { type: string, minLength: 26, maxLength: 26 }
+        role_code: { type: string, maxLength: 64 }
+        role_name: { type: string, maxLength: 120 }
+        state: { type: string, enum: [ACTIVE, REVOKED] }
+        parameters:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleBindingParameter'
+        valid_from: { type: string, format: date }
+        valid_to: { type: [string, 'null'], format: date }
+        granted_by: { type: [integer, 'null'], minimum: 1 }
+        reason: { type: string, maxLength: 255 }
+        source: { type: string, const: USER_ROLE }
+        row_version: { type: integer, minimum: 1 }
+    UserRoleBindingListData:
+      type: object
+      required: [user, expected_version, catalog_version, current, history]
+      properties:
+        user:
+          type: object
+          required: [id, username, display_name]
+          properties:
+            id: { type: integer, minimum: 1 }
+            username: { type: string }
+            display_name: { type: string }
+        expected_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleBindingRow'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleBindingRow'
+    UserRoleBindingReplacementData:
+      type: object
+      required: [user_id, auth_version, row_version, catalog_version, bindings, warnings]
+      properties:
+        user_id: { type: integer, minimum: 1 }
+        auth_version: { type: integer, minimum: 1 }
+        row_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserRoleBindingRow'
+        warnings:
+          type: array
+          items:
+            type: object
+            required: [pair, kind]
+            properties:
+              pair:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items: { type: string }
+              kind: { type: string, enum: [CUMULATIVE, OBJECT_LEVEL] }
     AuthorityBindingRow:
       type: object
       required:
@@ -4595,10 +4680,12 @@ components:
           type: string
         valid_from:
           type: string
-          format: date-time
+          format: date
         valid_to:
-          type: string
-          format: date-time
+          type:
+            - string
+            - "null"
+          format: date
         active:
           type: boolean
     BindingListData:
@@ -7647,7 +7734,7 @@ components:
         code: { type: string, maxLength: 64 }
         name: { type: string, maxLength: 120 }
         purpose: { type: string, minLength: 8, maxLength: 255 }
-        expires_at: { type: [string, 'null'], format: date-time }
+        expires_at: { type: [string, 'null'], format: date }
         capabilities:
           type: array
           maxItems: 64
@@ -21264,7 +21351,7 @@ paths:
                 name: { type: string, minLength: 3, maxLength: 120 }
                 purpose: { type: [string, "null"], minLength: 8, maxLength: 255 }
                 kind: { type: string, enum: [NORMAL, TEMPORARY] }
-                expires_at: { type: [string, "null"], format: date-time }
+                expires_at: { type: [string, "null"], format: date }
       responses:
         "200":
           description: Role renamed
@@ -26474,7 +26561,14 @@ paths:
           description: Current and historical role bindings with stable binding ids
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Envelope' }
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserRoleBindingListData'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -26535,7 +26629,14 @@ paths:
           description: Complete replacement committed, with any SoD warnings
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Envelope' }
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UserRoleBindingReplacementData'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

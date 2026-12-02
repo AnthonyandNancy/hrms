@@ -8,7 +8,9 @@ use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Auth\AuthenticationFailedException;
 use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\PageCatalogRepository;
+use App\Modules\IAM\Contracts\Principal;
 use App\Shared\ApiResponse;
+use App\Shared\Auth\AuthenticatedPrincipal;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
@@ -42,10 +44,10 @@ final class RequireCapability
         $principal = $this->context->principalOrNull();
 
         // Testing seam: explicit Principal binding without a cookie session.
-        if ($principal === null && app()->environment('testing') && app()->bound(\App\Modules\IAM\Contracts\Principal::class)) {
-            $principal = app(\App\Modules\IAM\Contracts\Principal::class);
+        if ($principal === null && app()->environment('testing') && app()->bound(Principal::class)) {
+            $principal = app(Principal::class);
             $this->context->set($principal);
-            app()->instance(\App\Shared\Auth\AuthenticatedPrincipal::class, $principal);
+            app()->instance(AuthenticatedPrincipal::class, $principal);
         }
 
         if ($principal === null) {
@@ -85,7 +87,7 @@ final class RequireCapability
         $anchorId = $this->anchorIdFor($request, $anchor, $anchorParameter);
 
         try {
-            $businessDate = $this->clock->now()->toDateString();
+            $businessDate = $this->clock->now()->utc()->toDateString();
 
             // Route gates answer the feature question; row scope is applied
             // later by Authorizer::constrain() or by a controller assertion on

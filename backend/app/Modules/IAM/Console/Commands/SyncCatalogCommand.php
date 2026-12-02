@@ -25,7 +25,9 @@ use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -823,7 +825,7 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  array<string, CapabilityDefinition>  $definitions
-     * @param  \Illuminate\Support\Collection<string, Capability>  $existing
+     * @param  Collection<string, Capability>  $existing
      */
     private function unknownReferenceError(array $definitions, $existing): ?string
     {
@@ -859,7 +861,7 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  array<string, CapabilityDefinition>  $definitions
-     * @param  \Illuminate\Support\Collection<string, Capability>  $existing
+     * @param  Collection<string, Capability>  $existing
      * @return array{
      *     create: list<array<string, mixed>>,
      *     update: list<array<string, mixed>>,
@@ -868,7 +870,7 @@ final class SyncCatalogCommand extends Command
      *     retire: list<string>
      * }
      */
-    private function capabilityPlan(array $definitions, $existing, \Carbon\CarbonImmutable $now): array
+    private function capabilityPlan(array $definitions, $existing, CarbonImmutable $now): array
     {
         $create = [];
         $update = [];
@@ -978,7 +980,7 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  list<array{page_code: string, label: string, order: int, icon: string}>  $directories
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  Collection<string, IamPage>  $existing
      * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $publicationPages
      * @return array{
      *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool}>,
@@ -1085,7 +1087,7 @@ final class SyncCatalogCommand extends Command
      * attached to the newly compiled menu ancestor atomically.
      *
      * @param  array<string, array{kind: string, menu: array{key: string, group: string, label: string, order: int, icon: string}|null, detail_of: string|null}>  $publicationPages
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  Collection<string, IamPage>  $existing
      * @param  list<string>  $retiringDirectoryCodes
      * @return list<array{page_code: string, directory_page_code: string, previous_directory_page_code: string}>
      */
@@ -1140,7 +1142,7 @@ final class SyncCatalogCommand extends Command
      *     retire: list<string>
      * }  $directoryPlan
      * @param  list<string>  $activeDirectoryCodes
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  Collection<string, IamPage>  $existing
      * @return array{
      *     create: list<array{page_code: string, label: string, order: int, icon: string, protected: bool, state?: string}>,
      *     update: list<array{page_code: string, changes: array<string, mixed>}>,
@@ -1210,7 +1212,7 @@ final class SyncCatalogCommand extends Command
      * Reject retirement of a protected page or any directory whose simulated
      * post-reparent subtree still contains a protected page.
      *
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  Collection<string, IamPage>  $existing
      * @param  list<string>  $directoryRetire
      * @param  list<string>  $pageRetire
      * @param  list<array{page_code: string, directory_page_code: string, previous_directory_page_code: string}>  $pageParentUpdates
@@ -1427,7 +1429,7 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  array<string, mixed>  $pages
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existing
+     * @param  Collection<string, IamPage>  $existing
      * @return array{added: list<string>, changed: list<string>, retire: list<string>}
      */
     private function pagePlan(array $pages, $existing): array
@@ -1478,8 +1480,8 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  array<string, mixed>  $pages
-     * @param  \Illuminate\Support\Collection<string, IamPageAction>  $existing
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $existingPages
+     * @param  Collection<string, IamPageAction>  $existing
+     * @param  Collection<string, IamPage>  $existingPages
      * @return array{added: list<string>, changed: list<string>, retire: list<string>}
      */
     private function actionPlan(array $pages, $existing, $existingPages): array
@@ -1562,8 +1564,10 @@ final class SyncCatalogCommand extends Command
      *     replayed_user_ids: list<int>
      * }
      */
-    private function currentSecurityReduction(array $definitions, \Carbon\CarbonImmutable $now, bool $lock): array
+    private function currentSecurityReduction(array $definitions, CarbonImmutable $now, bool $lock): array
     {
+        $utcDate = $now->utc()->toDateString();
+        $nextDayStart = BindingValidity::nextDayStart($utcDate);
         $roleGrants = [];
         $authorityBindings = [];
         $affectedRoleCodes = [];
@@ -1585,9 +1589,7 @@ final class SyncCatalogCommand extends Command
             ->all();
         $replayRoleCodes = Role::query()
             ->where('status', 'ACTIVE')
-            ->where(static fn ($query) => $query
-                ->whereNull('expires_at')
-                ->orWhere('expires_at', '>', $now))
+            ->where(static fn ($query) => BindingValidity::whereRoleActiveOn($query, $utcDate))
             ->orderBy('code')
             ->when($lock, static fn ($query) => $query->lockForUpdate())
             ->pluck('code')
@@ -1611,10 +1613,10 @@ final class SyncCatalogCommand extends Command
                     ->whereIn('role_code', $replayRoleCodes)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
-                    ->where('valid_from', '<=', $now)
+                    ->where('valid_from', '<', $nextDayStart)
                     ->where(static fn ($query) => $query
                         ->whereNull('valid_to')
-                        ->orWhere('valid_to', '>', $now))
+                        ->orWhere('valid_to', '>=', $nextDayStart))
                     ->orderBy('id')
                     ->when($lock, static fn ($query) => $query->lockForUpdate())
                     ->get();
@@ -1633,7 +1635,7 @@ final class SyncCatalogCommand extends Command
                 AuthorityBinding::query()
                     ->where('principal_id', $userId)
                     ->where('auth_version', $authVersion),
-                $now->toDateString(),
+                $utcDate,
             )
                 ->orderBy('id')
                 ->when($lock, static fn ($query) => $query->lockForUpdate())

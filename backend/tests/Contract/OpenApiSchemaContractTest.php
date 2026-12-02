@@ -108,6 +108,50 @@ final class OpenApiSchemaContractTest extends TestCase
      */
     private array $spec;
 
+    public function test_iam_role_and_authority_binding_dates_are_strict_calendar_dates(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+
+        foreach ([
+            ['RoleDefinition', 'expires_at'],
+            ['RoleCreateRequest', 'expires_at'],
+            ['AuthorityBindingRow', 'valid_from'],
+            ['AuthorityBindingRow', 'valid_to'],
+        ] as [$schema, $property]) {
+            $this->assertSame(
+                'date',
+                $schemas[$schema]['properties'][$property]['format'] ?? null,
+                "{$schema}.{$property} must use OpenAPI format date.",
+            );
+        }
+
+        $roleExpiry = $this->spec['paths']['/v1/roles/{id}']['patch']['requestBody']['content']['application/json']['schema']['properties']['expires_at'];
+        $this->assertSame('date', $roleExpiry['format'] ?? null);
+
+        $bindingRow = $schemas['UserRoleBindingRow']['properties'];
+        $this->assertSame('date', $bindingRow['valid_from']['format'] ?? null);
+        $this->assertSame('date', $bindingRow['valid_to']['format'] ?? null);
+        $listData = $this->spec['paths']['/v1/users/{id}/role-bindings']['get']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $replaceData = $this->spec['paths']['/v1/users/{id}/role-bindings']['put']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $this->assertSame('#/components/schemas/UserRoleBindingListData', $listData['$ref'] ?? null);
+        $this->assertSame('#/components/schemas/UserRoleBindingReplacementData', $replaceData['$ref'] ?? null);
+
+        $registeredData = $schemas['RegisteredResourceCatalogEnvelope']['allOf'][1]['properties']['data'];
+        $this->assertContains('service_actions', $registeredData['required'] ?? []);
+        $this->assertSame('array', $registeredData['properties']['service_actions']['type'] ?? null);
+        $this->assertSame(
+            '#/components/schemas/RegisteredResourceServiceAction',
+            $registeredData['properties']['service_actions']['items']['$ref'] ?? null,
+        );
+        $this->assertSame('date-time', $schemas['MfaChallengeEnvelope']['properties']['data']['properties']['expires_at']['format'] ?? null);
+
+        $fragment = (string) file_get_contents($this->repositoryRoot().'/docs/openapi/iam.yaml');
+        $this->assertMatchesRegularExpression('/valid_from: \{ type: string, format: date \}/', $fragment);
+        $this->assertMatchesRegularExpression("/valid_to: \{ type: \[string, 'null'\], format: date \}/", $fragment);
+        $this->assertStringContainsString('idle_expires_at: { type: string, format: date-time }', $fragment);
+        $this->assertStringContainsString("expires_at: { type: [string, 'null'], format: date-time }", $fragment);
+    }
+
     private function repositoryRoot(): string
     {
         return (string) realpath(__DIR__.'/../../..');

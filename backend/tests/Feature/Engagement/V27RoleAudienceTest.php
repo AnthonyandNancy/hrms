@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Engagement;
 
+use App\Modules\Engagement\Contracts\NoticeWorkspaceDirectory;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
 use App\Modules\Engagement\Models\Notification;
+use App\Modules\Engagement\Services\NoticeAccessPolicy;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
@@ -15,6 +17,7 @@ use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AllowAllAuthorizer;
@@ -52,14 +55,15 @@ final class V27RoleAudienceTest extends PeopleTestCase
     /** @return iterable<string, list<mixed>> */
     public static function membershipCases(): iterable
     {
-        yield 'role expires one second after current instant' => [true, [], ['expires_at' => '2026-11-23 01:00:01']];
-        yield 'current version on requested day' => [true, [], ['expires_at' => '2026-11-24 00:00:00'], ['valid_from' => '2026-11-24 10:00:00']];
+        yield 'role expiry remains active through the preceding UTC date' => [true, [], ['expires_at' => '2026-11-25 12:00:00']];
+        yield 'non-midnight binding starts within the requested UTC day' => [true, [], [], ['valid_from' => '2026-11-24 10:00:00']];
         yield 'open-ended binding' => [true, [], [], ['valid_to' => null]];
         yield 'old auth version' => [false, [], [], ['auth_version' => 2]];
         yield 'disabled user' => [false, ['status' => User::STATUS_DISABLED]];
         yield 'disabled role' => [false, [], ['status' => 'DISABLED']];
-        yield 'role expiry at current instant' => [false, [], ['expires_at' => '2026-11-23 01:00:00']];
-        yield 'role expired before current instant' => [false, [], ['expires_at' => '2026-11-23 00:59:59']];
+        yield 'role expiry date is the first invalid UTC date at midnight' => [false, [], ['expires_at' => '2026-11-24 00:00:00']];
+        yield 'legacy role expiry later on the first invalid UTC date is still invalid' => [false, [], ['expires_at' => '2026-11-24 12:00:00']];
+        yield 'role expiry before the requested UTC date' => [false, [], ['expires_at' => '2026-11-23 00:59:59']];
         yield 'binding ended at start of requested day' => [false, [], [], ['valid_to' => '2026-11-24 00:00:00']];
         yield 'binding starts at end of requested day' => [false, [], [], ['valid_from' => '2026-11-25 00:00:00']];
         yield 'revoked state' => [false, [], [], ['state' => 'REVOKED']];
@@ -262,7 +266,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             ->all();
 
         $noticeQueries = [];
-        DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $query) use (&$noticeQueries): void {
+        DB::listen(static function (QueryExecuted $query) use (&$noticeQueries): void {
             if (str_contains(strtolower($query->sql), 'notices') && str_starts_with(ltrim(strtolower($query->sql)), 'select')) {
                 $noticeQueries[] = ['sql' => strtolower($query->sql), 'transaction_level' => DB::transactionLevel()];
             }
@@ -285,7 +289,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
 
         $this->bindRole($laterRecipient->id, $role->code, ['auth_version' => $laterRecipient->auth_version]);
         $republishAudienceQueries = [];
-        DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $query) use (&$republishAudienceQueries): void {
+        DB::listen(static function (QueryExecuted $query) use (&$republishAudienceQueries): void {
             if (str_contains(strtolower($query->sql), 'user_roles')) {
                 $republishAudienceQueries[] = $query->sql;
             }
@@ -423,7 +427,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'recorded_at' => '2026-11-23 00:00:00',
         ]);
 
-        $directory = app(\App\Modules\Engagement\Contracts\NoticeWorkspaceDirectory::class);
+        $directory = app(NoticeWorkspaceDirectory::class);
         $emptyTeasers = $directory->forUser((int) $emptyMember->id);
         $this->assertNotContains((int) $emptyNotice->id, array_column($emptyTeasers, 'id'));
         $this->assertContains((int) $frozenNotice->id, array_column($directory->forUser((int) $frozenMember->id), 'id'));
@@ -457,7 +461,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
 
         $resolutionTransactionLevels = [];
         $noticeLockQueries = [];
-        DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $query) use (&$resolutionTransactionLevels, &$noticeLockQueries): void {
+        DB::listen(static function (QueryExecuted $query) use (&$resolutionTransactionLevels, &$noticeLockQueries): void {
             $sql = strtolower($query->sql);
             if (str_contains($sql, 'user_roles')) {
                 $resolutionTransactionLevels[] = DB::transactionLevel();
@@ -511,7 +515,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
         $this->bindRole($laterRecipient->id, $role->code, ['auth_version' => $laterRecipient->auth_version]);
 
         $roleResolutionQueries = [];
-        DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $query) use (&$roleResolutionQueries): void {
+        DB::listen(static function (QueryExecuted $query) use (&$roleResolutionQueries): void {
             if (str_contains(strtolower($query->sql), 'user_roles')) {
                 $roleResolutionQueries[] = $query->sql;
             }
@@ -564,6 +568,84 @@ final class V27RoleAudienceTest extends PeopleTestCase
 
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
         $this->assertSame($before->getAttributes(), $snapshotRows->sole()->getAttributes());
+    }
+
+    public function test_notice_manage_authorizer_uses_utc_iam_date_while_business_date_remains_explicit(): void
+    {
+        $this->clock->set('2026-11-23T16:30:00Z');
+        $fixture = $this->workforceFixture();
+        $principal = $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+
+        $allowed = app(NoticeAccessPolicy::class)
+            ->canManageAudience($principal, ['type' => 'ALL'], '2026-11-24');
+
+        $this->assertTrue($allowed);
+        $dates = array_column($this->authorizer->calls, 'on');
+        $this->assertContains('2026-11-23', $dates);
+        $this->assertNotContains('2026-11-24', $dates);
+    }
+
+    public function test_role_audience_uses_utc_iam_date_while_resolved_on_keeps_the_company_business_date(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->clock->set('2026-11-23T16:30:00Z');
+        $role = Role::query()->create([
+            'code' => 'V27_UTC_AUDIENCE',
+            'name' => 'Synthetic UTC audience role',
+            'purpose' => 'Synthetic notice audience UTC date separation.',
+        ]);
+        $recipient = User::query()->findOrFail($fixture['user_a_id']);
+        UserRole::query()->create([
+            'user_id' => (int) $recipient->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => '2026-11-24 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic UTC audience fixture',
+            'auth_version' => (int) $recipient->auth_version,
+            'state' => 'ACTIVE',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $this->postJson('/v1/engagement/notices/audience-preview', [
+            'audience' => 'ROLE',
+            'roleCodes' => [(string) $role->code],
+            'business_date' => '2026-11-24',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.recipientCount', 1)
+            ->assertJsonPath('data.resolvedOn', '2026-11-24');
+    }
+
+    public function test_role_audience_creation_rejects_unknown_or_inactive_roles_without_owner_writes(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        $beforeNotices = Notice::query()->count();
+        $beforeSnapshots = NoticeAudienceSnapshot::query()->count();
+
+        $payload = [
+            'title' => 'Synthetic invalid role audience',
+            'body' => 'Mutable role references must be active and lockable.',
+            'audience' => 'ROLE',
+            'roleCodes' => ['MISSING_NOTICE_ROLE'],
+            'publishAt' => '2026-11-23T00:00:00Z',
+        ];
+        $this->postJson('/v1/engagement/notices', $payload)->assertUnprocessable();
+        $this->assertSame($beforeNotices, Notice::query()->count());
+
+        Role::query()->create([
+            'code' => 'INACTIVE_NOTICE_ROLE',
+            'name' => 'Synthetic inactive notice role',
+            'status' => 'DISABLED',
+            'purpose' => 'Synthetic inactive role audience fixture',
+        ]);
+        $payload['roleCodes'] = ['INACTIVE_NOTICE_ROLE'];
+        $this->postJson('/v1/engagement/notices', $payload)->assertUnprocessable();
+
+        $this->assertSame($beforeNotices, Notice::query()->count());
+        $this->assertSame($beforeSnapshots, NoticeAudienceSnapshot::query()->count());
     }
 
     private function grantWorkspaceNoticeRead(User $user): void

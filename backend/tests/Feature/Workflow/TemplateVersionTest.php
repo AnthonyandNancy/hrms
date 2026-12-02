@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Workflow;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\Workflow\Models\CaseModel;
+use App\Modules\Workflow\Models\WorkflowTemplate;
+use App\Shared\Exceptions\ValidationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\WorkflowTestHelpers;
 use Tests\TestCase;
@@ -51,7 +54,7 @@ class TemplateVersionTest extends TestCase
         $second = $this->createTemplate(['version' => 1]);
 
         $this->assertSame($first->id, $second->id);
-        $this->assertSame(1, \App\Modules\Workflow\Models\WorkflowTemplate::query()->count());
+        $this->assertSame(1, WorkflowTemplate::query()->count());
     }
 
     public function test_template_definition_rejects_unsupported_node_types_and_assignee_rules(): void
@@ -68,12 +71,12 @@ class TemplateVersionTest extends TestCase
             try {
                 $this->createTemplate(['code' => 'invalid-'.bin2hex(random_bytes(3))], $definition);
                 $this->fail('Invalid template definition must be rejected.');
-            } catch (\App\Shared\Exceptions\ValidationException $exception) {
+            } catch (ValidationException $exception) {
                 $this->assertSame('VALIDATION_FAILED', $exception->errorCode()->value);
             }
         }
 
-        $this->assertSame(0, \App\Modules\Workflow\Models\WorkflowTemplate::query()->count());
+        $this->assertSame(0, WorkflowTemplate::query()->count());
     }
 
     public function test_template_http_create_is_validated_and_capability_guarded(): void
@@ -100,7 +103,76 @@ class TemplateVersionTest extends TestCase
         ], ['Idempotency-Key' => 'template-http-key-2'])->assertForbidden();
     }
 
-    protected function submittedCase(\App\Modules\Workflow\Models\WorkflowTemplate $template): CaseModel
+    public function test_role_assignee_template_is_accepted_only_for_an_existing_active_role(): void
+    {
+        $this->bootWorkflow();
+        Role::query()->create([
+            'code' => 'HR_REVIEWER',
+            'name' => 'Synthetic HR reviewer',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic workflow role reference',
+            'expires_at' => null,
+        ]);
+
+        $template = $this->createTemplate(
+            ['code' => 'role.reference.active'],
+            $this->singleApprovalDefinition([], 'ROLE', ['role_code' => 'HR_REVIEWER']),
+        );
+
+        $this->assertSame('HR_REVIEWER', $template->definition_json['nodes'][1]['assignee_rule']['role_code']);
+    }
+
+    public function test_role_assignee_template_rejects_missing_inactive_expired_or_noncanonical_roles_without_writing(): void
+    {
+        $this->bootWorkflow();
+        Role::query()->create([
+            'code' => 'INACTIVE_REVIEWER',
+            'name' => 'Synthetic inactive reviewer',
+            'kind' => 'NORMAL',
+            'status' => 'DRAFT',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic inactive workflow role',
+            'expires_at' => null,
+        ]);
+        Role::query()->create([
+            'code' => 'EXPIRED_REVIEWER',
+            'name' => 'Synthetic expired reviewer',
+            'kind' => 'TEMPORARY',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic expired workflow role',
+            'expires_at' => '2026-11-23 00:00:00',
+        ]);
+
+        foreach ([
+            'MISSING_REVIEWER',
+            'INACTIVE_REVIEWER',
+            'EXPIRED_REVIEWER',
+            'lowercase_reviewer',
+        ] as $index => $roleCode) {
+            try {
+                $this->createTemplate(
+                    ['code' => 'role.reference.invalid.'.$index],
+                    $this->singleApprovalDefinition([], 'ROLE', ['role_code' => $roleCode]),
+                );
+                $this->fail("Role reference {$roleCode} must be rejected.");
+            } catch (ValidationException $exception) {
+                $this->assertContains($exception->details()['reason'] ?? null, [
+                    'ROLE_REFERENCE_INACTIVE',
+                    'WORKFLOW_ROLE_CODE_INVALID',
+                ]);
+            }
+        }
+
+        $this->assertSame(0, WorkflowTemplate::query()->count());
+    }
+
+    protected function submittedCase(WorkflowTemplate $template): CaseModel
     {
         $this->createCaseThroughApi($template, ['submit' => true])->assertCreated();
 

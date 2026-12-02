@@ -44,14 +44,14 @@ final class AnchorCoverageService
         }
 
         $principalId = (int) $held->principal_id;
-        $businessDate = $this->clock->now()->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         /** @var User|null $user */
         $user = User::query()->whereKey($principalId)->first();
 
         if (! $user instanceof User
             || ! $user->isActive()
             || (int) $held->auth_version !== (int) $user->auth_version
-            || ! $this->heldSourceRoleCurrent($user, $held, $businessDate)) {
+            || ! $this->heldSourceRoleCurrent($user, $held, $utcDate)) {
             return false;
         }
 
@@ -64,9 +64,9 @@ final class AnchorCoverageService
                 && $this->organization->orgUnitExists($targetId),
             AnchorType::ORG_SUBTREE => $this->subtreeCovers($held, $targetType, $targetId),
             AnchorType::MANAGED => in_array($targetType, [AnchorType::MANAGED, AnchorType::SELF], true)
-                && $this->people->managerEmploymentIds($principalId, $businessDate) !== [],
+                && $this->people->managerEmploymentIds($principalId, $utcDate) !== [],
             AnchorType::SELF => $targetType === AnchorType::SELF
-                && $this->people->employmentIdsForUser($principalId, $businessDate) !== [],
+                && $this->people->employmentIdsForUser($principalId, $utcDate) !== [],
             AnchorType::CASE => $targetType === AnchorType::CASE
                 && $targetId !== null
                 && $held->anchor_id !== null
@@ -80,7 +80,7 @@ final class AnchorCoverageService
         };
     }
 
-    private function heldSourceRoleCurrent(User $user, AuthorityBinding $held, string $businessDate): bool
+    private function heldSourceRoleCurrent(User $user, AuthorityBinding $held, string $utcDate): bool
     {
         if (strtoupper((string) $held->source_type) !== 'ROLE') {
             return true;
@@ -92,8 +92,6 @@ final class AnchorCoverageService
             return false;
         }
 
-        $now = $this->clock->now();
-
         return BindingValidity::whereActiveOn(
             UserRole::query()
                 ->where('user_id', (int) $user->id)
@@ -101,13 +99,11 @@ final class AnchorCoverageService
                 ->where('binding_key', $sourceKey)
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
-                ->whereHas('role', static function ($query) use ($now): void {
-                    $query->where('status', 'ACTIVE')
-                        ->where(static function ($role) use ($now): void {
-                            $role->whereNull('expires_at')->orWhere('expires_at', '>', $now);
-                        });
-                }),
-            $businessDate,
+                ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                    $query->where('status', 'ACTIVE'),
+                    $utcDate,
+                )),
+            $utcDate,
         )->exists();
     }
 
@@ -116,7 +112,7 @@ final class AnchorCoverageService
         return BindingValidity::isActiveOn(
             $held->valid_from->format('Y-m-d H:i:s'),
             $held->valid_to->format('Y-m-d H:i:s'),
-            $this->clock->now()->toDateString(),
+            $this->clock->now()->utc()->toDateString(),
         );
     }
 

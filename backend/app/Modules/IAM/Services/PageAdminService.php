@@ -16,6 +16,7 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -779,6 +780,7 @@ final class PageAdminService
             'registry_digest' => $this->registered->registryDigest(),
             'catalog_version' => $catalogVersion,
             'items' => $items,
+            'service_actions' => $this->registered->serviceActions(),
             'publishable_page_codes' => $publishablePageCodes,
             'total' => count($items),
         ];
@@ -1251,7 +1253,7 @@ final class PageAdminService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, IamPage>  $models
+     * @param  Collection<int, IamPage>  $models
      */
     private function primeDescendantCache($models): void
     {
@@ -1716,7 +1718,7 @@ final class PageAdminService
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<string, IamPage>  $pages
+     * @param  Collection<string, IamPage>  $pages
      */
     private function publishedChainActive(IamPage $page, $pages): bool
     {

@@ -14,8 +14,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
 source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=lib/database_gate.sh
+source "${SCRIPT_DIR}/lib/database_gate.sh"
 
 COMPOSE_FILE="${REPO_ROOT}/deploy/compose/docker-compose.yml"
+DB_DATABASE="${DB_DATABASE:-factoryhr}"
 RESET=0
 DEMO=0
 for arg in "$@"; do
@@ -28,6 +31,7 @@ done
 
 compose() { docker compose -f "${COMPOSE_FILE}" "$@"; }
 
+database_gate_validate_name "${DB_DATABASE}" || exit 1
 require_cmd docker
 
 log "validating compose configuration"
@@ -53,10 +57,20 @@ compose ps
 if [[ "${RESET}" -eq 1 ]]; then
     log "resetting the database (--reset)"
     compose exec -T mysql mysql -uroot -p"${MYSQL_ROOT_PASSWORD:-change-me-root}" -e \
-        "DROP DATABASE IF EXISTS \`${DB_DATABASE:-factoryhr}\`;
-         CREATE DATABASE \`${DB_DATABASE:-factoryhr}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-         GRANT ALL ON \`${DB_DATABASE:-factoryhr}\`.* TO '${DB_USERNAME:-factoryhr}'@'%';
+        "DROP DATABASE IF EXISTS \`${DB_DATABASE}\`;
+         CREATE DATABASE \`${DB_DATABASE}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+         GRANT ALL ON \`${DB_DATABASE}\`.* TO '${DB_USERNAME:-factoryhr}'@'%';
          FLUSH PRIVILEGES;"
+fi
+
+if ! database_gate_preflight "${DB_DATABASE}"; then
+    log "automatic deployment stopped before any schema mutation or installer command"
+    log "follow the controlled upgrade process in README.md; this path does not support existing databases"
+    exit 1
+fi
+
+if [[ "${DATABASE_GATE_RESULT}" != "FRESH_EMPTY" ]]; then
+    die "database preflight did not prove a fresh empty database"
 fi
 
 log "running migrations"

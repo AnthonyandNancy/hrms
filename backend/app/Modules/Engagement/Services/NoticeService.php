@@ -15,6 +15,7 @@ use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 final class NoticeService
@@ -35,12 +36,6 @@ final class NoticeService
     public function create(Principal $principal, array $input, ?string $businessDate = null): array
     {
         $today = $this->businessDates->resolve($businessDate)->value();
-        $resolved = $this->audience->resolve($input, $today);
-
-        if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Forbidden.');
-        }
-
         $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
         $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
         $title = trim((string) ($input['title'] ?? ''));
@@ -55,7 +50,14 @@ final class NoticeService
             );
         }
 
-        $notice = DB::transaction(function () use ($principal, $resolved, $publishAt, $expiresAt, $title, $body, $input, $approvalRequired): Notice {
+        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $approvalRequired, $today): Notice {
+            $this->audience->lockRoleAudienceInput($input);
+            $resolved = $this->audience->resolve($input, $today);
+
+            if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
+                throw new AuthorizationException('Forbidden.');
+            }
+
             $notice = Notice::query()->create([
                 'title' => mb_substr($title, 0, 200),
                 'body' => $body,
@@ -122,7 +124,7 @@ final class NoticeService
         $resolved = $this->audience->resolve($input, $today);
 
         if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Forbidden.');
+            throw new AuthorizationException('Forbidden.');
         }
 
         return [

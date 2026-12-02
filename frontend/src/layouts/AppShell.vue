@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, resolveComponent, watch, type PropType } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import PageErrorBoundary from '@/components/PageErrorBoundary.vue'
 import { isChunkLoadError } from '@/utils/renderErrors'
@@ -34,7 +34,7 @@ import {
 } from '@element-plus/icons-vue'
 import { useSessionStore } from '@/stores/session'
 import { useAppStore } from '@/stores/app'
-import { GROUP_LABEL, type NavigationItem } from '@/router/navigation'
+import type { NavigationDirectoryNode, NavigationNode } from '@/router/navigation'
 
 const route = useRoute()
 const router = useRouter()
@@ -60,6 +60,8 @@ const companyLabel = computed(() => session.principal?.companyName ?? 'HRMS')
 const app = useAppStore()
 
 const icons: Record<string, unknown> = {
+  ArrowDown,
+  ArrowRight,
   Bell,
   Briefcase,
   Calendar,
@@ -68,6 +70,7 @@ const icons: Record<string, unknown> = {
   Document,
   HomeFilled,
   Lock,
+  Menu,
   Money,
   Share,
   Stamp,
@@ -82,6 +85,105 @@ const icons: Record<string, unknown> = {
   UserFilled,
   Reading,
 }
+
+const NavTreeNode = defineComponent({
+  name: 'NavTreeNode',
+  props: {
+    node: { type: Object as PropType<NavigationNode>, required: true },
+    level: { type: Number, default: 0 },
+    icons: { type: Object as PropType<Record<string, unknown>>, required: true },
+    isOpen: { type: Function as PropType<(node: NavigationNode) => boolean>, required: true },
+    isActive: { type: Function as PropType<(node: NavigationNode) => boolean>, required: true },
+    badgeFor: { type: Function as PropType<(node: NavigationNode) => string>, required: true },
+    collapsed: { type: Boolean, default: false },
+  },
+  emits: {
+    toggle: (_node: NavigationNode) => true,
+    navigate: () => true,
+  },
+  setup(props, { emit }) {
+    const ElementButton = resolveComponent('el-button')
+    const ElementIcon = resolveComponent('el-icon')
+
+    const iconNode = (name: string, className: string) => h(
+      ElementIcon,
+      { class: className, 'aria-hidden': 'true' },
+      { default: () => h(props.icons[name] ?? Document) },
+    )
+
+    const renderNode = (node: NavigationNode): ReturnType<typeof h> => {
+      if (node.kind === 'page') {
+        const active = props.isActive(node)
+        return h('div', { class: 'sidebar__group', 'data-nav-level': props.level }, [
+          h(
+            RouterLink,
+            {
+              to: node.path,
+              class: ['nav-link', props.level > 0 ? 'nav-link--child' : 'nav-link--top', { 'nav-link--active': active }],
+              'aria-current': active ? 'page' : undefined,
+              title: props.collapsed ? node.label : undefined,
+              onClick: () => emit('navigate'),
+            },
+            {
+              default: () => [
+                iconNode(node.icon, props.level > 0 ? 'nav-link__child-icon' : 'nav-link__icon'),
+                h('span', { class: 'nav-link__label' }, node.label),
+              ],
+            },
+          ),
+        ])
+      }
+
+      const open = props.isOpen(node)
+      const badge = props.badgeFor(node)
+      const children = open && !props.collapsed
+        ? h(
+            'div',
+            { id: `nav-group-${node.key}`, class: 'sidebar__children' },
+            node.children.map((child) => h(NavTreeNode, {
+              key: child.key,
+              node: child,
+              level: props.level + 1,
+              icons: props.icons,
+              isOpen: props.isOpen,
+              isActive: props.isActive,
+              badgeFor: props.badgeFor,
+              collapsed: props.collapsed,
+              onToggle: (toggled: NavigationNode) => emit('toggle', toggled),
+              onNavigate: () => emit('navigate'),
+            })),
+          )
+        : null
+
+      return h('div', { class: 'sidebar__group', 'data-nav-level': props.level }, [
+        h(
+          ElementButton,
+          {
+            text: true,
+            class: ['nav-link', 'nav-link--group', { 'nav-link--group-active': open }],
+            'aria-expanded': String(open),
+            'aria-controls': `nav-group-${node.key}`,
+            title: props.collapsed ? node.label : undefined,
+            onClick: () => emit('toggle', node),
+          },
+          {
+            default: () => [
+              iconNode(node.icon, 'nav-link__icon'),
+              h('span', { class: 'nav-link__label' }, node.label),
+              ...(badge === ''
+                ? []
+                : [h('span', { class: 'nav-link__badge', 'aria-label': `${badge} 条待处理` }, badge)]),
+              iconNode(open ? 'ArrowDown' : 'ArrowRight', 'nav-link__chevron'),
+            ],
+          },
+        ),
+        children,
+      ])
+    }
+
+    return () => renderNode(props.node)
+  },
+})
 
 const buildSha = import.meta.env.VITE_BUILD_SHA ?? 'unknown'
 const currentNavKey = computed(() => (typeof route.meta.navKey === 'string' ? route.meta.navKey : ''))
@@ -112,28 +214,37 @@ function persistExpandedGroups(groups: Set<string>): void {
   }
 }
 
-function isGroupOpen(item: NavigationItem): boolean {
-  return expandedGroups.value.has(item.key) || item.children.some((child) => child.key === currentNavKey.value)
+function nodeHasActive(node: NavigationNode): boolean {
+  return node.kind === 'page'
+    ? node.navKey === currentNavKey.value
+    : node.children.some(nodeHasActive)
 }
 
-function toggleGroup(item: NavigationItem): void {
+function isGroupOpen(item: NavigationNode): boolean {
+  return item.kind === 'directory' && (expandedGroups.value.has(item.key) || nodeHasActive(item))
+}
+
+function toggleGroup(item: NavigationNode): void {
+  if (item.kind !== 'directory') return
+  const directory: NavigationDirectoryNode = item
   const next = new Set(expandedGroups.value)
-  if (next.has(item.key)) {
-    next.delete(item.key)
+  if (next.has(directory.key)) {
+    next.delete(directory.key)
   } else {
-    next.add(item.key)
+    next.add(directory.key)
   }
   expandedGroups.value = next
   persistExpandedGroups(next)
 }
 
-function isChildActive(childKey: string): boolean {
-  return currentNavKey.value === childKey
+function isChildActive(node: NavigationNode): boolean {
+  return node.kind === 'page' && node.navKey === currentNavKey.value
 }
 
 const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : 'HRMS'))
 
-function badgeFor(item: NavigationItem): string {
+function badgeFor(item: NavigationNode): string {
+  if (item.kind === 'page') return ''
   if (item.badge === 'approvals') return app.approvalBadge
   if (item.badge === 'notices') return app.noticeBadge
   return ''
@@ -203,65 +314,20 @@ onBeforeUnmount(() => {
         </el-button>
       </div>
 
-      <nav class="sidebar__nav" aria-label="V1.1 功能菜单">
-        <div v-for="item in groupedNavigation" :key="item.key" class="sidebar__group">
-          <template v-if="item.children.length === 0">
-            <RouterLink
-              :to="item.path"
-              class="nav-link"
-              :class="{ 'nav-link--active': currentNavKey === item.key }"
-              :aria-current="currentNavKey === item.key ? 'page' : undefined"
-              :title="app.sidebarCollapsed ? item.label : undefined"
-              @click="closeMobileNav"
-            >
-              <el-icon class="nav-link__icon" aria-hidden="true"><HomeFilled /></el-icon>
-              <span class="nav-link__label">{{ item.label }}</span>
-            </RouterLink>
-          </template>
-          <template v-else>
-            <el-button
-              text
-              class="nav-link nav-link--group"
-              :class="{ 'nav-link--group-active': isGroupOpen(item) }"
-              :aria-expanded="isGroupOpen(item)"
-              :aria-controls="`nav-group-${item.key}`"
-              :title="app.sidebarCollapsed ? item.label : undefined"
-              @click="toggleGroup(item)"
-            >
-              <el-icon class="nav-link__icon" aria-hidden="true">
-                <component :is="icons[item.icon]" />
-              </el-icon>
-              <span class="nav-link__label">{{ GROUP_LABEL[item.group] }}</span>
-              <span v-if="badgeFor(item)" class="nav-link__badge" :aria-label="`${badgeFor(item)} 条待处理`">
-                {{ badgeFor(item) }}
-              </span>
-              <el-icon class="nav-link__chevron" aria-hidden="true">
-                <ArrowDown v-if="isGroupOpen(item)" />
-                <ArrowRight v-else />
-              </el-icon>
-            </el-button>
-            <div
-              v-if="isGroupOpen(item) && !app.sidebarCollapsed"
-              :id="`nav-group-${item.key}`"
-              class="sidebar__children"
-            >
-              <RouterLink
-                v-for="child in item.children"
-                :key="child.key"
-                :to="child.path"
-                class="nav-link nav-link--child"
-                :class="{ 'nav-link--active': isChildActive(child.key) }"
-                :aria-current="isChildActive(child.key) ? 'page' : undefined"
-                @click="closeMobileNav"
-              >
-                <el-icon class="nav-link__child-icon" aria-hidden="true">
-                  <component :is="icons[child.icon] ?? Document" />
-                </el-icon>
-                <span class="nav-link__label">{{ child.label }}</span>
-              </RouterLink>
-            </div>
-          </template>
-        </div>
+      <nav class="sidebar__nav" aria-label="主导航">
+        <NavTreeNode
+          v-for="item in groupedNavigation"
+          :key="item.key"
+          :node="item"
+          :level="0"
+          :icons="icons"
+          :is-open="isGroupOpen"
+          :is-active="isChildActive"
+          :badge-for="badgeFor"
+          :collapsed="app.sidebarCollapsed"
+          @toggle="toggleGroup"
+          @navigate="closeMobileNav"
+        />
       </nav>
     </aside>
 

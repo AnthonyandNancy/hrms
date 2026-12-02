@@ -8,6 +8,7 @@ use App\Modules\IAM\Contracts\SessionRevoker;
 use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
+use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Time\Clock;
 
 final class EmploymentSessionRevoker implements SessionRevoker
@@ -19,7 +20,7 @@ final class EmploymentSessionRevoker implements SessionRevoker
 
     public function revokeForEmployment(int $employmentId, string $reason): ?array
     {
-        $userIds = $this->employments->linkedUserIds($employmentId, $this->clock->now()->toDateString());
+        $userIds = $this->employments->linkedUserIds($employmentId, $this->clock->now()->utc()->toDateString());
 
         $last = null;
 
@@ -51,7 +52,7 @@ final class EmploymentSessionRevoker implements SessionRevoker
         // SELF snapshot must be replayed so it no longer resolves a live
         // employment, while unrelated grants keep their semantics. The new
         // generation also invalidates any replayed session cookie.
-        $version = app(\App\Shared\Authorization\AuthorizationSnapshot::class)
+        $version = app(AuthorizationSnapshot::class)
             ->replay($user, $reason);
 
         return ['user_id' => (int) $user->id, 'sessions_revoked' => $revoked, 'auth_version' => $version];

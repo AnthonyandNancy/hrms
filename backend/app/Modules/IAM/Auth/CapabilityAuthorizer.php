@@ -11,8 +11,10 @@ use App\Shared\Authorization\AnchorType as Anchor;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\BindingGrant;
 use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
+use App\Shared\Authorization\Contracts\ElevationGrantDirectory;
 use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
@@ -141,7 +143,7 @@ final class CapabilityAuthorizer implements Authorizer
         private readonly CaseMembershipDirectory $cases,
         private readonly PayrollRunMembershipDirectory $payroll,
         private readonly SensitiveAccessAuditor $auditor,
-        private readonly \App\Shared\Authorization\Contracts\AccessSubjectStateDirectory $subjects,
+        private readonly AccessSubjectStateDirectory $subjects,
         private readonly Clock $clock,
         private readonly CapabilityAvailability $capabilities,
     ) {}
@@ -558,7 +560,7 @@ final class CapabilityAuthorizer implements Authorizer
             return false;
         }
 
-        $scope = app(\App\Shared\Authorization\Contracts\ElevationGrantDirectory::class)
+        $scope = app(ElevationGrantDirectory::class)
             ->activeCapabilities($principal->userId(), $grantId);
 
         if ($scope === null) {
@@ -570,6 +572,6 @@ final class CapabilityAuthorizer implements Authorizer
 
     private function today(): string
     {
-        return $this->clock->now()->toDateString();
+        return $this->clock->now()->utc()->toDateString();
     }
 }

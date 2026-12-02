@@ -143,6 +143,32 @@ final class V27IamSchemaTest extends TestCase
         $this->assertContains('user_role_id', $this->foreignKeyColumns('user_role_anchors'));
     }
 
+    public function test_v27_date_shadow_columns_are_additive_nullable_dates_without_backfill(): void
+    {
+        foreach ([
+            'user_roles' => ['valid_from_date', 'valid_to_date'],
+            'authority_bindings' => ['valid_from_date', 'valid_to_date'],
+            'roles' => ['expires_at_date'],
+        ] as $table => $shadowColumns) {
+            $definitions = collect(Schema::getColumns($table))->keyBy('name');
+
+            foreach ($shadowColumns as $column) {
+                $this->assertTrue($definitions->has($column), "Missing {$table}.{$column}");
+                $this->assertSame('date', Schema::getColumnType($table, $column));
+                $this->assertTrue((bool) $definitions[$column]['nullable'], "{$table}.{$column} must remain nullable");
+            }
+        }
+
+        $this->assertTrue(Schema::hasColumns('user_roles', ['valid_from', 'valid_to']));
+        $this->assertTrue(Schema::hasColumns('authority_bindings', ['valid_from', 'valid_to']));
+        $this->assertTrue(Schema::hasColumn('roles', 'expires_at'));
+
+        $user = User::factory()->create();
+        $userRole = $this->userRole($user, '2026-12-31 00:00:00');
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($userRole->fresh()->getAttribute('valid_to_date'));
+    }
+
     public function test_origin_upgrade_backfills_api_created_directories_as_manual(): void
     {
         Schema::table('iam_pages', function (Blueprint $table): void {

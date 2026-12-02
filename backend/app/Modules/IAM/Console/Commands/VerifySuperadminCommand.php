@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Time\Clock;
 use Illuminate\Console\Command;
 
@@ -40,7 +41,7 @@ final class VerifySuperadminCommand extends Command
             return self::FAILURE;
         }
 
-        $now = $clock->now();
+        $utcDate = $clock->now()->utc()->toDateString();
         $expectedPages = count($pages->pages());
         $expectedCapabilities = count($capabilities->all());
 
@@ -49,33 +50,39 @@ final class VerifySuperadminCommand extends Command
             ->distinct()
             ->count('page_code');
 
-        $roles = UserRole::query()
-            ->where('user_id', (int) $user->id)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+        $roles = BindingValidity::whereActiveOn(
+            UserRole::query()
+                ->where('user_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                    $query->where('status', 'ACTIVE'),
+                    $utcDate,
+                )),
+            $utcDate,
+        )
             ->orderBy('role_code')
             ->pluck('role_code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
 
-        $wildcard = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('capability_code', '*')
-            ->where('anchor_type', 'COMPANY')
-            ->whereNull('anchor_id')
-            ->where('anchor_key', 0)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
-            ->exists();
+        $wildcard = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('capability_code', '*')
+                ->where('anchor_type', 'COMPANY')
+                ->whereNull('anchor_id')
+                ->where('anchor_key', 0),
+            $utcDate,
+        )->exists();
 
-        $concrete = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('capability_code', '!=', '*')
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+        $concrete = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('capability_code', '!=', '*'),
+            $utcDate,
+        )
             ->distinct()
             ->count('capability_code');
 

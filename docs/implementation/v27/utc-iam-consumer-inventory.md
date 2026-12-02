@@ -82,3 +82,17 @@
 - `LegacyBindingDateMapper` retains the old instant-overlap predicate only inside the migration-equivalence analyzer. Runtime authorization uses `BindingValidity` date-window semantics.
 - The frontend role and user drawers use strict `type=date` controls and do not send `datetime-local` values or end-of-day sentinels.
 - ADR-0043 DATE shadow columns, production cutover, real source-row mapping and MySQL 8.4 RR/lock evidence remain **BLOCKED / NOT RUN**. This update does not claim DATE shadow implementation.
+
+## 2026-12-02 coding-execution update
+
+This update records the scoped code execution on the `v27-iam-remediation` worktree. The worktree HEAD remains `7509cf9769b2b430d69934a56f5819aeccc07ead`; the changes described here are uncommitted.
+
+- Runtime IAM consumers now use the server UTC calendar date for binding windows and role expiry. `BindingValidity` is the shared date predicate; temporary role expiry is interpreted as the first invalid UTC date, including legacy non-midnight TIMESTAMP rows.
+- `PrincipalResolver` resolves employment linkage with the UTC date. Notice audience/authority code separates the company/domain `businessDate` from the IAM UTC authorization date; People/Organization/Engagement business-date rules remain unchanged.
+- Role lists, projections, previews, SoD/last-admin checks, CLI verification, impact queries and snapshot replay use date semantics rather than exact `now()` comparisons.
+- The frontend consumes server action/risk metadata, recursive menu directories and per-grant projection source metadata without adding client authorization decisions.
+- The additive nullable DATE shadow migration and read-only preflight service are present. The preflight reports mappings, collisions, sentinel/non-midnight blockers and source hashes without printing PII. The backfill service requires a complete explicit manifest, revalidates source hashes and performs a zero-write failure on unknown rows or collisions.
+- OpenAPI role expiry, user-role binding, direct binding and projection validity fields use `format: date`; session/MFA/token/notice instants remain `format: date-time`.
+- Dedicated MySQL 8.4 synthetic evidence: run `bf2dcadcd6219799dfb2f632`, MySQL `8.4.13`, UTC `+00:00`, `REPEATABLE-READ`, 20 tests / 193 assertions PASS. Evidence: `evidence/v27-iam-mysql84/bf2dcadcd6219799dfb2f632/`.
+
+Still **BLOCKED / NOT RUN**: approved real source-row manifest and owner mapping, production DATE backfill/cutover, NOT NULL tightening, runtime DATE switch, backup/restore rehearsal, R08 business reconciliation, production `iam:migrate-v27 --apply`, full E01–E32, full Playwright and `gate:all`. The DATE columns are shadow-only and runtime remains on the existing timestamp columns.

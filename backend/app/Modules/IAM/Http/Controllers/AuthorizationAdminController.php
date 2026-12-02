@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Http\Controllers;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Models\AuthEvent;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\PermissionAdminService;
 use App\Modules\IAM\Services\RoleAdminService;
@@ -14,6 +17,7 @@ use App\Modules\IAM\Services\SecurityEventService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Authorization\SodRules;
@@ -48,7 +52,7 @@ final class AuthorizationAdminController
 
     public function capabilities(): JsonResponse
     {
-        $catalogVersion = (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+        $catalogVersion = (int) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->max('version') ?? 0);
         $capabilities = array_map(static fn (array $row): array => [
@@ -86,7 +90,7 @@ final class AuthorizationAdminController
     public function bindings(Request $request, int $userId): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
-        $target = \App\Modules\IAM\Models\User::query()
+        $target = User::query()
             ->whereKey($userId)
             ->first();
 
@@ -94,6 +98,7 @@ final class AuthorizationAdminController
             throw new NotFoundOrForbiddenException;
         }
 
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $bindings = AuthorityBinding::query()
             ->where('principal_id', $userId)
             ->orderBy('capability_code')
@@ -107,10 +112,13 @@ final class AuthorizationAdminController
                 'anchor_id' => $binding->anchor_id,
                 'field_profile' => $binding->field_profile,
                 'purpose_code' => $binding->purpose_code,
-                'valid_from' => $binding->valid_from->toIso8601ZuluString(),
-                'valid_to' => $binding->valid_to->toIso8601ZuluString(),
-                'active' => $binding->valid_from->lessThanOrEqualTo($this->clock->now())
-                    && $binding->valid_to->greaterThan($this->clock->now()),
+                'valid_from' => $binding->valid_from->utc()->toDateString(),
+                'valid_to' => $binding->valid_to?->utc()->toDateString(),
+                'active' => BindingValidity::isActiveOn(
+                    $binding->valid_from->format('Y-m-d H:i:s'),
+                    $binding->valid_to?->format('Y-m-d H:i:s'),
+                    $utcDate,
+                ),
             ])
             ->all();
 
@@ -126,8 +134,8 @@ final class AuthorizationAdminController
             'anchor_id' => ['nullable', 'integer', 'min:1'],
             'field_profile' => ['required', 'string', 'max:24'],
             'purpose_code' => ['required', 'string', 'max:48'],
-            'valid_from' => ['sometimes', 'date'],
-            'valid_to' => ['sometimes', 'date', 'after:valid_from'],
+            'valid_from' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'valid_to' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d', 'after:valid_from'],
             'acknowledge_sod_risk' => ['sometimes', 'boolean'],
         ]);
 
@@ -139,7 +147,7 @@ final class AuthorizationAdminController
             );
         }
 
-        $target = \App\Modules\IAM\Models\User::query()
+        $target = User::query()
             ->whereKey($userId)
             ->first();
 
@@ -171,10 +179,11 @@ final class AuthorizationAdminController
             throw new ValidationException(['anchor_id' => ['This anchor type must not carry an id.']]);
         }
 
-        $existing = AuthorityBinding::query()
-            ->where('principal_id', $userId)
-            ->where('valid_from', '<=', $this->clock->now())
-            ->where('valid_to', '>', $this->clock->now())
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $existing = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()->where('principal_id', $userId),
+            $utcDate,
+        )
             ->pluck('capability_code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
@@ -192,7 +201,7 @@ final class AuthorizationAdminController
 
         // Bindings are evaluated per business day, so the stored window starts
         // at the day boundary. A grant created at 00:42 must be usable today.
-        $now = $this->clock->now();
+        $now = $this->clock->now()->utc();
         $from = isset($validated['valid_from'])
             ? CarbonImmutable::parse((string) $validated['valid_from'], 'UTC')->startOfDay()
             : $now->startOfDay();
@@ -211,7 +220,7 @@ final class AuthorizationAdminController
         );
 
         $binding = DB::transaction(function () use ($target, $principal, $validated, $anchor, $profile, $risks, $from, $to, $request): AuthorityBinding {
-            $user = \App\Modules\IAM\Models\User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
+            $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $currentVersion = (int) $user->auth_version;
 
             /** @var AuthorityBinding $created */
@@ -292,7 +301,7 @@ final class AuthorizationAdminController
         }
 
         DB::transaction(function () use ($binding, $principal, $request): void {
-            $user = \App\Modules\IAM\Models\User::query()->whereKey($binding->principal_id)->lockForUpdate()->firstOrFail();
+            $user = User::query()->whereKey($binding->principal_id)->lockForUpdate()->firstOrFail();
 
             if ((int) $binding->auth_version !== (int) $user->auth_version) {
                 throw new ConflictException(
@@ -361,11 +370,11 @@ final class AuthorizationAdminController
         $pageSize = (int) ($validated['page_size'] ?? 20);
         $principal = $this->context->requirePrincipal();
 
-        $query = \App\Modules\IAM\Models\AuthEvent::query()
+        $query = AuthEvent::query()
             ->orderByDesc('id');
         $total = (int) (clone $query)->count();
 
-        $items = $query->forPage($page, $pageSize)->get()->map(static fn (\App\Modules\IAM\Models\AuthEvent $event): array => [
+        $items = $query->forPage($page, $pageSize)->get()->map(static fn (AuthEvent $event): array => [
             'id' => (int) $event->id,
             'user_id' => $event->user_id,
             'event_type' => $event->event_type,

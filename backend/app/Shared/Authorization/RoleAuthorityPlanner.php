@@ -34,23 +34,21 @@ final class RoleAuthorityPlanner
      */
     public function effectiveUserRoles(User $user, int $authVersion): Collection
     {
-        $businessDate = $this->clock->now()->toDateString();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
         return UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', $authVersion)
             ->where('state', 'ACTIVE')
             ->whereNull('revoked_at')
-            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where('valid_from', '<', BindingValidity::nextDayStart($utcDate))
             ->where(static fn ($query): mixed => $query
                 ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
-            ->whereHas('role', static fn ($query): mixed => $query
-                ->where('status', 'ACTIVE')
-                ->where(static fn ($role): mixed => $role
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', $now)))
+                ->orWhere('valid_to', '>=', BindingValidity::nextDayStart($utcDate)))
+            ->whereHas('role', static fn ($query): mixed => BindingValidity::whereRoleActiveOn(
+                $query->where('status', 'ACTIVE'),
+                $utcDate,
+            ))
             ->with(['role', 'anchors'])
             ->orderBy('id')
             ->get();
@@ -254,7 +252,8 @@ final class RoleAuthorityPlanner
         $role = $userRole->role;
 
         if ($role instanceof Role && $role->expires_at !== null) {
-            $expiry = CarbonImmutable::parse((string) $role->expires_at);
+            $expiryDate = CarbonImmutable::parse((string) $role->expires_at)->utc()->toDateString();
+            $expiry = CarbonImmutable::parse($expiryDate.' 00:00:00', 'UTC');
 
             if ($expiry->lessThan($to)) {
                 $to = $expiry;

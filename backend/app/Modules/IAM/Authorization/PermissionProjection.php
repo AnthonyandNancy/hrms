@@ -241,22 +241,21 @@ final class PermissionProjection
      */
     private function activeRoleQuery(int $userId, int $authVersion): Builder
     {
-        $businessDate = $this->clock->now()->utc()->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
         return UserRole::query()
             ->where('user_id', $userId)
             ->where('auth_version', $authVersion)
             ->where('state', 'ACTIVE')
             ->whereNull('revoked_at')
-            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where('valid_from', '<', BindingValidity::nextDayStart($utcDate))
             ->where(static fn (Builder $query): Builder => $query
                 ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
-            ->whereHas('role', static fn (Builder $query): Builder => $query
-                ->where('status', 'ACTIVE')
-                ->where(static fn (Builder $role): Builder => $role
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', BindingValidity::dayStart($businessDate))));
+                ->orWhere('valid_to', '>=', BindingValidity::nextDayStart($utcDate)))
+            ->whereHas('role', static fn (Builder $query): Builder => BindingValidity::whereRoleActiveOn(
+                $query->where('status', 'ACTIVE'),
+                $utcDate,
+            ));
     }
 
     /**

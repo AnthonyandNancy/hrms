@@ -14,11 +14,14 @@ use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -547,24 +550,29 @@ final class PermissionAdminService
             ->pluck('role_code')
             ->map(static fn (mixed $value): string => (string) $value)
             ->all();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $roleUsers = $roleCodes === []
             ? []
-            : UserRole::query()
-                ->whereIn('role_code', $roleCodes)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<=', $now)
-                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+            : BindingValidity::whereActiveOn(
+                UserRole::query()
+                    ->whereIn('role_code', $roleCodes)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
+            )
                 ->distinct()
                 ->orderBy('user_id')
                 ->pluck('user_id')
                 ->map(static fn (mixed $value): int => (int) $value)
                 ->all();
-        $bindingUsers = AuthorityBinding::query()
-            ->where('capability_code', $code)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+        $bindingUsers = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()->where('capability_code', $code),
+            $utcDate,
+        )
             ->distinct()
             ->orderBy('principal_id')
             ->pluck('principal_id')
@@ -733,7 +741,7 @@ final class PermissionAdminService
                 'reason' => mb_substr(trim($reason), 0, 255),
                 'published_at' => $now,
             ]);
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             if (str_contains($exception->getMessage(), 'iam_catalog_revisions_version_unique')
                 || str_contains($exception->getMessage(), 'UNIQUE constraint failed: iam_catalog_revisions.version')) {
                 throw new ConflictException(
@@ -753,7 +761,7 @@ final class PermissionAdminService
      */
     private function context(): array
     {
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $roleGrants = RoleCapability::query()->orderBy('role_code')->get();
         $roleCodesByCapability = [];
 
@@ -774,12 +782,17 @@ final class PermissionAdminService
         $userIdsByCapability = [];
 
         if ($allRoleCodes !== []) {
-            $assignments = UserRole::query()
-                ->whereIn('role_code', $allRoleCodes)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<=', $now)
-                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+            $assignments = BindingValidity::whereActiveOn(
+                UserRole::query()
+                    ->whereIn('role_code', $allRoleCodes)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
+            )
                 ->orderBy('user_id')
                 ->get();
 
@@ -796,9 +809,10 @@ final class PermissionAdminService
             }
         }
 
-        $directBindings = AuthorityBinding::query()
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+        $directBindings = BindingValidity::whereActiveOn(
+            AuthorityBinding::query(),
+            $utcDate,
+        )
             ->orderBy('principal_id')
             ->get(['capability_code', 'principal_id']);
 
@@ -1009,7 +1023,7 @@ final class PermissionAdminService
                 : $code;
         }
         $syncedAt = $capability->getAttribute('synced_at');
-        $syncedAtIso = $syncedAt instanceof \Carbon\CarbonInterface
+        $syncedAtIso = $syncedAt instanceof CarbonInterface
             ? $syncedAt->utc()->toIso8601ZuluString()
             : null;
 

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Engagement\Services;
 
+use App\Modules\IAM\Contracts\RoleReferenceLock;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Modules\People\Contracts\NoticeAudienceDirectory;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 
 final class NoticeAudienceService
@@ -17,16 +19,19 @@ final class NoticeAudienceService
         private readonly NoticeAudienceDirectory $peopleAudience,
         private readonly UserAudienceDirectory $users,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly ?Clock $clock = null,
+        private readonly ?RoleReferenceLock $roleLock = null,
     ) {}
 
     /**
      * @param  array<string, mixed>  $input
      * @return array{audience_json: array<string, mixed>, recipients: list<int>, audience_count: int}
      */
-    public function resolve(array $input, ?string $on = null): array
+    public function resolve(array $input, ?string $on = null, ?string $iamAuthorizationDate = null): array
     {
         $businessDate = $this->businessDates->resolve($on);
         $date = $businessDate->value();
+        $iamDate = $iamAuthorizationDate ?? $this->currentIamDate();
         $type = strtoupper((string) ($input['audience'] ?? ''));
         $label = trim((string) ($input['audienceLabel'] ?? $input['audience_label'] ?? ''));
 
@@ -87,7 +92,7 @@ final class NoticeAudienceService
             }
 
             $recipients = $this->filterActive(
-                $this->users->userIdsWithRoles($roleCodes, $date),
+                $this->users->userIdsWithRoles($roleCodes, $iamDate),
             );
         } else {
             $recipients = $this->users->activeUserIds();
@@ -113,14 +118,18 @@ final class NoticeAudienceService
      * @param  array<string, mixed>  $audience
      * @return list<int>
      */
-    public function recipientsForSnapshot(array $audience, string $businessDate): array
-    {
+    public function recipientsForSnapshot(
+        array $audience,
+        string $businessDate,
+        ?string $iamAuthorizationDate = null,
+    ): array {
         $type = strtoupper((string) ($audience['type'] ?? ''));
+        $iamDate = $iamAuthorizationDate ?? $this->currentIamDate();
 
         return match ($type) {
             'ALL' => $this->users->activeUserIds(),
             'ROLE' => $this->filterActive(
-                $this->users->userIdsWithRoles($this->roleCodes($audience['role_codes'] ?? []), $businessDate),
+                $this->users->userIdsWithRoles($this->roleCodes($audience['role_codes'] ?? []), $iamDate),
             ),
             'ORG' => $this->filterActive(
                 $this->peopleAudience->userIdsForEmployments(
@@ -133,6 +142,56 @@ final class NoticeAudienceService
             ),
             default => [],
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function lockRoleAudienceInput(array $input, ?string $iamAuthorizationDate = null): void
+    {
+        if (strtoupper((string) ($input['audience'] ?? '')) !== 'ROLE') {
+            return;
+        }
+
+        $this->lockRoleAudienceCodes(
+            $this->roleCodes($input['roleCodes'] ?? $input['role_codes'] ?? []),
+            $iamAuthorizationDate,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $audience
+     */
+    public function lockRoleAudience(array $audience, ?string $iamAuthorizationDate = null): void
+    {
+        if (strtoupper((string) ($audience['type'] ?? '')) !== 'ROLE') {
+            return;
+        }
+
+        $this->lockRoleAudienceCodes(
+            $this->roleCodes($audience['role_codes'] ?? []),
+            $iamAuthorizationDate,
+        );
+    }
+
+    /**
+     * @param  list<string>  $roleCodes
+     */
+    private function lockRoleAudienceCodes(array $roleCodes, ?string $iamAuthorizationDate): void
+    {
+        if ($roleCodes === []) {
+            return;
+        }
+
+        ($this->roleLock ?? app(RoleReferenceLock::class))->lockActiveRoleCodes(
+            $roleCodes,
+            $iamAuthorizationDate ?? $this->currentIamDate(),
+        );
+    }
+
+    private function currentIamDate(): string
+    {
+        return ($this->clock ?? app(Clock::class))->now()->utc()->toDateString();
     }
 
     /**

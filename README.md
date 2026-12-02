@@ -195,8 +195,22 @@ the additive existing-`SYSTEM_ADMIN` repair. Verify `/system/permissions` access
 deployment.
 
 `deploy/scripts/docker_up.sh` runs the installer by default. It requires
-`ADMIN_PASSWORD`, `LEGAL_ENTITY_CODE`, `LEGAL_ENTITY_NAME`, `ADMIN_USERNAME`,
-`ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`.
+`ADMIN_PASSWORD`, `COMPANY_CODE`, `COMPANY_NAME`, `ADMIN_USERNAME`,
+`ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`. `DB_DATABASE` must identify the
+intended application database and match the connection the PHP container uses.
+
+The script is a **fresh-instance installer**, not an upgrade command. After the
+stack is healthy it performs a read-only database preflight before any schema
+mutation. Automatic migrations and installation proceed only when the target
+database contains no application tables and no migration history. Existing,
+partially initialised, unreadable or identity-mismatched databases fail closed
+before migrations or installation and must go through a separately approved
+controlled upgrade.
+
+`--reset` remains an explicit, destructive local operation: it drops and
+recreates only the configured application database before the fresh-install
+preflight. Never use it for an existing deployment, a shared database, or as an
+upgrade mechanism; it is not exercised by the normal test path.
 
 V2.7 upgrade sequencing is **not an automated install side effect**. First
 review the generated/read-only contract with `iam:sync-catalog --dry-run`, then

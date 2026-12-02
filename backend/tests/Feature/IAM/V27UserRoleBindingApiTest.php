@@ -7,6 +7,7 @@ namespace Tests\Feature\IAM;
 use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Auth\CapabilityAuthorizer;
+use App\Modules\IAM\Authorization\PermissionProjection;
 use App\Modules\IAM\Http\Controllers\UserAdminController;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -16,17 +17,22 @@ use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Models\UserRoleAnchor;
+use App\Modules\IAM\Services\AdminProtectionGuard;
+use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Modules\Payroll\Authorization\EloquentPayrollRunMembershipDirectory;
 use App\Modules\Payroll\Models\PayrollRun;
+use App\Modules\Payroll\Models\PayrollScheme;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\RoleAuthorityPlanner;
 use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -221,7 +227,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('2026-11-23', $item['roles'][0]['valid_from']);
         $this->assertSame('2027-01-01', $item['roles'][0]['valid_to']);
 
-        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class)
+        $projection = app(PermissionProjection::class)
             ->forUser((int) $target->id, (int) $target->fresh()->auth_version);
         $projectedRole = collect($projection['roles'])->firstWhere('code', 'USER_HTTP_BINDING');
         $this->assertIsArray($projectedRole);
@@ -351,12 +357,43 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame((string) $binding->binding_key, $listed['current'][0]['binding_id']);
         $this->assertNull($listed['current'][0]['valid_to']);
 
-        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class)
+        $projection = app(PermissionProjection::class)
             ->forUser((int) $target->id, 1);
         $projectedRole = collect($projection['roles'])->firstWhere('code', 'USER_NULL_END');
         $this->assertIsArray($projectedRole);
         $this->assertSame('2026-11-23', $projectedRole['valid_from']);
         $this->assertNull($projectedRole['valid_to']);
+    }
+
+    public function test_role_expiry_date_is_the_first_invalid_utc_date_for_projection_and_plan(): void
+    {
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedBindingRole('USER_ROLE_DATE_EXPIRY', 'people.employee.read', 'department');
+        $this->createDatedRoleBinding(
+            $target,
+            'USER_ROLE_DATE_EXPIRY',
+            '2026-11-23 00:00:00',
+            null,
+            21,
+        );
+        Role::query()->whereKey('USER_ROLE_DATE_EXPIRY')->update([
+            'kind' => 'TEMPORARY',
+            'expires_at' => '2026-12-02 12:00:00',
+        ]);
+
+        $this->clock->set('2026-12-01T23:59:59Z');
+        $beforeExpiry = app(PermissionProjection::class)
+            ->forUser((int) $target->id, 1);
+        $this->assertContains('USER_ROLE_DATE_EXPIRY', array_column($beforeExpiry['roles'], 'code'));
+
+        $this->clock->set('2026-12-02T00:00:00Z');
+        $projection = app(PermissionProjection::class)
+            ->forUser((int) $target->id, 1);
+        $this->assertNotContains('USER_ROLE_DATE_EXPIRY', array_column($projection['roles'], 'code'));
+
+        $plan = app(RoleAuthorityPlanner::class)
+            ->plan($target->fresh());
+        $this->assertSame([], $plan['rows']);
     }
 
     public function test_duplicate_role_parameters_are_rejected_before_database_writes(): void
@@ -435,7 +472,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $binding = $this->createDatedRoleBinding($target, 'USER_BUSINESS_DATE_EXPIRED', '2026-11-23 00:00:00', '2026-11-23 16:00:00', 21);
         $this->clock->set(CarbonImmutable::parse('2026-11-23T16:30:00Z'));
 
-        $this->assertSame('2026-11-24', app(\App\Shared\Time\CompanyBusinessDate::class)->today()->value());
+        $this->assertSame('2026-11-24', app(CompanyBusinessDate::class)->today()->value());
         $listed = app(UserRoleBindingService::class)->list($target);
 
         $this->assertSame([], $listed['current']);
@@ -610,7 +647,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('ACTIVE', (string) $kept->fresh()->state);
         $this->assertSame('REVOKED', (string) $removed->fresh()->state);
         $this->assertSame(2, $result['auth_version']);
-        $this->assertTrue(app(\App\Modules\IAM\Services\AdminProtectionGuard::class)->isSuperAdmin((int) $admin->id));
+        $this->assertTrue(app(AdminProtectionGuard::class)->isSuperAdmin((int) $admin->id));
     }
 
     public function test_last_super_admin_cannot_shorten_its_only_assignment_to_today_end(): void
@@ -835,7 +872,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
         $this->assertSame(2, $result['auth_version']);
         $this->assertSame('2026-11-24', $service->list($admin->fresh())['current'][0]['valid_to']);
-        $this->assertTrue(app(\App\Modules\IAM\Services\AdminProtectionGuard::class)->isSuperAdmin((int) $keeper->id));
+        $this->assertTrue(app(AdminProtectionGuard::class)->isSuperAdmin((int) $keeper->id));
     }
 
     public function test_future_role_binding_survives_authorization_replay_without_early_authority(): void
@@ -886,11 +923,11 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
         $this->clock->set('2026-12-02T12:00:00Z');
         $this->app->forgetInstance(CapabilityAuthorizer::class);
-        app(\App\Modules\IAM\Services\AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'scheduled binding effective', true);
+        app(AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'scheduled binding effective', true);
         $this->assertSame(3, (int) $target->fresh()->auth_version);
         // Clock advancement alone does not activate a role: this explicit
         // recompute is a test-only prerequisite, not production scheduler evidence.
-        app(\App\Modules\IAM\Services\AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'test-only scheduled authorization recompute', true);
+        app(AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'test-only scheduled authorization recompute', true);
         $this->app->forgetInstance(CapabilityAuthorizer::class);
         $this->assertTrue(app(CapabilityAuthorizer::class)->allows(
             $this->actingAsUser($target->fresh()),
@@ -945,7 +982,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
         // Automatic activation at a later business date is not asserted here;
         // the explicit test-only recompute below is the trigger.
-        app(\App\Modules\IAM\Services\AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'test-only unrelated replay', true);
+        app(AuthorizationMaterializer::class)->rebuildForUser($target->fresh(), 'test-only unrelated replay', true);
         $this->assertSame(3, (int) $target->fresh()->auth_version);
         $this->assertSame(1, UserRole::query()->where('user_id', (int) $target->id)->where('auth_version', 3)->count());
         $this->assertSame(1, AuthorityBinding::query()->where('principal_id', (int) $target->id)->where('auth_version', 3)->where('capability_code', 'people.employee.read')->count());
@@ -1553,7 +1590,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
     private function createPayrollRunFixture(): int
     {
-        $scheme = \App\Modules\Payroll\Models\PayrollScheme::query()->create([
+        $scheme = PayrollScheme::query()->create([
             'tenant_id' => 1,
             'legal_entity_id' => 1,
             'code' => 'SYNTHETIC-ROLE-SCOPE',

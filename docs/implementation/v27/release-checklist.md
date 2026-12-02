@@ -108,3 +108,22 @@ Full 21-module, real-data acceptance is **NOT RUN**. Before GO, each owning modu
 - `iam:migrate-v27 --help` shows dry-run, backup-confirmed, apply, and reason options; command implementation hard-fails apply and reports `mutation_enabled=false`.
 - PHPStan, capability audit, architecture test, OpenAPI verification and DB-copy rehearsal must be recorded explicitly as `NOT RUN` until actual successful command output is attached.
 - `iam:migrate-v27 --apply`: **DO NOT RUN in production**; it remains unavailable even on an isolated DB until a separate approved implementation/review.
+
+## 2026-12-02 scoped code/synthetic evidence update
+
+This is an additive status update. It does not change the release decision below.
+
+| Check | Status | Evidence / note |
+|---|---|---|
+| Deployment fresh/legacy guard | **PASS (fake-Docker + real MySQL 8.4)** | Fake-Docker guard covers all preflight outcomes. Isolated MySQL run also returned `FRESH_EMPTY` before migrations and rejected the migrated 182-table schema with exit 2. No `--reset` path was exercised. |
+| IAM UTC runtime date contract | **PASS (focused SQLite)** | Strict date-only inputs, half-open windows, role-expiry date semantics, UTC employment linkage, Notice business/IAM date separation and administrator/projection paths pass the focused matrix. |
+| DATE shadow migration/preflight/backfill | **PASS (synthetic MySQL 8.4 only)** | Additive nullable shadow columns, read-only preflight and explicit-manifest atomic backfill pass in isolated MySQL 8.4. No real source rows, production backfill or runtime cutover was performed. |
+| Role reference delete/writer locking | **PASS (synthetic MySQL 8.4 only)** | Real service-level writer processes contend with RoleAdminService::delete for CLI bindings, HTTP assignments, Workflow templates and Notice role audiences; raw lock-primitive tests cover both serial outcomes and zero-orphan assertions. |
+| Frontend server-truth consumption | **PASS** | Focused Vitest 6 files / 47 tests; typecheck, lint and production build pass. Existing large-chunk warning remains. |
+| OpenAPI/generated/action parity | **PASS** | IAM validity fields use `format: date`; instants remain `format: date-time`; generated API current; OpenAPI lint/validate and action parity pass. |
+| Isolated MySQL 8.4 synthetic acceptance | **PASS** | Run `bf2dcadcd6219799dfb2f632`, MySQL `8.4.13`, UTC `+00:00`, `REPEATABLE-READ`, 20 tests / 193 assertions; cleanup PASS. Evidence under `evidence/v27-iam-mysql84/bf2dcadcd6219799dfb2f632/`, including source/image hashes and both real DB-gate logs. |
+| Real source mapping/backfill/cutover | **BLOCKED / NOT RUN** | No approved source manifest, restore copy, owner mapping, reconciliation, freeze or backup/restore rehearsal in this run. |
+| R08 / E01–E32 / 21 modules / full Playwright / gate:all | **NOT RUN** | Outside this plan's authorized scope. |
+| Production apply | **NOT RUN / FORBIDDEN HERE** | `iam:migrate-v27 --apply` was not executed against any database. |
+
+**Release decision remains NO-GO / BLOCKED** for production migration and cutover.

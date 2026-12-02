@@ -11,6 +11,8 @@ use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
 use App\Modules\Engagement\Models\NoticeReminder;
 use App\Modules\Engagement\Models\NoticeTemplate;
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Workflow\Contracts\WorkflowPrincipal;
+use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -62,6 +64,20 @@ final class NoticeGovernanceService
     }
 
     /**
+     * Mutable ROLE audience writers must acquire IAM role locks before the
+     * owner notice row lock. A pre-read supplies the audience codes; the
+     * audited notice audience itself is immutable after creation.
+     */
+    private function lockRoleAudienceBeforeNoticeLock(int $noticeId): void
+    {
+        $notice = Notice::query()->whereKey($noticeId)->first();
+
+        if ($notice instanceof Notice) {
+            $this->audience->lockRoleAudience((array) $notice->audience_json);
+        }
+    }
+
+    /**
      * Submit a draft notice for approval. The notice must already have been
      * created with approval_required=true.
      */
@@ -73,6 +89,7 @@ final class NoticeGovernanceService
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
 
         return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $this->lockRoleAudienceBeforeNoticeLock($noticeId);
             $notice = Notice::query()
                 ->whereKey($noticeId)
                 ->lockForUpdate()
@@ -203,6 +220,7 @@ final class NoticeGovernanceService
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
 
         return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $this->lockRoleAudienceBeforeNoticeLock($noticeId);
             $notice = Notice::query()
                 ->whereKey($noticeId)
                 ->lockForUpdate()
@@ -880,13 +898,13 @@ final class NoticeGovernanceService
         return $directory->profilesForUsers($userIds, $businessDate);
     }
 
-    private function workflowPrincipal(Principal $principal): \App\Modules\Workflow\Contracts\WorkflowPrincipal
+    private function workflowPrincipal(Principal $principal): WorkflowPrincipal
     {
-        $resolver = app(\App\Modules\Workflow\Contracts\WorkflowPrincipalResolver::class);
+        $resolver = app(WorkflowPrincipalResolver::class);
         $workflowPrincipal = $resolver->resolve();
 
         if ($workflowPrincipal === null || $workflowPrincipal->userId !== $principal->userId()) {
-            return new \App\Modules\Workflow\Contracts\WorkflowPrincipal(
+            return new WorkflowPrincipal(
                 userId: $principal->userId(),
                 employmentId: $principal->employmentId(),
                 authVersion: $principal->authVersion(),

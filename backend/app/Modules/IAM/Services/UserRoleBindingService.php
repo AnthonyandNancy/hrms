@@ -21,11 +21,13 @@ use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\ConflictException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,7 +71,7 @@ final class UserRoleBindingService
 
         foreach ($all as $binding) {
             $row = $this->bindingPayload($binding);
-            $roleExpiry = $binding->role?->expires_at instanceof \Carbon\CarbonInterface
+            $roleExpiry = $binding->role?->expires_at instanceof CarbonInterface
                 ? $binding->role->expires_at->utc()->toDateString()
                 : null;
             $isCurrent = (int) $binding->auth_version === (int) $user->auth_version
@@ -295,11 +297,11 @@ final class UserRoleBindingService
     {
         $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
         if (! $role instanceof Role) {
-            throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+            throw new NotFoundOrForbiddenException;
         }
 
         $today = $this->clock->now()->utc()->toDateString();
-        $roleExpiry = $role->expires_at instanceof \Carbon\CarbonInterface
+        $roleExpiry = $role->expires_at instanceof CarbonInterface
             ? $role->expires_at->utc()->toDateString()
             : null;
         $current = [];
@@ -375,7 +377,7 @@ final class UserRoleBindingService
         ): array {
             $role = Role::query()->whereKey($code)->lockForUpdate()->first();
             if (! $role instanceof Role) {
-                throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+                throw new NotFoundOrForbiddenException;
             }
             if ((int) $role->version !== $expectedRoleVersion) {
                 throw new ConflictException('The role changed since its members were loaded.', [
@@ -398,7 +400,7 @@ final class UserRoleBindingService
                 ->get()
                 ->keyBy(static fn (User $user): int => (int) $user->id);
             if ($users->count() !== count($userIds)) {
-                throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+                throw new NotFoundOrForbiddenException;
             }
 
             /** @var array<int,array{user:User,expected_version:int,changes:list<array<string,mixed>>}> $grouped */
@@ -407,7 +409,7 @@ final class UserRoleBindingService
                 $userId = (int) ($change['user_id'] ?? 0);
                 $user = $users->get($userId);
                 if (! $user instanceof User) {
-                    throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+                    throw new NotFoundOrForbiddenException;
                 }
                 $expectedVersion = (int) ($change['expected_user_version'] ?? 0);
                 if (isset($grouped[$userId]) && $grouped[$userId]['expected_version'] !== $expectedVersion) {
@@ -574,7 +576,7 @@ final class UserRoleBindingService
             }
             $roleCode = strtoupper(trim((string) ($raw['role_code'] ?? '')));
             $role = $lockedRoles->get($roleCode);
-            $roleExpiryDate = $role?->expires_at instanceof \Carbon\CarbonInterface
+            $roleExpiryDate = $role?->expires_at instanceof CarbonInterface
                 ? $role->expires_at->utc()->toDateString()
                 : null;
             if (! $role instanceof Role
@@ -626,7 +628,10 @@ final class UserRoleBindingService
                 && $row->revoked_at === null
                 && $row->role instanceof Role
                 && (string) $row->role->status === 'ACTIVE'
-                && ($row->role->expires_at === null || CarbonImmutable::parse((string) $row->role->expires_at)->greaterThan(CarbonImmutable::parse((string) $row->valid_from)))
+                && BindingValidity::isRoleActiveOn(
+                    $row->role->expires_at,
+                    CarbonImmutable::parse((string) $row->valid_from)->utc()->toDateString(),
+                )
                 && CarbonImmutable::parse((string) $row->valid_from)->greaterThanOrEqualTo(BindingValidity::nextDayStart($now->utc()->toDateString()))
                 && ($row->valid_to === null || CarbonImmutable::parse((string) $row->valid_to)->greaterThan(CarbonImmutable::parse((string) $row->valid_from))))
             ->map(fn (UserRole $row): array => [
@@ -749,7 +754,7 @@ final class UserRoleBindingService
                 : CarbonImmutable::parse((string) $row->valid_to)->utc();
             $roleExpiry = $row->role?->expires_at === null
                 ? null
-                : CarbonImmutable::parse((string) $row->role->expires_at)->utc();
+                : CarbonImmutable::parse((string) $row->role->expires_at)->utc()->startOfDay();
             if ($roleExpiry !== null && ($oldEnd === null || $roleExpiry->lessThan($oldEnd))) {
                 $oldEnd = $roleExpiry;
             }
@@ -863,7 +868,7 @@ final class UserRoleBindingService
             }
             if ((string) $row->state !== 'ACTIVE' || $row->revoked_at !== null
                 || ! $row->role instanceof Role || (string) $row->role->status !== 'ACTIVE'
-                || ($row->role->expires_at !== null && CarbonImmutable::parse((string) $row->role->expires_at)->lessThanOrEqualTo($now))) {
+                || ! BindingValidity::isRoleActiveOn($row->role->expires_at, $businessDate)) {
                 continue;
             }
             $from = CarbonImmutable::parse((string) $row->valid_from)->utc();
@@ -900,7 +905,7 @@ final class UserRoleBindingService
     private function validOnDate(CarbonImmutable $from, ?CarbonImmutable $to, string $date): bool
     {
         return $from->lessThan(BindingValidity::nextDayStart($date))
-            && ($to === null || $to->greaterThan(BindingValidity::dayStart($date)));
+            && ($to === null || $to->greaterThanOrEqualTo(BindingValidity::nextDayStart($date)));
     }
 
     private function isCurrentWritableBinding(UserRole $binding): bool
@@ -919,7 +924,7 @@ final class UserRoleBindingService
         }
 
         $role = $binding->role;
-        $roleExpiry = $role?->expires_at instanceof \Carbon\CarbonInterface
+        $roleExpiry = $role?->expires_at instanceof CarbonInterface
             ? $role->expires_at->utc()->toDateString()
             : null;
 

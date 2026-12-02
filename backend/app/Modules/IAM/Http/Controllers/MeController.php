@@ -9,6 +9,7 @@ use App\Modules\IAM\Authorization\PageActionCatalog;
 use App\Modules\IAM\Authorization\PermissionProjection;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\MfaPolicy;
 use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\BindingValidity;
@@ -29,6 +30,7 @@ final class MeController
     {
         $principal = $this->context->requirePrincipal();
         $user = User::query()->whereKey($principal->userId())->firstOrFail();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
         return ApiResponse::ok([
             'id' => (int) $user->id,
@@ -46,8 +48,12 @@ final class MeController
             'roles' => BindingValidity::whereActiveOn(
                 UserRole::query()
                     ->where('user_id', $principal->userId())
-                    ->where('auth_version', $principal->authVersion()),
-                $this->clock->now()->toDateString(),
+                    ->where('auth_version', $principal->authVersion())
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
             )
                 ->orderBy('role_code')
                 ->pluck('role_code')
@@ -126,6 +132,6 @@ final class MeController
             ->first();
 
         return $user instanceof User
-            && app(\App\Modules\IAM\Services\MfaPolicy::class)->challengeRequired($user);
+            && app(MfaPolicy::class)->challengeRequired($user);
     }
 }

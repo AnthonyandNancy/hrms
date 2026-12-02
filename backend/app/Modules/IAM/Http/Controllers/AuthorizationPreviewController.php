@@ -9,6 +9,7 @@ use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\PageActionCatalog;
 use App\Modules\IAM\Authorization\PermissionResourceCatalog;
+use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -30,10 +31,13 @@ use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\DomainException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -152,7 +156,7 @@ final class AuthorizationPreviewController
      * @param  array<string, mixed>  $proposed
      */
     private function assertPreviewAuthorized(
-        \App\Modules\IAM\Contracts\Principal $principal,
+        Principal $principal,
         string $type,
         array $data,
         array $proposed,
@@ -491,24 +495,19 @@ final class AuthorizationPreviewController
             throw new NotFoundOrForbiddenException;
         }
 
-        $businessDate = $this->clock->now()->toDateString();
-        $now = $this->clock->now();
-        $currentRoles = UserRole::query()
-            ->where('user_id', $userId)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('state', 'ACTIVE')
-            ->whereNull('revoked_at')
-            ->where(static function ($query) use ($businessDate): void {
-                BindingValidity::whereActiveOn($query, $businessDate)
-                    ->orWhere(static fn ($openEnded) => $openEnded
-                        ->whereNull('valid_to')
-                        ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate)));
-            })
-            ->whereHas('role', static fn ($query) => $query
-                ->where('status', 'ACTIVE')
-                ->where(static fn ($roleQuery) => $roleQuery
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', $now)))
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $currentRoles = BindingValidity::whereActiveOn(
+            UserRole::query()
+                ->where('user_id', $userId)
+                ->where('auth_version', (int) $user->auth_version)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                    $query->where('status', 'ACTIVE'),
+                    $utcDate,
+                )),
+            $utcDate,
+        )
             ->distinct()
             ->orderBy('role_code')
             ->pluck('role_code')
@@ -539,7 +538,7 @@ final class AuthorizationPreviewController
             $addedRoles[$code] = $role;
             $expiresAt = $role->expires_at;
             if ((string) $role->status !== 'ACTIVE'
-                || ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThanOrEqualTo($this->clock->now()))) {
+                || ! BindingValidity::isRoleActiveOn($expiresAt, $utcDate)) {
                 $blockers[] = [
                     'reason' => 'ROLE_INACTIVE',
                     'message' => 'A proposed role is not active for assignment.',
@@ -579,7 +578,7 @@ final class AuthorizationPreviewController
             }
 
             $expiresAt = $role->expires_at;
-            if ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThanOrEqualTo($this->clock->now())) {
+            if ($expiresAt instanceof CarbonInterface && ! BindingValidity::isRoleActiveOn($expiresAt, $utcDate)) {
                 continue;
             }
 
@@ -593,8 +592,12 @@ final class AuthorizationPreviewController
             }
 
             $roleTo = $to;
-            if ($expiresAt instanceof \Carbon\CarbonInterface && $expiresAt->lessThan($roleTo)) {
-                $roleTo = $expiresAt;
+            if ($expiresAt instanceof CarbonInterface) {
+                $roleExpiry = $expiresAt->utc()->startOfDay();
+
+                if ($roleExpiry->lessThan($roleTo)) {
+                    $roleTo = $roleExpiry;
+                }
             }
 
             if ($roleTo->lessThanOrEqualTo($from)) {
@@ -647,7 +650,7 @@ final class AuthorizationPreviewController
                 AuthorityBinding::query()
                     ->where('principal_id', $userId)
                     ->where('auth_version', (int) $user->auth_version),
-                $this->clock->now()->toDateString(),
+                $this->clock->now()->utc()->toDateString(),
             )
                 ->pluck('capability_code')
                 ->map(static fn (mixed $code): string => (string) $code)
@@ -696,7 +699,7 @@ final class AuthorizationPreviewController
     }
 
     /**
-     * @param  \Illuminate\Database\Eloquent\Collection<int, RoleCapability>  $grants
+     * @param  Collection<int, RoleCapability>  $grants
      * @param  array<string, mixed>  $provided
      * @return array{0: array<string, array{type: string, id: int}>, 1: list<array<string, mixed>>}
      */
@@ -765,11 +768,11 @@ final class AuthorizationPreviewController
             return null;
         }
 
-        try {
-            return CarbonImmutable::parse((string) $value, 'UTC')->startOfDay();
-        } catch (\Throwable) {
+        if (! is_string($value) || BusinessDate::tryFrom($value) === null) {
             return null;
         }
+
+        return CarbonImmutable::parse($value.' 00:00:00', 'UTC');
     }
 
     /**
@@ -996,14 +999,19 @@ final class AuthorizationPreviewController
             return [];
         }
 
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
-        return UserRole::query()
-            ->whereIn('role_code', $roleCodes)
-            ->where('state', 'ACTIVE')
-            ->whereNull('revoked_at')
-            ->where('valid_from', '<=', $now)
-            ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+        return BindingValidity::whereActiveOn(
+            UserRole::query()
+                ->whereIn('role_code', $roleCodes)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                    $query->where('status', 'ACTIVE'),
+                    $utcDate,
+                )),
+            $utcDate,
+        )
             ->distinct()
             ->orderBy('user_id')
             ->pluck('user_id')

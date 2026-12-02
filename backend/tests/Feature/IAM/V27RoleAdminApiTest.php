@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\Engagement\Models\Notice;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
@@ -12,7 +14,9 @@ use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Modules\IAM\Services\RoleAdminService;
 use App\Modules\Platform\Models\AuditEvent;
+use App\Modules\Workflow\Models\WorkflowTemplate;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -185,7 +189,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('authority_bindings', $binding);
 
         $this->patchJson('/v1/roles/PATCH_EXPIRY_ROLE', [
-            'name' => 'Renamed assigned role', 'kind' => 'TEMPORARY', 'expires_at' => '2027-11-23T08:00:00+08:00',
+            'name' => 'Renamed assigned role', 'kind' => 'TEMPORARY', 'expires_at' => '2027-11-23',
         ], $this->writeHeaders($headers, 'patch-same-expiry-assigned-role'))
             ->assertOk()
             ->assertJsonPath('data.name', 'Renamed assigned role')
@@ -194,7 +198,55 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('roles', ['code' => $role->code, 'expires_at' => '2027-11-23 00:00:00', 'version' => 1]);
     }
 
-    public function test_patch_uses_company_business_day_start_for_assignment_overlap(): void
+    public function test_temporary_role_expiry_accepts_only_strict_calendar_dates_and_serializes_date_only(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $base = [
+            'name' => 'Synthetic temporary role',
+            'purpose' => 'Synthetic temporary role expiry contract.',
+            'kind' => 'TEMPORARY',
+            'status' => 'ACTIVE',
+        ];
+
+        foreach ([
+            '2026-12-31T08:00:00+08:00',
+            '2026-12-31 00:00:00',
+            ' 2026-12-31',
+            '2026-02-30',
+        ] as $index => $invalidExpiry) {
+            $this->postJson('/v1/roles', [
+                ...$base,
+                'code' => 'STRICT_EXPIRY_'.$index,
+                'expires_at' => $invalidExpiry,
+            ], $this->writeHeaders($headers, 'strict-role-expiry-invalid-'.$index))
+                ->assertUnprocessable();
+        }
+        $this->assertDatabaseCount('roles', 0);
+
+        $this->postJson('/v1/roles', [
+            ...$base,
+            'code' => 'STRICT_EXPIRY_VALID',
+            'expires_at' => '2026-12-31',
+        ], $this->writeHeaders($headers, 'strict-role-expiry-valid'))
+            ->assertCreated()
+            ->assertJsonPath('data.expires_at', '2026-12-31');
+
+        $this->assertDatabaseHas('roles', [
+            'code' => 'STRICT_EXPIRY_VALID',
+            'expires_at' => '2026-12-31 00:00:00',
+        ]);
+
+        $this->patchJson('/v1/roles/STRICT_EXPIRY_VALID', [
+            'expires_at' => '2027-01-01T00:00:00Z',
+        ], $this->writeHeaders($headers, 'strict-role-expiry-patch-invalid'))
+            ->assertUnprocessable();
+        $this->assertDatabaseHas('roles', [
+            'code' => 'STRICT_EXPIRY_VALID',
+            'expires_at' => '2026-12-31 00:00:00',
+        ]);
+    }
+
+    public function test_patch_uses_utc_date_start_for_assignment_overlap(): void
     {
         $this->clock->set('2026-11-23T16:30:00Z');
         [$actor, $headers] = $this->admin();
@@ -206,10 +258,11 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
 
         $this->patchJson('/v1/roles/PATCH_BUSINESS_DAY_ROLE', [
             'kind' => 'TEMPORARY', 'expires_at' => '2027-11-24',
-        ], $this->writeHeaders($headers, 'patch-expired-at-business-day-start'))
-            ->assertOk()
-            ->assertJsonPath('data.kind', 'TEMPORARY');
+        ], $this->writeHeaders($headers, 'patch-expired-at-utc-day-start'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE');
         $this->assertDatabaseHas('user_roles', ['id' => $expiredAssignment->id, 'state' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'kind' => 'NORMAL']);
 
         $liveRole = $this->role('PATCH_BUSINESS_DAY_LIVE', (int) $actor->id);
         $liveHolder = User::factory()->create(['auth_version' => 1]);
@@ -544,7 +597,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
 
     private function catalogVersion(): int
     {
-        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+        return (int) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->max('version') ?? 0);
     }
@@ -664,7 +717,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
 
         UserRole::query()->where('role_code', $role->code)->delete();
         $this->assertDatabaseMissing('user_roles', ['role_code' => $role->code]);
-        \App\Modules\Engagement\Models\Notice::query()->create([
+        Notice::query()->create([
             'title' => 'Synthetic role audience', 'body' => 'Synthetic role audience reference.',
             'audience_json' => ['type' => 'ROLE', 'role_codes' => ['REFERENCED_ROLE']],
             'publish_at' => $this->clock->now(), 'created_by' => (int) $actor->id,
@@ -674,7 +727,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
             ->assertStatus(409)
             ->assertJsonPath('data.reason', 'ROLE_REFERENCED')
             ->assertJsonPath('data.references.engagement', 1);
-        \App\Modules\Workflow\Models\WorkflowTemplate::query()->create([
+        WorkflowTemplate::query()->create([
             'code' => 'SYNTHETIC_ROLE_REF', 'name' => 'Synthetic role reference', 'version' => 1,
             'status' => 'DRAFT', 'definition_json' => ['nodes' => [[
                 'key' => 'approve', 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'REFERENCED_ROLE'],
@@ -832,7 +885,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         });
 
         try {
-            $this->app->make(\App\Modules\IAM\Services\RoleAdminService::class)->delete('ROLLBACK_DELETE_ROLE');
+            $this->app->make(RoleAdminService::class)->delete('ROLLBACK_DELETE_ROLE');
             $this->fail('Expected the synthetic child cleanup failure.');
         } catch (\RuntimeException $exception) {
             $this->assertSame('Synthetic delete cleanup failure after role capabilities were removed.', $exception->getMessage());

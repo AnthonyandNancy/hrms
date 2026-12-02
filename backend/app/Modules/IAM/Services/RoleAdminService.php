@@ -8,12 +8,14 @@ use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
+use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -21,7 +23,9 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
-use App\Shared\Time\CompanyBusinessDate;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -38,7 +42,6 @@ final class RoleAdminService
         private readonly CapabilityAvailability $availability,
         private readonly AuthorizationMaterializer $materializer,
         private readonly Clock $clock,
-        private readonly CompanyBusinessDate $businessDates,
         private readonly SessionManager $sessions,
         private readonly AuditRecorder $audit,
         private readonly AdminProtectionGuard $adminProtection,
@@ -72,7 +75,7 @@ final class RoleAdminService
         $this->assertNonEmptyPurpose((string) $data['purpose']);
         $kind = strtoupper((string) ($data['kind'] ?? 'NORMAL'));
         $status = strtoupper((string) ($data['status'] ?? 'ACTIVE'));
-        $expiresAt = $data['expires_at'] ?? null;
+        $expiresAt = $this->normalizedExpiry($data['expires_at'] ?? null);
         if ($kind === 'TEMPORARY' && $expiresAt === null) {
             throw new ValidationException(['expires_at' => ['Temporary roles require an expiry date.']], 'The given data was invalid.', ['reason' => 'ROLE_EXPIRY_REQUIRED']);
         }
@@ -204,16 +207,19 @@ final class RoleAdminService
             }
 
             $nextKind = array_key_exists('kind', $data) ? strtoupper((string) $data['kind']) : (string) $role->kind;
-            $nextExpiry = array_key_exists('expires_at', $data) ? $data['expires_at'] : $role->expires_at;
+            $nextExpiry = array_key_exists('expires_at', $data)
+                ? $this->normalizedExpiry($data['expires_at'])
+                : $this->normalizedExpiry($role->expires_at);
             $expiryChanged = $nextKind !== (string) $role->kind
-                || $this->normalizedExpiry($nextExpiry) !== $this->normalizedExpiry($role->expires_at);
+                || $nextExpiry !== $this->normalizedExpiry($role->expires_at);
             if ($expiryChanged) {
-                $businessDayStart = BusinessDate::parse($this->businessDates->today()->value());
+                $utcDate = $this->clock->now()->utc()->toDateString();
+                $nextDayStart = BindingValidity::nextDayStart($utcDate);
                 $liveAssignments = UserRole::query()
                     ->where('role_code', (string) $role->code)
                     ->where('state', 'ACTIVE')
                     ->whereNull('revoked_at')
-                    ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $businessDayStart))
+                    ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $nextDayStart))
                     ->orderBy('id')
                     ->exists();
                 if ($liveAssignments) {
@@ -258,7 +264,21 @@ final class RoleAdminService
             return null;
         }
 
-        return \Carbon\CarbonImmutable::parse((string) $value, 'UTC')->utc()->format('Y-m-d H:i:s');
+        if ($value instanceof CarbonInterface) {
+            $date = $value->utc()->toDateString();
+        } elseif (is_string($value)
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1
+            && BusinessDate::tryFrom($value) !== null) {
+            $date = $value;
+        } else {
+            throw new ValidationException(
+                ['expires_at' => ['Role expiry must be a real calendar date in YYYY-MM-DD format.']],
+                'The given data was invalid.',
+                ['reason' => 'ROLE_EXPIRY_DATE_INVALID'],
+            );
+        }
+
+        return $date.' 00:00:00';
     }
 
     /**
@@ -287,14 +307,15 @@ final class RoleAdminService
                 throw new ConflictException('This role is referenced by a domain workflow.', ['reason' => 'ROLE_REFERENCED', 'references' => $references]);
             }
 
-            $now = $this->clock->now();
+            $utcDate = $this->clock->now()->utc()->toDateString();
+            $nextDayStart = BindingValidity::nextDayStart($utcDate);
             $holderIds = UserRole::query()
                 ->where('role_code', (string) $role->code)
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
                 ->where(static fn ($query): mixed => $query
                     ->whereNull('valid_to')
-                    ->orWhere('valid_to', '>', $now))
+                    ->orWhere('valid_to', '>=', $nextDayStart))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->pluck('id')
@@ -308,9 +329,27 @@ final class RoleAdminService
                 );
             }
 
+            $cliPrincipalIds = AuthorityBinding::query()
+                ->where('source_type', 'CLI')
+                ->where('purpose_code', 'CLI_'.$code)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('principal_id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+            AuthorityBinding::query()
+                ->where('source_type', 'CLI')
+                ->where('purpose_code', 'CLI_'.$code)
+                ->delete();
+
             RoleCapability::query()->where('role_code', (string) $role->code)->delete();
             RolePage::query()->where('role_code', (string) $role->code)->delete();
             $role->delete();
+            if ($cliPrincipalIds !== []) {
+                $this->materializer->rebuildForUsers($cliPrincipalIds, 'role.cli_authority.removed', true);
+            }
 
             return ['role_code' => (string) $role->code, 'deleted' => true];
         });
@@ -335,10 +374,16 @@ final class RoleAdminService
         $code = (string) $role->code;
         $row = $this->payload($role);
         $assignments = UserRole::query()->where('role_code', $code)->orderBy('id')->get();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $activeUserIds = $assignments->filter(static fn (UserRole $assignment): bool => (string) $assignment->state === 'ACTIVE'
-            && $assignment->revoked_at === null && $assignment->valid_from <= $now
-            && ($assignment->valid_to === null || $assignment->valid_to > $now))->pluck('user_id')->unique()->values()->all();
+            && $assignment->revoked_at === null
+            && BindingValidity::isActiveOn(
+                CarbonImmutable::parse((string) $assignment->valid_from)->format('Y-m-d H:i:s'),
+                $assignment->valid_to === null
+                    ? null
+                    : CarbonImmutable::parse((string) $assignment->valid_to)->format('Y-m-d H:i:s'),
+                $utcDate,
+            ))->pluck('user_id')->unique()->values()->all();
         $activeCount = User::query()->whereIn('id', $activeUserIds)->where('status', User::STATUS_ACTIVE)->count();
         $pageCount = RolePage::query()->where('role_code', $code)->count();
         $memberCount = $assignments->pluck('user_id')->unique()->count();
@@ -392,7 +437,17 @@ final class RoleAdminService
                         'revoked_by' => $actorUserId, 'row_version' => (int) $assignment->row_version + 1])->save();
                 }
             }
-            $ids = array_map('intval', $byUser->keys()->all());
+            $cliBindings = AuthorityBinding::query()
+                ->where('source_type', 'CLI')
+                ->where('purpose_code', 'CLI_'.$code)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $ids = array_values(array_unique([
+                ...array_map('intval', $byUser->keys()->all()),
+                ...$cliBindings->pluck('principal_id')->map(static fn (mixed $id): int => (int) $id)->all(),
+            ]));
+            $cliBindings->each->delete();
             $role->forceFill(['status' => 'DISABLED', 'version' => (int) $role->version + 1])->save();
             foreach ($ids as $userId) {
                 $this->sessions->revokeAllForUser($userId);
@@ -427,13 +482,14 @@ final class RoleAdminService
         }, 3);
     }
 
-    /** @return \Illuminate\Support\Collection<int, UserRole> */
-    private function effectiveAssignmentRows(string $code, bool $lock = false): \Illuminate\Support\Collection
+    /** @return Collection<int, UserRole> */
+    private function effectiveAssignmentRows(string $code, bool $lock = false): Collection
     {
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $nextDayStart = BindingValidity::nextDayStart($utcDate);
         $query = UserRole::query()->where('role_code', $code)->where('state', 'ACTIVE')->whereNull('revoked_at')
-            ->where('valid_from', '<', $now->addDay()->startOfDay())
-            ->where(static fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>', $now->startOfDay()));
+            ->where('valid_from', '<', $nextDayStart)
+            ->where(static fn ($q) => $q->whereNull('valid_to')->orWhere('valid_to', '>=', $nextDayStart));
         if ($lock) {
             $query->lockForUpdate();
         }
@@ -686,8 +742,8 @@ final class RoleAdminService
             'protected' => $this->isProtectedRole($role),
             'version' => (int) ($role->version ?? 1),
             'purpose' => (string) $role->purpose,
-            'expires_at' => $role->getAttribute('expires_at') instanceof \Carbon\CarbonInterface
-                ? $role->getAttribute('expires_at')->toIso8601ZuluString()
+            'expires_at' => $role->getAttribute('expires_at') instanceof CarbonInterface
+                ? $role->getAttribute('expires_at')->utc()->toDateString()
                 : null,
             'capabilities' => RoleCapability::query()
                 ->where('role_code', (string) $role->code)

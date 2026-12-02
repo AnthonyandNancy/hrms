@@ -17,11 +17,13 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -556,15 +558,20 @@ final class PagePermissionService
                 ->pluck('role_code')
                 ->map(static fn (mixed $value): string => (string) $value)
                 ->all();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $userIds = $roleCodes === []
             ? []
-            : UserRole::query()
-                ->whereIn('role_code', $roleCodes)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<=', $now)
-                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+            : BindingValidity::whereActiveOn(
+                UserRole::query()
+                    ->whereIn('role_code', $roleCodes)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
+            )
                 ->distinct()
                 ->orderBy('user_id')
                 ->pluck('user_id')
@@ -770,15 +777,20 @@ final class PagePermissionService
             ->pluck('role_code')
             ->map(static fn (mixed $value): string => (string) $value)
             ->all();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $userIds = $roleCodes === []
             ? []
-            : UserRole::query()
-                ->whereIn('role_code', $roleCodes)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<=', $now)
-                ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>', $now))
+            : BindingValidity::whereActiveOn(
+                UserRole::query()
+                    ->whereIn('role_code', $roleCodes)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
+            )
                 ->distinct()
                 ->orderBy('user_id')
                 ->pluck('user_id')
@@ -982,7 +994,7 @@ final class PagePermissionService
                 'reason' => mb_substr(trim($reason), 0, 255),
                 'published_at' => $now,
             ]);
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             if (str_contains($exception->getMessage(), 'iam_catalog_revisions_version_unique')
                 || str_contains($exception->getMessage(), 'UNIQUE constraint failed: iam_catalog_revisions.version')) {
                 throw new ConflictException(

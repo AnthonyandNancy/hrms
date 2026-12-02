@@ -1,0 +1,17 @@
+STATUS=FAIL
+EXIT_CODE=1
+RUN_ID=c7abbda46114d366aaf64ecc
+PROJECT=v27-iam-mysql84-c7abbda46114d366aaf64ecc
+DATABASE=v27_iam_mysql84_test_c7abbda46114d366aaf64ecc
+VOLUME=v27-iam-mysql84-c7abbda46114d366aaf64ecc-data
+NETWORK=v27-iam-mysql84-c7abbda46114d366aaf64ecc-net
+IMAGE=factoryhr/v27-mysql84-runner:c7abbda46114d366aaf64ecc
+SUITE=V27IamIntegration
+PASS_COUNT=1
+FAIL_COUNT=2
+BLOCKED_COUNT=0
+MYSQL_VERSION=
+MYSQL_DATABASE_SEEN=
+MYSQL_SESSION_TIME_ZONE=
+MYSQL_TRANSACTION_ISOLATION=
+CLEANUP=NOT RUN (preflight refused before resource creation)

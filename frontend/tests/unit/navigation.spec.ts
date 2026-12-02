@@ -14,6 +14,22 @@ import {
 import { normalisePermissionsProjection } from '@/api/contracts'
 import type { PageSpec } from '@/shared/navigation/pageModel'
 
+type NavigationTreeLike = {
+  kind?: string
+  key: string
+  label: string
+  path: string
+  icon: string
+  order: number
+  navKey?: string
+  capability?: string
+  children?: readonly NavigationTreeLike[]
+}
+
+function flattenMenuTree(nodes: readonly NavigationTreeLike[]): NavigationTreeLike[] {
+  return nodes.flatMap((node) => [node, ...flattenMenuTree(node.children ?? [])])
+}
+
 function menuPage(overrides: Pick<PageSpec, 'name' | 'path' | 'menu'> & Partial<PageSpec>): PageSpec {
   return {
     componentKey: overrides.name,
@@ -278,9 +294,37 @@ describe('server navigation adapter', () => {
   it('keeps server labels, routes and visible membership without static grouping inference', () => {
     const page = { kind: 'page' as const, key: 'custom', page_code: 'custom', path: '/custom', label: '服务器菜单标题', icon: 'Lock', order: 3, capability: 'unrelated.capability' }
     const directory = { kind: 'directory' as const, key: 'CUSTOM', label: '服务端自定义分组', path: '/custom', icon: 'Lock', order: 11, expandable: true, pages: [], children: [page] }
-    const [workspace, group] = navigationFromServer([directory])
-    expect(workspace?.key).toBe('workspace')
-    expect(group).toMatchObject({ key: 'CUSTOM', label: '服务端自定义分组', children: [{ label: '服务器菜单标题', path: '/custom', capability: 'unrelated.capability' }] })
+    const navigation = navigationFromServer([directory])
+    expect(navigation).toHaveLength(1)
+    expect(navigation[0]).toMatchObject({
+      kind: 'directory',
+      key: 'CUSTOM',
+      label: '服务端自定义分组',
+      path: '/custom',
+      icon: 'Lock',
+      order: 11,
+      children: [{
+        kind: 'page',
+        key: 'custom',
+        label: '服务器菜单标题',
+        path: '/custom',
+        icon: 'Lock',
+        order: 3,
+        capability: 'unrelated.capability',
+      }],
+    })
+  })
+
+  it('preserves recursive server directory depth and server ordering', () => {
+    const first = { kind: 'page' as const, key: 'first-page', page_code: 'first-page', path: '/first', label: '第一页', icon: 'Document', order: 2, capability: 'first.read' }
+    const second = { kind: 'page' as const, key: 'second-page', page_code: 'second-page', path: '/second', label: '第二页', icon: 'Lock', order: 1, capability: 'second.read' }
+    const nested = { kind: 'directory' as const, key: 'NESTED', label: '服务端嵌套目录', path: '/second', icon: 'Share', order: 20, expandable: true, pages: [], children: [first, second] }
+    const root = { kind: 'directory' as const, key: 'ROOT', label: '服务端根目录', path: '/', icon: 'Menu', order: 5, expandable: true, pages: [], children: [nested] }
+
+    const navigation = navigationFromServer([root])
+    expect(navigation[0]).toMatchObject({ kind: 'directory', key: 'ROOT', label: '服务端根目录', order: 5 })
+    expect(navigation[0]?.children?.[0]).toMatchObject({ kind: 'directory', key: 'NESTED', label: '服务端嵌套目录', order: 20 })
+    expect(navigation[0]?.children?.[0]?.children?.map((node) => node.path)).toEqual(['/second', '/first'])
   })
 })
 
@@ -385,24 +429,56 @@ describe('canonical V2.7 menu projection', () => {
       projection.accessible_pages,
       projection.menus,
     )
-    const system = all.find((item) => item.group === 'system')
-    expect(system?.children.map((entry) => ({
+    expect(all).toHaveLength(1)
+    const system = all[0]
+    expect(system).toMatchObject({
+      kind: 'directory',
+      key: 'SYSTEM',
+      label: '系统管理',
+      path: '/system/users',
+      icon: 'Lock',
+      order: 100,
+    })
+    expect(system?.children?.map((entry) => ({
+      kind: entry.kind,
       key: entry.key,
       path: entry.path,
-      capability: entry.capability,
+      navKey: entry.navKey,
     }))).toEqual([
-      { key: 'system-users', path: '/system/users', capability: 'iam.user.read' },
-      { key: 'system-roles', path: '/system/roles', capability: 'iam.role.read' },
-      { key: 'system-audit', path: '/system/audit', capability: 'iam.audit.read' },
+      { kind: 'page', key: 'system-users', path: '/system/users', navKey: 'system-users' },
+      { kind: 'directory', key: 'SYSTEM_SECURITY', path: '/system/roles', navKey: 'SYSTEM_SECURITY' },
+      { kind: 'page', key: 'system-audit', path: '/system/audit', navKey: 'system-audit' },
     ])
+    const security = system?.children?.find((entry) => entry.key === 'SYSTEM_SECURITY')
+    expect(security).toMatchObject({
+      kind: 'directory',
+      label: '安全管理',
+      path: '/system/roles',
+      icon: 'Lock',
+      order: 101,
+    })
+    expect(security?.children?.[0]).toMatchObject({
+      kind: 'page',
+      key: 'system-roles',
+      page_code: 'system-roles',
+      label: '角色管理',
+      path: '/system/roles',
+      icon: 'Lock',
+      order: 101,
+      capability: 'iam.role.read',
+      navKey: 'system-roles',
+    })
+    expect(flattenMenuTree(all).filter((entry) => entry.kind === 'page').map((entry) => entry.path))
+      .toEqual(['/system/users', '/system/roles', '/system/audit'])
 
     const auditOnly = visibleNavigationFromProjection(
       ['iam.audit.read'],
       projection.accessible_pages,
       projection.menus,
     )
-    expect(auditOnly.find((item) => item.group === 'system')?.children.map((entry) => entry.key))
-      .toEqual(['system-audit'])
+    expect(auditOnly).toHaveLength(1)
+    expect(auditOnly[0]?.children?.map((entry) => entry.path)).toEqual(['/system/audit'])
+    expect(auditOnly[0]?.children?.[0]).toMatchObject({ kind: 'page', navKey: 'system-audit' })
   })
 
   it('applies stable page registry overrides before custom directory labels', () => {
@@ -498,14 +574,36 @@ describe('canonical V2.7 menu projection', () => {
       projection.accessible_pages,
       projection.menus,
     )
-    const byGroup = new Map(navigation.map((group) => [group.group, group]))
-    expect(byGroup.get('payroll')?.children.map((entry) => entry.path)).toEqual([
-      '/benefits',
-      '/synthetic-payroll',
-      '/synthetic-directory',
+    expect(navigation.map((node) => ({
+      kind: node.kind,
+      key: node.key,
+      label: node.label,
+      path: node.path,
+      icon: node.icon,
+      order: node.order,
+    }))).toEqual([
+      { kind: 'directory', key: 'CUSTOM_NAVIGATION', label: '自定义导航', path: '/benefits', icon: 'Lock', order: 100 },
+      { kind: 'directory', key: 'CUSTOM_DIRECTORY_FALLBACK', label: '薪资管理', path: '/synthetic-directory', icon: 'Money', order: 101 },
     ])
-    expect(byGroup.get('engagement')?.children.map((entry) => entry.path)).toEqual(['/notifications'])
-    expect(byGroup.get('system')?.children.some((entry) => entry.path === '/benefits') ?? false).toBe(false)
-    expect(byGroup.get('system')?.children.some((entry) => entry.path === '/notifications') ?? false).toBe(false)
+    expect(navigation[0]?.children?.map((entry) => ({
+      key: entry.key,
+      label: entry.label,
+      path: entry.path,
+      icon: entry.icon,
+      order: entry.order,
+      navKey: entry.navKey,
+    }))).toEqual([
+      { key: 'benefits', label: '福利', path: '/benefits', icon: 'Lock', order: 110, navKey: 'benefits' },
+      { key: 'notifications', label: '通知', path: '/notifications', icon: 'Lock', order: 113, navKey: 'notifications' },
+      { key: 'synthetic-payroll-page', label: '自定义薪资页', path: '/synthetic-payroll', icon: 'Lock', order: 120, navKey: 'synthetic-payroll-page' },
+    ])
+    expect(navigation[1]?.children?.[0]).toMatchObject({
+      key: 'synthetic-directory-page',
+      label: '目录回退页',
+      path: '/synthetic-directory',
+      icon: 'Lock',
+      order: 121,
+      navKey: 'synthetic-directory-page',
+    })
   })
 })

@@ -134,3 +134,43 @@ This continuation completed the requested **requirements decomposition, written 
 - IAM audience UTC as-of review found **Critical / Spec FAIL** in a partial experiment: `EloquentUserAudienceDirectory` ignoring caller `businessDate` made ROLE membership use UTC while `NoticeAudienceService` `resolvedOn` and People employment/contract DATE queries still used company/caller date; role expiry also remained instant. The partial Clock-only override and its dedicated test were reverted before commit; pre-existing dirty Step15 role filters and their caller-date behavior are preserved. The full UTC as-of contract across notice preview/publication, People account-link qualification, IAM roles, and expiry remains BLOCKED pending an end-to-end design, tests, and role-expiry data migration; no local standalone override is claimed as a fix.
 
 **Do not merge or commit the current integration worktree to `main`. Do not expose the user role-binding PUT or new lifecycle routes.** Preserve isolated reviewed branch commits and dirty reports for continued work. The current evidence supports a truthful partial implementation result only; it does not support Steps 1–16 complete, release sign-off, or production migration.
+
+## 2026-12-02 coding-execution result (Step 1–9 plan)
+
+**Scope:** `docs/superpowers/plans/2026-12-02-v27-iam-code-mysql84-implementation-plan.md` on worktree `v27-iam-remediation`, baseline HEAD `7509cf9769b2b430d69934a56f5819aeccc07ead`. No commit, merge or push was performed. This section supersedes only the stale BLOCKED statements for the scoped code and synthetic MySQL checks below; it does not change the production decision.
+
+### Outcomes
+
+| Area | Status | Evidence |
+|---|---|---|
+| Deployment fresh/legacy gate | **PASS (fake-Docker + real MySQL 8.4)** | Fake-Docker guard covers fresh/demo/existing/partial/unknown/query-error paths before migrate/install. In the isolated MySQL run, the same gate returned `FRESH_EMPTY` before migrations and rejected the migrated 182-table schema with exit 2. No `--reset`/`DROP DATABASE` was exercised. |
+| IAM UTC runtime date contract | **PASS (focused SQLite + code checks)** | Strict date-only role/binding validation, start-inclusive/end-exclusive windows, role-expiry first-invalid-day, UTC employment linkage, Notice business-date/IAM-date separation, and principal/administrator paths are covered by the focused PHPUnit matrix. |
+| DATE shadow schema/preflight/backfill | **PASS (synthetic MySQL 8.4)** | Migration adds only nullable DATE shadow columns; preflight classifies safe/review rows and collisions; explicit-manifest backfill changes shadow values only and fails zero-write on unknown/changed/colliding rows. Runtime remains on legacy TIMESTAMP. |
+| Role row-lock writer protocol | **PASS (feature tests + synthetic MySQL concurrency)** | CLI bind, Workflow template ROLE references and Notice ROLE audience writers acquire sorted IAM role locks and revalidate before owner writes. Real service-level MySQL tests invoke BindRoleCommand, UserRoleBindingService::replace, TemplateService::create and NoticeService::create while RoleAdminService::delete contends on the same role, plus raw lock-primitive matrices cover both serial outcomes and zero-orphan assertions. |
+| Frontend server truth | **PASS (Vitest/typecheck/lint/build)** | Server actions/risk, per-grant BINDING editing, permission-preview source attribution, recursive server menu tree, shared-grant preservation and per-high-risk confirmation are covered. |
+| OpenAPI/generated contracts | **PASS** | IAM role/binding validity fields are `format: date`; session/MFA/token/notice instants remain `format: date-time`; generated API artifact is current. |
+| Isolated MySQL 8.4 acceptance | **PASS (synthetic only)** | Run `bf2dcadcd6219799dfb2f632`: MySQL `8.4.13`, DB `v27_iam_mysql84_test_bf2dcadcd6219799dfb2f632`, UTC `+00:00`, `REPEATABLE-READ`, 20 tests / 193 assertions, verified cleanup. Evidence: `evidence/v27-iam-mysql84/bf2dcadcd6219799dfb2f632/`, including `source-hashes.txt` and real `database-gate-fresh.log`/`database-gate-existing.log`. |
+
+### Verification executed
+
+- `bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration` → **PASS** (20/193 in runner; actual version/timezone/isolation recorded).
+- `bash scripts/v27_mysql84_evidence.sh --self-test` → **PASS**.
+- `bash deploy/scripts/tests/docker_up_guard_test.sh` → **PASS**.
+- Focused backend PHPUnit matrix → **326 tests / 11,174 assertions PASS** (`evidence/v27-iam-mysql84/focused-phpunit.log`).
+- Workflow ROLE-reference focused tests → **2 tests / 6 assertions PASS**.
+- Focused frontend Vitest → **6 files / 47 tests PASS** (`evidence/v27-iam-mysql84/frontend-vitest.log`).
+- Frontend `pnpm typecheck` and `pnpm lint` → **PASS** (`evidence/v27-iam-mysql84/frontend-typecheck-lint-build.log`).
+- Frontend `VITE_API_MODE=http pnpm build` → **PASS**, with the existing large-chunk warning (`index-*.js` >1200 kB); full output is in `evidence/v27-iam-mysql84/frontend-typecheck-lint-build.log`.
+- `pint --test` on all 63 changed/new PHP files → **PASS** (`evidence/v27-iam-mysql84/pint.log`).
+- PHPStan on affected application files → **PASS** (`evidence/v27-iam-mysql84/phpstan.log`).
+- OpenAPI lint/validate/check and action parity → **PASS** (`evidence/v27-iam-mysql84/openapi-action-checks.log`) (`openapi-lint: 345 paths/440 operations`; Redocly valid with 16 existing warnings; generated API current; action manifest 38 pages/201 actions/50 service actions).
+- `git diff --check` → **PASS**. ShellCheck was **NOT AVAILABLE**.
+
+### Still BLOCKED / NOT RUN
+
+- Real legacy source inventory/owner-approved row manifest, source restore, DATE shadow backfill on real data, DATE NOT NULL tightening and runtime DATE cutover.
+- R08 business reconciliation, backup/restore rehearsal and production `iam:migrate-v27 --apply`.
+- Full `gate:all`, E01–E32, 21-module real-data matrix, full Playwright and production visual baselines.
+- The pre-existing full `tests/Integration` suite has unrelated failures (for example missing test `APP_KEY` in that runner); it is not claimed as PASS. Only the dedicated `V27IamIntegration` suite is accepted above.
+
+**Production decision remains NO-GO / BLOCKED.** This run proves only the scoped code and synthetic isolated MySQL 8.4 behavior.

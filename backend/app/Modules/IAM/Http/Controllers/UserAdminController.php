@@ -32,6 +32,8 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -87,24 +89,29 @@ final class UserAdminController
 
         $now = $this->clock->now();
         $today = $now->utc()->toDateString();
-        $dayStart = BindingValidity::dayStart($today);
         $nextDayStart = BindingValidity::nextDayStart($today);
         $businessDate = $this->businessDates->today()->value();
 
         $roleCode = isset($validated['role_code']) ? strtoupper(trim((string) $validated['role_code'])) : '';
         if ($roleCode !== '') {
-            $query->whereExists(function ($sub) use ($roleCode, $dayStart, $nextDayStart): void {
+            $query->whereExists(function ($sub) use ($roleCode, $nextDayStart, $today): void {
                 $sub->selectRaw('1')
                     ->from('user_roles')
+                    ->join('roles', 'roles.code', '=', 'user_roles.role_code')
                     ->whereColumn('user_roles.user_id', 'users.id')
+                    ->where('roles.status', 'ACTIVE')
+                    ->where(static function ($expiry) use ($today): void {
+                        $expiry->whereNull('roles.expires_at')
+                            ->orWhere('roles.expires_at', '>=', BindingValidity::nextDayStart($today));
+                    })
                     ->where('user_roles.role_code', $roleCode)
                     ->where('user_roles.state', 'ACTIVE')
                     ->whereNull('user_roles.revoked_at')
                     ->whereColumn('user_roles.auth_version', 'users.auth_version')
                     ->where('user_roles.valid_from', '<', $nextDayStart)
-                    ->where(function ($validity) use ($dayStart): void {
+                    ->where(function ($validity) use ($nextDayStart): void {
                         $validity->whereNull('user_roles.valid_to')
-                            ->orWhere('user_roles.valid_to', '>', $dayStart);
+                            ->orWhere('user_roles.valid_to', '>=', $nextDayStart);
                     });
             });
         }
@@ -122,10 +129,16 @@ final class UserAdminController
                 ->where('state', 'ACTIVE')
                 ->whereNull('revoked_at')
                 ->where('valid_from', '<', $nextDayStart)
-                ->where(function ($validity) use ($dayStart): void {
+                ->where(function ($validity) use ($nextDayStart): void {
                     $validity->whereNull('valid_to')
-                        ->orWhere('valid_to', '>', $dayStart);
+                        ->orWhere('valid_to', '>=', $nextDayStart);
                 })
+                ->where(static fn ($query) => $query
+                    ->whereDoesntHave('role')
+                    ->orWhereHas('role', static fn ($roleQuery) => BindingValidity::whereRoleActiveOn(
+                        $roleQuery->where('status', 'ACTIVE'),
+                        $today,
+                    )))
                 ->orderBy('role_code')
                 ->get();
             foreach ($rows as $role) {
@@ -133,8 +146,8 @@ final class UserAdminController
                 $to = $role->getAttribute('valid_to');
                 $roles[] = [
                     'role_code' => (string) $role->role_code,
-                    'valid_from' => $from instanceof \Carbon\CarbonInterface ? $from->utc()->toDateString() : null,
-                    'valid_to' => $to instanceof \Carbon\CarbonInterface ? $to->utc()->toDateString() : null,
+                    'valid_from' => $from instanceof CarbonInterface ? $from->utc()->toDateString() : null,
+                    'valid_to' => $to instanceof CarbonInterface ? $to->utc()->toDateString() : null,
                 ];
             }
 
@@ -157,7 +170,7 @@ final class UserAdminController
                 }
             } elseif ($employmentId !== null) {
                 $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
-                if ($snapshot !== null && $binding === null) {
+                if ($snapshot !== null) {
                     $profile = $this->workspaceProfiles->profile($employmentId, $businessDate);
                     $personName = $profile === null ? null : $profile->personName;
                     $binding = [
@@ -181,7 +194,7 @@ final class UserAdminController
                 'is_privileged' => (bool) $user->is_privileged,
                 'mfa_enrolled' => $user->hasConfirmedMfa(),
                 'auth_version' => (int) $user->auth_version,
-                'last_login_at' => $user->last_login_at instanceof \Carbon\CarbonInterface
+                'last_login_at' => $user->last_login_at instanceof CarbonInterface
                     ? $user->last_login_at->toIso8601ZuluString()
                     : null,
                 'roles' => $roles,
@@ -362,6 +375,7 @@ final class UserAdminController
         }
 
         $result = DB::transaction(function () use ($user, $validated, $principal, $request, $status, $eventType): array {
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             /** @var User $locked */
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->assertNotLastActiveAdmin($locked, $status);
@@ -554,8 +568,8 @@ final class UserAdminController
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
             'role_code' => ['required', 'string', 'max:64'],
-            'valid_from' => ['sometimes', 'date'],
-            'valid_to' => ['sometimes', 'date', 'after:valid_from'],
+            'valid_from' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'valid_to' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d', 'after:valid_from'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
             'binding_anchors' => ['sometimes', 'array'],
             'binding_anchors.*' => ['integer', 'min:1'],
@@ -577,10 +591,11 @@ final class UserAdminController
             throw new NotFoundOrForbiddenException;
         }
 
-        $now = $this->clock->now();
+        $now = $this->clock->now()->utc();
+        $utcDate = $now->toDateString();
 
         if ((string) $role->status !== 'ACTIVE'
-            || ($role->expires_at instanceof \Carbon\CarbonInterface && $role->expires_at->lessThanOrEqualTo($now))) {
+            || ! BindingValidity::isRoleActiveOn($role->expires_at, $utcDate)) {
             throw new ValidationException(
                 ['role_code' => ['This role is not active for assignment.']],
                 'The given data was invalid.',
@@ -600,8 +615,12 @@ final class UserAdminController
             ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
             : $from->addYear();
 
-        if ($role->expires_at instanceof \Carbon\CarbonInterface && $role->expires_at->lessThan($to)) {
-            $to = $role->expires_at;
+        if ($role->expires_at instanceof CarbonInterface) {
+            $roleExpiry = $role->expires_at->utc()->startOfDay();
+
+            if ($roleExpiry->lessThan($to)) {
+                $to = $roleExpiry;
+            }
         }
 
         if ($to->lessThanOrEqualTo($from)) {
@@ -660,9 +679,10 @@ final class UserAdminController
             /** @var Role $lockedRole */
             $lockedRole = Role::query()->whereKey($roleCode)->lockForUpdate()->firstOrFail();
             $now = $this->clock->now();
+            $utcDate = $now->utc()->toDateString();
 
             if ((string) $lockedRole->status !== 'ACTIVE'
-                || ($lockedRole->expires_at instanceof \Carbon\CarbonInterface && $lockedRole->expires_at->lessThanOrEqualTo($now))) {
+                || ! BindingValidity::isRoleActiveOn($lockedRole->expires_at, $utcDate)) {
                 throw new ValidationException(
                     ['role_code' => ['This role is not active for assignment.']],
                     'The given data was invalid.',
@@ -680,8 +700,12 @@ final class UserAdminController
                 ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
                 : $from->addYear();
 
-            if ($lockedRole->expires_at instanceof \Carbon\CarbonInterface && $lockedRole->expires_at->lessThan($lockedTo)) {
-                $lockedTo = $lockedRole->expires_at;
+            if ($lockedRole->expires_at instanceof CarbonInterface) {
+                $lockedRoleExpiry = $lockedRole->expires_at->utc()->startOfDay();
+
+                if ($lockedRoleExpiry->lessThan($lockedTo)) {
+                    $lockedTo = $lockedRoleExpiry;
+                }
             }
 
             if ($lockedTo->lessThanOrEqualTo($from)) {
@@ -850,7 +874,7 @@ final class UserAdminController
      * legacy top-level anchor type key remains accepted, while the new
      * parameter-key form supports multiple anchors of the same type.
      *
-     * @param  \Illuminate\Database\Eloquent\Collection<int, RoleCapability>  $grants
+     * @param  Collection<int, RoleCapability>  $grants
      * @param  array<string, mixed>  $provided
      * @return array<string, array{type: string, id: int}>
      */
@@ -933,7 +957,7 @@ final class UserAdminController
             AuthorityBinding::query()
                 ->where('principal_id', $userId)
                 ->where('auth_version', (int) $user->auth_version),
-            $this->clock->now()->toDateString(),
+            $this->clock->now()->utc()->toDateString(),
         )
             ->pluck('capability_code')
             ->map(static fn (mixed $code): string => (string) $code)

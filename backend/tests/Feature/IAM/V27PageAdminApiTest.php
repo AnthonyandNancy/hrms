@@ -676,12 +676,15 @@ final class V27PageAdminApiTest extends TestCase
                     'registry_digest',
                     'catalog_version',
                     'items',
+                    'service_actions',
                     'publishable_page_codes',
                 ],
             ])
             ->json('data');
 
         $this->assertCount(38, $initial['items']);
+        $this->assertCount(50, $initial['service_actions']);
+        $this->assertContains('engagement.notice.manage', array_column($initial['service_actions'], 'capability_code'));
         $this->assertSame(['system-pages'], $initial['publishable_page_codes']);
         $this->assertStringNotContainsStringIgnoringCase('D:', json_encode($initial, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('__DIR__', json_encode($initial, JSON_THROW_ON_ERROR));

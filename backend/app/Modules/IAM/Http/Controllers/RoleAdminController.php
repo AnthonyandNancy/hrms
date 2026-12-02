@@ -45,6 +45,7 @@ final class RoleAdminController
 
     private function storeWithCatalogLock(Request $request): JsonResponse
     {
+        $this->assertStrictRawExpiryDate($request);
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
             'code' => ['required', 'string', 'max:64'],
@@ -52,7 +53,7 @@ final class RoleAdminController
             'purpose' => ['required', 'string', 'min:8', 'max:255'],
             'kind' => ['sometimes', 'string', 'in:NORMAL,TEMPORARY'],
             'status' => ['sometimes', 'string', 'in:ACTIVE,DRAFT'],
-            'expires_at' => ['sometimes', 'nullable', 'date'],
+            'expires_at' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:255'],
             'capabilities' => ['sometimes', 'array', 'max:64'],
             'capabilities.*.capability' => ['required_with:capabilities', 'string', 'max:120'],
@@ -93,6 +94,23 @@ final class RoleAdminController
         );
 
         return $this->respond($result, created: true);
+    }
+
+    private function assertStrictRawExpiryDate(Request $request): void
+    {
+        $payload = json_decode($request->getContent(), true);
+
+        if (! is_array($payload) || ! array_key_exists('expires_at', $payload) || $payload['expires_at'] === null) {
+            return;
+        }
+
+        $value = $payload['expires_at'];
+
+        if (is_string($value) && $value !== trim($value)) {
+            throw new ValidationException([
+                'expires_at' => ['Role expiry must not contain surrounding whitespace.'],
+            ]);
+        }
     }
 
     public function copy(Request $request, string $id): JsonResponse
@@ -163,12 +181,13 @@ final class RoleAdminController
 
     private function updateWithCatalogLock(Request $request, string $id): JsonResponse
     {
+        $this->assertStrictRawExpiryDate($request);
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'min:3', 'max:120'],
             'purpose' => ['sometimes', 'nullable', 'string', 'min:8', 'max:255'],
             'kind' => ['sometimes', 'string', 'in:NORMAL,TEMPORARY'],
-            'expires_at' => ['sometimes', 'nullable', 'date'],
+            'expires_at' => ['sometimes', 'nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'status' => ['prohibited'],
         ]);
 

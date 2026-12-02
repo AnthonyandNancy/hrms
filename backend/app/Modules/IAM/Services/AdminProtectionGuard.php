@@ -86,6 +86,7 @@ final class AdminProtectionGuard
             : ($userRoleIds === null ? [] : [(int) $userRoleIds]);
 
         DB::transaction(function () use ($userId, $operation, $removing, $actorUserId): void {
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             /** @var User|null $user */
             $user = User::query()->whereKey($userId)->lockForUpdate()->first();
 
@@ -93,7 +94,6 @@ final class AdminProtectionGuard
                 return;
             }
 
-            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             UserRole::query()
                 ->where('user_id', $userId)
                 ->where('role_code', 'SUPER_ADMIN')
@@ -173,6 +173,7 @@ final class AdminProtectionGuard
         }
 
         DB::transaction(function () use ($userId, $roleCode, $actorUserId): void {
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             /** @var User|null $user */
             $user = User::query()->whereKey($userId)->lockForUpdate()->first();
 
@@ -180,7 +181,7 @@ final class AdminProtectionGuard
                 return;
             }
 
-            $businessDate = $this->clock->now()->toDateString();
+            $utcDate = $this->clock->now()->utc()->toDateString();
             $roleIds = BindingValidity::whereActiveOn(
                 UserRole::query()
                     ->where('user_id', (int) $user->id)
@@ -190,7 +191,7 @@ final class AdminProtectionGuard
                     ->whereNull('revoked_at')
                     ->orderBy('id')
                     ->lockForUpdate(),
-                $businessDate,
+                $utcDate,
             )
                 ->pluck('id')
                 ->map(static fn (mixed $id): int => (int) $id)
@@ -214,6 +215,7 @@ final class AdminProtectionGuard
         ?int $actorUserId = null,
     ): void {
         DB::transaction(function () use ($userId, $binding, $actorUserId): void {
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             /** @var User|null $user */
             $user = User::query()->whereKey($userId)->lockForUpdate()->first();
 
@@ -221,7 +223,6 @@ final class AdminProtectionGuard
                 return;
             }
 
-            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
             AuthorityBinding::query()
                 ->where('principal_id', (int) $user->id)
                 ->where('auth_version', (int) $user->auth_version)
@@ -544,7 +545,7 @@ final class AdminProtectionGuard
                 ->where('anchor_type', AnchorType::COMPANY->value)
                 ->whereNull('anchor_id')
                 ->whereIn('capability_code', self::ADMIN_CAPABILITIES),
-            $this->clock->now()->toDateString(),
+            $this->clock->now()->utc()->toDateString(),
         )->exists();
     }
 
@@ -587,8 +588,8 @@ final class AdminProtectionGuard
      */
     private function activeSuperAdminRoleIds(User $user): array
     {
-        $now = $this->clock->now();
-        $businessDate = $now->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $nextDayStart = BindingValidity::nextDayStart($utcDate);
 
         return UserRole::query()
             ->where('user_id', (int) $user->id)
@@ -596,18 +597,16 @@ final class AdminProtectionGuard
             ->where('auth_version', (int) $user->auth_version)
             ->where('state', 'ACTIVE')
             ->whereNull('revoked_at')
-            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where('valid_from', '<', $nextDayStart)
             ->where(static fn ($query): mixed => $query
                 ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
+                ->orWhere('valid_to', '>=', $nextDayStart))
             ->whereHas('role', static fn ($query): mixed => $query
                 ->where(static fn ($role): mixed => $role
                     ->where('kind', 'PROTECTED')
                     ->orWhere('code', 'SUPER_ADMIN'))
                 ->where('status', 'ACTIVE')
-                ->where(static fn ($role): mixed => $role
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', $now)))
+                ->where(static fn ($role): mixed => BindingValidity::whereRoleActiveOn($role, $utcDate)))
             ->orderBy('id')
             ->pluck('id')
             ->map(static fn (mixed $id): int => (int) $id)
@@ -626,7 +625,7 @@ final class AdminProtectionGuard
         array $ignoringUserRoleIds = [],
         array $ignoringBindingIds = [],
     ): ?AuthorityBinding {
-        $businessDate = $this->clock->now()->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $activeRoles = $this->activeSuperAdminRoles($user, $ignoringUserRoleIds);
         $activeRoleKeys = [];
         $activeRolePurposes = [];
@@ -649,7 +648,7 @@ final class AdminProtectionGuard
                 ->where('anchor_type', AnchorType::COMPANY->value)
                 ->whereNull('anchor_id')
                 ->orderBy('id'),
-            $businessDate,
+            $utcDate,
         )->get();
 
         foreach ($bindings as $binding) {
@@ -684,26 +683,24 @@ final class AdminProtectionGuard
      */
     private function activeSuperAdminRoles(User $user, array $ignoringUserRoleIds = []): Collection
     {
-        $businessDate = $this->clock->now()->toDateString();
-        $now = $this->clock->now();
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $nextDayStart = BindingValidity::nextDayStart($utcDate);
 
         return UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', (int) $user->auth_version)
             ->where('state', 'ACTIVE')
             ->whereNull('revoked_at')
-            ->where('valid_from', '<', BindingValidity::nextDayStart($businessDate))
+            ->where('valid_from', '<', $nextDayStart)
             ->where(static fn ($query): mixed => $query
                 ->whereNull('valid_to')
-                ->orWhere('valid_to', '>', BindingValidity::dayStart($businessDate)))
+                ->orWhere('valid_to', '>=', $nextDayStart))
             ->whereHas('role', static fn ($query): mixed => $query
                 ->where(static fn ($role): mixed => $role
                     ->where('kind', 'PROTECTED')
                     ->orWhere('code', 'SUPER_ADMIN'))
                 ->where('status', 'ACTIVE')
-                ->where(static fn ($role): mixed => $role
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', $now)))
+                ->where(static fn ($role): mixed => BindingValidity::whereRoleActiveOn($role, $utcDate)))
             ->whereNotIn('id', array_keys($ignoringUserRoleIds))
             ->orderBy('id')
             ->get();
@@ -760,7 +757,7 @@ final class AdminProtectionGuard
                 ->where('auth_version', (int) $user->auth_version)
                 ->whereIn('anchor_type', array_map(static fn (AnchorType $type): string => $type->value, AnchorType::cases()))
                 ->orderBy('id'),
-            $this->clock->now()->toDateString(),
+            $this->clock->now()->utc()->toDateString(),
         )->get();
     }
 
@@ -769,7 +766,7 @@ final class AdminProtectionGuard
         return BindingValidity::isActiveOn(
             $binding->valid_from->format('Y-m-d H:i:s'),
             $binding->valid_to->format('Y-m-d H:i:s'),
-            $this->clock->now()->toDateString(),
+            $this->clock->now()->utc()->toDateString(),
         );
     }
 

@@ -4,10 +4,9 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import RolePageTree, { type RolePageOption } from './RolePageTree.vue'
-import RoleActionMatrix, { type RoleActionCapability, type RoleActionGrant } from './RoleActionMatrix.vue'
-import RoleScopeEditor, { type OrgUnitOption, type ScopeCapability } from './RoleScopeEditor.vue'
+import RoleActionMatrix, { type RoleActionCapability, type RoleActionDefinition, type RoleActionGrant } from './RoleActionMatrix.vue'
+import RoleScopeEditor, { type OrgUnitOption, type ScopeCapability, type ScopeUpdatePayload } from './RoleScopeEditor.vue'
 import RoleFieldPolicyEditor, { type FieldPolicyCapability } from './RoleFieldPolicyEditor.vue'
-import { actionsForPage } from '@/router/registry'
 import { nextIdempotencyKey, rowsFrom, rowText, type PlatformRow } from '../platformRead'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 
@@ -27,27 +26,29 @@ const diffOpen = ref(false)
 const activeTab = ref<'pages' | 'actions' | 'scopes' | 'fields'>('pages')
 const pageRows = ref<RolePageOption[]>([])
 const pageReadByCode = ref<Record<string, string>>({})
-const pageActions = ref<Record<string, unknown[]>>({})
+const pageActions = ref<Record<string, RoleActionDefinition[]>>({})
 const pageCodes = ref<string[]>([])
 const originalPageCodes = ref<string[]>([])
 const grants = ref<RoleAuthorizationDraftGrant[]>([])
 const originalGrants = ref<RoleAuthorizationDraftGrant[]>([])
 const capabilityRows = ref<PlatformRow[]>([])
+const serviceActionCapabilities = ref<Set<string>>(new Set())
+const serviceOwnerDataAvailable = ref(false)
 const units = ref<OrgUnitOption[]>([])
 const catalogVersion = ref(props.catalogVersion ?? 0)
 const roleVersion = ref(props.roleVersion)
-const highRiskConfirm = ref(false)
-const highRiskPending = ref<{ capability: string; pageCode: string } | null>(null)
+const confirmedHighRiskKeys = ref<Set<string>>(new Set())
+const highRiskPending = ref<{ grant: RoleAuthorizationDraftGrant; action?: RoleActionDefinition; pageCode?: string } | null>(null)
 const highRiskDialogOpen = computed({ get: () => highRiskPending.value !== null, set: (open: boolean) => { if (!open) highRiskPending.value = null } })
 const requestGeneration = ref(0)
 const draftRevision = ref(0)
 const before = ref('')
 
-const capabilities = computed<RoleActionCapability[]>(() => capabilityRows.value.map((row) => ({ code: rowText(row, 'code', ''), anchor_types: strArray(row.anchor_types), field_profile_max: rowText(row, 'field_profile_max', DISPLAY_CODES.fieldProfile.p0Public) })))
+const capabilities = computed<RoleActionCapability[]>(() => capabilityRows.value.map((row) => ({ code: rowText(row, 'code', ''), anchor_types: strArray(row.anchor_types), field_profile_max: rowText(row, 'field_profile_max', DISPLAY_CODES.fieldProfile.p0Public), risk: rowText(row, 'risk', '') })))
 const scopeCapabilities = computed<ScopeCapability[]>(() => capabilities.value.map((row) => ({ code: row.code, anchor_types: row.anchor_types })))
 const fieldCapabilities = computed<FieldPolicyCapability[]>(() => capabilities.value.map((row) => ({ code: row.code, field_profile_max: row.field_profile_max })))
 const selectedCapabilities = computed(() => [...new Set(grants.value.map((grant) => grant.capability))])
-const currentPageActions = computed<unknown[]>(() => Array.isArray(pageActions.value[pageForActions.value]) ? pageActions.value[pageForActions.value]! : [])
+const currentPageActions = computed<RoleActionDefinition[]>(() => pageActions.value[pageForActions.value] ?? [])
 const pageForActions = ref('')
 const selectedReadMissing = computed(() => pageCodes.value.flatMap((code) => {
   const required = pageReadByCode.value[code]
@@ -56,6 +57,7 @@ const selectedReadMissing = computed(() => pageCodes.value.flatMap((code) => {
 }))
 const changed = computed(() => JSON.stringify({ pages: sorted(pageCodes.value), grants: canonicalRows() }) !== before.value)
 const addedHighRisk = computed(() => grants.value.filter((grant) => !originalGrants.value.some((prior) => prior.grant_key === grant.grant_key) && isHighRisk(grant.capability)))
+const unconfirmedHighRisk = computed(() => addedHighRisk.value.filter((grant) => !confirmedHighRiskKeys.value.has(riskFingerprint(grant))))
 const pageCountDiff = computed(() => pageCodes.value.length - originalPageCodes.value.length)
 const grantCountDiff = computed(() => grants.value.length - originalGrants.value.length)
 const affectedUsers = ref(0)
@@ -65,20 +67,53 @@ function sorted(rows: string[]): string[] { return [...new Set(rows)].sort((a, b
 function grantKey(grant: { capability: string; anchor_mode?: string; anchor_key?: string; anchor_type: string; anchor_id?: number | null }): string {
   return `${grant.capability}|${grant.anchor_mode ?? 'FIXED'}|${grant.anchor_id ?? grant.anchor_key ?? '0'}|${grant.anchor_type}`
 }
+function riskFingerprint(grant: Pick<RoleAuthorizationDraftGrant, 'capability' | 'anchor_mode' | 'anchor_key' | 'anchor_type' | 'anchor_id' | 'field_profile'>): string {
+  return `${grant.capability}|${grant.anchor_mode ?? 'FIXED'}|${grant.anchor_type}`
+}
 function isHighRisk(code: string): boolean {
-  const risk = rowText(capabilityRows.value.find((row) => rowText(row, 'code', '') === code) ?? {}, 'risk', '').toLowerCase()
-  return ['high', 'critical', 'high_risk', 'p0', 'p1'].includes(risk)
+  const risk = rowText(capabilityRows.value.find((row) => rowText(row, 'code', '') === code) ?? {}, 'risk', '').trim().toLowerCase()
+  if (['high', 'critical', 'high_risk', 'p0', 'p1'].includes(risk)) return true
+  return !['low', 'medium', 'normal', 'p2', 'p3'].includes(risk)
 }
 function anchorsFor(code: string): string[] { return capabilities.value.find((row) => row.code === code)?.anchor_types ?? [] }
 function defaultAnchor(code: string): string { return anchorsFor(code)[0] ?? 'COMPANY' }
 function normaliseGrant(row: PlatformRow): RoleAuthorizationDraftGrant | null {
   const capability = rowText(row, 'capability', '')
   if (!capability) return null
-  const raw = { capability, anchor_type: rowText(row, 'anchor_type', defaultAnchor(capability)), anchor_mode: rowText(row, 'anchor_mode', 'FIXED'), anchor_key: rowText(row, 'anchor_key', typeof row.anchor_id === 'number' ? String(row.anchor_id) : '0'), anchor_id: typeof row.anchor_id === 'number' ? row.anchor_id : null, field_profile: rowText(row, 'field_profile', DISPLAY_CODES.fieldProfile.p0Public) }
+  const anchorMode = rowText(row, 'anchor_mode', 'FIXED').trim().toUpperCase() === 'BINDING' ? 'BINDING' : 'FIXED'
+  const anchorId = typeof row.anchor_id === 'number' && row.anchor_id > 0 ? row.anchor_id : null
+  const anchorKey = anchorMode === 'BINDING'
+    ? rowText(row, 'anchor_key', '')
+    : anchorId === null ? rowText(row, 'anchor_key', '0') : String(anchorId)
+  const raw = { capability, anchor_type: rowText(row, 'anchor_type', defaultAnchor(capability)), anchor_mode: anchorMode, anchor_key: anchorKey, anchor_id: anchorMode === 'BINDING' ? null : anchorId, field_profile: rowText(row, 'field_profile', DISPLAY_CODES.fieldProfile.p0Public) }
   return { ...raw, grant_key: grantKey(raw) }
 }
+function normaliseActionDefinition(value: unknown): RoleActionDefinition | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const row = value as PlatformRow
+  const key = rowText(row, 'key', '').trim()
+  const capability = rowText(row, 'capability', '').trim()
+  if (key === '' || capability === '') return null
+  return {
+    key,
+    capability,
+    label: rowText(row, 'label', key),
+    ...(rowText(row, 'api', '') !== '' ? { api: rowText(row, 'api', '') } : {}),
+    ...(rowText(row, 'state', '') !== '' ? { state: rowText(row, 'state', '') } : {}),
+    ...(typeof row.sort_order === 'number' ? { sort_order: row.sort_order } : {}),
+  }
+}
 function canonicalRows(): Array<Record<string, unknown>> {
-  return grants.value.map((grant) => ({ capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: grant.anchor_mode, anchor_key: grant.anchor_key, anchor_id: grant.anchor_id ?? null, field_profile: grant.field_profile }))
+  return grants.value.map((grant) => {
+    const anchorMode = grant.anchor_mode === 'BINDING' ? 'BINDING' : 'FIXED'
+    if (anchorMode === 'BINDING') {
+      return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'BINDING', anchor_key: grant.anchor_key.trim(), anchor_id: null, field_profile: grant.field_profile }
+    }
+    if (anchorsRequiringId.has(grant.anchor_type)) {
+      return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'FIXED', anchor_key: grant.anchor_id ? String(grant.anchor_id) : '', anchor_id: grant.anchor_id ?? null, field_profile: grant.field_profile }
+    }
+    return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: grant.field_profile }
+  })
 }
 function setBaseline(): void {
   originalPageCodes.value = sorted(pageCodes.value)
@@ -89,6 +124,7 @@ function setBaseline(): void {
 
 async function load(): Promise<void> {
   const request = ++requestGeneration.value
+  confirmedHighRiskKeys.value = new Set()
   loading.value = true; loadError.value = ''; error.value = ''; loaded.value = false
   try {
     const [detail, pageCatalog, capabilityCatalog, roleDetail] = await Promise.all([
@@ -110,14 +146,34 @@ async function load(): Promise<void> {
       detail_of: typeof row.detail_of === 'string' ? row.detail_of : null,
     }))
     pageReadByCode.value = Object.fromEntries(pageRows.value.map((page) => [page.page_code, page.required_capability ?? page.required_read_code ?? '']))
-    const actions = pagePayload.action_definitions
-    pageActions.value = actions && typeof actions === 'object' ? actions as Record<string, unknown[]> : {}
-    const declaredPages = pageRows.value.map((page) => page.page_code)
-    // The UI action matrix is compiled code-owned; the server catalogue is a filter only, never a source for new route/action IDs.
-    for (const code of declaredPages) {
-      const allowed = new Set(Array.isArray(pageActions.value[code]) ? (pageActions.value[code] as PlatformRow[]).map((item) => rowText(item, 'key', '')) : [])
-      pageActions.value[code] = actionsForPage(code).filter((action) => allowed.has(action.key)) as unknown as unknown[]
+    try {
+      const registered = await resourceGet<unknown>('/v1/system/registered-resources')
+      if (request !== requestGeneration.value || !props.open) return
+      const registeredPayload = (registered && typeof registered === 'object' ? registered : {}) as PlatformRow
+      const serviceRows = registeredPayload.service_actions
+      if (Array.isArray(serviceRows)) {
+        serviceActionCapabilities.value = new Set(serviceRows
+          .map((row) => (row && typeof row === 'object' ? rowText(row as PlatformRow, 'capability_code', '') : ''))
+          .filter((code) => code !== ''))
+        serviceOwnerDataAvailable.value = true
+      } else {
+        serviceActionCapabilities.value = new Set()
+        serviceOwnerDataAvailable.value = false
+      }
+    } catch {
+      serviceActionCapabilities.value = new Set()
+      serviceOwnerDataAvailable.value = false
     }
+    const actionDefinitions = pagePayload.action_definitions
+    const normalisedActions: Record<string, RoleActionDefinition[]> = {}
+    if (actionDefinitions !== null && typeof actionDefinitions === 'object' && !Array.isArray(actionDefinitions)) {
+      for (const [pageCode, rows] of Object.entries(actionDefinitions)) {
+        normalisedActions[pageCode] = Array.isArray(rows)
+          ? rows.map(normaliseActionDefinition).filter((row): row is RoleActionDefinition => row !== null)
+          : []
+      }
+    }
+    pageActions.value = normalisedActions
     const capabilityList = rowsFrom(capabilityCatalog, 'capabilities')
     const published = new Map(capabilityList.map((row) => [rowText(row, 'code', ''), row]))
     capabilityRows.value = [...published.values()]
@@ -142,11 +198,36 @@ async function load(): Promise<void> {
   }
 }
 
+function capabilityOwners(): Map<string, Set<string>> {
+  const owners = new Map<string, Set<string>>()
+  const add = (capability: string, pageCode: string): void => {
+    if (capability === '' || pageCode === '') return
+    const pages = owners.get(capability) ?? new Set<string>()
+    pages.add(pageCode)
+    owners.set(capability, pages)
+  }
+  for (const page of pageRows.value) {
+    add(page.required_capability ?? page.required_read_code ?? '', page.page_code)
+    for (const action of pageActions.value[page.page_code] ?? []) add(action.capability, page.page_code)
+  }
+  return owners
+}
 function onPages(codes: string[]) {
   if (props.editable === false) return
   const next = sorted(codes)
   const removed = pageCodes.value.filter((code) => !next.includes(code))
-  const affected = [...new Set(grants.value.filter((grant) => pageRows.value.some((page) => removed.includes(page.page_code) && actionsForPage(page.page_code).some((action) => action.capability === grant.capability))).map((grant) => grant.capability))]
+  const owners = capabilityOwners()
+  const actionCatalogComplete = pageRows.value.every((page) => Object.prototype.hasOwnProperty.call(pageActions.value, page.page_code))
+  const affected = [...new Set(grants.value
+    .filter((grant) => {
+      const capabilityPages = owners.get(grant.capability)
+      if (capabilityPages === undefined || capabilityPages.size === 0) return false
+      const ownedByRemoved = [...capabilityPages].some((pageCode) => removed.includes(pageCode))
+      const ownedByRemaining = [...capabilityPages].some((pageCode) => next.includes(pageCode))
+      const serviceOwnerDataProvesExclusive = serviceOwnerDataAvailable.value && !serviceActionCapabilities.value.has(grant.capability)
+      return actionCatalogComplete && serviceOwnerDataProvesExclusive && ownedByRemoved && !ownedByRemaining
+    })
+    .map((grant) => grant.capability))]
   if (removed.length > 0 && affected.length > 0) {
     pendingRemoval.value = { pages: next, capabilities: affected }
     pageRemovalPrompt.value = true
@@ -167,44 +248,80 @@ function confirmPageRemoval() {
   pageRemovalPrompt.value = false
   pendingRemoval.value = null
 }
-function actionToggle(action: { capability: string }, checked: boolean, pageCode: string) {
+const anchorsRequiringId = new Set(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])
+function draftGrant(capability: string, anchorType: string): RoleAuthorizationDraftGrant {
+  const grant = { capability, anchor_type: anchorType, anchor_mode: 'FIXED', anchor_key: anchorsRequiringId.has(anchorType) ? '' : '0', anchor_id: null, field_profile: DISPLAY_CODES.fieldProfile.p0Public }
+  return { ...grant, grant_key: grantKey(grant) }
+}
+function confirmRisk(grant: RoleAuthorizationDraftGrant): boolean {
+  if (!isHighRisk(grant.capability) || confirmedHighRiskKeys.value.has(riskFingerprint(grant))) return true
+  highRiskPending.value = { grant }
+  return false
+}
+function actionToggle(action: RoleActionDefinition, checked: boolean, pageCode: string) {
   if (props.editable === false) return
   if (checked) {
-    if (isHighRisk(action.capability) && !highRiskConfirm.value) { highRiskPending.value = { capability: action.capability, pageCode }; return }
-    if (!pageCodes.value.includes(pageCode)) onPages([...pageCodes.value, pageCode])
     if (!grants.value.some((grant) => grant.capability === action.capability)) {
-      const anchor_type = defaultAnchor(action.capability)
-      const next = { capability: action.capability, anchor_type, anchor_id: null, anchor_mode: 'FIXED', anchor_key: anchorsRequiringId.has(anchor_type) ? '' : '0', field_profile: DISPLAY_CODES.fieldProfile.p0Public }
-      grants.value = [...grants.value, { ...next, grant_key: grantKey(next) }]
-    }
+      const candidate = draftGrant(action.capability, defaultAnchor(action.capability))
+      if (isHighRisk(candidate.capability) && !confirmedHighRiskKeys.value.has(riskFingerprint(candidate))) {
+        highRiskPending.value = { grant: candidate, action, pageCode }
+        return
+      }
+      if (!pageCodes.value.includes(pageCode)) onPages([...pageCodes.value, pageCode])
+      grants.value = [...grants.value, candidate]
+    } else if (!pageCodes.value.includes(pageCode)) onPages([...pageCodes.value, pageCode])
     draftRevision.value += 1
     return
   }
   grants.value = grants.value.filter((grant) => grant.capability !== action.capability)
+  for (const key of confirmedHighRiskKeys.value) if (key.startsWith(`${action.capability}|`)) confirmedHighRiskKeys.value.delete(key)
   draftRevision.value += 1
 }
-const anchorsRequiringId = new Set(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])
 function addAnchor(capability: string): void {
   const available = anchorsFor(capability).find((anchor) => !grants.value.some((grant) => grant.capability === capability && grant.anchor_type === anchor))
   if (!available) return
-  const grant = { capability, anchor_type: available, anchor_mode: 'FIXED', anchor_key: anchorsRequiringId.has(available) ? '' : '0', anchor_id: null, field_profile: DISPLAY_CODES.fieldProfile.p0Public }
-  grants.value = [...grants.value, { ...grant, grant_key: grantKey(grant) }]
+  const grant = draftGrant(capability, available)
+  if (!confirmRisk(grant)) return
+  grants.value = [...grants.value, grant]
+  draftRevision.value += 1
 }
 function acceptHighRisk(): void {
   const pending = highRiskPending.value
   if (!pending) return
-  highRiskConfirm.value = true
+  confirmedHighRiskKeys.value.add(riskFingerprint(pending.grant))
   highRiskPending.value = null
-  actionToggle(pending, true, pending.pageCode)
+  if (pending.action) {
+    actionToggle(pending.action, true, pending.pageCode ?? pageForActions.value)
+    return
+  }
+  if (!grants.value.some((grant) => grant.grant_key === pending.grant.grant_key)) {
+    grants.value = [...grants.value, pending.grant]
+    draftRevision.value += 1
+  }
 }
-function updateGrant(payload: { grant_key?: string; capability: string; anchor_type: string; anchor_id: number | null }) {
+type GrantUpdatePayload = Partial<ScopeUpdatePayload> & { capability: string; anchor_type: string }
+function updateGrant(payload: GrantUpdatePayload) {
   if (props.editable === false) return
   grants.value = grants.value.map((grant) => {
     if (payload.grant_key ? grant.grant_key !== payload.grant_key : grant.capability !== payload.capability || (payload.anchor_type !== grant.anchor_type && grants.value.filter((entry) => entry.capability === payload.capability).length > 1)) return grant
-    const anchor_key = payload.anchor_type === grant.anchor_type && payload.anchor_id === grant.anchor_id
-      ? grant.anchor_key
-      : anchorsRequiringId.has(payload.anchor_type) ? String(payload.anchor_id ?? '') : '0'
-    const next = { ...grant, anchor_type: payload.anchor_type, anchor_id: anchorsRequiringId.has(payload.anchor_type) ? payload.anchor_id : null, anchor_key }
+    const anchorType = payload.anchor_type
+    const anchorChanged = anchorType !== grant.anchor_type
+    const requestedMode = payload.anchor_mode === 'BINDING'
+      ? 'BINDING'
+      : payload.anchor_mode === 'FIXED' ? 'FIXED' : anchorChanged ? 'FIXED' : grant.anchor_mode === 'BINDING' ? 'BINDING' : 'FIXED'
+    let anchorId: number | null = null
+    let anchorKey = '0'
+    if (requestedMode === 'BINDING' && anchorsRequiringId.has(anchorType)) {
+      anchorKey = payload.anchor_key !== undefined
+        ? payload.anchor_key
+        : (grant.anchor_mode === 'BINDING' && !anchorChanged ? grant.anchor_key : '')
+    } else if (anchorsRequiringId.has(anchorType)) {
+      anchorId = payload.anchor_id === undefined
+        ? (anchorChanged ? null : grant.anchor_id ?? null)
+        : payload.anchor_id
+      anchorKey = anchorId === null ? '' : String(anchorId)
+    }
+    const next = { ...grant, anchor_type: anchorType, anchor_mode: requestedMode === 'BINDING' && anchorsRequiringId.has(anchorType) ? 'BINDING' : 'FIXED', anchor_key: anchorKey, anchor_id: anchorId }
     return { ...next, grant_key: grant.grant_key }
   })
   draftRevision.value += 1
@@ -221,8 +338,12 @@ function requestSave(): void {
   error.value = ''
   if (!changed.value) { message.value = '没有需要保存的授权差异。'; return }
   if (selectedReadMissing.value.length) { error.value = `请先授予页面的查看能力：${selectedReadMissing.value.join('、')}`; return }
-  if (grants.value.some((grant) => grant.anchor_mode === 'FIXED' && anchorsRequiringId.has(grant.anchor_type) && (!grant.anchor_id || grant.anchor_id < 1))) { error.value = '请为所有固定范围锚点选择有效组织单元或对象。'; return }
-  if (addedHighRisk.value.length && !highRiskConfirm.value) { error.value = '高风险动作尚未显式确认。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && !anchorsRequiringId.has(grant.anchor_type))) { error.value = 'BINDING 模式只适用于支持参数绑定的锚点。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && grant.anchor_id !== null)) { error.value = 'BINDING 模式不能携带具体锚点 ID。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && (grant.anchor_key.trim() === '' || grant.anchor_key.trim() === '0'))) { error.value = 'BINDING 参数键不能为空。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode !== 'BINDING' && anchorsRequiringId.has(grant.anchor_type) && (!grant.anchor_id || grant.anchor_id < 1))) { error.value = '请为所有固定范围锚点选择有效组织单元或对象。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode !== 'BINDING' && !anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id !== null)) { error.value = '无具体对象的锚点不能携带锚点 ID。'; return }
+  if (unconfirmedHighRisk.value.length) { error.value = '高风险动作尚未显式确认。'; return }
   diffOpen.value = true
 }
 async function confirmSave(): Promise<void> {
@@ -264,9 +385,9 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => { if (open) { mes
           <section v-if="activeTab === 'pages'" class="role-auth-drawer__panel"><RolePageTree :pages="pageRows" :model-value="pageCodes" :disabled="props.editable === false" @update:model-value="onPages" /></section>
           <section v-else-if="activeTab === 'actions'" class="role-auth-drawer__panel">
             <el-select v-model="pageForActions" aria-label="当前动作页面"><el-option v-for="page in pageRows" :key="page.page_code" :value="page.page_code" :label="page.menu_label" /></el-select>
-            <p v-if="currentPageActions.some((action) => isHighRisk(rowText(action as PlatformRow, 'capability', '')))" class="inline-warning">高风险动作默认不随全选授予；勾选时需再次确认。</p>
-            <RoleActionMatrix :key="pageForActions" :page-code="pageForActions" :selected-capabilities="selectedCapabilities" :grants="grants" :capabilities="capabilities" :disabled="props.editable === false" @toggle="actionToggle" />
-            <p v-if="addedHighRisk.length" class="inline-warning">已请求新增 {{ addedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
+            <p v-if="currentPageActions.some((action) => isHighRisk(action.capability))" class="inline-warning">高风险或未知风险动作默认不随全选授予；单项勾选时需再次确认。</p>
+            <RoleActionMatrix :key="pageForActions" :page-code="pageForActions" :actions="currentPageActions" :selected-capabilities="selectedCapabilities" :grants="grants" :capabilities="capabilities" :disabled="props.editable === false" @toggle="actionToggle" />
+            <p v-if="unconfirmedHighRisk.length" class="inline-warning">已请求新增 {{ unconfirmedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
           </section>
           <section v-else-if="activeTab === 'scopes'" class="role-auth-drawer__panel">
             <RoleScopeEditor :grants="grants" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />

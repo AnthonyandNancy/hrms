@@ -16,6 +16,19 @@ export type PreviewAction = {
   field_profile?: string
 }
 
+export type PreviewGrant = {
+  capability: string
+  anchor_type?: string
+  anchor_id?: number | null
+  field_profile?: string
+  purpose_code?: string
+  valid_from?: string
+  valid_to?: string | null
+  source_role?: string | null
+  source_binding_key?: string
+  wildcard?: boolean
+}
+
 export type PreviewDenied = {
   page_code: string
   path: string
@@ -33,6 +46,7 @@ const props = withDefaults(
       roles?: string[]
       pages?: PreviewPage[]
       actions?: PreviewAction[]
+      grants?: PreviewGrant[]
       action_codes?: string[]
       field_capabilities?: string[]
       scope_labels?: PreviewScopeLabel[]
@@ -197,6 +211,33 @@ const scopes = computed(() => {
 const pages = computed(() => props.preview?.pages ?? [])
 const denied = computed(() => props.preview?.denied ?? [])
 const roleCodes = computed(() => (props.preview?.roles ?? []).filter((role): role is string => typeof role === 'string'))
+const grants = computed<PreviewGrant[]>(() => (props.preview?.grants ?? [])
+  .filter((grant): grant is PreviewGrant => typeof grant === 'object' && grant !== null && typeof grant.capability === 'string' && grant.capability !== ''))
+
+function scopeLabel(grant: PreviewGrant): string {
+  const anchorType = typeof grant.anchor_type === 'string' && grant.anchor_type !== '' ? grant.anchor_type : ''
+  const declared = props.preview?.scope_labels?.find((row) => row.anchor_type === anchorType)?.label
+  const label = declared ?? ANCHOR_LABELS[anchorType] ?? (anchorType || '未声明范围')
+  return grant.anchor_id === null || grant.anchor_id === undefined ? label : `${label} #${grant.anchor_id}`
+}
+
+function grantProfileLabel(grant: PreviewGrant): string {
+  return grant.field_profile === undefined || grant.field_profile === ''
+    ? '未声明字段档位'
+    : translate('platform', 'fieldProfile', grant.field_profile, '未声明字段档位').label
+}
+
+function validityLabel(grant: PreviewGrant): string {
+  const from = typeof grant.valid_from === 'string' && grant.valid_from !== '' ? grant.valid_from : '未声明'
+  const to = typeof grant.valid_to === 'string' && grant.valid_to !== '' ? grant.valid_to : '长期有效'
+  return `${from} 至 ${to}`
+}
+
+function grantSourceLabel(grant: PreviewGrant): string {
+  const role = typeof grant.source_role === 'string' && grant.source_role !== '' ? grant.source_role : '未声明'
+  const binding = typeof grant.source_binding_key === 'string' && grant.source_binding_key !== '' ? grant.source_binding_key : '未声明'
+  return `来源角色：${role} · 绑定：${binding}`
+}
 </script>
 
 <template>
@@ -233,6 +274,26 @@ const roleCodes = computed(() => (props.preview?.roles ?? []).filter((role): rol
       </div>
 
       <p v-if="props.preview.wildcard === true" class="inline-warning">该账号持有系统管理员通配授权，权限覆盖全部模块；仍需按最小权限原则定期复核。</p>
+
+      <section data-testid="permission-grant-details">
+        <h3 class="section-title">有效授权明细</h3>
+        <p class="muted small">以下为服务端有效授权投影。同一能力的不同范围、字段档位或来源会分别显示，不会合并。</p>
+        <p v-if="grants.length === 0" class="muted">没有有效授权明细。</p>
+        <ul v-else class="preview-grant-list">
+          <li v-for="(grant, index) in grants" :key="`${grant.capability}-${grant.anchor_type ?? ''}-${grant.anchor_id ?? ''}-${grant.source_binding_key ?? ''}-${index}`" class="preview-grant-row" data-testid="permission-grant-row">
+            <div class="preview-grant-row__heading">
+              <strong>{{ actionLabel(grant.capability) }}</strong>
+              <code>{{ grant.capability }}</code>
+            </div>
+            <div class="preview-grant-row__meta">
+              <span>{{ grantSourceLabel(grant) }}</span>
+              <span>范围：{{ scopeLabel(grant) }}</span>
+              <span>字段档位：{{ grantProfileLabel(grant) }}</span>
+              <span>有效期：{{ validityLabel(grant) }}</span>
+            </div>
+          </li>
+        </ul>
+      </section>
 
       <section>
         <h3 class="section-title">按模块的有效能力</h3>
@@ -306,6 +367,7 @@ const roleCodes = computed(() => (props.preview?.roles ?? []).filter((role): rol
   gap: 8px;
   margin-bottom: 8px;
 }
+.preview-grant-list,
 .preview-group__list,
 .preview-page-list,
 .preview-denied-list {
@@ -315,6 +377,25 @@ const roleCodes = computed(() => (props.preview?.roles ?? []).filter((role): rol
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.preview-grant-row {
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.preview-grant-row__heading,
+.preview-grant-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.preview-grant-row__heading {
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+.preview-grant-row__meta {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
 }
 .preview-group__row,
 .preview-page-list li,

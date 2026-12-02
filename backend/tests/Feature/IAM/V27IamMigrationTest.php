@@ -5,9 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader as NoticeRoleReferenceReader;
+use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\V27IamMigrationPlanner;
 use App\Modules\Lifecycle\Contracts\MigrationRoleReferenceReader as LifecycleRoleReferenceReader;
 use App\Modules\Workflow\Contracts\MigrationRoleReferenceReader as WorkflowRoleReferenceReader;
+use App\Modules\Workflow\Enums\CaseEffectStatus;
+use App\Modules\Workflow\Enums\CaseStatus;
 use App\Modules\Workflow\Models\CaseModel;
+use App\Shared\Authorization\IamDateShadowBackfill;
+use App\Shared\Authorization\IamDateShadowManifest;
+use App\Shared\Authorization\IamDateShadowManifestEntry;
+use App\Shared\Authorization\IamDateShadowPreflight;
+use App\Shared\Authorization\IamDateShadowPreflightResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -81,7 +93,7 @@ final class V27IamMigrationTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $plan = app(V27IamMigrationPlanner::class)->plan();
 
         self::assertContains('iam.unmapped.synthetic', $plan['unmapped_capabilities']);
         self::assertSame(0, $plan['approved_capability_mappings']);
@@ -101,7 +113,7 @@ final class V27IamMigrationTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $plan = app(V27IamMigrationPlanner::class)->plan();
 
         self::assertSame(['MISSING_SYNTHETIC_ROLE'], array_column($plan['unknown_role_references'], 'role_code'));
         self::assertSame(['MISSING_SYNTHETIC_ROLE'], array_column($plan['unresolved_role_mappings'], 'role_code'));
@@ -119,7 +131,7 @@ final class V27IamMigrationTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $plan = app(V27IamMigrationPlanner::class)->plan();
 
         self::assertSame(0, $plan['approved_role_mapping_count']);
         self::assertSame('HR_ADMIN', $plan['unresolved_role_mappings'][0]['role_code']);
@@ -153,7 +165,7 @@ final class V27IamMigrationTest extends TestCase
             'created_at' => now(),
         ]);
 
-        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $plan = app(V27IamMigrationPlanner::class)->plan();
 
         self::assertSame([], $plan['unknown_role_references']);
         self::assertSame('HR_ADMIN', $plan['unresolved_role_mappings'][0]['role_code']);
@@ -188,8 +200,8 @@ final class V27IamMigrationTest extends TestCase
             'subject_id' => null,
             'title' => 'Synthetic lifecycle-owned case',
             'payload_json' => [],
-            'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
-            'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+            'status' => CaseStatus::DRAFT,
+            'effect_status' => CaseEffectStatus::NONE,
             'requester_user_id' => 1,
             'template_id' => null,
             'template_version' => 1,
@@ -253,8 +265,8 @@ final class V27IamMigrationTest extends TestCase
                 'subject_id' => null,
                 'title' => 'Synthetic duplicate lifecycle role reference',
                 'payload_json' => [],
-                'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
-                'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+                'status' => CaseStatus::DRAFT,
+                'effect_status' => CaseEffectStatus::NONE,
                 'requester_user_id' => 1,
                 'template_id' => null,
                 'template_version' => 1,
@@ -324,8 +336,8 @@ final class V27IamMigrationTest extends TestCase
             'subject_id' => null,
             'title' => 'Synthetic embedded-null role code',
             'payload_json' => [],
-            'status' => \App\Modules\Workflow\Enums\CaseStatus::DRAFT,
-            'effect_status' => \App\Modules\Workflow\Enums\CaseEffectStatus::NONE,
+            'status' => CaseStatus::DRAFT,
+            'effect_status' => CaseEffectStatus::NONE,
             'requester_user_id' => 1,
             'template_id' => null,
             'template_version' => 1,
@@ -333,7 +345,7 @@ final class V27IamMigrationTest extends TestCase
             'business_date' => now()->toDateString(),
         ]);
 
-        $plan = app(\App\Modules\IAM\Services\V27IamMigrationPlanner::class)->plan();
+        $plan = app(V27IamMigrationPlanner::class)->plan();
         $lifecycleReference = array_values(array_filter(
             $plan['unknown_role_references'],
             static fn (array $reference): bool => $reference['source'] === 'cases.template_snapshot_json',
@@ -343,6 +355,205 @@ final class V27IamMigrationTest extends TestCase
         self::assertFalse($lifecycleReference[0]['canonical']);
         self::assertSame($rawCode, $plan['unresolved_role_mappings'][0]['role_code']);
         self::assertTrue($plan['unresolved_role_mappings'][0]['template_candidate'] === false);
+    }
+
+    public function test_date_shadow_preflight_and_explicit_manifest_backfill_are_additive_and_atomic(): void
+    {
+        [$userRole, $binding, $role] = $this->dateShadowFixture();
+        $preflight = app(IamDateShadowPreflight::class)->run();
+
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_READY, $preflight->status);
+        $this->assertSame(1, $preflight->report['row_counts']['user_roles']);
+        $this->assertSame(1, $preflight->report['row_counts']['authority_bindings']);
+        $this->assertSame(1, $preflight->report['row_counts']['roles']);
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($binding->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($role->fresh()->getAttribute('expires_at_date'));
+
+        $manifest = $this->manifestFromPreflight($preflight);
+        $result = app(IamDateShadowBackfill::class)->apply($preflight, $manifest);
+
+        $this->assertTrue($result->isBackfilled());
+        $this->assertSame(['user_roles' => 1, 'authority_bindings' => 1, 'roles' => 1], $result->writtenCounts);
+        $this->assertDatabaseHas('user_roles', [
+            'id' => (int) $userRole->id,
+            'valid_from' => '2026-11-24 18:45:00',
+            'valid_to' => null,
+            'valid_from_date' => '2026-11-24',
+            'valid_to_date' => null,
+        ]);
+        $this->assertDatabaseHas('authority_bindings', [
+            'id' => (int) $binding->id,
+            'valid_from' => '2026-12-01 10:00:00',
+            'valid_to' => '2026-12-02 09:15:00',
+            'valid_from_date' => '2026-12-01',
+            'valid_to_date' => '2026-12-03',
+        ]);
+        $this->assertDatabaseHas('roles', [
+            'code' => (string) $role->code,
+            'expires_at' => '2027-01-01 00:00:00',
+            'expires_at_date' => '2027-01-01',
+        ]);
+    }
+
+    public function test_date_shadow_preflight_and_backfill_block_unknown_or_review_rows_without_writes(): void
+    {
+        [$userRole] = $this->dateShadowFixture(validTo: '2038-01-19 03:14:06');
+        $preflight = app(IamDateShadowPreflight::class)->run();
+
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_REVIEW_REQUIRED, $preflight->status);
+        $this->assertContains('SENTINEL_WITHOUT_NULL_PROVENANCE', array_column($preflight->blockers, 'reason_code'), json_encode($preflight->blockers, JSON_THROW_ON_ERROR));
+
+        $result = app(IamDateShadowBackfill::class)->apply($preflight, new IamDateShadowManifest([]));
+
+        $this->assertFalse($result->isBackfilled());
+        $this->assertSame([], $result->writtenCounts);
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($userRole->fresh()->getAttribute('valid_to_date'));
+    }
+
+    public function test_date_shadow_backfill_rejects_a_row_added_after_preflight_without_partial_writes(): void
+    {
+        [$userRole, $binding, $role] = $this->dateShadowFixture();
+        $preflight = app(IamDateShadowPreflight::class)->run();
+        $manifest = $this->manifestFromPreflight($preflight);
+        UserRole::query()->create([
+            'user_id' => (int) User::factory()->create()->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-12-03 00:00:00',
+            'valid_to' => null,
+            'granted_by' => null,
+            'reason' => 'Synthetic row added after preflight',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+
+        $result = app(IamDateShadowBackfill::class)->apply($preflight, $manifest);
+
+        $this->assertFalse($result->isBackfilled());
+        $this->assertSame('UNKNOWN_OR_MISSING_SOURCE_ROW', $result->blockers[0]['reason_code']);
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($binding->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($role->fresh()->getAttribute('expires_at_date'));
+    }
+
+    public function test_date_shadow_preflight_reports_normalized_collisions_without_writes(): void
+    {
+        $this->dateShadowFixture();
+        $principal = User::factory()->create();
+        $base = [
+            'principal_id' => (int) $principal->id,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_key' => 0,
+            'field_profile' => 'P1_INTERNAL',
+            'purpose_code' => 'SYNTHETIC',
+            'valid_to' => '2027-01-01 00:00:00',
+            'source_type' => 'TEST',
+            'source_binding_key' => '01J00000000000000000000001',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ];
+        AuthorityBinding::query()->create([...$base, 'valid_from' => '2026-12-01 01:00:00']);
+        AuthorityBinding::query()->create([...$base, 'valid_from' => '2026-12-01 02:00:00']);
+
+        $preflight = app(IamDateShadowPreflight::class)->run();
+
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_REVIEW_REQUIRED, $preflight->status);
+        $this->assertContains('NORMALIZED_UNIQUE_KEY_COLLISION', array_column($preflight->blockers, 'reason_code'));
+        $this->assertNull(AuthorityBinding::query()->where('principal_id', $principal->id)->first()?->getAttribute('valid_from_date'));
+    }
+
+    public function test_preflight_command_is_read_only_and_reports_status(): void
+    {
+        $user = User::factory()->create();
+        $role = Role::query()->create([
+            'code' => 'PREFLIGHT_COMMAND_ROLE',
+            'name' => 'Synthetic preflight command role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic preflight command fixture',
+            'expires_at' => null,
+        ]);
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-11-24 00:00:00',
+            'valid_to' => null,
+            'granted_by' => null,
+            'reason' => 'Synthetic preflight command binding',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+
+        $this->artisan('iam:preflight-v27-dates')
+            ->expectsOutputToContain('READY_FOR_BACKFILL')
+            ->assertExitCode(0);
+
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($userRole->fresh()->getAttribute('valid_to_date'));
+    }
+
+    /**
+     * @return array{0: UserRole, 1: AuthorityBinding, 2: Role}
+     */
+    private function dateShadowFixture(?string $validTo = null): array
+    {
+        $user = User::factory()->create();
+        $role = Role::query()->create([
+            'code' => 'DATE_SHADOW_ROLE_'.strtoupper(bin2hex(random_bytes(3))),
+            'name' => 'Synthetic date shadow role',
+            'kind' => 'TEMPORARY',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic date shadow fixture',
+            'expires_at' => '2027-01-01 00:00:00',
+        ]);
+        $userRole = UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => (string) $role->code,
+            'valid_from' => '2026-11-24 18:45:00',
+            'valid_to' => $validTo,
+            'granted_by' => null,
+            'reason' => 'Synthetic date shadow user role',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+        $binding = AuthorityBinding::query()->create([
+            'principal_id' => (int) $user->id,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'anchor_key' => 0,
+            'field_profile' => 'P1_INTERNAL',
+            'purpose_code' => 'SYNTHETIC',
+            'valid_from' => '2026-12-01 10:00:00',
+            'valid_to' => '2026-12-02 09:15:00',
+            'source_type' => 'TEST',
+            'source_binding_key' => '01J00000000000000000000000',
+            'auth_version' => 1,
+            'created_at' => now(),
+        ]);
+
+        return [$userRole, $binding, $role];
+    }
+
+    private function manifestFromPreflight(IamDateShadowPreflightResult $preflight): IamDateShadowManifest
+    {
+        return new IamDateShadowManifest(array_map(
+            static fn (array $row): IamDateShadowManifestEntry => new IamDateShadowManifestEntry(
+                table: (string) $row['table'],
+                sourceKey: (string) $row['source_key'],
+                sourceHash: (string) $row['source_hash'],
+                validFromDate: $row['valid_from_date'],
+                validToDate: $row['valid_to_date'],
+                expiresAtDate: $row['expires_at_date'],
+            ),
+            $preflight->rows,
+        ));
     }
 
     public function test_apply_without_backup_confirmation_and_reason_is_rejected(): void

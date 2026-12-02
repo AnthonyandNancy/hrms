@@ -6725,9 +6725,9 @@ export interface components {
                     anchor_id?: number | null;
                     field_profile: string;
                     purpose_code?: string;
-                    /** Format: date-time */
+                    /** Format: date */
                     valid_from?: string | null;
-                    /** Format: date-time */
+                    /** Format: date */
                     valid_to?: string | null;
                     /** @description Present and true only on rows synthesized from a wildcard grant. */
                     wildcard?: boolean;
@@ -8059,9 +8059,9 @@ export interface components {
                 anchor_id?: number | null;
                 field_profile: string;
                 purpose_code?: string;
-                /** Format: date-time */
+                /** Format: date */
                 valid_from?: string | null;
-                /** Format: date-time */
+                /** Format: date */
                 valid_to?: string | null;
                 wildcard?: boolean;
             }[];
@@ -8635,11 +8635,20 @@ export interface components {
                 subject_mode: "managed_subject" | "record" | "none";
             };
         };
+        RegisteredResourceServiceAction: {
+            action_key: string;
+            capability_code: string;
+            api?: string;
+            reason?: string;
+        } & {
+            [key: string]: unknown;
+        };
         RegisteredResourceCatalogEnvelope: components["schemas"]["Envelope"] & {
             data: {
                 registry_digest: string;
                 catalog_version: number;
                 items: components["schemas"]["RegisteredResource"][];
+                service_actions: components["schemas"]["RegisteredResourceServiceAction"][];
                 /** @description Only ACTIVE pages with an ACTIVE complete parent chain. */
                 publishable_page_codes: string[];
                 total: number;
@@ -8711,7 +8720,7 @@ export interface components {
             protected: boolean;
             version: number;
             purpose: string | null;
-            /** Format: date-time */
+            /** Format: date */
             expires_at: string | null;
             capabilities: components["schemas"]["RoleCapabilityGrant"][];
             capability_count?: number;
@@ -8775,6 +8784,52 @@ export interface components {
             capabilities: components["schemas"]["CapabilityDefinition"][];
             read_only: boolean;
         };
+        UserRoleBindingParameter: {
+            key: string;
+            /** @enum {string} */
+            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+            anchor_id: number | null;
+        };
+        UserRoleBindingRow: {
+            binding_id: string;
+            role_code: string;
+            role_name: string;
+            /** @enum {string} */
+            state: "ACTIVE" | "REVOKED";
+            parameters: components["schemas"]["UserRoleBindingParameter"][];
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            granted_by: number | null;
+            reason: string;
+            /** @constant */
+            source: "USER_ROLE";
+            row_version: number;
+        };
+        UserRoleBindingListData: {
+            user: {
+                id: number;
+                username: string;
+                display_name: string;
+            };
+            expected_version: number;
+            catalog_version: number;
+            current: components["schemas"]["UserRoleBindingRow"][];
+            history: components["schemas"]["UserRoleBindingRow"][];
+        };
+        UserRoleBindingReplacementData: {
+            user_id: number;
+            auth_version: number;
+            row_version: number;
+            catalog_version: number;
+            bindings: components["schemas"]["UserRoleBindingRow"][];
+            warnings: {
+                pair: string[];
+                /** @enum {string} */
+                kind: "CUMULATIVE" | "OBJECT_LEVEL";
+            }[];
+        };
         AuthorityBindingRow: {
             id: number;
             capability: string;
@@ -8782,10 +8837,10 @@ export interface components {
             anchor_id: number | null;
             field_profile: string;
             purpose_code: string;
-            /** Format: date-time */
+            /** Format: date */
             valid_from: string;
-            /** Format: date-time */
-            valid_to: string;
+            /** Format: date */
+            valid_to: string | null;
             active: boolean;
         };
         BindingListData: {
@@ -10112,7 +10167,7 @@ export interface components {
             code: string;
             name: string;
             purpose: string;
-            /** Format: date-time */
+            /** Format: date */
             expires_at?: string | null;
             capabilities?: components["schemas"]["RoleCapabilitySelection"][];
         };
@@ -20716,7 +20771,7 @@ export interface operations {
                     purpose?: string | null;
                     /** @enum {string} */
                     kind?: "NORMAL" | "TEMPORARY";
-                    /** Format: date-time */
+                    /** Format: date */
                     expires_at?: string | null;
                 };
             };
@@ -24716,7 +24771,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"];
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data: components["schemas"]["UserRoleBindingListData"];
+                    };
                 };
             };
             401: components["responses"]["Unauthenticated"];
@@ -24768,7 +24825,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"];
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data: components["schemas"]["UserRoleBindingReplacementData"];
+                    };
                 };
             };
             401: components["responses"]["Unauthenticated"];
