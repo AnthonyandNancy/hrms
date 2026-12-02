@@ -2444,3 +2444,19 @@ Verification:
   - Modify `docs/audit/2026-11-26-v2-action-gaps.json`、`docs/audit/2026-11-25-v11-legacy-routes.md`、`scripts/audit_action_manifest.mjs`、`scripts/generate_action_manifest.mjs`、`scripts/tests/audit_action_manifest.test.mjs` — 登记七个 service action 写缺口、kernel ledger 行与 current counts。
   - Regenerate `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`frontend/src/generated/api.ts`。
 - 风险与验证：不新增 `system-permissions` 页面动作，不改变 Step 9 角色写事务，不恢复 base route 作为 role grant 选项；运行 Step 8 targeted tests、generated action/resource tests、`actions:check`、OpenAPI lint/validate/check、`capability:audit`、`arch:test`、Pint/PHPStan、typecheck/lint 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN。
+
+### Adjustment 16 — Step 9 direct-coupled role lifecycle, references and generated contracts
+
+- 状态：用户已预先批准本 Step 的必要 Plan Adjustment，要求记录后继续。
+- 原计划：Step 9 修改两个角色服务、三个角色控制器、`AuthorizationAdminController`、路由、OpenAPI 和四组角色测试。
+- 新发现：
+  - `roles.is_template` 已从 schema 删除，但角色列表响应仍输出兼容字段；Step 9 必须从响应和 OpenAPI 中移除，并同步直接耦合的 Step 8/角色列表 fixture。
+  - 角色 delete 的 Workflow/Lifecycle/Engagement 引用当前没有可用的 module contract；不能由 IAM 直查他模块表。需要各 owning module 暴露只读 `RoleReferenceDirectory` contract。
+  - 新增 disable/activate 写 operation 会改变 generated service actions、write-gap 计数、action disposition、negative-test matrix，并需要重新生成合同和 canonical OpenAPI TypeScript 类型。
+  - 为保持既有页面动作合同不漂移，Step 9 保留现有 `/v1/roles/{id}...` 路径参数名和既有 `iam.role.manage` capability；`{id}` 值按 role code 解释。新 endpoint 仍使用受保护的 capability middleware。
+- 新增/修改范围：
+  - Add `RoleAuthorizationService`；Modify `RoleAdminService`/`RolePageService`、三个角色控制器和 `AuthorizationAdminController`，使授权保存只有一条事务写路径。
+  - Add `WorkflowRoleReferences` / `LifecycleRoleReferences` / `EngagementRoleReferences` contracts and module-owned implementations; bind in each module provider for delete reference checks.
+  - Modify `RoleAdminTest`、`RoleAdminWriteTest`、`RolePagesApiTest`、`RolePagesTest`、`RoleAuthorizationApiTest`、`RoleAuthorizationConcurrencyTest`、`V27PermissionAdminApiTest`、`V27LegacyIamBoundaryTest` and add `V27RoleAdminApiTest`.
+  - Modify `docs/openapi/openapi.yaml`, `docs/openapi/iam.yaml`, negative-test matrix, action disposition/gap ledger, generated registered-resource/page-action artifacts and `frontend/src/generated/api.ts` (generated only; no handwritten frontend/UI, Step 7/8 page/permission implementation, or Step 10 user-role UI files).
+- 风险与验证：保留旧路径/动作 capability 以兼容当前 UI，只退役旧拆分写行为；运行 Step 9 exact tests、coupled role/user/authorization/contract tests、`arch:test`、`capability:audit`、`pnpm actions:check`、OpenAPI lint/validate/check、targeted Pint/PHPStan 与 `git diff --check`。全量 `gate:all`/E2E 标记 NOT RUN；若 Step 6/10 文件仍残留 `is_template`，只记录 BLOCKED 给 owning Step。
