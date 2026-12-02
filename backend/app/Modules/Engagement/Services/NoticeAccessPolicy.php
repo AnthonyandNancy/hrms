@@ -104,17 +104,9 @@ final class NoticeAccessPolicy
             return false;
         }
 
-        // Older published rows are backfilled by migration; a newly created
-        // notice always writes its snapshot in the same transaction. If a
-        // snapshot exists, it is authoritative for who received the link.
-        $hasSnapshot = NoticeAudienceSnapshot::query()
-            ->where('notice_id', (int) $notice->id)
-            ->exists();
-
-        if (! $hasSnapshot) {
-            return true;
-        }
-
+        // Published notices are frozen when this table is created: the
+        // migration backfills existing published rows. No snapshot rows
+        // therefore means an empty recipient set, never a live fallback.
         return NoticeAudienceSnapshot::query()
             ->where('notice_id', (int) $notice->id)
             ->where('user_id', $principal->userId())

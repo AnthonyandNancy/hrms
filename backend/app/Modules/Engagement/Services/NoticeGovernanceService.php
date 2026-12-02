@@ -201,38 +201,48 @@ final class NoticeGovernanceService
     public function publish(Principal $principal, int $noticeId, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->manageable($principal, $noticeId, $today);
 
-        if ($notice->approval_case_id !== null) {
-            $case = $this->approval->find((int) $notice->approval_case_id);
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-            if (($case['status'] ?? null) !== 'APPROVED') {
-                throw new ConflictException('A notice must be approved by its Workflow Case before publication.', [
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ($notice->status === Notice::STATUS_PUBLISHED) {
+                return $this->noticesPayload($principal, $notice, $today);
+            }
+
+            if ($notice->approval_case_id !== null) {
+                $case = $this->approval->find((int) $notice->approval_case_id);
+
+                if (($case['status'] ?? null) !== 'APPROVED') {
+                    throw new ConflictException('A notice must be approved by its Workflow Case before publication.', [
+                        'reason' => 'NOTICE_NOT_APPROVED',
+                        'notice_status' => (string) $notice->status,
+                        'case_status' => $case['status'] ?? null,
+                    ]);
+                }
+            }
+
+            if ($notice->status === Notice::STATUS_REJECTED) {
+                throw new ConflictException('A rejected notice cannot be published.', [
                     'reason' => 'NOTICE_NOT_APPROVED',
                     'notice_status' => (string) $notice->status,
-                    'case_status' => $case['status'] ?? null,
                 ]);
             }
-        }
 
-        if ($notice->status === Notice::STATUS_REJECTED) {
-            throw new ConflictException('A rejected notice cannot be published.', [
-                'reason' => 'NOTICE_NOT_APPROVED',
-                'notice_status' => (string) $notice->status,
-            ]);
-        }
+            if ($notice->status !== Notice::STATUS_APPROVED) {
+                throw new ConflictException('Only an approved notice can be published.', [
+                    'reason' => 'NOTICE_NOT_APPROVED',
+                    'notice_status' => (string) $notice->status,
+                ]);
+            }
 
-        if (! in_array($notice->status, [Notice::STATUS_APPROVED, Notice::STATUS_PUBLISHED], true)) {
-            throw new ConflictException('Only an approved notice can be published.', [
-                'reason' => 'NOTICE_NOT_APPROVED',
-                'notice_status' => (string) $notice->status,
-            ]);
-        }
-
-        $audience = (array) $notice->audience_json;
-        $recipients = $this->audience->recipientsForSnapshot($audience, $today);
-
-        DB::transaction(function () use ($notice, $principal, $recipients): void {
+            $recipients = $this->audience->recipientsForSnapshot((array) $notice->audience_json, $today);
             $publishedAt = $this->clock->now();
             $notice->forceFill([
                 'status' => Notice::STATUS_PUBLISHED,
@@ -268,9 +278,9 @@ final class NoticeGovernanceService
                 aggregateId: (int) $notice->id,
                 after: ['recipient_count' => count($recipients)],
             );
-        });
 
-        return $this->noticesPayload($principal, $notice->refresh(), $today);
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
     }
 
     /**
@@ -647,32 +657,42 @@ final class NoticeGovernanceService
     public function archive(Principal $principal, int $noticeId, string $reason, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->manageable($principal, $noticeId, $today);
 
-        if ($notice->status === Notice::STATUS_ARCHIVED) {
-            return $this->noticesPayload($principal, $notice, $today);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $reason, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        $previous = (string) $notice->status;
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $notice->forceFill([
-            'archive_previous_status' => $previous,
-            'status' => Notice::STATUS_ARCHIVED,
-            'archived_at' => $this->clock->now(),
-            'archived_by' => $principal->userId(),
-            'archive_reason' => trim($reason) !== '' ? mb_substr(trim($reason), 0, 500) : null,
-        ])->save();
+            if ($notice->status === Notice::STATUS_ARCHIVED) {
+                return $this->noticesPayload($principal, $notice, $today);
+            }
 
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'engagement.notice.archived',
-            aggregateType: 'notice',
-            aggregateId: (int) $notice->id,
-            before: ['status' => $previous],
-            after: ['status' => Notice::STATUS_ARCHIVED, 'reason' => $notice->archive_reason],
-        );
+            $previous = (string) $notice->status;
 
-        return $this->noticesPayload($principal, $notice->refresh(), $today);
+            $notice->forceFill([
+                'archive_previous_status' => $previous,
+                'status' => Notice::STATUS_ARCHIVED,
+                'archived_at' => $this->clock->now(),
+                'archived_by' => $principal->userId(),
+                'archive_reason' => trim($reason) !== '' ? mb_substr(trim($reason), 0, 500) : null,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.archived',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                before: ['status' => $previous],
+                after: ['status' => Notice::STATUS_ARCHIVED, 'reason' => $notice->archive_reason],
+            );
+
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
     }
 
     /**
@@ -773,7 +793,13 @@ final class NoticeGovernanceService
     /** @return list<int> */
     private function snapshotRecipients(Notice $notice, string $today): array
     {
-        if ((string) $notice->status === Notice::STATUS_PUBLISHED) {
+        $publishedDerived = in_array($notice->status, [
+            Notice::STATUS_PUBLISHED,
+            Notice::STATUS_RETRACTED,
+            Notice::STATUS_ARCHIVED,
+        ], true);
+
+        if ($publishedDerived) {
             $snapshot = NoticeAudienceSnapshot::query()
                 ->where('notice_id', (int) $notice->id)
                 ->orderBy('user_id')
@@ -782,9 +808,7 @@ final class NoticeGovernanceService
                 ->values()
                 ->all();
 
-            if ($snapshot !== []) {
-                return $snapshot;
-            }
+            return $snapshot;
         }
 
         return $this->audience->recipientsForSnapshot((array) $notice->audience_json, $today);

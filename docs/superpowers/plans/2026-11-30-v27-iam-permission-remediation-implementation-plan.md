@@ -25,6 +25,7 @@
 - 新页面只能在已编译、已注册的 route/component 白名单内发布；数据库不能加载任意组件、脚本、URL、SQL 或控制器。
 - 不新增员工自助、SaaS、租户、强制 MFA 或外置授权服务。
 - 不运行全量 `gate:all`、完整 E01-E32、21 模块真实数据矩阵或全量 37/38 路由视觉黄金基线；必须执行受影响的 contract/unit/feature/typecheck/lint/build 和最小真实闭环。未执行项标记 `NOT RUN`，不能报告为 `PASS`。
+- **Plan Adjustment under ADR-0043 (2026-12-01):** IAM `user_roles`/role expiry inputs use strict UTC `YYYY-MM-DD` and half-open `[valid_from, valid_to)`; `valid_to` is first inactive date, same-date endpoints are empty/rejected. This overrides any RFC3339 offset examples/tests and IAM authorization-preview as-of calculations below (preview evaluates IAM grants using server UTC date). It does not change non-IAM business DATE algorithms or explicit reporting `as_of` contracts. Follow ADR-0043 plus `docs/superpowers/plans/2026-12-01-v27-remaining-iam-remediation-plan.md` for all IAM time behavior and migration gates.
 - 任何计划外文件、范围扩大或原计划不准确，必须先暂停并追加 `Plan Adjustment` 等待确认。
 
 ---
@@ -2172,9 +2173,33 @@ Status: IN PROGRESS — approved V2.7 execution is continuing in the isolated wo
 
 ### Step 8 verification checkpoint — 2026-12-01
 
-- Implemented code and coupled tests were exercised in the integration worktree; the approved Adjustment 15a updates the directly coupled API test fixture without weakening the assignable-page boundary.
-- Verification: targeted Step 8 and role authorization PHPUnit suite — 80 tests / 1,480 assertions PASS; resource/OpenAPI contract tests — 22 tests / 6,590 assertions PASS; `actions:check` PASS (37 pages, 150 page actions, 92 service actions, 92 write gaps, 8 owned capability gaps); `capability:audit` PASS; `arch:test` PASS with 4 existing dynamic-table warnings; targeted Pint PASS (6 files); targeted PHPStan PASS; frontend `pnpm typecheck` and `pnpm lint` PASS; OpenAPI lint and generated `openapi:check` PASS; `pnpm openapi:validate` valid with 8 warnings; `git diff --check` PASS.
-- Review status: the required independent Step 8 review remains pending because the only listed child route is DeepSeek, which the user explicitly prohibited; no reviewer verdict is inferred from tests.
+- Implemented code and coupled tests were exercised in the integration worktree; Adjustment 15a updated the directly coupled API fixture without weakening the assignable-page boundary.
+- Historical verification before r2: targeted Step 8 and role authorization suites — 80 tests / 1,480 assertions PASS; resource/OpenAPI contracts — 22 tests / 6,590 assertions PASS; `actions:check`, `capability:audit`, `arch:test`, targeted Pint/PHPStan, frontend typecheck/lint, OpenAPI lint/validate/check and diff-check passed.
+- Independent review found Step 8 r2 gaps; fixes committed as `2c1cf152`. Current independent r3 review found USER-preview effective-role parity still missing. Dedicated r3 fix is in progress on branch `v27-step8-r3-fix`; Step 8 is not marked complete until its regression and re-review are green.
+
+### Step 9A independent review checkpoint — 2026-12-01
+
+- Commit `c10ab4eb` implemented atomic role authorization writes; focused suites were reported 14 tests / 149 assertions and coupled suite 66 tests / 1,087 assertions PASS.
+- Independent review verdict: Spec compliance FAIL; Task quality FAIL. Findings: (P1) current `SystemRolesPage` omits required `expected_version` / `catalog_version` and fails every authorization save; (P2) version-0 first publication race because role authorization did not use the shared `CatalogPublicationLock`; (P2) unowned active capabilities could pass the page/service-action ownership guard. CASE/PAYROLL_RUN fixed-anchor existence remains BLOCKED as already recorded by Adjustment 14. Step 9B is addressing backend contract gaps; Step 13 is addressing caller fields.
+
+### Step 12 review checkpoint — 2026-12-01
+
+- Commit `32f10e06` implemented the original Step 12 UI and passed its reported focused suites/build/typecheck/lint.
+- Independent review verdict: Spec compliance FAIL; Task quality FAIL. Findings: DRAFT permissions lacked an activation action; historical uncompiled RETIRED page-action relations could not survive replacement saves; permission metadata updates did not refresh session projection; SYSTEM_ADMIN page mapping did not backfill existing roles.
+- Frontend fixes committed separately: `5a9f0be5` adds DRAFT activation and metadata projection refresh, verified by 26 Vitest / typecheck / lint / HTTP build. UI handling for uncompiled retired history is in progress separately; frontend-only GREEN does not prove server-side preservation.
+- Backend findings remain blocked: the Step 12 worktree vendor autoload points at main, `composer.lock` differs from installed Symfony YAML (8.1.12 vs 8.1.11), and runtime package metadata also includes lock-external Boost/MCP/Roster packages. No PHP tests or backend changes were run by the backend fix agent; it ended BLOCKED without edits. A later deterministic dependency setup or validation in an exact-lock integration runtime is required before closing those server-side findings.
+- Existing SYSTEM_ADMIN single-page repair still requires a RED test, safe additive writer/materialization path and fresh-install/upgrade sequence validation. No review item is treated as complete without re-review.
+
+### Step 15 scope reconciliation — 2026-12-01
+
+- Read-only audit measured `action-disposition.csv`: 250 unique action keys (150 PAGE_ACTION + 92 write-gap dispositions + 8 capability gaps); `docs/audit/2026-11-26-v2-action-gaps.json` measured current 150 page actions, 92 service/write gaps, 8 capability gaps. Step 15's old 147/82 text is stale and must be reconciled by a recorded plan adjustment before implementation.
+- 150 CSV PAGE_ACTION rows equal `docs/generated/action-input.json`; 5 APIs repeat across page contexts; API strings are not unique identifiers.
+- Audit located real current UI calls wrongly classified NO_UI in employee-change requests, notice acknowledge/notifications read, performance review/submit/calibration, training actions and recruitment communications/evaluations/interviews/openings. A further implementation must update only these already-existing controls and their exact action/API contracts; no new business/self-service controls.
+- Step 15 must not retire old user-role mutation routes until Step 10 replacement role-binding API and frontend caller are live in the same integrated contract. Page/OpenAPI/action manifest/generated artifacts have one integration owner and must be updated serially.
+- Read-only audit did not modify code and ran no tests.
+- Additional exact inventory: 30 rows currently marked `NO_UI` have proven live frontend write calls (Employee files/profile/change requests; notice acknowledge/notification read; performance review/calibration/submit; 9 training writes; 4 recruitment detail writes). These are existing management actions, not new self-service scope; their disposition and action gates must be corrected before Step 15 can claim full coverage. Rows with no frontend call stay `NO_UI`.
+- Four export capability gaps are true route/OpenAPI gaps and need real owner-module handlers, format/scope/field/audit tests; do not invent export buttons absent plan disposition.
+- Replacement role-binding/member-change routes and frontend caller are Step 10 prerequisites; keep old split writes live until replacements are tested and integrated, then retire old writes in the same contract/UI change.
 
 When a Step is executed, append:
 

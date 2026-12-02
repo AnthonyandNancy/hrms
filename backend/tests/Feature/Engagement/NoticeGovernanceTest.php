@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Engagement;
 
 use App\Modules\Engagement\Models\Notice;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EngagementFixture;
@@ -217,6 +219,12 @@ final class NoticeGovernanceTest extends PeopleTestCase
 
     private function grantRole(int $userId, string $role): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => $role],
+            ['name' => 'Synthetic '.$role, 'purpose' => 'Notice governance fixture'],
+        );
+        $user = User::query()->findOrFail($userId);
+
         UserRole::query()->create([
             'user_id' => $userId,
             'role_code' => $role,
@@ -224,7 +232,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'valid_to' => '9999-12-31 00:00:00',
             'granted_by' => null,
             'reason' => 'TEST',
-            'auth_version' => 1,
+            'auth_version' => (int) $user->auth_version,
             'created_at' => $this->clock->now(),
         ]);
     }

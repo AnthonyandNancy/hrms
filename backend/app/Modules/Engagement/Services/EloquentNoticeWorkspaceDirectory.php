@@ -33,6 +33,10 @@ final class EloquentNoticeWorkspaceDirectory implements NoticeWorkspaceDirectory
         $notices = Notice::query()
             ->where('status', Notice::STATUS_PUBLISHED)
             ->where('publish_at', '<=', $this->clock->now())
+            ->whereIn('id', static fn ($query) => $query
+                ->select('notice_id')
+                ->from('notice_audience_snapshots')
+                ->where('user_id', $userId))
             ->where(function ($query) use ($acknowledgedIds): void {
                 $query->where('audience_json->type', 'ALL')
                     ->orWhereIn('id', $acknowledgedIds === [] ? [-1] : $acknowledgedIds);
