@@ -84,9 +84,12 @@ function roleFixtures() {
     {
       code: ROLE_CODE,
       name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
       version: 7,
       is_template: false,
       purpose: '用于合成验收的角色',
+      actions: { edit: true, copy: true, delete: true, disable: true, activate: false, assign_users: true },
       capabilities: [
         {
           capability: 'people.employee.manage',
@@ -110,10 +113,23 @@ function roleFixtures() {
       page_count: 0,
       member_count: 1,
     },
+    {
+      code: 'DISABLED_ROLE',
+      name: '停用角色',
+      kind: 'NORMAL',
+      status: 'DISABLED',
+      version: 2,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: false, activate: true, assign_users: true },
+      purpose: '合成停用角色',
+      capabilities: [],
+      page_count: 0,
+      member_count: 0,
+    },
   ]
 }
 
-const ROLE_ACTION_KEYS = ['system.roles.create', 'system.roles.rename', 'system.roles.copy', 'system.roles.delete', 'system.roles.save-authorization']
+const ROLE_ACTION_KEYS = ['system.roles.activate', 'system.roles.create', 'system.roles.rename', 'system.roles.copy', 'system.roles.delete', 'system.roles.disable', 'system.roles.members', 'system.roles.save-authorization']
 const EMPLOYEE_ACTION_KEYS = ['employee.detail.archive']
 
 const orgUnits = [
@@ -128,7 +144,7 @@ function defaultGet(path: string): Promise<unknown> {
     { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', required_capability: 'people.employee.read', detail_of: 'hr-employees', order: 18 },
   ], action_definitions: { 'employee-detail': [{ key: 'employee.detail.archive', label: '归档', capability: 'people.employee.archive', api: 'POST /v1/employees/{id}/archive', ui: 'danger' }] }, catalog_version: 12, read_only: true })
   if (path === '/v1/capabilities') return Promise.resolve({ capabilities: capabilityRows, read_only: true })
-  if (path === `/v1/roles/${ROLE_CODE}/pages`) {
+  if (path === `/v1/roles/${ROLE_CODE}/authorization`) {
     return Promise.resolve({
       role_code: ROLE_CODE,
       version: 7,
@@ -142,11 +158,36 @@ function defaultGet(path: string): Promise<unknown> {
           required_capability: 'people.employee.read',
         },
       ],
-      capabilities: [
+      grants: [
         { capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: 'P0_PUBLIC' },
       ],
     })
   }
+  if (path === `/v1/roles/${ROLE_CODE}`) {
+    return Promise.resolve({
+      code: ROLE_CODE,
+      name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      version: 7,
+      member_count: 1,
+      counts: { members: 1 },
+      capabilities: [
+        { capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: 'P1_INTERNAL' },
+      ],
+    })
+  }
+  if (path === `/v1/roles/${ROLE_CODE}/members`) {
+    return Promise.resolve({
+      role_code: ROLE_CODE,
+      expected_role_version: 7,
+      catalog_version: 12,
+      current: [],
+      history: [],
+    })
+  }
+  if (path === `/v1/roles/${ROLE_CODE}/disable-preview`) return Promise.resolve({ affected_user_count: 1, affected_user_ids: [9] })
+  if (path === '/v1/users') return Promise.resolve({ items: [] })
   if (path === '/v1/org-units/tree') return Promise.resolve({ items: orgUnits })
   return Promise.resolve({})
 }
@@ -342,7 +383,7 @@ describe('role authorization workbench', () => {
     const rolesReads = resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length
     await wrapper.get(`[data-testid="role-authorize-${ROLE_CODE}"]`).trigger('click')
     await flushPromises()
-    const pageReads = resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/pages`).length
+    const pageReads = resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/authorization`).length
     const drawer = wrapper.findComponent(RoleAuthorizationDrawer)
     const tree = drawer.findComponent(RolePageTree)
     expect(tree.props('modelValue')).toEqual(['hr-employees'])
@@ -361,25 +402,27 @@ describe('role authorization workbench', () => {
     expect(wrapper.getComponent(RoleAuthorizationDrawer).emitted('conflict')?.length).toBe(1)
     expect(drawer.text()).toContain('当前输入已保留')
     expect(resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length).toBe(rolesReads)
-    expect(resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/pages`).length).toBe(pageReads)
+    expect(resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/authorization`).length).toBe(pageReads)
     expect(resource.put).toHaveBeenCalledTimes(1)
     expect(tree.props('modelValue')).toEqual([])
     wrapper.unmount()
   })
 
-  it('renders create/rename/copy/delete actions and disables delete for built-in roles with a Chinese hint', async () => {
+  it('renders create/rename/copy/delete and lifecycle actions and submits an empty role without capabilities', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="role-create"]').exists()).toBe(true)
     expect(wrapper.find(`[data-testid="role-edit-${ROLE_CODE}"]`).exists()).toBe(true)
     expect(wrapper.find(`[data-testid="role-edit-SYSTEM_ADMIN"]`).exists()).toBe(true)
-    expect(wrapper.find('[data-testid="role-delete-SYSTEM_ADMIN"]').exists()).toBe(false)
+    expect(wrapper.find(`[data-testid="role-delete-SYSTEM_ADMIN"]`).exists()).toBe(false)
 
     await wrapper.get(`[data-testid="role-row-${ROLE_CODE}"] .el-dropdown button`).trigger('click')
     await flushPromises()
     const menu = document.body
     expect(menu.querySelector(`[data-testid="role-copy-${ROLE_CODE}"]`)).not.toBeNull()
     expect(menu.querySelector(`[data-testid="role-delete-${ROLE_CODE}"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-members-${ROLE_CODE}"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-disable-${ROLE_CODE}"]`)).not.toBeNull()
     await wrapper.get(`[data-testid="role-row-SYSTEM_ADMIN"] .el-dropdown button`).trigger('click')
     await flushPromises()
     expect(menu.querySelector(`[data-testid="role-copy-SYSTEM_ADMIN"]`)).not.toBeNull()
@@ -390,9 +433,68 @@ describe('role authorization workbench', () => {
     const createForm = wrapper.findComponent(FormDialog)
     expect(createForm.props('modelValue')).toBe(true)
     expect(createForm.props('title')).toBe('新增角色')
-    expect(createForm.get('[data-testid="role-create-submit"]').attributes('disabled')).toBeDefined()
-    expect(resource.post).not.toHaveBeenCalled()
-    expect(resource.post).not.toHaveBeenCalled()
+    expect(createForm.get('[data-testid="role-create-submit"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="role-code"]').setValue('EMPTY_ROLE')
+    await wrapper.get('[data-testid="role-name"]').setValue('空角色')
+    await wrapper.get('[data-testid="role-purpose"]').setValue('创建后再配置授权和成员的合成角色。')
+    await createForm.get('[data-testid="role-create-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/roles',
+      expect.objectContaining({
+        code: 'EMPTY_ROLE',
+        name: '空角色',
+        purpose: '创建后再配置授权和成员的合成角色。',
+        kind: 'NORMAL',
+        status: 'ACTIVE',
+        expires_at: null,
+      }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect((resource.post.mock.calls[0]?.[1] as Record<string, unknown>).capabilities).toBeUndefined()
+  })
+
+  it('previews disable impact and confirms role activation through the dedicated lifecycle API', async () => {
+    const wrapper = await mountPage()
+    const page = wrapper.vm as unknown as {
+      lifecyclePreviewCount: number
+      askDisable: (role: Record<string, unknown>) => Promise<void>
+      askActivate: (role: Record<string, unknown>) => void
+      submitLifecycle: () => Promise<void>
+    }
+    const activeRole = {
+      code: ROLE_CODE,
+      name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      version: 7,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: true, activate: false, assign_users: true },
+    }
+
+    await page.askDisable(activeRole)
+    expect(resource.get).toHaveBeenCalledWith(`/v1/roles/${ROLE_CODE}/disable-preview`)
+    expect(page.lifecyclePreviewCount).toBe(1)
+
+    page.askActivate({
+      code: 'DISABLED_ROLE',
+      name: '停用角色',
+      kind: 'NORMAL',
+      status: 'DISABLED',
+      version: 2,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: false, activate: true, assign_users: true },
+    })
+    await flushPromises()
+    await page.submitLifecycle()
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/roles/DISABLED_ROLE/activate',
+      {},
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
   })
 
   it('shows a forbidden state and no mutating controls without iam.role.manage', async () => {

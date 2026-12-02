@@ -10,14 +10,17 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RoleAdminService;
+use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Exceptions\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 final class RoleAdminController
 {
@@ -27,7 +30,13 @@ final class RoleAdminController
         private readonly AdminProtectionGuard $adminProtection,
         private readonly CommandRunner $commands,
         private readonly CatalogPublicationLock $catalogLock,
+        private readonly UserRoleBindingService $roleBindings,
     ) {}
+
+    public function show(string $id): JsonResponse
+    {
+        return ApiResponse::ok($this->roles->detail($id));
+    }
 
     public function store(Request $request): JsonResponse
     {
@@ -247,6 +256,45 @@ final class RoleAdminController
         return $this->respond($result, created: false);
     }
 
+    public function members(string $id): JsonResponse
+    {
+        return ApiResponse::ok($this->roleBindings->membersForRole($id));
+    }
+
+    public function memberChanges(Request $request, string $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $this->assertStrictRawMemberDates($request);
+        $data = $request->validate([
+            'expected_role_version' => ['required', 'integer', 'min:1'],
+            'catalog_version' => ['required', 'integer', 'min:0'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'acknowledge_sod_risk' => ['sometimes', 'boolean'],
+            'changes' => ['required', 'array', 'min:1', 'max:50'],
+            'changes.*.user_id' => ['required', 'integer', 'min:1'],
+            'changes.*.expected_user_version' => ['required', 'integer', 'min:1'],
+            'changes.*.operation' => ['required', 'string', Rule::in(['UPSERT', 'REVOKE'])],
+            'changes.*.binding_id' => ['sometimes', 'string', 'size:26'],
+            'changes.*.parameters' => ['sometimes', 'array'],
+            'changes.*.parameters.*.key' => ['required_with:changes.*.parameters', 'string', 'max:64'],
+            'changes.*.parameters.*.anchor_type' => ['required_with:changes.*.parameters', 'string', Rule::in(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])],
+            'changes.*.parameters.*.anchor_id' => ['required_with:changes.*.parameters', 'integer', 'min:1'],
+            'changes.*.valid_from' => ['required_if:changes.*.operation,UPSERT', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'changes.*.valid_to' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+        ]);
+
+        return ApiResponse::ok($this->roleBindings->replaceMembers(
+            roleCode: $id,
+            expectedRoleVersion: (int) $data['expected_role_version'],
+            catalogVersion: (int) $data['catalog_version'],
+            changes: array_values((array) $data['changes']),
+            reason: (string) $data['reason'],
+            actorUserId: (int) $principal->userId(),
+            request: $request,
+            acknowledgeSodRisk: (bool) ($data['acknowledge_sod_risk'] ?? false),
+        ));
+    }
+
     public function capabilities(Request $request, string $id): JsonResponse
     {
         return ApiResponse::error(
@@ -260,6 +308,30 @@ final class RoleAdminController
                 'role_capabilities_written' => false,
             ],
         );
+    }
+
+    private function assertStrictRawMemberDates(Request $request): void
+    {
+        $payload = json_decode($request->getContent(), true);
+        $changes = is_array($payload) ? ($payload['changes'] ?? null) : null;
+        if (! is_array($changes)) {
+            return;
+        }
+
+        foreach ($changes as $index => $change) {
+            if (! is_array($change)) {
+                continue;
+            }
+
+            foreach (['valid_from', 'valid_to'] as $field) {
+                $value = $change[$field] ?? null;
+                if (is_string($value) && $value !== trim($value)) {
+                    throw new ValidationException([
+                        "changes.{$index}.{$field}" => ['Dates must not contain surrounding whitespace.'],
+                    ]);
+                }
+            }
+        }
     }
 
     private function definition(string $name, string $auditAction): CommandDefinition

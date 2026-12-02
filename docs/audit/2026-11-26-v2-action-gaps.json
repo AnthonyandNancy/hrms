@@ -569,18 +569,6 @@
       "reason": "Authorization impact preview is a read-only Step 8 service operation and is not a page action.",
       "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/roles/{id}/activate",
-      "reason": "Role activation is a role-workbench lifecycle operation; it does not restore revoked memberships.",
-      "owner": "Volume 2 Task 7",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/roles/{id}/disable",
-      "reason": "Role disable is a role-workbench lifecycle operation, called through the role admin API with session revocation and replay.",
-      "owner": "Volume 2 Task 7",
-      "disposition": "SERVICE_ACTION"
     }
   ],
   "capabilityGaps": [

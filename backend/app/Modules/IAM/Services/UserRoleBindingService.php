@@ -119,10 +119,11 @@ final class UserRoleBindingService
         int $actorUserId,
         Request $request,
         bool $acknowledgeSodRisk = false,
+        bool $acquireCatalogLock = true,
     ): array {
         $roleCodes = $this->roleCodesForReplacement($userId, $bindings);
 
-        return $this->catalogLock->run(fn (): array => DB::transaction(function () use (
+        $operation = fn (): array => DB::transaction(function () use (
             $userId,
             $expectedVersion,
             $catalogVersion,
@@ -282,7 +283,268 @@ final class UserRoleBindingService
                 'bindings' => $after,
                 'warnings' => $sodRisks,
             ];
+        }, 3);
+
+        return $acquireCatalogLock ? $this->catalogLock->run($operation) : $operation();
+    }
+
+    /**
+     * @return array{role_code:string,expected_role_version:int,catalog_version:int,current:list<array<string,mixed>>,history:list<array<string,mixed>>}
+     */
+    public function membersForRole(string $roleCode): array
+    {
+        $role = Role::query()->whereKey(strtoupper(trim($roleCode)))->first();
+        if (! $role instanceof Role) {
+            throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+        }
+
+        $today = $this->clock->now()->utc()->toDateString();
+        $roleExpiry = $role->expires_at instanceof \Carbon\CarbonInterface
+            ? $role->expires_at->utc()->toDateString()
+            : null;
+        $current = [];
+        $history = [];
+
+        foreach (UserRole::query()
+            ->where('role_code', (string) $role->code)
+            ->with(['user', 'anchors'])
+            ->orderBy('user_id')
+            ->orderBy('id')
+            ->get() as $binding) {
+            $user = $binding->user;
+            $row = $this->bindingPayload($binding);
+            $row['user_id'] = $user === null ? (int) $binding->user_id : (int) $user->id;
+            $row['username'] = $user === null ? '' : (string) $user->username;
+            $row['display_name'] = $user === null ? (string) $binding->user_id : $this->displayName($user);
+            $row['user_auth_version'] = $user === null ? null : (int) $user->auth_version;
+            $isCurrent = $user instanceof User
+                && (int) $binding->auth_version === (int) $user->auth_version
+                && (string) $binding->state === 'ACTIVE'
+                && $binding->revoked_at === null
+                && BindingValidity::isActiveOn(
+                    CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateString(),
+                    $binding->valid_to === null
+                        ? null
+                        : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateString(),
+                    $today,
+                )
+                && (string) $role->status === 'ACTIVE'
+                && ($roleExpiry === null || $roleExpiry > $today);
+
+            if ($isCurrent) {
+                $current[] = $row;
+            } else {
+                $history[] = $row;
+            }
+        }
+
+        return [
+            'role_code' => (string) $role->code,
+            'expected_role_version' => (int) $role->version,
+            'catalog_version' => $this->catalogVersion(),
+            'current' => $current,
+            'history' => $history,
+        ];
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $changes
+     * @return array{role_code:string,expected_role_version:int,affected_user_ids:list<int>,results:list<array<string,mixed>>}
+     */
+    public function replaceMembers(
+        string $roleCode,
+        int $expectedRoleVersion,
+        int $catalogVersion,
+        array $changes,
+        string $reason,
+        int $actorUserId,
+        Request $request,
+        bool $acknowledgeSodRisk = false,
+    ): array {
+        $code = strtoupper(trim($roleCode));
+
+        return $this->catalogLock->run(fn (): array => DB::transaction(function () use (
+            $code,
+            $expectedRoleVersion,
+            $catalogVersion,
+            $changes,
+            $reason,
+            $actorUserId,
+            $request,
+            $acknowledgeSodRisk,
+        ): array {
+            $role = Role::query()->whereKey($code)->lockForUpdate()->first();
+            if (! $role instanceof Role) {
+                throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+            }
+            if ((int) $role->version !== $expectedRoleVersion) {
+                throw new ConflictException('The role changed since its members were loaded.', [
+                    'reason' => 'ROLE_VERSION_CONFLICT',
+                    'expected_role_version' => $expectedRoleVersion,
+                    'current_role_version' => (int) $role->version,
+                ]);
+            }
+
+            $userIds = array_values(array_unique(array_map(
+                static fn (array $change): int => (int) ($change['user_id'] ?? 0),
+                $changes,
+            )));
+            sort($userIds);
+            /** @var Collection<int,User> $users */
+            $users = User::query()
+                ->whereIn('id', $userIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy(static fn (User $user): int => (int) $user->id);
+            if ($users->count() !== count($userIds)) {
+                throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+            }
+
+            /** @var array<int,array{user:User,expected_version:int,changes:list<array<string,mixed>>}> $grouped */
+            $grouped = [];
+            foreach ($changes as $change) {
+                $userId = (int) ($change['user_id'] ?? 0);
+                $user = $users->get($userId);
+                if (! $user instanceof User) {
+                    throw new \App\Shared\Exceptions\NotFoundOrForbiddenException;
+                }
+                $expectedVersion = (int) ($change['expected_user_version'] ?? 0);
+                if (isset($grouped[$userId]) && $grouped[$userId]['expected_version'] !== $expectedVersion) {
+                    throw new ValidationException(
+                        ['changes' => ['All changes for one user must use the same expected_user_version.']],
+                        'The given data was invalid.',
+                        ['reason' => 'USER_VERSION_CONFLICT'],
+                    );
+                }
+                $grouped[$userId] ??= ['user' => $user, 'expected_version' => $expectedVersion, 'changes' => []];
+                $grouped[$userId]['changes'][] = $change;
+            }
+            ksort($grouped);
+
+            $affectedUserIds = [];
+            $results = [];
+            foreach ($grouped as $userId => $group) {
+                $writable = UserRole::query()
+                    ->where('user_id', $userId)
+                    ->where('auth_version', (int) $group['user']->auth_version)
+                    ->where('state', 'ACTIVE')
+                    ->whereNull('revoked_at')
+                    ->with(['role', 'anchors'])
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->filter(fn (UserRole $row): bool => $this->isCurrentWritableBinding($row))
+                    ->values();
+
+                /** @var list<array<string,mixed>> $bindings */
+                $bindings = $writable->map(fn (UserRole $row): array => [
+                    'binding_id' => (string) $row->binding_key,
+                    'role_code' => (string) $row->role_code,
+                    'parameters' => $row->anchors->map(static fn (UserRoleAnchor $anchor): array => [
+                        'key' => (string) $anchor->parameter_key,
+                        'anchor_type' => (string) $anchor->anchor_type,
+                        'anchor_id' => (int) $anchor->anchor_id,
+                    ])->values()->all(),
+                    'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc()->toDateString(),
+                    'valid_to' => $row->valid_to === null
+                        ? null
+                        : CarbonImmutable::parse((string) $row->valid_to)->utc()->toDateString(),
+                ])->values()->all();
+
+                foreach ($group['changes'] as $change) {
+                    $operation = strtoupper((string) ($change['operation'] ?? ''));
+                    $bindingId = isset($change['binding_id']) ? strtoupper(trim((string) $change['binding_id'])) : '';
+                    $index = $bindingId === '' ? null : $this->bindingIndex($bindings, $bindingId);
+
+                    if ($operation === 'REVOKE') {
+                        if ($index === null || $bindings[$index]['role_code'] !== $code) {
+                            throw new ValidationException(
+                                ['changes' => ['The binding to revoke is not a current binding for this role.']],
+                                'The given data was invalid.',
+                                ['reason' => 'MEMBER_BINDING_NOT_CURRENT'],
+                            );
+                        }
+                        array_splice($bindings, $index, 1);
+
+                        continue;
+                    }
+
+                    $replacement = [
+                        'role_code' => $code,
+                        'parameters' => array_values((array) ($change['parameters'] ?? [])),
+                        'valid_from' => (string) ($change['valid_from'] ?? ''),
+                        'valid_to' => $change['valid_to'] ?? null,
+                    ];
+                    if ($index !== null) {
+                        if ($bindings[$index]['role_code'] !== $code) {
+                            throw new ValidationException(
+                                ['changes' => ['The binding to update is not a current binding for this role.']],
+                                'The given data was invalid.',
+                                ['reason' => 'MEMBER_BINDING_NOT_CURRENT'],
+                            );
+                        }
+                        $bindings[$index] = ['binding_id' => $bindingId, ...$replacement];
+
+                        continue;
+                    }
+                    if ($bindingId !== '') {
+                        throw new ValidationException(
+                            ['changes' => ['The binding to update is not a current writable binding.']],
+                            'The given data was invalid.',
+                            ['reason' => 'MEMBER_BINDING_NOT_CURRENT'],
+                        );
+                    }
+
+                    $bindings[] = $replacement;
+                }
+
+                $result = $this->replace(
+                    userId: $userId,
+                    expectedVersion: (int) $group['expected_version'],
+                    catalogVersion: $catalogVersion,
+                    bindings: $bindings,
+                    reason: $reason,
+                    actorUserId: $actorUserId,
+                    request: $request,
+                    acknowledgeSodRisk: $acknowledgeSodRisk,
+                    acquireCatalogLock: false,
+                );
+                $affectedUserIds[] = $userId;
+                $results[] = $result;
+            }
+
+            $this->audit->record(
+                actorUserId: $actorUserId,
+                action: 'iam.role.members.changed',
+                aggregateType: 'role',
+                aggregateId: $code,
+                before: ['expected_role_version' => $expectedRoleVersion],
+                after: ['affected_user_ids' => $affectedUserIds],
+                metadata: ['reason' => $reason, 'catalog_version' => $catalogVersion],
+            );
+
+            return [
+                'role_code' => $code,
+                'expected_role_version' => $expectedRoleVersion,
+                'affected_user_ids' => $affectedUserIds,
+                'results' => $results,
+            ];
         }, 3));
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $bindings
+     */
+    private function bindingIndex(array $bindings, string $bindingId): ?int
+    {
+        foreach ($bindings as $index => $binding) {
+            if (strtoupper((string) ($binding['binding_id'] ?? '')) === $bindingId) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     /**

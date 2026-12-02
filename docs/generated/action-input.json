@@ -332,6 +332,36 @@
     },
     {
       "pageCode": "system-roles",
+      "key": "system.roles.activate",
+      "label": "启用角色",
+      "capability": "iam.role.manage",
+      "api": "POST /v1/roles/{id}/activate",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION"
+    },
+    {
+      "pageCode": "system-roles",
+      "key": "system.roles.disable",
+      "label": "停用角色",
+      "capability": "iam.role.manage",
+      "api": "POST /v1/roles/{id}/disable",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION"
+    },
+    {
+      "pageCode": "system-roles",
+      "key": "system.roles.members",
+      "label": "维护角色成员",
+      "capability": "iam.user.assign-roles",
+      "api": "POST /v1/roles/{id}/member-changes",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION"
+    },
+    {
+      "pageCode": "system-roles",
       "key": "system.roles.save-authorization",
       "label": "保存角色授权",
       "capability": "iam.role.manage",

@@ -4557,6 +4557,40 @@ export interface paths {
         patch: operations["reportingSubscriptionsUpdate"];
         trace?: never;
     };
+    "/v1/roles/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read current and historical role member bindings */
+        get: operations["listRoleMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/member-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically upsert or revoke role memberships across users */
+        post: operations["changeRoleMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roles": {
         parameters: {
             query?: never;
@@ -4692,7 +4726,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read role details, authorization counts and lifecycle actions */
+        get: operations["getRole"];
         put?: never;
         post?: never;
         /**
@@ -20079,6 +20114,73 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listRoleMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    changeRoleMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_role_version: number;
+                    catalog_version: number;
+                    reason: string;
+                    /** @default false */
+                    acknowledge_sod_risk?: boolean;
+                    changes: {
+                        user_id: number;
+                        expected_user_version: number;
+                        /** @enum {string} */
+                        operation: "UPSERT" | "REVOKE";
+                        binding_id?: string;
+                        parameters?: {
+                            key: string;
+                            /** @enum {string} */
+                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+                            anchor_id: number;
+                        }[];
+                        /** Format: date */
+                        valid_from?: string;
+                        /** Format: date */
+                        valid_to?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
     listRoles: {
         parameters: {
             query?: never;
@@ -20324,6 +20426,25 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     deleteRole: {

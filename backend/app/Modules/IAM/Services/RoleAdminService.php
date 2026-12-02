@@ -316,6 +316,12 @@ final class RoleAdminService
         });
     }
 
+    /** @return array<string, mixed> */
+    public function detail(string $roleCode): array
+    {
+        return $this->listRow($this->getRole($roleCode));
+    }
+
     /** @return list<array<string, mixed>> */
     public function list(): array
     {

@@ -1,0 +1,151 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import ElementPlus from 'element-plus'
+import RoleMembersDrawer from '@/modules/platform/components/RoleMembersDrawer.vue'
+
+const resource = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+}))
+
+vi.mock('@/api/resourceClient', () => ({
+  resourceGet: resource.get,
+  resourcePost: resource.post,
+}))
+
+const existingBinding = {
+  binding_id: '01J00000000000000000000002',
+  user_id: 2,
+  username: 'member.two',
+  display_name: '成员二',
+  parameters: [],
+  valid_from: '2026-11-23',
+  valid_to: null,
+  granted_by: 1,
+  state: 'ACTIVE',
+  user_auth_version: 2,
+}
+
+beforeEach(() => {
+  resource.get.mockReset()
+  resource.post.mockReset()
+  resource.get.mockImplementation(async (path: string) => {
+    if (path === '/v1/roles/MEMBER_ROLE/members') {
+      return {
+        role_code: 'MEMBER_ROLE',
+        expected_role_version: 2,
+        catalog_version: 12,
+        current: [existingBinding],
+        history: [],
+      }
+    }
+    if (path === '/v1/roles/MEMBER_ROLE') {
+      return {
+        code: 'MEMBER_ROLE',
+        version: 2,
+        member_count: 1,
+        counts: { members: 1 },
+        capabilities: [
+          {
+            capability: 'people.employee.read',
+            anchor_type: 'COMPANY',
+            anchor_mode: 'FIXED',
+            anchor_key: '0',
+            anchor_id: null,
+            field_profile: 'P1_INTERNAL',
+          },
+        ],
+      }
+    }
+    if (path === '/v1/users') {
+      return {
+        items: [
+          {
+            id: 3,
+            username: 'member.three',
+            display_name: '成员三',
+            row_version: 3,
+            status: 'ACTIVE',
+          },
+        ],
+      }
+    }
+    throw new Error(`Unexpected request ${path}`)
+  })
+  resource.post.mockResolvedValue({})
+})
+
+describe('role member drawer', () => {
+  it('loads current members, adds and revokes users, and saves one atomic change set', async () => {
+    const wrapper = mount(RoleMembersDrawer, {
+      attachTo: document.body,
+      props: {
+        roleCode: 'MEMBER_ROLE',
+        roleName: '成员角色',
+        roleVersion: 2,
+        open: true,
+        editable: true,
+      },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+
+    expect(resource.get).toHaveBeenCalledWith('/v1/roles/MEMBER_ROLE/members')
+    expect(resource.get).toHaveBeenCalledWith('/v1/roles/MEMBER_ROLE')
+    expect(wrapper.text()).toContain('成员二')
+    expect(wrapper.text()).toContain('当前成员 1 人')
+
+    const userSelect = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((select) => String(select.props('placeholder') ?? '').includes('输入账号'))
+    expect(userSelect).toBeDefined()
+    await userSelect?.props('remoteMethod')('成员三')
+    await flushPromises()
+    userSelect?.vm.$emit('update:modelValue', 3)
+    await flushPromises()
+    await wrapper.get('[data-testid="member-add"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get(`[data-testid="member-revoke-${existingBinding.binding_id}"]`).trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="member-pending"]').text()).toContain('2 项')
+
+    await wrapper.get('[data-testid="member-reason"]').setValue('调整角色成员')
+    await wrapper.get('[data-testid="member-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledTimes(1)
+    const [path, body, options] = resource.post.mock.calls[0] as [
+      string,
+      {
+        expected_role_version: number
+        catalog_version: number
+        reason: string
+        changes: Array<Record<string, unknown>>
+      },
+      Record<string, unknown>,
+    ]
+    expect(path).toBe('/v1/roles/MEMBER_ROLE/member-changes')
+    expect(body.expected_role_version).toBe(2)
+    expect(body.catalog_version).toBe(12)
+    expect(body.reason).toBe('调整角色成员')
+    expect(options.idempotencyKey).toEqual(expect.any(String))
+    expect(body.changes).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        user_id: 3,
+        expected_user_version: 3,
+        operation: 'UPSERT',
+        parameters: [],
+        valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        valid_to: null,
+      }),
+      {
+        user_id: 2,
+        expected_user_version: 2,
+        operation: 'REVOKE',
+        binding_id: existingBinding.binding_id,
+      },
+    ]))
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})

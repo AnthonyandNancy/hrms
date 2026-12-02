@@ -2038,6 +2038,20 @@
     "system-roles": [
       {
         "pageCode": "system-roles",
+        "key": "system.roles.activate",
+        "label": "启用角色",
+        "capability": "iam.role.manage",
+        "api": "POST /v1/roles/{id}/activate",
+        "ui": "secondary",
+        "confirm": "none",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-roles",
         "key": "system.roles.copy",
         "label": "复制角色",
         "capability": "iam.role.manage",
@@ -2077,6 +2091,34 @@
           "COMPANY"
         ],
         "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-roles",
+        "key": "system.roles.disable",
+        "label": "停用角色",
+        "capability": "iam.role.manage",
+        "api": "POST /v1/roles/{id}/disable",
+        "ui": "danger",
+        "confirm": "danger",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-roles",
+        "key": "system.roles.members",
+        "label": "维护角色成员",
+        "capability": "iam.user.assign-roles",
+        "api": "POST /v1/roles/{id}/member-changes",
+        "ui": "secondary",
+        "confirm": "none",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P2_SENSITIVE"
       },
       {
         "pageCode": "system-roles",

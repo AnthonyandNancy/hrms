@@ -64,8 +64,14 @@ const pagedRoles = computed(() => filteredRoles.value.slice((page.value - 1) * p
 const isProtected = (role: PlatformRow) => role.protected === true || rowText(role, 'code', '').toUpperCase() === 'SUPER_ADMIN'
 const currentRoleVersion = computed(() => Number(selectedRole.value?.version ?? 1))
 const formTitle = computed(() => ({ create: '新增角色', edit: '编辑角色', copy: '复制角色' })[formMode.value])
-const formTitleHelp = computed(() => formMode.value === 'create' ? '当前角色创建接口要求至少一项授权。空角色创建需等待 Step 9B 接口完成。' : formMode.value === 'copy' ? '复制授权不会复制角色成员。' : '角色编号保持不变。')
-const formBlocked = computed(() => formMode.value === 'create')
+const formTitleHelp = computed(() => formMode.value === 'create' ? '空角色创建后，再通过授权与成员维护完成闭环。' : formMode.value === 'copy' ? '复制授权不会复制角色成员。' : '角色编号保持不变，状态通过生命周期操作调整。')
+const lifecycleOpen = ref(false)
+const lifecycleLoading = ref(false)
+const lifecycleError = ref('')
+const lifecyclePreviewCount = ref(0)
+const lifecycleReason = ref('')
+const lifecycleTarget = ref<{ kind: 'disable' | 'activate'; role: PlatformRow } | null>(null)
+const lifecycleTitle = computed(() => lifecycleTarget.value?.kind === 'disable' ? '停用角色' : '启用角色')
 const expectedReferenceText = computed(() => {
   const target = deleteTarget.value
   if (!target) return ''
@@ -87,8 +93,63 @@ function openEdit(role: PlatformRow) { if (!allowed('system.roles.rename') || is
 function openCopy(role: PlatformRow) { if (!allowed('system.roles.copy')) return; selectedRole.value = role; formMode.value = 'copy'; formError.value = ''; Object.assign(form, { code: '', name: `${rowText(role, 'name', rowText(role, 'code'))}（副本）`, purpose: rowText(role, 'purpose', ''), kind: 'NORMAL', status: 'ACTIVE', temporary: false, expires_at: '' }); formOpen.value = true }
 function openAuthorization(role: PlatformRow) { selectedRole.value = role; authorizationConflict.value = ''; authOpen.value = true }
 function onAuthorizationConflict(reason: string) { authorizationConflict.value = reason }
-function openMembers(role: PlatformRow) { selectedRole.value = role; membersOpen.value = true }
+function openMembers(role: PlatformRow) {
+  if (!allowed('system.roles.members') || isProtected(role) || (role.actions as PlatformRow | undefined)?.assign_users === false) return
+  selectedRole.value = role
+  membersOpen.value = true
+}
 function openDelete(role: PlatformRow) { if (!allowed('system.roles.delete') || isProtected(role) || (role.actions && (role.actions as PlatformRow).delete === false)) return; deleteTarget.value = role; deleteError.value = ''; confirmDelete.value = true }
+async function askDisable(role: PlatformRow): Promise<void> {
+  if (!allowed('system.roles.disable') || isProtected(role) || rowText(role, 'status', '') !== 'ACTIVE') return
+  lifecycleTarget.value = { kind: 'disable', role }
+  lifecyclePreviewCount.value = 0
+  lifecycleReason.value = ''
+  lifecycleError.value = ''
+  lifecycleOpen.value = true
+  lifecycleLoading.value = true
+  try {
+    const preview = await resourceGet<unknown>(`/v1/roles/${encodeURIComponent(rowText(role, 'code', ''))}/disable-preview`)
+    const record = (preview && typeof preview === 'object' ? preview : {}) as PlatformRow
+    lifecyclePreviewCount.value = Number(record.affected_user_count ?? 0)
+  } catch (reason) {
+    lifecycleError.value = errorCopy(reason)
+  } finally {
+    lifecycleLoading.value = false
+  }
+}
+function askActivate(role: PlatformRow): void {
+  if (!allowed('system.roles.activate') || isProtected(role) || !['DRAFT', 'DISABLED'].includes(rowText(role, 'status', ''))) return
+  lifecycleTarget.value = { kind: 'activate', role }
+  lifecyclePreviewCount.value = 0
+  lifecycleReason.value = ''
+  lifecycleError.value = ''
+  lifecycleOpen.value = true
+}
+async function submitLifecycle(): Promise<void> {
+  const target = lifecycleTarget.value
+  if (!target || lifecycleLoading.value) return
+  if (target.kind === 'disable' && lifecycleReason.value.trim().length < 3) {
+    lifecycleError.value = '停用原因至少需要 3 个字符。'
+    return
+  }
+  lifecycleLoading.value = true
+  lifecycleError.value = ''
+  try {
+    const code = encodeURIComponent(rowText(target.role, 'code', ''))
+    await resourcePost(
+      `/v1/roles/${code}/${target.kind}`,
+      target.kind === 'disable' ? { reason: lifecycleReason.value.trim() } : {},
+      { idempotencyKey: nextIdempotencyKey(`role-${target.kind}-${code}`) },
+    )
+    lifecycleOpen.value = false
+    message.value = target.kind === 'disable' ? '角色已停用，当前成员关系已失效。' : '角色已启用；历史成员不会自动恢复。'
+    await load()
+  } catch (reason) {
+    lifecycleError.value = errorCopy(reason)
+  } finally {
+    lifecycleLoading.value = false
+  }
+}
 function validForm(): boolean {
   if (form.name.trim().length < 3) { formError.value = '角色名称至少需要 3 个字符。'; return false }
   if (form.purpose.trim().length < 8) { formError.value = '请填写至少 8 个字符的角色用途。'; return false }
@@ -97,13 +158,27 @@ function validForm(): boolean {
   return true
 }
 async function submitForm(): Promise<void> {
-  if (!validForm() || formBlocked.value || formSaving.value) return
+  if (!validForm() || formSaving.value) return
   formSaving.value = true; formError.value = ''
   try {
-    const body = { name: form.name.trim(), purpose: form.purpose.trim() }
-    if (formMode.value === 'edit') await resourcePatch(`/v1/roles/${encodeURIComponent(form.code)}`, body, { idempotencyKey: nextIdempotencyKey(`role-rename-${form.code}`) })
-    else await resourcePost(`/v1/roles/${encodeURIComponent(rowText(selectedRole.value ?? {}, 'code', ''))}/copy`, { code: form.code.trim().toUpperCase(), ...body }, { idempotencyKey: nextIdempotencyKey(`role-copy-${form.code}`) })
-    formOpen.value = false; message.value = formMode.value === 'edit' ? '角色信息已更新。' : '角色已复制，成员不会一并复制。'; await load()
+    const kind = form.temporary ? 'TEMPORARY' : 'NORMAL'
+    const expiresAt = form.temporary ? form.expires_at : null
+    const body = { name: form.name.trim(), purpose: form.purpose.trim(), kind, expires_at: expiresAt }
+    if (formMode.value === 'edit') {
+      await resourcePatch(`/v1/roles/${encodeURIComponent(form.code)}`, body, { idempotencyKey: nextIdempotencyKey(`role-rename-${form.code}`) })
+    } else if (formMode.value === 'copy') {
+      await resourcePost(`/v1/roles/${encodeURIComponent(rowText(selectedRole.value ?? {}, 'code', ''))}/copy`, { code: form.code.trim().toUpperCase(), ...body }, { idempotencyKey: nextIdempotencyKey(`role-copy-${form.code}`) })
+    } else {
+      await resourcePost('/v1/roles', {
+        code: form.code.trim().toUpperCase(),
+        ...body,
+        status: form.status,
+        reason: '角色工作台创建角色',
+      }, { idempotencyKey: nextIdempotencyKey(`role-create-${form.code}`) })
+    }
+    formOpen.value = false
+    message.value = formMode.value === 'edit' ? '角色信息已更新。' : formMode.value === 'copy' ? '角色已复制，成员不会一并复制。' : '空角色已创建，请继续配置授权与成员。'
+    await load()
   } catch (reason) { formError.value = errorCopy(reason) }
   finally { formSaving.value = false }
 }
@@ -162,9 +237,10 @@ onMounted(load)
               <el-dropdown trigger="click">
                 <el-button link>更多<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button><template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item :disabled="isProtected(row as PlatformRow) || (row.actions as PlatformRow | undefined)?.assign_users === false" :data-testid="`role-members-${rowText(row as PlatformRow, 'code', '')}`" @click="openMembers(row as PlatformRow)">分配用户（接口待 Step 10）</el-dropdown-item>
+                    <ActionGate page-code="system-roles" action-key="system.roles.members"><el-dropdown-item :disabled="isProtected(row as PlatformRow) || (row.actions as PlatformRow | undefined)?.assign_users === false" :data-testid="`role-members-${rowText(row as PlatformRow, 'code', '')}`" @click="openMembers(row as PlatformRow)">分配用户</el-dropdown-item></ActionGate>
                     <ActionGate page-code="system-roles" action-key="system.roles.copy"><el-dropdown-item :data-testid="`role-copy-${rowText(row as PlatformRow, 'code', '')}`" @click="openCopy(row as PlatformRow)">复制</el-dropdown-item></ActionGate>
-                    <el-dropdown-item disabled :data-testid="`role-status-unavailable-${rowText(row as PlatformRow, 'code', '')}`" title="当前基线无 disable/activate 接口">{{ rowText(row as PlatformRow, 'status') === 'ACTIVE' ? '停用' : '恢复' }}（接口待 Step 9B）</el-dropdown-item>
+                    <ActionGate page-code="system-roles" action-key="system.roles.disable"><el-dropdown-item v-if="rowText(row as PlatformRow, 'status') === 'ACTIVE' && !isProtected(row as PlatformRow)" :data-testid="`role-disable-${rowText(row as PlatformRow, 'code', '')}`" @click="askDisable(row as PlatformRow)">停用</el-dropdown-item></ActionGate>
+                    <ActionGate page-code="system-roles" action-key="system.roles.activate"><el-dropdown-item v-if="['DRAFT', 'DISABLED'].includes(rowText(row as PlatformRow, 'status')) && !isProtected(row as PlatformRow)" :data-testid="`role-activate-${rowText(row as PlatformRow, 'code', '')}`" @click="askActivate(row as PlatformRow)">恢复</el-dropdown-item></ActionGate>
                     <ActionGate page-code="system-roles" action-key="system.roles.delete"><el-dropdown-item v-if="!isProtected(row as PlatformRow) && (row.actions as PlatformRow | undefined)?.delete !== false" class="danger-item" :data-testid="`role-delete-${rowText(row as PlatformRow, 'code', '')}`" @click="openDelete(row as PlatformRow)">删除</el-dropdown-item></ActionGate>
                   </el-dropdown-menu>
                 </template>
@@ -176,7 +252,7 @@ onMounted(load)
       </div>
     </section>
 
-    <FormDialog v-model="formOpen" :title="formTitle" :dirty="true" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" :disabled="formBlocked" data-testid="role-form-dialog" @confirm="submitForm">
+    <FormDialog v-model="formOpen" :title="formTitle" :dirty="true" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" data-testid="role-form-dialog" @confirm="submitForm">
       <p class="muted">{{ formTitleHelp }}</p>
       <BusinessForm :model="form" :columns="2" @submit="submitForm">
         <BusinessField v-if="formMode !== 'edit'" label="稳定编号" prop="code"><el-input v-model="form.code" maxlength="64" data-testid="role-code" placeholder="例如 HR_SPECIALIST" /></BusinessField>
@@ -184,13 +260,22 @@ onMounted(load)
         <BusinessField label="用途说明" prop="purpose" :span="2"><el-input v-model="form.purpose" type="textarea" maxlength="255" data-testid="role-purpose" /></BusinessField>
         <template v-if="formMode !== 'edit'"><BusinessField label="是否临时" prop="temporary"><el-switch v-model="form.temporary" data-testid="role-temporary" /></BusinessField><BusinessField v-if="form.temporary" label="有效期至" prop="expires_at"><el-date-picker v-model="form.expires_at" type="date" value-format="YYYY-MM-DD" :disabled-date="(date: Date) => date.toISOString().slice(0, 10) < todayBusinessDate()" data-testid="role-expires-at" /></BusinessField><BusinessField label="状态" prop="status"><el-select v-model="form.status" data-testid="role-status"><el-option label="启用" value="ACTIVE" /><el-option label="草稿" value="DRAFT" /></el-select></BusinessField></template>
       </BusinessForm>
-      <p v-if="formBlocked" class="inline-warning" role="status">当前 Step 9 创建接口要求 capabilities 至少一项；为了不伪造绕过请求，这里不提交空授权。等待 Step 9B 空角色接口支持。</p>
-      <template #footer="{ confirm, cancel, loading: isLoading }"><div class="form-dialog__footer"><el-button :disabled="isLoading" @click="cancel">取消</el-button><el-button type="primary" :loading="isLoading" :disabled="formBlocked || (formMode === 'copy' ? !allowed('system.roles.copy') : formMode === 'edit' ? !allowed('system.roles.rename') : !allowed('system.roles.create'))" :data-testid="formMode === 'edit' ? 'role-form-confirm' : 'role-create-submit'" @click="confirm">{{ formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色' }}</el-button></div></template>
+      <template #footer="{ confirm, cancel, loading: isLoading }"><div class="form-dialog__footer"><el-button :disabled="isLoading" @click="cancel">取消</el-button><el-button type="primary" :loading="isLoading" :disabled="formMode === 'copy' ? !allowed('system.roles.copy') : formMode === 'edit' ? !allowed('system.roles.rename') : !allowed('system.roles.create')" :data-testid="formMode === 'edit' ? 'role-form-confirm' : 'role-create-submit'" @click="confirm">{{ formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色' }}</el-button></div></template>
+    </FormDialog>
+
+    <FormDialog v-model="lifecycleOpen" :title="lifecycleTitle" :confirm-loading="lifecycleLoading" :submit-error="lifecycleError" :confirm-text="lifecycleTarget?.kind === 'disable' ? '确认停用' : '确认启用'" data-testid="role-lifecycle-dialog" @confirm="submitLifecycle">
+      <div v-if="lifecycleTarget">
+        <p v-if="lifecycleTarget.kind === 'disable'">停用后，当前 {{ lifecyclePreviewCount }} 个成员的关系将失效且不会自动恢复；历史记录保留。</p>
+        <p v-else>启用只恢复角色定义，不会恢复已撤销的历史成员。</p>
+        <BusinessForm v-if="lifecycleTarget.kind === 'disable'" :model="{ reason: lifecycleReason }" :columns="1">
+          <BusinessField label="停用原因" prop="reason"><el-input v-model="lifecycleReason" maxlength="255" data-testid="role-lifecycle-reason" /></BusinessField>
+        </BusinessForm>
+      </div>
     </FormDialog>
 
     <el-dialog v-model="confirmDelete" title="删除角色" width="min(520px, calc(100vw - 32px))" :close-on-click-modal="false" data-testid="role-delete-dialog"><p v-if="deleteTarget">确定删除 <strong>{{ rowText(deleteTarget, 'name') }}</strong>（<code>{{ rowText(deleteTarget, 'code') }}</code>）？</p><p class="inline-warning">{{ expectedReferenceText }}</p><p v-if="deleteError" role="alert" class="inline-error">{{ deleteError }}</p><template #footer><el-button :disabled="deleting" @click="confirmDelete = false">取消</el-button><el-button type="danger" :loading="deleting" @click="removeRole">确认删除</el-button></template></el-dialog>
     <RoleAuthorizationDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-version="currentRoleVersion" :open="authOpen" :editable="allowed('system.roles.save-authorization') && (selectedRole.actions as PlatformRow | undefined)?.edit !== false && !isProtected(selectedRole)" @update:open="authOpen = $event" @saved="markAuthorizationSaved" @conflict="onAuthorizationConflict" />
-    <RoleMembersDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-name="rowText(selectedRole, 'name', '')" :open="membersOpen" @update:open="membersOpen = $event" />
+    <RoleMembersDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-name="rowText(selectedRole, 'name', '')" :role-version="currentRoleVersion" :open="membersOpen" :editable="allowed('system.roles.members') && !isProtected(selectedRole)" @update:open="membersOpen = $event" @saved="markAuthorizationSaved" />
   </main>
 </template>
 

@@ -259,6 +259,296 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('user_roles', ['id' => $ended->id, 'state' => 'ACTIVE']);
     }
 
+    public function test_role_detail_returns_versions_capabilities_and_member_counts(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('DETAIL_ROLE', (int) $actor->id);
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => $this->clock->now()]);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $member = User::factory()->create(['auth_version' => 1]);
+        UserRole::query()->create([
+            'user_id' => (int) $member->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => null,
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic detail member.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->getJson('/v1/roles/DETAIL_ROLE', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.code', 'DETAIL_ROLE')
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.protected', false)
+            ->assertJsonPath('data.page_count', 1)
+            ->assertJsonPath('data.member_count', 1)
+            ->assertJsonPath('data.active_member_count', 1)
+            ->assertJsonPath('data.capability_count', 1)
+            ->assertJsonPath('data.capabilities.0.capability', 'people.employee.read');
+    }
+
+    public function test_role_members_projection_separates_current_and_historical_bindings(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('MEMBER_READ_ROLE', (int) $actor->id);
+        $currentUser = User::factory()->create([
+            'username' => 'member.current',
+            'display_name' => 'Current Member',
+            'auth_version' => 1,
+        ]);
+        $futureUser = User::factory()->create(['username' => 'member.future', 'auth_version' => 1]);
+        $revokedUser = User::factory()->create(['username' => 'member.revoked', 'auth_version' => 1]);
+        $current = UserRole::query()->create([
+            'user_id' => (int) $currentUser->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => null,
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic current member.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $futureUser->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-12-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic future member.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        UserRole::query()->create([
+            'user_id' => (int) $revokedUser->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic revoked member.',
+            'auth_version' => 1,
+            'state' => 'REVOKED',
+            'revoked_at' => $this->clock->now(),
+            'revoked_by' => (int) $actor->id,
+            'row_version' => 2,
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->getJson('/v1/roles/MEMBER_READ_ROLE/members', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.role_code', 'MEMBER_READ_ROLE')
+            ->assertJsonPath('data.expected_role_version', 1)
+            ->assertJsonPath('data.current.0.binding_id', (string) $current->binding_key)
+            ->assertJsonPath('data.current.0.user_id', (int) $currentUser->id)
+            ->assertJsonPath('data.current.0.username', 'member.current')
+            ->assertJsonPath('data.current.0.display_name', 'Current Member')
+            ->assertJsonPath('data.current.0.valid_from', '2026-11-23')
+            ->assertJsonPath('data.current.0.valid_to', null)
+            ->assertJsonCount(2, 'data.history');
+    }
+
+    public function test_role_member_changes_replace_two_users_in_one_replay_and_keep_history(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('MEMBER_BATCH_ROLE', (int) $actor->id);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $add = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $remove = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $removedBinding = UserRole::query()->create([
+            'user_id' => (int) $remove->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $actor->id,
+            'reason' => 'Synthetic member to revoke.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'row_version' => 1,
+            'created_at' => $this->clock->now(),
+        ]);
+        Session::query()->create([
+            'id' => 'member-batch-add-session',
+            'tenant_id' => (int) $add->tenant_id,
+            'user_id' => (int) $add->id,
+            'token_hash' => hash('sha256', 'member-batch-add'),
+            'auth_version' => 1,
+            'csrf_hash' => hash('sha256', 'member-batch-add-csrf'),
+            'mfa_verified' => true,
+            'last_seen_at' => $this->clock->now(),
+            'idle_expires_at' => $this->clock->now()->addHour(),
+            'absolute_expires_at' => $this->clock->now()->addDay(),
+            'created_at' => $this->clock->now(),
+        ]);
+        Session::query()->create([
+            'id' => 'member-batch-remove-session',
+            'tenant_id' => (int) $remove->tenant_id,
+            'user_id' => (int) $remove->id,
+            'token_hash' => hash('sha256', 'member-batch-remove'),
+            'auth_version' => 1,
+            'csrf_hash' => hash('sha256', 'member-batch-remove-csrf'),
+            'mfa_verified' => true,
+            'last_seen_at' => $this->clock->now(),
+            'idle_expires_at' => $this->clock->now()->addHour(),
+            'absolute_expires_at' => $this->clock->now()->addDay(),
+            'created_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson('/v1/roles/MEMBER_BATCH_ROLE/member-changes', [
+            'expected_role_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'reason' => 'Synthetic batch member replacement.',
+            'changes' => [
+                [
+                    'user_id' => (int) $add->id,
+                    'expected_user_version' => 1,
+                    'operation' => 'UPSERT',
+                    'parameters' => [],
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-01',
+                ],
+                [
+                    'user_id' => (int) $remove->id,
+                    'expected_user_version' => 1,
+                    'operation' => 'REVOKE',
+                    'binding_id' => (string) $removedBinding->binding_key,
+                ],
+            ],
+        ], $this->writeHeaders($headers, 'role-member-batch'))
+            ->assertOk()
+            ->assertJsonPath('data.role_code', 'MEMBER_BATCH_ROLE')
+            ->assertJsonPath('data.expected_role_version', 1)
+            ->assertJsonCount(2, 'data.affected_user_ids');
+
+        $this->assertSame(2, (int) $add->fresh()->auth_version);
+        $this->assertSame(2, (int) $add->fresh()->row_version);
+        $this->assertSame(2, (int) $remove->fresh()->auth_version);
+        $this->assertSame(2, (int) $remove->fresh()->row_version);
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => (int) $add->id,
+            'role_code' => 'MEMBER_BATCH_ROLE',
+            'state' => 'ACTIVE',
+            'valid_from' => '2026-11-23 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+        ]);
+        $this->assertDatabaseHas('user_roles', [
+            'id' => (int) $removedBinding->id,
+            'state' => 'REVOKED',
+            'revoked_by' => (int) $actor->id,
+        ]);
+        $this->assertNotNull(Session::query()->findOrFail('member-batch-add-session')->revoked_at);
+        $this->assertNotNull(Session::query()->findOrFail('member-batch-remove-session')->revoked_at);
+        $this->assertSame(2, AuditEvent::query()
+            ->where('action', 'iam.user.role-bindings.replaced')
+            ->count());
+    }
+
+    public function test_role_member_changes_roll_back_the_first_user_when_the_second_user_fails(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $role = $this->role('MEMBER_BATCH_ROLLBACK', (int) $actor->id);
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $first = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $second = User::factory()->create(['auth_version' => 1, 'row_version' => 4]);
+        $beforeAudit = AuditEvent::query()->count();
+
+        $this->postJson('/v1/roles/MEMBER_BATCH_ROLLBACK/member-changes', [
+            'expected_role_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'reason' => 'Synthetic batch rollback.',
+            'changes' => [
+                [
+                    'user_id' => (int) $first->id,
+                    'expected_user_version' => 1,
+                    'operation' => 'UPSERT',
+                    'parameters' => [],
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-01',
+                ],
+                [
+                    'user_id' => (int) $second->id,
+                    'expected_user_version' => 2,
+                    'operation' => 'UPSERT',
+                    'parameters' => [],
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-01',
+                ],
+            ],
+        ], $this->writeHeaders($headers, 'role-member-batch-rollback'))
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'USER_VERSION_CONFLICT');
+
+        $this->assertSame(1, (int) $first->fresh()->auth_version);
+        $this->assertSame(1, (int) $first->fresh()->row_version);
+        $this->assertSame(1, (int) $second->fresh()->auth_version);
+        $this->assertSame(4, (int) $second->fresh()->row_version);
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $first->id]);
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $second->id]);
+        $this->assertSame($beforeAudit, AuditEvent::query()->count());
+    }
+
+    public function test_role_member_changes_reject_more_than_fifty_users(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $this->role('MEMBER_BATCH_LIMIT', (int) $actor->id);
+        $changes = [];
+        for ($index = 1; $index <= 51; $index++) {
+            $changes[] = [
+                'user_id' => $index,
+                'expected_user_version' => 1,
+                'operation' => 'REVOKE',
+                'binding_id' => str_pad((string) $index, 26, '0', STR_PAD_LEFT),
+            ];
+        }
+
+        $this->postJson('/v1/roles/MEMBER_BATCH_LIMIT/member-changes', [
+            'expected_role_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'reason' => 'Synthetic oversized member batch.',
+            'changes' => $changes,
+        ], $this->writeHeaders($headers, 'role-member-batch-limit'))
+            ->assertStatus(422);
+
+        $this->assertDatabaseCount('user_roles', 0);
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
+    }
+
     /** @param array<string, mixed> $overrides */
     private function roleAssignment(Role $role, User $holder, User $actor, array $overrides = []): UserRole
     {

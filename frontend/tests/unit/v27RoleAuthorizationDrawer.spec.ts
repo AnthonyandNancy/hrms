@@ -17,7 +17,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   resource.get.mockImplementation(async (path: string) => {
     if (path === '/v1/roles') return { roles: [{ code: 'CUSTOM_HR', name: '自定义人事', kind: 'NORMAL', status: 'ACTIVE', version: 7, member_count: 2, capabilities: grants, actions: { edit: true } }] }
-    if (path === '/v1/roles/CUSTOM_HR/pages') return { version: 7, page_codes: ['hr-employees'], capabilities: grants.map((grant) => ({ ...grant })) }
+    if (path === '/v1/roles/CUSTOM_HR/authorization') return { version: 7, page_codes: ['hr-employees'], grants: grants.map((grant) => ({ ...grant })) }
+    if (path === '/v1/roles/CUSTOM_HR') return { version: 7, member_count: 2, counts: { members: 2 }, capabilities: [] }
     if (path === '/v1/pages/catalog') return { pages: pages.map((page) => ({ ...page })), catalog_version: 12, action_definitions: {} }
     if (path === '/v1/capabilities') return { catalog_version: 12, capabilities: [{ code: capability, anchor_types: ['ORG_UNIT'], field_profile_max: 'P1_INTERNAL', risk: 'medium' }] }
     if (path === '/v1/org-units/tree') return { items: [{ id: 21, name: '人事部' }, { id: 35, name: '财务部' }, { id: 36, name: '法务部' }] }
@@ -51,7 +52,7 @@ describe('Step 13 authorization drawer', () => {
     const wrapper = await mountPage()
     expect(wrapper.findComponent(RoleAuthorizationDrawer).exists()).toBe(true)
     expect(document.body.textContent).toContain('角色版本 7 · 目录版本 12')
-    expect(resource.get).toHaveBeenCalledWith('/v1/roles/CUSTOM_HR/pages')
+    expect(resource.get).toHaveBeenCalledWith('/v1/roles/CUSTOM_HR/authorization')
     expect(resource.get).toHaveBeenCalledWith('/v1/pages/catalog')
     wrapper.unmount()
   })

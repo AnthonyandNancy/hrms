@@ -91,15 +91,17 @@ async function load(): Promise<void> {
   const request = ++requestGeneration.value
   loading.value = true; loadError.value = ''; error.value = ''; loaded.value = false
   try {
-    const [detail, pageCatalog, capabilityCatalog] = await Promise.all([
-      resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/pages`),
+    const [detail, pageCatalog, capabilityCatalog, roleDetail] = await Promise.all([
+      resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/authorization`),
       resourceGet<unknown>('/v1/pages/catalog'),
       resourceGet<unknown>('/v1/capabilities'),
+      resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}`),
     ])
     if (request !== requestGeneration.value || !props.open) return
     const pagePayload = (pageCatalog && typeof pageCatalog === 'object' ? pageCatalog : {}) as PlatformRow
     const actionPayload = (capabilityCatalog && typeof capabilityCatalog === 'object' ? capabilityCatalog : {}) as PlatformRow
     const detailPayload = (detail && typeof detail === 'object' ? detail : {}) as PlatformRow
+    const rolePayload = (roleDetail && typeof roleDetail === 'object' ? roleDetail : {}) as PlatformRow
     pageRows.value = rowsFrom(pageCatalog, 'pages').map((row) => ({
       page_code: rowText(row, 'page_code', ''), path: rowText(row, 'path', ''), menu_group: rowText(row, 'menu_group', '其他页面'),
       menu_label: rowText(row, 'menu_label', rowText(row, 'page_code', '')), order: Number(row.order ?? 999),
@@ -122,11 +124,11 @@ async function load(): Promise<void> {
     const version = Number(pagePayload.catalog_version ?? actionPayload.catalog_version ?? 0)
     catalogVersion.value = Number.isSafeInteger(version) && version >= 0 ? version : 0
     roleVersion.value = Number(detailPayload.version ?? props.roleVersion)
-    const sourceGrants = rowsFrom(detail, 'capabilities').map(normaliseGrant).filter((row): row is RoleAuthorizationDraftGrant => row !== null)
+    const sourceGrants = rowsFrom(detail, 'grants').map(normaliseGrant).filter((row): row is RoleAuthorizationDraftGrant => row !== null)
     grants.value = sourceGrants
     pageCodes.value = sorted(strArray(detailPayload.page_codes))
     pageForActions.value = pageCodes.value[0] ?? ''
-    affectedUsers.value = Number((detailPayload.counts as PlatformRow | undefined)?.members ?? 0)
+    affectedUsers.value = Number((rolePayload.counts as PlatformRow | undefined)?.members ?? rolePayload.member_count ?? 0)
     try {
       const org = await resourceGet<unknown>('/v1/org-units/tree')
       if (request === requestGeneration.value && props.open) units.value = rowsFrom(org).map((row) => ({ id: Number(row.id), parent_id: typeof row.parent_id === 'number' ? row.parent_id : null, code: rowText(row, 'code', ''), name: rowText(row, 'name', ''), type: rowText(row, 'type', '') }))

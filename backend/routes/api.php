@@ -186,6 +186,9 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/users/{id}/permissions-preview', PermissionPreviewController::class)->whereNumber('id')->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.permissions-preview');
 
     Route::get('/roles', [AuthorizationAdminController::class, 'roles'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.index');
+    Route::get('/roles/{id}', [RoleAdminController::class, 'show'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.show');
+    Route::get('/roles/{id}/members', [RoleAdminController::class, 'members'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY', 'capability:iam.user.read,COMPANY'])->name('roles.members.index');
+    Route::post('/roles/{id}/member-changes', [RoleAdminController::class, 'memberChanges'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.assign-roles,COMPANY'])->name('roles.members.replace');
     Route::get('/roles/{id}/disable-preview', [RoleAdminController::class, 'disablePreview'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.disable-preview');
     Route::post('/roles/{id}/disable', [RoleAdminController::class, 'disable'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.disable');
     Route::post('/roles/{id}/activate', [RoleAdminController::class, 'activate'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.activate');
