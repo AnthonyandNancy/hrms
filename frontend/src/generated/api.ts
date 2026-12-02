@@ -4597,6 +4597,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/roles/{id}/disable-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview users affected by disabling a role */
+        get: operations["previewRoleDisable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roles/{id}/pages": {
         parameters: {
             query?: never;
@@ -4650,7 +4667,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read a role's canonical page and grant authorization */
+        get: operations["getRoleAuthorization"];
         /**
          * Save page, action, scope and field authorization atomically
          * @description One transactional save for the role workbench. Page grants control view access only; action capabilities are granted explicitly and must belong to a granted page. Template roles are code-owned and return 409.
@@ -4681,10 +4699,44 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a custom role
-         * @description Role codes are immutable; only the display name and purpose change. Template roles return 409.
+         * Update editable role metadata
+         * @description Role codes and lifecycle status are not patchable. Use the disable/activate lifecycle operations so assignment revocation, materialization, session revocation and audit run atomically. Template roles return 409.
          */
         patch: operations["renameRole"];
+        trace?: never;
+    };
+    "/v1/roles/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable a role and revoke current memberships */
+        post: operations["disableRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a disabled role without restoring revoked memberships */
+        post: operations["activateRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/roles/{id}/copy": {
@@ -9835,7 +9887,7 @@ export interface components {
             purpose: string;
             /** Format: date-time */
             expires_at?: string | null;
-            capabilities: components["schemas"]["RoleCapabilitySelection"][];
+            capabilities?: components["schemas"]["RoleCapabilitySelection"][];
         };
         RoleCopyRequest: {
             code: string;
@@ -20064,6 +20116,25 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    previewRoleDisable: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getRolePages: {
         parameters: {
             query?: never;
@@ -20145,6 +20216,26 @@ export interface operations {
                     "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getRoleAuthorization: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -20241,6 +20332,10 @@ export interface operations {
                 "application/json": {
                     name: string;
                     purpose?: string | null;
+                    /** @enum {string} */
+                    kind?: "NORMAL" | "TEMPORARY";
+                    /** Format: date-time */
+                    expires_at?: string | null;
                 };
             };
         };
@@ -20262,6 +20357,55 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
+        };
+    };
+    disableRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    activateRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     copyRole: {

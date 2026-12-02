@@ -462,7 +462,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         \App\Modules\IAM\Models\IamCatalogRevision::query()->delete();
         $this->assertSame(0, $this->catalogVersion());
         config()->set('iam.catalog.lock_wait_seconds', 0);
-        $lock = Cache::lock(\App\Modules\IAM\Services\CatalogPublicationLock::KEY, 30);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
         $this->assertTrue($lock->get());
 
         try {
