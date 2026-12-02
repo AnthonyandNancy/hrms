@@ -120,6 +120,14 @@ function piniaWith(capabilities: string[]) {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = capabilities
+  session.pageActions = {
+    'recruitment-candidates-by-id': [
+      'recruitmentCandidateCommunicationsStore',
+      'recruitmentCandidateEvaluationsStore',
+      'recruitmentInterviewsStore',
+    ],
+    'recruitment-requests': ['publishRequisitionOpening'],
+  }
   session.status = 'authenticated'
   return pinia
 }

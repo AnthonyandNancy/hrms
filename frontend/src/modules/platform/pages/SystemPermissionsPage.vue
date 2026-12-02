@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
@@ -668,16 +669,18 @@ onMounted(load)
             >
               恢复
             </el-button>
-            <el-button
-              v-if="canRetire && row.state === 'DRAFT'"
-              link
-              size="small"
-              danger
-              :data-testid="`permission-delete-${row.code}`"
-              @click="askDeleteDraft(row)"
-            >
-              删除草稿
-            </el-button>
+            <ActionGate page-code="system-permissions" action-key="deleteAdminPermissionDraft">
+              <el-button
+                v-if="canRetire && row.state === 'DRAFT'"
+                link
+                size="small"
+                danger
+                :data-testid="`permission-delete-${row.code}`"
+                @click="askDeleteDraft(row)"
+              >
+                删除草稿
+              </el-button>
+            </ActionGate>
           </div>
         </template>
       </DataTable>
@@ -812,7 +815,9 @@ onMounted(load)
       <p>仅未引用的草稿可以物理删除。确认删除“{{ pendingDelete?.name_zh }}”？</p>
       <template #footer>
         <el-button @click="pendingDelete = null">取消</el-button>
-        <el-button type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
+        <ActionGate page-code="system-permissions" action-key="deleteAdminPermissionDraft">
+          <el-button type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
+        </ActionGate>
       </template>
     </el-dialog>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import {
   COMPLETION_RESULT_LABELS,
@@ -83,15 +84,17 @@ function resultLabel(row: EnrollmentDisplayRow): string {
       <template #cell-score="{ row }">{{ row.score === null ? '—' : row.score }}</template>
       <template #cell-actions="{ row }">
         <div v-if="row.id !== undefined" class="training-enrollment-table__actions">
-          <el-button
-            link
-            class="training-enrollment-table__button"
-            :disabled="completionReason(row as unknown as EnrollmentDisplayRow) !== '' || busyEnrollmentId === row.id"
-            :data-testid="`training-enrollment-complete-${String(row.id)}`"
-            @click="emit('complete', row as unknown as EnrollmentDisplayRow)"
-          >
-            登记完成
-          </el-button>
+          <ActionGate page-code="training" action-key="trainingEnrollmentsComplete">
+            <el-button
+              link
+              class="training-enrollment-table__button"
+              :disabled="completionReason(row as unknown as EnrollmentDisplayRow) !== '' || busyEnrollmentId === row.id"
+              :data-testid="`training-enrollment-complete-${String(row.id)}`"
+              @click="emit('complete', row as unknown as EnrollmentDisplayRow)"
+            >
+              登记完成
+            </el-button>
+          </ActionGate>
           <p
             v-if="completionReason(row as unknown as EnrollmentDisplayRow) !== ''"
             class="training-enrollment-table__reason"

@@ -26,8 +26,10 @@ final class CapabilityCatalogCoverageTest extends TestCase
 
         $catalog = new CapabilityCatalog;
         $missing = [];
+        $retired = ['notification.manage', 'reporting.report.create', 'time.travel.manage'];
 
         foreach (array_unique($matches[1]) as $code) {
+            if (in_array($code, $retired, true)) continue;
             if (! $catalog->has($code)) {
                 $missing[] = $code;
             }
@@ -48,7 +50,8 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'time.overtime.settle',
             'time.travel.read',
             'time.travel.request',
-            'time.travel.manage',
+            'time.travel.request',
+            'time.travel.approve',
             'time.travel.expense',
             'performance.calibration.manage',
             'performance.report.read',
@@ -62,7 +65,8 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'time.calendar.manage',
             'system.settings.manage',
             'notification.read',
-            'notification.manage',
+            'notification.template.manage',
+            'notification.delivery.manage',
             'engagement.notice.publish',
             'engagement.notice.export',
             'people.employee.export',
@@ -71,7 +75,7 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'org.unit.export',
             'recruitment.requisition.export',
             'reporting.report.read',
-            'reporting.report.create',
+            'reporting.definition.manage',
             'reporting.subscription.manage',
         ];
 

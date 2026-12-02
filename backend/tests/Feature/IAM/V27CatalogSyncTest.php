@@ -353,7 +353,7 @@ final class V27CatalogSyncTest extends TestCase
         ));
         $menuGroups = $this->expectedMenuGroups($resources['pages']);
 
-        $this->assertSame(207, Capability::query()->count());
+        $this->assertSame(204, Capability::query()->count());
         $this->assertSame(count($resources['pages']), IamPage::query()->where('node_type', '!=', 'DIRECTORY')->count());
         $this->assertSame(count($menuGroups), IamPage::query()->where('node_type', 'DIRECTORY')->count());
         $this->assertSame($expectedActions, IamPageAction::query()->where('state', 'ACTIVE')->count());

@@ -553,6 +553,7 @@ final class V27PagePermissionApiTest extends TestCase
                 'field_profile' => FieldProfile::P1_INTERNAL->value,
             ]],
             'expected_version' => $roleVersionBefore,
+            'catalog_version' => $this->catalogVersion(),
             'reason' => '旧角色版本不得恢复被清理的授权。',
         ], $this->writeHeaders($staleHeaders, 'page-permission-orphan-stale-role-save'))
             ->assertStatus(409)

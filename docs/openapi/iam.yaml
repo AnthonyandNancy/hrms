@@ -317,6 +317,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.update
       x-action-label: 编辑用户资料
   /users/{id}/disable:
@@ -346,6 +347,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.disable
       x-action-label: 停用用户
   /users/{id}/enable:
@@ -375,6 +377,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.update
       x-action-label: 启用用户
   /users/{id}/reset-password:
@@ -404,6 +407,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.reset-password
       x-action-label: 重置用户密码
   /users/{id}/revoke-sessions:
@@ -432,6 +436,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.revoke-session
       x-action-label: 撤销用户会话
   /users/{id}/roles:
@@ -502,6 +507,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
       x-action-label: 查看角色详情
   /roles/{id}/members:
@@ -520,6 +526,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
       x-action-label: 读取角色成员
   /roles/{id}/member-changes:
@@ -577,6 +584,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.assign-roles
       x-action-label: 维护角色成员
   /roles:
@@ -693,6 +701,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
   /roles/{id}/disable:
     post:
@@ -709,6 +718,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.update
       x-action-label: 停用角色
   /roles/{id}/activate:
@@ -725,6 +735,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.update
       x-action-label: 激活角色
   /roles/{id}/authorization:
@@ -740,6 +751,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
     put:
       operationId: replaceRoleAuthorization
@@ -810,6 +822,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.read
       x-action-label: 读取用户角色绑定
     put:
@@ -873,6 +886,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.assign-roles
       x-action-label: 保存用户角色绑定
   /users/{id}/bindings:

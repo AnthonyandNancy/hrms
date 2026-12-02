@@ -113,6 +113,13 @@ function piniaWith(capabilities: string[]): ReturnType<typeof createPinia> {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = capabilities
+  session.pageActions = {
+    'performance-cycle-detail': [
+      'calibratePerformanceReview',
+      'performanceReviewsStore',
+      'performanceReviewsSubmit',
+    ],
+  }
   session.status = 'authenticated'
   return pinia
 }

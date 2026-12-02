@@ -37,7 +37,7 @@ final class ManagementShortcutCatalog
             ['key' => 'workflow', 'label' => '审批中心', 'path' => '/workflow', 'capability' => 'workflow.case.read'],
             ['key' => 'notices', 'label' => '公告通知', 'path' => '/notices', 'capability' => 'engagement.notice.read'],
             ['key' => 'users', 'label' => '用户管理', 'path' => '/system/users', 'capability' => 'iam.user.read'],
-            ['key' => 'roles', 'label' => '角色管理', 'path' => '/system/roles', 'capability' => 'iam.role.manage'],
+            ['key' => 'roles', 'label' => '角色管理', 'path' => '/system/roles', 'capability' => 'iam.role.read'],
             ['key' => 'audit', 'label' => '日志审计与运维', 'path' => '/system/audit', 'capability' => 'iam.audit.read'],
             ['key' => 'settings', 'label' => '系统设置', 'path' => '/system/settings', 'capability' => 'platform.settings.read'],
         ];

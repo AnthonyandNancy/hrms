@@ -12001,7 +12001,7 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: people.employee.manage,lifecycle.onboarding.manage
+      x-capability: people.employee.manage
       x-action-label: 员工入职建档
   /v1/employees/{employmentId}/certificates:
     get:
@@ -13711,6 +13711,25 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: people.employee.manage
       x-action-label: 新增员工
+  /v1/employments/contracts/export:
+    get:
+      operationId: exportEmploymentContracts
+      tags: [Export]
+      summary: 导出劳动合同台账
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: UTF-8 CSV attachment
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: people.contract.export
+      x-action-label: 导出劳动合同台账
   /v1/employments/contracts:
     get:
       operationId: listEmploymentContractLedger
@@ -15747,121 +15766,42 @@ paths:
   /v1/leave/requests:
     post:
       operationId: leaveRequestsStoreAlias
-      tags:
-        - Time
-      summary: Brief-compatible alias for POST /v1/time/leave/requests
-      description: Requires capability `time.leave.request`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                leaveTypeCode:
-                  type: string
-                  examples:
-                    - ANNUAL
-                startDate:
-                  type: string
-                  format: date
-                endDate:
-                  type: string
-                  format: date
-                halfDay:
-                  type: boolean
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 500
-                employment_id:
-                  type: integer
-              required:
-                - leaveTypeCode
-                - startDate
-                - endDate
-                - reason
+      tags: [Time]
+      summary: Retired leave request alias
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests.
+      deprecated: true
       responses:
-        "200":
-          description: Leave request Case
+        '410':
+          description: Legacy leave request alias retired
           content:
             application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          caseId:
-                            type: integer
-                          caseNo:
-                            type: string
-                          applicationStatus:
-                            type: string
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
       x-capability: time.leave.request
-      x-action-label: 兼容入口申请请假
+      x-action-label: 旧请假申请入口已退役
   /v1/leave/requests/{caseId}/cancel:
     post:
       operationId: leaveRequestsCancelAlias
-      tags:
-        - Time
-      summary: Brief-compatible alias for POST /v1/time/leave/requests/{caseId}/cancel
-      description: Requires capability `time.leave.request.cancel`.
+      tags: [Time]
+      summary: Retired leave cancellation alias
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests/{caseId}/cancel.
+      deprecated: true
       parameters:
         - name: caseId
           in: path
           required: true
-          schema:
-            type: integer
+          schema: { type: integer }
       responses:
-        "200":
-          description: Cancellation result
+        '410':
+          description: Legacy leave cancellation alias retired
           content:
             application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        properties:
-                          caseId:
-                            type: integer
-                          state:
-                            type: string
-                          releasedMinutes:
-                            type: integer
-                          replayed:
-                            type: boolean
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
       x-capability: time.leave.request.cancel
-      x-action-label: 兼容入口撤销请假
+      x-action-label: 旧请假撤销入口已退役
   /v1/lifecycle/cases:
     get:
       tags: [Lifecycle]
@@ -16591,6 +16531,25 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: org.unit.manage
       x-action-label: 新增部门
+  /v1/org-units/export:
+    get:
+      operationId: exportOrgUnits
+      tags: [Export]
+      summary: 导出组织架构
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: UTF-8 CSV attachment
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: org.unit.export
+      x-action-label: 导出组织架构
   /v1/org-units/tree:
     get:
       tags:
@@ -19078,6 +19037,25 @@ paths:
                     - string
                     - "null"
                   format: date
+  /v1/positions/export:
+    get:
+      operationId: exportPositions
+      tags: [Export]
+      summary: 导出岗位目录
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: UTF-8 CSV attachment
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: org.position.export
+      x-action-label: 导出岗位目录
   /v1/positions/grades:
     get:
       operationId: listPositionGrades
@@ -20185,6 +20163,25 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: recruitment.offer.accept
       x-action-label: 接受录用通知
+  /v1/recruitment/requisitions/export:
+    get:
+      operationId: exportRecruitmentRequisitions
+      tags: [Export]
+      summary: 导出招聘需求
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: UTF-8 CSV attachment
+          content:
+            text/csv:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
+      x-capability: recruitment.requisition.export
+      x-action-label: 导出招聘需求
   /v1/recruitment/requisitions:
     get:
       operationId: recruitmentRequisitionsIndex
@@ -20870,6 +20867,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
       x-action-label: 读取角色成员
   /v1/roles/{id}/member-changes:
@@ -20927,6 +20925,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.assign-roles
       x-action-label: 维护角色成员
   /v1/roles:
@@ -21041,6 +21040,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
   /v1/roles/{id}/pages:
     get:
@@ -21236,6 +21236,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.read
       x-action-label: 查看角色详情
     patch:
@@ -21359,6 +21360,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.update
       x-action-label: 停用角色
   /v1/roles/{id}/activate:
@@ -21379,6 +21381,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.update
       x-action-label: 激活角色
   /v1/roles/{id}/copy:
@@ -26333,6 +26336,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.update
       x-action-label: 编辑用户资料
   /v1/users/{id}/disable:
@@ -26362,6 +26366,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.disable
       x-action-label: 停用用户
   /v1/users/{id}/enable:
@@ -26391,6 +26396,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.update
       x-action-label: 启用用户
   /v1/users/{id}/reset-password:
@@ -26420,6 +26426,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.reset-password
       x-action-label: 重置用户密码
   /v1/users/{id}/revoke-sessions:
@@ -26448,6 +26455,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.revoke-session
       x-action-label: 撤销用户会话
   /v1/users/{id}/role-bindings:
@@ -26470,6 +26478,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.read
       x-action-label: 读取用户角色绑定
     put:
@@ -26533,6 +26542,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '419': { $ref: '#/components/responses/CsrfFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.user.assign-roles
       x-action-label: 保存用户角色绑定
   /v1/users/{id}/bindings:
@@ -26747,5 +26757,5 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: workflow.case.admin
+      x-capability: workflow.template.manage
       x-action-label: 新增流程模板

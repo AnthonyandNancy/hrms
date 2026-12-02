@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -293,25 +294,35 @@ function confirmSubmit(): void {
     <template #footer>
       <footer v-if="review !== null" class="score-drawer__footer">
         <el-button @click="close">关闭</el-button>
-        <el-button
+        <ActionGate
           v-if="canManage"
-          :disabled="!canSave"
-          :loading="saving"
-          data-testid="performance-score-save"
-          @click="requestSave"
+          page-code="performance-cycle-detail"
+          action-key="performanceReviewsStore"
         >
-          保存
-        </el-button>
-        <el-button
+          <el-button
+            :disabled="!canSave"
+            :loading="saving"
+            data-testid="performance-score-save"
+            @click="requestSave"
+          >
+            保存
+          </el-button>
+        </ActionGate>
+        <ActionGate
           v-if="canSubmitCapability"
-          type="primary"
-          :disabled="!canSubmit"
-          :loading="saving"
-          data-testid="performance-score-submit"
-          @click="requestSubmit"
+          page-code="performance-cycle-detail"
+          action-key="performanceReviewsSubmit"
         >
-          提交主管复核
-        </el-button>
+          <el-button
+            type="primary"
+            :disabled="!canSubmit"
+            :loading="saving"
+            data-testid="performance-score-submit"
+            @click="requestSubmit"
+          >
+            提交主管复核
+          </el-button>
+        </ActionGate>
       </footer>
     </template>
   </FormDrawer>
@@ -328,9 +339,11 @@ function confirmSubmit(): void {
     <p>权重合计：<strong>{{ weight.total }} / 100</strong>。分数将按字符串原样提交。</p>
     <template #footer>
       <el-button data-testid="performance-save-confirm-cancel" @click="confirmSaveOpen = false">取消</el-button>
-      <el-button type="primary" :loading="saving" data-testid="performance-save-confirm-submit" @click="confirmSave">
-        确认保存
-      </el-button>
+      <ActionGate page-code="performance-cycle-detail" action-key="performanceReviewsStore">
+        <el-button type="primary" :loading="saving" data-testid="performance-save-confirm-submit" @click="confirmSave">
+          确认保存
+        </el-button>
+      </ActionGate>
     </template>
   </FormDialog>
 
@@ -346,9 +359,11 @@ function confirmSubmit(): void {
     <p>最终等级由服务端计算，页面不会预先写入等级。</p>
     <template #footer>
       <el-button data-testid="performance-submit-confirm-cancel" @click="confirmSubmitOpen = false">取消</el-button>
-      <el-button type="primary" :loading="saving" data-testid="performance-submit-confirm-submit" @click="confirmSubmit">
-        确认提交
-      </el-button>
+      <ActionGate page-code="performance-cycle-detail" action-key="performanceReviewsSubmit">
+        <el-button type="primary" :loading="saving" data-testid="performance-submit-confirm-submit" @click="confirmSubmit">
+          确认提交
+        </el-button>
+      </ActionGate>
     </template>
   </FormDialog>
 </template>

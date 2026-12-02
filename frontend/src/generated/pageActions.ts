@@ -308,9 +308,119 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "benefits",
+      "key": "payrollv1_payroll_statutory_parameters_post",
+      "label": "新增法定参数版本",
+      "capability": "payroll.parameters.manage",
+      "api": "POST /v1/payroll/statutory-parameters",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
   "employee-detail": [
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeCertificates",
+      "label": "新增员工证书",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/certificates",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeChangeRequests",
+      "label": "新增资料变更申请",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/change_requests",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeContacts",
+      "label": "新增员工联系人",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/contacts",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeEducation",
+      "label": "新增教育经历",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/education",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeExperiences",
+      "label": "新增工作经历",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/experiences",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "deleteDocument",
+      "label": "删除员工附件",
+      "capability": "people.employee.manage",
+      "api": "DELETE /v1/documents/{document_id}",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
     {
       "pageCode": "employee-detail",
       "key": "employee.change.submit",
@@ -438,9 +548,121 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeCertificates",
+      "label": "更新员工证书",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeChangeRequests",
+      "label": "更新资料变更申请",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeContacts",
+      "label": "更新员工联系人",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeEducation",
+      "label": "更新教育经历",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeExperiences",
+      "label": "更新工作经历",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "uploadEmploymentDocumentFile",
+      "label": "上传员工附件",
+      "capability": "people.document.read",
+      "api": "POST /v1/employments/{employment_id}/document-files",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
   "hr-contracts": [
+    {
+      "pageCode": "hr-contracts",
+      "key": "createContractTemplate",
+      "label": "新增合同模板",
+      "capability": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
     {
       "pageCode": "hr-contracts",
       "key": "people.contracts.create",
@@ -456,6 +678,20 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "hr-contracts",
+      "key": "publishContractTemplate",
+      "label": "发布合同模板",
+      "capability": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates/{id}/publish",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ],
   "hr-contracts-by-id": [
@@ -509,6 +745,22 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     }
   ],
   "hr-departments": [
+    {
+      "pageCode": "hr-departments",
+      "key": "addDepartmentMember",
+      "label": "添加部门成员",
+      "capability": "org.unit.manage",
+      "api": "POST /v1/departments/{id}/members",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
     {
       "pageCode": "hr-departments",
       "key": "org.departments.create",
@@ -582,6 +834,22 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "capability": "people.employee.manage",
       "api": "POST /v1/employments",
       "ui": "primary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "hr-employees",
+      "key": "onboardEmployee",
+      "label": "发起员工入职",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/onboard",
+      "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
@@ -1050,9 +1318,45 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagementNoticesAcknowledge",
+      "label": "确认公告",
+      "capability": "engagement.notice.read",
+      "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ],
   "notifications": [
+    {
+      "pageCode": "notifications",
+      "key": "engagementNotificationsRead",
+      "label": "标记通知已读",
+      "capability": "notification.read",
+      "api": "POST /v1/engagement/notifications/{notification}/read",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
     {
       "pageCode": "notifications",
       "key": "notifications.delivery.retry",
@@ -1598,6 +1902,59 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
+  "performance-cycle-detail": [
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "calibratePerformanceReview",
+      "label": "校准绩效评估",
+      "capability": "performance.calibration.manage",
+      "api": "POST /v1/performance/reviews/{id}/calibration",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "performanceReviewsStore",
+      "label": "新增绩效评估",
+      "capability": "performance.review.manage",
+      "api": "POST /v1/performance/reviews",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "performanceReviewsSubmit",
+      "label": "提交绩效评估",
+      "capability": "performance.review.submit",
+      "api": "POST /v1/performance/reviews/{id}/submit",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    }
+  ],
   "recruitment-candidates": [
     {
       "pageCode": "recruitment-candidates",
@@ -1712,7 +2069,74 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "fieldProfileMax": "P3_RESTRICTED"
     }
   ],
+  "recruitment-candidates-by-id": [
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentCandidateCommunicationsStore",
+      "label": "记录候选人沟通",
+      "capability": "recruitment.communication.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/communications",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentCandidateEvaluationsStore",
+      "label": "记录候选人评估",
+      "capability": "recruitment.evaluation.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentInterviewsStore",
+      "label": "安排候选人面试",
+      "capability": "recruitment.interview.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/interviews",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    }
+  ],
   "recruitment-requests": [
+    {
+      "pageCode": "recruitment-requests",
+      "key": "publishRequisitionOpening",
+      "label": "发布招聘职位",
+      "capability": "recruitment.requisition.manage",
+      "api": "POST /v1/recruitment/requisitions/{id}/openings",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
     {
       "pageCode": "recruitment-requests",
       "key": "recruitment.requisitions.close",
@@ -1755,6 +2179,42 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    }
+  ],
+  "reports": [
+    {
+      "pageCode": "reports",
+      "key": "reportingExportsStore",
+      "label": "创建报表导出",
+      "capability": "reporting.export",
+      "api": "POST /v1/reporting/exports",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "reports",
+      "key": "reportingRun",
+      "label": "运行报表",
+      "capability": "reporting.report.read",
+      "api": "POST /v1/reporting/run",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
@@ -1964,6 +2424,20 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     }
   ],
   "system-permissions": [
+    {
+      "pageCode": "system-permissions",
+      "key": "deleteAdminPermissionDraft",
+      "label": "删除权限草稿",
+      "capability": "iam.permission.retire",
+      "api": "DELETE /v1/system/permissions/{code}",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
     {
       "pageCode": "system-permissions",
       "key": "system.permissions.activate",
@@ -2434,6 +2908,151 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingCoursesStore",
+      "label": "新增培训课程",
+      "capability": "training.course.manage",
+      "api": "POST /v1/training/courses",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingEnrollmentsComplete",
+      "label": "完成培训报名",
+      "capability": "training.completion.manage",
+      "api": "POST /v1/training/enrollments/{id}/complete",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingEnrollmentsStore",
+      "label": "新增培训报名",
+      "capability": "training.enrollment.manage",
+      "api": "POST /v1/training/enrollments",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingExamsPublish",
+      "label": "发布培训考试",
+      "capability": "training.exam.manage",
+      "api": "POST /v1/training/exams/{id}/publish",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingExamsStore",
+      "label": "新增培训考试",
+      "capability": "training.exam.manage",
+      "api": "POST /v1/training/exams",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingFeedbackStore",
+      "label": "提交培训反馈",
+      "capability": "training.feedback.manage",
+      "api": "POST /v1/training/feedback",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingPlansStore",
+      "label": "新增培训计划",
+      "capability": "training.plan.manage",
+      "api": "POST /v1/training/plans",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingSessionCheckinsStore",
+      "label": "培训签到",
+      "capability": "training.checkin.manage",
+      "api": "POST /v1/training/sessions/{id}/checkins",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingSessionsStore",
+      "label": "新增培训场次",
+      "capability": "training.session.manage",
+      "api": "POST /v1/training/sessions",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ],
   "travel": [
@@ -2592,16 +3211,15 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "workflow",
       "key": "workflow.template.version.create",
       "label": "新建流程模板版本",
-      "capability": "workflow.case.admin",
+      "capability": "workflow.template.manage",
       "api": "POST /v1/workflow/templates",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "CASE",
         "COMPANY"
       ],
-      "fieldProfileMax": "P2_SENSITIVE"
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ]
 }

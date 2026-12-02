@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -197,9 +198,11 @@ onMounted(load)
         <h2>课程库</h2>
         <p>课程编码创建后不可改；编辑只允许标题、讲师、时长与资源，成本始终为整数分。</p>
       </div>
-      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-course-create" @click="openCreate">
-        新建课程
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingCoursesStore">
+        <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-course-create" @click="openCreate">
+          新建课程
+        </el-button>
+      </ActionGate>
     </header>
 
     <LoadingState v-if="loading" :rows="5" label="正在加载课程库" />

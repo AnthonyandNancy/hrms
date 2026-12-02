@@ -5,6 +5,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import ActionGate from '@/components/ActionGate.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -819,15 +820,20 @@ onMounted(() => {
                   : `共 ${reviewPageTotal} 条评估 · 每条评估显示目标与评分状态` }}
               </p>
             </div>
-            <el-button
+            <ActionGate
               v-if="activeTab === 'reviews' && canManage && !readOnlyCycle"
-              type="primary"
-              class="performance-detail__primary"
-              data-testid="performance-participant-create"
-              @click="openParticipantDialog"
+              page-code="performance-cycle-detail"
+              action-key="performanceReviewsStore"
             >
-              添加参与者
-            </el-button>
+              <el-button
+                type="primary"
+                class="performance-detail__primary"
+                data-testid="performance-participant-create"
+                @click="openParticipantDialog"
+              >
+                添加参与者
+              </el-button>
+            </ActionGate>
           </header>
 
           <EmptyState
@@ -890,15 +896,20 @@ onMounted(() => {
                   >
                     {{ !readOnlyCycle && canScoreReview(String(row.status)) ? '评分' : '查看' }}
                   </el-button>
-                  <el-button
+                  <ActionGate
                     v-if="activeTab === 'reviews' && row.id !== undefined && canCalibrate && !readOnlyCycle && isDecidedReview(String(row.status))"
-                    link
-                    class="performance-detail__link"
-                    :data-testid="`performance-calibrate-${String(row.id)}`"
-                    @click="openCalibration(row as unknown as PerformanceReviewRow)"
+                    page-code="performance-cycle-detail"
+                    action-key="calibratePerformanceReview"
                   >
-                    校准
-                  </el-button>
+                    <el-button
+                      link
+                      class="performance-detail__link"
+                      :data-testid="`performance-calibrate-${String(row.id)}`"
+                      @click="openCalibration(row as unknown as PerformanceReviewRow)"
+                    >
+                      校准
+                    </el-button>
+                  </ActionGate>
                   <el-button
                     v-if="row.id !== undefined && canAppeal && readOnlyCycle && row.status === 'SUBMITTED'"
                     link
@@ -931,9 +942,11 @@ onMounted(() => {
         <p v-if="calibrationError !== ''" class="performance-dialog__error" role="alert">{{ calibrationError }}</p>
         <template #footer>
           <el-button data-testid="performance-calibration-cancel" @click="calibrationOpen = false">取消</el-button>
-          <el-button type="primary" :loading="saving" data-testid="performance-calibration-submit" @click="confirmCalibration">
-            确认校准
-          </el-button>
+          <ActionGate page-code="performance-cycle-detail" action-key="calibratePerformanceReview">
+            <el-button type="primary" :loading="saving" data-testid="performance-calibration-submit" @click="confirmCalibration">
+              确认校准
+            </el-button>
+          </ActionGate>
         </template>
       </FormDialog>
 
@@ -994,7 +1007,9 @@ onMounted(() => {
         </BusinessForm>
         <template #footer>
           <el-button @click="participantOpen = false">取消</el-button>
-          <el-button type="primary" :loading="participantSaving" data-testid="performance-participant-submit" @click="createParticipantReview">添加</el-button>
+          <ActionGate page-code="performance-cycle-detail" action-key="performanceReviewsStore">
+            <el-button type="primary" :loading="participantSaving" data-testid="performance-participant-submit" @click="createParticipantReview">添加</el-button>
+          </ActionGate>
         </template>
       </FormDialog>
 

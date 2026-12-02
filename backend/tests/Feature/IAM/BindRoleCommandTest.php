@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,7 +22,7 @@ final class BindRoleCommandTest extends TestCase
         $this->app->instance(Clock::class, new FrozenClock('2026-11-24T09:00:00Z'));
     }
 
-    public function test_it_binds_the_system_admin_wildcard_for_a_year(): void
+    public function test_it_binds_the_complete_system_admin_template_for_a_year(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);
 
@@ -31,22 +32,24 @@ final class BindRoleCommandTest extends TestCase
         ])->assertExitCode(0);
 
         $version = (int) $user->fresh()->auth_version;
-        $binding = AuthorityBinding::query()
+        $expected = RoleTemplateCatalog::find('SYSTEM_ADMIN')->capabilityCodes();
+        $bindings = AuthorityBinding::query()
             ->where('principal_id', $user->id)
             ->where('auth_version', $version)
-            ->sole();
+            ->get();
 
-        $this->assertSame('*', $binding->capability_code);
-        $this->assertSame('COMPANY', $binding->anchor_type);
-        $this->assertNull($binding->anchor_id);
-        $this->assertSame(0, (int) $binding->anchor_key);
-        $this->assertSame('P3_RESTRICTED', $binding->field_profile);
+        $this->assertCount(count($expected), $bindings);
+        $this->assertNotContains('*', $bindings->pluck('capability_code')->all());
+        $this->assertContains('iam.role.read', $bindings->pluck('capability_code')->all());
         $this->assertSame(2, $version);
-        $this->assertLessThanOrEqual(366, (int) $binding->valid_from->diffInDays($binding->valid_to));
-        // Validity is persisted at the day boundary so a grant created after
-        // midnight is already effective on that business day.
-        $this->assertSame('2026-11-24 00:00:00', $binding->valid_from->toDateTimeString());
-        $this->assertSame('2027-11-25 00:00:00', $binding->valid_to->toDateTimeString());
+        foreach ($bindings as $binding) {
+            $this->assertSame($binding->capability_code === 'iam.session.manage' ? 'SELF' : 'COMPANY', $binding->anchor_type);
+            $this->assertNull($binding->anchor_id);
+            $this->assertSame(0, (int) $binding->anchor_key);
+            $this->assertLessThanOrEqual(366, (int) $binding->valid_from->diffInDays($binding->valid_to));
+            $this->assertSame('2026-11-24 00:00:00', $binding->valid_from->toDateTimeString());
+            $this->assertSame('2027-11-25 00:00:00', $binding->valid_to->toDateTimeString());
+        }
         $this->assertDatabaseHas('user_roles', ['user_id' => (int) $user->id, 'role_code' => 'SYSTEM_ADMIN']);
     }
 
@@ -86,10 +89,11 @@ final class BindRoleCommandTest extends TestCase
         $this->artisan('iam:bind-role', $arguments)->assertExitCode(0);
         $this->artisan('iam:bind-role', $arguments)->assertExitCode(0);
 
-        $this->assertSame(1, AuthorityBinding::query()
+        $expected = count(RoleTemplateCatalog::find('SYSTEM_ADMIN')->capabilityCodes());
+        $this->assertSame($expected, AuthorityBinding::query()
             ->where('auth_version', (int) $user->fresh()->auth_version)
             ->count());
-        $this->assertSame(2, AuthorityBinding::query()->count());
+        $this->assertSame($expected * 2, AuthorityBinding::query()->count());
     }
 
     public function test_it_refuses_an_unknown_role(): void
@@ -115,10 +119,11 @@ final class BindRoleCommandTest extends TestCase
         $this->app->instance(Clock::class, new FrozenClock('2026-11-26T09:00:00Z'));
         $this->artisan('iam:bind-role', $arguments)->assertExitCode(0);
 
-        $this->assertSame(1, AuthorityBinding::query()
+        $expected = count(RoleTemplateCatalog::find('SYSTEM_ADMIN')->capabilityCodes());
+        $this->assertSame($expected, AuthorityBinding::query()
             ->where('auth_version', $versionAfterFirst)
             ->count());
-        $this->assertSame(2, AuthorityBinding::query()->count());
+        $this->assertSame($expected * 2, AuthorityBinding::query()->count());
         $this->assertSame($versionAfterFirst, (int) $user->fresh()->auth_version);
     }
 }

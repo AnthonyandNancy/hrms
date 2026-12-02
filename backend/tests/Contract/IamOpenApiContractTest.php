@@ -67,27 +67,15 @@ final class IamOpenApiContractTest extends TestCase
         $this->assertStringContainsString('X-CSRF-Token', $yaml);
     }
 
-    public function test_iam_grant_endpoints_document_sod_acknowledgement(): void
+    public function test_role_binding_replacement_documents_sod_dates_and_validation(): void
     {
         $yaml = str_replace("\r\n", "\n", (string) file_get_contents(base_path('../docs/openapi/iam.yaml')));
+        $operation = $this->operationBlock($yaml, 'replaceUserRoleBindings');
 
-        foreach ([
-            'assignRole' => 'SodRiskRoleAssignmentEnvelope',
-            'createUserBinding' => 'SodRiskBindingEnvelope',
-        ] as $operationId => $successSchema) {
-            $operation = $this->operationBlock($yaml, $operationId);
-
-            $this->assertStringContainsString('acknowledge_sod_risk:', $operation, "{$operationId} must accept acknowledge_sod_risk.");
-            $this->assertMatchesRegularExpression(
-                '/acknowledge_sod_risk:\s*\n\s+type: boolean/',
-                $operation,
-                "{$operationId} must document acknowledge_sod_risk as a boolean.",
-            );
-            $this->assertStringContainsString($successSchema, $operation, "{$operationId} must document the success warnings shape.");
-            $this->assertStringContainsString('SodRiskNotAcknowledged', $operation, "{$operationId} must document the 422 SOD reason.");
-            $this->assertStringNotContainsString("'409'", $operation, "{$operationId} must not claim a hard-blocking SOD 409.");
-        }
-
+        $this->assertStringContainsString('acknowledge_sod_risk:', $operation);
+        $this->assertMatchesRegularExpression('/acknowledge_sod_risk:\s*\{\s*type: boolean/', $operation);
+        $this->assertStringContainsString('format: date', $operation);
+        $this->assertStringContainsString("'422': { \$ref: '#/components/responses/ValidationFailed' }", $operation);
         $this->assertStringContainsString('SodRiskWarning:', $yaml);
         $this->assertStringContainsString('SOD_RISK_NOT_ACKNOWLEDGED', $yaml);
         $this->assertStringContainsString('enum: [CUMULATIVE, OBJECT_LEVEL]', $yaml);

@@ -105,9 +105,31 @@ async function mountComponent(
   props: { employmentId: number; resource?: 'education' | 'experiences' | 'contacts' | 'certificates' },
   capabilities: string[] = ['people.employee.read', 'people.employee.manage', 'people.document.read', 'people.document.download', 'workflow.case.read'],
 ): Promise<VueWrapper> {
+  const employeeDetailActions = capabilities.includes('people.employee.manage')
+    ? [
+        'createEmployeeCertificates',
+        'createEmployeeChangeRequests',
+        'createEmployeeContacts',
+        'createEmployeeEducation',
+        'createEmployeeExperiences',
+        'deleteDocument',
+        'updateEmployeeCertificates',
+        'updateEmployeeChangeRequests',
+        'updateEmployeeContacts',
+        'updateEmployeeEducation',
+        'updateEmployeeExperiences',
+      ]
+    : []
+  if (capabilities.includes('people.document.read')) {
+    employeeDetailActions.push('uploadEmploymentDocumentFile')
+  }
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { 'employee-detail': employeeDetailActions },
+  })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -218,7 +240,9 @@ describe('EmployeeProfileSection', () => {
     )
 
     const wrapper = await mountComponent(EmployeeProfileSection, { employmentId: 1, resource: 'education' })
-    const edit = wrapper.findAll('button').find((button) => button.text().trim() === '编辑')
+    const edit = wrapper.findAll('button').find(
+      (button) => button.attributes('aria-label') === '编辑教育经历 #61',
+    )
     await edit!.trigger('click')
     await flushPromises()
 

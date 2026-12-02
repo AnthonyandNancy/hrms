@@ -21,7 +21,7 @@ it('renders an action only when its actionKey is in the page projection', () => 
 
 it('allows a hidden-menu deep link but denies a disabled page', async () => {
   const session = useSessionStore()
-  session.$patch({ status: 'authenticated', principal: { userId: 1 } as never })
+  session.$patch({ status: 'authenticated', capabilities: ['iam.user.read'], principal: { userId: 1 } as never })
   session.accessiblePages = normalisePermissionsProjection({ accessible_pages: [
     { page_code: 'system-users', path: '/system/users', state: 'ACTIVE', menu_visible: false },
     { page_code: 'system-roles', path: '/system/roles', state: 'DISABLED', menu_visible: true },

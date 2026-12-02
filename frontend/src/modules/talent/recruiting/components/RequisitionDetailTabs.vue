@@ -2,6 +2,7 @@
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import ActionGate from '@/components/ActionGate.vue'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
@@ -170,31 +171,36 @@ function channelLabel(value: string): string {
         <p v-if="requisition.status !== 'APPROVED'" class="requisition-detail__muted">
           只有已批准需求可以发布岗位。当前状态：{{ requisition.statusLabel }}。
         </p>
-        <BusinessForm
+        <ActionGate
           v-if="canManage"
-          :model="({ openingChannel } as unknown as Record<string, unknown>)"
-          :columns="1"
-          :loading="openingSaving"
-          :submit-error="openingsError"
-          class="requisition-detail__inline"
-          data-testid="opening-form"
-          @submit="publishOpening"
+          page-code="recruitment-requests"
+          action-key="publishRequisitionOpening"
         >
-          <BusinessField label="渠道" prop="openingChannel">
-            <el-select v-model="openingChannel" data-testid="opening-channel">
-              <el-option v-for="channel in OPENING_CHANNELS" :key="channel.value" :value="channel.value" :label="channel.label" />
-            </el-select>
-          </BusinessField>
-          <el-button
-            type="primary"
-            native-type="submit"
+          <BusinessForm
+            :model="({ openingChannel } as unknown as Record<string, unknown>)"
+            :columns="1"
             :loading="openingSaving"
-            :disabled="openingSaving || requisition.status !== 'APPROVED'"
-            data-testid="opening-submit" @click.prevent="publishOpening"
+            :submit-error="openingsError"
+            class="requisition-detail__inline"
+            data-testid="opening-form"
+            @submit="publishOpening"
           >
-            {{ openingSaving ? '发布中…' : '发布岗位' }}
-          </el-button>
-        </BusinessForm>
+            <BusinessField label="渠道" prop="openingChannel">
+              <el-select v-model="openingChannel" data-testid="opening-channel">
+                <el-option v-for="channel in OPENING_CHANNELS" :key="channel.value" :value="channel.value" :label="channel.label" />
+              </el-select>
+            </BusinessField>
+            <el-button
+              type="primary"
+              native-type="submit"
+              :loading="openingSaving"
+              :disabled="openingSaving || requisition.status !== 'APPROVED'"
+              data-testid="opening-submit" @click.prevent="publishOpening"
+            >
+              {{ openingSaving ? '发布中…' : '发布岗位' }}
+            </el-button>
+          </BusinessForm>
+        </ActionGate>
         <p v-if="openingsError !== ''" class="requisition-detail__error" role="alert">{{ openingsError }}</p>
         <p v-if="openingsLoading" class="requisition-detail__muted">正在加载岗位开放记录。</p>
         <p v-else-if="openings.length === 0" class="requisition-detail__muted">还没有已发布的岗位渠道。</p>

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -446,14 +447,16 @@ onBeforeUnmount(() => {
       >
         新建合同
       </el-button>
-      <el-button
-        v-if="canManageTemplates && !forbidden && activeTab === 'templates'"
-        type="primary"
-        data-testid="contract-template-create"
-        @click="openTemplateDialog"
-      >
-        新建模板
-      </el-button>
+      <ActionGate page-code="hr-contracts" action-key="createContractTemplate">
+        <el-button
+          v-if="canManageTemplates && !forbidden && activeTab === 'templates'"
+          type="primary"
+          data-testid="contract-template-create"
+          @click="openTemplateDialog"
+        >
+          新建模板
+        </el-button>
+      </ActionGate>
     </template>
 
     <section
@@ -729,15 +732,20 @@ onBeforeUnmount(() => {
             <span class="mono">{{ row.code }}</span>
           </template>
           <template #cell-actions="{ row }">
-            <el-button
+            <ActionGate
               v-if="canManageTemplates && (row as unknown as ContractTemplate).status === 'DRAFT'"
-              link
-              class="contract-action"
-              :data-testid="`contract-template-publish-${(row as unknown as ContractTemplate).id}`"
-              @click="publishTemplate(row as unknown as ContractTemplate)"
+              page-code="hr-contracts"
+              action-key="publishContractTemplate"
             >
-              发布
-            </el-button>
+              <el-button
+                link
+                class="contract-action"
+                :data-testid="`contract-template-publish-${(row as unknown as ContractTemplate).id}`"
+                @click="publishTemplate(row as unknown as ContractTemplate)"
+              >
+                发布
+              </el-button>
+            </ActionGate>
             <span v-else class="contract-archive-note">只读</span>
           </template>
         </DataTable>
@@ -800,14 +808,16 @@ onBeforeUnmount(() => {
       </BusinessForm>
       <template #footer>
         <el-button @click="templateDialogOpen = false">取消</el-button>
-        <el-button
-          type="primary"
-          :loading="templateSaving"
-          data-testid="contract-template-save"
-          @click="saveTemplate"
-        >
-          保存草稿
-        </el-button>
+        <ActionGate page-code="hr-contracts" action-key="createContractTemplate">
+          <el-button
+            type="primary"
+            :loading="templateSaving"
+            data-testid="contract-template-save"
+            @click="saveTemplate"
+          >
+            保存草稿
+          </el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </PageShell>

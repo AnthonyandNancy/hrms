@@ -185,6 +185,7 @@ function activePiniaWith(capabilities: string[]) {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = [...capabilities]
+  session.pageActions = { 'hr-departments': ['addDepartmentMember'] }
   session.status = 'authenticated'
   return pinia
 }

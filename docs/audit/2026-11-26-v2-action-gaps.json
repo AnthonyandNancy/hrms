@@ -31,11 +31,11 @@
         "POST /v1/auth/mfa/challenge"
       ],
       "registeredPages": 38,
-      "pageActions": 156,
-      "uniquePageActionApis": 151,
-      "serviceActions": 87,
-      "writeGaps": 87,
-      "capabilityGaps": 8,
+      "pageActions": 201,
+      "uniquePageActionApis": 196,
+      "serviceActions": 50,
+      "writeGaps": 50,
+      "capabilityGaps": 0,
       "dispositionRows": 251
     }
   },
@@ -55,14 +55,8 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "DELETE /v1/documents/{document_id}",
-      "reason": "DELETE /v1/documents/{document_id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "DELETE /v1/employment-contracts/{id}",
-      "reason": "DELETE /v1/employment-contracts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.",
+      "reason": "当前无前端调用，保留 owner/API；合同删除由专用生命周期命令处理。",
       "owner": "Volume 3 Task 8",
       "disposition": "NO_UI"
     },
@@ -73,52 +67,28 @@
       "disposition": "SERVICE_ACTION"
     },
     {
+      "api": "DELETE /v1/system/menus/{page_code}",
+      "reason": "DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
       "api": "DELETE /v1/users/{id}/roles/{roleCode}",
       "reason": "DELETE /v1/users/{id}/roles/{roleCode} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 7.",
       "owner": "Volume 2 Task 7",
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/users/{id}/roles",
-      "reason": "Legacy direct role assignment is retired with 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.",
-      "owner": "Volume 2 Task 10",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
-      "reason": "PATCH /v1/employees/{employmentId}/certificates/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
-      "reason": "PATCH /v1/employees/{employmentId}/change_requests/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
-      "reason": "PATCH /v1/employees/{employmentId}/contacts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "PATCH /v1/employees/{employmentId}/education/{id}",
-      "reason": "PATCH /v1/employees/{employmentId}/education/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
-      "reason": "PATCH /v1/employees/{employmentId}/experiences/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "PATCH /v1/reporting/subscriptions/{subscriptionId}",
       "reason": "PATCH /v1/reporting/subscriptions/{subscriptionId} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
       "owner": "Volume 3 Task 16",
       "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "PATCH /v1/system/menus/{page_code}",
+      "reason": "PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
     },
     {
       "api": "POST /v1/auth/break-glass",
@@ -169,110 +139,38 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/contract-templates",
-      "reason": "POST /v1/contract-templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.",
-      "owner": "Volume 3 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/contract-templates/{id}/publish",
-      "reason": "POST /v1/contract-templates/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.",
-      "owner": "Volume 3 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
       "api": "POST /v1/delegations",
       "reason": "POST /v1/delegations has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17.",
       "owner": "Volume 3 Task 17",
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/departments/{id}/members",
-      "reason": "POST /v1/departments/{id}/members has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5.",
-      "owner": "Volume 3 Task 5",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/employees/onboard",
-      "reason": "Onboarding command lands before the employee list workspace exposes the action button.",
-      "owner": "Volume 3 Task 2",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/employees/{employmentId}/certificates",
-      "reason": "POST /v1/employees/{employmentId}/certificates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/employees/{employmentId}/change_requests",
-      "reason": "POST /v1/employees/{employmentId}/change_requests has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/employees/{employmentId}/contacts",
-      "reason": "POST /v1/employees/{employmentId}/contacts has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/employees/{employmentId}/education",
-      "reason": "POST /v1/employees/{employmentId}/education has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/employees/{employmentId}/experiences",
-      "reason": "POST /v1/employees/{employmentId}/experiences has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "POST /v1/employment-contracts/{id}/restore",
-      "reason": "POST /v1/employment-contracts/{id}/restore has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.",
+      "reason": "当前无前端调用，保留 owner/API；恢复入口尚未开放。",
       "owner": "Volume 3 Task 8",
       "disposition": "NO_UI"
     },
     {
-      "api": "POST /v1/employments/{employment_id}/document-files",
-      "reason": "POST /v1/employments/{employment_id}/document-files has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
-      "owner": "Volume 3 Task 4",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "POST /v1/employments/{employment_id}/documents",
-      "reason": "POST /v1/employments/{employment_id}/documents has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
+      "reason": "当前无前端调用，保留 owner/API；附件上传使用 document-files 端点。",
       "owner": "Volume 3 Task 4",
       "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/employments/{employment_id}/terms",
-      "reason": "POST /v1/employments/{employment_id}/terms has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
+      "reason": "当前无前端调用，保留 owner/API；条款追加由合同版本流程承载。",
       "owner": "Volume 3 Task 4",
       "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/employments/{employment_id}/transfer",
-      "reason": "POST /v1/employments/{employment_id}/transfer has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7.",
+      "reason": "当前无前端调用，保留 owner/API；MovementDetailPage 仅管理生命周期 Case，未直接调用法人转移端点。",
       "owner": "Volume 3 Task 7",
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/engagement/notices/{notice}/acknowledge",
-      "reason": "POST /v1/engagement/notices/{notice}/acknowledge has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
-      "owner": "Volume 3 Task 16",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "POST /v1/engagement/notices/{notice}/retract",
-      "reason": "POST /v1/engagement/notices/{notice}/retract has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
-      "owner": "Volume 3 Task 16",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/engagement/notifications/{notification}/read",
-      "reason": "POST /v1/engagement/notifications/{notification}/read has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
+      "reason": "当前无前端调用，保留 owner/API；公告撤回入口尚未开放。",
       "owner": "Volume 3 Task 16",
       "disposition": "NO_UI"
     },
@@ -331,50 +229,26 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/payroll/statutory-parameters",
-      "reason": "POST /v1/payroll/statutory-parameters has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 12.",
-      "owner": "Volume 3 Task 12",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
       "api": "POST /v1/performance/feedback",
-      "reason": "POST /v1/performance/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
+      "reason": "当前无前端调用，保留 owner/API；反馈由绩效详情页读取，新建入口未开放。",
       "owner": "Volume 3 Task 13",
       "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/performance/goals",
-      "reason": "POST /v1/performance/goals has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
+      "reason": "当前无前端调用，保留 owner/API；目标由绩效详情页读取，新建入口未开放。",
       "owner": "Volume 3 Task 13",
       "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/performance/indicators",
-      "reason": "POST /v1/performance/indicators has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
-      "owner": "Volume 3 Task 13",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/performance/reviews",
-      "reason": "POST /v1/performance/reviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
-      "owner": "Volume 3 Task 13",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/performance/reviews/{id}/calibration",
-      "reason": "POST /v1/performance/reviews/{id}/calibration has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
-      "owner": "Volume 3 Task 13",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/performance/reviews/{id}/submit",
-      "reason": "POST /v1/performance/reviews/{id}/submit has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
+      "reason": "当前无前端调用，保留 owner/API；指标由绩效详情页读取，新建入口未开放。",
       "owner": "Volume 3 Task 13",
       "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/performance/templates",
-      "reason": "POST /v1/performance/templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.",
+      "reason": "当前无前端调用，保留 owner/API；模板发布入口尚未开放。",
       "owner": "Volume 3 Task 13",
       "disposition": "NO_UI"
     },
@@ -386,31 +260,7 @@
     },
     {
       "api": "POST /v1/recruitment/candidates",
-      "reason": "POST /v1/recruitment/candidates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.",
-      "owner": "Volume 3 Task 14",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/recruitment/candidates/{id}/communications",
-      "reason": "POST /v1/recruitment/candidates/{id}/communications has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.",
-      "owner": "Volume 3 Task 14",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
-      "reason": "POST /v1/recruitment/candidates/{id}/evaluations has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.",
-      "owner": "Volume 3 Task 14",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/recruitment/candidates/{id}/interviews",
-      "reason": "POST /v1/recruitment/candidates/{id}/interviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.",
-      "owner": "Volume 3 Task 14",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/recruitment/requisitions/{id}/openings",
-      "reason": "POST /v1/recruitment/requisitions/{id}/openings has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.",
+      "reason": "当前无前端调用，保留 owner/API；候选人创建仍由导入入口承载。",
       "owner": "Volume 3 Task 14",
       "disposition": "NO_UI"
     },
@@ -421,28 +271,28 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/reporting/exports",
-      "reason": "POST /v1/reporting/exports has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
-      "owner": "Volume 3 Task 16",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/reporting/run",
-      "reason": "POST /v1/reporting/run has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
-      "owner": "Volume 3 Task 16",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
       "api": "POST /v1/reporting/subscriptions",
       "reason": "POST /v1/reporting/subscriptions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
       "owner": "Volume 3 Task 16",
       "disposition": "SERVICE_ACTION"
     },
     {
+      "api": "POST /v1/system/authorization/preview-change",
+      "reason": "Authorization impact preview is a read-only Step 8 service operation and is not a page action.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "SERVICE_ACTION"
+    },
+    {
       "api": "POST /v1/system/dictionaries",
-      "reason": "POST /v1/system/dictionaries has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17.",
+      "reason": "当前无前端调用，保留 owner/API；字典项新增入口尚未开放。",
       "owner": "Volume 3 Task 17",
       "disposition": "NO_UI"
+    },
+    {
+      "api": "POST /v1/system/menus",
+      "reason": "POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
     },
     {
       "api": "POST /v1/time/leave/preview",
@@ -457,64 +307,16 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/training/courses",
-      "reason": "POST /v1/training/courses has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/enrollments",
-      "reason": "POST /v1/training/enrollments has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/enrollments/{id}/complete",
-      "reason": "POST /v1/training/enrollments/{id}/complete has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/exams",
-      "reason": "POST /v1/training/exams has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/exams/{id}/publish",
-      "reason": "POST /v1/training/exams/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/feedback",
-      "reason": "POST /v1/training/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/plans",
-      "reason": "POST /v1/training/plans has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/sessions",
-      "reason": "POST /v1/training/sessions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/training/sessions/{id}/checkins",
-      "reason": "POST /v1/training/sessions/{id}/checkins has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.",
-      "owner": "Volume 3 Task 15",
-      "disposition": "NO_UI"
-    },
-    {
       "api": "POST /v1/users/{id}/bindings",
       "reason": "POST /v1/users/{id}/bindings has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 6.",
       "owner": "Volume 2 Task 6",
       "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "POST /v1/users/{id}/roles",
+      "reason": "Legacy direct role assignment is retired with 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.",
+      "owner": "Volume 2 Task 10",
+      "disposition": "DEPRECATED"
     },
     {
       "api": "PUT /v1/roles/{id}/capabilities",
@@ -539,119 +341,7 @@
       "reason": "全局字段上限由角色工作台的“字段权限”页签承载，旧独立页面已删除。",
       "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/menus",
-      "reason": "POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "PATCH /v1/system/menus/{page_code}",
-      "reason": "PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "DELETE /v1/system/menus/{page_code}",
-      "reason": "DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "DELETE /v1/system/permissions/{code}",
-      "reason": "Draft permission deletion from the management row action reuses the retire capability; it has no separate PAGE_ACTION key so the explicit service-only disposition remains.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/authorization/preview-change",
-      "reason": "Authorization impact preview is a read-only Step 8 service operation and is not a page action.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
     }
   ],
-  "capabilityGaps": [
-    {
-      "capability": "people.contract.export",
-      "pages": [
-        "hr-contracts",
-        "hr-contracts-by-id"
-      ],
-      "missing": "Contract export operation (GET /v1/employments/contracts/export) is absent from OpenAPI and routes.",
-      "owner": "Volume 3 Task 8",
-      "reason": "Contract export operation (GET /v1/employments/contracts/export) is absent from OpenAPI and routes; no operation carries people.contract.export.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "org.unit.export",
-      "pages": [
-        "hr-departments"
-      ],
-      "missing": "Organization export operation (GET /v1/org-units/export) is absent from OpenAPI and routes.",
-      "owner": "Volume 3 Task 5",
-      "reason": "Organization export operation (GET /v1/org-units/export) is absent from OpenAPI and routes; no operation carries org.unit.export.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "org.position.export",
-      "pages": [
-        "hr-positions"
-      ],
-      "missing": "Position export operation (GET /v1/positions/export) is absent from OpenAPI and routes.",
-      "owner": "Volume 3 Task 6",
-      "reason": "Position export operation (GET /v1/positions/export) is absent from OpenAPI and routes; no operation carries org.position.export.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "recruitment.requisition.export",
-      "pages": [
-        "recruitment-requests"
-      ],
-      "missing": "Requisition export operation (GET /v1/recruitment/requisitions/export) is absent from OpenAPI and routes.",
-      "owner": "Volume 3 Task 14",
-      "reason": "Requisition export operation (GET /v1/recruitment/requisitions/export) is absent from OpenAPI and routes; no operation carries recruitment.requisition.export.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "time.travel.manage",
-      "pages": [
-        "travel"
-      ],
-      "missing": "Travel request change/administration operation is absent; available writes use time.travel.request/approve.",
-      "owner": "Volume 3 Task 11",
-      "reason": "Travel request change/administration operation is absent; available writes carry time.travel.request/time.travel.approve.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "workflow.template.manage",
-      "pages": [
-        "workflow"
-      ],
-      "missing": "Workflow template governance write carries workflow.case.admin; no operation carries workflow.template.manage.",
-      "owner": "Volume 3 Task 17",
-      "reason": "Workflow template governance write carries workflow.case.admin; no operation carries workflow.template.manage.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "notification.manage",
-      "pages": [
-        "notifications"
-      ],
-      "missing": "Notification administration operation is absent; templates use notification.template.manage and deliveries use notification.delivery.manage.",
-      "owner": "Volume 3 Task 16",
-      "reason": "Notification administration operation is absent; templates carry notification.template.manage and deliveries carry notification.delivery.manage.",
-      "disposition": "NO_UI"
-    },
-    {
-      "capability": "reporting.report.create",
-      "pages": [
-        "reports"
-      ],
-      "missing": "Legacy code for saving a report definition is replaced by reporting.definition.manage on POST /v1/reporting/definitions.",
-      "owner": "Volume 3 Task 16",
-      "reason": "Legacy save-definition capability is replaced by reporting.definition.manage on POST /v1/reporting/definitions; no operation carries reporting.report.create.",
-      "disposition": "NO_UI"
-    }
-  ]
+  "capabilityGaps": []
 }

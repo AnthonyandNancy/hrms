@@ -37,6 +37,7 @@ final class ManagementWorkspaceTest extends TestCase
         $this->clock = new FrozenClock('2026-11-23T09:00:00Z');
         $this->app->instance(Clock::class, $this->clock);
         $this->app->instance(\App\Shared\Authorization\Authorizer::class, new AllowAllAuthorizer);
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
         config()->set('hrms.default_timezone', 'Asia/Shanghai');
     }
 

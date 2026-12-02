@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import ActionGate from '@/components/ActionGate.vue'
 import { ApiError } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
@@ -250,7 +251,9 @@ function memberLabel(member: DepartmentMember | null): string {
     </div>
 
     <div v-if="canManage" class="department-members__entry">
-      <el-button type="primary" data-testid="member-add-open" @click="addOpen = true">调入成员</el-button>
+      <ActionGate page-code="hr-departments" action-key="addDepartmentMember">
+        <el-button type="primary" data-testid="member-add-open" @click="addOpen = true">调入成员</el-button>
+      </ActionGate>
     </div>
 
     <FormDialog v-model="addOpen" title="调入成员" size="sm" :confirm-loading="adding">
@@ -277,9 +280,11 @@ function memberLabel(member: DepartmentMember | null): string {
       </BusinessForm>
       <template #footer="{ cancel, loading: confirmLoading }">
         <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
-        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="member-add" @click="submitAdd">
-          {{ adding ? '提交中…' : '调入成员' }}
-        </el-button>
+        <ActionGate page-code="hr-departments" action-key="addDepartmentMember">
+          <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="member-add" @click="submitAdd">
+            {{ adding ? '提交中…' : '调入成员' }}
+          </el-button>
+        </ActionGate>
       </template>
 
       <p v-if="addError" class="department-form__error" role="alert" data-testid="member-add-error">

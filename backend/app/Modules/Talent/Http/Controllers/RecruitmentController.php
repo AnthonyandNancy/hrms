@@ -32,6 +32,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class RecruitmentController
 {
@@ -87,6 +88,57 @@ final class RecruitmentController
             ->all();
 
         return ApiResponse::ok(ApiResponse::list($items, $page, $pageSize, $total));
+    }
+
+    public function exportRequisitions(Request $request): StreamedResponse
+    {
+        $principal = $this->principals->resolve();
+        $today = $this->businessDates->today()->value();
+        if (! $this->authorizer->permits($principal, 'recruitment.requisition.read', $today)) {
+            throw new AuthorizationException('Forbidden.');
+        }
+        $data = $request->validate([
+            'status' => ['nullable', 'string', 'max:24'],
+            'search' => ['nullable', 'string', 'max:160'],
+        ]);
+        $query = $this->authorizer->constrain(
+            Requisition::query(),
+            $principal,
+            'recruitment.requisition.read',
+            $today,
+        )
+            ->when(isset($data['status']) && $data['status'] !== '', fn ($builder) => $builder->where('status', (string) $data['status']))
+            ->when(isset($data['search']) && trim((string) $data['search']) !== '', function ($builder) use ($data): void {
+                $term = '%'.trim((string) $data['search']).'%';
+                $builder->where(function ($inner) use ($term): void {
+                    $inner->where('title', 'like', $term)->orWhere('requisition_no', 'like', $term);
+                });
+            })
+            ->orderBy('id');
+        $items = $query->get()->map(fn (Requisition $requisition): array => $this->requisitionData($requisition))->values()->all();
+        app(AuditRecorder::class)->record(
+            actorUserId: $principal->userId(),
+            action: 'recruitment.requisition.exported',
+            aggregateType: 'recruitment_requisition',
+            aggregateId: $today,
+            after: ['rows' => count($items)],
+        );
+
+        return $this->csvResponse(
+            'recruitment-requisitions-'.$today.'.csv',
+            ['ID', '需求编号', '需求名称', '组织ID', '状态', '招聘人数', '预算分', '币种', '目标到岗日'],
+            array_map(static fn (array $row): array => [
+                $row['id'] ?? '',
+                $row['requisition_no'] ?? '',
+                $row['title'] ?? '',
+                $row['org_unit_id'] ?? '',
+                $row['status'] ?? '',
+                $row['headcount'] ?? '',
+                $row['budget_minor'] ?? '',
+                $row['budget_currency'] ?? '',
+                $row['target_start_date'] ?? '',
+            ], $items),
+        );
     }
 
     public function storeRequisition(Request $request): JsonResponse
@@ -773,5 +825,27 @@ final class RecruitmentController
         if (! $this->authorizer->allows($principal, $capability, $anchor, $today)) {
             throw new AuthorizationException('Forbidden.');
         }
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<mixed>>  $rows
+     */
+    private function csvResponse(string $filename, array $headers, array $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, $headers, ',', '"', chr(92), '
+');
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ',', '"', chr(92), '
+');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

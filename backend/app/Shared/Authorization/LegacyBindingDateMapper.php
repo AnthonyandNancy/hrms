@@ -164,7 +164,7 @@ final class LegacyBindingDateMapper
 
         while (true) {
             $legacyEnd = $legacyProjectionEnd ?? $legacyValidTo ?? $utcCheckThrough.' 23:59:59';
-            $legacyIsActive = BindingValidity::isActiveOn($legacyValidFrom, $legacyEnd, $date);
+            $legacyIsActive = $this->legacyInstantIsActiveOn($legacyValidFrom, $legacyEnd, $date);
             $candidateIsActive = $candidate->includesUtcDate($date);
 
             if ($legacyIsActive !== $candidateIsActive) {
@@ -179,6 +179,12 @@ final class LegacyBindingDateMapper
         }
 
         return new LegacyBindingDateMappingResult(LegacyDateMappingStatus::MAPPED, $candidate, $mappedReasonCode);
+    }
+
+    private function legacyInstantIsActiveOn(string $validFrom, string $validTo, string $date): bool
+    {
+        return $validFrom < BindingValidity::nextDayStart($date)
+            && $validTo > BindingValidity::dayStart($date);
     }
 
     private function parseLegacyTimestamp(string $timestamp): ?string

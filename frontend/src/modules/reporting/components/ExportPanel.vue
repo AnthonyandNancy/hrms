@@ -2,6 +2,7 @@
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
 import {
   EXPORT_PURPOSE_OPTIONS,
   createExport,
@@ -166,15 +167,17 @@ onBeforeUnmount(stopPolling)
       <p v-if="successMessage" class="export-success" role="status" data-testid="export-success">{{ successMessage }}</p>
 
       <div class="export-actions">
-        <el-button
-          type="primary"
-          :loading="submitting"
-          :disabled="submitting || exportableFields.length === 0"
-          data-testid="export-submit"
-          @click="submit"
-        >
-          创建导出任务
-        </el-button>
+        <ActionGate page-code="reports" action-key="reportingExportsStore">
+          <el-button
+            type="primary"
+            :loading="submitting"
+            :disabled="submitting || exportableFields.length === 0"
+            data-testid="export-submit"
+            @click="submit"
+          >
+            创建导出任务
+          </el-button>
+        </ActionGate>
       </div>
 
       <div v-if="job" class="export-job" data-testid="export-job">

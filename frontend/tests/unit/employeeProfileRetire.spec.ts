@@ -65,7 +65,13 @@ const ROW = {
 async function mountSection(capabilities: string[] = ['people.employee.read', 'people.employee.manage']) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: capabilities.includes('people.employee.manage')
+      ? { 'employee-detail': ['createEmployeeEducation', 'updateEmployeeEducation'] }
+      : {},
+  })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/', component: { template: '<div />' } }],

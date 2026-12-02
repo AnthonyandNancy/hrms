@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -85,7 +86,9 @@ onMounted(load)
     </ul>
 
     <div v-if="canManage" class="candidate-panel__entry">
-      <el-button type="primary" data-testid="communication-form-open" @click="formOpen = true">记录沟通</el-button>
+      <ActionGate page-code="recruitment-candidates-by-id" action-key="recruitmentCandidateCommunicationsStore">
+        <el-button type="primary" data-testid="communication-form-open" @click="formOpen = true">记录沟通</el-button>
+      </ActionGate>
     </div>
 
     <FormDialog v-model="formOpen" title="记录沟通" size="md" data-testid="communication-form-open-dialog">
@@ -128,7 +131,9 @@ onMounted(load)
 
       <template #footer>
         <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
-        <el-button type="primary" :loading="saving" data-testid="communication-submit" @click="submit">提交</el-button>
+        <ActionGate page-code="recruitment-candidates-by-id" action-key="recruitmentCandidateCommunicationsStore">
+          <el-button type="primary" :loading="saving" data-testid="communication-submit" @click="submit">提交</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </section>

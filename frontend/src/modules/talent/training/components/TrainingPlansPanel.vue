@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -132,9 +133,11 @@ onMounted(load)
         <h2>年度培训计划</h2>
         <p>计划、课程与场次全部来自实时台账；预算以整数分保存和展示。</p>
       </div>
-      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-plan-create" @click="openCreate">
-        新建计划
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingPlansStore">
+        <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-plan-create" @click="openCreate">
+          新建计划
+        </el-button>
+      </ActionGate>
     </header>
 
     <LoadingState v-if="loading" :rows="5" label="正在加载培训计划" />
@@ -181,7 +184,9 @@ onMounted(load)
       </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-plan-submit" @click="submit">保存</el-button>
+        <ActionGate page-code="training" action-key="trainingPlansStore">
+          <el-button type="primary" :loading="submitting" data-testid="training-plan-submit" @click="submit">保存</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </section>

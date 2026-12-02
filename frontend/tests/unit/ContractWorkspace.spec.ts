@@ -222,6 +222,9 @@ function piniaWith(capabilities: string[]) {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = capabilities
+  session.pageActions = {
+    'hr-contracts': ['createContractTemplate', 'publishContractTemplate'],
+  }
   session.status = 'authenticated'
   return pinia
 }

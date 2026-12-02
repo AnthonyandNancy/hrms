@@ -62,15 +62,11 @@ final class BindRoleCommand extends Command
         // 00:42 is invisible until the next day (valid_from > day 00:00:00).
         $from = $now->startOfDay();
         $to = $from->addDays($days);
-        $anchorType = (string) $template->grants[0]->anchorType->value;
 
-        $alreadyBound = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->whereIn('capability_code', $template->capabilityCodes())
-            ->where('anchor_type', $anchorType)
-            ->where('anchor_id', null)
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('valid_to', '>', $now)
+        $alreadyBound = UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('role_code', $template->code)
+            ->where('state', 'ACTIVE')
             ->exists();
 
         if ($alreadyBound) {

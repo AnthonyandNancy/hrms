@@ -365,7 +365,11 @@ describe('permission administration workspace', () => {
     })
     const wrapper = mountWith(
       ['iam.permission.read'],
-      pageActions('system.permissions.retire', 'system.permissions.activate'),
+      pageActions(
+        'deleteAdminPermissionDraft',
+        'system.permissions.retire',
+        'system.permissions.activate',
+      ),
     )
     await flushPromises()
     const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
@@ -515,6 +519,7 @@ describe('permission administration workspace', () => {
     }
 
     const actionGrants = [
+      'deleteAdminPermissionDraft',
       'system.permissions.create',
       'system.permissions.update',
       'system.permissions.retire',
@@ -613,7 +618,7 @@ describe('permission administration workspace', () => {
     expect(refreshProjection).not.toHaveBeenCalled()
   })
 
-  it('registers the 38th page with its loader, read capability and five actions', async () => {
+  it('registers the 38th page with its loader, read capability and six actions', async () => {
     const page = PAGE_REGISTRY.find((candidate) => candidate.name === 'system-permissions')
     expect(page).toBeDefined()
     expect(page?.path).toBe('/system/permissions')
@@ -621,6 +626,7 @@ describe('permission administration workspace', () => {
     expect(page?.capability).toBe('iam.permission.read')
     expect(page?.layer).toBe('platform')
     expect(page?.actions.map((action) => action.key)).toEqual([
+      'deleteAdminPermissionDraft',
       'system.permissions.activate',
       'system.permissions.bind-page',
       'system.permissions.create',

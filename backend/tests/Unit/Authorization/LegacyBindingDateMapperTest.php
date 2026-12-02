@@ -197,8 +197,10 @@ final class LegacyBindingDateMapperTest extends TestCase
         $this->assertSame(LegacyDateMappingStatus::REVIEW_REQUIRED, $result->status);
         $this->assertNull($result->range);
         $this->assertSame(LegacyBindingDateMapper::REASON_ACTIVE_DAYS_MISMATCH, $result->reasonCode);
-        $this->assertTrue(BindingValidity::isActiveOn('2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-19'));
-        $this->assertFalse(BindingValidity::isActiveOn('2038-01-18 18:00:00', '2038-01-19 03:14:06', '2038-01-20'));
+        $legacyActiveOn = static fn (string $date): bool => '2038-01-18 18:00:00' < BindingValidity::nextDayStart($date)
+            && '2038-01-19 03:14:06' > BindingValidity::dayStart($date);
+        $this->assertTrue($legacyActiveOn('2038-01-19'));
+        $this->assertFalse($legacyActiveOn('2038-01-20'));
     }
 
     public function test_a_finite_end_on_the_last_supported_date_requires_review_when_ceil_is_unrepresentable(): void
@@ -240,7 +242,8 @@ final class LegacyBindingDateMapperTest extends TestCase
 
         while (true) {
             $legacyEnd = $legacyValidTo ?? $checkThrough.' 23:59:59';
-            $legacyIsActive = BindingValidity::isActiveOn($legacyValidFrom, $legacyEnd, $date);
+            $legacyIsActive = $legacyValidFrom < BindingValidity::nextDayStart($date)
+                && $legacyEnd > BindingValidity::dayStart($date);
             $candidateIsActive = $range?->includesUtcDate($date) ?? false;
 
             $this->assertSame($legacyIsActive, $candidateIsActive, "Active-day mismatch for {$date}.");

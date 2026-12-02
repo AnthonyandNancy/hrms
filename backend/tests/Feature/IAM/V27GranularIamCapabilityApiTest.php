@@ -126,6 +126,72 @@ final class V27GranularIamCapabilityApiTest extends AuthorizationTestSupport
         ]);
     }
 
+    public function test_legacy_leave_aliases_return_410_without_writes(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->actor(['time.leave.request', 'time.leave.request.cancel']);
+        $headers = $this->loginHeaders($actor);
+        $before = \Illuminate\Support\Facades\DB::table('audit_events')->count();
+
+        $this->postJson('/v1/leave/requests', [
+            'leave_type_id' => 1,
+            'employment_id' => 1,
+            'start_date' => '2026-11-24',
+            'end_date' => '2026-11-24',
+            'reason' => 'Synthetic retired alias.',
+        ], $headers)
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.replacement', '/v1/time/leave/requests');
+        $this->postJson('/v1/leave/requests/99/cancel', [
+            'reason' => 'Synthetic retired cancel alias.',
+        ], $headers)
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED');
+
+        $this->assertSame($before, \Illuminate\Support\Facades\DB::table('audit_events')->count());
+        $this->assertDatabaseCount('leave_request_projections', 0);
+    }
+
+    public function test_retirement_migration_maps_old_grants_to_narrow_replacements(): void
+    {
+        $role = $this->role('RETIRED_CAPABILITY_ROLE');
+        $this->coarseGrant($role, 'notification.manage');
+        $this->coarseGrant($role, 'reporting.report.create');
+        $this->coarseGrant($role, 'time.travel.manage');
+
+        /** @var \Illuminate\Database\Migrations\Migration $migration */
+        $migration = require database_path('migrations/2026_12_02_000200_retire_v27_legacy_capabilities.php');
+        $migration->up();
+
+        $codes = RoleCapability::query()->where('role_code', $role->code)->pluck('capability_code')->all();
+        $this->assertContains('notification.template.manage', $codes);
+        $this->assertContains('notification.delivery.manage', $codes);
+        $this->assertContains('reporting.definition.manage', $codes);
+        $this->assertContains('time.travel.request', $codes);
+        $this->assertContains('time.travel.approve', $codes);
+        foreach (['notification.manage', 'reporting.report.create', 'time.travel.manage'] as $retired) {
+            $this->assertNotContains($retired, $codes);
+        }
+    }
+
+    public function test_workflow_template_write_requires_the_dedicated_template_capability(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $legacyActor = $this->actor(['workflow.case.admin']);
+        $this->people->employmentByUser[(int) $legacyActor->id] = [1];
+        $legacyHeaders = $this->loginHeaders($legacyActor);
+        $this->postJson('/v1/workflow/templates', [], $legacyHeaders)
+            ->assertForbidden()
+            ->assertJsonPath('data.reason', 'CAPABILITY_DENIED');
+
+        $templateActor = $this->actor(['workflow.template.manage']);
+        $this->people->employmentByUser[(int) $templateActor->id] = [1];
+        $templateHeaders = $this->loginHeaders($templateActor);
+        $this->postJson('/v1/workflow/templates', [], $templateHeaders)
+            ->assertStatus(422);
+    }
+
     /** @param list<string> $capabilities */
     private function actor(array $capabilities): User
     {

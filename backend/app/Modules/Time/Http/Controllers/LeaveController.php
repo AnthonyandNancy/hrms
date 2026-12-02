@@ -150,6 +150,20 @@ final class LeaveController
         return $rows;
     }
 
+    public function retiredAlias(Request $request, ?int $caseId = null): JsonResponse
+    {
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            'This leave request alias is retired. Use /v1/time/leave/requests.',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/time/leave/requests',
+                'leave_requests_written' => false,
+            ],
+        );
+    }
+
     public function preview(Request $request): JsonResponse
     {
         $actor = $this->scope->actor($request);

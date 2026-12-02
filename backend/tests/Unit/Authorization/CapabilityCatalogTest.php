@@ -140,10 +140,9 @@ class CapabilityCatalogTest extends TestCase
         $catalog = new CapabilityCatalog;
 
         // V2.5 added nine explicit import capabilities to the 171-code V2.4
-        // baseline. V2.7 adds platform.settings.read plus the 25 remaining
-        // granular IAM publication capabilities; the contract stays additive
-        // until Step 15 can retire superseded codes safely.
-        $this->assertCount(207, $catalog->codes(), 'The catalog is the V2.4 baseline plus nine V2.5 imports and 26 V2.7 IAM capabilities.');
+        // baseline. V2.7 adds platform.settings.read and the granular IAM publication
+        // capabilities; the three superseded broad capabilities are retired.
+        $this->assertCount(204, $catalog->codes(), 'The catalog includes the V2.7 granular IAM additions after retiring three superseded broad capabilities.');
     }
 
     public function test_no_template_grant_exceeds_its_capability_field_profile(): void

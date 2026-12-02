@@ -92,6 +92,13 @@ async function mountWorkspace() {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = CAPABILITIES
+  session.pageActions = {
+    'performance-cycle-detail': [
+      'calibratePerformanceReview',
+      'performanceReviewsStore',
+      'performanceReviewsSubmit',
+    ],
+  }
   session.status = 'authenticated'
   const router = createRouter({
     history: createMemoryHistory(),
@@ -110,6 +117,13 @@ async function mountDetail(tab = 'overview') {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = CAPABILITIES
+  session.pageActions = {
+    'performance-cycle-detail': [
+      'calibratePerformanceReview',
+      'performanceReviewsStore',
+      'performanceReviewsSubmit',
+    ],
+  }
   session.status = 'authenticated'
   const router = createRouter({
     history: createMemoryHistory(),

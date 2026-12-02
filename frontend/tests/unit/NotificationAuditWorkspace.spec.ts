@@ -73,7 +73,11 @@ function mountPage(
 ) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { notifications: ['engagementNotificationsRead'] },
+  })
 
   const router = createRouter({
     history: createMemoryHistory(),

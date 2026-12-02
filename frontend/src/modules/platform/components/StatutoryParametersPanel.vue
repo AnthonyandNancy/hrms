@@ -2,6 +2,7 @@
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -433,9 +434,11 @@ onMounted(() => {
       </div>
       <div class="statutory-panel__actions">
         <span class="muted small">{{ parameters.length }} 项参数</span>
-        <el-button v-if="canManage" type="primary" data-testid="statutory-version-open" @click="openEditor">
-          新增参数版本
-        </el-button>
+        <ActionGate page-code="benefits" action-key="payrollv1_payroll_statutory_parameters_post">
+          <el-button v-if="canManage" type="primary" data-testid="statutory-version-open" @click="openEditor">
+            新增参数版本
+          </el-button>
+        </ActionGate>
       </div>
     </div>
 
@@ -645,14 +648,16 @@ onMounted(() => {
       <template #footer="{ cancel }">
         <div class="statutory-drawer-footer">
           <el-button :disabled="saving" @click="cancel">取消</el-button>
-          <el-button
-            type="primary"
-            :loading="saving"
-            data-testid="statutory-version-submit"
-            @click="submit"
-          >
-            登记参数版本
-          </el-button>
+          <ActionGate page-code="benefits" action-key="payrollv1_payroll_statutory_parameters_post">
+            <el-button
+              type="primary"
+              :loading="saving"
+              data-testid="statutory-version-submit"
+              @click="submit"
+            >
+              登记参数版本
+            </el-button>
+          </ActionGate>
         </div>
       </template>
     </FormDrawer>

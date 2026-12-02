@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -139,9 +140,11 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         <h2>场次签到</h2>
         <p>同一场次与同一任职只保留一条签到；学时只从服务端时间证据派生，页面不接受手工学时。</p>
       </div>
-      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-checkin-create" @click="openCreate">
-        登记签到
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingSessionCheckinsStore">
+        <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-checkin-create" @click="openCreate">
+          登记签到
+        </el-button>
+      </ActionGate>
     </header>
 
     <section v-if="!canManage" class="training-panel__forbidden" role="alert" data-testid="training-checkins-forbidden">
@@ -217,7 +220,9 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
       </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-checkin-submit" @click="submit">保存</el-button>
+        <ActionGate page-code="training" action-key="trainingSessionCheckinsStore">
+          <el-button type="primary" :loading="submitting" data-testid="training-checkin-submit" @click="submit">保存</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </section>

@@ -1839,6 +1839,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/employments/contracts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出劳动合同台账 */
+        get: operations["exportEmploymentContracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/employments/contracts": {
         parameters: {
             query?: never;
@@ -2597,8 +2614,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Brief-compatible alias for POST /v1/time/leave/requests
-         * @description Requires capability `time.leave.request`.
+         * Retired leave request alias
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests.
          */
         post: operations["leaveRequestsStoreAlias"];
         delete?: never;
@@ -2617,8 +2635,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Brief-compatible alias for POST /v1/time/leave/requests/{caseId}/cancel
-         * @description Requires capability `time.leave.request.cancel`.
+         * Retired leave cancellation alias
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests/{caseId}/cancel.
          */
         post: operations["leaveRequestsCancelAlias"];
         delete?: never;
@@ -3006,6 +3025,23 @@ export interface paths {
          * @description Requires capability `org.unit.manage`.
          */
         post: operations["createOrgUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/org-units/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出组织架构 */
+        get: operations["exportOrgUnits"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4005,6 +4041,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/positions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出岗位目录 */
+        get: operations["exportPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/positions/grades": {
         parameters: {
             query?: never;
@@ -4333,6 +4386,23 @@ export interface paths {
         put?: never;
         /** Accept an approved offer and create an onboarding draft */
         post: operations["recruitmentOffersAccept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recruitment/requisitions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出招聘需求 */
+        get: operations["exportRecruitmentRequisitions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14528,6 +14598,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportEmploymentContracts: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listEmploymentContractLedger: {
         parameters: {
             query?: {
@@ -16054,43 +16150,19 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example ANNUAL */
-                    leaveTypeCode: string;
-                    /** Format: date */
-                    startDate: string;
-                    /** Format: date */
-                    endDate: string;
-                    halfDay?: boolean;
-                    reason: string;
-                    employment_id?: number;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Leave request Case */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy leave request alias retired */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            caseId?: number;
-                            caseNo?: string;
-                            applicationStatus?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            500: components["responses"]["InternalError"];
         };
     };
     leaveRequestsCancelAlias: {
@@ -16104,28 +16176,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cancellation result */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy leave cancellation alias retired */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            caseId?: number;
-                            state?: string;
-                            releasedMinutes?: number;
-                            replayed?: boolean;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            500: components["responses"]["InternalError"];
         };
     };
     listLifecycleCases: {
@@ -16718,6 +16779,32 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    exportOrgUnits: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18755,6 +18842,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportPositions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listPositionGrades: {
         parameters: {
             query?: {
@@ -19609,6 +19722,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportRecruitmentRequisitions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     recruitmentRequisitionsIndex: {
         parameters: {
             query?: never;
@@ -20202,6 +20341,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
     changeRoleMembers: {
@@ -20250,6 +20390,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     listRoles: {
@@ -20353,6 +20494,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
     getRolePages: {
@@ -20516,6 +20658,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
     deleteRole: {
@@ -20624,6 +20767,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     activateRole: {
@@ -20645,6 +20789,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
         };
     };
     copyRole: {
@@ -24437,6 +24582,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     disableUser: {
@@ -24464,6 +24610,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     enableUser: {
@@ -24491,6 +24638,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     resetUserPassword: {
@@ -24519,6 +24667,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     revokeUserSessions: {
@@ -24545,6 +24694,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     listUserRoleBindings: {
@@ -24572,6 +24722,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
         };
     };
     replaceUserRoleBindings: {
@@ -24626,6 +24777,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
         };
     };
     listUserBindings: {

@@ -373,6 +373,10 @@ Route::get('/employments/contracts', [ContractLifecycleController::class, 'contr
     ->middleware(['auth.session', 'capability:people.contract.read'])
     ->name('employments.contracts.ledger');
 
+Route::get('/employments/contracts/export', [ContractLifecycleController::class, 'exportContracts'])
+    ->middleware(['auth.session', 'capability:people.contract.export,COMPANY'])
+    ->name('employments.contracts.export');
+
 Route::prefix('employment-contracts/{id}')->middleware('auth.session')->group(function (): void {
     Route::delete('/', [ContractLifecycleController::class, 'destroy'])
         ->whereNumber('id')
@@ -513,6 +517,9 @@ Route::get('/documents/{document_id}/download', [EmploymentController::class, 'd
     ->name('documents.download');
 
 Route::prefix('org-units')->middleware('auth.session')->group(function (): void {
+    Route::get('/export', [OrgUnitController::class, 'exportTree'])
+        ->middleware(['capability:org.unit.export,COMPANY', 'capability:org.tree.read', 'capability:org.unit.read'])
+        ->name('org-units.export');
     Route::get('/tree', [OrgUnitController::class, 'tree'])
         ->middleware(['capability:org.tree.read', 'capability:org.unit.read'])
         ->name('org-units.tree');
@@ -561,6 +568,9 @@ Route::prefix('departments')->middleware('auth.session')->group(function (): voi
 });
 
 Route::prefix('positions')->middleware('auth.session')->group(function (): void {
+    Route::get('/export', [PositionController::class, 'export'])
+        ->middleware('capability:org.position.export,COMPANY')
+        ->name('positions.export');
     Route::get('/grades', [PositionCatalogController::class, 'grades'])
         ->middleware('capability:org.position.grade.manage,COMPANY')
         ->name('positions.grades.index');
@@ -645,7 +655,7 @@ Route::prefix('workflow/templates')->middleware(['auth.session', WorkflowPrincip
         ->middleware('capability:workflow.case.read')
         ->name('workflow.templates.index');
     Route::post('/', [TemplateController::class, 'store'])
-        ->middleware('capability:workflow.case.admin')
+        ->middleware('capability:workflow.template.manage,COMPANY')
         ->name('workflow.templates.store');
 });
 
@@ -894,11 +904,11 @@ Route::prefix('overtime')->middleware('auth.session')->group(function (): void {
 });
 
 Route::prefix('leave')->middleware('auth.session')->group(function (): void {
-    Route::post('/requests', [LeaveController::class, 'request'])
+    Route::post('/requests', [LeaveController::class, 'retiredAlias'])
         ->middleware('capability:time.leave.request')
         ->name('leave.requests.store');
 
-    Route::post('/requests/{caseId}/cancel', [LeaveController::class, 'cancel'])
+    Route::post('/requests/{caseId}/cancel', [LeaveController::class, 'retiredAlias'])
         ->whereNumber('caseId')
         ->middleware('capability:time.leave.request.cancel')
         ->name('leave.requests.cancel');
@@ -1137,6 +1147,9 @@ Route::prefix('recruitment')->middleware(['auth.session'])->group(function (): v
     Route::get('/requisitions', [RecruitmentController::class, 'requisitions'])
         ->middleware('capability:recruitment.requisition.read')
         ->name('recruitment.requisitions.index');
+    Route::get('/requisitions/export', [RecruitmentController::class, 'exportRequisitions'])
+        ->middleware(['capability:recruitment.requisition.export,COMPANY', 'capability:recruitment.requisition.read'])
+        ->name('recruitment.requisitions.export');
     Route::post('/requisitions', [RecruitmentController::class, 'storeRequisition'])
         ->middleware('capability:recruitment.requisition.manage,COMPANY')
         ->name('recruitment.requisitions.store');

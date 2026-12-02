@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '17b9e6c3fc564739b481d548751e2592c70c2461423045b4b5eb53f31c8e4d4f',
+    'registry_digest' => '60dee2f9624ba43de646c698318466bb1379bd3d57e206c9854eaf1d94cc0311',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -184,6 +184,7 @@ return [
                 'POST /v1/benefits/transactions/{id}/reverse',
                 'GET /v1/benefits/references/plans',
                 'GET /v1/benefits/references/enrollments/{id}',
+                'POST /v1/payroll/statutory-parameters',
             ],
             'actions' => [
                 [
@@ -209,6 +210,12 @@ return [
                     'capability_code' => 'benefit.manage',
                     'api' => 'POST /v1/benefits/transactions/{id}/reverse',
                     'label' => '冲销福利缴款',
+                ],
+                [
+                    'action_key' => 'payrollv1_payroll_statutory_parameters_post',
+                    'capability_code' => 'payroll.parameters.manage',
+                    'api' => 'POST /v1/payroll/statutory-parameters',
+                    'label' => '新增法定参数版本',
                 ],
             ],
         ],
@@ -252,8 +259,56 @@ return [
                 'DELETE /v1/employees/{employmentId}/experiences/{id}',
                 'DELETE /v1/employees/{employmentId}/contacts/{id}',
                 'DELETE /v1/employees/{employmentId}/certificates/{id}',
+                'DELETE /v1/documents/{document_id}',
+                'POST /v1/employments/{employment_id}/document-files',
+                'PATCH /v1/employees/{employmentId}/certificates/{id}',
+                'PATCH /v1/employees/{employmentId}/change_requests/{id}',
+                'PATCH /v1/employees/{employmentId}/contacts/{id}',
+                'PATCH /v1/employees/{employmentId}/education/{id}',
+                'PATCH /v1/employees/{employmentId}/experiences/{id}',
+                'POST /v1/employees/{employmentId}/certificates',
+                'POST /v1/employees/{employmentId}/change_requests',
+                'POST /v1/employees/{employmentId}/contacts',
+                'POST /v1/employees/{employmentId}/education',
+                'POST /v1/employees/{employmentId}/experiences',
             ],
             'actions' => [
+                [
+                    'action_key' => 'createEmployeeCertificates',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/{employmentId}/certificates',
+                    'label' => '新增员工证书',
+                ],
+                [
+                    'action_key' => 'createEmployeeChangeRequests',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/{employmentId}/change_requests',
+                    'label' => '新增资料变更申请',
+                ],
+                [
+                    'action_key' => 'createEmployeeContacts',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/{employmentId}/contacts',
+                    'label' => '新增员工联系人',
+                ],
+                [
+                    'action_key' => 'createEmployeeEducation',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/{employmentId}/education',
+                    'label' => '新增教育经历',
+                ],
+                [
+                    'action_key' => 'createEmployeeExperiences',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/{employmentId}/experiences',
+                    'label' => '新增工作经历',
+                ],
+                [
+                    'action_key' => 'deleteDocument',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'DELETE /v1/documents/{document_id}',
+                    'label' => '删除员工附件',
+                ],
                 [
                     'action_key' => 'employee.change.submit',
                     'capability_code' => 'people.employee.manage',
@@ -302,6 +357,42 @@ return [
                     'api' => 'DELETE /v1/employees/{employmentId}/experiences/{id}',
                     'label' => '退役子档案记录',
                 ],
+                [
+                    'action_key' => 'updateEmployeeCertificates',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'PATCH /v1/employees/{employmentId}/certificates/{id}',
+                    'label' => '更新员工证书',
+                ],
+                [
+                    'action_key' => 'updateEmployeeChangeRequests',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'PATCH /v1/employees/{employmentId}/change_requests/{id}',
+                    'label' => '更新资料变更申请',
+                ],
+                [
+                    'action_key' => 'updateEmployeeContacts',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'PATCH /v1/employees/{employmentId}/contacts/{id}',
+                    'label' => '更新员工联系人',
+                ],
+                [
+                    'action_key' => 'updateEmployeeEducation',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'PATCH /v1/employees/{employmentId}/education/{id}',
+                    'label' => '更新教育经历',
+                ],
+                [
+                    'action_key' => 'updateEmployeeExperiences',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'PATCH /v1/employees/{employmentId}/experiences/{id}',
+                    'label' => '更新工作经历',
+                ],
+                [
+                    'action_key' => 'uploadEmploymentDocumentFile',
+                    'capability_code' => 'people.document.read',
+                    'api' => 'POST /v1/employments/{employment_id}/document-files',
+                    'label' => '上传员工附件',
+                ],
             ],
         ],
         'forbidden' => [
@@ -337,13 +428,28 @@ return [
                 'GET /v1/employments/contracts/expiring',
                 'POST /v1/employments/{employmentId}/contracts',
                 'GET /v1/employments/{employmentId}/contracts',
+                'POST /v1/contract-templates',
+                'POST /v1/contract-templates/{id}/publish',
+                'GET /v1/employments/contracts/export',
             ],
             'actions' => [
+                [
+                    'action_key' => 'createContractTemplate',
+                    'capability_code' => 'people.contract.template.manage',
+                    'api' => 'POST /v1/contract-templates',
+                    'label' => '新增合同模板',
+                ],
                 [
                     'action_key' => 'people.contracts.create',
                     'capability_code' => 'people.contract.manage',
                     'api' => 'POST /v1/employments/{employmentId}/contracts',
                     'label' => '签订劳动合同',
+                ],
+                [
+                    'action_key' => 'publishContractTemplate',
+                    'capability_code' => 'people.contract.template.manage',
+                    'api' => 'POST /v1/contract-templates/{id}/publish',
+                    'label' => '发布合同模板',
                 ],
             ],
         ],
@@ -404,8 +510,16 @@ return [
                 'POST /v1/departments',
                 'PATCH /v1/departments/{id}',
                 'DELETE /v1/departments/{id}/members/{employmentId}',
+                'POST /v1/departments/{id}/members',
+                'GET /v1/org-units/export',
             ],
             'actions' => [
+                [
+                    'action_key' => 'addDepartmentMember',
+                    'capability_code' => 'org.unit.manage',
+                    'api' => 'POST /v1/departments/{id}/members',
+                    'label' => '添加部门成员',
+                ],
                 [
                     'action_key' => 'org.departments.create',
                     'capability_code' => 'org.unit.manage',
@@ -447,6 +561,7 @@ return [
                 'POST /v1/employments/{employmentId}/contracts',
                 'GET /v1/imports/jobs',
                 'POST /v1/imports/jobs',
+                'POST /v1/employees/onboard',
             ],
             'actions' => [
                 [
@@ -460,6 +575,12 @@ return [
                     'capability_code' => 'people.employee.manage',
                     'api' => 'POST /v1/employments',
                     'label' => '新建任职',
+                ],
+                [
+                    'action_key' => 'onboardEmployee',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/onboard',
+                    'label' => '发起员工入职',
                 ],
                 [
                     'action_key' => 'people.employee.import.upload',
@@ -575,6 +696,7 @@ return [
                 'PATCH /v1/positions/{id}',
                 'POST /v1/positions/grades',
                 'POST /v1/positions/{id}/requirements',
+                'GET /v1/positions/export',
             ],
             'actions' => [
                 [
@@ -739,6 +861,7 @@ return [
                 'GET /v1/engagement/notices/{notice}/reads',
                 'POST /v1/engagement/notice-templates',
                 'POST /v1/engagement/notices/{notice}/remind',
+                'POST /v1/engagement/notices/{notice}/acknowledge',
             ],
             'actions' => [
                 [
@@ -795,6 +918,12 @@ return [
                     'api' => 'POST /v1/engagement/notices/{notice}/submit',
                     'label' => '提交公告审批',
                 ],
+                [
+                    'action_key' => 'engagementNoticesAcknowledge',
+                    'capability_code' => 'engagement.notice.read',
+                    'api' => 'POST /v1/engagement/notices/{notice}/acknowledge',
+                    'label' => '确认公告',
+                ],
             ],
         ],
         'notifications' => [
@@ -816,8 +945,15 @@ return [
                 'GET /v1/me/permissions',
                 'GET /v1/engagement/notifications',
                 'POST /v1/notifications/deliveries/{id}/retry',
+                'POST /v1/engagement/notifications/{notification}/read',
             ],
             'actions' => [
+                [
+                    'action_key' => 'engagementNotificationsRead',
+                    'capability_code' => 'notification.read',
+                    'api' => 'POST /v1/engagement/notifications/{notification}/read',
+                    'label' => '标记通知已读',
+                ],
                 [
                     'action_key' => 'notifications.delivery.retry',
                     'capability_code' => 'notification.delivery.manage',
@@ -1170,8 +1306,30 @@ return [
             'menu' => null,
             'required_apis' => [
                 'GET /v1/performance/cycles',
+                'POST /v1/performance/reviews',
+                'POST /v1/performance/reviews/{id}/calibration',
+                'POST /v1/performance/reviews/{id}/submit',
             ],
-            'actions' => [],
+            'actions' => [
+                [
+                    'action_key' => 'calibratePerformanceReview',
+                    'capability_code' => 'performance.calibration.manage',
+                    'api' => 'POST /v1/performance/reviews/{id}/calibration',
+                    'label' => '校准绩效评估',
+                ],
+                [
+                    'action_key' => 'performanceReviewsStore',
+                    'capability_code' => 'performance.review.manage',
+                    'api' => 'POST /v1/performance/reviews',
+                    'label' => '新增绩效评估',
+                ],
+                [
+                    'action_key' => 'performanceReviewsSubmit',
+                    'capability_code' => 'performance.review.submit',
+                    'api' => 'POST /v1/performance/reviews/{id}/submit',
+                    'label' => '提交绩效评估',
+                ],
+            ],
         ],
         'recruitment-candidates' => [
             'page_code' => 'recruitment-candidates',
@@ -1254,8 +1412,30 @@ return [
             'menu' => null,
             'required_apis' => [
                 'GET /v1/recruitment/candidates',
+                'POST /v1/recruitment/candidates/{id}/communications',
+                'POST /v1/recruitment/candidates/{id}/evaluations',
+                'POST /v1/recruitment/candidates/{id}/interviews',
             ],
-            'actions' => [],
+            'actions' => [
+                [
+                    'action_key' => 'recruitmentCandidateCommunicationsStore',
+                    'capability_code' => 'recruitment.communication.manage',
+                    'api' => 'POST /v1/recruitment/candidates/{id}/communications',
+                    'label' => '记录候选人沟通',
+                ],
+                [
+                    'action_key' => 'recruitmentCandidateEvaluationsStore',
+                    'capability_code' => 'recruitment.evaluation.manage',
+                    'api' => 'POST /v1/recruitment/candidates/{id}/evaluations',
+                    'label' => '记录候选人评估',
+                ],
+                [
+                    'action_key' => 'recruitmentInterviewsStore',
+                    'capability_code' => 'recruitment.interview.manage',
+                    'api' => 'POST /v1/recruitment/candidates/{id}/interviews',
+                    'label' => '安排候选人面试',
+                ],
+            ],
         ],
         'recruitment-requests' => [
             'page_code' => 'recruitment-requests',
@@ -1280,8 +1460,16 @@ return [
                 'GET /v1/recruitment/board',
                 'GET /v1/recruitment/budget',
                 'GET /v1/recruitment/reports',
+                'POST /v1/recruitment/requisitions/{id}/openings',
+                'GET /v1/recruitment/requisitions/export',
             ],
             'actions' => [
+                [
+                    'action_key' => 'publishRequisitionOpening',
+                    'capability_code' => 'recruitment.requisition.manage',
+                    'api' => 'POST /v1/recruitment/requisitions/{id}/openings',
+                    'label' => '发布招聘职位',
+                ],
                 [
                     'action_key' => 'recruitment.requisitions.close',
                     'capability_code' => 'recruitment.requisition.manage',
@@ -1319,8 +1507,23 @@ return [
             ],
             'required_apis' => [
                 'GET /v1/reporting/definitions',
+                'POST /v1/reporting/exports',
+                'POST /v1/reporting/run',
             ],
-            'actions' => [],
+            'actions' => [
+                [
+                    'action_key' => 'reportingExportsStore',
+                    'capability_code' => 'reporting.export',
+                    'api' => 'POST /v1/reporting/exports',
+                    'label' => '创建报表导出',
+                ],
+                [
+                    'action_key' => 'reportingRun',
+                    'capability_code' => 'reporting.report.read',
+                    'api' => 'POST /v1/reporting/run',
+                    'label' => '运行报表',
+                ],
+            ],
         ],
         'system-audit' => [
             'page_code' => 'system-audit',
@@ -1477,8 +1680,15 @@ return [
                 'POST /v1/system/permissions/{code}/activate',
                 'GET /v1/system/pages/{pageCode}/permissions',
                 'PUT /v1/system/pages/{pageCode}/permissions',
+                'DELETE /v1/system/permissions/{code}',
             ],
             'actions' => [
+                [
+                    'action_key' => 'deleteAdminPermissionDraft',
+                    'capability_code' => 'iam.permission.retire',
+                    'api' => 'DELETE /v1/system/permissions/{code}',
+                    'label' => '删除权限草稿',
+                ],
                 [
                     'action_key' => 'system.permissions.activate',
                     'capability_code' => 'iam.permission.activate',
@@ -1752,6 +1962,15 @@ return [
                 'PATCH /v1/training/sessions/{id}',
                 'POST /v1/training/enrollments/{id}/cancel',
                 'POST /v1/training/exams/{id}/attempts',
+                'POST /v1/training/plans',
+                'POST /v1/training/courses',
+                'POST /v1/training/sessions',
+                'POST /v1/training/enrollments',
+                'POST /v1/training/enrollments/{id}/complete',
+                'POST /v1/training/sessions/{id}/checkins',
+                'POST /v1/training/exams',
+                'POST /v1/training/exams/{id}/publish',
+                'POST /v1/training/feedback',
             ],
             'actions' => [
                 [
@@ -1789,6 +2008,60 @@ return [
                     'capability_code' => 'training.session.manage',
                     'api' => 'PATCH /v1/training/sessions/{id}',
                     'label' => '更新培训场次',
+                ],
+                [
+                    'action_key' => 'trainingCoursesStore',
+                    'capability_code' => 'training.course.manage',
+                    'api' => 'POST /v1/training/courses',
+                    'label' => '新增培训课程',
+                ],
+                [
+                    'action_key' => 'trainingEnrollmentsComplete',
+                    'capability_code' => 'training.completion.manage',
+                    'api' => 'POST /v1/training/enrollments/{id}/complete',
+                    'label' => '完成培训报名',
+                ],
+                [
+                    'action_key' => 'trainingEnrollmentsStore',
+                    'capability_code' => 'training.enrollment.manage',
+                    'api' => 'POST /v1/training/enrollments',
+                    'label' => '新增培训报名',
+                ],
+                [
+                    'action_key' => 'trainingExamsPublish',
+                    'capability_code' => 'training.exam.manage',
+                    'api' => 'POST /v1/training/exams/{id}/publish',
+                    'label' => '发布培训考试',
+                ],
+                [
+                    'action_key' => 'trainingExamsStore',
+                    'capability_code' => 'training.exam.manage',
+                    'api' => 'POST /v1/training/exams',
+                    'label' => '新增培训考试',
+                ],
+                [
+                    'action_key' => 'trainingFeedbackStore',
+                    'capability_code' => 'training.feedback.manage',
+                    'api' => 'POST /v1/training/feedback',
+                    'label' => '提交培训反馈',
+                ],
+                [
+                    'action_key' => 'trainingPlansStore',
+                    'capability_code' => 'training.plan.manage',
+                    'api' => 'POST /v1/training/plans',
+                    'label' => '新增培训计划',
+                ],
+                [
+                    'action_key' => 'trainingSessionCheckinsStore',
+                    'capability_code' => 'training.checkin.manage',
+                    'api' => 'POST /v1/training/sessions/{id}/checkins',
+                    'label' => '培训签到',
+                ],
+                [
+                    'action_key' => 'trainingSessionsStore',
+                    'capability_code' => 'training.session.manage',
+                    'api' => 'POST /v1/training/sessions',
+                    'label' => '新增培训场次',
                 ],
             ],
         ],
@@ -1905,7 +2178,7 @@ return [
                 ],
                 [
                     'action_key' => 'workflow.template.version.create',
-                    'capability_code' => 'workflow.case.admin',
+                    'capability_code' => 'workflow.template.manage',
                     'api' => 'POST /v1/workflow/templates',
                     'label' => '新建流程模板版本',
                 ],
@@ -2389,6 +2662,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/employments/contracts/export',
+            'capability_codes' => [
+                'people.contract.export',
+            ],
+        ],
+        [
             'api' => 'GET /v1/engagement/notice-templates',
             'capability_codes' => [
                 'engagement.notice.read',
@@ -2542,6 +2821,12 @@ return [
             'api' => 'GET /v1/org-units/{id}/impact',
             'capability_codes' => [
                 'org.unit.manage',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/org-units/export',
+            'capability_codes' => [
+                'org.unit.export',
             ],
         ],
         [
@@ -2762,6 +3047,12 @@ return [
             ],
         ],
         [
+            'api' => 'GET /v1/positions/export',
+            'capability_codes' => [
+                'org.position.export',
+            ],
+        ],
+        [
             'api' => 'GET /v1/positions/grades',
             'capability_codes' => [
                 'org.position.grade.manage',
@@ -2831,6 +3122,12 @@ return [
             'api' => 'GET /v1/recruitment/requisitions/{id}/openings',
             'capability_codes' => [
                 'recruitment.requisition.read',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/recruitment/requisitions/export',
+            'capability_codes' => [
+                'recruitment.requisition.export',
             ],
         ],
         [
@@ -3593,7 +3890,6 @@ return [
             'api' => 'POST /v1/employees/onboard',
             'capability_codes' => [
                 'people.employee.manage',
-                'lifecycle.onboarding.manage',
             ],
         ],
         [
@@ -4571,7 +4867,7 @@ return [
         [
             'api' => 'POST /v1/workflow/templates',
             'capability_codes' => [
-                'workflow.case.admin',
+                'workflow.template.manage',
             ],
         ],
         [
@@ -4643,12 +4939,6 @@ return [
             ],
         ],
         [
-            'api' => 'DELETE /v1/documents/{document_id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
             'api' => 'DELETE /v1/employment-contracts/{id}',
             'capability_codes' => [
                 'people.contract.delete',
@@ -4664,12 +4954,6 @@ return [
             'api' => 'DELETE /v1/system/menus/{page_code}',
             'capability_codes' => [
                 'iam.menu.manage',
-            ],
-        ],
-        [
-            'api' => 'DELETE /v1/system/permissions/{code}',
-            'capability_codes' => [
-                'iam.permission.retire',
             ],
         ],
         [
@@ -5243,36 +5527,6 @@ return [
             ],
         ],
         [
-            'api' => 'PATCH /v1/employees/{employmentId}/certificates/{id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'PATCH /v1/employees/{employmentId}/change_requests/{id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'PATCH /v1/employees/{employmentId}/contacts/{id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'PATCH /v1/employees/{employmentId}/education/{id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'PATCH /v1/employees/{employmentId}/experiences/{id}',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
             'api' => 'PATCH /v1/reporting/subscriptions/{subscriptionId}',
             'capability_codes' => [
                 'reporting.subscription.manage',
@@ -5333,76 +5587,15 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/contract-templates',
-            'capability_codes' => [
-                'people.contract.template.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/contract-templates/{id}/publish',
-            'capability_codes' => [
-                'people.contract.template.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/delegations',
             'capability_codes' => [
                 'workflow.case.decide',
             ],
         ],
         [
-            'api' => 'POST /v1/departments/{id}/members',
-            'capability_codes' => [
-                'org.unit.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/{employmentId}/certificates',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/{employmentId}/change_requests',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/{employmentId}/contacts',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/{employmentId}/education',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/{employmentId}/experiences',
-            'capability_codes' => [
-                'people.employee.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employees/onboard',
-            'capability_codes' => [
-                'people.employee.manage',
-                'lifecycle.onboarding.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/employment-contracts/{id}/restore',
             'capability_codes' => [
                 'people.contract.restore',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/employments/{employment_id}/document-files',
-            'capability_codes' => [
-                'people.document.read',
             ],
         ],
         [
@@ -5424,21 +5617,9 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/engagement/notices/{notice}/acknowledge',
-            'capability_codes' => [
-                'engagement.notice.read',
-            ],
-        ],
-        [
             'api' => 'POST /v1/engagement/notices/{notice}/retract',
             'capability_codes' => [
                 'engagement.notice.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/engagement/notifications/{notification}/read',
-            'capability_codes' => [
-                'notification.read',
             ],
         ],
         [
@@ -5496,12 +5677,6 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/payroll/statutory-parameters',
-            'capability_codes' => [
-                'payroll.parameters.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/performance/feedback',
             'capability_codes' => [
                 'performance.feedback.manage',
@@ -5517,24 +5692,6 @@ return [
             'api' => 'POST /v1/performance/indicators',
             'capability_codes' => [
                 'performance.indicator.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/performance/reviews',
-            'capability_codes' => [
-                'performance.review.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/performance/reviews/{id}/calibration',
-            'capability_codes' => [
-                'performance.calibration.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/performance/reviews/{id}/submit',
-            'capability_codes' => [
-                'performance.review.submit',
             ],
         ],
         [
@@ -5556,45 +5713,9 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/recruitment/candidates/{id}/communications',
-            'capability_codes' => [
-                'recruitment.communication.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/recruitment/candidates/{id}/evaluations',
-            'capability_codes' => [
-                'recruitment.evaluation.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/recruitment/candidates/{id}/interviews',
-            'capability_codes' => [
-                'recruitment.interview.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/recruitment/requisitions/{id}/openings',
-            'capability_codes' => [
-                'recruitment.requisition.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/reporting/definitions',
             'capability_codes' => [
                 'reporting.definition.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/reporting/exports',
-            'capability_codes' => [
-                'reporting.export',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/reporting/run',
-            'capability_codes' => [
-                'reporting.report.read',
             ],
         ],
         [
@@ -5631,60 +5752,6 @@ return [
             'api' => 'POST /v1/time/punches/import',
             'capability_codes' => [
                 'time.punch.import',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/courses',
-            'capability_codes' => [
-                'training.course.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/enrollments',
-            'capability_codes' => [
-                'training.enrollment.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/enrollments/{id}/complete',
-            'capability_codes' => [
-                'training.completion.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/exams',
-            'capability_codes' => [
-                'training.exam.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/exams/{id}/publish',
-            'capability_codes' => [
-                'training.exam.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/feedback',
-            'capability_codes' => [
-                'training.feedback.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/plans',
-            'capability_codes' => [
-                'training.plan.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/sessions',
-            'capability_codes' => [
-                'training.session.manage',
-            ],
-        ],
-        [
-            'api' => 'POST /v1/training/sessions/{id}/checkins',
-            'capability_codes' => [
-                'training.checkin.manage',
             ],
         ],
         [
@@ -5732,70 +5799,22 @@ return [
             'reason' => 'Internal authentication or delivery flow; POST /v1/auth/break-glass has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 2 Task 9.',
         ],
         [
-            'action_key' => 'addDepartmentMember',
-            'capability_code' => 'org.unit.manage',
-            'api' => 'POST /v1/departments/{id}/members',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/departments/{id}/members has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5.',
-        ],
-        [
             'action_key' => 'appendTerms',
             'capability_code' => 'people.contract.manage',
             'api' => 'POST /v1/employments/{employment_id}/terms',
-            'reason' => 'No page action is exposed; POST /v1/employments/{employment_id}/terms has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；条款追加由合同版本流程承载。',
         ],
         [
             'action_key' => 'attachDocument',
             'capability_code' => 'people.contract.manage',
             'api' => 'POST /v1/employments/{employment_id}/documents',
-            'reason' => 'No page action is exposed; POST /v1/employments/{employment_id}/documents has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'calibratePerformanceReview',
-            'capability_code' => 'performance.calibration.manage',
-            'api' => 'POST /v1/performance/reviews/{id}/calibration',
-            'reason' => 'No page action is exposed; POST /v1/performance/reviews/{id}/calibration has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
-        ],
-        [
-            'action_key' => 'createContractTemplate',
-            'capability_code' => 'people.contract.template.manage',
-            'api' => 'POST /v1/contract-templates',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/contract-templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；附件上传使用 document-files 端点。',
         ],
         [
             'action_key' => 'createDictionaryEntry',
             'capability_code' => 'system.dictionary.manage',
             'api' => 'POST /v1/system/dictionaries',
-            'reason' => 'No page action is exposed; POST /v1/system/dictionaries has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17.',
-        ],
-        [
-            'action_key' => 'createEmployeeCertificates',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employees/{employmentId}/certificates',
-            'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/certificates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'createEmployeeChangeRequests',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employees/{employmentId}/change_requests',
-            'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/change_requests has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'createEmployeeContacts',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employees/{employmentId}/contacts',
-            'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/contacts has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'createEmployeeEducation',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employees/{employmentId}/education',
-            'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/education has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'createEmployeeExperiences',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'POST /v1/employees/{employmentId}/experiences',
-            'reason' => 'No page action is exposed; POST /v1/employees/{employmentId}/experiences has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；字典项新增入口尚未开放。',
         ],
         [
             'action_key' => 'createMenuOverride',
@@ -5819,37 +5838,25 @@ return [
             'action_key' => 'createPerformanceFeedback',
             'capability_code' => 'performance.feedback.manage',
             'api' => 'POST /v1/performance/feedback',
-            'reason' => 'No page action is exposed; POST /v1/performance/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；反馈由绩效详情页读取，新建入口未开放。',
         ],
         [
             'action_key' => 'createPerformanceGoal',
             'capability_code' => 'performance.goal.manage',
             'api' => 'POST /v1/performance/goals',
-            'reason' => 'No page action is exposed; POST /v1/performance/goals has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；目标由绩效详情页读取，新建入口未开放。',
         ],
         [
             'action_key' => 'createPerformanceIndicator',
             'capability_code' => 'performance.indicator.manage',
             'api' => 'POST /v1/performance/indicators',
-            'reason' => 'No page action is exposed; POST /v1/performance/indicators has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；指标由绩效详情页读取，新建入口未开放。',
         ],
         [
             'action_key' => 'createPerson',
             'capability_code' => 'people.employee.manage',
             'api' => 'POST /v1/persons',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/persons has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 1.',
-        ],
-        [
-            'action_key' => 'deleteAdminPermissionDraft',
-            'capability_code' => 'iam.permission.retire',
-            'api' => 'DELETE /v1/system/permissions/{code}',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Draft permission deletion from the management row action reuses the retire capability; it has no separate PAGE_ACTION key so the explicit service-only disposition remains.',
-        ],
-        [
-            'action_key' => 'deleteDocument',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'DELETE /v1/documents/{document_id}',
-            'reason' => 'No page action is exposed; DELETE /v1/documents/{document_id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
         ],
         [
             'action_key' => 'deleteMenuOverride',
@@ -5864,22 +5871,10 @@ return [
             'reason' => 'Internal authentication or delivery flow; POST /v1/notifications/dispatch has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
         ],
         [
-            'action_key' => 'engagementNoticesAcknowledge',
-            'capability_code' => 'engagement.notice.read',
-            'api' => 'POST /v1/engagement/notices/{notice}/acknowledge',
-            'reason' => 'No page action is exposed; POST /v1/engagement/notices/{notice}/acknowledge has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
             'action_key' => 'engagementNoticesRetract',
             'capability_code' => 'engagement.notice.manage',
             'api' => 'POST /v1/engagement/notices/{notice}/retract',
-            'reason' => 'No page action is exposed; POST /v1/engagement/notices/{notice}/retract has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
-            'action_key' => 'engagementNotificationsRead',
-            'capability_code' => 'notification.read',
-            'api' => 'POST /v1/engagement/notifications/{notification}/read',
-            'reason' => 'No page action is exposed; POST /v1/engagement/notifications/{notification}/read has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；公告撤回入口尚未开放。',
         ],
         [
             'action_key' => 'leaveRequestsCancelAlias',
@@ -5924,34 +5919,10 @@ return [
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/org-units/{id}/move has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 5.',
         ],
         [
-            'action_key' => 'onboardEmployee',
-            'capability_code' => 'people.employee.manage,lifecycle.onboarding.manage',
-            'api' => 'POST /v1/employees/onboard',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; Onboarding command lands before the employee list workspace exposes the action button.',
-        ],
-        [
             'action_key' => 'payrollAdjustmentsStore',
             'capability_code' => 'payroll.salary-adjustment.manage',
             'api' => 'POST /v1/payroll/adjustments',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/payroll/adjustments has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 12.',
-        ],
-        [
-            'action_key' => 'payrollv1_payroll_statutory_parameters_post',
-            'capability_code' => 'payroll.parameters.manage',
-            'api' => 'POST /v1/payroll/statutory-parameters',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/payroll/statutory-parameters has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 12.',
-        ],
-        [
-            'action_key' => 'performanceReviewsStore',
-            'capability_code' => 'performance.review.manage',
-            'api' => 'POST /v1/performance/reviews',
-            'reason' => 'No page action is exposed; POST /v1/performance/reviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
-        ],
-        [
-            'action_key' => 'performanceReviewsSubmit',
-            'capability_code' => 'performance.review.submit',
-            'api' => 'POST /v1/performance/reviews/{id}/submit',
-            'reason' => 'No page action is exposed; POST /v1/performance/reviews/{id}/submit has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
         ],
         [
             'action_key' => 'previewAuthorizationChange',
@@ -5960,46 +5931,16 @@ return [
             'reason' => 'Service-only operation used by an owning backend/UI workflow; Authorization impact preview is a read-only Step 8 service operation and is not a page action.',
         ],
         [
-            'action_key' => 'publishContractTemplate',
-            'capability_code' => 'people.contract.template.manage',
-            'api' => 'POST /v1/contract-templates/{id}/publish',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/contract-templates/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.',
-        ],
-        [
             'action_key' => 'publishPerformanceTemplate',
             'capability_code' => 'performance.cycle.manage',
             'api' => 'POST /v1/performance/templates',
-            'reason' => 'No page action is exposed; POST /v1/performance/templates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 13.',
-        ],
-        [
-            'action_key' => 'publishRequisitionOpening',
-            'capability_code' => 'recruitment.requisition.manage',
-            'api' => 'POST /v1/recruitment/requisitions/{id}/openings',
-            'reason' => 'No page action is exposed; POST /v1/recruitment/requisitions/{id}/openings has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
-        ],
-        [
-            'action_key' => 'recruitmentCandidateCommunicationsStore',
-            'capability_code' => 'recruitment.communication.manage',
-            'api' => 'POST /v1/recruitment/candidates/{id}/communications',
-            'reason' => 'No page action is exposed; POST /v1/recruitment/candidates/{id}/communications has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
-        ],
-        [
-            'action_key' => 'recruitmentCandidateEvaluationsStore',
-            'capability_code' => 'recruitment.evaluation.manage',
-            'api' => 'POST /v1/recruitment/candidates/{id}/evaluations',
-            'reason' => 'No page action is exposed; POST /v1/recruitment/candidates/{id}/evaluations has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；模板发布入口尚未开放。',
         ],
         [
             'action_key' => 'recruitmentCandidatesStore',
             'capability_code' => 'recruitment.candidate.manage',
             'api' => 'POST /v1/recruitment/candidates',
-            'reason' => 'No page action is exposed; POST /v1/recruitment/candidates has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
-        ],
-        [
-            'action_key' => 'recruitmentInterviewsStore',
-            'capability_code' => 'recruitment.interview.manage',
-            'api' => 'POST /v1/recruitment/candidates/{id}/interviews',
-            'reason' => 'No page action is exposed; POST /v1/recruitment/candidates/{id}/interviews has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 14.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；候选人创建仍由导入入口承载。',
         ],
         [
             'action_key' => 'replaceRoleCapabilities',
@@ -6018,18 +5959,6 @@ return [
             'capability_code' => 'reporting.definition.manage',
             'api' => 'POST /v1/reporting/definitions',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/definitions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
-            'action_key' => 'reportingExportsStore',
-            'capability_code' => 'reporting.export',
-            'api' => 'POST /v1/reporting/exports',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/exports has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
-            'action_key' => 'reportingRun',
-            'capability_code' => 'reporting.report.read',
-            'api' => 'POST /v1/reporting/run',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/reporting/run has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
         ],
         [
             'action_key' => 'reportingSubscriptionsDelete',
@@ -6053,7 +5982,7 @@ return [
             'action_key' => 'restoreEmploymentContract',
             'capability_code' => 'people.contract.restore',
             'api' => 'POST /v1/employment-contracts/{id}/restore',
-            'reason' => 'No page action is exposed; POST /v1/employment-contracts/{id}/restore has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；恢复入口尚未开放。',
         ],
         [
             'action_key' => 'retireBindingDelete',
@@ -6089,7 +6018,7 @@ return [
             'action_key' => 'softDeleteEmploymentContract',
             'capability_code' => 'people.contract.delete',
             'api' => 'DELETE /v1/employment-contracts/{id}',
-            'reason' => 'No page action is exposed; DELETE /v1/employment-contracts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 8.',
+            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；合同删除由专用生命周期命令处理。',
         ],
         [
             'action_key' => 'timeLeavePreview',
@@ -6104,100 +6033,16 @@ return [
             'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/time/punches/import has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 9.',
         ],
         [
-            'action_key' => 'trainingCoursesStore',
-            'capability_code' => 'training.course.manage',
-            'api' => 'POST /v1/training/courses',
-            'reason' => 'No page action is exposed; POST /v1/training/courses has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingEnrollmentsComplete',
-            'capability_code' => 'training.completion.manage',
-            'api' => 'POST /v1/training/enrollments/{id}/complete',
-            'reason' => 'No page action is exposed; POST /v1/training/enrollments/{id}/complete has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingEnrollmentsStore',
-            'capability_code' => 'training.enrollment.manage',
-            'api' => 'POST /v1/training/enrollments',
-            'reason' => 'No page action is exposed; POST /v1/training/enrollments has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingExamsPublish',
-            'capability_code' => 'training.exam.manage',
-            'api' => 'POST /v1/training/exams/{id}/publish',
-            'reason' => 'No page action is exposed; POST /v1/training/exams/{id}/publish has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingExamsStore',
-            'capability_code' => 'training.exam.manage',
-            'api' => 'POST /v1/training/exams',
-            'reason' => 'No page action is exposed; POST /v1/training/exams has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingFeedbackStore',
-            'capability_code' => 'training.feedback.manage',
-            'api' => 'POST /v1/training/feedback',
-            'reason' => 'No page action is exposed; POST /v1/training/feedback has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingPlansStore',
-            'capability_code' => 'training.plan.manage',
-            'api' => 'POST /v1/training/plans',
-            'reason' => 'No page action is exposed; POST /v1/training/plans has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingSessionCheckinsStore',
-            'capability_code' => 'training.checkin.manage',
-            'api' => 'POST /v1/training/sessions/{id}/checkins',
-            'reason' => 'No page action is exposed; POST /v1/training/sessions/{id}/checkins has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
-            'action_key' => 'trainingSessionsStore',
-            'capability_code' => 'training.session.manage',
-            'api' => 'POST /v1/training/sessions',
-            'reason' => 'No page action is exposed; POST /v1/training/sessions has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 15.',
-        ],
-        [
             'action_key' => 'transferEmploymentLegalEntity',
             'capability_code' => 'people.employee.manage',
             'api' => 'POST /v1/employments/{employment_id}/transfer',
-            'reason' => 'Service-only operation used by an owning backend/UI workflow; POST /v1/employments/{employment_id}/transfer has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 7.',
+            'reason' => 'Service-only operation used by an owning backend/UI workflow; 当前无前端调用，保留 owner/API；MovementDetailPage 仅管理生命周期 Case，未直接调用法人转移端点。',
         ],
         [
             'action_key' => 'updateDataScopePolicy',
             'capability_code' => 'iam.scope.manage',
             'api' => 'PUT /v1/system/data-scopes/{id}',
             'reason' => 'Service-only operation used by an owning backend/UI workflow; 全局数据范围模板由角色工作台的“数据范围”页签承载，旧独立页面已删除。',
-        ],
-        [
-            'action_key' => 'updateEmployeeCertificates',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'PATCH /v1/employees/{employmentId}/certificates/{id}',
-            'reason' => 'No page action is exposed; PATCH /v1/employees/{employmentId}/certificates/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'updateEmployeeChangeRequests',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'PATCH /v1/employees/{employmentId}/change_requests/{id}',
-            'reason' => 'No page action is exposed; PATCH /v1/employees/{employmentId}/change_requests/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'updateEmployeeContacts',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'PATCH /v1/employees/{employmentId}/contacts/{id}',
-            'reason' => 'No page action is exposed; PATCH /v1/employees/{employmentId}/contacts/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'updateEmployeeEducation',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'PATCH /v1/employees/{employmentId}/education/{id}',
-            'reason' => 'No page action is exposed; PATCH /v1/employees/{employmentId}/education/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
-        ],
-        [
-            'action_key' => 'updateEmployeeExperiences',
-            'capability_code' => 'people.employee.manage',
-            'api' => 'PATCH /v1/employees/{employmentId}/experiences/{id}',
-            'reason' => 'No page action is exposed; PATCH /v1/employees/{employmentId}/experiences/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
         ],
         [
             'action_key' => 'updateFieldPolicy',
@@ -6210,12 +6055,6 @@ return [
             'capability_code' => 'iam.menu.manage',
             'api' => 'PATCH /v1/system/menus/{page_code}',
             'reason' => 'Deprecated compatibility or alias endpoint; PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.',
-        ],
-        [
-            'action_key' => 'uploadEmploymentDocumentFile',
-            'capability_code' => 'people.document.read',
-            'api' => 'POST /v1/employments/{employment_id}/document-files',
-            'reason' => 'No page action is exposed; POST /v1/employments/{employment_id}/document-files has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.',
         ],
         [
             'action_key' => 'webauthnAssertOptions',
