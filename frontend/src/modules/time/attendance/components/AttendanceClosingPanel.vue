@@ -4,6 +4,7 @@ import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessField from '@/shared/ui/BusinessField.vue'
 import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import {
@@ -145,10 +146,9 @@ function formatActionError(reason: unknown): string {
         data-testid="attendance-closing-form"
         @submit="closeMonthAction"
       >
-        <label class="attendance-closing__field">
-          <span>考勤月</span>
+        <BusinessField label="考勤月" prop="month" class="attendance-closing__field">
           <AttendanceDateTimePicker v-model="closeForm.month" type="month" data-testid="attendance-close-month" />
-        </label>
+        </BusinessField>
         <div class="attendance-closing__actions">
           <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-close">关账</el-button>
           <el-button :disabled="saving" data-testid="attendance-recalculate" @click="recalculate">重算</el-button>

@@ -6,7 +6,6 @@
  * dead link in a page that the router guard cannot test statically.
  */
 export const INTERNAL_ROUTES = {
-  workspace: '/workspace',
   account: '/account',
   employees: '/hr/employees',
   payroll: '/payroll',

@@ -532,22 +532,20 @@ onMounted(() => {
         </BusinessField>
 
         <div class="statutory-form__pair">
-          <label class="statutory-field">
-            <span>生效日</span>
+          <BusinessField label="生效日" prop="effectiveFrom">
             <BusinessDatePicker
               v-model="form.effectiveFrom"
               data-testid="statutory-effective-from"
               aria-label="生效日"
             />
-          </label>
-          <label class="statutory-field">
-            <span>失效日（可选）</span>
+          </BusinessField>
+          <BusinessField label="失效日（可选）" prop="effectiveTo">
             <BusinessDatePicker
               v-model="form.effectiveTo"
               data-testid="statutory-effective-to"
               aria-label="失效日"
             />
-          </label>
+          </BusinessField>
         </div>
 
         <BusinessField label="证据引用" prop="evidenceRef">

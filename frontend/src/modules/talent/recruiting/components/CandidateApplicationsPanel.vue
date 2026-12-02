@@ -4,6 +4,7 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import {
   candidateStatusLabel,
   createApplication,
@@ -39,6 +40,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The create form is a dialog, not a permanent panel block. */
+const formOpen = ref(false)
 const form = reactive({ requisitionId: '', openingId: '', source: '' })
 
 const applicationRows = () => applications.value.map((application) => ({
@@ -134,50 +137,63 @@ onMounted(load)
       empty-title="该候选人还没有应聘申请"
     />
 
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="application-form"
-      @submit="submit"
-    >
-      <h4>新增应聘申请</h4>
-      <BusinessField label="招聘需求" prop="requisitionId">
-        <el-select v-model="form.requisitionId" data-testid="application-requisition">
-          <el-option value="" label="请选择已批准需求" />
-          <el-option
-            v-for="requisition in requisitions"
-            :key="requisition.id"
-            :value="String(requisition.id)"
-            :label="`${requisition.requisitionNo} · ${requisition.title}（${requisition.statusLabel}）`"
-            :disabled="requisition.status !== 'APPROVED'"
-          />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="岗位开放（可选）" prop="openingId">
-        <el-select v-model="form.openingId" data-testid="application-opening" clearable placeholder="请选择该需求的岗位渠道">
-          <el-option
-            v-for="opening in openings"
-            :key="opening.id"
-            :value="String(opening.id)"
-            :label="`${opening.channel} · ${opening.status}`"
-          />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="来源（可选）" prop="source">
-        <el-input v-model="form.source" data-testid="application-source" maxlength="32" />
-      </BusinessField>
-      <el-button type="primary" native-type="submit" :loading="saving" data-testid="application-submit" @click.prevent="submit">
-        {{ saving ? '提交中…' : '新增申请' }}
-      </el-button>
-    </BusinessForm>
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="application-form-open" @click="formOpen = true">新增应聘申请</el-button>
+    </div>
+
+    <FormDialog v-model="formOpen" title="新增应聘申请" size="md" data-testid="application-form-open-dialog">
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="application-form"
+        @submit="submit"
+      >
+        <BusinessField label="招聘需求" prop="requisitionId">
+          <el-select v-model="form.requisitionId" data-testid="application-requisition">
+            <el-option value="" label="请选择已批准需求" />
+            <el-option
+              v-for="requisition in requisitions"
+              :key="requisition.id"
+              :value="String(requisition.id)"
+              :label="`${requisition.requisitionNo} · ${requisition.title}（${requisition.statusLabel}）`"
+              :disabled="requisition.status !== 'APPROVED'"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="岗位开放（可选）" prop="openingId">
+          <el-select v-model="form.openingId" data-testid="application-opening" clearable placeholder="请选择该需求的岗位渠道">
+            <el-option
+              v-for="opening in openings"
+              :key="opening.id"
+              :value="String(opening.id)"
+              :label="`${opening.channel} · ${opening.status}`"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="来源（可选）" prop="source">
+          <el-input v-model="form.source" data-testid="application-source" maxlength="32" />
+        </BusinessField>
+      </BusinessForm>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="application-submit" @click="submit">提交</el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-form { display: flex; flex-direction: column; gap: 10px; max-width: 560px; margin-top: 16px; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
 import {
@@ -22,6 +22,8 @@ import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import MetricCard from '../components/MetricCard.vue'
 import DashboardSections from '../components/DashboardSections.vue'
 
@@ -41,7 +43,9 @@ const drilldownRows = computed<Array<Record<string, unknown>>>(() =>
 
 const session = useSessionStore()
 const router = useRouter()
-const asOf = ref(todayBusinessDate())
+const defaultSearch = { asOf: todayBusinessDate() }
+const searchDraft = reactive<{ asOf: string }>({ ...defaultSearch })
+const appliedAsOf = ref(defaultSearch.asOf)
 const loading = ref(false)
 const loadError = ref<unknown>(null)
 const snapshot = ref<DashboardSnapshot | null>(null)
@@ -85,7 +89,7 @@ async function load(): Promise<void> {
   drilldown.value = null
   selectedMetric.value = null
   try {
-    snapshot.value = await getDashboard(asOf.value)
+    snapshot.value = await getDashboard(appliedAsOf.value)
   } catch (reason) {
     snapshot.value = null
     loadError.value = reason
@@ -131,7 +135,7 @@ async function drill(metric: MetricCardMetric): Promise<void> {
   drillLoading.value = true
   drilldown.value = null
   try {
-    drilldown.value = await getMetricDrilldown(metric.code, snapshot.value?.asOf ?? asOf.value)
+    drilldown.value = await getMetricDrilldown(metric.code, snapshot.value?.asOf ?? appliedAsOf.value)
   } catch (reason) {
     drillError.value = reason
     if (reason instanceof ApiError && reason.code === 'FORBIDDEN') {
@@ -150,9 +154,23 @@ function drillValue(row: MetricDrilldown['rows'][number], columnKey: string): st
   return String(value)
 }
 
-watch(asOf, () => {
+/**
+ * The panel is the only owner of the applied business date. Changing the draft
+ * date (or any control) never issues a request; query and reset each load the
+ * snapshot exactly once, and the drilldown reads the applied value.
+ */
+function applySearch(asOf: string): void {
+  appliedAsOf.value = asOf
   void load()
-})
+}
+
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(typeof value.asOf === 'string' ? value.asOf : defaultSearch.asOf)
+}
+
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(typeof value.asOf === 'string' ? value.asOf : defaultSearch.asOf)
+}
 
 void load()
 </script>
@@ -168,18 +186,30 @@ void load()
         </p>
       </div>
       <div class="page-header__actions dashboard-actions">
-        <label class="dashboard-as-of">
-          <span>业务日期</span>
-          <BusinessDatePicker
-            v-model="asOf"
-            data-testid="dashboard-as-of"
-            aria-label="业务日期"
-            placeholder="选择业务日期"
-          />
-        </label>
-        <el-button :disabled="loading" @click="load">刷新快照</el-button>
+        <el-button :disabled="loading" data-testid="dashboard-refresh" @click="load">刷新快照</el-button>
       </div>
     </header>
+
+    <SearchPanel
+      v-if="canRead"
+      :model-value="searchDraft"
+      :defaults="defaultSearch"
+      :loading="loading"
+      submit-test-id="dashboard-search-submit"
+      reset-test-id="dashboard-search-reset"
+      class="dashboard-search"
+      @query="querySearch"
+      @reset="resetSearch"
+    >
+      <SearchField label="业务日期" prop="asOf">
+        <BusinessDatePicker
+          v-model="searchDraft.asOf"
+          data-testid="dashboard-as-of"
+          aria-label="业务日期"
+          placeholder="选择业务日期"
+        />
+      </SearchField>
+    </SearchPanel>
 
     <nav class="dashboard-anchors" aria-label="看板分区">
       <a href="#dashboard-departments">部门人数</a>
@@ -306,19 +336,6 @@ void load()
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--v25-space-2);
-}
-
-.dashboard-as-of {
-  display: flex;
-  flex-direction: column;
-  gap: var(--v25-space-1);
-  min-width: 180px;
-  color: var(--v25-text-secondary);
-  font-size: var(--v25-font-size-small);
-}
-
-.dashboard-as-of :deep(.el-date-editor) {
-  width: 100%;
 }
 
 .dashboard-meta {

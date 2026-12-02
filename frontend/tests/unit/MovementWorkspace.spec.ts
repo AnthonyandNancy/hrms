@@ -518,7 +518,10 @@ describe('MovementWorkspacePage', () => {
       if (path === '/v1/departments') return Promise.resolve(page([orgRaw()]))
       return Promise.resolve(page([]))
     })
+    // The tab fills the search draft; 查询 is the only path that reloads.
     await wrapper.get('[data-testid="movement-tab-salary"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="movement-filters"]').trigger('submit')
     await flushPromises()
     expect(wrapper.text()).not.toContain('CASE-2026-0031')
     expect(wrapper.text()).toContain('暂无员工异动')

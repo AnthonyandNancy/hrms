@@ -189,7 +189,7 @@ function goBack(): void {
     router.back()
     return
   }
-  void router.push('/workspace')
+  void router.push('/')
 }
 
 onMounted(load)

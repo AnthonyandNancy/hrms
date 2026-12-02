@@ -341,7 +341,12 @@ describe('platform workspaces', () => {
     await flushPromises()
     expect(resource.post).toHaveBeenCalledWith('/v1/engagement/notifications/9/read', {})
 
-    await wrapper.get('[data-testid="notification-filter-unread"]').trigger('click')
+    // The inbox filter is a SearchPanel select: choosing a value is draft-only
+    // and the query action applies it to the local computed snapshot.
+    const vmInbox = wrapper.vm as unknown as {
+      applySearch: (value: Record<string, unknown>) => void
+    }
+    vmInbox.applySearch({ filter: 'unread', type: '' })
     await flushPromises()
     expect(wrapper.find('[data-testid="notification-row-9"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="notification-row-10"]').exists()).toBe(false)

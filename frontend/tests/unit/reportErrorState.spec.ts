@@ -110,7 +110,7 @@ describe('report query states', () => {
     const wrapper = await mountPage()
     await flushPromises()
 
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="report-error"]').exists()).toBe(true)
@@ -124,7 +124,7 @@ describe('report query states', () => {
 
     const wrapper = await mountPage()
     await flushPromises()
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="report-error"]').exists()).toBe(true)
@@ -140,7 +140,7 @@ describe('report query states', () => {
 
     const wrapper = await mountPage()
     await flushPromises()
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     const table = wrapper.get('[data-testid="report-run-table"]')
@@ -154,7 +154,7 @@ describe('report query states', () => {
 
     const wrapper = await mountPage()
     await flushPromises()
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="report-error"]').exists()).toBe(false)
@@ -171,7 +171,7 @@ describe('report query states', () => {
 
     const wrapper = await mountPage()
     await flushPromises()
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="report-partial"]').text()).toContain('组织投影仍在物化')
@@ -188,7 +188,7 @@ describe('report query states', () => {
     resource.post.mockResolvedValue(result())
     const wrapper = await mountPage()
     await flushPromises()
-    await wrapper.find('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.find('[data-testid="report-result"]').text()).toContain('1,234.56')

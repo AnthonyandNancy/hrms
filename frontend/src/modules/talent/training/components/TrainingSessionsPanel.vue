@@ -327,10 +327,18 @@ onMounted(load)
             <el-option v-for="course in courses" :key="course.id" :value="String(course.id)" :label="`${course.code} · ${course.title}`" />
           </el-select>
         </BusinessField>
-        <label>开始日期<BusinessDatePicker v-model="draft.startsOn" data-testid="training-session-starts-on" /></label>
-        <label>结束日期<BusinessDatePicker v-model="draft.endsOn" data-testid="training-session-ends-on" /></label>
-        <label>开始时间<el-time-picker v-model="draft.startsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-starts-at" /></label>
-        <label>结束时间<el-time-picker v-model="draft.endsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-ends-at" /></label>
+        <BusinessField label="开始日期" prop="training_session_starts_on">
+          <BusinessDatePicker v-model="draft.startsOn" data-testid="training-session-starts-on" />
+        </BusinessField>
+        <BusinessField label="结束日期" prop="training_session_ends_on">
+          <BusinessDatePicker v-model="draft.endsOn" data-testid="training-session-ends-on" />
+        </BusinessField>
+        <BusinessField label="开始时间" prop="training_session_starts_at">
+          <el-time-picker v-model="draft.startsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-starts-at" />
+        </BusinessField>
+        <BusinessField label="结束时间" prop="training_session_ends_at">
+          <el-time-picker v-model="draft.endsAt" format="HH:mm" value-format="HH:mm" data-testid="training-session-ends-at" />
+        </BusinessField>
         <BusinessField label="容量" prop="capacity"><el-input v-model.number="draft.capacity" type="number" data-testid="training-session-capacity" /></BusinessField>
         <BusinessField label="地点" prop="location"><el-input v-model="draft.location" maxlength="160" data-testid="training-session-location" /></BusinessField>
         <p v-if="formError !== ''" class="training-panel__error" role="alert" data-testid="training-session-error">{{ formError }}</p>

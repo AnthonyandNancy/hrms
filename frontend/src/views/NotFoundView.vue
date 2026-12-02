@@ -10,7 +10,7 @@ const router = useRouter()
       <p class="not-found__code">404</p>
       <h1>页面不存在</h1>
       <p>链接可能已失效，或记录被撤回、移出你的数据范围。</p>
-      <el-button type="primary" @click="router.push('/workspace')">返回工作台</el-button>
+      <el-button type="primary" @click="router.push('/')">返回首页</el-button>
     </div>
   </div>
 </template>

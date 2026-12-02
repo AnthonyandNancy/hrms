@@ -3,6 +3,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { createCommunication, listCommunications, type Communication } from '../api'
 
@@ -16,6 +17,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The create form is a dialog, not a permanent panel block. */
+const formOpen = ref(false)
 const form = reactive({
   channel: 'EMAIL',
   direction: 'OUTBOUND',
@@ -81,50 +84,63 @@ onMounted(load)
       </li>
     </ul>
 
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="communication-form"
-      @submit="submit"
-    >
-      <h4>记录沟通</h4>
-      <BusinessField label="渠道" prop="channel">
-        <el-select v-model="form.channel" data-testid="communication-channel">
-          <el-option value="EMAIL" label="邮件" />
-          <el-option value="PHONE" label="电话" />
-          <el-option value="SMS" label="短信" />
-          <el-option value="WECHAT" label="微信" />
-          <el-option value="IN_PERSON" label="面谈" />
-          <el-option value="OTHER" label="其他" />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="方向" prop="direction">
-        <el-select v-model="form.direction" data-testid="communication-direction">
-          <el-option value="OUTBOUND" label="发出" />
-          <el-option value="INBOUND" label="收到" />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="主题（可选）" prop="subject">
-        <el-input v-model="form.subject" data-testid="communication-subject" maxlength="200" />
-      </BusinessField>
-      <BusinessField label="正文" prop="body">
-        <el-input v-model="form.body" data-testid="communication-body" type="textarea" :rows="3" maxlength="10000" />
-      </BusinessField>
-      <BusinessField label="同意依据" prop="consentBasis">
-        <el-input v-model="form.consentBasis" data-testid="communication-consent" maxlength="64" placeholder="例如 APPLICATION" />
-      </BusinessField>
-      <el-button type="primary" native-type="submit" :loading="saving" data-testid="communication-submit" @click.prevent="submit">
-        {{ saving ? '提交中…' : '保存沟通记录' }}
-      </el-button>
-    </BusinessForm>
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="communication-form-open" @click="formOpen = true">记录沟通</el-button>
+    </div>
+
+    <FormDialog v-model="formOpen" title="记录沟通" size="md" data-testid="communication-form-open-dialog">
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="communication-form"
+        @submit="submit"
+      >
+        <BusinessField label="渠道" prop="channel">
+          <el-select v-model="form.channel" data-testid="communication-channel">
+            <el-option value="EMAIL" label="邮件" />
+            <el-option value="PHONE" label="电话" />
+            <el-option value="SMS" label="短信" />
+            <el-option value="WECHAT" label="微信" />
+            <el-option value="IN_PERSON" label="面谈" />
+            <el-option value="OTHER" label="其他" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="方向" prop="direction">
+          <el-select v-model="form.direction" data-testid="communication-direction">
+            <el-option value="OUTBOUND" label="发出" />
+            <el-option value="INBOUND" label="收到" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="主题（可选）" prop="subject">
+          <el-input v-model="form.subject" data-testid="communication-subject" maxlength="200" />
+        </BusinessField>
+        <BusinessField label="正文" prop="body">
+          <el-input v-model="form.body" data-testid="communication-body" type="textarea" :rows="3" maxlength="10000" />
+        </BusinessField>
+        <BusinessField label="同意依据" prop="consentBasis">
+          <el-input v-model="form.consentBasis" data-testid="communication-consent" maxlength="64" placeholder="例如 APPLICATION" />
+        </BusinessField>
+      </BusinessForm>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="communication-submit" @click="submit">提交</el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }

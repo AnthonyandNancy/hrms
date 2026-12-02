@@ -353,6 +353,33 @@ describe('DepartmentPicker', () => {
     const data = wrapper.findComponent({ name: 'ElTreeSelect' }).props('data') as Array<{ id: number; disabled: boolean }>
     expect(data.find((row) => row.id === 10)?.disabled).toBe(true)
   })
+
+  it('stays one compact row and filters through the tree select itself', async () => {
+    const wrapper = mountPicker(DepartmentPicker, { modelValue: null, asOf: '2026-11-28' })
+    await flushPromises()
+
+    // A closed picker must not render a permanent second search input.
+    expect(wrapper.find('input[aria-label="搜索部门"]').exists()).toBe(false)
+    expect(wrapper.findAllComponents({ name: 'ElInput' })).toHaveLength(0)
+
+    const tree = wrapper.findComponent({ name: 'ElTreeSelect' })
+    expect(tree.props('filterable')).toBe(true)
+
+    await openSelect(wrapper)
+    const filterNode = tree.props('filterNodeMethod') as ((value: string, data: { id: number; label: string; code: string; children: unknown[] }) => boolean)
+
+    const flat = (rows: Array<{ id: number; label: string; code: string; children: unknown[] }>): Array<{ id: number; label: string; code: string; children: unknown[] }> =>
+      rows.flatMap((row) => [row, ...flat(row.children as Array<{ id: number; label: string; code: string; children: unknown[] }>)])
+    const nodes = flat(tree.props('data') as Array<{ id: number; label: string; code: string; children: unknown[] }>)
+    const nodeOf = (id: number) => nodes.find((row) => row.id === id)!
+
+    // Matches by full path segment, name and code without an external keyword ref.
+    expect(filterNode('财务', nodeOf(12))).toBe(true)
+    expect(filterNode('D-ADMIN-OPS', nodeOf(11))).toBe(true)
+    expect(filterNode('行政部 / 行政运营', nodeOf(11))).toBe(true)
+    expect(filterNode('财务', nodeOf(10))).toBe(false)
+    expect(filterNode('   ', nodeOf(10))).toBe(true)
+  })
 })
 
 describe('PositionPicker', () => {

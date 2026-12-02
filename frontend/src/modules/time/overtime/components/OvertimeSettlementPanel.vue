@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -36,6 +37,9 @@ const SETTLEMENT_COLUMNS: DataTableColumn[] = [
 ]
 
 const activeRecordId = ref<number | null>(null)
+/** The frozen flag and record belong to the row being settled. */
+const frozenPeriod = ref(false)
+const activeRequest = ref<OvertimeRequest | null>(null)
 const method = ref<'PAY' | 'TIMEOFF'>('TIMEOFF')
 const reason = ref('')
 const submitting = ref(false)
@@ -54,6 +58,8 @@ const candidates = computed(() =>
 function start(request: OvertimeRequest): void {
   if (!props.canSettle || request.overtimeRecordId === null) return
   activeRecordId.value = request.overtimeRecordId
+  activeRequest.value = request
+  frozenPeriod.value = request.payrollPeriodFrozen === true
   // TIMEOFF is the safe default; PAY remains an explicit choice and is
   // disabled when the server marked the target payroll period frozen.
   method.value = 'TIMEOFF'
@@ -66,9 +72,16 @@ function start(request: OvertimeRequest): void {
 function cancel(): void {
   if (submitting.value) return
   activeRecordId.value = null
+  activeRequest.value = null
   reason.value = ''
   validation.value = ''
   serverError.value = null
+}
+
+function confirmSettle(): void {
+  const request = activeRequest.value
+  if (request === null) return
+  void settle(request)
 }
 
 async function settle(request: OvertimeRequest): Promise<void> {
@@ -145,43 +158,7 @@ async function settle(request: OvertimeRequest): Promise<void> {
         {{ row.payrollPeriodFrozen === true ? '已冻结（仅调休）' : '未冻结' }}
       </template>
       <template #cell-settlement="{ row }">
-        <div v-if="activeRecordId === Number(row.overtimeRecordId)" class="overtime-settlement-panel__form">
-          <BusinessForm :model="({ method, reason } as unknown as Record<string, unknown>)" :columns="1">
-            <BusinessField label="结算方式" prop="method">
-              <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(row.overtimeRecordId)}`">
-                <el-option value="TIMEOFF" label="调休" />
-                <el-option value="PAY" label="折算加班费" :disabled="row.payrollPeriodFrozen === true" />
-              </el-select>
-            </BusinessField>
-            <BusinessField label="结算原因" prop="reason">
-              <el-input
-                v-model="reason"
-                :data-testid="`overtime-settlement-reason-${String(row.overtimeRecordId)}`"
-                maxlength="255"
-                placeholder="例如：本月选择调休"
-              />
-            </BusinessField>
-          </BusinessForm>
-          <p v-if="validation" class="overtime-settlement-panel__error" role="alert">{{ validation }}</p>
-          <p v-if="serverError" class="overtime-settlement-panel__error" role="alert">
-            {{ serverError.message }}
-            <span v-if="serverError.frozen">（仅调休，不再计薪）</span>
-          </p>
-          <div class="overtime-settlement-panel__actions">
-            <el-button size="small" :disabled="submitting" @click="cancel">取消</el-button>
-            <el-button
-              type="primary"
-              size="small"
-              :disabled="submitting"
-              :data-testid="`overtime-settlement-confirm-${String(row.overtimeRecordId)}`"
-              @click="settle(row as unknown as OvertimeRequest)"
-            >
-              {{ submitting ? '结算中…' : '确认结算' }}
-            </el-button>
-          </div>
-        </div>
         <el-button
-          v-else
           size="small"
           :data-testid="`overtime-settle-${String(row.overtimeRecordId)}`"
           @click="start(row as unknown as OvertimeRequest)"
@@ -190,6 +167,48 @@ async function settle(request: OvertimeRequest): Promise<void> {
         </el-button>
       </template>
     </DataTable>
+
+    <FormDialog
+      :model-value="activeRecordId !== null"
+      title="加班结算"
+      size="sm"
+      :data-testid="activeRecordId !== null ? `overtime-settlement-dialog-${String(activeRecordId)}` : 'overtime-settlement-dialog'"
+      @update:model-value="(open: boolean) => { if (!open) cancel() }"
+    >
+      <BusinessForm v-if="activeRecordId !== null" :model="({ method, reason } as unknown as Record<string, unknown>)" :columns="1">
+        <BusinessField label="结算方式" prop="method">
+          <el-select v-model="method" :data-testid="`overtime-settlement-method-${String(activeRecordId)}`">
+            <el-option value="TIMEOFF" label="调休" />
+            <el-option value="PAY" label="折算加班费" :disabled="frozenPeriod" />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="结算原因" prop="reason">
+          <el-input
+            v-model="reason"
+            :data-testid="`overtime-settlement-reason-${String(activeRecordId)}`"
+            maxlength="255"
+            placeholder="例如：本月选择调休"
+          />
+        </BusinessField>
+      </BusinessForm>
+      <p v-if="validation" class="overtime-settlement-panel__error" role="alert">{{ validation }}</p>
+      <p v-if="serverError" class="overtime-settlement-panel__error" role="alert">
+        {{ serverError.message }}
+        <span v-if="serverError.frozen">（仅调休，不再计薪）</span>
+      </p>
+      <template #footer>
+        <el-button size="small" :disabled="submitting" @click="cancel">取消</el-button>
+        <el-button
+          type="primary"
+          size="small"
+          :disabled="submitting"
+          :data-testid="activeRecordId !== null ? `overtime-settlement-confirm-${String(activeRecordId)}` : 'overtime-settlement-confirm'"
+          @click="confirmSettle()"
+        >
+          {{ submitting ? '结算中…' : '确认结算' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 

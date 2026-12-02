@@ -131,10 +131,9 @@ async function submit(): Promise<void> {
         <BusinessField label="版本号" prop="version">
           <el-input v-model="form.version" data-testid="attendance-rule-version" maxlength="32" />
         </BusinessField>
-        <label>
-          <span>生效日</span>
+        <BusinessField label="生效日" prop="effectiveFrom">
           <AttendanceDateTimePicker v-model="form.effectiveFrom" type="date" data-testid="attendance-rule-effective-from" />
-        </label>
+        </BusinessField>
         <BusinessField label="迟到宽限来源" prop="lateGraceSource">
           <el-select v-model="form.lateGraceSource" data-testid="attendance-rule-grace-source">
             <el-option label="班次" value="SHIFT" />

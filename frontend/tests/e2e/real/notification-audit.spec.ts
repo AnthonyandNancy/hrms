@@ -49,8 +49,11 @@ test.describe('@real notification center and audit log', () => {
       await expect(page.getByTestId(`notification-row-${String(item.id)}`)).toBeVisible()
     }
     await expect(page.getByTestId('notification-filters')).toBeVisible()
-    await expect(page.getByTestId('notification-filter-all')).toBeVisible()
+    // Read status is a SearchPanel select; the options carry the live counts.
+    await expect(page.getByTestId('notification-filter-status')).toBeVisible()
+    await page.getByTestId('notification-filter-status').click()
     await expect(page.getByTestId('notification-filter-unread')).toBeVisible()
+    await page.keyboard.press('Escape')
 
     const unread = items.find((item) => item.read === false)
     if (unread === undefined) return

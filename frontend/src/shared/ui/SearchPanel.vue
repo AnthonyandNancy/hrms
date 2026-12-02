@@ -100,11 +100,23 @@ function reset(): void {
 <style scoped>
 .search-panel {
   display: grid;
+  /* Conditions first, actions on their own row below: the panel is the layout
+     owner so no caller has to reorder or re-wrap the buttons. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--v25-space-3);
   padding: var(--v25-space-4);
   background: var(--v25-surface);
   border: 1px solid var(--v25-border);
   border-radius: var(--v25-radius-card);
+  /* Fill the content column by default. A caller that nests the panel in a
+     narrow slot (header action, side pane) must opt in explicitly, so the
+     filter area never silently collapses to a squeezed column. */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  /* The panel may render narrower than the viewport (Drawer, split pane), so
+     its grid follows the panel width instead of the window width. */
+  container-type: inline-size;
 }
 
 .search-panel__grid {
@@ -117,7 +129,9 @@ function reset(): void {
 .search-panel__actions {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: var(--v25-space-2);
+  min-height: var(--v25-control-height);
 }
 
 .search-panel :deep(.el-form-item__label) {
@@ -128,6 +142,22 @@ function reset(): void {
 .search-panel :deep(.el-form-item__content) {
   min-width: 0;
   width: 100%;
+}
+
+.search-panel__actions :deep(.el-button) {
+  min-height: var(--v25-control-height);
+}
+
+@container (max-width: 1199px) {
+  .search-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 839px) {
+  .search-panel__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 1199px) {

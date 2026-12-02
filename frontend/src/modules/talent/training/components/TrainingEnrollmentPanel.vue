@@ -294,14 +294,14 @@ watch(() => props.selectedProgramId, () => void load())
 
     <FormDialog v-model="enrollOpen" title="报名培训" size="sm" data-testid="training-enroll-dialog">
       <BusinessForm :model="{ enrollEmployeeId }" :columns="1" @submit="submitEnrollment">
-        <label>员工
+        <BusinessField label="员工" prop="training_enroll_employee">
           <EmployeePicker
             v-model="enrollEmployeeId"
             :as-of="todayBusinessDate()"
             data-testid="training-enroll-employee"
             label="选择报名员工"
           />
-        </label>
+        </BusinessField>
         <p class="training-panel__meta">{{ sessionLabel }}</p>
         <p v-if="enrollError !== ''" class="training-panel__error" role="alert" data-testid="training-enroll-error">{{ enrollError }}</p>
       </BusinessForm>
@@ -327,9 +327,9 @@ watch(() => props.selectedProgramId, () => void load())
             <el-option value="ATTENDED" label="仅出席" />
           </el-select>
         </BusinessField>
-        <label>完成日期
+        <BusinessField label="完成日期" prop="training_complete_date">
           <BusinessDatePicker v-model="completeDate" data-testid="training-complete-date" placeholder="选择完成日期" />
-        </label>
+        </BusinessField>
         <BusinessField label="考试分数（0–100，可留空）" prop="completeScore"><el-input v-model="completeScore" type="number" min="0" max="100" data-testid="training-complete-score" /></BusinessField>
         <el-checkbox v-model="completeAttended" data-testid="training-complete-attended">本人实际出席</el-checkbox>
         <p v-if="completeError !== ''" class="training-panel__error" role="alert" data-testid="training-complete-error">{{ completeError }}</p>

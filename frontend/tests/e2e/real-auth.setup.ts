@@ -48,7 +48,7 @@ test('authenticate synthetic demo accounts once', async ({ browser }) => {
       await page.getByLabel('密码').fill(PASSWORD)
     }
     expect(response?.status(), `${username} real login must succeed`).toBe(200)
-    await expect(page).toHaveURL(/\/workspace/)
+    await expect(page).not.toHaveURL(/\/login/)
     await context.storageState({ path: join(dir, `${account}.json`) })
     await context.close()
   }

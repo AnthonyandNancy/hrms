@@ -53,6 +53,7 @@ async function mountLogin(path = '/login') {
     routes: [
       { path: '/login', name: 'login', component: LoginView },
       { path: '/workspace', name: 'workspace', component: { template: '<div>workspace</div>' } },
+      { path: '/account', name: 'account', component: { template: '<div>account</div>' } },
     ],
   })
   await router.push(path)
@@ -120,6 +121,27 @@ describe('password-only login page', () => {
     const session = useSessionStore()
     expect(session.status).toBe('authenticated')
     expect(router.currentRoute.value.path).toBe('/workspace')
+  })
+
+  it('lands on the first granted menu page when no redirect is requested', async () => {
+    auth.login.mockResolvedValue({ status: 'AUTHENTICATED', session: authenticatedSession })
+    auth.permissions.mockResolvedValue({
+      pages: [{ page_code: 'account', path: '/account' }],
+      menus: [],
+      actions: [],
+      field_capabilities: [],
+      scope_labels: [],
+      auth_version: 1,
+      wildcard: false,
+    })
+    const { wrapper, router } = await mountLogin()
+
+    await wrapper.get('#login-username').setValue('synthetic.operator')
+    await wrapper.get('#login-password').setValue('Synthetic-Pass-2026!')
+    await wrapper.get('form.login-form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/account')
   })
 
   it('shows the API error and never asks for a second factor when login is rejected', async () => {

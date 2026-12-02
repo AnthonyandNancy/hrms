@@ -3,6 +3,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { formatBusinessDate } from '@/utils/format'
 import { candidateStatusLabel, createTalentPoolTag, listTalentPoolTags, type TalentPoolTag } from '../api'
@@ -17,6 +18,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The create form is a dialog, not a permanent panel block. */
+const formOpen = ref(false)
 const form = reactive({ tag: '', reason: '', retentionUntil: '' })
 
 async function load(): Promise<void> {
@@ -77,35 +80,47 @@ onMounted(load)
       </li>
     </ul>
 
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="talent-pool-form"
-      @submit="submit"
-    >
-      <h4>加入人才库</h4>
-      <BusinessField label="标签" prop="tag">
-        <el-input v-model="form.tag" data-testid="talent-pool-tag" maxlength="64" />
-      </BusinessField>
-      <BusinessField label="原因（可选）" prop="reason">
-        <el-input v-model="form.reason" data-testid="talent-pool-reason" type="textarea" :rows="2" maxlength="500" />
-      </BusinessField>
-      <label>
-        <span>保留至（可选）</span>
-        <BusinessDatePicker v-model="form.retentionUntil" data-testid="talent-pool-retention" />
-      </label>
-      <el-button type="primary" native-type="submit" :loading="saving" data-testid="talent-pool-submit" @click.prevent="submit">
-        {{ saving ? '提交中…' : '保存标签' }}
-      </el-button>
-    </BusinessForm>
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="talent-pool-form-open" @click="formOpen = true">加入人才库</el-button>
+    </div>
+
+    <FormDialog v-model="formOpen" title="加入人才库" size="sm" data-testid="talent-pool-form-open-dialog">
+      <BusinessForm
+        v-if="canManage"
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="talent-pool-form"
+        @submit="submit"
+      >
+        <BusinessField label="标签" prop="tag">
+          <el-input v-model="form.tag" data-testid="talent-pool-tag" maxlength="64" />
+        </BusinessField>
+        <BusinessField label="原因（可选）" prop="reason">
+          <el-input v-model="form.reason" data-testid="talent-pool-reason" type="textarea" :rows="2" maxlength="500" />
+        </BusinessField>
+        <BusinessField label="保留至（可选）" prop="retentionUntil">
+          <BusinessDatePicker v-model="form.retentionUntil" data-testid="talent-pool-retention" />
+        </BusinessField>
+      </BusinessForm>
+
+      <template #footer>
+        <el-button :disabled="saving" @click="formOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="talent-pool-submit" @click="submit">提交</el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }

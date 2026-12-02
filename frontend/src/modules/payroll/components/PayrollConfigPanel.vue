@@ -7,6 +7,8 @@ import { formatBusinessDate, parseYuanToCents } from '@/utils/format'
 import MoneyText from '@/components/MoneyText.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import PayrollRuleVersionEditor from './PayrollRuleVersionEditor.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
@@ -65,6 +67,10 @@ const schemeDialogOpen = ref(false)
 const ruleEditorOpen = ref(false)
 const compensationDialogOpen = ref(false)
 const selectedItem = ref<PayrollItemRecord | null>(null)
+const defaultItemSearch: { itemSearch: string } = { itemSearch: '' }
+/** Draft keyword edited by the field; applied only on query/reset. */
+const itemSearchDraft = reactive<{ itemSearch: string }>({ ...defaultItemSearch })
+/** Applied keyword read by the client-side item filter. */
 const itemSearch = ref('')
 
 const itemForm = reactive({
@@ -111,6 +117,12 @@ function captureDateInput(draft: object, field: string, event: Event): void {
   if (value === '' || /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     ;(draft as Record<string, string>)[field] = value
   }
+}
+
+function applyItemSearch(value: Record<string, unknown>): void {
+  const next = typeof value.itemSearch === 'string' ? value.itemSearch : ''
+  itemSearch.value = next
+  itemSearchDraft.itemSearch = next
 }
 
 const filteredItems = computed(() => {
@@ -496,9 +508,21 @@ onMounted(() => {
         </el-button>
       </div>
 
+      <SearchPanel
+        :model-value="itemSearchDraft"
+        :defaults="defaultItemSearch"
+        data-testid="payroll-item-filters"
+        class="payroll-config__item-search"
+        @query="applyItemSearch"
+        @reset="applyItemSearch"
+      >
+        <SearchField label="搜索项目" prop="itemSearch">
+          <el-input v-model="itemSearchDraft.itemSearch" clearable placeholder="项目编码或名称" data-testid="payroll-item-search" />
+        </SearchField>
+      </SearchPanel>
+
       <DataTable
         v-if="filteredItems.length > 0"
-        v-model:search-value="itemSearch"
         :columns="itemColumns"
         :rows="filteredItems as unknown as Array<Record<string, unknown>>"
         :total="filteredItems.length"
@@ -506,8 +530,6 @@ onMounted(() => {
         :page-size="Math.max(1, filteredItems.length)"
         row-key="itemVersionId"
         data-testid="payroll-item-table"
-        show-search
-        search-placeholder="搜索项目编码或名称"
       >
         <template #cell-typeLabel="{ row }">{{ typeLabel(String(row.type)) }}</template>
         <template #cell-calculationLabel="{ row }">{{ calculationLabel(String(row.calculation)) }}</template>

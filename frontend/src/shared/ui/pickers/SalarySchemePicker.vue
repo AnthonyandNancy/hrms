@@ -127,6 +127,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: var(--v25-space-2);
   min-width: 0;
+  width: 100%;
 }
 
 .object-picker__control {

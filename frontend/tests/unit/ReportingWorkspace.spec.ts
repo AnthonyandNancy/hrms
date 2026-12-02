@@ -295,6 +295,34 @@ describe('reporting workspace', () => {
     expect(resource.get).toHaveBeenCalledTimes(1)
   })
 
+  it('only reloads the dashboard when the business-date filter is queried', async () => {
+    resource.get.mockResolvedValue(dashboard())
+
+    const wrapper = await mountWithSession(DashboardPage, ['reporting.dashboard.read'])
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(1)
+
+    // Changing the draft date alone must not issue a request.
+    wrapper.findComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-10-31')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(1)
+
+    await wrapper.get('.dashboard-search').trigger('submit')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(2)
+    expect(resource.get.mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ as_of: '2026-10-31' }))
+
+    // Reset returns to the applied default business date with one request.
+    await wrapper.findAll('.dashboard-search button')[1]!.trigger('click')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(3)
+
+    // Pagination and metric drilldown read the applied snapshot, not the draft.
+    wrapper.findComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-12-01')
+    await flushPromises()
+    expect(resource.get).toHaveBeenCalledTimes(3)
+  })
+
   it('shows a Chinese forbidden state and makes no dashboard request without its capability', async () => {
     const wrapper = await mountWithSession(DashboardPage, [])
     await flushPromises()
@@ -318,7 +346,7 @@ describe('reporting workspace', () => {
     wrapper.findComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-10-31')
     wrapper.findComponent(DepartmentPicker).vm.$emit('update:modelValue', 12)
     await flushPromises()
-    await wrapper.get('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith('/v1/reporting/run', {
@@ -334,6 +362,39 @@ describe('reporting workspace', () => {
     expect(result).toContain('合成制造部')
     expect(result).toContain('在职')
     expect(result).not.toContain('ACTIVE')
+  })
+
+  it('runs the report once per query and restores definition defaults on reset', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
+      if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+    resource.post.mockResolvedValue(reportResult())
+
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read'])
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+
+    // Editing parameters is draft-only: no run is issued.
+    wrapper.findComponent(BusinessDatePicker).vm.$emit('update:modelValue', '2026-10-31')
+    wrapper.findComponent(DepartmentPicker).vm.$emit('update:modelValue', 12)
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+
+    await wrapper.get('.report-parameters').trigger('submit')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(1)
+
+    await wrapper.get('[data-testid="report-reset"]').trigger('click')
+    await flushPromises()
+    expect(resource.post).toHaveBeenCalledTimes(2)
+    const [path, payload] = resource.post.mock.calls.at(-1) ?? []
+    expect(path).toBe('/v1/reporting/run')
+    expect(payload).toEqual(expect.objectContaining({
+      definition_code: 'WORKFORCE_HEADCOUNT',
+      filters: {},
+    }))
   })
 
   it('renders honest partial and empty report states without inventing rows', async () => {
@@ -358,7 +419,7 @@ describe('reporting workspace', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-testid="reports-partial"]').text()).toContain('部分报表定义暂未同步')
-    await wrapper.get('[data-testid="report-run"]').trigger('click')
+    await wrapper.get('.report-parameters').trigger('submit')
     await flushPromises()
 
     expect(wrapper.get('[data-testid="report-partial"]').text()).toContain('组织投影仍在物化')

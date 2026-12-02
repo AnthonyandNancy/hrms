@@ -151,14 +151,14 @@ function focusField(field: string): void {
     </div>
 
     <template #footer>
-      <slot name="footer" :confirm="() => emit('confirm')" :cancel="() => requestClose()" :loading="props.confirmLoading">
-        <div class="form-drawer__footer">
+      <div class="form-drawer__footer">
+        <slot name="footer" :confirm="() => emit('confirm')" :cancel="() => requestClose()" :loading="props.confirmLoading">
           <el-button :disabled="props.confirmLoading" @click="requestClose()">{{ props.cancelText }}</el-button>
           <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading || props.confirmDisabled" @click="emit('confirm')">
             {{ props.confirmText }}
           </el-button>
-        </div>
-      </slot>
+        </slot>
+      </div>
     </template>
   </ElDrawer>
 
@@ -223,8 +223,13 @@ function focusField(field: string): void {
   display: flex;
   justify-content: flex-end;
   gap: var(--v25-space-2);
+  min-width: 0;
   padding: var(--v25-space-4) var(--v25-space-6);
   border-top: 1px solid var(--v25-border);
+}
+
+.form-drawer__footer :deep(> .el-button + .el-button) {
+  margin-left: 0;
 }
 
 @media (max-width: 640px) {

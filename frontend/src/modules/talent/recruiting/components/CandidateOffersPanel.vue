@@ -3,6 +3,7 @@ import BusinessField from '@/shared/ui/BusinessField.vue'
 import { onMounted, reactive, ref } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import { formatBusinessDate, formatDateTimeInTimezone, formatMoney, todayBusinessDate } from '@/utils/format'
@@ -31,6 +32,8 @@ const loading = ref(false)
 const error = ref('')
 const formError = ref('')
 const saving = ref(false)
+/** The offer create form is a dialog. */
+const offerFormOpen = ref(false)
 const acceptError = ref('')
 const accepting = ref<Offer | null>(null)
 const acceptForm = reactive<{ orgUnitId: number | null; employeeNo: string; hireDate: string }>({
@@ -174,49 +177,47 @@ onMounted(load)
       </li>
     </ul>
 
-    <BusinessForm
-      v-if="canManage"
-      :model="form as unknown as Record<string, unknown>"
-      :columns="1"
-      :loading="saving"
-      :submit-error="formError"
-      class="panel-form"
-      data-testid="offer-form"
-      @submit="submit"
-    >
-      <h4>创建 Offer</h4>
-      <BusinessField label="应聘需求" prop="requisitionId">
-        <el-select v-model="form.requisitionId" data-testid="offer-requisition">
-          <el-option value="" label="请选择已批准需求" />
-          <el-option
-            v-for="application in applications"
-            :key="application.id"
-            :value="String(application.requisitionId)"
-            :label="`${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`"
-            :disabled="application.requisitionStatus !== 'APPROVED'"
-          />
-        </el-select>
-      </BusinessField>
-      <BusinessField label="基本薪资（最小单位）" prop="baseSalaryMinor">
-        <el-input v-model="form.baseSalaryMinor" data-testid="offer-salary-minor" inputmode="numeric" />
-      </BusinessField>
-      <BusinessField label="币种" prop="salaryCurrency">
-        <el-input v-model="form.salaryCurrency" data-testid="offer-currency" maxlength="3" />
-      </BusinessField>
-      <BusinessField label="预计入职日期" prop="startDate">
-        <span data-testid="offer-start-date">
-          <el-date-picker
-            v-model="form.startDate"
-            type="date"
-            value-format="YYYY-MM-DD"
-            placeholder="选择预计入职日期"
-          />
-        </span>
-      </BusinessField>
-      <el-button type="primary" native-type="submit" :loading="saving" data-testid="offer-submit" @click.prevent="submit">
-        {{ saving ? '提交中…' : '提交 Offer 审批' }}
-      </el-button>
-    </BusinessForm>
+    <div v-if="canManage" class="candidate-panel__entry">
+      <el-button type="primary" data-testid="offer-form-open" @click="offerFormOpen = true">创建 Offer</el-button>
+    </div>
+
+    <FormDialog v-model="offerFormOpen" title="创建 Offer" size="md" data-testid="offer-form-dialog">
+      <BusinessForm
+        :model="form as unknown as Record<string, unknown>"
+        :columns="1"
+        :loading="saving"
+        :submit-error="formError"
+        class="panel-form"
+        data-testid="offer-form"
+        @submit="submit"
+      >
+        <BusinessField label="应聘需求" prop="requisitionId">
+          <el-select v-model="form.requisitionId" data-testid="offer-requisition">
+            <el-option value="" label="请选择已批准需求" />
+            <el-option
+              v-for="application in applications"
+              :key="application.id"
+              :value="String(application.requisitionId)"
+              :label="`${application.requisitionNo ?? application.requisitionId} · ${application.requisitionTitle ?? ''}`"
+              :disabled="application.requisitionStatus !== 'APPROVED'"
+            />
+          </el-select>
+        </BusinessField>
+        <BusinessField label="基本薪资（最小单位）" prop="baseSalaryMinor">
+          <el-input v-model="form.baseSalaryMinor" data-testid="offer-salary-minor" inputmode="numeric" />
+        </BusinessField>
+        <BusinessField label="币种" prop="salaryCurrency">
+          <el-input v-model="form.salaryCurrency" data-testid="offer-currency" maxlength="3" />
+        </BusinessField>
+        <BusinessField label="预计入职日期" prop="startDate">
+          <BusinessDatePicker v-model="form.startDate" data-testid="offer-start-date" aria-label="预计入职日期" placeholder="选择预计入职日期" />
+        </BusinessField>
+      </BusinessForm>
+      <template #footer>
+        <el-button :disabled="saving" @click="offerFormOpen = false">取消</el-button>
+        <el-button type="primary" :loading="saving" data-testid="offer-submit" @click="submit">提交 Offer 审批</el-button>
+      </template>
+    </FormDialog>
 
     <FormDialog
       :model-value="accepting !== null"
@@ -233,22 +234,19 @@ onMounted(load)
         <h4>接受第 {{ accepting.version }} 版 Offer</h4>
         <p>接受后会创建唯一的入职草稿；员工由入职流程创建，招聘不会直接建档。</p>
         <BusinessForm :model="acceptForm as unknown as Record<string, unknown>" :columns="1" :loading="saving">
-          <label>
-            <span>目标组织单元</span>
+          <BusinessField label="目标组织单元" prop="orgUnitId">
             <DepartmentPicker
               v-model="acceptForm.orgUnitId"
               :as-of="todayBusinessDate()"
               data-testid="offer-accept-org-unit"
               label="选择目标组织单元"
             />
-          </label>
+          </BusinessField>
           <BusinessField label="员工编号" prop="employeeNo">
             <el-input v-model="acceptForm.employeeNo" data-testid="offer-accept-employee-no" maxlength="64" />
           </BusinessField>
           <BusinessField label="入职日期" prop="hireDate">
-            <span data-testid="offer-accept-hire-date">
-              <el-date-picker v-model="acceptForm.hireDate" type="date" value-format="YYYY-MM-DD" />
-            </span>
+            <BusinessDatePicker v-model="acceptForm.hireDate" data-testid="offer-accept-hire-date" aria-label="入职日期" />
           </BusinessField>
         </BusinessForm>
       </template>
@@ -263,6 +261,12 @@ onMounted(load)
 </template>
 
 <style scoped>
+.candidate-panel__entry {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--v25-space-3);
+}
+
 .panel-muted { color: #64748b; font-size: 12px; }
 .panel-error { color: #b91c1c; font-size: 12px; }
 .panel-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }

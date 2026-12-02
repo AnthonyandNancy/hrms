@@ -164,6 +164,13 @@ const stateCopy = computed(() => {
   flex-wrap: wrap;
 }
 
+.page-shell__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-4);
+  min-width: 0;
+}
+
 .page-shell__partial {
   border-radius: var(--v25-radius-card);
 }

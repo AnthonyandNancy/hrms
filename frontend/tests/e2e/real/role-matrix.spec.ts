@@ -18,7 +18,7 @@ test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required
 type RoleCase = {
   role: string
   username: string
-  visibleGroup: string
+  visibleGroup?: string
   forbiddenPath: string
   hiddenButton?: string
 }
@@ -34,14 +34,14 @@ const ROLES: RoleCase[] = [
   {
     role: '人事管理员',
     username: process.env.HRMS_DEMO_HR ?? 'demo.hr',
-    visibleGroup: '管理工作台',
+    visibleGroup: '员工档案',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
   {
     role: '部门经理',
     username: process.env.HRMS_DEMO_MANAGER ?? 'demo.manager',
-    visibleGroup: '管理工作台',
+    visibleGroup: '员工档案',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
@@ -49,14 +49,13 @@ const ROLES: RoleCase[] = [
     // V2.5 account-only employee: no business menu group at all.
     role: '普通员工',
     username: process.env.HRMS_DEMO_EMPLOYEE ?? 'demo.employee',
-    visibleGroup: '管理工作台',
     forbiddenPath: '/hr/employees',
     hiddenButton: '新增用户',
   },
   {
     role: '工资专员',
     username: process.env.HRMS_DEMO_PAYROLL ?? 'demo.payroll',
-    visibleGroup: '管理工作台',
+    visibleGroup: '薪资管理',
     forbiddenPath: '/system/roles',
     hiddenButton: '新增用户',
   },
@@ -81,10 +80,10 @@ for (const roleCase of ROLES) {
     const page = await context.newPage()
     await page.goto('/workspace', { waitUntil: 'load' })
 
-    // 1. Navigation visibility: the workspace entry is always present; a
-    // business role must additionally see the group it works in.
-    await expect(page.getByRole('link', { name: '管理工作台' })).toBeVisible({ timeout: 20_000 })
-    if (roleCase.visibleGroup !== '管理工作台') {
+    // 1. Navigation visibility: the hidden workspace route is never linked in
+    // the shell; a business role must still see the group it works in.
+    await expect(page.getByRole('link', { name: '管理工作台' })).toHaveCount(0)
+    if (roleCase.visibleGroup !== undefined) {
       await expect(
         page.locator('button.nav-link--group', { hasText: roleCase.visibleGroup }).first(),
       ).toBeVisible({ timeout: 20_000 })

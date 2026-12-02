@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import AttendanceDateTimePicker from './AttendanceDateTimePicker.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import { todayBusinessDate } from '@/utils/format'
@@ -35,6 +36,7 @@ const emit = defineEmits<{
 const actionMessage = ref('')
 const actionError = ref('')
 const saving = ref(false)
+const formOpen = ref(false)
 
 const form = reactive({
   employmentId: null as number | null,
@@ -117,42 +119,9 @@ async function submit(): Promise<void> {
     <p v-if="actionError" class="attendance-schedules__error" role="alert">{{ actionError }}</p>
 
     <ActionGate capability="time.shift.schedule.manage">
-      <BusinessForm
-        :model="form"
-        :columns="2"
-        class="attendance-schedules__form"
-        data-testid="attendance-schedule-form"
-        @submit="submit"
-      >
-        <label class="attendance-schedules__picker">
-          <span>员工</span>
-          <EmployeePicker
-            v-model="form.employmentId"
-            :as-of="pickerDate"
-            data-testid="attendance-schedule-employee-picker"
-            label="选择排班员工"
-          />
-        </label>
-        <label>
-          <span>业务日期</span>
-          <AttendanceDateTimePicker v-model="form.businessDate" type="date" data-testid="attendance-schedule-date" />
-        </label>
-        <BusinessField label="班次" prop="shiftTemplateId">
-          <el-select v-model="form.shiftTemplateId" data-testid="attendance-schedule-template" placeholder="选择班次">
-            <el-option
-              v-for="shift in shifts"
-              :key="shift.id"
-              :label="`${shift.code} · ${shift.name}（v${shift.version}）`"
-              :value="String(shift.id)"
-            />
-          </el-select>
-        </BusinessField>
-        <div class="attendance-schedules__actions">
-          <el-button type="primary" native-type="submit" :loading="saving" data-testid="attendance-schedule-submit">
-            {{ saving ? '保存中…' : '保存排班' }}
-          </el-button>
-        </div>
-      </BusinessForm>
+      <div class="attendance-schedules__entry">
+        <el-button type="primary" data-testid="attendance-schedule-create" @click="formOpen = true">新增排班</el-button>
+      </div>
     </ActionGate>
 
     <p v-if="loading" class="attendance-schedules__loading" role="status">正在加载排班…</p>
@@ -185,6 +154,37 @@ async function submit(): Promise<void> {
         {{ row.startLocalTime ?? '——' }} – {{ row.endLocalTime ?? '——' }}<span v-if="row.crossesMidnight">（跨夜）</span>
       </template>
     </DataTable>
+    <FormDialog v-model="formOpen" title="新增排班" size="sm" :confirm-loading="saving">
+      <BusinessForm :model="form" :columns="1" data-testid="attendance-schedule-form" @submit="submit">
+        <BusinessField label="员工" prop="employmentId">
+          <EmployeePicker
+            v-model="form.employmentId"
+            :as-of="pickerDate"
+            data-testid="attendance-schedule-employee-picker"
+            label="选择排班员工"
+          />
+        </BusinessField>
+        <BusinessField label="业务日期" prop="businessDate">
+          <AttendanceDateTimePicker v-model="form.businessDate" type="date" data-testid="attendance-schedule-date" />
+        </BusinessField>
+        <BusinessField label="班次" prop="shiftTemplateId">
+          <el-select v-model="form.shiftTemplateId" data-testid="attendance-schedule-template" placeholder="选择班次">
+            <el-option
+              v-for="shift in shifts"
+              :key="shift.id"
+              :label="`${shift.code} · ${shift.name}（v${shift.version}）`"
+              :value="String(shift.id)"
+            />
+          </el-select>
+        </BusinessField>
+      </BusinessForm>
+      <template #footer="{ cancel, loading: confirmLoading }">
+        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="attendance-schedule-submit" @click="submit">
+          {{ saving ? '保存中…' : '保存排班' }}
+        </el-button>
+      </template>
+    </FormDialog>
   </section>
 </template>
 

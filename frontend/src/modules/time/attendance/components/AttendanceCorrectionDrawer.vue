@@ -147,10 +147,9 @@ async function submit(): Promise<void> {
         打卡原始记录不可修改；提交后生成审批案例，审批通过后由服务端重算。
       </p>
 
-      <label class="attendance-correction__field">
-        <span>考勤日</span>
+      <BusinessField label="考勤日" prop="correction_date">
         <AttendanceDateTimePicker v-model="form.date" type="date" data-testid="correction-date" />
-      </label>
+      </BusinessField>
 
       <BusinessField label="更正类型" prop="correctionType">
         <el-select v-model="form.correctionType" data-testid="correction-type">
@@ -158,15 +157,13 @@ async function submit(): Promise<void> {
         </el-select>
       </BusinessField>
 
-      <label class="attendance-correction__field">
-        <span>上班时间</span>
+      <BusinessField label="上班时间" prop="correction_first_in">
         <AttendanceDateTimePicker v-model="form.firstIn" type="time" data-testid="correction-first-in" />
-      </label>
+      </BusinessField>
 
-      <label class="attendance-correction__field">
-        <span>下班时间</span>
+      <BusinessField label="下班时间" prop="correction_last_out">
         <AttendanceDateTimePicker v-model="form.lastOut" type="time" data-testid="correction-last-out" />
-      </label>
+      </BusinessField>
 
       <BusinessField label="原因" prop="reason">
         <el-input

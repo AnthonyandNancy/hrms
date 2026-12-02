@@ -5,8 +5,9 @@ async function loginAsAdmin(page: Page): Promise<void> {
   await page.getByLabel('账号').fill('admin@demo.example')
   await page.getByLabel('密码').fill('Demo!2026')
   await page.getByRole('button', { name: '登录', exact: true }).click()
-  await expect(page).toHaveURL(/\/workspace/)
-  await expect(page.getByRole('heading', { name: '管理工作台' })).toBeVisible()
+  await expect(page).toHaveURL(/\/dashboard/)
+  await expect(page.getByTestId('dashboard-page')).toBeVisible()
+  await expect(page.getByRole('link', { name: '管理工作台' })).toHaveCount(0)
 }
 
 test.describe('@smoke mock-mode critical journeys', () => {
@@ -14,7 +15,7 @@ test.describe('@smoke mock-mode critical journeys', () => {
     await loginAsAdmin(page)
     await page.goto('/dashboard')
     await expect(page).toHaveURL(/\/dashboard/)
-    await expect(page.getByRole('heading', { name: /林若桐，下午好/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '人力仪表盘' })).toBeVisible()
 
     const headcountCard = page.getByRole('button', { name: /在职人数/ })
     await expect(headcountCard).toContainText('86')
@@ -112,10 +113,12 @@ test.describe('@smoke mock-mode critical journeys', () => {
     await page.getByLabel('账号').fill('jiahe.chen@demo.example')
     await page.getByLabel('密码').fill('Demo!2026')
     await page.getByRole('button', { name: '登录', exact: true }).click()
-    await expect(page).toHaveURL(/\/workspace/)
+    await expect(page).toHaveURL(/\/account/)
+    await expect(page.getByTestId('account-security-page')).toBeVisible()
+    await expect(page.getByRole('link', { name: '管理工作台' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: '员工目录' })).toHaveCount(0)
     await expect(page.getByRole('link', { name: '权限治理' })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: '我的工资条' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '登录与账号安全' })).toBeVisible()
   })
 
   test('MFA step-up flow accepts a valid six digit code', async ({ page }) => {
@@ -126,6 +129,6 @@ test.describe('@smoke mock-mode critical journeys', () => {
     await expect(page.getByRole('heading', { name: '验证你的身份' })).toBeVisible()
     await page.getByLabel('动态验证码').fill('246810')
     await page.getByRole('button', { name: '验证并进入工作台' }).click()
-    await expect(page).toHaveURL(/\/workspace/)
+    await expect(page).toHaveURL(/\/dashboard/)
   })
 })

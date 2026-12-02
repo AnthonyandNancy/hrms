@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { RouterLink } from 'vue-router'
 import PageShell from '@/shared/ui/PageShell.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { isForbidden, platformErrorCopy } from '../api'
@@ -46,6 +48,9 @@ const canRead = computed(() => session.can('notification.read'))
 const loading = ref(true)
 const loadError = ref<unknown>(null)
 const notifications = ref<InboxNotification[]>([])
+const defaultSearch: { filter: InboxFilter; type: string } = { filter: 'all', type: '' }
+/** Client-side inbox filters keep the same draft/applied contract. */
+const searchDraft = reactive<{ filter: InboxFilter; type: string }>({ ...defaultSearch })
 const filter = ref<InboxFilter>('all')
 const selectedType = ref('')
 const marking = ref<number | null>(null)
@@ -191,12 +196,24 @@ async function loadNotifications(): Promise<void> {
   }
 }
 
-function changeFilter(next: InboxFilter): void {
-  filter.value = next
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(value)
 }
 
-function selectType(next: string): void {
-  selectedType.value = next
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
+
+/**
+ * Notifications are the current account's own inbox and are filtered locally,
+ * so query/reset only move the applied snapshot; no API request is issued.
+ */
+function applySearch(value: Record<string, unknown>): void {
+  const nextFilter = typeof value.filter === 'string' && value.filter !== '' ? value.filter : defaultSearch.filter
+  filter.value = nextFilter as InboxFilter
+  selectedType.value = typeof value.type === 'string' ? value.type : ''
+  searchDraft.filter = filter.value
+  searchDraft.type = selectedType.value
 }
 
 async function markRead(item: InboxNotification): Promise<void> {
@@ -296,56 +313,38 @@ onMounted(() => {
       <p v-if="actionError" class="inline-error" role="alert" data-testid="notification-action-error">{{ actionError }}</p>
       <p v-if="partial" class="inline-warning" data-testid="notification-partial">{{ partialReason }}</p>
 
-      <section class="panel" data-testid="notification-filters">
-        <div class="panel__body notification-toolbar">
-          <div class="notification-filter-group" role="group" aria-label="按阅读状态筛选">
-            <span class="notification-filter-label">阅读状态</span>
-            <el-button
-              v-for="option in ([
-                { key: 'all', label: `全部 ${notifications.length}` },
-                { key: 'unread', label: `未读 ${unreadCount}` },
-                { key: 'read', label: '已读' },
-              ] as const)"
-              :key="option.key"
-              size="small"
-              class="notification-tab"
-              :class="{ 'notification-tab--active': filter === option.key }"
-              :type="filter === option.key ? 'primary' : 'default'"
-              :aria-pressed="filter === option.key"
-              :data-testid="`notification-filter-${option.key}`"
-              @click="changeFilter(option.key)"
-            >
-              {{ option.label }}
-            </el-button>
-          </div>
-          <div v-if="typeOptions.length > 0" class="notification-filter-group" role="group" aria-label="按业务类型筛选">
-            <span class="notification-filter-label">业务类型</span>
-            <el-button
-              size="small"
-              class="notification-tab"
-              :class="{ 'notification-tab--active': selectedType === '' }"
-              :type="selectedType === '' ? 'primary' : 'default'"
-              :aria-pressed="selectedType === ''"
-              data-testid="notification-type-all"
-              @click="selectType('')"
-            >
-              全部类型
-            </el-button>
-            <el-button
+      <SearchPanel
+        :model-value="searchDraft"
+        :defaults="defaultSearch"
+        :loading="loading"
+        submit-test-id="notification-filter-submit"
+        reset-test-id="notification-filter-reset"
+        data-testid="notification-filters"
+        @query="querySearch"
+        @reset="resetSearch"
+      >
+        <SearchField label="阅读状态" prop="filter">
+          <el-select v-model="searchDraft.filter" data-testid="notification-filter-status" placeholder="全部">
+            <el-option value="all" :label="`全部 ${notifications.length}`" data-testid="notification-filter-all" />
+            <el-option value="unread" :label="`未读 ${unreadCount}`" data-testid="notification-filter-unread" />
+            <el-option value="read" label="已读" data-testid="notification-filter-read" />
+          </el-select>
+        </SearchField>
+        <SearchField v-if="typeOptions.length > 0" label="业务类型" prop="type">
+          <el-select v-model="searchDraft.type" data-testid="notification-type-select" placeholder="全部类型">
+            <el-option value="" label="全部类型" data-testid="notification-type-all" />
+            <el-option
               v-for="option in typeOptions"
               :key="option.type"
-              size="small"
-              class="notification-tab"
-              :class="{ 'notification-tab--active': selectedType === option.type }"
-              :type="selectedType === option.type ? 'primary' : 'default'"
-              :aria-pressed="selectedType === option.type"
+              :value="option.type"
+              :label="`${option.label} ${option.count}`"
               :data-testid="`notification-type-${option.type}`"
-              @click="selectType(option.type)"
-            >
-              {{ option.label }} {{ option.count }}
-            </el-button>
-          </div>
-        </div>
+            />
+          </el-select>
+        </SearchField>
+      </SearchPanel>
+
+      <section class="panel">
         <div class="panel__body notification-preference">
           <span class="muted small" data-testid="notification-channel-unavailable">
             渠道偏好设置：该功能暂不可用。当前仅支持站内消息查看与已读标记，邮件、短信等通知渠道无法在此页面配置。
@@ -458,12 +457,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.notification-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-}
 .notification-filter-group {
   display: inline-flex;
   flex-wrap: wrap;

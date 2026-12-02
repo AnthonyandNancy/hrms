@@ -1068,7 +1068,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 24px;
 }
 
 .performance-detail__back {

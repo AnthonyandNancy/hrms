@@ -70,6 +70,10 @@ const employees = ref<EmployeeOption[]>([])
 const employeeLookupError = ref('')
 const search = ref('')
 const appliedSearch = ref('')
+const defaultExpirySearch: { expiryWindow: string } = { expiryWindow: '60' }
+/** Draft edited by the expiry-window select; it never loads by itself. */
+const expiryWindowDraft = ref<ExpiryWindow>('60')
+/** Applied expiry window read by the expiring-contract query. */
 const expiryWindow = ref<ExpiryWindow>('60')
 
 const templates = ref<ContractTemplatePage>({
@@ -280,8 +284,22 @@ function resetTemplateSearch(): void {
   void loadTemplates()
 }
 
-function setExpiryWindow(window: ExpiryWindow): void {
-  expiryWindow.value = window
+function queryExpirySearch(value: Record<string, unknown>): void {
+  applyExpirySearch(value)
+}
+
+function resetExpirySearch(value: Record<string, unknown>): void {
+  applyExpirySearch(value)
+}
+
+/** Query and reset are the only paths that reload the expiry tab. */
+function applyExpirySearch(value: Record<string, unknown>): void {
+  const next = typeof value.expiryWindow === 'string' && value.expiryWindow !== ''
+    ? value.expiryWindow
+    : defaultExpirySearch.expiryWindow
+  expiryWindow.value = next as ExpiryWindow
+  expiryWindowDraft.value = expiryWindow.value
+  page.value = 1
   void load()
 }
 
@@ -551,20 +569,28 @@ onBeforeUnmount(() => {
                 />
               </SearchField>
             </SearchPanel>
-            <div v-if="activeTab === 'expiry'" class="contract-toolbar__filters">
-              <span class="contract-toolbar__label">到期窗口</span>
-              <el-button
-                v-for="window in (['7', '30', '60'] as ExpiryWindow[])"
-                :key="window"
-                class="contract-filter"
-                :class="{ 'contract-filter--active': expiryWindow === window }"
-                :data-testid="`contract-expiry-${window}`"
-                @click="setExpiryWindow(window)"
-              >
-                {{ window }} 天内
-              </el-button>
-            </div>
-            <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
+            <SearchPanel
+              v-if="activeTab === 'expiry'"
+              :model-value="{ expiryWindow: expiryWindowDraft }"
+              :defaults="{ expiryWindow: defaultExpirySearch.expiryWindow }"
+              :loading="loading"
+              aria-label="到期窗口筛选"
+              submit-test-id="contract-expiry-submit"
+              reset-test-id="contract-expiry-reset"
+              @query="queryExpirySearch"
+              @reset="resetExpirySearch"
+            >
+              <!-- A radio group avoids the teleport-based select popper in the
+                   expiry toolbar while still being a real form field whose
+                   value is applied only by 查询/重置. -->
+              <SearchField label="到期窗口" prop="expiryWindow">
+                <el-radio-group v-model="expiryWindowDraft" data-testid="contract-expiry-select">
+                  <el-radio-button value="7" data-testid="contract-expiry-7">7 天内</el-radio-button>
+                  <el-radio-button value="30" data-testid="contract-expiry-30">30 天内</el-radio-button>
+                  <el-radio-button value="60" data-testid="contract-expiry-60">60 天内</el-radio-button>
+                </el-radio-group>
+              </SearchField>
+            </SearchPanel>
           </div>
         </section>
 
@@ -591,7 +617,6 @@ onBeforeUnmount(() => {
                 />
               </SearchField>
             </SearchPanel>
-            <span class="contract-toolbar__asof">业务日期 {{ asOf }}</span>
           </div>
         </section>
 
@@ -822,19 +847,9 @@ onBeforeUnmount(() => {
   flex: 1 1 520px;
   min-width: min(360px, 100%);
 }
-.contract-toolbar__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.contract-toolbar__label,
-.contract-toolbar__asof {
+.contract-toolbar__label {
   color: var(--color-ink-muted);
   font-size: 11px;
-}
-.contract-toolbar__asof {
-  margin-left: auto;
 }
 .contract-filter {
   padding: 5px 10px;
@@ -903,10 +918,5 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   font-size: 12px;
-}
-@media (max-width: 760px) {
-  .contract-toolbar__asof {
-    margin-left: 0;
-  }
 }
 </style>

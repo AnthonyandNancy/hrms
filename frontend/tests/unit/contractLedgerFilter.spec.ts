@@ -139,7 +139,9 @@ describe('contract ledger filtering and workspace tabs', () => {
     )
     expect(expiry.get('[data-testid="contract-table"]').text()).toContain('HT-0007')
 
-    await expiry.get('[data-testid="contract-expiry-7"]').trigger('click')
+    // Choosing a window is draft-only; the panel query applies it once.
+    const expiryVm = expiry.vm as unknown as { applyExpirySearch: (value: Record<string, unknown>) => void }
+    expiryVm.applyExpirySearch({ expiryWindow: '7' })
     await flushPromises()
     expect(resource.get).toHaveBeenCalledWith(
       '/v1/employments/contracts/expiring',
@@ -204,5 +206,18 @@ describe('contract ledger filtering and workspace tabs', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/hr/contracts/41?employment_id=7')
+  })
+
+  it('does not render a standalone business-date hint in any contract search tab', async () => {
+    for (const path of [
+      '/hr/contracts',
+      '/hr/contracts?tab=expiry',
+      '/hr/contracts?tab=templates',
+    ]) {
+      const wrapper = await mountAt(path)
+
+      expect(wrapper.find('.contract-toolbar__asof').exists()).toBe(false)
+      expect(wrapper.text()).not.toMatch(/业务日期\s+\d{4}-\d{2}-\d{2}/)
+    }
   })
 })

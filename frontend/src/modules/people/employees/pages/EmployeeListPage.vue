@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
           请求编号：<span class="mono">{{ forbiddenRequestId }}</span>
         </p>
       </div>
-      <el-button type="primary" plain @click="router.push('/workspace')">返回管理工作台</el-button>
+      <el-button type="primary" plain @click="router.push('/')">返回首页</el-button>
     </div>
 
     <ErrorState

@@ -311,14 +311,12 @@ async function confirmRetire(): Promise<void> {
             <el-option v-for="type in activeTypes" :key="type.id" :label="type.name" :value="type.id" />
           </el-select>
         </BusinessField>
-        <label class="leave-policies__field">
-          <span>生效日 *</span>
+        <BusinessField label="生效日" prop="leave_policy_effective_from">
           <BusinessDatePicker v-model="form.effectiveFrom" data-testid="leave-policy-effective-from" />
-        </label>
-        <label class="leave-policies__field">
-          <span>失效日 *</span>
+        </BusinessField>
+        <BusinessField label="失效日" prop="leave_policy_effective_to">
           <BusinessDatePicker v-model="form.effectiveTo" data-testid="leave-policy-effective-to" />
-        </label>
+        </BusinessField>
         <BusinessField label="发放周期" prop="accrualMode">
           <el-select v-model="form.accrualMode" data-testid="leave-policy-accrual-mode">
             <el-option v-for="(label, mode) in ACCRUAL_MODE_LABEL" :key="mode" :label="label" :value="mode" />

@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { afterEach, describe, expect, it } from 'vitest'
 import { h, nextTick, resolveComponent } from 'vue'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
@@ -29,6 +31,17 @@ function mountWithElement(component: unknown, options: Record<string, unknown> =
 describe('FormDrawer lifecycle', () => {
   afterEach(() => {
     document.body.innerHTML = ''
+  })
+
+  it('keeps one shared footer wrapper around the default buttons', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '默认操作' },
+    })
+    await flushPromises()
+
+    const footers = document.querySelectorAll('.form-drawer__footer')
+    expect(footers).toHaveLength(1)
+    expect(footers[0]?.querySelectorAll(':scope > .el-button')).toHaveLength(2)
   })
 
   it('emits close only through the public contract and keeps the confirm event compatible', async () => {
@@ -147,6 +160,47 @@ describe('FormDrawer lifecycle', () => {
     expect(document.querySelectorAll('.form-drawer__body').length).toBe(1)
   })
 
+  it('uses a shared spaced footer for custom buttons without changing their order', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '确认操作' },
+      slots: { footer: '<button>取消</button><button>确认</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.textContent).toContain('取消')
+    expect(footer?.textContent).toContain('确认')
+    expect(footer?.querySelectorAll(':scope > button')).toHaveLength(2)
+  })
+
+  it('keeps single conditional-style footer content inside the shared wrapper', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '关闭' },
+      slots: { footer: '<button>关闭</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    expect(footer?.querySelectorAll(':scope > button')).toHaveLength(1)
+    expect(footer?.textContent).toContain('关闭')
+  })
+
+  it('preserves caller-owned full-width space-between footer content', async () => {
+    mountWithElement(FormDrawer, {
+      props: { modelValue: true, title: '工资条' },
+      slots: { footer: '<footer class="custom-footer" style="display:flex;width:100%;justify-content:space-between"><span>实发合计</span><button>关闭</button></footer>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-drawer__footer')
+    const custom = footer?.querySelector<HTMLElement>('.custom-footer')
+    expect(custom).not.toBeNull()
+    expect(custom?.textContent).toContain('实发合计')
+    expect(custom?.querySelectorAll(':scope > button')).toHaveLength(1)
+    expect(document.querySelectorAll('.form-drawer__footer')).toHaveLength(1)
+  })
+
   it('supports a server field-error slot and retry-safe footer state', async () => {
     const wrapper = mountWithElement(FormDrawer, {
       props: {
@@ -177,8 +231,24 @@ describe('FormDialog primitive', () => {
     await flushPromises()
 
     expect(document.querySelector('.form-dialog__body')).not.toBeNull()
-    expect(document.querySelector('.form-dialog__footer')).not.toBeNull()
+    const footers = document.querySelectorAll('.form-dialog__footer')
+    expect(footers).toHaveLength(1)
+    expect(footers[0]?.querySelectorAll(':scope > .el-button')).toHaveLength(2)
     expect(document.body.textContent).toContain('确认操作')
+  })
+
+  it('uses a shared spaced footer for custom buttons without changing their order', async () => {
+    mountWithElement(FormDialog, {
+      props: { modelValue: true, title: '确认操作' },
+      slots: { footer: '<button>取消</button><button>确认</button>' },
+    })
+    await flushPromises()
+
+    const footer = document.querySelector('.form-dialog__footer')
+    expect(footer).not.toBeNull()
+    expect(footer?.textContent).toContain('取消')
+    expect(footer?.textContent).toContain('确认')
+    expect(footer?.querySelectorAll('button')).toHaveLength(2)
   })
 
   it('guards dirty close and keeps errors in the scrolling body', async () => {
@@ -202,6 +272,13 @@ describe('FormDialog primitive', () => {
 })
 
 describe('PageShell primitive', () => {
+  it('gives PageShell body a tokenized vertical gap between direct content blocks', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/shared/ui/PageShell.vue'), 'utf8')
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*flex-direction:\s*column/s)
+    expect(source).toMatch(/\.page-shell__body\s*\{[^}]*gap:\s*var\(--v25-space-4\)/s)
+  })
+
   it('renders title, description, actions and body slots', () => {
     const wrapper = mount(PageShell, {
       global: { plugins: [ElementPlus] },
@@ -362,6 +439,17 @@ describe('PageShell state contract', () => {
 })
 
 describe('BusinessForm contract', () => {
+  it('does not override the contract BusinessForm with a second fixed field grid', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/modules/people/contracts/components/ContractFormDrawer.vue'),
+      'utf8',
+    )
+    expect(source).not.toContain('contract-form__grid')
+    expect(source).toMatch(/\.contract-form__comparison dl\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
+    expect(source).not.toMatch(/<BusinessField\b(?:(?!<BusinessField\b)[\s\S])*?:span="2"/g)
+  })
+
+
   it('defaults to left labels, one column and passes real form-item rules', async () => {
     const wrapper = mountWithElement(BusinessForm, {
       props: {
@@ -480,5 +568,119 @@ describe('SearchPanel contract', () => {
     expect(item.props('label')).toBe('状态')
     expect(item.props('prop')).toBe('status')
     expect(item.props('labelWidth')).toBe('80px')
+  })
+})
+
+describe('shared field layout contracts', () => {
+  const sourceOf = (file: string): string =>
+    readFileSync(resolve(process.cwd(), 'src/shared/ui', file), 'utf8')
+
+  it('makes every control inside a business field fill the field content area', () => {
+    const source = sourceOf('BusinessField.vue')
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*width:\s*100%/s)
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.el-date-editor[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.object-picker[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.el-input-number[\s\S]{0,400}?width:\s*100%/)
+  })
+
+  it('makes every control inside a search field fill the field content area', () => {
+    const source = sourceOf('SearchField.vue')
+    expect(source).toMatch(/\.el-form-item__content\)\s*\{[^}]*display:\s*flex/s)
+    expect(source).toMatch(/\.el-date-editor[\s\S]{0,400}?width:\s*100%/)
+    expect(source).toMatch(/\.object-picker[\s\S]{0,400}?width:\s*100%/)
+  })
+
+  it('collapses business form columns by the form width, not the viewport', () => {
+    const source = sourceOf('BusinessForm.vue')
+    expect(source).toMatch(/container-type:\s*inline-size/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*759px\)/)
+    expect(source).toMatch(/@media\s*\(max-width:\s*879px\)/)
+  })
+
+  it('collapses the search panel grid by the panel width and aligns actions with controls', () => {
+    const source = sourceOf('SearchPanel.vue')
+    expect(source).toMatch(/container-type:\s*inline-size/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*1199px\)/)
+    expect(source).toMatch(/@container\s*\(max-width:\s*839px\)/)
+    expect(source).toMatch(/search-panel__actions[\s\S]{0,200}?min-height:\s*var\(--v25-control-height\)/)
+  })
+
+  it('keeps a lone search field inside one responsive grid column', () => {
+    const source = sourceOf('SearchPanel.vue')
+    expect(source).not.toMatch(
+      /\.search-panel__grid\s*>\s*:only-child\s*\{[^}]*grid-column\s*:\s*1\s*\/\s*-1/s,
+    )
+  })
+
+  it('keeps the business date picker root full width', () => {
+    const source = sourceOf('BusinessDatePicker.vue')
+    expect(source).toMatch(/width:\s*100%/)
+  })
+
+  it('keeps the search panel as the only layout owner for its grid and actions', () => {
+    const panel = sourceOf('SearchPanel.vue')
+    expect(panel).toMatch(/\.search-panel\s*\{[^}]*display:\s*grid/s)
+    expect(panel).toMatch(/\.search-panel\s*\{[^}]*width:\s*100%/s)
+    expect(panel).toContain('search-panel__actions')
+
+    // A caller class that declares display:flex on <SearchPanel> overrides the
+    // panel grid and makes the actions row overlap the fields. Plain string
+    // scanning keeps the check readable and avoids nested-regex escaping.
+    const modules = readdirSync(resolve(process.cwd(), 'src/modules'), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.vue'))
+      .map((entry) => join(entry.parentPath ?? '', entry.name))
+    const offenders: string[] = []
+    for (const file of modules) {
+      const source = readFileSync(file, 'utf8')
+      for (const openTagMatch of source.matchAll(/<SearchPanel\b[\s\S]*?>/g)) {
+        const openTag = openTagMatch[0]
+        const classAttr = openTag.match(/class="([^"]+)"/)
+        if (classAttr === null) continue
+        for (const cls of (classAttr[1] ?? '').split(/\s+/).filter(Boolean)) {
+          const ruleStart = source.indexOf('.' + cls + ' {')
+          if (ruleStart === -1) continue
+          const ruleEnd = source.indexOf('}', ruleStart)
+          const rule = source.slice(ruleStart, ruleEnd)
+          if (rule.includes('display: flex') || rule.includes('display: flex;')) {
+            offenders.push(file + ': .' + cls)
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('keeps FormDrawer and FormDialog as the only overlay body padding owners', () => {
+    const drawer = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDrawer.vue'), 'utf8')
+    const dialog = readFileSync(resolve(process.cwd(), 'src/shared/ui/FormDialog.vue'), 'utf8')
+    expect(drawer).toMatch(/\.form-drawer__body\s*\{[^}]*padding:/s)
+    expect(drawer).toMatch(/\.form-drawer__footer\s*\{[^}]*gap:\s*var\(--v25-space-2\)/s)
+    expect(drawer).toMatch(/\.form-drawer__footer :deep\(> \.el-button \+ \.el-button\)\s*\{[^}]*margin-left:\s*0/s)
+    expect(dialog).toMatch(/\.form-dialog__footer\s*\{[^}]*gap:\s*var\(--v25-space-2\)/s)
+    expect(dialog).toMatch(/\.form-dialog__footer :deep\(> \.el-button \+ \.el-button\)\s*\{[^}]*margin-left:\s*0/s)
+
+    expect(dialog).toMatch(/\.form-dialog__body\s*\{[^}]*padding:/s)
+
+    // Callers must not re-add a full four-side page padding on the outer form.
+    for (const file of [
+      'modules/time/leave/components/LeaveRequestDrawer.vue',
+      'modules/time/travel/components/TravelRequestDrawer.vue',
+    ]) {
+      const source = readFileSync(resolve(process.cwd(), 'src', file), 'utf8')
+      expect(source, file).not.toMatch(/^\.(leave|travel)-drawer__form \{[^}]*padding:\s*\d+px\s+\d+px/sm)
+    }
+  })
+
+  it('keeps every object picker root full width', () => {
+    for (const file of [
+      'pickers/EmployeePicker.vue',
+      'pickers/DepartmentPicker.vue',
+      'pickers/PositionPicker.vue',
+      'pickers/ContractPicker.vue',
+      'pickers/SalarySchemePicker.vue',
+    ]) {
+      expect(sourceOf(file), file).toMatch(/\.object-picker\s*\{[^}]*width:\s*100%/s)
+    }
   })
 })

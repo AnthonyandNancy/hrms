@@ -22,7 +22,7 @@ import { errorCopy } from '@/api/errors'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
 import ExportPanel from '../components/ExportPanel.vue'
-import ReportRunner from '../components/ReportRunner.vue'
+import ReportRunner, { type ReportRunPayload } from '../components/ReportRunner.vue'
 import ReportCatalog from '../components/ReportCatalog.vue'
 
 const reportColumns = computed<DataTableColumn[]>(() =>
@@ -136,9 +136,19 @@ async function load(): Promise<void> {
   }
 }
 
-async function execute(): Promise<void> {
+/**
+ * The runner sends its own draft snapshot because parent props update only
+ * after the event returns. Applying the payload first keeps the executed query
+ * and the visible applied state identical, including for retry.
+ */
+async function execute(payload?: ReportRunPayload): Promise<void> {
   const definition = selectedDefinition.value
   if (definition === null) return
+  if (payload !== undefined) {
+    asOf.value = payload.asOf
+    for (const key of Object.keys(filters)) delete filters[key]
+    Object.assign(filters, payload.filters)
+  }
   running.value = true
   runError.value = ''
   result.value = null
@@ -226,7 +236,7 @@ void load()
             :running="running"
             @update:as-of="asOf = $event"
             @update:filters="Object.assign(filters, $event)"
-            @run="execute"
+            @run="execute($event)"
           />
 
           <ErrorState

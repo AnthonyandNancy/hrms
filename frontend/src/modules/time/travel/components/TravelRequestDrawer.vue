@@ -197,8 +197,7 @@ async function submit(): Promise<void> {
     </p>
 
     <BusinessForm :model="form" :columns="1" data-testid="travel-request-form" @submit="submit">
-      <label class="travel-drawer__field">
-        <span>{{ isChange ? '出差员工' : '员工' }}</span>
+      <BusinessField label="{{ isChange ? '出差员工' : '员工' }}" prop="travel_request_employee">
         <EmployeePicker
           v-model="form.employmentId"
           :as-of="pickerDate"
@@ -206,7 +205,7 @@ async function submit(): Promise<void> {
           data-testid="travel-request-employee"
           label="选择出差员工"
         />
-      </label>
+      </BusinessField>
 
       <p v-if="isChange && props.request" class="travel-drawer__reference" data-testid="travel-change-reference">
         变更对象：#{{ props.request.travelId }} · {{ props.request.destination ?? '未填写目的地' }}
@@ -349,7 +348,6 @@ async function submit(): Promise<void> {
 .travel-drawer__form {
   display: grid;
   gap: 14px;
-  padding: 18px 22px 24px;
 }
 
 .travel-drawer__reference {
