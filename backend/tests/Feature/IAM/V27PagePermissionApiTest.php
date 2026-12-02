@@ -188,6 +188,124 @@ final class V27PagePermissionApiTest extends TestCase
         ]);
     }
 
+    public function test_replace_preserves_existing_uncompiled_retired_history_when_the_client_omits_it(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $compiled = app(RegisteredResourceCatalog::class)->find('attendance');
+        $this->assertNotNull($compiled);
+        $action = $this->compiledAction($compiled, 'attendance.shift.create');
+        $activeRow = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('action_key', 'attendance.shift.create')
+            ->sole();
+        $history = IamPageAction::query()->create([
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.legacy-import',
+            'capability_code' => 'iam.permission.read',
+            'label_zh' => '历史导入动作',
+            'sort_order' => 77,
+            'state' => 'RETIRED',
+            'registry_ref' => 'attendance@attendance.legacy-import',
+            'version' => 4,
+        ]);
+        $historyBefore = $history->getAttributes();
+        $expectedActionVersion = (int) $activeRow->version + 1;
+
+        $response = $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => (int) $published['version'],
+            'catalog_version' => (int) $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [[
+                'action_key' => 'attendance.shift.create',
+                'capability_code' => (string) $action['capability_code'],
+                'sort_order' => (int) $activeRow->sort_order + 5,
+                'state' => 'ACTIVE',
+            ]],
+            'reason' => '保留未编译的退役历史关系。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-preserve-retired-history'))
+            ->assertOk()
+            ->assertJsonPath('data.page.version', (int) $published['version'] + 1)
+            ->assertJsonPath('data.actions.0.action_key', 'attendance.shift.create')
+            ->json('data');
+
+        $this->assertSame(2, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $historyAfter = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('action_key', 'attendance.legacy-import')
+            ->sole()
+            ->getAttributes();
+        foreach (['page_code', 'action_key', 'capability_code', 'label_zh', 'sort_order', 'state', 'registry_ref', 'version'] as $field) {
+            $this->assertSame($historyBefore[$field], $historyAfter[$field], "Historical {$field} must remain unchanged.");
+        }
+        $this->assertSame('RETIRED', (string) $historyAfter['state']);
+        $this->assertSame(4, (int) $historyAfter['version']);
+
+        $activeAfter = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('action_key', 'attendance.shift.create')
+            ->sole();
+        $this->assertSame((int) $activeRow->sort_order + 5, (int) $activeAfter->sort_order);
+        $this->assertSame($expectedActionVersion, (int) $activeAfter->version);
+        $this->assertCount(2, $response['actions']);
+        $this->assertContains('attendance.shift.create', array_column($response['actions'], 'action_key'));
+        $this->assertContains('attendance.legacy-import', array_column($response['actions'], 'action_key'));
+        $this->assertGreaterThan((int) $published['catalog_version'], (int) $response['catalog_version']);
+    }
+
+    public function test_replace_rejects_client_submitted_uncompiled_retired_history_without_mutation(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $published = $this->createAndPublishPage($headers, 'attendance', 0);
+        $history = IamPageAction::query()->create([
+            'page_code' => 'attendance',
+            'action_key' => 'attendance.legacy-import',
+            'capability_code' => 'iam.permission.read',
+            'label_zh' => '历史导入动作',
+            'sort_order' => 77,
+            'state' => 'RETIRED',
+            'registry_ref' => 'attendance@attendance.legacy-import',
+            'version' => 4,
+        ]);
+        $historyBefore = $history->getAttributes();
+        $revisionCount = IamCatalogRevision::query()->count();
+        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+        $actionRows = IamPageAction::query()->where('page_code', 'attendance')->count();
+
+        $this->putJson('/v1/system/pages/attendance/permissions', [
+            'expected_version' => (int) $published['version'],
+            'catalog_version' => (int) $published['catalog_version'],
+            'read_capability' => 'time.attendance.read',
+            'actions' => [[
+                'action_key' => 'attendance.legacy-import',
+                'capability_code' => 'iam.permission.read',
+                'sort_order' => 77,
+                'state' => 'RETIRED',
+            ]],
+            'reason' => '不得由客户端重新提交历史动作。',
+            'confirm_remove_orphans' => false,
+        ], $this->writeHeaders($headers, 'page-permission-submit-uncompiled-retired-history'))
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_ACTION');
+
+        $historyAfter = IamPageAction::query()
+            ->where('page_code', 'attendance')
+            ->where('action_key', 'attendance.legacy-import')
+            ->sole()
+            ->getAttributes();
+        foreach (['page_code', 'action_key', 'capability_code', 'label_zh', 'sort_order', 'state', 'registry_ref', 'version'] as $field) {
+            $this->assertSame($historyBefore[$field], $historyAfter[$field], "Rejected request must preserve historical {$field}.");
+        }
+        $this->assertSame($actionRows, IamPageAction::query()->where('page_code', 'attendance')->count());
+        $this->assertSame($revisionCount, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+        $this->assertDatabaseHas('iam_pages', [
+            'page_code' => 'attendance',
+            'version' => (int) $published['version'],
+        ]);
+    }
+
     public function test_removing_a_shared_capability_keeps_the_other_page_relation_and_role_grant(): void
     {
         [$actor, $headers] = $this->wildcardActor();

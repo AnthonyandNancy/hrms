@@ -137,8 +137,8 @@ final class RolePagesApiTest extends AuthorizationTestSupport
         $response = $this->getJson('/v1/roles', $headers)->assertOk();
         $roles = $this->rolesByCode($response->json('data.roles'));
 
-        $this->assertSame(7, (int) $roles['SYSTEM_ADMIN']['page_count']);
-        $this->assertSame(37, (int) $roles['SUPER_ADMIN']['page_count']);
+        $this->assertSame(8, (int) $roles['SYSTEM_ADMIN']['page_count']);
+        $this->assertSame(38, (int) $roles['SUPER_ADMIN']['page_count']);
         $this->assertGreaterThanOrEqual(0, (int) $roles['SYSTEM_ADMIN']['member_count']);
     }
 

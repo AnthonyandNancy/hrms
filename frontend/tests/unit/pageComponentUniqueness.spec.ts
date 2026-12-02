@@ -198,7 +198,7 @@ describe('registry and module manifest discovery', () => {
 })
 
 describe('real repository page component gate', () => {
-  it('passes with 37 registry keys mapped to 33 module pages plus 4 base pages', () => {
+  it('passes with 38 registry keys mapped to 34 module pages plus 4 base pages', () => {
     const result = spawnSync(process.execPath, [script], {
       cwd: frontendDir,
       encoding: 'utf8',
@@ -224,12 +224,12 @@ ${result.stderr}`).toBe(0)
 
     expect(report.ok).toBe(true)
     // ADR-0035: seven form routes became workspace actions (162 -> 155).
-    expect(report.total).toBe(37)
-    expect(report.expected).toBe(37)
-    expect(report.mapped).toBe(33)
-    expect(report.moduleMapped).toBe(33)
+    expect(report.total).toBe(38)
+    expect(report.expected).toBe(38)
+    expect(report.mapped).toBe(34)
+    expect(report.moduleMapped).toBe(34)
     expect(report.baseMapped).toBe(4)
-    expect(report.mappedIncludingBase).toBe(37)
+    expect(report.mappedIncludingBase).toBe(38)
     expect(report.failures).toEqual([])
     expect(report.missingMappings).toEqual([])
     expect(report.missingFiles).toEqual([])

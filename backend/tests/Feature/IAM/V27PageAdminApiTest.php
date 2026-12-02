@@ -582,8 +582,8 @@ final class V27PageAdminApiTest extends TestCase
             ->json('data');
 
         $this->assertSame($dryRun['diff'], $synced['diff'], 'Dry-run and apply must use the same canonical catalog preview.');
-        $this->assertDatabaseCount('iam_pages', 54);
-        $this->assertSame(37, IamPage::query()
+        $this->assertDatabaseCount('iam_pages', 55);
+        $this->assertSame(38, IamPage::query()
             ->where('node_type', '!=', 'DIRECTORY')
             ->count());
         $this->assertDatabaseCount('iam_catalog_revisions', 1);
@@ -681,7 +681,7 @@ final class V27PageAdminApiTest extends TestCase
             ])
             ->json('data');
 
-        $this->assertCount(37, $initial['items']);
+        $this->assertCount(38, $initial['items']);
         $this->assertSame(['system-pages'], $initial['publishable_page_codes']);
         $this->assertStringNotContainsStringIgnoringCase('D:', json_encode($initial, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('__DIR__', json_encode($initial, JSON_THROW_ON_ERROR));

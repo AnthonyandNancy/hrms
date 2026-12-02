@@ -21,12 +21,12 @@ import { pathToFileURL } from 'node:url'
 
 // ADR-0035 turned form routes into workspace actions; M01 folded three account
 // and self-service routes, M21 folded calendars and M19 folds four IAM routes
-// into /system/pages and /system/roles, leaving 148 entries.
-const EXPECTED_REGISTRY_COUNT = 37
+// into /system/pages and /system/roles, leaving 38 consolidated entries.
+const EXPECTED_REGISTRY_COUNT = 38
 
 /**
- * Page-level reuse is forbidden. M01 folded MFA and session management into
- * the single `/account` page, so the previous two-key exception is gone.
+ * Page-level reuse is forbidden. The historical AccountSecurityView exception
+ * is obsolete after M01 folded account security into one page.
  */
 export const DEFAULT_SHARED_ALLOWLIST = []
 

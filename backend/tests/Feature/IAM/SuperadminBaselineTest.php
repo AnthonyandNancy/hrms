@@ -39,8 +39,8 @@ final class SuperadminBaselineTest extends TestCase
 
         $admin = User::query()->where('username', 'installer')->firstOrFail();
 
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
-        $this->assertSame(7, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
+        $this->assertSame(38, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame(8, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
         $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('user_roles', [
@@ -58,7 +58,7 @@ final class SuperadminBaselineTest extends TestCase
         ]);
 
         $this->artisan('iam:verify-superadmin', ['--username' => 'installer', '--role' => 'SUPER_ADMIN'])
-            ->expectsOutputToContain('pages=37')
+            ->expectsOutputToContain('pages=38')
             ->assertExitCode(0);
     }
 

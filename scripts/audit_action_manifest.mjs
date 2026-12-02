@@ -472,8 +472,8 @@ function main() {
       actions: dispositions,
       gaps: gapDocument,
       resources,
-      expectedCounts: { pageActions: 150, writeGaps: 94, capabilityGaps: 8 },
-    })
+      expectedCounts: { pageActions: 156, writeGaps: 89, capabilityGaps: 8 },
+   })
     const validationErrors = [...resourceValidation.errors, ...dispositionValidation.errors]
     if (validationErrors.length > 0) {
       console.error('actions:check FAIL')
@@ -548,8 +548,8 @@ function main() {
     actions: generatedDispositions,
     gaps: gapDocument,
     resources: generatedResources,
-    expectedCounts: { pageActions: 150, writeGaps: 94, capabilityGaps: 8 },
-  })
+    expectedCounts: { pageActions: 156, writeGaps: 89, capabilityGaps: 8 },
+ })
   const diskErrors = [...diskResourceValidation.errors, ...diskDispositionValidation.errors]
   if (diskErrors.length > 0) {
     console.error('actions:check FAIL')

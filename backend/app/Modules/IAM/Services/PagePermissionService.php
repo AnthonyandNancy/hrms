@@ -186,9 +186,14 @@ final class PagePermissionService
             $added = [];
             $removed = [];
             $changed = [];
+            $compiledActionKeys = array_fill_keys(array_column($resource['actions'], 'action_key'), true);
 
             foreach ($existing as $actionKey => $row) {
                 if (! isset($requested[$actionKey])) {
+                    if (! isset($compiledActionKeys[(string) $actionKey]) && (string) $row->state === 'RETIRED') {
+                        continue;
+                    }
+
                     $row->delete();
                     $removed[] = (string) $actionKey;
 

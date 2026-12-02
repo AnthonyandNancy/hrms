@@ -4,12 +4,13 @@ import { PAGE_COMPONENTS as PLATFORM_PAGES } from '@/modules/platform/pages'
 
 const PLATFORM_KEYS = [
   'account', 'system/system-users', 'system/system-roles', 'system/system-pages',
+  'system/system-permissions',
   'workflow', 'workflow/cases/by-id', 'benefits', 'system/system-settings',
   'notifications', 'system/system-audit',
 ]
 
 describe('V2.3 platform module pages', () => {
-  it('keeps exactly the ten consolidated governance loaders', () => {
+  it('keeps exactly the eleven consolidated governance loaders', () => {
     expect(Object.keys(PLATFORM_PAGES).sort()).toEqual([...PLATFORM_KEYS].sort())
   })
 
@@ -28,7 +29,7 @@ describe('V2.3 platform module pages', () => {
   it('does not restore the retired IAM/notice/settings subpages', () => {
     const keys = Object.keys(PLATFORM_PAGES)
     for (const retired of [
-      'system/system-menus', 'system/system-permissions', 'system/system-data-scopes',
+      'system/system-menus', 'system/system-data-scopes',
       'system/system-field-policies', 'system/system-calendars',
       'notices/approval', 'notices/audience', 'notices/reads', 'notices/templates',
     ]) expect(keys).not.toContain(retired)

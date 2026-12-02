@@ -2556,3 +2556,33 @@ Verification:
 ## Plan Adjustment — Step 11 Review Follow-up
 
 - **Step 11 follow-up — 2026-11-30:** Added `frontend/src/router/navigation.ts` and `frontend/tests/unit/navigation.spec.ts` to the directly coupled scope. Review requires the sidebar to consume the canonical mixed directory/page menu projection while hidden pages remain deep-linkable, plus a navigation-level mixed-node/order test. Legacy `visibleNavigation` fallback remains unchanged for callers without a canonical projection. No new authorization source or page registry was introduced.
+
+### Adjustment 16d — Step 12 direct-coupled frontend, generator and page-count artifacts
+
+- 状态：用户已预先批准 Step 12 的必要 Plan Adjustment，要求记录后继续。
+- 原计划：Step 12 只新增/修改四个 Vue 组件、页面 barrel、registry、`PAGE_COMPONENTS` 与六个前端测试文件；registry 计数、生成器和 action source 假定不变。
+- 新发现：
+  - 页面/动作合同是生成的：`system-permissions` 和 `system.pages.configure-permissions` 必须进入 `docs/generated/action-input.json`，否则 registry 动作无法编译，`actions:check` 会因 source/generated 漂移失败。
+  - 页面数 37→38 同时被 `scripts/v23-page-count.json`、`scripts/audit_page_components_lib.mjs` 与生成器/审计测试固定；不更新会得到“registry entries=38, expected 37”或 pinned 155/37 的假失败。
+  - `system-permissions` 原被登记为 pending page gap/read-only workbench；页面落地后必须改为 writable 并补齐五个动作，否则动作缺口与页面合同互相矛盾。
+  - 平台页组件 gate 仍保留历史 AccountSecurityView 共享白名单断言；实际 allowlist 已在 V2.6 折叠后为空，直接耦合测试需要与真实 gate 同步。
+  - `gapMarkers.spec.ts` 与 `navigation.spec.ts` 对新增第 38 个菜单页、K11 cluster metadata 有固定断言。
+- 为什么需要调整：这些是同一“38 页/页面管理/权限管理”合同的直接生成物与计数真值；手工绕过会让 route、action、registry 和测试产生第二套事实源。
+- 新增/修改范围：
+  - `docs/generated/action-input.json`、`docs/generated/page-actions.json`、`docs/generated/registered-resources.json`、`docs/implementation/v27/resource-contract.json`、`docs/implementation/v27/action-disposition.csv`、`docs/audit/2026-11-26-v2-action-gaps.json`。
+  - `backend/app/Modules/IAM/Authorization/pageActions.generated.php`、`registeredResources.generated.php`、`frontend/src/generated/pageActions.ts`（仅由现有生成器重写，不手改）。
+  - `scripts/generate_action_manifest.mjs`、`scripts/audit_action_manifest.mjs`、`scripts/audit_page_components_lib.mjs`、`scripts/generate_route_disposition.mjs`、`scripts/lib/clusterMembership.mjs`、`scripts/v23-page-count.json`。
+  - `scripts/tests/audit_action_manifest.test.mjs`、`scripts/tests/audit_page_components.test.mjs`、`scripts/tests/generate_action_manifest.test.mjs`。
+  - `frontend/tests/unit/gapMarkers.spec.ts`、`frontend/tests/unit/pageComponentUniqueness.spec.ts`、`frontend/tests/unit/platformPages.spec.ts`。
+  - `docs/superpowers/plans/2026-11-30-v27-iam-permission-remediation-implementation-plan.md`（本记录）。
+- 风险与验证：不修改后端 PHP 业务代码或 Step 13/14 角色/用户页面，只更新 registry 合同所需的生成物/计数/allowed metadata；后端仅由现有生成器写 `pageActions.generated.php` 与 `registeredResources.generated.php`。运行 Step 12 targeted suites、navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck、lint、`VITE_API_MODE=http` build；全量 `gate:all` 与 Playwright 标记 **NOT RUN**。
+
+### Adjustment 16e — Step 12 direct-coupled role page assignments and contract counts
+
+- 状态：用户已明确要求按已批准计划推荐方案继续；本调整限于 Step 12 新增页面的直接消费者，不改角色授权业务写路径。
+- 原批准范围：Adjustment 16 允许 Step 12 前端、生成器、页面统计、action/source 与直接耦合测试/生成合同更新；原文未列后端角色页面静态分配和 PHP count contract tests。
+- 新发现：`system-permissions` 已按编译注册合同作为 governance 页面注册并绑定 `iam.permission.read`，但现有 `RolePageAssignmentCatalog` 对 `SYSTEM_ADMIN` 使用的显式页面 grant 不含该 page_code；该角色即使拥有读取 capability 仍没有页面访问授权。只授 capability 会违反 capability×page grant 双重门禁。Step 12 生成合同由 37→38 页、250→251 disposition 后，直接断言旧数字的 PHP resource/page-coverage contracts 也必然失败。组件审计中的 AccountSecurityView shared allowlist 是无真实共享关系的过期例外，必须保留真实空例外集。
+- 为什么需要调整：页面新增与已有授权 preset、合同消费者必须一起维护；不能通过 capability-only 逻辑绕过 role_pages，也不能跳过旧断言测试。
+- 新增/修改范围：Modify `backend/app/Modules/IAM/Authorization/RolePageAssignmentCatalog.php`，仅为现有 `SYSTEM_ADMIN` 页面 grant 列表补入 `system-permissions`，不改变 SUPER_ADMIN 保护/普通角色可编辑语义、角色写事务或 Step 13/14 UI；Modify `backend/tests/Contract/V27RegisteredResourceContractTest.php`、`backend/tests/Contract/PagePermissionCoverageTest.php` 等经同源 autoload 证实直接受 38 页/251 disposition 影响的 fixture；Modify `scripts/audit_page_components_lib.mjs` 保持无共享页面组件例外。
+- 测试环境约束：当前 `backend/vendor` 是指向主工作目录的 symlink，可能导致测试进程加载错误 checkout 的 `App` 类。必须先确保隔离工作树 PHP autoload 指向本工作树，再将代码回归与 contract fixtures 失败归因；混合 checkout 测试输出只记 BLOCKED/不确定，不按它修改 unrelated semantics。
+- 验证：使用本工作树同源 autoload 运行 38 页/251 disposition resource contracts、角色页面分配测试、Step 12 targeted Vitest/navigation/shell、`actions:check`、`page-model:check`、`page-components:check`、typecheck/lint/build；完整 `gate:all`、E2E 和视觉黄金基线标记 NOT RUN。

@@ -277,7 +277,7 @@ test('workbench coverage reports missing registry pages as explicit skips', () =
   assert.ok(result.skipped.every((skip) => skip.owner.startsWith('Volume 2 Task')))
 })
 
-test('workbench coverage accepts a read-only page with no actions and no write APIs', () => {
+test('workbench coverage accepts a writable page whose read-only API is declared without actions', () => {
   const result = validateWorkbenchCoverage({
     pages: [{ name: 'system-permissions', requiredApis: ['GET /v1/capabilities'] }],
     manifest: { version: 1, pages: {} },
@@ -286,18 +286,17 @@ test('workbench coverage accepts a read-only page with no actions and no write A
   assert.equal(result.ok, true, result.errors.join('\n'))
 })
 
-test('workbench coverage rejects a read-only page that declares a write action', () => {
+test('workbench coverage rejects a writable page with write APIs but no corresponding actions', () => {
   const result = validateWorkbenchCoverage({
     pages: [{ name: 'system-permissions', requiredApis: ['GET /v1/capabilities', 'PUT /v1/capabilities'] }],
     manifest: {
       version: 1,
-      pages: { 'system-permissions': [{ key: 'system.permissions.save', api: 'PUT /v1/capabilities' }] },
+      pages: { 'system-permissions': [] },
     },
     serviceIndex: new Map(),
   })
   assert.equal(result.ok, false)
-  assert.match(result.errors.join('\n'), /system-permissions is read-only but declares 1 action/)
-  assert.match(result.errors.join('\n'), /system-permissions is read-only but declares write API PUT \/v1\/capabilities/)
+  assert.match(result.errors.join(String.fromCharCode(10)), /system-permissions is writable but has no action/)
 })
 
 test('workbench coverage rejects a writable page with write APIs but no actions', () => {
@@ -875,17 +874,19 @@ test('validateActionDisposition rejects fake PAGE_ACTION rows and service rows w
   assert.equal(missingOwner.ok, false)
   assert.match(missingOwner.errors.join('\n'), /runFixtureService: owner is required for SERVICE_ACTION/)
 })
-test('workbench coverage reports system-permissions as an explicitly owned pending page gap', () => {
+test('workbench coverage checks system-permissions after the Step 12 page lands', () => {
   const result = validateWorkbenchCoverage({
-    pages: [],
-    manifest: { version: 1, pages: {} },
+    pages: [{ name: 'system-permissions', requiredApis: ['GET /v1/system/permissions', 'PATCH /v1/system/permissions/{code}'] }],
+    manifest: {
+      version: 1,
+      pages: {
+        'system-permissions': [{ key: 'system.permissions.update', api: 'PATCH /v1/system/permissions/{code}' }],
+      },
+    },
     serviceIndex: new Map(),
   })
-  const pending = result.skipped.find((skip) => skip.pageCode === 'system-permissions')
-
-  assert.ok(pending)
-  assert.equal(pending.owner, 'Volume 2 Task 12')
-  assert.match(pending.reason, /not yet present in PAGE_REGISTRY/)
+  assert.equal(result.skipped.some((skip) => skip.pageCode === 'system-permissions'), false)
+  assert.equal(result.ok, true, result.errors.join(String.fromCharCode(10)))
 })
 
 test('checked-in system-settings read uses the real platform.settings.read capability', () => {

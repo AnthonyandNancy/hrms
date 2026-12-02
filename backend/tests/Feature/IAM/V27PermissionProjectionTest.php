@@ -684,7 +684,7 @@ final class V27PermissionProjectionTest extends TestCase
 
         $registered = app(RegisteredResourceCatalog::class);
         $registeredPages = $registered->pages();
-        $this->assertCount(37, $registeredPages);
+        $this->assertCount(38, $registeredPages);
         $this->assertNotEmpty($registered->actionsFor('attendance'));
         $this->assertSame(
             'time.attendance.read',

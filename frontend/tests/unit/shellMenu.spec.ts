@@ -199,8 +199,8 @@ describe('V1.1 expandable shell menu', () => {
     // V2.3 folds 155 legacy pages into workspaces. The sidebar renders only the
     // menu-bearing workspace entries; the 7 detail routes are deep links.
     expect(children).toHaveLength(ALL_MENU_PAGES.length)
-    expect(ALL_MENU_PAGES.length).toBe(26)
-    expect(PAGE_REGISTRY).toHaveLength(37)
+    expect(ALL_MENU_PAGES.length).toBe(27)
+    expect(PAGE_REGISTRY).toHaveLength(38)
     expect(children.every((child) => child.find('.nav-link__child-icon').exists())).toBe(true)
   })
 

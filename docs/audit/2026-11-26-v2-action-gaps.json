@@ -30,23 +30,17 @@
         "POST /v1/auth/login",
         "POST /v1/auth/mfa/challenge"
       ],
-      "registeredPages": 37,
-      "pageActions": 150,
-      "uniquePageActionApis": 146,
-      "serviceActions": 92,
-      "writeGaps": 92,
+      "registeredPages": 38,
+      "pageActions": 156,
+      "uniquePageActionApis": 151,
+      "serviceActions": 87,
+      "writeGaps": 87,
       "capabilityGaps": 8,
-      "dispositionRows": 250
+      "dispositionRows": 251
     }
   },
   "dispositionArtifact": "docs/implementation/v27/action-disposition.csv",
-  "pageGaps": [
-    {
-      "page": "system-permissions",
-      "owner": "Volume 2 Task 12",
-      "reason": "system-permissions is intentionally absent from PAGE_REGISTRY until Step 12 lands; it is a pending page gap, not an accepted omission."
-    }
-  ],
+  "pageGaps": [],
   "gaps": [
     {
       "api": "DELETE /v1/bindings/{id}",
@@ -76,18 +70,6 @@
       "api": "DELETE /v1/reporting/subscriptions/{subscriptionId}",
       "reason": "DELETE /v1/reporting/subscriptions/{subscriptionId} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
       "owner": "Volume 3 Task 16",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "DELETE /v1/system/menus/{page_code}",
-      "reason": "DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "DELETE /v1/system/permissions/{code}",
-      "reason": "Draft permission deletion is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
     },
     {
@@ -130,18 +112,6 @@
       "api": "PATCH /v1/reporting/subscriptions/{subscriptionId}",
       "reason": "PATCH /v1/reporting/subscriptions/{subscriptionId} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.",
       "owner": "Volume 3 Task 16",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "PATCH /v1/system/menus/{page_code}",
-      "reason": "PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "PATCH /v1/system/permissions/{code}",
-      "reason": "Permission metadata editing is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
       "disposition": "SERVICE_ACTION"
     },
     {
@@ -463,52 +433,10 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "POST /v1/roles/{id}/activate",
-      "reason": "Role activation is a role-workbench lifecycle operation; it does not restore revoked memberships.",
-      "owner": "Volume 2 Task 7",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/roles/{id}/disable",
-      "reason": "Role disable is a role-workbench lifecycle operation, called through the role admin API with session revocation and replay.",
-      "owner": "Volume 2 Task 7",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/authorization/preview-change",
-      "reason": "Authorization impact preview is a read-only Step 8 service operation and is not a page action.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
       "api": "POST /v1/system/dictionaries",
       "reason": "POST /v1/system/dictionaries has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 17.",
       "owner": "Volume 3 Task 17",
       "disposition": "NO_UI"
-    },
-    {
-      "api": "POST /v1/system/menus",
-      "reason": "POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "DEPRECATED"
-    },
-    {
-      "api": "POST /v1/system/permissions",
-      "reason": "Permission creation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/permissions/{code}/activate",
-      "reason": "Permission activation is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/system/permissions/{code}/retire",
-      "reason": "Permission retirement is a Step 8 service operation; the system-permissions page action is not registered until Step 12.",
-      "owner": "Volume 2 Task 8",
-      "disposition": "SERVICE_ACTION"
     },
     {
       "api": "POST /v1/time/leave/preview",
@@ -607,9 +535,45 @@
       "disposition": "SERVICE_ACTION"
     },
     {
-      "api": "PUT /v1/system/pages/{pageCode}/permissions",
-      "reason": "Shared page-permission relation editing is a Step 8 service operation used by the future page and permission drawers.",
+      "api": "POST /v1/system/menus",
+      "reason": "POST /v1/system/menus is retired with 410 LEGACY_WRITE_RETIRED; use POST /v1/system/pages.",
       "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
+      "api": "PATCH /v1/system/menus/{page_code}",
+      "reason": "PATCH /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; use PATCH /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
+      "api": "DELETE /v1/system/menus/{page_code}",
+      "reason": "DELETE /v1/system/menus/{page_code} is retired with 410 LEGACY_WRITE_RETIRED; page drafts use DELETE /v1/system/pages/{pageCode}.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "DEPRECATED"
+    },
+    {
+      "api": "DELETE /v1/system/permissions/{code}",
+      "reason": "Draft permission deletion from the management row action reuses the retire capability; it has no separate PAGE_ACTION key so the explicit service-only disposition remains.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "POST /v1/system/authorization/preview-change",
+      "reason": "Authorization impact preview is a read-only Step 8 service operation and is not a page action.",
+      "owner": "Volume 2 Task 8",
+      "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "POST /v1/roles/{id}/activate",
+      "reason": "Role activation is a role-workbench lifecycle operation; it does not restore revoked memberships.",
+      "owner": "Volume 2 Task 7",
+      "disposition": "SERVICE_ACTION"
+    },
+    {
+      "api": "POST /v1/roles/{id}/disable",
+      "reason": "Role disable is a role-workbench lifecycle operation, called through the role admin API with session revocation and replay.",
+      "owner": "Volume 2 Task 7",
       "disposition": "SERVICE_ACTION"
     }
   ],
