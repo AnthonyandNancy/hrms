@@ -4330,6 +4330,19 @@ components:
                   description: Only ACTIVE pages with an ACTIVE complete parent chain.
                   items: { type: string }
                 total: { type: integer, minimum: 0 }
+    IamLegacyWriteRetiredEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string, const: LEGACY_WRITE_RETIRED }
+        message: { type: string }
+        data:
+          type: object
+          required: [reason, replacement]
+          properties:
+            reason: { type: string, const: LEGACY_WRITE_RETIRED }
+            replacement: { type: string }
+        request_id: { type: string }
     LegacyWriteRetiredEnvelope:
       type: object
       required: [code, message, data, request_id]
@@ -10628,42 +10641,28 @@ paths:
       x-action-label: 冲销福利缴款
   /v1/bindings/{id}:
     delete:
-      operationId: deleteBinding
-      tags:
-        - IAM Administration
-      summary: Revoke an authority binding immediately
+      operationId: retireBindingDelete
+      tags: [IAM Administration]
+      summary: Retired direct authority-binding delete
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+      deprecated: true
       parameters:
-        - $ref: "#/components/parameters/CsrfToken"
+        - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
+          schema: { type: integer, minimum: 1 }
       responses:
-        "200":
-          description: Authority binding revoked
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Direct authority-binding delete retired; no binding changed
           content:
             application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/BindingRevoked"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "419":
-          $ref: "#/components/responses/CsrfFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.binding.manage
-      x-action-label: 撤销授权绑定
+      x-action-label: 旧手动授权绑定删除已退役
   /v1/capabilities:
     get:
       operationId: listCapabilities
@@ -26270,6 +26269,91 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.user.manage
       x-action-label: 编辑用户状态
+  /v1/users/{id}/role-bindings:
+    get:
+      operationId: listUserRoleBindings
+      tags: [IAM Administration]
+      summary: List current and historical role bindings for one user
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Current and historical role bindings with stable binding ids
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+      x-capability: iam.user.read
+      x-action-label: 读取用户角色绑定
+    put:
+      operationId: replaceUserRoleBindings
+      tags: [IAM Administration]
+      summary: Atomically replace every writable role binding for one user
+      description: |
+        Creates, updates and revokes role bindings in one transaction. Dates are
+        strict YYYY-MM-DD UTC calendar dates; `valid_to` is exclusive and null is
+        unbounded. Omitting a writable binding revokes it while preserving its
+        history. The request fails with 422 when any binding is invalid.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expected_version, catalog_version, bindings, reason]
+              properties:
+                expected_version: { type: integer, minimum: 1 }
+                catalog_version: { type: integer, minimum: 0 }
+                bindings:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [role_code, valid_from]
+                    properties:
+                      binding_id: { type: string, minLength: 26, maxLength: 26 }
+                      role_code: { type: string, maxLength: 64 }
+                      parameters:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, anchor_type, anchor_id]
+                          properties:
+                            key: { type: string, maxLength: 64 }
+                            anchor_type:
+                              type: string
+                              enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
+                            anchor_id: { type: integer, minimum: 1 }
+                      valid_from: { type: string, format: date }
+                      valid_to: { type: [string, 'null'], format: date }
+                reason: { type: string, minLength: 3, maxLength: 255 }
+                acknowledge_sod_risk: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Complete replacement committed, with any SoD warnings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+      x-capability: iam.user.assign-roles
+      x-action-label: 保存用户角色绑定
   /v1/users/{id}/bindings:
     get:
       operationId: listUserBindings
@@ -26306,168 +26390,52 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.binding.manage
     post:
-      operationId: createUserBinding
-      tags:
-        - IAM Administration
-      summary: Create an authority binding (requires fresh MFA step-up)
+      operationId: retireUserBindingCreate
+      tags: [IAM Administration]
+      summary: Retired direct authority-binding write
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+      deprecated: true
       parameters:
-        - $ref: "#/components/parameters/CsrfToken"
+        - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - capability_code
-                - anchor_type
-                - field_profile
-                - purpose_code
-              properties:
-                capability_code:
-                  type: string
-                  maxLength: 120
-                anchor_type:
-                  type: string
-                  enum:
-                    - SELF
-                    - MANAGED
-                    - ORG_UNIT
-                    - ORG_SUBTREE
-                    - CASE
-                    - PAYROLL_RUN
-                    - COMPANY
-                anchor_id:
-                  type:
-                    - integer
-                    - "null"
-                  minimum: 1
-                field_profile:
-                  type: string
-                  enum:
-                    - P0_PUBLIC
-                    - P1_INTERNAL
-                    - P2_SENSITIVE
-                    - P3_RESTRICTED
-                purpose_code:
-                  type: string
-                  maxLength: 48
-                valid_from:
-                  type: string
-                  format: date-time
-                valid_to:
-                  type: string
-                  format: date-time
+          schema: { type: integer, minimum: 1 }
       responses:
-        "201":
-          description: Authority binding created
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Direct authority-binding create retired; no binding changed
           content:
             application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/BindingCreated"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: SOD conflict
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "419":
-          $ref: "#/components/responses/CsrfFailed"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.binding.manage
-      x-action-label: 新增授权绑定
+      x-action-label: 旧手动授权绑定写入已退役
   /v1/users/{id}/roles:
     post:
-      operationId: assignRole
-      tags:
-        - IAM Administration
-      summary: Expand a role template into authority bindings
+      operationId: retireUserRoleAssignmentWrite
+      tags: [IAM Administration]
+      summary: Retired direct role-assignment write
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+      deprecated: true
       parameters:
-        - $ref: "#/components/parameters/CsrfToken"
+        - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - role_code
-                - reason
-              properties:
-                role_code:
-                  type: string
-                  pattern: ^[A-Z][A-Z0-9_]{2,63}$
-                  examples:
-                    - PAYROLL_SPECIALIST
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 255
-                valid_from:
-                  type: string
-                  format: date-time
-                valid_to:
-                  type: string
-                  format: date-time
-                binding_anchors:
-                  type: object
-                  additionalProperties:
-                    type: integer
-                    minimum: 1
-                  description: Required anchor ids by anchor type, e.g. PAYROLL_RUN and ORG_UNIT
+          schema: { type: integer, minimum: 1 }
       responses:
-        "201":
-          description: POST /v1/users/{id}/roles response
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Direct role assignment retired; no role data changed
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/RoleAssignmentEnvelope"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: SOD conflict
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "419":
-          $ref: "#/components/responses/CsrfFailed"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.manage
-      x-action-label: 分配角色
+      x-action-label: 旧用户角色分配写入已退役
   /v1/users/{id}/permissions-preview:
     get:
       operationId: previewUserPermissions
@@ -26501,63 +26469,32 @@ paths:
       x-capability: iam.user.read
   /v1/users/{id}/roles/{roleCode}:
     delete:
-      operationId: revokeRole
-      tags:
-        - IAM Administration
-      summary: Revoke a role from a user and replay the authorization snapshot
+      operationId: retireUserRoleRevocationWrite
+      tags: [IAM Administration]
+      summary: Retired direct role-revocation write
+      description: Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+      deprecated: true
       parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
+          schema: { type: integer, minimum: 1 }
         - name: roleCode
           in: path
           required: true
-          schema:
-            type: string
-            pattern: ^[A-Z][A-Z0-9_]{2,63}$
-        - $ref: "#/components/parameters/CsrfToken"
-        - $ref: "#/components/parameters/IdempotencyKeyRequired"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { type: string, minLength: 3, maxLength: 255 }
+          schema: { type: string, maxLength: 64 }
       responses:
-        "200":
-          description: Role revoked
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '410':
+          description: Direct role revocation retired; no role data changed
           content:
             application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        type: object
-                        required: [user_id, role_code, revoked]
-                        properties:
-                          user_id: { type: integer }
-                          role_code: { type: string }
-                          revoked: { type: boolean, const: true }
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+              schema: { $ref: '#/components/schemas/IamLegacyWriteRetiredEnvelope' }
+        '500': { $ref: '#/components/responses/InternalError' }
       x-capability: iam.role.manage
-      x-action-label: 撤销角色
+      x-action-label: 旧用户角色撤销写入已退役
   /v1/workflow/templates:
     get:
       operationId: workflowTemplatesIndex

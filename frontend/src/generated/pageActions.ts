@@ -2199,17 +2199,17 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "system-users": [
     {
       "pageCode": "system-users",
-      "key": "system.users.assign.role",
+      "key": "system.users.assign.roles",
       "label": "分配角色",
-      "capability": "iam.role.manage",
-      "api": "POST /v1/users/{id}/roles",
+      "capability": "iam.user.assign-roles",
+      "api": "PUT /v1/users/{id}/role-bindings",
       "ui": "primary",
       "confirm": "sod",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
-      "fieldProfileMax": "P1_INTERNAL"
+      "fieldProfileMax": "P2_SENSITIVE"
     },
     {
       "pageCode": "system-users",

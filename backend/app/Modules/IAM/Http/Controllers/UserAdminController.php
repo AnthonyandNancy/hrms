@@ -85,18 +85,26 @@ final class UserAdminController
         }
 
         $now = $this->clock->now();
+        $today = $now->utc()->toDateString();
+        $dayStart = BindingValidity::dayStart($today);
+        $nextDayStart = BindingValidity::nextDayStart($today);
         $businessDate = $this->businessDates->today()->value();
 
         $roleCode = isset($validated['role_code']) ? strtoupper(trim((string) $validated['role_code'])) : '';
         if ($roleCode !== '') {
-            $query->whereExists(function ($sub) use ($roleCode, $now): void {
+            $query->whereExists(function ($sub) use ($roleCode, $dayStart, $nextDayStart): void {
                 $sub->selectRaw('1')
                     ->from('user_roles')
                     ->whereColumn('user_roles.user_id', 'users.id')
                     ->where('user_roles.role_code', $roleCode)
+                    ->where('user_roles.state', 'ACTIVE')
+                    ->whereNull('user_roles.revoked_at')
                     ->whereColumn('user_roles.auth_version', 'users.auth_version')
-                    ->where('user_roles.valid_from', '<=', $now)
-                    ->where('user_roles.valid_to', '>', $now);
+                    ->where('user_roles.valid_from', '<', $nextDayStart)
+                    ->where(function ($validity) use ($dayStart): void {
+                        $validity->whereNull('user_roles.valid_to')
+                            ->orWhere('user_roles.valid_to', '>', $dayStart);
+                    });
             });
         }
 
@@ -110,8 +118,13 @@ final class UserAdminController
             $rows = UserRole::query()
                 ->where('user_id', (int) $user->id)
                 ->where('auth_version', (int) $user->auth_version)
-                ->where('valid_from', '<=', $now)
-                ->where('valid_to', '>', $now)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where('valid_from', '<', $nextDayStart)
+                ->where(function ($validity) use ($dayStart): void {
+                    $validity->whereNull('valid_to')
+                        ->orWhere('valid_to', '>', $dayStart);
+                })
                 ->orderBy('role_code')
                 ->get();
             foreach ($rows as $role) {
@@ -119,8 +132,8 @@ final class UserAdminController
                 $to = $role->getAttribute('valid_to');
                 $roles[] = [
                     'role_code' => (string) $role->role_code,
-                    'valid_from' => $from instanceof \Carbon\CarbonInterface ? $from->toIso8601ZuluString() : null,
-                    'valid_to' => $to instanceof \Carbon\CarbonInterface ? $to->toIso8601ZuluString() : null,
+                    'valid_from' => $from instanceof \Carbon\CarbonInterface ? $from->utc()->toDateString() : null,
+                    'valid_to' => $to instanceof \Carbon\CarbonInterface ? $to->utc()->toDateString() : null,
                 ];
             }
 
@@ -300,18 +313,19 @@ final class UserAdminController
     public function replaceRoleBindings(Request $request, int $id): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
+        $this->assertStrictRawBindingDates($request);
         $validated = $request->validate([
             'expected_version' => ['required', 'integer', 'min:1'],
             'catalog_version' => ['required', 'integer', 'min:0'],
-            'bindings' => ['present', 'array'],
+            'bindings' => ['present', 'array', 'max:50'],
             'bindings.*.binding_id' => ['sometimes', 'string', 'size:26'],
             'bindings.*.role_code' => ['required', 'string', 'max:64'],
             'bindings.*.parameters' => ['sometimes', 'array'],
             'bindings.*.parameters.*.key' => ['required_with:bindings.*.parameters', 'string', 'max:64'],
-            'bindings.*.parameters.*.anchor_type' => ['required_with:bindings.*.parameters', 'string', 'max:24'],
+            'bindings.*.parameters.*.anchor_type' => ['required_with:bindings.*.parameters', 'string', Rule::in(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])],
             'bindings.*.parameters.*.anchor_id' => ['required_with:bindings.*.parameters', 'integer', 'min:1'],
-            'bindings.*.valid_from' => ['sometimes', 'date'],
-            'bindings.*.valid_to' => ['sometimes', 'nullable', 'date'],
+            'bindings.*.valid_from' => ['required', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'bindings.*.valid_to' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
             'acknowledge_sod_risk' => ['sometimes', 'boolean'],
         ]);
@@ -332,6 +346,43 @@ final class UserAdminController
         );
 
         return ApiResponse::ok($result);
+    }
+
+    public function retiredRoleWrite(Request $request, int $id, ?string $roleCode = null): JsonResponse
+    {
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            '此写入接口已退役，请使用用户角色绑定接口。',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/users/{id}/role-bindings',
+            ],
+        );
+    }
+
+    private function assertStrictRawBindingDates(Request $request): void
+    {
+        $payload = json_decode($request->getContent(), true);
+        $bindings = is_array($payload) ? ($payload['bindings'] ?? null) : null;
+        if (! is_array($bindings)) {
+            return;
+        }
+
+        foreach ($bindings as $index => $binding) {
+            if (! is_array($binding)) {
+                continue;
+            }
+
+            foreach (['valid_from', 'valid_to'] as $field) {
+                $value = $binding[$field] ?? null;
+                if (is_string($value) && $value !== trim($value)) {
+                    throw new ValidationException([
+                        "bindings.{$index}.{$field}" => ['Dates must not contain surrounding whitespace.'],
+                    ]);
+                }
+            }
+        }
     }
 
     public function assignRole(Request $request, int $id): JsonResponse

@@ -226,10 +226,10 @@ final class PermissionProjection
             $roles[] = [
                 'code' => $code,
                 'name' => (string) ($row->role->name ?? $code),
-                'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc()->toIso8601ZuluString(),
+                'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc()->toDateString(),
                 'valid_to' => $row->valid_to === null
                     ? null
-                    : CarbonImmutable::parse((string) $row->valid_to)->utc()->toIso8601ZuluString(),
+                    : CarbonImmutable::parse((string) $row->valid_to)->utc()->toDateString(),
             ];
         }
 
@@ -241,8 +241,7 @@ final class PermissionProjection
      */
     private function activeRoleQuery(int $userId, int $authVersion): Builder
     {
-        $businessDate = $this->clock->now()->toDateString();
-        $now = $this->clock->now();
+        $businessDate = $this->clock->now()->utc()->toDateString();
 
         return UserRole::query()
             ->where('user_id', $userId)
@@ -257,7 +256,7 @@ final class PermissionProjection
                 ->where('status', 'ACTIVE')
                 ->where(static fn (Builder $role): Builder => $role
                     ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', $now)));
+                    ->orWhere('expires_at', '>', BindingValidity::dayStart($businessDate))));
     }
 
     /**
@@ -287,7 +286,7 @@ final class PermissionProjection
             $sourceRoles[$key] = (string) $roleRow->role_code;
         }
 
-        $businessDate = $this->clock->now()->toDateString();
+        $businessDate = $this->clock->now()->utc()->toDateString();
         $bindings = BindingValidity::whereActiveOn(
             AuthorityBinding::query()
                 ->where('principal_id', (int) $user->id)
@@ -398,8 +397,10 @@ final class PermissionProjection
             'anchor_id' => $binding->anchor_id === null ? null : (int) $binding->anchor_id,
             'field_profile' => (string) $binding->field_profile,
             'purpose_code' => (string) $binding->purpose_code,
-            'valid_from' => $binding->valid_from->utc()->toIso8601ZuluString(),
-            'valid_to' => $binding->valid_to->utc()->toIso8601ZuluString(),
+            'valid_from' => $binding->valid_from->utc()->toDateString(),
+            'valid_to' => $binding->valid_to === null
+                ? null
+                : $binding->valid_to->utc()->toDateString(),
             'source_role' => $sourceRole,
             'source_binding_key' => (string) $binding->source_binding_key,
         ];

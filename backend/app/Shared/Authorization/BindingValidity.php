@@ -9,11 +9,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The single validity predicate for authority bindings. Bindings are written
- * with a wall-clock instant but evaluated against a business date, so the
- * window must be half-open over the whole day: [dayStart, nextDayStart).
+ * with UTC day-boundary instants and evaluated against a UTC date, so the
+ * window is half-open over the whole day: [dayStart, nextDayStart).
  *
- * A grant created at 00:42 today is effective today. A grant whose valid_to
- * is exactly today 00:00:00 is not effective today.
+ * A null valid_to is unbounded. A grant whose valid_to is exactly today
+ * 00:00:00 is not effective today.
  */
 final class BindingValidity
 {
@@ -37,12 +37,17 @@ final class BindingValidity
     {
         return $query
             ->where('valid_from', '<', self::nextDayStart($businessDate))
-            ->where('valid_to', '>', self::dayStart($businessDate));
+            ->where(static fn (Builder $validity): Builder => $validity
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>', self::dayStart($businessDate)));
     }
 
-    public static function isActiveOn(string $validFrom, string $validTo, string $businessDate): bool
+    public static function isActiveOn(string $validFrom, ?string $validTo, string $businessDate): bool
     {
-        return $validFrom < self::nextDayStart($businessDate)
-            && $validTo > self::dayStart($businessDate);
+        $fromDate = substr($validFrom, 0, 10);
+        $toDate = $validTo === null ? null : substr($validTo, 0, 10);
+
+        return $fromDate <= $businessDate
+            && ($toDate === null || $businessDate < $toDate);
     }
 }

@@ -338,6 +338,19 @@ final class AuthorizationAdminController
         return ApiResponse::ok(['revoked' => true, 'binding_id' => $id]);
     }
 
+    public function retiredBindingWrite(Request $request, int $id): JsonResponse
+    {
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            '此写入接口已退役，请使用用户角色绑定接口。',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/users/{id}/role-bindings',
+            ],
+        );
+    }
+
     public function authEvents(Request $request): JsonResponse
     {
         $validated = $request->validate([

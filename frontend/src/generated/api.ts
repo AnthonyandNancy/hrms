@@ -977,8 +977,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an authority binding immediately */
-        delete: operations["deleteBinding"];
+        /**
+         * Retired direct authority-binding delete
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        delete: operations["retireBindingDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6183,6 +6187,30 @@ export interface paths {
         patch: operations["updateUserStatus"];
         trace?: never;
     };
+    "/v1/users/{id}/role-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current and historical role bindings for one user */
+        get: operations["listUserRoleBindings"];
+        /**
+         * Atomically replace every writable role binding for one user
+         * @description Creates, updates and revokes role bindings in one transaction. Dates are
+         *     strict YYYY-MM-DD UTC calendar dates; `valid_to` is exclusive and null is
+         *     unbounded. Omitting a writable binding revokes it while preserving its
+         *     history. The request fails with 422 when any binding is invalid.
+         */
+        put: operations["replaceUserRoleBindings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/users/{id}/bindings": {
         parameters: {
             query?: never;
@@ -6193,8 +6221,12 @@ export interface paths {
         /** List authority bindings for one access subject */
         get: operations["listUserBindings"];
         put?: never;
-        /** Create an authority binding (requires fresh MFA step-up) */
-        post: operations["createUserBinding"];
+        /**
+         * Retired direct authority-binding write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        post: operations["retireUserBindingCreate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6210,8 +6242,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Expand a role template into authority bindings */
-        post: operations["assignRole"];
+        /**
+         * Retired direct role-assignment write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        post: operations["retireUserRoleAssignmentWrite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6248,8 +6284,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke a role from a user and replay the authorization snapshot */
-        delete: operations["revokeRole"];
+        /**
+         * Retired direct role-revocation write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        delete: operations["retireUserRoleRevocationWrite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8428,6 +8468,17 @@ export interface components {
                 publishable_page_codes: string[];
                 total: number;
             };
+        };
+        IamLegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+            };
+            request_id: string;
         };
         LegacyWriteRetiredEnvelope: {
             /** @constant */
@@ -12187,7 +12238,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    deleteBinding: {
+    retireBindingDelete: {
         parameters: {
             query?: never;
             header: {
@@ -12200,21 +12251,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Authority binding revoked */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Direct authority-binding delete retired; no binding changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["BindingRevoked"];
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -24211,6 +24258,87 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listUserRoleBindings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current and historical role bindings with stable binding ids */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replaceUserRoleBindings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    catalog_version: number;
+                    bindings: {
+                        binding_id?: string;
+                        role_code: string;
+                        parameters?: {
+                            key: string;
+                            /** @enum {string} */
+                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+                            anchor_id: number;
+                        }[];
+                        /** Format: date */
+                        valid_from: string;
+                        /** Format: date */
+                        valid_to?: string | null;
+                    }[];
+                    reason: string;
+                    /** @default false */
+                    acknowledge_sod_risk?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Complete replacement committed, with any SoD warnings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            419: components["responses"]["CsrfFailed"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
     listUserBindings: {
         parameters: {
             query?: never;
@@ -24241,7 +24369,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    createUserBinding: {
+    retireUserBindingCreate: {
         parameters: {
             query?: never;
             header: {
@@ -24252,53 +24380,23 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    capability_code: string;
-                    /** @enum {string} */
-                    anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY";
-                    anchor_id?: number | null;
-                    /** @enum {string} */
-                    field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
-                    purpose_code: string;
-                    /** Format: date-time */
-                    valid_from?: string;
-                    /** Format: date-time */
-                    valid_to?: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Authority binding created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["BindingCreated"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description SOD conflict */
-            409: {
+            /** @description Direct authority-binding create retired; no binding changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            419: components["responses"]["CsrfFailed"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
-    assignRole: {
+    retireUserRoleAssignmentWrite: {
         parameters: {
             query?: never;
             header: {
@@ -24309,47 +24407,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example PAYROLL_SPECIALIST */
-                    role_code: string;
-                    reason: string;
-                    /** Format: date-time */
-                    valid_from?: string;
-                    /** Format: date-time */
-                    valid_to?: string;
-                    /** @description Required anchor ids by anchor type, e.g. PAYROLL_RUN and ORG_UNIT */
-                    binding_anchors?: {
-                        [key: string]: number;
-                    };
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description POST /v1/users/{id}/roles response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleAssignmentEnvelope"];
-                };
-            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description SOD conflict */
-            409: {
+            /** @description Direct role assignment retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            419: components["responses"]["CsrfFailed"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -24381,12 +24451,11 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    revokeRole: {
+    retireUserRoleRevocationWrite: {
         parameters: {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: number;
@@ -24394,34 +24463,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    reason: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Role revoked */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Direct role revocation retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            user_id: number;
-                            role_code: string;
-                            /** @constant */
-                            revoked: true;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

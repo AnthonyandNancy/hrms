@@ -179,8 +179,10 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/users', [UserAdminController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.index');
     Route::post('/users', [UserAdminController::class, 'store'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.manage,COMPANY'])->name('users.store');
     Route::patch('/users/{id}', [UserAdminController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.manage,COMPANY'])->name('users.update');
-    Route::post('/users/{id}/roles', [UserAdminController::class, 'assignRole'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('users.roles.store');
-    Route::delete('/users/{id}/roles/{roleCode}', [UserAdminController::class, 'revokeRole'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('users.roles.destroy');
+    Route::get('/users/{id}/role-bindings', [UserAdminController::class, 'roleBindings'])->whereNumber('id')->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.role-bindings.index');
+    Route::put('/users/{id}/role-bindings', [UserAdminController::class, 'replaceRoleBindings'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.assign-roles,COMPANY'])->name('users.role-bindings.replace');
+    Route::post('/users/{id}/roles', [UserAdminController::class, 'retiredRoleWrite'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('users.roles.store');
+    Route::delete('/users/{id}/roles/{roleCode}', [UserAdminController::class, 'retiredRoleWrite'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('users.roles.destroy');
     Route::get('/users/{id}/permissions-preview', PermissionPreviewController::class)->whereNumber('id')->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.permissions-preview');
 
     Route::get('/roles', [AuthorizationAdminController::class, 'roles'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.index');
@@ -265,8 +267,8 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
         ->name('system.calendars.publish');
 
     Route::get('/users/{id}/bindings', [AuthorizationAdminController::class, 'bindings'])->middleware(['mfa.enrolled', 'capability:iam.binding.manage,COMPANY'])->name('bindings.index');
-    Route::post('/users/{id}/bindings', [AuthorizationAdminController::class, 'storeBinding'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.binding.manage,COMPANY'])->name('bindings.store');
-    Route::delete('/bindings/{id}', [AuthorizationAdminController::class, 'destroyBinding'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.binding.manage,COMPANY'])->name('bindings.destroy');
+    Route::post('/users/{id}/bindings', [AuthorizationAdminController::class, 'retiredBindingWrite'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.binding.manage,COMPANY'])->name('bindings.store');
+    Route::delete('/bindings/{id}', [AuthorizationAdminController::class, 'retiredBindingWrite'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.binding.manage,COMPANY'])->name('bindings.destroy');
 
     Route::get('/system/company-profile', [CompanyProfileController::class, 'show'])
         ->middleware('capability:system.settings.manage,COMPANY')

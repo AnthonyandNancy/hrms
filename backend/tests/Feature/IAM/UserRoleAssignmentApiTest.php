@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
-use App\Modules\IAM\Models\Role;
-use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
@@ -29,16 +28,10 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         $this->app->instance(Clock::class, new FrozenClock('2026-11-26T09:00:00Z'));
     }
 
-    public function test_legacy_role_assignment_mutations_wait_for_the_catalog_lock_before_sql_transactions(): void
+    public function test_legacy_role_assignment_writes_are_retired_without_catalog_lock_or_writes(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
-        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [$actor, $headers] = $this->roleManager();
-        AuthorityBinding::factory()->forPrincipal((int) $actor->id, (int) $actor->auth_version)
-            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
-            ->create(['capability_code' => CapabilityWildcard::WILDCARD, 'valid_from' => '2025-01-01 00:00:00', 'valid_to' => '2030-01-01 00:00:00']);
-        Role::query()->create(['code' => 'LOCK_TEST_ROLE', 'name' => 'Lock test role', 'kind' => 'NORMAL', 'status' => 'ACTIVE', 'version' => 1, 'owner' => (int) $actor->id, 'purpose' => 'Synthetic lock ordering role', 'expires_at' => null]);
-        RoleCapability::query()->create(['role_code' => 'LOCK_TEST_ROLE', 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL']);
         $target = User::factory()->create(['auth_version' => 1]);
         config()->set('iam.catalog.lock_wait_seconds', 0);
         $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
@@ -47,25 +40,24 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         try {
             $this->postJson('/v1/users/'.$target->id.'/roles', [
                 'role_code' => 'LOCK_TEST_ROLE',
-                'reason' => 'Synthetic lock-order check',
+                'reason' => 'Synthetic retired role assignment',
             ], $headers)
-                ->assertStatus(409)
-                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
-            $this->assertDatabaseCount('user_roles', 0);
-            $this->assign($target, 'HR_SPECIALIST');
-            $userManage = AuthorityBinding::factory()->forPrincipal((int) $actor->id, (int) $actor->auth_version)
-                ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
-                ->create(['capability_code' => 'iam.user.manage', 'valid_from' => '2025-01-01 00:00:00', 'valid_to' => '2030-01-01 00:00:00']);
-
+                ->assertStatus(410)
+                ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+                ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED')
+                ->assertJsonPath('data.replacement', '/v1/users/{id}/role-bindings');
             $this->deleteJson('/v1/users/'.$target->id.'/roles/HR_SPECIALIST', [
-                'reason' => 'Synthetic lock-order check',
+                'reason' => 'Synthetic retired role revocation',
             ], $headers)
-                ->assertStatus(409)
-                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
-            $this->assertSame('ACTIVE', (string) UserRole::query()->where('user_id', (int) $target->id)->where('role_code', 'HR_SPECIALIST')->firstOrFail()->state);
+                ->assertStatus(410)
+                ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+                ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
         } finally {
             $lock->release();
         }
+
+        $this->assertDatabaseCount('user_roles', 0);
+        $this->assertSame(1, (int) $target->fresh()->auth_version);
     }
 
     public function test_direct_authority_binding_delete_is_retired_without_writes_even_when_lock_is_busy(): void
@@ -111,43 +103,42 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['is_privileged' => false, 'auth_version' => 1]);
-        $this->assign($target, 'HR_SPECIALIST');
+        $this->assign($target, 'HR_SPECIALIST', null);
 
         $response = $this->getJson('/v1/users?page=1&page_size=20', $headers)->assertOk();
         $items = $this->itemsById($response->json('data.items'));
 
         $this->assertSame('HR_SPECIALIST', $items[(int) $target->id]['roles'][0]['role_code']);
+        $this->assertSame('2026-01-01', $items[(int) $target->id]['roles'][0]['valid_from']);
+        $this->assertNull($items[(int) $target->id]['roles'][0]['valid_to']);
         $this->assertFalse((bool) $items[(int) $target->id]['is_privileged']);
     }
 
-    public function test_revoking_a_role_deletes_its_bundle_replays_the_snapshot_and_revokes_sessions(): void
+    public function test_legacy_role_revocation_is_retired_and_preserves_the_binding(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
         $userRole = $this->assign($target, 'HR_SPECIALIST');
-        $this->grant($target, 'iam.user.read', 'ROLE_HR_SPECIALIST', (string) $userRole->binding_key);
+        $beforeAudit = \Illuminate\Support\Facades\DB::table('auth_events')->count();
 
         $this->deleteJson('/v1/users/'.$target->id.'/roles/HR_SPECIALIST', [
-            'reason' => 'Synthetic revocation',
-        ], $headers)->assertOk()->assertJsonPath('data.revoked', true);
+            'reason' => 'Synthetic retired revocation',
+        ], $headers)
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
 
-        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $target->id, 'role_code' => 'HR_SPECIALIST']);
-        $this->assertDatabaseHas('authority_bindings', [
-            'principal_id' => (int) $target->id,
-            'purpose_code' => 'ROLE_HR_SPECIALIST',
-            'auth_version' => 1,
+        $this->assertDatabaseHas('user_roles', [
+            'id' => (int) $userRole->id,
+            'user_id' => (int) $target->id,
+            'role_code' => 'HR_SPECIALIST',
+            'state' => 'ACTIVE',
+            'revoked_at' => null,
         ]);
-        $this->assertDatabaseMissing('authority_bindings', [
-            'principal_id' => (int) $target->id,
-            'purpose_code' => 'ROLE_HR_SPECIALIST',
-            'auth_version' => 2,
-        ]);
-        $this->assertSame(2, (int) $target->fresh()->auth_version);
-        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('auth_events')
-            ->where('event_type', 'role.revoked')
-            ->count());
+        $this->assertSame(1, (int) $target->fresh()->auth_version);
+        $this->assertSame($beforeAudit, \Illuminate\Support\Facades\DB::table('auth_events')->count());
     }
 
     public function test_overlapping_capabilities_across_two_roles_keep_both_source_bindings(): void
@@ -163,17 +154,27 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
                 'valid_from' => '2025-01-01 00:00:00',
                 'valid_to' => '2030-01-01 00:00:00',
             ]);
-        $target = User::factory()->create(['auth_version' => 1]);
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
 
-        $this->postJson('/v1/users/'.$target->id.'/roles', [
-            'role_code' => 'AUDITOR',
-            'reason' => 'Synthetic first role assignment',
-        ], $headers)->assertCreated();
-
-        $this->postJson('/v1/users/'.$target->id.'/roles', [
-            'role_code' => 'TRAINING_ADMIN',
-            'reason' => 'Synthetic overlapping role assignment',
-        ], $headers)->assertCreated();
+        $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+            'expected_version' => 1,
+            'catalog_version' => $this->publishedCatalogVersion(),
+            'bindings' => [
+                [
+                    'role_code' => 'AUDITOR',
+                    'parameters' => [],
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-01',
+                ],
+                [
+                    'role_code' => 'TRAINING_ADMIN',
+                    'parameters' => [],
+                    'valid_from' => '2026-11-23',
+                    'valid_to' => '2027-01-01',
+                ],
+            ],
+            'reason' => 'Synthetic overlapping role replacement',
+        ], $headers)->assertOk();
 
         $version = (int) $target->fresh()->auth_version;
         $bindings = AuthorityBinding::query()
@@ -188,15 +189,18 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         $this->assertNotContains('', $bindings->pluck('source_binding_key')->all());
     }
 
-    public function test_revoking_a_role_the_user_does_not_hold_is_not_found(): void
+    public function test_revoking_a_role_the_user_does_not_hold_is_retired_too(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
 
         $this->deleteJson('/v1/users/'.$target->id.'/roles/HR_SPECIALIST', [
-            'reason' => 'Synthetic revocation',
-        ], $headers)->assertNotFound();
+            'reason' => 'Synthetic retired revocation',
+        ], $headers)
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED');
+        $this->assertDatabaseCount('user_roles', 0);
     }
 
     /**
@@ -237,13 +241,13 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         return [$actor, ['X-CSRF-Token' => $auth['csrf']]];
     }
 
-    private function assign(User $target, string $roleCode): UserRole
+    private function assign(User $target, string $roleCode, ?string $validTo = '2027-01-01 00:00:00'): UserRole
     {
         return UserRole::query()->create([
             'user_id' => (int) $target->id,
             'role_code' => $roleCode,
             'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '2027-01-01 00:00:00',
+            'valid_to' => $validTo,
             'granted_by' => 10,
             'reason' => 'Synthetic assignment',
             'auth_version' => (int) $target->auth_version,
@@ -251,18 +255,10 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         ]);
     }
 
-    private function grant(User $target, string $capability, string $purpose, string $sourceBindingKey): void
+    private function publishedCatalogVersion(): int
     {
-        AuthorityBinding::factory()
-            ->forPrincipal((int) $target->id, (int) $target->auth_version)
-            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
-            ->create([
-                'capability_code' => $capability,
-                'source_type' => 'ROLE',
-                'source_binding_key' => $sourceBindingKey,
-                'purpose_code' => $purpose,
-                'valid_from' => '2026-01-01 00:00:00',
-                'valid_to' => '2027-01-01 00:00:00',
-            ]);
+        return (int) IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version');
     }
 }

@@ -14,6 +14,7 @@ use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Contracts\PeopleWorkspaceDirectory;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\BindingDateRange;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
 use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
@@ -56,8 +57,7 @@ final class UserRoleBindingService
     /** @return array{user:array{id:int,username:string,display_name:string},expected_version:int,catalog_version:int,current:list<array<string,mixed>>,history:list<array<string,mixed>>} */
     public function list(User $user): array
     {
-        $now = $this->clock->now();
-        $businessDate = $this->businessDates->today()->value();
+        $today = $this->clock->now()->utc()->toDateString();
         $all = UserRole::query()
             ->where('user_id', (int) $user->id)
             ->with(['role', 'anchors'])
@@ -69,19 +69,22 @@ final class UserRoleBindingService
 
         foreach ($all as $binding) {
             $row = $this->bindingPayload($binding);
+            $roleExpiry = $binding->role?->expires_at instanceof \Carbon\CarbonInterface
+                ? $binding->role->expires_at->utc()->toDateString()
+                : null;
             $isCurrent = (int) $binding->auth_version === (int) $user->auth_version
                 && (string) $binding->state === 'ACTIVE'
                 && $binding->revoked_at === null
                 && BindingValidity::isActiveOn(
-                    CarbonImmutable::parse((string) $binding->valid_from)->format('Y-m-d H:i:s'),
+                    CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateString(),
                     $binding->valid_to === null
-                        ? '2038-01-19 03:14:06'
-                        : CarbonImmutable::parse((string) $binding->valid_to)->format('Y-m-d H:i:s'),
-                    $businessDate,
+                        ? null
+                        : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateString(),
+                    $today,
                 )
                 && $binding->role !== null
                 && (string) $binding->role->status === 'ACTIVE'
-                && ($binding->role->expires_at === null || CarbonImmutable::parse((string) $binding->role->expires_at)->greaterThan($now));
+                && ($roleExpiry === null || $roleExpiry > $today);
 
             if ($isCurrent) {
                 $current[] = $row;
@@ -309,24 +312,27 @@ final class UserRoleBindingService
             }
             $roleCode = strtoupper(trim((string) ($raw['role_code'] ?? '')));
             $role = $lockedRoles->get($roleCode);
-            $roleExpiry = $role?->expires_at === null ? null : CarbonImmutable::parse((string) $role->expires_at);
-            if (! $role instanceof Role || (string) $role->status !== 'ACTIVE' || ($roleExpiry !== null && $roleExpiry->lessThanOrEqualTo($now))) {
+            $roleExpiryDate = $role?->expires_at instanceof \Carbon\CarbonInterface
+                ? $role->expires_at->utc()->toDateString()
+                : null;
+            if (! $role instanceof Role
+                || (string) $role->status !== 'ACTIVE'
+                || ($roleExpiryDate !== null && $roleExpiryDate <= $now->utc()->toDateString())) {
                 throw new ValidationException(["bindings.{$index}.role_code" => ['Role is missing, inactive, or expired.']], 'The given data was invalid.', ['reason' => 'ROLE_INACTIVE']);
             }
-            $from = $this->parseDate($raw['valid_from'] ?? null, $now->startOfDay());
-            $to = isset($raw['valid_to']) && $raw['valid_to'] !== '' ? $this->parseDate($raw['valid_to'], null) : null;
-            if ($roleExpiry !== null && $roleExpiry->lessThanOrEqualTo($from)) {
+            $range = BindingDateRange::fromRequest(
+                $raw['valid_from'] ?? null,
+                array_key_exists('valid_to', $raw) ? $raw['valid_to'] : null,
+            );
+            $from = CarbonImmutable::parse($range->validFrom.' 00:00:00', 'UTC');
+            $to = $range->validTo === null
+                ? null
+                : CarbonImmutable::parse($range->validTo.' 00:00:00', 'UTC');
+            if ($roleExpiryDate !== null && $range->validFrom >= $roleExpiryDate) {
                 throw new ValidationException(["bindings.{$index}.valid_from" => ['The role expires before this binding becomes effective.']], 'The given data was invalid.', ['reason' => 'ROLE_INACTIVE']);
             }
-            if ($to !== null && $to->lessThanOrEqualTo($from)) {
-                throw new ValidationException(["bindings.{$index}.valid_to" => ['valid_to must be after valid_from.']], 'The given data was invalid.', ['reason' => 'BINDING_WINDOW_INVALID']);
-            }
-            $roleExpiry = $role->expires_at === null ? null : CarbonImmutable::parse((string) $role->expires_at);
-            if ($to === null && $roleExpiry !== null) {
-                $to = $roleExpiry;
-            }
-            if ($roleExpiry !== null && ($to === null || $to->greaterThan($roleExpiry))) {
-                $to = $roleExpiry;
+            if ($roleExpiryDate !== null && ($to === null || $to->toDateString() > $roleExpiryDate)) {
+                $to = CarbonImmutable::parse($roleExpiryDate.' 00:00:00', 'UTC');
             }
 
             $parameters = $this->validateParameters($roleCode, $raw['parameters'] ?? [], $index);
@@ -359,7 +365,7 @@ final class UserRoleBindingService
                 && $row->role instanceof Role
                 && (string) $row->role->status === 'ACTIVE'
                 && ($row->role->expires_at === null || CarbonImmutable::parse((string) $row->role->expires_at)->greaterThan(CarbonImmutable::parse((string) $row->valid_from)))
-                && CarbonImmutable::parse((string) $row->valid_from)->greaterThanOrEqualTo(BindingValidity::nextDayStart($now->toDateString()))
+                && CarbonImmutable::parse((string) $row->valid_from)->greaterThanOrEqualTo(BindingValidity::nextDayStart($now->utc()->toDateString()))
                 && ($row->valid_to === null || CarbonImmutable::parse((string) $row->valid_to)->greaterThan(CarbonImmutable::parse((string) $row->valid_from))))
             ->map(fn (UserRole $row): array => [
                 'binding_id' => (string) $row->binding_key,
@@ -432,7 +438,7 @@ final class UserRoleBindingService
      */
     private function assertNoOverlaps(array $candidates): void
     {
-        $end = '9999-12-31 23:59:59';
+        $end = '9999-12-31';
         for ($i = 0; $i < count($candidates); $i++) {
             for ($j = $i + 1; $j < count($candidates); $j++) {
                 $left = $candidates[$i];
@@ -447,8 +453,8 @@ final class UserRoleBindingService
                 if ($leftAnchors !== $rightAnchors) {
                     continue;
                 }
-                $overlap = $left['valid_from']->format('Y-m-d H:i:s') < ($right['valid_to']?->format('Y-m-d H:i:s') ?? $end)
-                    && $right['valid_from']->format('Y-m-d H:i:s') < ($left['valid_to']?->format('Y-m-d H:i:s') ?? $end);
+                $overlap = $left['valid_from']->toDateString() < ($right['valid_to']?->toDateString() ?? $end)
+                    && $right['valid_from']->toDateString() < ($left['valid_to']?->toDateString() ?? $end);
                 if ($overlap) {
                     throw new ValidationException(['bindings' => ['Two bindings for the same role, anchors and validity window overlap.']], 'The given data was invalid.', ['reason' => 'BINDING_OVERLAP']);
                 }
@@ -477,24 +483,25 @@ final class UserRoleBindingService
 
             $replacement = $candidateById[(string) $row->binding_key] ?? null;
             $oldEnd = $row->valid_to === null
-                ? CarbonImmutable::parse('2038-01-19T03:14:06Z')
+                ? null
                 : CarbonImmutable::parse((string) $row->valid_to)->utc();
             $roleExpiry = $row->role?->expires_at === null
                 ? null
                 : CarbonImmutable::parse((string) $row->role->expires_at)->utc();
-            if ($roleExpiry !== null && $roleExpiry->lessThan($oldEnd)) {
+            if ($roleExpiry !== null && ($oldEnd === null || $roleExpiry->lessThan($oldEnd))) {
                 $oldEnd = $roleExpiry;
             }
-            $newEnd = $replacement === null
-                ? null
-                : ($replacement['valid_to'] ?? CarbonImmutable::parse('2038-01-19T03:14:06Z'));
+            $newEnd = $replacement['valid_to'] ?? null;
             if ($newEnd !== null && $roleExpiry !== null && $roleExpiry->lessThan($newEnd)) {
                 $newEnd = $roleExpiry;
             }
             $startWasDelayed = $replacement !== null
                 && $replacement['valid_from']->greaterThan(CarbonImmutable::parse((string) $row->valid_from)->utc());
             $roleWasChanged = $replacement !== null && $replacement['role_code'] !== 'SUPER_ADMIN';
-            if ($replacement === null || $roleWasChanged || $startWasDelayed || $newEnd === null || $newEnd->lessThan($oldEnd)) {
+            $endWasReduced = $oldEnd === null
+                ? $newEnd !== null
+                : ($newEnd !== null && $newEnd->lessThan($oldEnd));
+            if ($replacement === null || $roleWasChanged || $startWasDelayed || $endWasReduced) {
                 $endangeredIds[] = (int) $row->id;
             }
         }
@@ -575,7 +582,7 @@ final class UserRoleBindingService
     private function replacementSodRisks(User $user, Collection $allCurrentRows, Collection $writableCurrent, array $candidates): array
     {
         $now = $this->clock->now();
-        $businessDate = $now->toDateString();
+        $businessDate = $now->utc()->toDateString();
         $effectiveRoleCodes = [];
 
         $candidateWindows = [];
@@ -636,24 +643,27 @@ final class UserRoleBindingService
 
     private function isCurrentWritableBinding(UserRole $binding): bool
     {
-        $businessDate = $this->businessDates->today()->value();
+        $today = $this->clock->now()->utc()->toDateString();
         if ((string) $binding->state !== 'ACTIVE'
             || $binding->revoked_at !== null
             || ! BindingValidity::isActiveOn(
-                CarbonImmutable::parse((string) $binding->valid_from)->format('Y-m-d H:i:s'),
+                CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateString(),
                 $binding->valid_to === null
-                    ? '2038-01-19 03:14:06'
-                    : CarbonImmutable::parse((string) $binding->valid_to)->format('Y-m-d H:i:s'),
-                $businessDate,
+                    ? null
+                    : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateString(),
+                $today,
             )) {
             return false;
         }
 
         $role = $binding->role;
+        $roleExpiry = $role?->expires_at instanceof \Carbon\CarbonInterface
+            ? $role->expires_at->utc()->toDateString()
+            : null;
 
         return $role !== null
             && (string) $role->status === 'ACTIVE'
-            && ($role->expires_at === null || CarbonImmutable::parse((string) $role->expires_at)->greaterThan($this->clock->now()));
+            && ($roleExpiry === null || $roleExpiry > $today);
     }
 
     private function assertUserVersion(User $user, int $expectedVersion): void
@@ -698,21 +708,6 @@ final class UserRoleBindingService
         return (string) $user->username;
     }
 
-    private function parseDate(mixed $raw, ?CarbonImmutable $default): CarbonImmutable
-    {
-        if ($raw === null || $raw === '') {
-            if ($default !== null) {
-                return $default;
-            }
-            throw new ValidationException(['valid_to' => ['A date-time is required.']], 'The given data was invalid.', ['reason' => 'BINDING_WINDOW_INVALID']);
-        }
-        try {
-            return CarbonImmutable::parse((string) $raw)->utc();
-        } catch (\Throwable) {
-            throw new ValidationException(['valid_from' => ['A valid date-time is required.']], 'The given data was invalid.', ['reason' => 'BINDING_WINDOW_INVALID']);
-        }
-    }
-
     /**
      * @param  Collection<int,UserRole>  $bindings
      * @return list<array<string,mixed>>
@@ -737,10 +732,10 @@ final class UserRoleBindingService
                 'anchor_type' => (string) $anchor->anchor_type,
                 'anchor_id' => $anchor->anchor_id === null ? null : (int) $anchor->anchor_id,
             ])->values()->all(),
-            'valid_from' => CarbonImmutable::parse((string) $binding->valid_from)->utc()->toIso8601ZuluString(),
+            'valid_from' => CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateString(),
             'valid_to' => $binding->valid_to === null
                 ? null
-                : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toIso8601ZuluString(),
+                : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateString(),
             'granted_by' => $binding->granted_by === null ? null : (int) $binding->granted_by,
             'reason' => (string) $binding->reason,
             'source' => 'USER_ROLE',

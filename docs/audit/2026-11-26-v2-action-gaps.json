@@ -79,6 +79,12 @@
       "disposition": "SERVICE_ACTION"
     },
     {
+      "api": "POST /v1/users/{id}/roles",
+      "reason": "Legacy direct role assignment is retired with 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.",
+      "owner": "Volume 2 Task 10",
+      "disposition": "DEPRECATED"
+    },
+    {
       "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
       "reason": "PATCH /v1/employees/{employmentId}/certificates/{id} has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 4.",
       "owner": "Volume 3 Task 4",
