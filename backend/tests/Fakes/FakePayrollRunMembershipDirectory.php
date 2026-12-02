@@ -14,6 +14,14 @@ final class FakePayrollRunMembershipDirectory implements PayrollRunMembershipDir
     /** @var array<int, list<string>> map run => capability codes */
     public array $memberships = [];
 
+    /** @var array<int, true> */
+    public array $knownRunIds = [];
+
+    public function runExists(int $payrollRunId): bool
+    {
+        return isset($this->knownRunIds[$payrollRunId]);
+    }
+
     public function isMember(int $userId, int $payrollRunId, string $capabilityCode): bool
     {
         return in_array($capabilityCode, $this->memberships[$payrollRunId] ?? [], true)

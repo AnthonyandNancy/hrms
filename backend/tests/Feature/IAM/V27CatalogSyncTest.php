@@ -291,6 +291,30 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame('ACTIVE', (string) $systemPages->state);
     }
 
+    public function test_catalog_publication_lock_is_not_reentrant_across_fibers(): void
+    {
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = app(CatalogPublicationLock::class);
+        $innerBypassed = false;
+        $innerBusy = false;
+
+        $lock->run(function () use ($lock, &$innerBypassed, &$innerBusy): void {
+            $fiber = new \Fiber(function () use ($lock, &$innerBypassed, &$innerBusy): void {
+                try {
+                    $lock->run(function () use (&$innerBypassed): void {
+                        $innerBypassed = true;
+                    });
+                } catch (ConflictException $exception) {
+                    $innerBusy = ($exception->details()['reason'] ?? null) === 'CATALOG_PUBLICATION_BUSY';
+                }
+            });
+            $fiber->start();
+        });
+
+        $this->assertFalse($innerBypassed, 'A concurrent fiber must not inherit another fiber’s reentrant lock depth.');
+        $this->assertTrue($innerBusy, 'A concurrent fiber must contend for the process-wide cache lock.');
+    }
+
     public function test_publish_uses_the_shared_catalog_publication_lock(): void
     {
         config()->set('iam.catalog.lock_wait_seconds', 0);

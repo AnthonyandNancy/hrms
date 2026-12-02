@@ -8,6 +8,7 @@ use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Services\AdminProtectionGuard;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RoleAdminService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -25,9 +26,15 @@ final class RoleAdminController
         private readonly RoleAdminService $roles,
         private readonly AdminProtectionGuard $adminProtection,
         private readonly CommandRunner $commands,
+        private readonly CatalogPublicationLock $catalogLock,
     ) {}
 
     public function store(Request $request): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->storeWithCatalogLock($request));
+    }
+
+    private function storeWithCatalogLock(Request $request): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
@@ -80,6 +87,11 @@ final class RoleAdminController
     }
 
     public function copy(Request $request, string $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->copyWithCatalogLock($request, $id));
+    }
+
+    private function copyWithCatalogLock(Request $request, string $id): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
@@ -137,6 +149,11 @@ final class RoleAdminController
 
     public function update(Request $request, string $id): JsonResponse
     {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->updateWithCatalogLock($request, $id));
+    }
+
+    private function updateWithCatalogLock(Request $request, string $id): JsonResponse
+    {
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'min:3', 'max:120'],
@@ -168,6 +185,11 @@ final class RoleAdminController
     }
 
     public function destroy(Request $request, string $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->destroyWithCatalogLock($request, $id));
+    }
+
+    private function destroyWithCatalogLock(Request $request, string $id): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
 

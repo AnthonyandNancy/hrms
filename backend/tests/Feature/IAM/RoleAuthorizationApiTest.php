@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -28,6 +29,34 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
     {
         parent::setUp();
         $this->app->instance(Clock::class, new FrozenClock('2026-11-26T09:00:00Z'));
+    }
+
+    public function test_role_authorization_waits_for_catalog_lock_before_command_transaction(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('LOCK_ROLE_AUTHORIZATION');
+        $headers['Idempotency-Key'] = 'lock-role-authorization';
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+                'expected_version' => 1,
+                'catalog_version' => $this->catalogVersion(),
+                'pages' => [],
+                'capabilities' => [],
+                'reason' => 'Synthetic lock order check',
+            ], $headers)
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertSame(1, (int) $role->fresh()->version);
+            $this->assertSame(0, RolePage::query()->where('role_code', (string) $role->code)->count());
+            $this->assertSame(0, RoleCapability::query()->where('role_code', (string) $role->code)->count());
+        } finally {
+            $lock->release();
+        }
     }
 
     public function test_atomic_authorization_replaces_pages_and_capabilities_with_anchor_id(): void

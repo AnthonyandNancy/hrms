@@ -10,9 +10,11 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Models\UserRoleAnchor;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Support\Facades\Cache;
 use Tests\Support\AuthenticatesRequests;
 
 /**
@@ -23,6 +25,29 @@ use Tests\Support\AuthenticatesRequests;
 final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+
+    public function test_user_status_update_waits_for_catalog_lock_before_sql_transaction(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->actorWithBindings([
+            ['iam.user.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+        ]);
+        $target = User::factory()->create(['status' => User::STATUS_DISABLED, 'auth_version' => 1]);
+        $headers = $this->loginHeaders($actor);
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->patchJson('/v1/users/'.$target->id, ['status' => User::STATUS_ACTIVE, 'reason' => 'Synthetic lock order check'], $headers)
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertSame(User::STATUS_DISABLED, $target->fresh()->status);
+            $this->assertSame(1, (int) $target->fresh()->auth_version);
+        } finally {
+            $lock->release();
+        }
+    }
 
     public function test_last_super_admin_cannot_be_revoked_through_the_user_role_route(): void
     {

@@ -10,6 +10,9 @@ namespace App\Shared\Authorization\Contracts;
  */
 interface PayrollRunMembershipDirectory
 {
+    /** Whether a payroll run business object exists, independent of membership. */
+    public function runExists(int $payrollRunId): bool;
+
     /**
      * Whether the user participates in the run in a role compatible with the
      * requested capability.

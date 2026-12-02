@@ -20,17 +20,23 @@ final class CatalogPublicationLock
 {
     public const KEY = 'iam:catalog-publication';
 
-    private int $depth = 0;
+    /** @var array<string,int> */
+    private array $depthByExecution = [];
 
     public function run(Closure $callback): mixed
     {
-        if ($this->depth > 0) {
-            $this->depth++;
+        $fiber = \Fiber::getCurrent();
+        $execution = $fiber === null ? 'main' : 'fiber:'.spl_object_id($fiber);
+        if (($this->depthByExecution[$execution] ?? 0) > 0) {
+            $this->depthByExecution[$execution]++;
 
             try {
                 return $callback();
             } finally {
-                $this->depth--;
+                $this->depthByExecution[$execution]--;
+                if ($this->depthByExecution[$execution] === 0) {
+                    unset($this->depthByExecution[$execution]);
+                }
             }
         }
 
@@ -42,13 +48,13 @@ final class CatalogPublicationLock
         try {
             return $lock->block(
                 max(0, (int) config('iam.catalog.lock_wait_seconds', 10)),
-                function () use ($callback): mixed {
-                    $this->depth = 1;
+                function () use ($callback, $execution): mixed {
+                    $this->depthByExecution[$execution] = 1;
 
                     try {
                         return $callback();
                     } finally {
-                        $this->depth = 0;
+                        unset($this->depthByExecution[$execution]);
                     }
                 },
             );
