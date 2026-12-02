@@ -107,8 +107,9 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'purpose' => 'Synthetic copied role.',
         ], ['Idempotency-Key' => 'role-copy-1'] + $headers)->assertCreated();
 
-        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'kind' => 'NORMAL', 'status' => 'DRAFT']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'HR_ADMIN_COPY', 'capability_code' => 'people.employee.read']);
+        $this->assertDatabaseMissing('user_roles', ['role_code' => 'HR_ADMIN_COPY']);
 
         Role::query()->create([
             'code' => 'TEMP_OVERRIDE',

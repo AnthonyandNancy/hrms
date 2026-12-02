@@ -15,6 +15,7 @@ use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
@@ -188,7 +189,10 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'owner' => 1,
         ], [...$headers, 'Idempotency-Key' => 'role-copy-'.substr(hash('sha256', $this->name()), 0, 16)])->assertCreated();
 
-        $this->assertSame([], RolePage::query()->where('role_code', 'TEMP_HR_ADMIN_COPY')->pluck('page_code')->all());
+        $this->assertSame(
+            RolePage::query()->where('role_code', 'HR_ADMIN')->orderBy('page_code')->pluck('page_code')->all(),
+            RolePage::query()->where('role_code', 'TEMP_HR_ADMIN_COPY')->orderBy('page_code')->pluck('page_code')->all(),
+        );
         $this->assertSame(
             $sourceCapabilities,
             RoleCapability::query()->where('role_code', 'TEMP_HR_ADMIN_COPY')->orderBy('capability_code')->pluck('capability_code')->all(),
@@ -420,6 +424,89 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             ->where('aggregate_type', 'role')
             ->where('aggregate_id', $role->code)
             ->count());
+    }
+
+    public function test_role_authorization_uses_the_shared_catalog_lock_even_before_first_publication(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_CATALOG_LOCKED');
+        \App\Modules\IAM\Models\IamCatalogRevision::query()->delete();
+        $this->assertSame(0, $this->catalogVersion());
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(\App\Modules\IAM\Services\CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+                'expected_version' => 1,
+                'catalog_version' => 0,
+                'pages' => ['hr-employees'],
+                'capabilities' => [[
+                    'capability' => 'people.employee.read', 'anchor_type' => AnchorType::COMPANY->value,
+                    'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
+                ]],
+                'reason' => 'Synthetic initial publication lock guard.',
+            ], [...$headers, 'Idempotency-Key' => 'role-first-catalog-lock'])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+        } finally {
+            $lock->release();
+        }
+
+        $this->assertDatabaseHas('roles', ['code' => 'TEMP_CATALOG_LOCKED', 'version' => 1]);
+        $this->assertDatabaseMissing('role_pages', ['role_code' => 'TEMP_CATALOG_LOCKED']);
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => 'TEMP_CATALOG_LOCKED']);
+    }
+
+    public function test_action_grant_with_unknown_owner_is_rejected_but_compiled_page_read_is_allowed(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UNKNOWN_ACTION_OWNER');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['system-roles'],
+            'capabilities' => [
+                ['capability' => 'iam.role.manage', 'anchor_type' => AnchorType::COMPANY->value,
+                    'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value],
+                ['capability' => 'iam.role.create', 'anchor_type' => AnchorType::COMPANY->value,
+                    'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value],
+            ],
+            'reason' => 'Synthetic ownerless action rejection.',
+        ], [...$headers, 'Idempotency-Key' => 'role-unknown-owner'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'ACTION_OWNER_UNKNOWN');
+
+        $this->assertSame(1, (int) $role->fresh()->version);
+        $this->assertDatabaseMissing('role_pages', ['role_code' => $role->code]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'capabilities' => [[
+                'capability' => 'iam.permission.activate', 'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic registered service action owner exception.',
+        ], [...$headers, 'Idempotency-Key' => 'role-service-action-owner'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 2,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [[
+                'capability' => 'people.employee.read', 'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic compiled read exception.',
+        ], [...$headers, 'Idempotency-Key' => 'role-compiled-read-only'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 3);
     }
 
     private function catalogVersion(): int

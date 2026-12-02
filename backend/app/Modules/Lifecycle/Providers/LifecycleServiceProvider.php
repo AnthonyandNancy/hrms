@@ -8,9 +8,11 @@ use App\Modules\Lifecycle\Contracts\EmploymentContractVersionLedger;
 use App\Modules\Lifecycle\Contracts\ExportTaskCanceller;
 use App\Modules\Lifecycle\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
+use App\Modules\Lifecycle\Contracts\RoleReferenceReader;
 use App\Modules\Lifecycle\Contracts\TalentOnboardingDraftPort;
 use App\Modules\Lifecycle\Contracts\TurnoverDirectory;
 use App\Modules\Lifecycle\Services\EmploymentContractVersionLedgerService;
+use App\Modules\Lifecycle\Services\LifecycleRoleReferenceReader;
 use App\Modules\Lifecycle\Services\LifecycleService;
 use App\Modules\Lifecycle\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Lifecycle\Services\NullExportTaskCanceller;
@@ -53,6 +55,7 @@ final class LifecycleServiceProvider extends ServiceProvider
         $this->app->bind(OnboardingCaseCommand::class, LifecycleService::class);
         $this->app->bind(TalentOnboardingDraftPort::class, TalentOnboardingDraftService::class);
         $this->app->bindIf(TurnoverDirectory::class, UnavailableTurnoverDirectory::class);
+        $this->app->bind(RoleReferenceReader::class, LifecycleRoleReferenceReader::class);
 
         /** @var list<string> $existing */
         $existing = (array) config('workflow.domain_effect_handlers', []);

@@ -184,10 +184,14 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::get('/users/{id}/permissions-preview', PermissionPreviewController::class)->whereNumber('id')->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.permissions-preview');
 
     Route::get('/roles', [AuthorizationAdminController::class, 'roles'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.index');
+    Route::get('/roles/{id}/disable-preview', [RoleAdminController::class, 'disablePreview'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.disable-preview');
+    Route::post('/roles/{id}/disable', [RoleAdminController::class, 'disable'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.disable');
+    Route::post('/roles/{id}/activate', [RoleAdminController::class, 'activate'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.activate');
     Route::post('/roles', [RoleAdminController::class, 'store'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.store');
     Route::patch('/roles/{id}', [RoleAdminController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.update');
     Route::delete('/roles/{id}', [RoleAdminController::class, 'destroy'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.destroy');
     Route::post('/roles/{id}/copy', [RoleAdminController::class, 'copy'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.copy');
+    Route::get('/roles/{id}/authorization', [RoleAuthorizationController::class, 'show'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.authorization.show');
     Route::put('/roles/{id}/authorization', [RoleAuthorizationController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.authorization.replace');
     Route::put('/roles/{id}/capabilities', [RoleAdminController::class, 'capabilities'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('roles.capabilities.replace');
     Route::get('/roles/{id}/pages', [RolePageController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.role.manage,COMPANY'])->name('roles.pages.index');

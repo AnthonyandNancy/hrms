@@ -76,6 +76,24 @@ final class RolePageService
     }
 
     /**
+     * Canonical authorization read. Grants remain one row per stable anchor identity.
+     *
+     * @return array{role_code: string, version: int, pages: list<array<string, mixed>>, page_codes: list<string>, grants: list<array<string, mixed>>}
+     */
+    public function authorization(string $roleCode): array
+    {
+        $projection = $this->show($roleCode);
+
+        return [
+            'role_code' => $projection['role_code'],
+            'version' => $projection['version'],
+            'pages' => $projection['pages'],
+            'page_codes' => $projection['page_codes'],
+            'grants' => $projection['capabilities'],
+        ];
+    }
+
+    /**
      * Validate the page half of an atomic role authorization. A page must be
      * both an assignable business page and currently published/active. The
      * returned details feed the caller's missing-read and action-page checks.
