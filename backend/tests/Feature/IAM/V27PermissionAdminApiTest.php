@@ -512,8 +512,12 @@ final class V27PermissionAdminApiTest extends TestCase
             ->json('data');
         $this->assertSame([], $rolePages['page_codes']);
 
-        $this->putJson('/v1/roles/ROLE_TREE_TEST/pages', [
+        $this->putJson('/v1/roles/ROLE_TREE_TEST/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
             'pages' => ['login'],
+            'capabilities' => [],
+            'reason' => 'Synthetic base-route authorization rejection.',
         ], [...$headers, 'Idempotency-Key' => 'role-page-base-route-rejected'])
             ->assertUnprocessable()
             ->assertJsonPath('data.reason', 'UNKNOWN_PAGE_CODE');

@@ -15,6 +15,7 @@ use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
@@ -37,18 +38,26 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         RolePage::query()->create(['role_code' => 'TEMP_ATOMIC', 'page_code' => 'hr-employees', 'created_at' => now()]);
 
         $this->putJson('/v1/roles/TEMP_ATOMIC/authorization', [
-            'pages' => ['hr-departments', 'hr-employees', 'system-roles', 'system-pages'],
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees', 'system-roles'],
             'capabilities' => [
                 [
-                    'capability' => 'people.employee.manage',
+                    'capability' => 'people.employee.read',
+                    'anchor_type' => 'ORG_UNIT',
+                    'anchor_id' => 7,
+                    'field_profile' => 'P1_INTERNAL',
+                ],
+                [
+                    'capability' => 'iam.role.manage',
                     'anchor_type' => 'COMPANY',
                     'anchor_id' => null,
                     'field_profile' => 'P1_INTERNAL',
                 ],
                 [
-                    'capability' => 'org.unit.manage',
-                    'anchor_type' => 'ORG_UNIT',
-                    'anchor_id' => 7,
+                    'capability' => 'people.employee.manage',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
                     'field_profile' => 'P1_INTERNAL',
                 ],
             ],
@@ -56,17 +65,17 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         ], $headers)->assertOk();
 
         $this->assertSame(
-            ['hr-departments', 'hr-employees', 'system-pages', 'system-roles'],
+            ['hr-employees', 'system-roles'],
             RolePage::query()->where('role_code', 'TEMP_ATOMIC')->orderBy('page_code')->pluck('page_code')->all(),
         );
         $this->assertDatabaseHas('role_capabilities', [
             'role_code' => 'TEMP_ATOMIC',
-            'capability_code' => 'org.unit.manage',
+            'capability_code' => 'people.employee.read',
             'anchor_type' => 'ORG_UNIT',
             'anchor_id' => 7,
         ]);
         $this->assertSame(
-            ['org.unit.manage', 'people.employee.manage'],
+            ['iam.role.manage', 'people.employee.manage', 'people.employee.read'],
             RoleCapability::query()
                 ->where('role_code', 'TEMP_ATOMIC')
                 ->orderBy('capability_code')
@@ -80,12 +89,21 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         [$headers] = $this->roleManager();
         $headers['Idempotency-Key'] = 'role-authorization-'.substr(hash('sha256', $this->name()), 0, 16);
-        $this->customRole('TEMP_ANCHORLESS');
+        $role = $this->customRole('TEMP_ANCHORLESS');
         RolePage::query()->create(['role_code' => 'TEMP_ANCHORLESS', 'page_code' => 'hr-employees', 'created_at' => now()]);
+        $auditBefore = DB::table('audit_events')->count();
 
         $this->putJson('/v1/roles/TEMP_ANCHORLESS/authorization', [
-            'pages' => ['hr-departments', 'hr-employees', 'system-roles'],
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-departments'],
             'capabilities' => [
+                [
+                    'capability' => 'org.unit.read',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
+                    'field_profile' => 'P1_INTERNAL',
+                ],
                 [
                     'capability' => 'org.unit.manage',
                     'anchor_type' => 'ORG_UNIT',
@@ -97,9 +115,11 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             ->assertStatus(422)
             ->assertJsonPath('data.reason', 'CAPABILITY_ANCHOR_ID_REQUIRED');
 
-        $this->assertDatabaseHas('role_pages', ['role_code' => 'TEMP_ANCHORLESS', 'page_code' => 'hr-employees']);
-        $this->assertDatabaseMissing('role_pages', ['role_code' => 'TEMP_ANCHORLESS', 'page_code' => 'system-roles']);
+        $this->assertSame(['hr-employees'], RolePage::query()
+            ->where('role_code', 'TEMP_ANCHORLESS')->pluck('page_code')->all());
         $this->assertSame(0, RoleCapability::query()->where('role_code', 'TEMP_ANCHORLESS')->count());
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertSame($auditBefore, DB::table('audit_events')->count());
     }
 
     public function test_action_capability_requires_its_page_and_the_whole_request_rolls_back(): void
@@ -111,14 +131,21 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         RolePage::query()->create(['role_code' => 'TEMP_PAGE_ONLY', 'page_code' => 'hr-employees', 'created_at' => now()]);
 
         $this->putJson('/v1/roles/TEMP_PAGE_ONLY/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
             'capabilities' => [
                 [
-                    'capability' => 'people.employee.manage',
+                    'capability' => 'iam.role.manage',
                     'anchor_type' => 'COMPANY',
                     'anchor_id' => null,
                     'field_profile' => 'P1_INTERNAL',
-                    'page_code' => 'hr-employees',
+                ],
+                [
+                    'capability' => 'iam.page.create',
+                    'anchor_type' => 'COMPANY',
+                    'anchor_id' => null,
+                    'field_profile' => 'P1_INTERNAL',
                 ],
             ],
             'reason' => 'Synthetic missing action page',
@@ -139,6 +166,8 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $headers['Idempotency-Key'] = 'role-authorization-'.substr(hash('sha256', $this->name()), 0, 16);
 
         $this->putJson('/v1/roles/SUPER_ADMIN/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
             'capabilities' => [],
             'reason' => 'Synthetic template mutation',
@@ -184,8 +213,15 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         ]);
 
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [
-            'pages' => ['hr-employees', 'hr-departments'],
-            'capabilities' => [],
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [[
+                'capability' => 'people.employee.read',
+                'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
             'reason' => 'Synthetic single replay authorization.',
         ], [...$headers, 'Idempotency-Key' => 'role-one-replay'])->assertOk();
 
@@ -199,7 +235,9 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $role = $this->customRole('TEMP_LONG_PARAMETER');
 
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [
-            'pages' => ['workspace'],
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::ORG_UNIT->value,
@@ -213,6 +251,182 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->assertSame(0, RoleCapability::query()
             ->where('role_code', $role->code)
             ->count());
+    }
+
+    public function test_authorization_requires_expected_catalog_versions_and_idempotency_key(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_REQUIRED_VERSIONS');
+        $headers['Idempotency-Key'] = 'role-required-versions';
+
+        $readGrant = [[
+            'capability' => 'people.employee.read',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => null,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]];
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => $readGrant,
+        ], $headers)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['expected_version'], 'data.fields');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'pages' => ['hr-employees'],
+            'capabilities' => $readGrant,
+        ], $headers)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['catalog_version'], 'data.fields');
+
+        unset($headers['Idempotency-Key']);
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => $readGrant,
+        ], $headers)
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'IDEMPOTENCY_KEY_REQUIRED');
+
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_each_selected_page_requires_its_read_grant(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_MISSING_PAGE_READ');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [],
+            'reason' => 'Synthetic missing page read.',
+        ], [...$headers, 'Idempotency-Key' => 'role-missing-page-read'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'PAGE_READ_REQUIRED');
+
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_same_capability_can_be_granted_for_two_org_units(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_TWO_ORG_UNITS');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [
+                [
+                    'capability' => 'people.employee.read',
+                    'anchor_type' => AnchorType::ORG_UNIT->value,
+                    'anchor_mode' => 'FIXED',
+                    'anchor_id' => 7,
+                    'field_profile' => FieldProfile::P1_INTERNAL->value,
+                ],
+                [
+                    'capability' => 'people.employee.read',
+                    'anchor_type' => AnchorType::ORG_UNIT->value,
+                    'anchor_mode' => 'FIXED',
+                    'anchor_id' => 8,
+                    'field_profile' => FieldProfile::P1_INTERNAL->value,
+                ],
+            ],
+            'reason' => 'Synthetic two organization ranges.',
+        ], [...$headers, 'Idempotency-Key' => 'role-two-org-units'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2);
+
+        $this->assertSame([7, 8], RoleCapability::query()
+            ->where('role_code', $role->code)
+            ->where('capability_code', 'people.employee.read')
+            ->orderBy('anchor_id')
+            ->pluck('anchor_id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all());
+    }
+
+    public function test_duplicate_capability_anchor_tuple_is_rejected_without_writes(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_DUPLICATE_TUPLE');
+        $grant = [
+            'capability' => 'people.employee.read',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_mode' => 'FIXED',
+            'anchor_id' => 7,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ];
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [$grant, $grant],
+            'reason' => 'Synthetic duplicate grant.',
+        ], [...$headers, 'Idempotency-Key' => 'role-duplicate-tuple'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'DUPLICATE_CAPABILITY_GRANT');
+
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_successful_authorization_writes_one_role_audit_event(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_SINGLE_AUDIT');
+        $headers['Idempotency-Key'] = 'role-single-audit';
+        $payload = [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'capabilities' => [[
+                'capability' => 'people.employee.read',
+                'anchor_type' => AnchorType::COMPANY->value,
+                'anchor_mode' => 'FIXED',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic single role audit.',
+        ];
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', $payload, $headers)
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2);
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', $payload, $headers)
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true');
+
+        $this->assertSame(1, DB::table('audit_events')
+            ->where('action', 'iam.role.authorization.changed')
+            ->where('aggregate_type', 'role')
+            ->where('aggregate_id', $role->code)
+            ->count());
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
     }
 
     /**

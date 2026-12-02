@@ -4604,11 +4604,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a role's page grants with catalogue details */
+        /**
+         * Read a role's unified page, capability, scope and field authorization
+         * @description Compatibility read for the role workbench. It returns selected page details, the role version and every role capability grant from the same authorization selection used by the atomic write.
+         */
         get: operations["getRolePages"];
         /**
-         * Replace a custom role's page grants and replay affected users
-         * @description Template roles are code-owned and return 409.
+         * Retired split role page write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_pages or replaying users. Use PUT /v1/roles/{id}/authorization for the single atomic page, capability, scope and field write path.
          */
         put: operations["replaceRolePages"];
         post?: never;
@@ -4627,8 +4631,9 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace an exception role's capability selections
-         * @description Template roles are code-owned and return 409.
+         * Retired split role capability write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_capabilities or replaying users. Use PUT /v1/roles/{id}/authorization for atomic authorization.
          */
         put: operations["replaceRoleCapabilities"];
         post?: never;
@@ -8385,10 +8390,37 @@ export interface components {
             };
             request_id: string;
         };
+        RoleLegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+                /** @constant */
+                role_pages_written: false;
+                /** @constant */
+                role_capabilities_written: false;
+            };
+            request_id: string;
+        };
         RoleCapabilityGrant: {
             capability: string;
-            anchor_type: string;
-            field_profile: string;
+            /** @enum {string} */
+            anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "COMPANY" | "CASE" | "PAYROLL_RUN";
+            /**
+             * @description FIXED binds a concrete anchor id when the anchor type requires one. BINDING stores a parameter key and resolves concrete anchors when the role is assigned to a user.
+             * @default FIXED
+             * @enum {string}
+             */
+            anchor_mode: "FIXED" | "BINDING";
+            /** @description Derived from anchor_id for FIXED; required for BINDING. */
+            anchor_key?: string;
+            /** @description Concrete anchor id for FIXED grants that require identity. */
+            anchor_id?: number | null;
+            /** @enum {string} */
+            field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
         };
         RoleDefinition: {
             code: string;
@@ -8439,8 +8471,10 @@ export interface components {
         };
         RolePageData: {
             role_code: string;
+            version: number;
             pages: components["schemas"]["RolePage"][];
             page_codes: string[];
+            capabilities: components["schemas"]["RoleCapabilityGrant"][];
         };
         RolePageReplaceRequest: {
             pages: string[];
@@ -9809,18 +9843,14 @@ export interface components {
             purpose: string;
         };
         RoleAuthorizationRequest: {
+            /** @description Required role version. A stale value returns 409 ROLE_AUTHORIZATION_VERSION_CONFLICT without writing. */
+            expected_version: number;
+            /** @description Required published IAM catalog version. A stale value returns 409 CATALOG_VERSION_CONFLICT without writing. */
+            catalog_version: number;
+            /** @description Assignable, published page codes selected for the role. */
             pages: string[];
-            capabilities: {
-                capability: string;
-                /** @enum {string} */
-                anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "COMPANY" | "CASE" | "PAYROLL_RUN";
-                /** @enum {string} */
-                field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
-                /** @description Required when the capability is a page action. */
-                page_code?: string;
-            }[];
-            /** @description Required by new clients; stale values return 409 ROLE_AUTHORIZATION_VERSION_CONFLICT. */
-            expected_version?: number;
+            /** @description Action, scope and field grants. Every selected page read must be present; every page action must belong to a granted page or a registered service action. */
+            capabilities: components["schemas"]["RoleCapabilityGrant"][];
             reason?: string | null;
         };
         RoleCapabilitiesRequest: {
@@ -20069,35 +20099,25 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RolePageReplaceRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Page grants replaced */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Split page write retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["RolePageData"];
-                    };
+                    "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -20106,35 +20126,25 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleCapabilitiesRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Capabilities replaced */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Split capability write retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["RoleDefinition"];
-                    };
+                    "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

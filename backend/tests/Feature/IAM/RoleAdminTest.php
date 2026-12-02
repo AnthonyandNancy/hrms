@@ -131,10 +131,14 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'created_at' => $this->clock->now(),
         ]);
 
-        $this->putJson('/v1/roles/TEMP_OVERRIDE/capabilities', [
+        $this->putJson('/v1/roles/TEMP_OVERRIDE/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
             'capabilities' => [
-                ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL'],
+                ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL'],
             ],
+            'reason' => 'Synthetic capability override.',
         ], ['Idempotency-Key' => 'role-cap-1'] + $headers)->assertOk();
 
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'TEMP_OVERRIDE', 'capability_code' => 'people.employee.read']);
@@ -165,8 +169,14 @@ final class RoleAdminTest extends AuthorizationTestSupport
                 ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL'],
             ],
         ], ['Idempotency-Key' => 'role-protected-1', 'X-CSRF-Token' => $auth['csrf']])
-            ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'PROTECTED_ROLE_IMMUTABLE');
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
+
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => 'SUPER_ADMIN',
+            'capability_code' => 'people.employee.read',
+        ]);
     }
 
     public function test_super_admin_code_is_reserved_for_normal_role_creation(): void
@@ -215,6 +225,13 @@ final class RoleAdminTest extends AuthorizationTestSupport
             ->assertJsonPath('data.reason', 'ROLE_CODE_RESERVED');
 
         $this->assertDatabaseMissing('roles', ['code' => 'SUPER_ADMIN']);
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
     }
 
     private function roleManager(): User
