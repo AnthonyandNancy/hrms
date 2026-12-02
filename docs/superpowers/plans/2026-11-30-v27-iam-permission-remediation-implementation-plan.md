@@ -2523,3 +2523,13 @@ Verification:
   - Modify 直接耦合 tests：`V27PagePermissionApiTest.php`、`V27PermissionAdminApiTest.php`、`V27PageAdminApiTest.php`、`V27CatalogSyncTest.php`、`V27CapabilityCatalogTest.php`（仅必要回归与 PHPStan typed fixture）。
   - 不改 OpenAPI intent；如需 response 新字段，沿用已有 object `additionalProperties`。若需上述清单之外文件，先停止并报告。
 - 风险与验证：不改变 Step 9 role lifecycle 写事务、不改变 Step 10 user-role UI 或业务算法/薪资；preview 保持零业务写入；首次发布 materialization 与后续 DB relation preservation 明确分层。运行 Step 8 exact/coupled suite、contract suites、相关 page-admin/catalog-sync tests、`capability:audit`、`arch:test`、`pnpm actions:check`、OpenAPI lint/validate/check、targeted Pint/PHPStan（含上述 tests）与 `git diff --check`；完整 `gate:all`/Playwright 标记 NOT RUN。
+
+### Adjustment 16b — Step 6 archived branch records (imported during branch consolidation)
+
+- 状态：由 `v27-step6-auth` 分支既有提交记录导入；编号重排以避免与集成分支 Adjustment 16/16a 冲突，未改变任何实现。
+- 原计划：Step 6 只修改 `RoleAdminService`、`RolePageService`，并更新 AdminProtection/Snapshot replay 两组测试。
+- 新发现（存档）：`AuthorizationAdminController::roles()` 曾按已删除的 `roles.is_template` 排序并读取该字段；RoleAdmin/RolePage 现有 API 测试仍以旧 template 语义和未 seed 的预置角色为 fixture。修复方式为角色列表改读 `kind/status/protected` 并由 `roleRow()` 统一输出，不新增 Step 7+ 路由或 UI。
+- 安全边界（存档）：legacy 路由仍可绕过 Step 6 服务层重建。修复覆盖用户角色撤销主键误用、legacy role store/copy/capability、user-role 分配、direct binding create/destroy 的 actor-aware guard，`assignRole` 改走 materializer，snapshot 不再复活空 `source_binding_key` 的 ROLE 行，禁用用户 rematerialize 删除后重建，RoleAuthorization 仅 replay 一次，BINDING 分配校验真实 anchor 与有效期。
+- 直接耦合范围（存档）：`UserAdminController`、`RoleAdminController`、`AuthorizationAdminController`、`RoleAuthorizationController`、`Role` 模型、`V27LegacyIamBoundaryTest`、`V27AuthorizationMaterializerTest`、`V27AdminProtectionTest`、`AuthorizationSnapshotReplayTest`、`SodRiskAcknowledgementTest`、`RoleAuthorizationApiTest`、`UserRoleAssignmentApiTest`、`ConcurrencyTest`。
+- 风险与验证（存档）：新增 audit/preview 与 legacy source-key repair；业务日有效性统一；BINDING 校验真实 anchor id 与 assignment window。当时记录运行 Step 6 required suite、coupled RoleAdmin/RolePage/UserRole/RoleAssignment/SOD tests、`arch:test`、Pint/PHPStan、`actions:check`；OpenAPI/frontend role response 与 MySQL 行锁并发实证标记 BLOCKED，交由 Step 9/12。
+- 集成结论：上述实现已全部包含在当前集成分支中；本次合并仅补充历史记录，未重复应用补丁。
