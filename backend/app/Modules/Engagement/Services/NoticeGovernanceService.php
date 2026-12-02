@@ -681,33 +681,58 @@ final class NoticeGovernanceService
     public function restore(Principal $principal, int $noticeId, string $businessDate): array
     {
         $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
-        $notice = $this->manageable($principal, $noticeId, $today);
 
-        if ($notice->status !== Notice::STATUS_ARCHIVED) {
-            throw new ConflictException('Only an archived notice can be restored.', [
-                'reason' => 'NOTICE_NOT_ARCHIVED',
-                'status' => (string) $notice->status,
-            ]);
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        $restored = (string) ($notice->archive_previous_status ?: Notice::STATUS_DRAFT);
-        $notice->forceFill([
-            'status' => $restored,
-            'archived_at' => null,
-            'archived_by' => null,
-            'archive_previous_status' => null,
-            'archive_reason' => null,
-        ])->save();
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $this->audit->record(
-            actorUserId: $principal->userId(),
-            action: 'engagement.notice.restored',
-            aggregateType: 'notice',
-            aggregateId: (int) $notice->id,
-            after: ['status' => $restored],
-        );
+            if ($notice->status !== Notice::STATUS_ARCHIVED) {
+                throw new ConflictException('Only an archived notice can be restored.', [
+                    'reason' => 'NOTICE_NOT_ARCHIVED',
+                    'status' => (string) $notice->status,
+                ]);
+            }
 
-        return $this->noticesPayload($principal, $notice->refresh(), $today);
+            $restored = (string) $notice->archive_previous_status;
+            $restorableStatuses = [
+                Notice::STATUS_DRAFT,
+                Notice::STATUS_PENDING_APPROVAL,
+                Notice::STATUS_APPROVED,
+                Notice::STATUS_REJECTED,
+                Notice::STATUS_PUBLISHED,
+                Notice::STATUS_RETRACTED,
+            ];
+
+            if (! in_array($restored, $restorableStatuses, true)) {
+                throw new ConflictException('The archived notice has no recognized prior-state provenance.', [
+                    'reason' => 'NOTICE_ARCHIVE_PROVENANCE_UNKNOWN',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+            $notice->forceFill([
+                'status' => $restored,
+                'archived_at' => null,
+                'archived_by' => null,
+                'archive_previous_status' => null,
+                'archive_reason' => null,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.restored',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                after: ['status' => $restored],
+            );
+
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
     }
 
     /**
