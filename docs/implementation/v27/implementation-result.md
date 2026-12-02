@@ -6,9 +6,9 @@ Date: 2026-12-02 (Asia/Singapore)
 
 ## Scope and integration status
 
-- Integration worktree: `v27-iam-remediation`, branch `v27-iam-remediation`, discovery baseline `46dccb38`, current HEAD at report update `5bff2322169292a6511b8bc6172be4ce167f8af5`.
-- `main` was not changed. Last recorded verified `main` was `e0cd9060` (not re-queried in this continuation).
-- No push or merge to `main` was made. This is deliberate: unresolved P1/P2 findings, stale/unintegrated contracts, and uncommitted worktrees remain.
+- Integration worktree: `v27-iam-remediation`, branch `v27-iam-remediation`, discovery baseline `46dccb38`.
+- Coding execution baseline (2026-12-02): the branch started at `91d7a006`; `main` was `e0cd9060`; the integration merge is `b4dcea40`.
+- `main` was not changed. No push or merge to `main` was made. This is deliberate: unresolved P1/P2 findings, stale/unintegrated contracts, and uncommitted worktrees remain.
 - Step 12's approved follow-up is committed only on its isolated branch: `v27-step12-ui` commit `739f6226` (`fix(iam): close Step12 backend review findings`). It has not been merged into the integration worktree.
 - Step 14's reviewed frontend follow-ups are committed only on `v27-step14-users-ui` through `fa8633c0`; they have not been merged into the integration worktree.
 - Step 15 changes remain uncommitted in the integration worktree. The pre-existing plan-file edit is not staged and is outside the Step 15 code patch.
