@@ -12,11 +12,11 @@ const resourcePut = vi.hoisted(() => vi.fn())
 vi.mock('@/api/resourceClient', () => ({ resourceGet, resourcePut }))
 
 const current = [
-  { binding_id: '01JDEPARTMENT00000000000021', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }], valid_from: '2026-01-01T00:00:00Z', valid_to: null, granted_by: 4, reason: '合成授权一', source: 'USER_ROLE', row_version: 3 },
-  { binding_id: '01JDEPARTMENT00000000000035', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 35 }], valid_from: '2026-01-01T00:00:00Z', valid_to: null, granted_by: 4, reason: '合成授权二', source: 'USER_ROLE', row_version: 3 },
+  { binding_id: '01JDEPARTMENT00000000000021', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权一', source: 'USER_ROLE', row_version: 3 },
+  { binding_id: '01JDEPARTMENT00000000000035', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 35 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权二', source: 'USER_ROLE', row_version: 3 },
 ]
 const currentForOtherUser = (id: string) => ({ ...current[0]!, binding_id: id })
-const history = [{ ...current[0]!, binding_id: '01JDEPARTMENTHISTORY000000001', state: 'REVOKED', valid_from: '2025-11-01T00:00:00Z', valid_to: '2025-12-01T00:00:00Z' }]
+const history = [{ ...current[0]!, binding_id: '01JDEPARTMENTHISTORY000000001', state: 'REVOKED', valid_from: '2025-11-01', valid_to: '2025-12-01' }]
 const currentForValidation = (suffix: string) => current.map((row, index) => ({ ...row, binding_id: `01JVALIDATION${suffix}${String(index + 1).padStart(16, '0')}` }))
 function makePickerStub(name: string) {
   // eslint-disable-next-line vue/one-component-per-file -- semantic picker test doubles
@@ -62,8 +62,8 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.text()).toContain('合成员工')
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-history-row"]')).toHaveLength(1)
-    expect(wrapper.text()).toContain('有效期起（UTC）')
-    expect((wrapper.get('[data-testid="binding-from-0"]') as unknown as { element: HTMLInputElement }).element.value).toBe('2026-01-01T00:00')
+    expect(wrapper.text()).toContain('有效期起（UTC 日期）')
+    expect((wrapper.get('[data-testid="binding-from-0"]') as unknown as { element: HTMLInputElement }).element.value).toBe('2026-01-01')
     expect(wrapper.text()).toContain('部门及子部门')
   })
   it('renders and saves a scoped role when the user has no current bindings', async () => {
@@ -88,7 +88,7 @@ describe('V2.7 role binding editor', () => {
       expected_version: 7, catalog_version: 14, reason: '添加合成部门授权',
       bindings: [expect.objectContaining({
         role_code: 'HR', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }],
-        valid_from: expect.stringMatching(/Z$/), valid_to: null,
+        valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), valid_to: null,
       })],
     })
     expect(body.bindings[0]).not.toHaveProperty('binding_id')
@@ -97,10 +97,10 @@ describe('V2.7 role binding editor', () => {
   it('rejects impossible UTC calendar dates instead of rolling them forward', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-02-30T10:00')
+    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-02-30')
     await wrapper.get('[data-testid="role-reason"]').setValue('拒绝无效日期')
     await wrapper.get('[data-testid="save"]').trigger('click')
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效的 UTC 日期时间')
+    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效的 YYYY-MM-DD 日期')
     expect(resourcePut).not.toHaveBeenCalled()
   })
 
@@ -108,13 +108,14 @@ describe('V2.7 role binding editor', () => {
     resourceGet.mockResolvedValueOnce({
       user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12,
       current: [
-        { ...current[0]!, valid_from: '2026-01-01T00:00:00Z', valid_to: '2026-01-01T02:00:00Z' },
-        { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01T01:00:00Z', valid_to: null },
+        { ...current[0]!, valid_from: '2026-01-01', valid_to: '2026-01-02' },
+        { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01', valid_to: null },
       ], history: [],
     })
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-1"]').setValue('2026-01-01T01:30')
+    await wrapper.get('[data-testid="binding-from-1"]').setValue('2026-01-01')
+    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('检测UTC时间重叠')
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
@@ -200,14 +201,14 @@ describe('V2.7 role binding editor', () => {
       { ...validResponse, current: currentForValidation('DUPLICATE'), history: [{ ...history[0]!, binding_id: currentForValidation('DUPLICATE')[0]!.binding_id }] },
       { ...validResponse, history: [{ ...history[0]!, binding_id: current[0]!.binding_id }] },
       { ...validResponse, current: [{ ...current[0]!, valid_from: 'not-a-date' }] },
-      { ...validResponse, current: [{ ...current[0]!, valid_from: '2026-02-30T00:00:00Z' }] },
-      { ...validResponse, current: [{ ...current[0]!, valid_to: '2026-02-30T00:00:00Z' }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_from: '2026-02-30' }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_to: '2026-02-30' }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: {} }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: '', anchor_type: 'ORG_UNIT', anchor_id: 1 }] }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'COMPANY', anchor_id: 1 }] }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: null }] }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: 1 }, { key: 'x', anchor_type: 'CASE', anchor_id: 1 }] }] },
-      { ...validResponse, current: [{ ...current[0]!, valid_to: '2025-12-31T00:00:00Z' }] },
+      { ...validResponse, current: [{ ...current[0]!, valid_to: '2025-12-31' }] },
       { ...validResponse, history: [{ ...history[0]!, valid_from: 'not-a-date' }] },
       { ...validResponse, user: { ...validResponse.user, id: '12' } },
       { ...validResponse, user: { ...validResponse.user, display_name: '' } },
@@ -340,39 +341,25 @@ describe('V2.7 role binding editor', () => {
       { key: 'department_primary', anchor_type: 'ORG_UNIT' as const, anchor_id: 21 },
       { key: 'department_secondary', anchor_type: 'ORG_UNIT' as const, anchor_id: 35 },
     ]
-    const first = { ...current[0]!, parameters: params, valid_from: '2026-01-01T00:00:00Z', valid_to: '2026-01-02T00:00:00Z' }
+    const first = { ...current[0]!, parameters: params, valid_from: '2026-01-01', valid_to: '2026-01-02' }
     const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', parameters: [
       { key: 'secondary_alias', anchor_type: 'ORG_UNIT' as const, anchor_id: 35 },
       { key: 'primary_alias', anchor_type: 'ORG_UNIT' as const, anchor_id: 21 },
-    ], valid_from: '2026-01-01T12:00:00Z', valid_to: null }
+    ], valid_from: '2026-01-01', valid_to: null }
     const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: 'anchor语义合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-1"]').setValue('2026-01-01T13:00')
-    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-01T23:00')
+    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('只修改别名键但anchor相同')
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
     expect(resourcePut).not.toHaveBeenCalled()
   })
 
-  it('accepts an untouched sub-minute binding interval while replacing another binding', async () => {
-    const precise = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '亚分钟合成' }, expected_version: 3, catalog_version: 12, current: [precise, currentForOtherUser('01JDEPARTMENTOTHER000000000001')], history: [] })
-    const wrapper = mountDrawer()
-    await flushPromises()
-    await wrapper.get('[data-testid="binding-remove-1"]').trigger('click')
-    await wrapper.get('[data-testid="role-reason"]').setValue('移除第二实例而保留短期授权')
-    await wrapper.get('[data-testid="save"]').trigger('click')
-    await flushPromises()
-    expect(resourcePut).toHaveBeenCalledTimes(1)
-    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ valid_from: precise.valid_from, valid_to: precise.valid_to })])
-  })
-
   it('allows adjacent half-open intervals with a shared endpoint', async () => {
-    const first = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
-    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01T00:00:56.789Z', valid_to: '2026-01-01T00:00:59.999Z' }
+    const first = { ...current[0]!, valid_from: '2026-01-01', valid_to: '2026-01-02' }
+    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-02', valid_to: '2026-01-03' }
     const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '边界合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
     const wrapper = mountDrawer()
@@ -386,24 +373,8 @@ describe('V2.7 role binding editor', () => {
     expect(resourcePut.mock.calls[0]?.[1].bindings).toHaveLength(2)
   })
 
-  it('does not treat distinct precise windows in the same minute as overlapping', async () => {
-    const first = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T00:00:56.789Z' }
-    const second = { ...current[0]!, binding_id: '01JDEPARTMENTSECOND0000000001', valid_from: '2026-01-01T00:00:57.000Z', valid_to: '2026-01-01T00:00:59.999Z' }
-    const third = { ...current[1]!, role_code: 'OTHER', binding_id: '01JDEPARTMENTTHIRD000000000001' }
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '同分钟合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
-    const wrapper = mountDrawer()
-    await flushPromises()
-    await wrapper.get('[data-testid="binding-remove-2"]').trigger('click')
-    await wrapper.get('[data-testid="role-reason"]').setValue('仅删除其他角色实例')
-    await wrapper.get('[data-testid="save"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(false)
-    expect(resourcePut).toHaveBeenCalledTimes(1)
-    expect(resourcePut.mock.calls[0]?.[1].bindings).toHaveLength(2)
-  })
-
   it('clearing an existing expiration sends null for an open-ended binding', async () => {
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12, current: [{ ...current[0]!, valid_to: '2026-12-31T00:00:00Z' }], history: [] })
+    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12, current: [{ ...current[0]!, valid_to: '2026-12-31' }], history: [] })
     const wrapper = mountDrawer()
     await flushPromises()
     await wrapper.get('[data-testid="binding-to-0"]').setValue('')
@@ -426,29 +397,14 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.find('[data-testid="role-history"]').exists()).toBe(false)
   })
 
-  it('preserves seconds and milliseconds for an untouched retained binding', async () => {
-    const precise = { ...current[0]!, valid_from: '2026-01-01T00:00:12.345Z', valid_to: '2026-01-01T12:34:56.789Z' }
-    resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12, current: [precise, current[1]!], history })
+  it('serializes a changed strict UTC date', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-remove-1"]').trigger('click')
-    await wrapper.get('[data-testid="role-reason"]').setValue('移除另一个实例')
-    await wrapper.get('[data-testid="save"]').trigger('click')
-    await flushPromises()
-    expect(resourcePut).toHaveBeenCalledTimes(1)
-    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({
-      binding_id: precise.binding_id, valid_from: precise.valid_from, valid_to: precise.valid_to,
-    })])
-  })
-
-  it('serializes a changed UTC minute without losing the Z suffix', async () => {
-    const wrapper = mountDrawer()
-    await flushPromises()
-    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-01-01T00:01')
+    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-01-02')
     await wrapper.get('[data-testid="role-reason"]').setValue('调整授权起始时间')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
-    expect(resourcePut.mock.calls[0]?.[1].bindings[0]).toMatchObject({ valid_from: '2026-01-01T00:01:00.000Z' })
+    expect(resourcePut.mock.calls[0]?.[1].bindings[0]).toMatchObject({ valid_from: '2026-01-02' })
   })
 
   it('sends only the retained binding in one whole replacement PUT with both versions and reason', async () => {
@@ -462,7 +418,7 @@ describe('V2.7 role binding editor', () => {
     expect(resourcePut.mock.calls[0]).toEqual(['/v1/users/12/role-bindings', {
       expected_version: 3, catalog_version: 12, bindings: [{
         binding_id: current[1]!.binding_id, role_code: 'HR', parameters: current[1]!.parameters,
-        valid_from: '2026-01-01T00:00:00Z', valid_to: null,
+        valid_from: '2026-01-01', valid_to: null,
       }], reason: '撤销合成部门一',
     }, expect.objectContaining({ idempotencyKey: expect.any(String) })])
   })

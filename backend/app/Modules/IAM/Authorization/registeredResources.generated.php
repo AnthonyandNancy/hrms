@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '33db4cebc5a2a40459b5c17b29187eb1009436e3478d8ce222b8d8c45fadcc9d',
+    'registry_digest' => 'e17a88bead30024dd43589ab5c173bdc887c6512ff8aa21e194fd96b638ba133',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -1674,6 +1674,10 @@ return [
                 'GET /v1/me/permissions',
                 'POST /v1/users',
                 'PATCH /v1/users/{id}',
+                'POST /v1/users/{id}/disable',
+                'POST /v1/users/{id}/enable',
+                'POST /v1/users/{id}/reset-password',
+                'POST /v1/users/{id}/revoke-sessions',
                 'GET /v1/users/{id}/role-bindings',
                 'PUT /v1/users/{id}/role-bindings',
                 'GET /v1/users/{id}/bindings',
@@ -1694,10 +1698,34 @@ return [
                     'label' => '新增用户',
                 ],
                 [
-                    'action_key' => 'system.users.update',
+                    'action_key' => 'system.users.disable',
+                    'capability_code' => 'iam.user.disable',
+                    'api' => 'POST /v1/users/{id}/disable',
+                    'label' => '停用用户',
+                ],
+                [
+                    'action_key' => 'system.users.edit',
                     'capability_code' => 'iam.user.manage',
                     'api' => 'PATCH /v1/users/{id}',
                     'label' => '编辑用户',
+                ],
+                [
+                    'action_key' => 'system.users.enable',
+                    'capability_code' => 'iam.user.update',
+                    'api' => 'POST /v1/users/{id}/enable',
+                    'label' => '启用用户',
+                ],
+                [
+                    'action_key' => 'system.users.reset-password',
+                    'capability_code' => 'iam.user.reset-password',
+                    'api' => 'POST /v1/users/{id}/reset-password',
+                    'label' => '重置密码',
+                ],
+                [
+                    'action_key' => 'system.users.revoke-sessions',
+                    'capability_code' => 'iam.user.revoke-session',
+                    'api' => 'POST /v1/users/{id}/revoke-sessions',
+                    'label' => '撤销全部会话',
                 ],
             ],
         ],
@@ -4508,6 +4536,30 @@ return [
             'api' => 'POST /v1/users/{id}/bindings',
             'capability_codes' => [
                 'iam.binding.manage',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/users/{id}/disable',
+            'capability_codes' => [
+                'iam.user.disable',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/users/{id}/enable',
+            'capability_codes' => [
+                'iam.user.update',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/users/{id}/reset-password',
+            'capability_codes' => [
+                'iam.user.reset-password',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/users/{id}/revoke-sessions',
+            'capability_codes' => [
+                'iam.user.revoke-session',
             ],
         ],
         [

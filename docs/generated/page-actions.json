@@ -2256,7 +2256,21 @@
       },
       {
         "pageCode": "system-users",
-        "key": "system.users.update",
+        "key": "system.users.disable",
+        "label": "停用用户",
+        "capability": "iam.user.disable",
+        "api": "POST /v1/users/{id}/disable",
+        "ui": "danger",
+        "confirm": "danger",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-users",
+        "key": "system.users.edit",
         "label": "编辑用户",
         "capability": "iam.user.manage",
         "api": "PATCH /v1/users/{id}",
@@ -2266,6 +2280,48 @@
         "anchorTypes": [
           "ORG_UNIT",
           "ORG_SUBTREE",
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-users",
+        "key": "system.users.enable",
+        "label": "启用用户",
+        "capability": "iam.user.update",
+        "api": "POST /v1/users/{id}/enable",
+        "ui": "secondary",
+        "confirm": "none",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-users",
+        "key": "system.users.reset-password",
+        "label": "重置密码",
+        "capability": "iam.user.reset-password",
+        "api": "POST /v1/users/{id}/reset-password",
+        "ui": "danger",
+        "confirm": "danger",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
+          "COMPANY"
+        ],
+        "fieldProfileMax": "P1_INTERNAL"
+      },
+      {
+        "pageCode": "system-users",
+        "key": "system.users.revoke-sessions",
+        "label": "撤销全部会话",
+        "capability": "iam.user.revoke-session",
+        "api": "POST /v1/users/{id}/revoke-sessions",
+        "ui": "danger",
+        "confirm": "danger",
+        "disposition": "PAGE_ACTION",
+        "anchorTypes": [
           "COMPANY"
         ],
         "fieldProfileMax": "P1_INTERNAL"

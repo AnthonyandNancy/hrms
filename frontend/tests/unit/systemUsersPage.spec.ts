@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import SystemUsersPage from '@/modules/platform/pages/SystemUsersPage.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const resourceGet = vi.fn()
 const resourcePost = vi.fn()
@@ -34,7 +35,7 @@ const users = [
     mfa_enrolled: true,
     auth_version: 3,
     last_login_at: '2026-11-25T02:10:00Z',
-    roles: [{ role_code: 'HR_SPECIALIST', valid_from: '2026-01-01T00:00:00Z', valid_to: '2027-01-01T00:00:00Z' }],
+    roles: [{ role_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: '2027-01-01' }],
     employment_binding: {
       employment_id: 88,
       employee_no: 'E1001',
@@ -77,6 +78,15 @@ const preview = {
 }
 
 const ALL_CAPABILITIES = ['iam.user.read', 'iam.user.manage', 'iam.role.manage', 'people.employee.read']
+const ALL_USER_ACTION_KEYS = [
+  'system.users.assign.roles',
+  'system.users.create',
+  'system.users.edit',
+  'system.users.disable',
+  'system.users.enable',
+  'system.users.reset-password',
+  'system.users.revoke-sessions',
+]
 
 // Overlays need a teleport-free DOM in jsdom. These stubs expose the same
 // slot contract as the real components so user-visible behavior stays testable.
@@ -115,7 +125,12 @@ const OverlayStub = defineComponent({
 function sessionWith(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities, principal: { userId: 1, tenantTimezone: 'Asia/Shanghai' } as never })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { 'system-users': capabilities.includes('iam.user.manage') ? ALL_USER_ACTION_KEYS : [] },
+    principal: { userId: 1, tenantTimezone: 'Asia/Shanghai' } as never,
+  })
 }
 
 beforeEach(() => {
@@ -313,7 +328,7 @@ describe('system users permissions management', () => {
     expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users/12/role-bindings')).toHaveLength(1)
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    await wrapper.get('[data-testid="binding-to-0"]').setValue('2027-02-01T00:00')
+    await wrapper.get('[data-testid="binding-to-0"]').setValue('2027-02-01')
     await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic atomic assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -322,7 +337,7 @@ describe('system users permissions management', () => {
     expect(resourcePut.mock.calls[0]?.[1]).toMatchObject({
       expected_version: 3, catalog_version: 12, reason: 'Synthetic atomic assignment',
       bindings: [expect.objectContaining({
-        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01T00:00:00Z', valid_to: '2027-02-01T00:00:00.000Z',
+        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01', valid_to: '2027-02-01',
       })],
     })
     expect(resourcePut.mock.calls[0]?.[2]).toMatchObject({ idempotencyKey: expect.any(String) })
@@ -445,6 +460,55 @@ describe('system users permissions management', () => {
     expect(wrapper.find('[data-testid="user-username"]').exists()).toBe(false)
   })
 
+  it('edits display name and email through the dedicated profile dialog', async () => {
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="user-edit"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="user-edit-display-name"]').setValue('爱丽丝（更新）')
+    await wrapper.get('[data-testid="user-edit-email"]').setValue('alice.updated@example.test')
+    await wrapper.get('[data-testid="user-edit-reason"]').setValue('Synthetic profile update')
+    const dialog = wrapper.findAllComponents(FormDialog).find((entry) => entry.props('title') === '编辑用户')
+    expect(dialog).toBeDefined()
+    dialog?.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(resourcePatch).toHaveBeenCalledWith(
+      '/v1/users/12',
+      {
+        display_name: '爱丽丝（更新）',
+        email: 'alice.updated@example.test',
+        reason: 'Synthetic profile update',
+      },
+      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-edit-12') }),
+    )
+    expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(2)
+  })
+
+  it('resets a password through the dedicated dialog without rendering the old password', async () => {
+    const wrapper = await mountPage()
+    await wrapper.find('.el-table__body [data-testid="user-reset-password-action"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.get('[data-testid="user-reset-password"]').setValue('New-Synthetic-Password-9!')
+    await wrapper.get('[data-testid="user-reset-password-confirm"]').setValue('New-Synthetic-Password-9!')
+    await wrapper.get('[data-testid="user-reset-reason"]').setValue('Synthetic password reset')
+    const dialog = wrapper.findAllComponents(FormDialog).find((entry) => entry.props('title') === '重置用户密码')
+    expect(dialog).toBeDefined()
+    expect(dialog?.text()).not.toContain('旧密码：')
+    dialog?.vm.$emit('confirm')
+    await flushPromises()
+
+    expect(resourcePost).toHaveBeenCalledWith(
+      '/v1/users/12/reset-password',
+      {
+        new_password: 'New-Synthetic-Password-9!',
+        reason: 'Synthetic password reset',
+      },
+      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-reset-password-12') }),
+    )
+  })
+
   it('maps server-side validation errors to Chinese field messages', async () => {
     resourcePost.mockRejectedValueOnce(
       new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
@@ -516,7 +580,7 @@ describe('system users permissions management', () => {
   })
 
   it('confirms disabling a user by display name and surfaces last-admin protection', async () => {
-    resourcePatch.mockRejectedValueOnce(
+    resourcePost.mockRejectedValueOnce(
       new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
         status: 422,
         details: { reason: 'LAST_ENABLED_ADMIN_PROTECTED' },
@@ -532,10 +596,10 @@ describe('system users permissions management', () => {
     await wrapper.find('[data-testid="confirm-ok"]').trigger('click')
     await flushPromises()
 
-    expect(resourcePatch).toHaveBeenCalledWith(
-      '/v1/users/12',
-      expect.objectContaining({ status: 'DISABLED' }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-status-12') }),
+    expect(resourcePost).toHaveBeenCalledWith(
+      '/v1/users/12/disable',
+      { reason: 'Synthetic disable' },
+      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-disable-12') }),
     )
     expect(wrapper.text()).toContain('最后一名可用系统管理员')
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(2)
@@ -564,7 +628,7 @@ describe('system users permissions management', () => {
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(1)
   })
 
-  it('confirms revoking every session by display name and uses the audited status command', async () => {
+  it('confirms revoking every session by display name and uses the dedicated endpoint', async () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="user-revoke-sessions"]').trigger('click')
     await flushPromises()
@@ -575,10 +639,10 @@ describe('system users permissions management', () => {
     await wrapper.find('[data-testid="confirm-ok"]').trigger('click')
     await flushPromises()
 
-    expect(resourcePatch).toHaveBeenCalledWith(
-      '/v1/users/12',
-      { status: 'ACTIVE', reason: 'Synthetic session reset' },
-      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-status-12') }),
+    expect(resourcePost).toHaveBeenCalledWith(
+      '/v1/users/12/revoke-sessions',
+      { reason: 'Synthetic session reset' },
+      expect.objectContaining({ idempotencyKey: expect.stringContaining('user-revoke-sessions-12') }),
     )
     expect(wrapper.find('[data-testid="users-action-message"]').text()).toContain('全部登录会话')
   })
@@ -632,6 +696,8 @@ describe('system users permissions management', () => {
     expect(wrapper.find('[data-testid="user-create"]').exists()).toBe(false)
     expect(wrapper.find('.el-table__body [data-testid="assign-roles"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="user-disable"]').exists()).toBe(false)
+    expect(wrapper.find('.el-table__body [data-testid="user-edit"]').exists()).toBe(false)
+    expect(wrapper.find('.el-table__body [data-testid="user-reset-password-action"]').exists()).toBe(false)
     expect(wrapper.find('.el-table__body [data-testid="user-revoke-sessions"]').exists()).toBe(false)
     expect(wrapper.find('.el-table__body [data-testid="permission-preview"]').exists()).toBe(true)
   })

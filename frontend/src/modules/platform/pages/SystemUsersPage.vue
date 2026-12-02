@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
@@ -8,13 +9,15 @@ import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import { resourceGet, resourcePatch } from '@/api/resourceClient'
+import { resourceGet, resourcePost } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import UserCreateDialog from '../components/UserCreateDialog.vue'
 import UserRoleDrawer, { type RoleChoice, type UserRoleRow } from '../components/UserRoleDrawer.vue'
+import UserEditDialog from '../components/UserEditDialog.vue'
+import UserResetPasswordDialog from '../components/UserResetPasswordDialog.vue'
 import UserPermissionPreview from '../components/UserPermissionPreview.vue'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 
@@ -52,9 +55,21 @@ const roleLoading = ref(false)
 const rolePermissionDenied = ref(false)
 
 const createOpen = ref(false)
+const editOpen = ref(false)
+const resetPasswordOpen = ref(false)
 
 const roleDrawerOpen = ref(false)
 const selectedUser = ref<UserRow | null>(null)
+const selectedEditableUser = computed(() => {
+  const user = selectedUser.value
+  if (user === null) return null
+  return {
+    id: user.id,
+    username: rowText(user, 'username', ''),
+    display_name: rowText(user, 'display_name', ''),
+    email: typeof user.email === 'string' ? user.email : null,
+  }
+})
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
@@ -67,8 +82,6 @@ const actionMessage = ref('')
 const statusReason = ref('')
 
 const canRead = computed(() => session.can('iam.user.read'))
-const canManageUsers = computed(() => session.can('iam.user.manage'))
-const canManageRoles = computed(() => session.can('iam.role.manage'))
 
 const columns = computed<DataTableColumn[]>(() => [
   { key: 'username', label: '用户名', width: '150px' },
@@ -237,6 +250,20 @@ function openCreate(): void {
   createOpen.value = true
 }
 
+function openEdit(user: PlatformRow): void {
+  actionError.value = ''
+  actionMessage.value = ''
+  selectedUser.value = normalizedUser(user)
+  editOpen.value = true
+}
+
+function openResetPassword(user: PlatformRow): void {
+  actionError.value = ''
+  actionMessage.value = ''
+  selectedUser.value = normalizedUser(user)
+  resetPasswordOpen.value = true
+}
+
 function openRoleDrawer(user: PlatformRow): void {
   actionError.value = ''
   actionMessage.value = ''
@@ -265,6 +292,16 @@ async function openPreview(user: PlatformRow): Promise<void> {
 async function refreshAfterCreate(): Promise<void> {
   actionMessage.value = '用户已创建。请继续分配角色，或通知本人完成首次登录。'
   page.value = 1
+  await loadUsers()
+}
+
+async function refreshAfterProfileSave(): Promise<void> {
+  actionMessage.value = '用户资料已更新。'
+  await loadUsers()
+}
+
+async function refreshAfterPasswordReset(): Promise<void> {
+  actionMessage.value = '密码已重置，该用户的全部会话已失效。'
   await loadUsers()
 }
 
@@ -352,18 +389,11 @@ async function confirmPending(): Promise<void> {
   actionError.value = ''
   actionMessage.value = ''
   try {
-    // The contract has no dedicated administrator session-revocation
-    // operation. The user-status command is the published audited operation
-    // that revokes every live session and bumps auth_version, so keep the
-    // current status unchanged while submitting the reason through it.
-    const status = action.kind === 'sessions'
-      ? rowText(user, 'status', DISPLAY_CODES.userStatus.active)
-      : (action.kind === 'disable' ? DISPLAY_CODES.userStatus.disabled : DISPLAY_CODES.userStatus.active)
-    await resourcePatch<unknown>(`/v1/users/${user.id}`, {
-      status,
+    const endpoint = action.kind === 'sessions' ? 'revoke-sessions' : action.kind
+    await resourcePost<unknown>(`/v1/users/${user.id}/${endpoint}`, {
       reason: trimmedReason,
     }, {
-      idempotencyKey: `user-status-${user.id}-${Date.now()}`,
+      idempotencyKey: `user-${endpoint}-${user.id}-${Date.now()}`,
     })
     actionMessage.value = action.kind === 'sessions'
       ? `已撤销「${displayNameOf(user)}」的全部登录会话。`
@@ -418,14 +448,15 @@ onMounted(async () => {
     description="维护登录账号、角色与员工任职；所有变更均按能力校验并记录审计。"
   >
     <template #actions>
-      <el-button
-        v-if="canManageUsers"
-        type="primary"
-        data-testid="user-create"
-        @click="openCreate"
-      >
-        新增用户
-      </el-button>
+      <ActionGate page-code="system-users" action-key="system.users.create">
+        <el-button
+          type="primary"
+          data-testid="user-create"
+          @click="openCreate"
+        >
+          新增用户
+        </el-button>
+      </ActionGate>
     </template>
 
     <p v-if="actionMessage" class="inline-success" data-testid="users-action-message">{{ actionMessage }}</p>
@@ -456,7 +487,7 @@ onMounted(async () => {
         @reset="resetUserFilters"
       >
         <SearchField label="搜索" prop="q">
-          <el-input v-model="search" clearable placeholder="用户名或邮箱" data-testid="user-search" />
+          <el-input v-model="search" clearable placeholder="用户名、显示名称或邮箱" data-testid="user-search" />
         </SearchField>
         <SearchField label="状态" prop="status">
           <el-select v-model="filters.status" data-testid="filter-status">
@@ -509,15 +540,16 @@ onMounted(async () => {
 
         <template #cell-actions="{ row }">
           <div class="user-actions">
-            <el-button
-              v-if="canManageRoles"
-              text
-              size="small"
-              data-testid="assign-roles"
-              @click="openRoleDrawer(row as PlatformRow)"
-            >
-              分配角色
-            </el-button>
+            <ActionGate page-code="system-users" action-key="system.users.assign.roles">
+              <el-button
+                text
+                size="small"
+                data-testid="assign-roles"
+                @click="openRoleDrawer(row as PlatformRow)"
+              >
+                分配角色
+              </el-button>
+            </ActionGate>
             <el-button
               v-if="canRead"
               text
@@ -527,40 +559,68 @@ onMounted(async () => {
             >
               权限预览
             </el-button>
-            <el-button
-              v-if="canManageUsers && rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
-              text
-              size="small"
-              type="danger"
-              data-testid="user-disable"
-              @click="askDisable(row as PlatformRow)"
-            >
-              停用
-            </el-button>
-            <el-button
-              v-if="canManageUsers && ([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
-              text
-              size="small"
-              data-testid="user-enable"
-              @click="askEnable(row as PlatformRow)"
-            >
-              启用
-            </el-button>
-            <el-button
-              v-if="canManageUsers"
-              text
-              size="small"
-              data-testid="user-revoke-sessions"
-              @click="askRevokeSessions(row as PlatformRow)"
-            >
-              撤销全部会话
-            </el-button>
+            <ActionGate page-code="system-users" action-key="system.users.edit">
+              <el-button
+                text
+                size="small"
+                data-testid="user-edit"
+                @click="openEdit(row as PlatformRow)"
+              >
+                编辑
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.disable">
+              <el-button
+                v-if="rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
+                text
+                size="small"
+                type="danger"
+                data-testid="user-disable"
+                @click="askDisable(row as PlatformRow)"
+              >
+                停用
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.enable">
+              <el-button
+                v-if="([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
+                text
+                size="small"
+                data-testid="user-enable"
+                @click="askEnable(row as PlatformRow)"
+              >
+                启用
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.reset-password">
+              <el-button
+                text
+                size="small"
+                type="danger"
+                data-testid="user-reset-password-action"
+                @click="openResetPassword(row as PlatformRow)"
+              >
+                重置密码
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.revoke-sessions">
+              <el-button
+                text
+                size="small"
+                data-testid="user-revoke-sessions"
+                @click="askRevokeSessions(row as PlatformRow)"
+              >
+                撤销全部会话
+              </el-button>
+            </ActionGate>
           </div>
         </template>
       </DataTable>
     </section>
 
     <UserCreateDialog v-model="createOpen" @created="refreshAfterCreate" />
+    <UserEditDialog v-model="editOpen" :user="selectedEditableUser" @updated="refreshAfterProfileSave" />
+    <UserResetPasswordDialog v-model="resetPasswordOpen" :user="selectedEditableUser" @reset="refreshAfterPasswordReset" />
 
     <UserRoleDrawer
       v-model="roleDrawerOpen"

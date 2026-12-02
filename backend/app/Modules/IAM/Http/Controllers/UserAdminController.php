@@ -76,7 +76,8 @@ final class UserAdminController
             $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
             $query->where(function ($inner) use ($term): void {
                 $inner->where('username', 'like', $term)
-                    ->orWhere('email', 'like', $term);
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('display_name', 'like', $term);
             });
         }
 
@@ -139,9 +140,9 @@ final class UserAdminController
 
             $employmentId = $this->people->employmentForUser((int) $user->id);
             $binding = null;
-            $displayName = (string) $user->username;
+            $displayName = trim((string) $user->display_name);
 
-            if ($employmentId !== null) {
+            if ($displayName === '' && $employmentId !== null) {
                 $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
 
                 if ($snapshot !== null) {
@@ -152,8 +153,23 @@ final class UserAdminController
                         'employee_no' => $snapshot->employeeNo,
                         'person_name' => $personName ?? $snapshot->personName,
                     ];
-                    $displayName = $personName ?? $snapshot->personName ?? $displayName;
+                    $displayName = $personName ?? $snapshot->personName ?? '';
                 }
+            } elseif ($employmentId !== null) {
+                $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
+                if ($snapshot !== null && $binding === null) {
+                    $profile = $this->workspaceProfiles->profile($employmentId, $businessDate);
+                    $personName = $profile === null ? null : $profile->personName;
+                    $binding = [
+                        'employment_id' => $snapshot->employmentId,
+                        'employee_no' => $snapshot->employeeNo,
+                        'person_name' => $personName ?? $snapshot->personName,
+                    ];
+                }
+            }
+
+            if ($displayName === '') {
+                $displayName = (string) $user->username;
             }
 
             $items[] = [
@@ -184,12 +200,11 @@ final class UserAdminController
             'email' => ['nullable', 'email', 'max:255'],
             'display_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'password' => ['required', 'string', 'min:12', 'max:1024'],
-            'is_privileged' => ['sometimes', 'boolean'],
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:255'],
             ...$this->scopeFieldRules([
                 'username', 'email', 'display_name', 'password',
-                'is_privileged', 'employment_id', 'reason',
+                'employment_id', 'reason',
             ]),
         ]);
 
@@ -215,11 +230,12 @@ final class UserAdminController
             /** @var User $created */
             $created = User::query()->create([
                 'username' => $username,
+                'display_name' => $displayName === '' ? null : $displayName,
                 'email' => $validated['email'] ?? null,
                 'password_hash' => $this->passwords->hash((string) $validated['password']),
                 'status' => User::STATUS_ACTIVE,
                 'auth_version' => 1,
-                'is_privileged' => (bool) ($validated['is_privileged'] ?? false),
+                'is_privileged' => false,
             ]);
 
             if ($employmentId !== null) {
@@ -258,46 +274,189 @@ final class UserAdminController
     {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
-            'status' => ['required', Rule::in(User::STATUS_ACTIVE, User::STATUS_LOCKED, User::STATUS_DISABLED)],
+            'display_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
+            ...$this->scopeFieldRules(['display_name', 'email', 'reason', 'status']),
         ]);
+
+        if ($request->has('status')) {
+            throw new ValidationException(
+                ['status' => ['Use the dedicated disable or enable endpoint to change user status.']],
+                'The given data was invalid.',
+                ['reason' => 'DEDICATED_USER_STATUS_ENDPOINT'],
+            );
+        }
+        if (! array_key_exists('display_name', $validated) && ! array_key_exists('email', $validated)) {
+            throw new ValidationException(['display_name' => ['At least one editable profile field is required.']]);
+        }
 
         /** @var User|null $user */
         $user = User::query()->whereKey($id)->first();
-
-        if ($user === null) {
+        if (! $user instanceof User) {
             throw new NotFoundOrForbiddenException;
         }
 
-        /** @var array{status: string, auth_version: int} $result */
         $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
             /** @var User $locked */
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-
-            $this->assertNotLastActiveAdmin($locked, (string) $validated['status']);
-
-            $old = $locked->status;
-            $locked->forceFill([
-                'status' => (string) $validated['status'],
-            ])->save();
-
-            $this->sessions->revokeAllForUser((int) $locked->id);
-            $this->materializer->rebuildForUser($locked, 'user.status.changed', true);
+            $changes = [];
+            if (array_key_exists('display_name', $validated)) {
+                $displayName = trim((string) ($validated['display_name'] ?? ''));
+                $changes['display_name'] = $displayName === '' ? null : $displayName;
+            }
+            if (array_key_exists('email', $validated)) {
+                $changes['email'] = $validated['email'] === null ? null : mb_strtolower(trim((string) $validated['email']));
+            }
+            $locked->forceFill($changes)->save();
             $locked->refresh();
-            $this->events->record($principal->userId(), 'user.status.changed', 'SUCCESS', [
+            $this->events->record($principal->userId(), 'user.profile.updated', 'SUCCESS', [
                 'target_user_id' => (int) $locked->id,
                 'reason' => (string) $validated['reason'],
-                'role_code' => $old.'->'.$locked->status,
+                'changed_fields' => array_keys($changes),
             ], $request);
 
-            return ['status' => (string) $locked->status, 'auth_version' => (int) $locked->auth_version];
+            return [
+                'id' => (int) $locked->id,
+                'username' => (string) $locked->username,
+                'display_name' => (string) ($locked->display_name ?? $locked->username),
+                'email' => $locked->email,
+                'auth_version' => (int) $locked->auth_version,
+                'row_version' => (int) $locked->row_version,
+            ];
         });
 
-        return ApiResponse::ok([
-            'id' => (int) $user->id,
-            'status' => $result['status'],
-            'auth_version' => $result['auth_version'],
+        return ApiResponse::ok($result);
+    }
+
+    public function disable(Request $request, int $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->changeStatus(
+            $request,
+            $id,
+            User::STATUS_DISABLED,
+            'user.disabled',
+        ));
+    }
+
+    public function enable(Request $request, int $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->changeStatus(
+            $request,
+            $id,
+            User::STATUS_ACTIVE,
+            'user.enabled',
+        ));
+    }
+
+    private function changeStatus(Request $request, int $id, string $status, string $eventType): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request, $status, $eventType): array {
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $this->assertNotLastActiveAdmin($locked, $status);
+            $before = (string) $locked->status;
+            $locked->forceFill(['status' => $status])->save();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->materializer->rebuildForUser($locked, $eventType, true);
+            $locked->refresh();
+            $this->events->record($principal->userId(), $eventType, 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'status' => $before.'->'.$status,
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'status' => (string) $locked->status,
+                'auth_version' => (int) $locked->auth_version,
+                'sessions_revoked' => $revokedSessions,
+            ];
+        });
+
+        return ApiResponse::ok($result);
+    }
+
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'new_password' => ['required', 'string', 'min:12', 'max:1024'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill([
+                'password_hash' => $this->passwords->hash((string) $validated['new_password']),
+            ])->save();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->materializer->rebuildForUser($locked, 'user.password.reset', true);
+            $locked->refresh();
+            $this->events->record($principal->userId(), 'user.password.reset', 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'status' => (string) $locked->status,
+                'auth_version' => (int) $locked->auth_version,
+                'sessions_revoked' => $revokedSessions,
+            ];
+        });
+
+        return ApiResponse::ok($result);
+    }
+
+    public function revokeSessions(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->events->record($principal->userId(), 'user.sessions.revoked', 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'sessions_revoked' => $revokedSessions,
+                'auth_version' => (int) $locked->auth_version,
+            ];
+        });
+
+        return ApiResponse::ok($result);
     }
 
     public function roleBindings(Request $request, int $id): JsonResponse

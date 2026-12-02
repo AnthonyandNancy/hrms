@@ -26,23 +26,24 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
 
-    public function test_user_status_update_waits_for_catalog_lock_before_sql_transaction(): void
+    public function test_user_disable_waits_for_catalog_lock_before_sql_transaction(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $actor = $this->actorWithBindings([
             ['iam.user.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['iam.user.disable', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
         ]);
-        $target = User::factory()->create(['status' => User::STATUS_DISABLED, 'auth_version' => 1]);
+        $target = User::factory()->create(['status' => User::STATUS_ACTIVE, 'auth_version' => 1]);
         $headers = $this->loginHeaders($actor);
         config()->set('iam.catalog.lock_wait_seconds', 0);
         $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
         $this->assertTrue($lock->get());
 
         try {
-            $this->patchJson('/v1/users/'.$target->id, ['status' => User::STATUS_ACTIVE, 'reason' => 'Synthetic lock order check'], $headers)
+            $this->postJson('/v1/users/'.$target->id.'/disable', ['reason' => 'Synthetic lock order check'], $headers)
                 ->assertStatus(409)
                 ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
-            $this->assertSame(User::STATUS_DISABLED, $target->fresh()->status);
+            $this->assertSame(User::STATUS_ACTIVE, $target->fresh()->status);
             $this->assertSame(1, (int) $target->fresh()->auth_version);
         } finally {
             $lock->release();
@@ -356,6 +357,7 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $actor = $this->actorWithBindings([
             ['iam.user.manage', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
+            ['iam.user.update', AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL],
         ]);
         $role = $this->ordinaryRole('REACTIVATE_ROLE');
         $this->roleCapability(
@@ -380,8 +382,7 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         ]);
         $headers = $this->loginHeaders($actor);
 
-        $this->patchJson('/v1/users/'.$target->id, [
-            'status' => User::STATUS_ACTIVE,
+        $this->postJson('/v1/users/'.$target->id.'/enable', [
             'reason' => 'Synthetic reactivation.',
         ], $headers)->assertOk();
 

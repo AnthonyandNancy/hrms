@@ -65,15 +65,11 @@ const loading = ref(false)
 const loadFailed = ref(false)
 let requestGeneration = 0
 const todayUtc = new Date().toISOString().slice(0, 10)
-function formatUtcInstant(value: string): string {
-  const instant = new Date(value)
-  if (Number.isNaN(instant.getTime())) return ''
-  return instant.toISOString().slice(0, 16)
+function formatStrictDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
 }
 function historyDate(value: string | null | undefined): string {
-  if (!value) return '未设'
-  const instant = new Date(value)
-  return Number.isNaN(instant.getTime()) ? '日期不可用' : instant.toISOString().slice(0, 10)
+  return value ? formatStrictDate(value) || '日期不可用' : '未设'
 }
 class BindingDtoError extends Error {
   constructor() { super('授权数据无法验证，请刷新后重试。') }
@@ -81,21 +77,13 @@ class BindingDtoError extends Error {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
-function isUtcInstant(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/)
-  if (!match) return false
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , , offsetHourText, offsetMinuteText] = match
-  const year = Number(yearText)
-  const month = Number(monthText)
-  const day = Number(dayText)
-  const hour = Number(hourText)
-  const minute = Number(minuteText)
-  const second = Number(secondText)
+function isStrictDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const year = Number(value.slice(0, 4))
+  const month = Number(value.slice(5, 7))
+  const day = Number(value.slice(8, 10))
   const daysInMonth = month === 2 ? ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28) : ([4, 6, 9, 11].includes(month) ? 30 : 31)
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > daysInMonth || hour > 23 || minute > 59 || second > 59) return false
-  if (offsetHourText !== undefined && (Number(offsetHourText) > 23 || Number(offsetMinuteText) > 59)) return false
-  return Number.isFinite(Date.parse(value))
+  return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth
 }
 function isBindingRow(value: unknown): value is UserRoleRow {
   const allowed = ['binding_id', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version']
@@ -106,8 +94,8 @@ function isBindingRow(value: unknown): value is UserRoleRow {
     || !(value.granted_by === null || (typeof value.granted_by === 'number' && Number.isSafeInteger(value.granted_by) && value.granted_by > 0))
     || typeof value.reason !== 'string' || typeof value.state !== 'string' || value.state.trim() === ''
     || value.source !== 'USER_ROLE' || typeof value.row_version !== 'number' || !Number.isSafeInteger(value.row_version) || value.row_version < 0) return false
-  if (!isUtcInstant(value.valid_from) || !(value.valid_to === null || isUtcInstant(value.valid_to))) return false
-  if (value.valid_to !== null && Date.parse(value.valid_to as string) <= Date.parse(value.valid_from)) return false
+  if (!isStrictDate(value.valid_from) || !(value.valid_to === null || isStrictDate(value.valid_to))) return false
+  if (value.valid_to !== null && (value.valid_to as string) <= (value.valid_from as string)) return false
   if (!Array.isArray(value.parameters)) return false
   const keys = new Set<string>()
   return value.parameters.every((parameter) => {
@@ -142,18 +130,8 @@ function parseBindingResponse(value: unknown, userId: number): { displayName: st
   return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history }
 }
 function utcMillis(value: string): number | null {
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
-  if (!match) return null
-  const [, yearText, monthText, dayText, hourText, minuteText] = match
-  const year = Number(yearText)
-  const month = Number(monthText)
-  const day = Number(dayText)
-  const hour = Number(hourText)
-  const minute = Number(minuteText)
-  const milliseconds = Date.UTC(year, month - 1, day, hour, minute)
-  const parsed = new Date(milliseconds)
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day || parsed.getUTCHours() !== hour || parsed.getUTCMinutes() !== minute) return null
-  return milliseconds
+  if (!isStrictDate(value)) return null
+  return Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
 }
 function validUtcDateTime(value: string): boolean { return utcMillis(value) !== null }
 function effectiveMillis(binding: DraftBinding, field: 'valid_from' | 'valid_to'): number | null {
@@ -167,10 +145,9 @@ function effectiveMillis(binding: DraftBinding, field: 'valid_from' | 'valid_to'
   if (input === null || input === '') return null
   return utcMillis(input)
 }
-function toUtcIso(value: string): string {
-  const milliseconds = utcMillis(value)
-  if (milliseconds === null) throw new Error('请输入有效的 UTC 日期时间。')
-  return new Date(milliseconds).toISOString()
+function toApiDate(value: string): string {
+  if (utcMillis(value) === null) throw new Error('请输入有效的 YYYY-MM-DD 日期。')
+  return value
 }
 const added = computed(() => draft.value.filter((item) => !item.binding_id))
 const removed = computed(() => rows.value.filter((row) => !draft.value.some((item) => item.binding_id === row.binding_id)))
@@ -179,8 +156,8 @@ const anchorLabels: Record<string, string> = {
   ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批案例', PAYROLL_RUN: '工资批次',
 }
 function toDraft(row: UserRoleRow): DraftBinding {
-  const validFromInput = row.valid_from ? formatUtcInstant(row.valid_from) : `${todayUtc}T00:00`
-  const validToInput = row.valid_to ? formatUtcInstant(row.valid_to) : null
+  const validFromInput = row.valid_from ? formatStrictDate(row.valid_from) : todayUtc
+  const validToInput = row.valid_to ? formatStrictDate(row.valid_to) : null
   return {
     ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
     parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })),
@@ -253,7 +230,7 @@ function addBinding(code: string): void {
   const role = props.roleChoices.find((item) => item.code === code)
   if (submitting.value || loading.value || loadFailed.value || !role || role.parameter_error) return
   const parameters = role.parameters.map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
-  draft.value.push({ role_code: code, parameters, valid_from: `${todayUtc}T00:00`, valid_to: null })
+  draft.value.push({ role_code: code, parameters, valid_from: todayUtc, valid_to: null })
   selectedAnchors.value.push(parameters.map(() => null))
 }
 function removeBinding(index: number): void {
@@ -304,13 +281,13 @@ async function save(): Promise<void> {
   if (reason.value.trim().length < 3) { error.value = '请填写至少 3 个字符的变更原因。'; return }
   if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null || loadFailed.value || loading.value) { error.value = '授权数据尚未验证，请刷新后重试。'; return }
   if (draft.value.some((item) => item.parameters.some((parameter) => !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id <= 0))) { error.value = '请选择每项授权的业务范围。'; return }
-  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 UTC 日期时间。'; return }
+  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 YYYY-MM-DD 日期。'; return }
   if (draft.value.some((item) => {
     if (!item.valid_to || item.valid_to === '') return false
     const startsAt = effectiveMillis(item, 'valid_from')
     const endsAt = effectiveMillis(item, 'valid_to')
     return startsAt === null || endsAt === null || endsAt <= startsAt
-  })) { error.value = '有效期截止时间必须晚于起始时间。'; return }
+  })) { error.value = '有效期截止日期必须晚于起始日期。'; return }
   if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
   submitting.value = true
   try {
@@ -321,10 +298,10 @@ async function save(): Promise<void> {
         parameters: item.parameters.map((parameter) => ({ key: parameter.key, anchor_type: parameter.anchor_type, anchor_id: parameter.anchor_id })),
         valid_from: item.binding_id && item.valid_from === item.original_valid_from_input && item.original_valid_from !== null && item.original_valid_from !== undefined
           ? item.original_valid_from
-          : toUtcIso(item.valid_from),
+          : toApiDate(item.valid_from),
         valid_to: item.valid_to === item.original_valid_to_input
           ? item.original_valid_to ?? null
-          : item.valid_to ? toUtcIso(item.valid_to) : null,
+          : item.valid_to ? toApiDate(item.valid_to) : null,
       })), reason: reason.value.trim(),
     }, { idempotencyKey: `user-role-bindings-${props.userId}-${Date.now()}` })
     emit('saved')
@@ -343,7 +320,7 @@ async function save(): Promise<void> {
       <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>
       <section>
         <h3 class="section-title">当前角色绑定</h3>
-        <p class="muted small">有效期按 UTC instant 显示与编辑；不代表公司业务日期，时区展示待公司业务日历契约。</p>
+        <p class="muted small">有效期使用服务器 UTC 日历日期；截止日期为不包含的次日边界。</p>
         <el-button v-if="loadFailed" text size="small" data-testid="role-retry" @click="loadBindings">刷新授权</el-button>
         <p v-if="!loadFailed && draft.length === 0" class="muted">该用户尚未分配角色。</p>
         <ul v-else-if="!loadFailed" class="role-list">
@@ -355,8 +332,8 @@ async function save(): Promise<void> {
                 <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><CasePicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
                 <div v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><PayrollRunPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
               </template>
-              <BusinessField label="有效期起（UTC）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="datetime-local" :data-testid="`binding-from-${index}`" /></BusinessField>
-              <BusinessField label="有效期止（UTC）" :prop="`valid_to_${index}`"><el-input v-model="binding.valid_to" type="datetime-local" :data-testid="`binding-to-${index}`" /></BusinessField>
+              <BusinessField label="有效期起（UTC 日期）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="date" :data-testid="`binding-from-${index}`" /></BusinessField>
+              <BusinessField label="有效期止（UTC 日期，不含）" :prop="`valid_to_${index}`"><el-input v-model="binding.valid_to" type="date" :data-testid="`binding-to-${index}`" /></BusinessField>
             </div>
             <el-button v-if="binding.binding_id" text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">撤销此绑定</el-button>
             <el-button v-else text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">移除此项</el-button>

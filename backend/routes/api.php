@@ -178,7 +178,11 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
 
     Route::get('/users', [UserAdminController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.index');
     Route::post('/users', [UserAdminController::class, 'store'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.manage,COMPANY'])->name('users.store');
-    Route::patch('/users/{id}', [UserAdminController::class, 'update'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.manage,COMPANY'])->name('users.update');
+    Route::patch('/users/{id}', [UserAdminController::class, 'update'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.manage,COMPANY'])->name('users.update');
+    Route::post('/users/{id}/disable', [UserAdminController::class, 'disable'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.disable,COMPANY'])->name('users.disable');
+    Route::post('/users/{id}/enable', [UserAdminController::class, 'enable'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.update,COMPANY'])->name('users.enable');
+    Route::post('/users/{id}/reset-password', [UserAdminController::class, 'resetPassword'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.reset-password,COMPANY'])->name('users.reset-password');
+    Route::post('/users/{id}/revoke-sessions', [UserAdminController::class, 'revokeSessions'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.revoke-session,COMPANY'])->name('users.revoke-sessions');
     Route::get('/users/{id}/role-bindings', [UserAdminController::class, 'roleBindings'])->whereNumber('id')->middleware(['mfa.enrolled', 'capability:iam.user.read,COMPANY'])->name('users.role-bindings.index');
     Route::put('/users/{id}/role-bindings', [UserAdminController::class, 'replaceRoleBindings'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.user.assign-roles,COMPANY'])->name('users.role-bindings.replace');
     Route::post('/users/{id}/roles', [UserAdminController::class, 'retiredRoleWrite'])->whereNumber('id')->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.role.manage,COMPANY'])->name('users.roles.store');

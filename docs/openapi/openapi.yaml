@@ -26270,13 +26270,15 @@ paths:
                     - string
                     - "null"
                   format: email
+                display_name:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 120
                 password:
                   type: string
                   minLength: 12
                   format: password
-                is_privileged:
-                  type: boolean
-                  default: false
       responses:
         "201":
           description: User created
@@ -26303,64 +26305,151 @@ paths:
       x-action-label: 新增用户
   /v1/users/{id}:
     patch:
-      operationId: updateUserStatus
-      tags:
-        - IAM Administration
-      summary: Change user status; increments auth_version and revokes sessions
+      operationId: updateUserProfile
+      tags: [IAM Administration]
+      summary: Update user display name and email
+      description: Status changes are rejected; use the dedicated disable or enable endpoint.
       parameters:
-        - $ref: "#/components/parameters/CsrfToken"
+        - { $ref: '#/components/parameters/CsrfToken' }
         - name: id
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
+          schema: { type: integer, minimum: 1 }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - status
-                - reason
+              required: [reason]
               properties:
-                status:
-                  type: string
-                  enum:
-                    - ACTIVE
-                    - LOCKED
-                    - DISABLED
-                reason:
-                  type: string
-                  minLength: 3
-                  maxLength: 255
+                display_name: { type: [string, 'null'], maxLength: 120 }
+                email: { type: [string, 'null'], format: email }
+                reason: { type: string, minLength: 3, maxLength: 255 }
       responses:
-        "200":
-          description: User status changed
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/Envelope"
-                  - type: object
-                    properties:
-                      data:
-                        $ref: "#/components/schemas/UserStatusChanged"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "419":
-          $ref: "#/components/responses/CsrfFailed"
-        "422":
-          $ref: "#/components/responses/ValidationFailed"
-        "500":
-          $ref: "#/components/responses/InternalError"
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '419': { $ref: '#/components/responses/CsrfFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
       x-capability: iam.user.manage
-      x-action-label: 编辑用户状态
+      x-action-label: 编辑用户资料
+  /v1/users/{id}/disable:
+    post:
+      operationId: disableUser
+      tags: [IAM Administration]
+      summary: Disable a user, revoke sessions and rebuild authorization
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+      x-capability: iam.user.disable
+      x-action-label: 停用用户
+  /v1/users/{id}/enable:
+    post:
+      operationId: enableUser
+      tags: [IAM Administration]
+      summary: Enable a user without restoring revoked role history
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+      x-capability: iam.user.update
+      x-action-label: 启用用户
+  /v1/users/{id}/reset-password:
+    post:
+      operationId: resetUserPassword
+      tags: [IAM Administration]
+      summary: Reset a user password, revoke sessions and rebuild authorization
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [new_password, reason]
+              properties:
+                new_password: { type: string, minLength: 12, maxLength: 1024, format: password }
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+      x-capability: iam.user.reset-password
+      x-action-label: 重置用户密码
+  /v1/users/{id}/revoke-sessions:
+    post:
+      operationId: revokeUserSessions
+      tags: [IAM Administration]
+      summary: Revoke every active session without changing authority
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+      x-capability: iam.user.revoke-session
+      x-action-label: 撤销用户会话
   /v1/users/{id}/role-bindings:
     get:
       operationId: listUserRoleBindings
