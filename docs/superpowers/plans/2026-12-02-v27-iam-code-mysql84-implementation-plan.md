@@ -671,7 +671,8 @@ Actual implementation result recorded from the working tree at completion. `nul`
 
 ## Execution Log
 
-- 2026-12-02: 执行完成 Step 1–9 的 scoped implementation。基线 HEAD `7509cf9769b2b430d69934a56f5819aeccc07ead`，未 commit/merge/push。
+- 2026-12-02: 执行完成 Step 1–9 的 scoped implementation。基线 HEAD `7509cf9769b2b430d69934a56f5819aeccc07ead`。
+- 2026-12-02: 用户要求合入 V2.7 专用分支；已在 `v27-iam-remediation` 提交 `67821ecb`（未 push）。
 - Step 1 隔离 MySQL 8.4 harness：最终真实运行 PASS（run `bf2dcadcd6219799dfb2f632`，MySQL 8.4.13，UTC，REPEATABLE-READ，20 tests / 193 assertions，cleanup PASS）。
 - Step 2 fresh/legacy deployment gate：fake-Docker guard PASS；隔离 MySQL 8.4 中真实 gate 先返回 `FRESH_EMPTY`，迁移后拒绝 182-table 存量 schema；未执行 `--reset`，未操作现有 `factoryhr`/PHPStudy 数据库。
 - Step 3 IAM UTC date runtime contract：focused backend matrix PASS。
