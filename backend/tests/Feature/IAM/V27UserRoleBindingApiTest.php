@@ -1717,6 +1717,63 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
     }
 
     /** @return array{0:User,1:array<string,string>} */
+    public function test_role_binding_http_open_end_produces_live_null_grant(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+
+        // An open-ended delegation must not widen the actor's own ceiling, so
+        // the delegating wildcard itself has to be open-ended.
+        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => null]);
+
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedFixedBindingRole('USER_HTTP_OPEN_END', 'people.employee.read');
+
+        $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+            'expected_version' => 1,
+            'catalog_version' => $this->publishedCatalogVersion(),
+            'bindings' => [[
+                'role_code' => 'USER_HTTP_OPEN_END',
+                'parameters' => [],
+                'valid_from' => '2026-11-23',
+                'valid_to' => null,
+            ]],
+            'reason' => 'Synthetic open ended HTTP replacement',
+        ], $headers)->assertOk();
+
+        $this->assertDatabaseHas('user_roles', [
+            'user_id' => (int) $target->id,
+            'role_code' => 'USER_HTTP_OPEN_END',
+            'valid_to' => null,
+        ]);
+
+        $grant = AuthorityBinding::query()
+            ->where('principal_id', (int) $target->id)
+            ->where('capability_code', 'people.employee.read')
+            ->where('auth_version', (int) $target->fresh()->auth_version)
+            ->firstOrFail();
+
+        $this->assertNull($grant->valid_to, 'The materialized ROLE grant kept a sentinel instead of NULL.');
+
+        $preview = $this->getJson('/v1/users/'.$target->id.'/permissions-preview', $headers)
+            ->assertOk()
+            ->json('data');
+
+        // Guard against a false pass on an empty payload.
+        $this->assertCount(1, $preview['roles']);
+        $this->assertSame('USER_HTTP_OPEN_END', $preview['roles'][0]['code']);
+        $this->assertNull($preview['roles'][0]['valid_to']);
+
+        $openEnded = collect($preview['grants'])->firstWhere('capability', 'people.employee.read');
+        $this->assertIsArray($openEnded, 'The open-ended role grant was not materialized.');
+        $this->assertNull($openEnded['valid_to']);
+        $this->assertSame('USER_HTTP_OPEN_END', $openEnded['source_role']);
+    }
+
     private function roleManager(): array
     {
         $actor = User::factory()->create(['auth_version' => 1]);
