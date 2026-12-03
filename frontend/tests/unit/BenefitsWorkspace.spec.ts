@@ -44,6 +44,7 @@ function useCapabilities(capabilities: string[]): void {
   useSessionStore().$patch({
     status: 'authenticated',
     capabilities,
+    pageActions: { benefits: ['payrollv1_payroll_statutory_parameters_post'] },
     principal: {
       userId: 1001,
       employmentId: 2001,

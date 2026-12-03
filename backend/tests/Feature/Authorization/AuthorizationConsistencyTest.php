@@ -323,11 +323,13 @@ final class AuthorizationConsistencyTest extends AuthorizationTestSupport
     private function cacheKey(User $user, int $authVersion, array $capabilities, string $businessDate): string
     {
         return sprintf(
-            'iam:bindings:%d:%d:%d:%s',
+            'iam:bindings:%d:%d:%d:%s:v%d:%s',
             (int) $user->id,
             $authVersion,
             crc32(implode('|', $capabilities)),
             $businessDate,
+            app(\App\Modules\IAM\Authorization\PageCatalogRepository::class)->catalogVersion(),
+            app(\App\Modules\IAM\Authorization\CapabilityAvailability::class)->stateDigest(),
         );
     }
 

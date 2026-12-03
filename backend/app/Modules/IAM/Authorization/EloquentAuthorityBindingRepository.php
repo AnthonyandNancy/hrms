@@ -22,25 +22,40 @@ use Illuminate\Support\Facades\Cache;
  */
 final class EloquentAuthorityBindingRepository implements AuthorityBindingRepository
 {
+    public function __construct(
+        private readonly PageCatalogRepository $pageCatalog,
+        private readonly CapabilityAvailability $availability,
+    ) {}
+
     public function effectiveBindings(
         int $principalId,
         string $capabilityCode,
         int $authVersion,
-        string $businessDate,
+        string $utcDate,
     ): array {
         $candidates = array_values(array_unique([$capabilityCode, CapabilityWildcard::WILDCARD]));
         $candidateKey = crc32(implode('|', $candidates));
-        $cacheKey = sprintf('iam:bindings:%d:%d:%d:%s', $principalId, $authVersion, $candidateKey, $businessDate);
+        $catalogVersion = $this->pageCatalog->catalogVersion();
+        $stateDigest = $this->availability->stateDigest();
+        $cacheKey = sprintf(
+            'iam:bindings:%d:%d:%d:%s:v%d:%s',
+            $principalId,
+            $authVersion,
+            $candidateKey,
+            $utcDate,
+            $catalogVersion,
+            $stateDigest,
+        );
         $ttl = (int) config('iam.authorization.binding_cache_seconds', 60);
 
         /** @var list<array<string, mixed>> $rows */
-        $rows = Cache::remember($cacheKey, $ttl, function () use ($principalId, $candidates, $authVersion, $businessDate): array {
+        $rows = Cache::remember($cacheKey, $ttl, function () use ($principalId, $candidates, $authVersion, $utcDate): array {
             $query = AuthorityBinding::query()
                 ->where('principal_id', $principalId)
                 ->whereIn('capability_code', $candidates)
                 ->where('auth_version', $authVersion);
 
-            return BindingValidity::whereActiveOn($query, $businessDate)
+            return BindingValidity::whereActiveOn($query, $utcDate)
                 ->orderBy('id')
                 ->get()
                 ->map(fn (AuthorityBinding $binding): array => [
@@ -51,7 +66,7 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
                     'anchor_id' => $binding->anchor_id === null ? null : (int) $binding->anchor_id,
                     'field_profile' => (string) $binding->field_profile,
                     'valid_from' => $binding->valid_from->utc()->toDateTimeString(),
-                    'valid_to' => $binding->valid_to->utc()->toDateTimeString(),
+                    'valid_to' => $binding->valid_to?->utc()->toDateTimeString(),
                     'auth_version' => (int) $binding->auth_version,
                     'purpose_code' => (string) $binding->purpose_code,
                 ])

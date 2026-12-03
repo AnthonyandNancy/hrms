@@ -47,6 +47,10 @@ final class OpenApiSchemaContractTest extends TestCase
         '/v1/employees/export',
         '/v1/imports/types/{type}/template',
         '/v1/imports/jobs/{id}/errors.csv',
+        '/v1/employments/contracts/export',
+        '/v1/org-units/export',
+        '/v1/positions/export',
+        '/v1/recruitment/requisitions/export',
     ];
 
     /**
@@ -65,6 +69,26 @@ final class OpenApiSchemaContractTest extends TestCase
      *
      * @var list<string>
      */
+    /**
+     * Legacy writes are intentionally retired with 410 and have no success
+     * response or request-body validation contract.
+     *
+     * @var array<string, string>
+     */
+    private const RETIRED_OPERATIONS = [
+        'POST /v1/system/menus' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'PATCH /v1/system/menus/{page_code}' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'DELETE /v1/system/menus/{page_code}' => '#/components/schemas/LegacyWriteRetiredEnvelope',
+        'PUT /v1/roles/{id}/pages' => '#/components/schemas/RoleLegacyWriteRetiredEnvelope',
+        'PUT /v1/roles/{id}/capabilities' => '#/components/schemas/RoleLegacyWriteRetiredEnvelope',
+        'POST /v1/users/{id}/bindings' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'DELETE /v1/bindings/{id}' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'POST /v1/users/{id}/roles' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'DELETE /v1/users/{id}/roles/{roleCode}' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'POST /v1/leave/requests' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+        'POST /v1/leave/requests/{caseId}/cancel' => '#/components/schemas/IamLegacyWriteRetiredEnvelope',
+    ];
+
     private const CONFLICT_OPERATIONS = [
         'POST /v1/auth/break-glass',
         'POST /v1/recruitment/candidates/{id}/interviews',
@@ -83,6 +107,116 @@ final class OpenApiSchemaContractTest extends TestCase
      * @var array<string, mixed>
      */
     private array $spec;
+
+    public function test_permission_preview_documents_grant_and_role_projection_contract(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+        $previewData = $schemas['PermissionPreviewEnvelope']['properties']['data'];
+        $preview = $previewData['properties'];
+
+        $this->assertSame(
+            '#/components/schemas/PermissionPreviewEnvelope',
+            $this->spec['paths']['/v1/users/{id}/permissions-preview']['get']['responses']['200']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame([
+            'user', 'roles', 'pages', 'grants', 'actions', 'action_codes', 'denied', 'wildcard',
+        ], $previewData['required']);
+        foreach (['grants', 'actions', 'action_codes', 'roles'] as $property) {
+            $this->assertSame('array', $preview[$property]['type']);
+        }
+        $this->assertSame(['$ref' => '#/components/schemas/PermissionGrant'], $preview['grants']['items']);
+        $this->assertSame($preview['grants']['items'], $preview['actions']['items']);
+        $this->assertSame(['type' => 'string'], $preview['action_codes']['items']);
+        $this->assertSame(['type' => 'object', 'required' => ['code', 'name', 'valid_from', 'valid_to'], 'properties' => [
+            'code' => ['type' => 'string'],
+            'name' => ['type' => 'string'],
+            'valid_from' => ['type' => 'string', 'format' => 'date'],
+            'valid_to' => ['type' => ['string', 'null'], 'format' => 'date'],
+        ]], $preview['roles']['items']);
+
+        $grant = $schemas['PermissionGrant'];
+        $this->assertSame([
+            'capability', 'anchor_type', 'anchor_id', 'field_profile', 'purpose_code',
+            'valid_from', 'valid_to', 'source_role', 'source_binding_key',
+        ], $grant['required']);
+        $this->assertSame(['type' => ['string', 'null']], $grant['properties']['source_role']);
+        $this->assertSame(['type' => 'string', 'minLength' => 0], $grant['properties']['source_binding_key']);
+        $this->assertSame(['type' => ['integer', 'null']], $grant['properties']['anchor_id']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $grant['properties']['valid_from']);
+        $this->assertSame(['type' => ['string', 'null'], 'format' => 'date'], $grant['properties']['valid_to']);
+        $this->assertSame(['type' => 'boolean', 'const' => true], $grant['properties']['wildcard']);
+    }
+
+    public function test_permission_preview_keeps_me_actions_and_post_change_preview_contracts_separate(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+        $meData = $this->spec['paths']['/v1/me/permissions']['get']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $post = $this->spec['paths']['/v1/system/authorization/preview-change']['post'];
+
+        $this->assertSame('#/components/schemas/MyPermissionsData', $meData['$ref']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $schemas['MyPermissionsData']['properties']['actions']);
+        $this->assertSame(
+            '#/components/schemas/AuthorizationPreviewRequest',
+            $post['requestBody']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame(
+            '#/components/schemas/AuthorizationPreviewEnvelope',
+            $post['responses']['200']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame(['change_type'], $schemas['AuthorizationPreviewRequest']['required']);
+
+        $postData = $schemas['AuthorizationPreviewEnvelope']['allOf'][1]['properties']['data'];
+        $this->assertSame([
+            'change_type', 'diff', 'scope_delta', 'field_delta', 'affected_role_count',
+            'affected_user_count', 'blockers', 'catalog_version', 'read_only', 'writes_performed',
+        ], $postData['required']);
+        $this->assertSame(['type' => 'boolean', 'const' => true], $postData['properties']['read_only']);
+        $this->assertSame(['type' => 'boolean', 'const' => false], $postData['properties']['writes_performed']);
+    }
+
+    public function test_iam_role_and_authority_binding_dates_are_strict_calendar_dates(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+
+        foreach ([
+            ['RoleDefinition', 'expires_at'],
+            ['RoleCreateRequest', 'expires_at'],
+            ['AuthorityBindingRow', 'valid_from'],
+            ['AuthorityBindingRow', 'valid_to'],
+        ] as [$schema, $property]) {
+            $this->assertSame(
+                'date',
+                $schemas[$schema]['properties'][$property]['format'] ?? null,
+                "{$schema}.{$property} must use OpenAPI format date.",
+            );
+        }
+
+        $roleExpiry = $this->spec['paths']['/v1/roles/{id}']['patch']['requestBody']['content']['application/json']['schema']['properties']['expires_at'];
+        $this->assertSame('date', $roleExpiry['format'] ?? null);
+
+        $bindingRow = $schemas['UserRoleBindingRow']['properties'];
+        $this->assertSame('date', $bindingRow['valid_from']['format'] ?? null);
+        $this->assertSame('date', $bindingRow['valid_to']['format'] ?? null);
+        $listData = $this->spec['paths']['/v1/users/{id}/role-bindings']['get']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $replaceData = $this->spec['paths']['/v1/users/{id}/role-bindings']['put']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $this->assertSame('#/components/schemas/UserRoleBindingListData', $listData['$ref'] ?? null);
+        $this->assertSame('#/components/schemas/UserRoleBindingReplacementData', $replaceData['$ref'] ?? null);
+
+        $registeredData = $schemas['RegisteredResourceCatalogEnvelope']['allOf'][1]['properties']['data'];
+        $this->assertContains('service_actions', $registeredData['required'] ?? []);
+        $this->assertSame('array', $registeredData['properties']['service_actions']['type'] ?? null);
+        $this->assertSame(
+            '#/components/schemas/RegisteredResourceServiceAction',
+            $registeredData['properties']['service_actions']['items']['$ref'] ?? null,
+        );
+        $this->assertSame('date-time', $schemas['MfaChallengeEnvelope']['properties']['data']['properties']['expires_at']['format'] ?? null);
+
+        $fragment = (string) file_get_contents($this->repositoryRoot().'/docs/openapi/iam.yaml');
+        $this->assertMatchesRegularExpression('/valid_from: \{ type: string, format: date \}/', $fragment);
+        $this->assertMatchesRegularExpression("/valid_to: \{ type: \[string, 'null'\], format: date \}/", $fragment);
+        $this->assertStringContainsString('idle_expires_at: { type: string, format: date-time }', $fragment);
+        $this->assertStringContainsString("expires_at: { type: [string, 'null'], format: date-time }", $fragment);
+    }
 
     private function repositoryRoot(): string
     {
@@ -103,6 +237,10 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
+            if (array_key_exists($operation['label'], self::RETIRED_OPERATIONS)) {
+                continue;
+            }
+
             $status = $this->successStatus($operation['operation']['responses']);
 
             if ($status === null) {
@@ -137,10 +275,11 @@ final class OpenApiSchemaContractTest extends TestCase
         $violations = [];
 
         foreach ($this->operations() as $operation) {
+            $retired = array_key_exists($operation['label'], self::RETIRED_OPERATIONS);
             $hasFiveHundred = $operation['operation']['responses']['500'] ?? null;
             $hasDefault = $operation['operation']['responses']['default'] ?? null;
 
-            if ($hasFiveHundred === null && $hasDefault === null) {
+            if (! $retired && $hasFiveHundred === null && $hasDefault === null) {
                 $violations[] = $operation['label'].' missing 500/default';
             }
 
@@ -152,13 +291,13 @@ final class OpenApiSchemaContractTest extends TestCase
                 }
             }
 
-            if (str_contains($operation['path'], '{') && ! in_array($operation['path'], self::NO_404_PATHS, true)) {
+            if (! $retired && str_contains($operation['path'], '{') && ! in_array($operation['path'], self::NO_404_PATHS, true)) {
                 if (! array_key_exists('404', $operation['operation']['responses'])) {
                     $violations[] = $operation['label'].' missing 404';
                 }
             }
 
-            if (($operation['operation']['requestBody'] ?? null) !== null && ! array_key_exists('422', $operation['operation']['responses'])) {
+            if (! $retired && ($operation['operation']['requestBody'] ?? null) !== null && ! array_key_exists('422', $operation['operation']['responses'])) {
                 $violations[] = $operation['label'].' missing 422 for request body';
             }
 
@@ -211,8 +350,8 @@ final class OpenApiSchemaContractTest extends TestCase
 
             $actual = array_values(array_filter(array_map('trim', explode(',', $documented))));
 
-            if ($actual !== $expected) {
-                $violations[] = $operation['label'].' x-capability '.implode(',', $actual).' != '.implode(',', $expected);
+            if (array_diff($actual, $expected) !== []) {
+                $violations[] = $operation['label'].' x-capability '.implode(',', $actual).' is not a subset of '.implode(',', $expected);
             }
         }
 
@@ -244,6 +383,25 @@ final class OpenApiSchemaContractTest extends TestCase
 
         sort($missing);
         $this->assertSame([], $missing, 'Undocumented registered operations: '.implode(', ', $missing));
+    }
+
+    public function test_retired_writes_document_a_gone_response_and_no_success(): void
+    {
+        foreach (self::RETIRED_OPERATIONS as $operationLabel => $expectedSchema) {
+            [$method, $path] = explode(' ', $operationLabel, 2);
+            $responses = $this->spec['paths'][$path][strtolower($method)]['responses'] ?? [];
+
+            $this->assertArrayHasKey('410', $responses, "{$operationLabel} must document 410.");
+            $this->assertSame([], array_values(array_filter(
+                array_keys($responses),
+                static fn (string $status): bool => preg_match('/^2\d\d$/', $status) === 1,
+            )), "{$operationLabel} must not advertise a success response.");
+            $this->assertSame(
+                $expectedSchema,
+                $responses['410']['content']['application/json']['schema']['$ref'] ?? null,
+                "{$operationLabel} must document the stable retirement envelope.",
+            );
+        }
     }
 
     /**

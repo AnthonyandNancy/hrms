@@ -1,0 +1,16 @@
+project=v27-iam-mysql84-26120208335302c36c03
+database=v27_iam_mysql84_test_26120208335302c36c03
+volume=v27-iam-mysql84-26120208335302c36c03-data
+network=v27-iam-mysql84-26120208335302c36c03-net
+image=factoryhr/v27-mysql84-runner:26120208335302c36c03
+--- containers with project label ---
+--- project-prefixed containers ---
+--- volumes with project label ---
+--- networks with project label ---
+--- exact resource checks ---
+
+volume absent: v27-iam-mysql84-26120208335302c36c03-data
+
+network absent: v27-iam-mysql84-26120208335302c36c03-net
+
+image absent: factoryhr/v27-mysql84-runner:26120208335302c36c03

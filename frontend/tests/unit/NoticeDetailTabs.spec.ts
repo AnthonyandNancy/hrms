@@ -99,7 +99,11 @@ function notice(overrides: Partial<Notice> = {}): Notice {
 async function mountNotices(capabilities: string[], path = '/notices?notice=7&tab=approval') {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { notices: ['engagementNoticesAcknowledge'] },
+  })
   await router.push(path)
   await router.isReady()
   return mount(NoticesPage, {

@@ -6,26 +6,31 @@ namespace App\Modules\IAM\Authorization;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\Platform\Contracts\MenuOverrideReader;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The single page/action/field/scope resolver used by /me/permissions and the
- * administrator permission preview. A page is visible only when an effective
- * role grants it through role_pages AND its required capability is present.
- * A page granted without the capability, or capable but not granted, carries a
- * stable denial reason instead of silently disappearing.
+ * The single runtime page/action/field/scope projection.
+ *
+ * A page is accessible only through a current user-role page grant and an
+ * ACTIVE published page whose required read capability is active and granted.
+ * menu_visible is applied after access is established and can only remove the
+ * page from navigation. Every authority binding remains an independent grant;
+ * field profiles are never merged across grants.
  */
 final class PermissionProjection
 {
     public function __construct(
         private readonly Clock $clock,
-        private readonly MenuOverrideReader $menuOverrides,
-        private readonly PermissionResourceCatalog $catalog,
+        private readonly PageCatalogRepository $pageCatalog,
+        private readonly CapabilityAvailability $availability,
+        private readonly PageActionCatalog $pageActions,
     ) {}
 
     /**
@@ -33,94 +38,143 @@ final class PermissionProjection
      */
     public function forUser(int $userId, int $authVersion): array
     {
-        [$rows, $wildcard] = $this->effectiveBindings($userId, $authVersion);
+        $user = $this->activeUser($userId, $authVersion);
+        $roles = $user instanceof User ? $this->activeRoles($user, $authVersion) : [];
+        [$grants, $wildcard] = $this->resolveEffectiveBindings($user, $authVersion);
 
-        $actions = [];
-        $fieldProfilesByCapability = [];
+        $actionCodes = [];
+        $grantedCapabilities = [];
+        $profiles = [];
+        $grantedByCapability = [];
 
-        foreach ($rows as $row) {
-            $capability = (string) $row['capability'];
-            $actions[$capability] = true;
-            $fieldProfilesByCapability[$capability] = $this->higherProfile(
-                $fieldProfilesByCapability[$capability] ?? null,
-                (string) $row['field_profile'],
+        foreach ($grants as $grant) {
+            $capability = (string) $grant['capability'];
+            $actionCodes[$capability] = true;
+            $grantedCapabilities[$capability] = true;
+            $profiles[(string) $grant['field_profile']] = true;
+            $grantedByCapability[$capability][] = $grant;
+        }
+
+        $actionCodes = array_keys($actionCodes);
+        sort($actionCodes);
+        $profileValues = array_keys($profiles);
+        usort($profileValues, static function (string $left, string $right): int {
+            $leftProfile = FieldProfile::tryFrom($left);
+            $rightProfile = FieldProfile::tryFrom($right);
+
+            return ($leftProfile?->rank() ?? PHP_INT_MAX) <=> ($rightProfile?->rank() ?? PHP_INT_MAX)
+                ?: $left <=> $right;
+        });
+
+        $pageRoles = $this->pageRoles($roles);
+        $allPages = $this->pageCatalog->allPages();
+        $publishedCodes = [];
+
+        foreach ($this->pageCatalog->publishedPages() as $page) {
+            if ((string) $page['node_type'] !== 'DIRECTORY') {
+                $publishedCodes[(string) $page['page_code']] = true;
+            }
+        }
+
+        $accessiblePages = [];
+        $accessibleCodes = [];
+        $pageActionMap = [];
+
+        foreach ($allPages as $page) {
+            if ((string) $page['node_type'] === 'DIRECTORY') {
+                continue;
+            }
+
+            $pageCode = (string) $page['page_code'];
+            $reason = $this->denialReason(
+                page: $page,
+                user: $user,
+                publishedCodes: $publishedCodes,
+                pageRoles: $pageRoles,
+                grantedCapabilities: $grantedCapabilities,
             );
+
+            if ($reason !== null) {
+                continue;
+            }
+
+            $required = (string) $page['required_capability'];
+            $requiredGrants = $required === 'public' ? [] : ($grantedByCapability[$required] ?? []);
+            $allowedActions = [];
+
+            foreach ($this->pageActions->forPage($pageCode) as $action) {
+                $capability = (string) ($action['capability'] ?? '');
+
+                if ($capability !== '' && isset($grantedCapabilities[$capability])) {
+                    $allowedActions[] = [
+                        'key' => (string) ($action['key'] ?? ''),
+                        'capability' => $capability,
+                    ];
+                }
+            }
+
+            $actionCapabilities = array_values(array_unique(array_column($allowedActions, 'capability')));
+            sort($actionCapabilities);
+            $actionKeys = array_values(array_filter(array_column($allowedActions, 'key')));
+            $pageProfiles = array_values(array_unique(array_map(
+                static fn (array $grant): string => (string) $grant['field_profile'],
+                $requiredGrants,
+            )));
+            $pageActionMap[$pageCode] = $actionKeys;
+
+            $accessiblePages[] = [
+                ...$page,
+                'required_capability' => $required,
+                'actions' => $actionCapabilities,
+                'page_actions' => $actionKeys,
+                'granted_by_role' => $pageRoles[$pageCode] ?? [],
+                'field_profiles' => $pageProfiles,
+                'field_profile_max' => $this->fieldProfileMax($requiredGrants),
+            ];
+            $accessibleCodes[$pageCode] = true;
         }
 
-        ksort($actions);
-        $actionCodes = array_keys($actions);
-
-        $now = $this->clock->now();
-        $roles = UserRole::query()
-            ->where('user_id', $userId)
-            ->where('auth_version', $authVersion)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
-            ->orderBy('role_code')
-            ->pluck('role_code')
-            ->map(static fn (mixed $code): string => (string) $code)
-            ->all();
-
-        $rolePages = RolePage::query()
-            ->whereIn('role_code', $roles)
-            ->pluck('page_code')
-            ->map(static fn (mixed $code): string => (string) $code)
-            ->all();
-        $rolePageSet = array_fill_keys($rolePages, true);
-
-        $overrides = [];
-        foreach ($this->menuOverrides->overrides() as $override) {
-            $overrides[(string) $override['page_code']] = $override;
-        }
-
-        $visiblePages = [];
         $denied = [];
 
-        foreach ($this->catalog->pages() as $page) {
+        foreach ($allPages as $page) {
+            if ((string) $page['node_type'] === 'DIRECTORY') {
+                continue;
+            }
+
             $pageCode = (string) $page['page_code'];
-            $required = (string) $page['required_capability'];
-            $override = $overrides[$pageCode] ?? null;
 
-            if ($required !== 'public' && ! isset($rolePageSet[$pageCode])) {
-                $denied[] = ['page_code' => $pageCode, 'path' => (string) $page['path'], 'reason' => 'PAGE_NOT_GRANTED'];
-
+            if (isset($accessibleCodes[$pageCode])) {
                 continue;
             }
 
-            if ($required !== 'public' && ! isset($actions[$required])) {
-                $denied[] = ['page_code' => $pageCode, 'path' => (string) $page['path'], 'reason' => 'CAPABILITY_NOT_GRANTED'];
-
-                continue;
-            }
-
-            if ($override !== null && $override['visible'] === false) {
-                $denied[] = ['page_code' => $pageCode, 'path' => (string) $page['path'], 'reason' => 'MENU_HIDDEN'];
-
-                continue;
-            }
-
-            $visiblePages[] = [
-                ...$page,
-                'label' => $override['label'] ?? $page['menu_label'],
-                'sort_order' => $override['sort_order'] ?? $page['order'],
-                'granted_by_role' => $roles,
-                'field_profile_max' => $required === 'public'
-                    ? FieldProfile::P0_PUBLIC->value
-                    : ($fieldProfilesByCapability[$required] ?? FieldProfile::P0_PUBLIC->value),
+            $denied[] = [
+                'page_code' => $pageCode,
+                'path' => (string) $page['path'],
+                'reason' => $this->denialReason(
+                    page: $page,
+                    user: $user,
+                    publishedCodes: $publishedCodes,
+                    pageRoles: $pageRoles,
+                    grantedCapabilities: $grantedCapabilities,
+                ) ?? 'PAGE_NOT_GRANTED',
             ];
         }
 
-        $profiles = array_fill_keys(array_values($fieldProfilesByCapability), true);
-        $fieldCapabilities = array_keys($profiles);
-        sort($fieldCapabilities);
+        $menus = $this->buildMenus($accessiblePages);
 
         return [
+            'catalog_version' => $this->pageCatalog->catalogVersion(),
+            'auth_version' => $authVersion,
             'roles' => $roles,
-            'pages' => $visiblePages,
-            'actions' => $rows,
+            'accessible_pages' => $accessiblePages,
+            'menus' => $menus,
+            'page_actions' => $pageActionMap,
+            'grants' => $grants,
+            'actions' => $actionCodes,
             'action_codes' => $actionCodes,
-            'field_capabilities' => $fieldCapabilities,
-            'scope_labels' => $this->scopeLabels($rows),
+            'field_capabilities' => $profileValues,
+            'scope_labels' => $this->scopeLabels($grants),
+            'pages' => $accessiblePages,
             'denied' => $denied,
             'wildcard' => $wildcard,
         ];
@@ -131,62 +185,512 @@ final class PermissionProjection
      */
     public function effectiveBindings(int $userId, int $authVersion): array
     {
-        $businessDate = $this->clock->now()->toDateString();
+        $user = $this->activeUser($userId, $authVersion);
 
-        $bindings = BindingValidity::whereActiveOn(
-            AuthorityBinding::query()
-                ->where('principal_id', $userId)
-                ->where('auth_version', $authVersion),
-            $businessDate,
-        )
-            ->orderBy('capability_code')
-            ->orderBy('anchor_type')
-            ->orderBy('anchor_id')
-            ->get()
-            ->map(fn (AuthorityBinding $binding): array => [
-                'capability' => $binding->capability_code,
-                'anchor_type' => $binding->anchor_type,
-                'anchor_id' => $binding->anchor_id,
-                'field_profile' => $binding->field_profile,
-                'purpose_code' => $binding->purpose_code,
-                'valid_from' => $binding->valid_from->toIso8601ZuluString(),
-                'valid_to' => $binding->valid_to->toIso8601ZuluString(),
-            ])
-            ->all();
+        return $this->resolveEffectiveBindings($user, $authVersion);
+    }
 
-        $wildcardBinding = null;
-        $concreteRows = [];
+    private function activeUser(int $userId, int $authVersion): ?User
+    {
+        /** @var User|null $user */
+        $user = User::query()
+            ->whereKey($userId)
+            ->where('status', User::STATUS_ACTIVE)
+            ->where('auth_version', $authVersion)
+            ->first();
 
-        foreach ($bindings as $binding) {
-            if (CapabilityWildcard::is($binding['capability'])) {
-                $wildcardBinding ??= $binding;
-
-                continue;
-            }
-            $concreteRows[$binding['capability']] ??= $binding;
-        }
-
-        if ($wildcardBinding === null) {
-            return [$bindings, false];
-        }
-
-        $rows = [];
-        foreach ((new CapabilityCatalog)->all() as $definition) {
-            $rows[] = $concreteRows[$definition->code] ?? [
-                ...$wildcardBinding,
-                'capability' => $definition->code,
-                'wildcard' => true,
-            ];
-        }
-
-        return [$rows, true];
+        return $user;
     }
 
     /**
-     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{code: string, name: string, valid_from: string, valid_to: string|null}>
+     */
+    private function activeRoles(User $user, int $authVersion): array
+    {
+        $rows = $this->activeRoleQuery($user->id, $authVersion)
+            ->with('role')
+            ->orderBy('role_code')
+            ->orderBy('id')
+            ->get();
+        $roles = [];
+        $seen = [];
+
+        foreach ($rows as $row) {
+            $code = (string) $row->role_code;
+
+            if (isset($seen[$code])) {
+                continue;
+            }
+
+            $seen[$code] = true;
+            $roles[] = [
+                'code' => $code,
+                'name' => (string) ($row->role->name ?? $code),
+                'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc()->toDateString(),
+                'valid_to' => $row->valid_to === null
+                    ? null
+                    : CarbonImmutable::parse((string) $row->valid_to)->utc()->toDateString(),
+            ];
+        }
+
+        return $roles;
+    }
+
+    /**
+     * @return Builder<UserRole>
+     */
+    private function activeRoleQuery(int $userId, int $authVersion): Builder
+    {
+        $utcDate = $this->clock->now()->utc()->toDateString();
+
+        return UserRole::query()
+            ->where('user_id', $userId)
+            ->where('auth_version', $authVersion)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '<', BindingValidity::nextDayStart($utcDate))
+            ->where(static fn (Builder $query): Builder => $query
+                ->whereNull('valid_to')
+                ->orWhere('valid_to', '>=', BindingValidity::nextDayStart($utcDate)))
+            ->whereHas('role', static fn (Builder $query): Builder => BindingValidity::whereRoleActiveOn(
+                $query->where('status', 'ACTIVE'),
+                $utcDate,
+            ));
+    }
+
+    /**
+     * @return array{0: list<array<string, mixed>>, 1: bool}
+     */
+    private function resolveEffectiveBindings(?User $user, int $authVersion): array
+    {
+        if (! $user instanceof User) {
+            return [[], false];
+        }
+
+        $roleRows = $this->activeRoleQuery((int) $user->id, $authVersion)
+            ->with('role')
+            ->orderBy('id')
+            ->get();
+        $validSources = [];
+        $sourceRoles = [];
+
+        foreach ($roleRows as $roleRow) {
+            $key = (string) $roleRow->binding_key;
+
+            if ($key === '') {
+                continue;
+            }
+
+            $validSources[$key] = true;
+            $sourceRoles[$key] = (string) $roleRow->role_code;
+        }
+
+        $businessDate = $this->clock->now()->utc()->toDateString();
+        $bindings = BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', $authVersion),
+            $businessDate,
+        )
+            ->orderBy('id')
+            ->get();
+
+        $activeCodes = array_fill_keys($this->availability->activeCodes(), true);
+        $concrete = [];
+        $wildcards = [];
+
+        foreach ($bindings as $binding) {
+            $sourceBindingKey = (string) $binding->source_binding_key;
+
+            if ($sourceBindingKey !== '' && ! isset($validSources[$sourceBindingKey])) {
+                continue;
+            }
+
+            $row = $this->bindingRow(
+                $binding,
+                $sourceBindingKey !== '' ? ($sourceRoles[$sourceBindingKey] ?? null) : null,
+            );
+
+            if (CapabilityWildcard::is((string) $binding->capability_code)) {
+                $wildcards[] = $row;
+
+                continue;
+            }
+
+            if (! isset($activeCodes[(string) $binding->capability_code])) {
+                continue;
+            }
+
+            $concrete[] = $row;
+        }
+
+        $rows = [];
+        $seen = [];
+
+        foreach ($concrete as $grant) {
+            $identity = $this->grantIdentity($grant);
+            if (! isset($seen[$identity])) {
+                $seen[$identity] = true;
+                $rows[] = $grant;
+            }
+        }
+
+        foreach ($wildcards as $wildcard) {
+            foreach (array_keys($activeCodes) as $capability) {
+                $grant = [
+                    ...$wildcard,
+                    'capability' => $capability,
+                    'wildcard' => true,
+                ];
+                $identity = $this->grantIdentity($grant);
+
+                if (! isset($seen[$identity])) {
+                    $seen[$identity] = true;
+                    $rows[] = $grant;
+                }
+            }
+        }
+        usort($rows, static fn (array $left, array $right): int => [
+            (string) $left['capability'],
+            (string) $left['anchor_type'],
+            $left['anchor_id'] === null ? 0 : (int) $left['anchor_id'],
+            (string) $left['field_profile'],
+            (string) $left['source_binding_key'],
+        ] <=> [
+            (string) $right['capability'],
+            (string) $right['anchor_type'],
+            $right['anchor_id'] === null ? 0 : (int) $right['anchor_id'],
+            (string) $right['field_profile'],
+            (string) $right['source_binding_key'],
+        ]);
+
+        return [$rows, $wildcards !== []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $grant
+     */
+    private function grantIdentity(array $grant): string
+    {
+        return json_encode([
+            (string) $grant['capability'],
+            (string) $grant['anchor_type'],
+            $grant['anchor_id'],
+            (string) $grant['field_profile'],
+            (string) $grant['purpose_code'],
+            (string) $grant['valid_from'],
+            (string) $grant['valid_to'],
+            $grant['source_role'],
+            (string) $grant['source_binding_key'],
+        ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bindingRow(AuthorityBinding $binding, ?string $sourceRole): array
+    {
+        $row = [
+            'capability' => (string) $binding->capability_code,
+            'anchor_type' => (string) $binding->anchor_type,
+            'anchor_id' => $binding->anchor_id === null ? null : (int) $binding->anchor_id,
+            'field_profile' => (string) $binding->field_profile,
+            'purpose_code' => (string) $binding->purpose_code,
+            'valid_from' => $binding->valid_from->utc()->toDateString(),
+            'valid_to' => $binding->valid_to === null
+                ? null
+                : $binding->valid_to->utc()->toDateString(),
+            'source_role' => $sourceRole,
+            'source_binding_key' => (string) $binding->source_binding_key,
+        ];
+
+        return $row;
+    }
+
+    /**
+     * @param  list<array{code: string, name: string, valid_from: string, valid_to: string|null}>  $roles
+     * @return array<string, list<string>>
+     */
+    private function pageRoles(array $roles): array
+    {
+        $roleCodes = array_column($roles, 'code');
+
+        if ($roleCodes === []) {
+            return [];
+        }
+
+        $byPage = [];
+
+        foreach (RolePage::query()->whereIn('role_code', $roleCodes)->orderBy('role_code')->get() as $grant) {
+            $byPage[(string) $grant->page_code][] = (string) $grant->role_code;
+        }
+
+        foreach ($byPage as &$codes) {
+            $codes = array_values(array_unique($codes));
+            sort($codes);
+        }
+        unset($codes);
+
+        return $byPage;
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     * @param  array<string, true>  $publishedCodes
+     * @param  array<string, list<string>>  $pageRoles
+     * @param  array<string, true>  $grantedCapabilities
+     */
+    private function denialReason(
+        array $page,
+        ?User $user,
+        array $publishedCodes,
+        array $pageRoles,
+        array $grantedCapabilities,
+    ): ?string {
+        if (! $user instanceof User) {
+            return 'USER_INACTIVE';
+        }
+
+        $state = (string) $page['state'];
+
+        if ($state !== 'ACTIVE') {
+            return 'PAGE_'.$state;
+        }
+
+        if (($page['parent_chain_active'] ?? false) !== true) {
+            return 'PAGE_PARENT_INACTIVE';
+        }
+
+        $pageCode = (string) $page['page_code'];
+
+        if (! isset($publishedCodes[$pageCode])) {
+            return 'PAGE_NOT_PUBLISHED';
+        }
+
+        if (! isset($pageRoles[$pageCode])) {
+            return 'PAGE_NOT_GRANTED';
+        }
+
+        $required = (string) $page['required_capability'];
+
+        if ($required === 'public') {
+            return null;
+        }
+
+        if (! $this->availability->isActive($required)) {
+            return 'CAPABILITY_NOT_ACTIVE';
+        }
+
+        if (! isset($grantedCapabilities[$required])) {
+            return 'CAPABILITY_NOT_GRANTED';
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $accessiblePages
+     * @return list<array<string, mixed>>
+     */
+    private function buildMenus(array $accessiblePages): array
+    {
+        $nodes = $this->pageCatalog->publishedPages();
+        $nodesById = [];
+
+        foreach ($nodes as $node) {
+            $nodesById[(int) $node['id']] = $node;
+        }
+
+        $accessibleByCode = [];
+        foreach ($accessiblePages as $page) {
+            $accessibleByCode[(string) $page['page_code']] = $page;
+        }
+
+        $menuPagesByParent = [];
+        foreach ($accessiblePages as $page) {
+            if (($page['menu_visible'] ?? false) !== true || ! $this->menuChainVisible($page, $nodesById)) {
+                continue;
+            }
+
+            $menuPagesByParent[$page['parent_id'] === null ? 0 : (int) $page['parent_id']][] = $page;
+        }
+
+        $directoriesByParent = [];
+        foreach ($nodes as $node) {
+            if ((string) $node['node_type'] !== 'DIRECTORY' || ($node['menu_visible'] ?? false) !== true) {
+                continue;
+            }
+
+            $directoriesByParent[$node['parent_id'] === null ? 0 : (int) $node['parent_id']][] = $node;
+        }
+
+        $menus = [];
+
+        foreach ($directoriesByParent[0] ?? [] as $directory) {
+            $menu = $this->buildMenuDirectory($directory, $directoriesByParent, $menuPagesByParent);
+
+            if ($menu !== null) {
+                $menus[] = $menu;
+            }
+        }
+
+        foreach ($menuPagesByParent[0] ?? [] as $page) {
+            if (! isset($accessibleByCode[(string) $page['page_code']])) {
+                continue;
+            }
+
+            $child = $this->menuPage($page);
+            $menus[] = [
+                'key' => (string) $page['page_code'],
+                'label' => (string) $page['menu_label'],
+                'path' => (string) $page['path'],
+                'icon' => (string) $page['icon'],
+                'order' => (int) $page['order'],
+                'expandable' => false,
+                'children' => [],
+                'pages' => [$child],
+            ];
+        }
+
+        usort($menus, static fn (array $left, array $right): int => ($left['order'] ?? 0) <=> ($right['order'] ?? 0)
+            ?: (string) $left['key'] <=> (string) $right['key']);
+
+        return $menus;
+    }
+
+    /**
+     * @param  array<string, mixed>  $directory
+     * @param  array<int, list<array<string, mixed>>>  $directoriesByParent
+     * @param  array<int, list<array<string, mixed>>>  $menuPagesByParent
+     * @return array<string, mixed>|null
+     */
+    private function buildMenuDirectory(array $directory, array $directoriesByParent, array $menuPagesByParent): ?array
+    {
+        $id = (int) $directory['id'];
+        $children = [];
+        $directPages = [];
+
+        foreach ($directoriesByParent[$id] ?? [] as $childDirectory) {
+            $childMenu = $this->buildMenuDirectory($childDirectory, $directoriesByParent, $menuPagesByParent);
+
+            if ($childMenu !== null) {
+                $children[] = $childMenu;
+            }
+        }
+
+        foreach ($menuPagesByParent[$id] ?? [] as $page) {
+            $child = $this->menuPage($page);
+            $directPages[] = $child;
+            $children[] = $child;
+        }
+
+        if ($children === []) {
+            return null;
+        }
+
+        usort($children, static fn (array $left, array $right): int => ($left['order'] ?? 0) <=> ($right['order'] ?? 0)
+            ?: (string) $left['key'] <=> (string) $right['key']);
+
+        $firstPath = '';
+        foreach ($children as $child) {
+            if (isset($child['path']) && is_string($child['path']) && $child['path'] !== '') {
+                $firstPath = $child['path'];
+
+                break;
+            }
+        }
+
+        return [
+            'key' => (string) $directory['page_code'],
+            'label' => (string) $directory['name_zh'],
+            'path' => $firstPath,
+            'icon' => (string) ($directory['icon_key'] ?? 'Menu'),
+            'order' => (int) $directory['order'],
+            'expandable' => true,
+            'children' => $children,
+            'pages' => $directPages,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     * @return array<string, mixed>
+     */
+    private function menuPage(array $page): array
+    {
+        return [
+            'key' => (string) $page['page_code'],
+            'page_code' => (string) $page['page_code'],
+            'label' => (string) $page['menu_label'],
+            'path' => (string) $page['path'],
+            'icon' => (string) $page['icon'],
+            'order' => (int) $page['order'],
+            'capability' => (string) $page['required_capability'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $page
+     * @param  array<int, array<string, mixed>>  $nodesById
+     */
+    private function menuChainVisible(array $page, array $nodesById): bool
+    {
+        $parentId = $page['parent_id'];
+        $seen = [];
+
+        while ($parentId !== null) {
+            $parentId = (int) $parentId;
+
+            if (isset($seen[$parentId])) {
+                return false;
+            }
+
+            $seen[$parentId] = true;
+            $parent = $nodesById[$parentId] ?? null;
+
+            if ($parent === null || ($parent['menu_visible'] ?? false) !== true) {
+                return false;
+            }
+
+            $parentId = $parent['parent_id'];
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $grants
+     */
+    private function fieldProfileMax(array $grants): ?string
+    {
+        $profiles = [];
+
+        foreach ($grants as $grant) {
+            $profile = FieldProfile::tryFrom((string) $grant['field_profile']);
+
+            if ($profile !== null) {
+                $profiles[$profile->value] = true;
+            }
+        }
+
+        if ($profiles === []) {
+            return FieldProfile::P0_PUBLIC->value;
+        }
+
+        if (count($profiles) > 1) {
+            // Compatibility field only: never invent a page-wide ceiling by
+            // taking the maximum across independent grants.
+            return null;
+        }
+
+        return (string) array_key_first($profiles);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $grants
      * @return list<array{anchor_type: string, label: string}>
      */
-    private function scopeLabels(array $rows): array
+    private function scopeLabels(array $grants): array
     {
         $labels = [
             'SELF' => '仅本人',
@@ -199,25 +703,13 @@ final class PermissionProjection
         ];
         $scopes = [];
 
-        foreach ($rows as $row) {
-            $anchor = (string) $row['anchor_type'];
+        foreach ($grants as $grant) {
+            $anchor = (string) $grant['anchor_type'];
             $scopes[$anchor] = ['anchor_type' => $anchor, 'label' => $labels[$anchor] ?? $anchor];
         }
 
         ksort($scopes);
 
         return array_values($scopes);
-    }
-
-    private function higherProfile(?string $current, string $candidate): string
-    {
-        if ($current === null) {
-            return $candidate;
-        }
-
-        $currentProfile = FieldProfile::from($current);
-        $candidateProfile = FieldProfile::from($candidate);
-
-        return $candidateProfile->rank() > $currentProfile->rank() ? $candidateProfile->value : $currentProfile->value;
     }
 }

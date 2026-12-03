@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Dashboard;
 
 use App\Modules\Engagement\Models\Notice;
+use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Reporting\Models\ProjectionRow;
 use App\Shared\Authorization\AnchorRef;
@@ -113,11 +114,13 @@ final class DashboardPanelsTest extends PeopleTestCase
     public function test_recent_notices_require_notice_read_and_are_published_and_bounded(): void
     {
         foreach (range(1, 6) as $index) {
-            $this->notice("Synthetic dashboard notice {$index}", '2026-11-22T0'.$index.':00:00Z');
+            $notice = $this->notice("Synthetic dashboard notice {$index}", '2026-11-22T0'.$index.':00:00Z');
+            $this->snapshotForDashboardCaller($notice);
         }
 
         $this->notice('Synthetic draft must stay hidden', '2026-11-22T08:00:00Z', Notice::STATUS_DRAFT);
-        $this->notice('Synthetic future notice must stay hidden', '2026-11-24T08:00:00Z');
+        $future = $this->notice('Synthetic future notice must stay hidden', '2026-11-24T08:00:00Z');
+        $this->snapshotForDashboardCaller($future);
 
         $allowed = $this->getJson('/v1/reporting/dashboard?as_of=2026-11-23');
         $allowed->assertOk()->assertJsonCount(5, 'data.recentNotices');
@@ -130,6 +133,15 @@ final class DashboardPanelsTest extends PeopleTestCase
 
         $denied = $this->getJson('/v1/reporting/dashboard?as_of=2026-11-23');
         $denied->assertOk()->assertJsonCount(0, 'data.recentNotices');
+    }
+
+    private function snapshotForDashboardCaller(Notice $notice): void
+    {
+        NoticeAudienceSnapshot::query()->create([
+            'notice_id' => (int) $notice->id,
+            'user_id' => app(Principal::class)->userId(),
+            'recorded_at' => $notice->publish_at,
+        ]);
     }
 
     private function approvalRow(int $caseId, int $ageDays, int $orgUnitId = 10): ProjectionRow

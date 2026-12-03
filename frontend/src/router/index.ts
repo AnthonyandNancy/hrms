@@ -113,7 +113,6 @@ export async function pageAccessGuard(
   if (!isTerminal && required && !session.can(required)) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'ACTION_NOT_GRANTED' } }
   }
-
   return true
 }
 

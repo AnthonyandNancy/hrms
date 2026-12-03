@@ -15,6 +15,7 @@ use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 final class NoticeService
@@ -35,12 +36,6 @@ final class NoticeService
     public function create(Principal $principal, array $input, ?string $businessDate = null): array
     {
         $today = $this->businessDates->resolve($businessDate)->value();
-        $resolved = $this->audience->resolve($input, $today);
-
-        if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Forbidden.');
-        }
-
         $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
         $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
         $title = trim((string) ($input['title'] ?? ''));
@@ -55,7 +50,14 @@ final class NoticeService
             );
         }
 
-        $notice = DB::transaction(function () use ($principal, $resolved, $publishAt, $expiresAt, $title, $body, $input, $approvalRequired): Notice {
+        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $approvalRequired, $today): Notice {
+            $this->audience->lockRoleAudienceInput($input);
+            $resolved = $this->audience->resolve($input, $today);
+
+            if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
+                throw new AuthorizationException('Forbidden.');
+            }
+
             $notice = Notice::query()->create([
                 'title' => mb_substr($title, 0, 200),
                 'body' => $body,
@@ -122,7 +124,7 @@ final class NoticeService
         $resolved = $this->audience->resolve($input, $today);
 
         if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException('Forbidden.');
+            throw new AuthorizationException('Forbidden.');
         }
 
         return [
@@ -247,19 +249,33 @@ final class NoticeService
     public function retract(Principal $principal, int $noticeId): array
     {
         $today = $this->businessDates->today()->value();
-        $notice = $this->findVisible($principal, $noticeId, $today);
 
-        if (! $this->policy->canManage($principal, $notice, $today)) {
-            throw new NotFoundOrForbiddenException;
-        }
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()
+                ->whereKey($noticeId)
+                ->lockForUpdate()
+                ->first();
 
-        if ($notice->status !== Notice::STATUS_RETRACTED) {
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ($notice->status === Notice::STATUS_RETRACTED) {
+                return $this->payload($principal, $notice, $today);
+            }
+
+            if ($notice->status !== Notice::STATUS_PUBLISHED) {
+                throw new ConflictException('Only a published notice can be retracted.', [
+                    'reason' => 'NOTICE_NOT_RETRACTABLE',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
             $previous = (string) $notice->status;
             $notice->forceFill([
                 'status' => Notice::STATUS_RETRACTED,
                 'retract_at' => $this->clock->now(),
             ])->save();
-            $notice->refresh();
 
             $this->audit()->record(
                 actorUserId: $principal->userId(),
@@ -269,9 +285,9 @@ final class NoticeService
                 before: ['status' => $previous],
                 after: ['status' => Notice::STATUS_RETRACTED],
             );
-        }
 
-        return $this->payload($principal, $notice, $today);
+            return $this->payload($principal, $notice->refresh(), $today);
+        });
     }
 
     public function findVisible(Principal $principal, int $noticeId, string $today): Notice

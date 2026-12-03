@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
@@ -8,14 +9,17 @@ import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import { resourceGet, resourcePatch } from '@/api/resourceClient'
+import { resourceGet, resourcePost } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import UserCreateDialog from '../components/UserCreateDialog.vue'
 import UserRoleDrawer, { type RoleChoice, type UserRoleRow } from '../components/UserRoleDrawer.vue'
-import UserPermissionPreview from '../components/UserPermissionPreview.vue'
+import UserEditDialog from '../components/UserEditDialog.vue'
+import UserResetPasswordDialog from '../components/UserResetPasswordDialog.vue'
+import UserPermissionPreview, { type PermissionPreviewContract } from '../components/UserPermissionPreview.vue'
+import type { components } from '@/generated/api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 
 type Status = typeof DISPLAY_CODES.userStatus.active | typeof DISPLAY_CODES.userStatus.locked | typeof DISPLAY_CODES.userStatus.disabled | ''
@@ -52,13 +56,28 @@ const roleLoading = ref(false)
 const rolePermissionDenied = ref(false)
 
 const createOpen = ref(false)
+const editOpen = ref(false)
+const resetPasswordOpen = ref(false)
 
 const roleDrawerOpen = ref(false)
 const selectedUser = ref<UserRow | null>(null)
+const selectedEditableUser = computed(() => {
+  const user = selectedUser.value
+  if (user === null) return null
+  return {
+    id: user.id,
+    username: rowText(user, 'username', ''),
+    display_name: rowText(user, 'display_name', ''),
+    email: typeof user.email === 'string' ? user.email : null,
+  }
+})
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
-const preview = ref<Record<string, unknown> | null>(null)
+type PermissionPreviewEnvelope = components['schemas']['PermissionPreviewEnvelope']
+type PermissionPreviewData = PermissionPreviewEnvelope['data']
+
+const preview = ref<PermissionPreviewContract | null>(null)
 
 const pendingAction = ref<PendingAction | null>(null)
 const actionLoading = ref(false)
@@ -67,8 +86,6 @@ const actionMessage = ref('')
 const statusReason = ref('')
 
 const canRead = computed(() => session.can('iam.user.read'))
-const canManageUsers = computed(() => session.can('iam.user.manage'))
-const canManageRoles = computed(() => session.can('iam.role.manage'))
 
 const columns = computed<DataTableColumn[]>(() => [
   { key: 'username', label: '用户名', width: '150px' },
@@ -86,8 +103,6 @@ const STATUS_TONES: Record<string, 'success' | 'warning' | 'danger' | 'info'> = 
   [DISPLAY_CODES.userStatus.disabled]: 'danger',
 }
 
-const selectedRoles = computed<UserRoleRow[]>(() => selectedUser.value?.roles ?? [])
-
 const displayNameOf = (user: PlatformRow): string => rowText(user, 'display_name', rowText(user, 'username', '—'))
 
 function statusEntry(value: unknown) {
@@ -96,6 +111,17 @@ function statusEntry(value: unknown) {
     label: translate('platform', 'userStatus', code, '未知状态').label,
     tone: STATUS_TONES[code] ?? 'info' as const,
   }
+}
+
+function normalizedUser(row: PlatformRow): UserRow {
+  const rawId = row.id ?? row.user_id ?? (typeof row.user === 'object' && row.user !== null ? (row.user as Record<string, unknown>).id : undefined)
+  const directId = typeof rawId === 'number' ? rawId : Number(rawId)
+  const username = rowText(row, 'username', '')
+  const matched = users.value.find((item) => username !== '' && rowText(item, 'username', '') === username)
+  const id = Number.isSafeInteger(directId) && directId > 0
+    ? directId
+    : (matched?.id ?? (users.value.length === 1 ? users.value[0]?.id : Number.NaN))
+  return { ...row, id, roles: rolesFor(row) } as PlatformRow & { id: number; roles: UserRoleRow[] }
 }
 
 function rolesFor(user: PlatformRow): UserRoleRow[] {
@@ -154,11 +180,7 @@ async function loadUsers(): Promise<void> {
     if (filters.roleCode !== '') params.role_code = filters.roleCode
 
     const payload = await resourceGet<unknown>('/v1/users', params)
-    users.value = rowsFrom(payload).map((row) => ({
-      ...row,
-      id: typeof row.id === 'number' ? row.id : Number(row.id),
-      roles: rolesFor(row),
-    })) as UserRow[]
+    users.value = rowsFrom(payload).map(normalizedUser)
     total.value = typeof (payload as PlatformRow | null)?.total === 'number'
       ? Number((payload as PlatformRow).total)
       : users.value.length
@@ -177,18 +199,45 @@ async function loadRoles(): Promise<void> {
   try {
     const payload = await resourceGet<unknown>('/v1/roles')
     roleChoices.value = rowsFrom(payload, 'roles').map((role) => {
-      const capabilities = Array.isArray(role.capabilities) ? role.capabilities : []
-      const anchorTypes = [...new Set(capabilities.flatMap((capability) => {
-        if (typeof capability !== 'object' || capability === null) return []
-        const anchorType = (capability as Record<string, unknown>).anchor_type
-        return typeof anchorType === 'string' && anchorType !== '' ? [anchorType] : []
-      }))]
+      const capabilityRows = role.capabilities
+      const capabilities = Array.isArray(capabilityRows) ? capabilityRows : []
+      const parameters = new Map<string, string>()
+      let parameterError = !Array.isArray(capabilityRows)
+        ? '角色权限目录格式无法识别，已阻止分配。'
+        : ''
+      for (const value of capabilities) {
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+          parameterError = '角色权限目录格式无法识别，已阻止分配。'
+          continue
+        }
+        const grant = value as Record<string, unknown>
+        if (grant.anchor_mode === 'FIXED') continue
+        if (grant.anchor_mode !== 'BINDING') {
+          parameterError = '角色权限目录缺少有效范围模式，已阻止分配。'
+          continue
+        }
+        const key = typeof grant.anchor_key === 'string' ? grant.anchor_key.trim() : ''
+        const anchorType = typeof grant.anchor_type === 'string' ? grant.anchor_type : ''
+        if (key === '' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {
+          parameterError = '无法识别的角色绑定范围，已阻止分配。'
+          continue
+        }
+        const previousType = parameters.get(key)
+        if (previousType !== undefined && previousType !== anchorType) {
+          parameterError = '角色目录存在冲突的绑定参数，已阻止分配。'
+          continue
+        }
+        parameters.set(key, anchorType)
+      }
+      const bindingParameters = [...parameters.entries()].map(([key, anchor_type]) => ({ key, anchor_type }))
       return {
         code: rowText(role, 'code', ''),
         name: rowText(role, 'name', rowText(role, 'code', '')),
         is_template: role.is_template === true,
         page_count: typeof role.page_count === 'number' ? role.page_count : undefined,
-        anchor_types: anchorTypes,
+        parameters: bindingParameters,
+        anchor_types: [...new Set(bindingParameters.map((parameter) => parameter.anchor_type))],
+        parameter_error: parameterError,
       }
     })
   } catch (reason) {
@@ -205,10 +254,24 @@ function openCreate(): void {
   createOpen.value = true
 }
 
+function openEdit(user: PlatformRow): void {
+  actionError.value = ''
+  actionMessage.value = ''
+  selectedUser.value = normalizedUser(user)
+  editOpen.value = true
+}
+
+function openResetPassword(user: PlatformRow): void {
+  actionError.value = ''
+  actionMessage.value = ''
+  selectedUser.value = normalizedUser(user)
+  resetPasswordOpen.value = true
+}
+
 function openRoleDrawer(user: PlatformRow): void {
   actionError.value = ''
   actionMessage.value = ''
-  selectedUser.value = user as UserRow
+  selectedUser.value = normalizedUser(user)
   roleDrawerOpen.value = true
   if (roleChoices.value.length === 0 && !rolePermissionDenied.value) void loadRoles()
 }
@@ -221,8 +284,8 @@ async function openPreview(user: PlatformRow): Promise<void> {
   previewOpen.value = true
   previewLoading.value = true
   try {
-    const payload = await resourceGet<unknown>(`/v1/users/${user.id}/permissions-preview`)
-    preview.value = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : null
+    const payload = await resourceGet<PermissionPreviewData>(`/v1/users/${user.id}/permissions-preview`)
+    preview.value = typeof payload === 'object' && payload !== null ? payload : null
   } catch (reason) {
     actionError.value = friendlyError(reason)
   } finally {
@@ -233,6 +296,16 @@ async function openPreview(user: PlatformRow): Promise<void> {
 async function refreshAfterCreate(): Promise<void> {
   actionMessage.value = '用户已创建。请继续分配角色，或通知本人完成首次登录。'
   page.value = 1
+  await loadUsers()
+}
+
+async function refreshAfterProfileSave(): Promise<void> {
+  actionMessage.value = '用户资料已更新。'
+  await loadUsers()
+}
+
+async function refreshAfterPasswordReset(): Promise<void> {
+  actionMessage.value = '密码已重置，该用户的全部会话已失效。'
   await loadUsers()
 }
 
@@ -320,18 +393,11 @@ async function confirmPending(): Promise<void> {
   actionError.value = ''
   actionMessage.value = ''
   try {
-    // The contract has no dedicated administrator session-revocation
-    // operation. The user-status command is the published audited operation
-    // that revokes every live session and bumps auth_version, so keep the
-    // current status unchanged while submitting the reason through it.
-    const status = action.kind === 'sessions'
-      ? rowText(user, 'status', DISPLAY_CODES.userStatus.active)
-      : (action.kind === 'disable' ? DISPLAY_CODES.userStatus.disabled : DISPLAY_CODES.userStatus.active)
-    await resourcePatch<unknown>(`/v1/users/${user.id}`, {
-      status,
+    const endpoint = action.kind === 'sessions' ? 'revoke-sessions' : action.kind
+    await resourcePost<unknown>(`/v1/users/${user.id}/${endpoint}`, {
       reason: trimmedReason,
     }, {
-      idempotencyKey: `user-status-${user.id}-${Date.now()}`,
+      idempotencyKey: `user-${endpoint}-${user.id}-${Date.now()}`,
     })
     actionMessage.value = action.kind === 'sessions'
       ? `已撤销「${displayNameOf(user)}」的全部登录会话。`
@@ -386,14 +452,15 @@ onMounted(async () => {
     description="维护登录账号、角色与员工任职；所有变更均按能力校验并记录审计。"
   >
     <template #actions>
-      <el-button
-        v-if="canManageUsers"
-        type="primary"
-        data-testid="user-create"
-        @click="openCreate"
-      >
-        新增用户
-      </el-button>
+      <ActionGate page-code="system-users" action-key="system.users.create">
+        <el-button
+          type="primary"
+          data-testid="user-create"
+          @click="openCreate"
+        >
+          新增用户
+        </el-button>
+      </ActionGate>
     </template>
 
     <p v-if="actionMessage" class="inline-success" data-testid="users-action-message">{{ actionMessage }}</p>
@@ -424,7 +491,7 @@ onMounted(async () => {
         @reset="resetUserFilters"
       >
         <SearchField label="搜索" prop="q">
-          <el-input v-model="search" clearable placeholder="用户名或邮箱" data-testid="user-search" />
+          <el-input v-model="search" clearable placeholder="用户名、显示名称或邮箱" data-testid="user-search" />
         </SearchField>
         <SearchField label="状态" prop="status">
           <el-select v-model="filters.status" data-testid="filter-status">
@@ -477,15 +544,16 @@ onMounted(async () => {
 
         <template #cell-actions="{ row }">
           <div class="user-actions">
-            <el-button
-              v-if="canManageRoles"
-              text
-              size="small"
-              data-testid="assign-roles"
-              @click="openRoleDrawer(row as PlatformRow)"
-            >
-              分配角色
-            </el-button>
+            <ActionGate page-code="system-users" action-key="system.users.assign.roles">
+              <el-button
+                text
+                size="small"
+                data-testid="assign-roles"
+                @click="openRoleDrawer(row as PlatformRow)"
+              >
+                分配角色
+              </el-button>
+            </ActionGate>
             <el-button
               v-if="canRead"
               text
@@ -495,46 +563,73 @@ onMounted(async () => {
             >
               权限预览
             </el-button>
-            <el-button
-              v-if="canManageUsers && rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
-              text
-              size="small"
-              type="danger"
-              data-testid="user-disable"
-              @click="askDisable(row as PlatformRow)"
-            >
-              停用
-            </el-button>
-            <el-button
-              v-if="canManageUsers && ([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
-              text
-              size="small"
-              data-testid="user-enable"
-              @click="askEnable(row as PlatformRow)"
-            >
-              启用
-            </el-button>
-            <el-button
-              v-if="canManageUsers"
-              text
-              size="small"
-              data-testid="user-revoke-sessions"
-              @click="askRevokeSessions(row as PlatformRow)"
-            >
-              撤销全部会话
-            </el-button>
+            <ActionGate page-code="system-users" action-key="system.users.edit">
+              <el-button
+                text
+                size="small"
+                data-testid="user-edit"
+                @click="openEdit(row as PlatformRow)"
+              >
+                编辑
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.disable">
+              <el-button
+                v-if="rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
+                text
+                size="small"
+                type="danger"
+                data-testid="user-disable"
+                @click="askDisable(row as PlatformRow)"
+              >
+                停用
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.enable">
+              <el-button
+                v-if="([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
+                text
+                size="small"
+                data-testid="user-enable"
+                @click="askEnable(row as PlatformRow)"
+              >
+                启用
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.reset-password">
+              <el-button
+                text
+                size="small"
+                type="danger"
+                data-testid="user-reset-password-action"
+                @click="openResetPassword(row as PlatformRow)"
+              >
+                重置密码
+              </el-button>
+            </ActionGate>
+            <ActionGate page-code="system-users" action-key="system.users.revoke-sessions">
+              <el-button
+                text
+                size="small"
+                data-testid="user-revoke-sessions"
+                @click="askRevokeSessions(row as PlatformRow)"
+              >
+                撤销全部会话
+              </el-button>
+            </ActionGate>
           </div>
         </template>
       </DataTable>
     </section>
 
     <UserCreateDialog v-model="createOpen" @created="refreshAfterCreate" />
+    <UserEditDialog v-model="editOpen" :user="selectedEditableUser" @updated="refreshAfterProfileSave" />
+    <UserResetPasswordDialog v-model="resetPasswordOpen" :user="selectedEditableUser" @reset="refreshAfterPasswordReset" />
 
     <UserRoleDrawer
       v-model="roleDrawerOpen"
       :user-id="selectedUser?.id ?? null"
       :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
-      :current-roles="selectedRoles"
       :role-choices="roleChoices"
       :role-choices-loading="roleLoading"
       :role-choices-permission-denied="rolePermissionDenied"

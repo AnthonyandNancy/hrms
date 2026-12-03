@@ -4,8 +4,8 @@
 > **不是**手工清单。`kernel` 由“控制器是否引用 CommandRunner/ProjectionResponder”判定，
 > 不依赖人工声明，因此新端点一旦使用内核就会自动升级。
 
-- v1 操作总数：**338**
-- 有能力的操作：**332**
+- v1 操作总数：**423**
+- 有能力的操作：**417**
 - 公共白名单操作：**6**
 - kernel 操作：**169**
 
@@ -362,7 +362,7 @@
 | 320 | `POST` | `/v1/employment-contracts/{id}/restore` | `people.contract.restore` | `COMPANY` | kernel | — |
 | 321 | `DELETE` | `/v1/users/{id}/roles/{roleCode}` | `iam.role.manage` | `COMPANY` | kernel | — |
 | 322 | `GET` | `/v1/users/{id}/permissions-preview` | `iam.user.read` | `COMPANY` | kernel | — |
-| 323 | `GET` | `/v1/pages/catalog` | `iam.role.manage` | `COMPANY` | kernel | — |
+| 323 | `GET` | `/v1/pages/catalog` | `iam.page.read` | `COMPANY` | kernel | — |
 | 258 | `PUT` | `/v1/roles/{id}/authorization` | `iam.role.manage` | `COMPANY` | kernel | — |
 | 259 | `POST` | `/v1/employees/onboard` | `people.employee.manage` | `COMPANY` | kernel | — |
 | 261 | `PATCH` | `/v1/departments/{id}` | `org.unit.manage` | `COMPANY` | kernel | — |
@@ -439,3 +439,40 @@
 | 406 | `GET` | `/v1/payroll/management/payslips/export` | `payroll.export` | `PAYROLL_RUN` | kernel | — |
 | 407 | `GET` | `/v1/benefits/references/plans` | `benefit.read` | `COMPANY` | kernel | — |
 | 408 | `GET` | `/v1/benefits/references/enrollments/{id}` | `benefit.read` | `COMPANY` | kernel | — |
+| 409 | `GET` | `/v1/system/pages` | `iam.page.read` | `COMPANY` | kernel | — |
+| 410 | `POST` | `/v1/system/pages` | `iam.page.create` | `COMPANY` | kernel | — |
+| 411 | `POST` | `/v1/system/pages/sync` | `iam.page.sync` | `COMPANY` | kernel | — |
+| 412 | `GET` | `/v1/system/pages/{pageCode}` | `iam.page.read` | `COMPANY` | kernel | — |
+| 413 | `PATCH` | `/v1/system/pages/{pageCode}` | `iam.page.update` | `COMPANY` | kernel | — |
+| 414 | `POST` | `/v1/system/pages/{pageCode}/publish` | `iam.page.publish` | `COMPANY` | kernel | — |
+| 415 | `POST` | `/v1/system/pages/{pageCode}/disable` | `iam.page.disable` | `COMPANY` | kernel | — |
+| 416 | `DELETE` | `/v1/system/pages/{pageCode}` | `iam.page.delete` | `COMPANY` | kernel | — |
+| 417 | `GET` | `/v1/system/registered-resources` | `iam.page.read` | `COMPANY` | kernel | — |
+| 418 | `GET` | `/v1/travel/requests/{id}` | `time.travel.read` | `—` | kernel | — |
+| 419 | `GET` | `/v1/system/permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 420 | `POST` | `/v1/system/permissions` | `iam.permission.create` | `COMPANY` | kernel | — |
+| 421 | `GET` | `/v1/system/permissions/{code}` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 422 | `PATCH` | `/v1/system/permissions/{code}` | `iam.permission.update` | `COMPANY` | kernel | — |
+| 423 | `POST` | `/v1/system/permissions/{code}/retire` | `iam.permission.retire` | `COMPANY` | kernel | — |
+| 424 | `POST` | `/v1/system/permissions/{code}/activate` | `iam.permission.activate` | `COMPANY` | kernel | — |
+| 425 | `DELETE` | `/v1/system/permissions/{code}` | `iam.permission.retire` | `COMPANY` | kernel | — |
+| 426 | `GET` | `/v1/system/pages/{pageCode}/permissions` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 427 | `PUT` | `/v1/system/pages/{pageCode}/permissions` | `iam.page.bind-permission` | `COMPANY` | kernel | — |
+| 428 | `POST` | `/v1/system/authorization/preview-change` | `iam.permission.read` | `COMPANY` | kernel | — |
+| 429 | `POST` | `/v1/users/{id}/disable` | `iam.user.disable` | `COMPANY` | kernel | — |
+| 430 | `POST` | `/v1/users/{id}/enable` | `iam.user.update` | `COMPANY` | kernel | — |
+| 431 | `POST` | `/v1/users/{id}/reset-password` | `iam.user.reset-password` | `COMPANY` | kernel | — |
+| 432 | `POST` | `/v1/users/{id}/revoke-sessions` | `iam.user.revoke-session` | `COMPANY` | kernel | — |
+| 433 | `GET` | `/v1/users/{id}/role-bindings` | `iam.user.read` | `COMPANY` | kernel | — |
+| 434 | `PUT` | `/v1/users/{id}/role-bindings` | `iam.user.assign-roles` | `COMPANY` | kernel | — |
+| 435 | `GET` | `/v1/roles/{id}` | `iam.role.read` | `COMPANY` | kernel | — |
+| 436 | `GET` | `/v1/roles/{id}/members` | `iam.role.read` | `COMPANY` | kernel | — |
+| 437 | `POST` | `/v1/roles/{id}/member-changes` | `iam.user.assign-roles` | `COMPANY` | kernel | — |
+| 438 | `GET` | `/v1/roles/{id}/disable-preview` | `iam.role.read` | `COMPANY` | kernel | — |
+| 439 | `POST` | `/v1/roles/{id}/disable` | `iam.role.update` | `COMPANY` | kernel | — |
+| 440 | `POST` | `/v1/roles/{id}/activate` | `iam.role.update` | `COMPANY` | kernel | — |
+| 441 | `GET` | `/v1/roles/{id}/authorization` | `iam.role.read` | `COMPANY` | kernel | — |
+| 442 | `GET` | `/v1/employments/contracts/export` | `people.contract.export` | `COMPANY` | kernel | — |
+| 443 | `GET` | `/v1/org-units/export` | `org.unit.export` | `COMPANY` | kernel | — |
+| 444 | `GET` | `/v1/positions/export` | `org.position.export` | `COMPANY` | kernel | — |
+| 445 | `GET` | `/v1/recruitment/requisitions/export` | `recruitment.requisition.export` | `COMPANY` | kernel | — |

@@ -32,11 +32,14 @@ final class IamCommandsTest extends TestCase
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $firstCount = Capability::query()->count();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
 
         $this->assertSame($firstCount, Capability::query()->count());
-        $this->assertSame(14, Role::query()->where('is_template', true)->count());
+        $this->assertSame(13, Role::query()->count());
+        $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
 
         AuthorityBinding::factory()->create([
             'principal_id' => 1,
@@ -58,6 +61,7 @@ final class IamCommandsTest extends TestCase
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         config([
             'iam.demo_seed_password' => 'Correct-Horse-9!',

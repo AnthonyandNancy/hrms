@@ -28,6 +28,11 @@ final class PermissionPreviewController
         return ApiResponse::ok([
             'user' => ['id' => (int) $target->id, 'username' => (string) $target->username],
             ...$projection,
+            // Contract compatibility: the administrator preview historically
+            // exposed binding rows under `actions`; the unique code list remains
+            // available as `action_codes`.
+            'actions' => $projection['grants'],
+            'action_codes' => $projection['action_codes'],
         ]);
     }
 }

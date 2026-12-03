@@ -98,14 +98,22 @@
 
 ## 5. 权限与导航
 
-- 导航项由服务端页面授权（`role_pages`）+ 能力投影驱动；`Can`/`ActionGate`/`CapabilityGate` 只做 UI 辅助隐藏，不能代替 API 授权。
+### V2.7 权限治理界面
+
+- 用户、角色、页面、动作和授权记录使用 **fixed governance tables**：列、排序、分页、状态和操作区保持固定，不用卡片墙或 dashboard tile 替代业务列表；空值和历史失效值必须如实显示。
+- 角色授权使用 **wide authorization drawer**（建议宽度 `min(1080px, calc(100vw - 32px))`）：顶部显示角色与保存状态，主体可滚动，底部操作固定；关闭时保留未保存提示，不把授权表单塞进窄对话框。
+- 用户、角色、页面、动作、组织和授权对象引用使用紧凑的 **object picker**，首次打开才加载、支持远程搜索并回显已选名称；禁止要求手输内部 ID，也禁止常驻展开完整目录。
+- 授权信息分成 **four separate entries**：Page access（页面访问）、action execution（动作执行）、object scope（数据对象范围）和 field ceiling（字段上限）。页面访问不等于菜单显示，动作授权不随页面授权自动产生；`DRAFT/DISABLED/RETIRED` pages deny runtime access; `menu_visible` remains display-only（草稿、停用或已退休页面均阻断运行，菜单隐藏只影响显示，且合法深链不能绕过页面状态）。
+- 授权校验的展示必须给出实际锚点对象、实际 `anchor_id`、有效期、字段档位和当前状态；锚点类型相同但对象不同不能合并展示。
+
+- 导航项由服务端页面授权（`role_pages` + published `iam_pages`）+ `menu_visible` + 能力投影驱动；`Can`/`ActionGate`/`CapabilityGate` 只做 UI 辅助隐藏，不能代替 API 授权。
 - 前端不得把能力判断当作授权真相；每个页面/操作都必须依赖后端 401/403/404 结果。
 - 无能力时：
   - 页面路由回退到“无访问权限”页，说明可申请授权；
   - 操作按钮不出现或禁用，并说明所需能力码；
   - 越权 ID 访问返回 404，前端显示统一“未找到或超出数据范围”文案，不泄露记录存在性。
 - 授权绑定必须展示：对象 → 能力 → 锚点（本人/组织/全公司）→ 字段档位 → 业务目的 → 有效期 → 状态；锚点没有“法人/租户”。
-- 角色授权页固定四个 Tab：页面权限、按钮权限、数据权限、字段权限。
+- 角色授权页固定四个独立入口：页面访问、动作执行、数据对象范围和字段上限；入口之间不自动联动授权。
 - 可展开菜单必须显示 chevron，并维护 `aria-expanded`、`aria-controls`；当前分组自动展开，子项 `aria-current="page"`。
 - 页面内所有非 GET 操作按钮必须由 `PageActionSpec` 声明能力，并通过 `Can`/`ActionGate` 渲染；无能力时不渲染可点击控件。
 - 撤权后下一次请求应被拒绝；不得出现前端缓存继续放行的情况。

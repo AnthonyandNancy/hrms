@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
   <PageShell title="员工列表" description="按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。">
     <template #actions>
       <el-button :disabled="loading" @click="load">刷新</el-button>
-      <ActionGate capability="people.employee.manage">
+      <ActionGate page-code="hr-employees" action-key="onboardEmployee">
         <el-button v-if="canOnboard" type="primary" data-testid="employee-create" @click="openCreate">新建员工</el-button>
       </ActionGate>
       <ActionGate capability="people.employee.import">
@@ -405,12 +405,14 @@ onBeforeUnmount(() => {
       />
     </template>
 
-    <EmployeeCreateDrawer
-      v-model="createOpen"
-      :org-units="orgUnits"
-      :positions="positions"
-      @created="onCreated"
-    />
+    <ActionGate page-code="hr-employees" action-key="onboardEmployee">
+      <EmployeeCreateDrawer
+        v-model="createOpen"
+        :org-units="orgUnits"
+        :positions="positions"
+        @created="onCreated"
+      />
+    </ActionGate>
 
     <EmployeeImportDrawer
       v-if="canImport"

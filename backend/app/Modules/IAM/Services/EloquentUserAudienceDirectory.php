@@ -8,6 +8,7 @@ use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\BindingValidity;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Read model for notice audiences in the single-company instance. IAM owns user and role rows;
@@ -30,18 +31,16 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
      * @param  list<string>  $roleCodes
      * @return list<int>
      */
-    public function userIdsWithRoles(array $roleCodes, string $businessDate): array
+    public function userIdsWithRoles(array $roleCodes, string $utcDate): array
     {
         if ($roleCodes === []) {
             return [];
         }
 
-        $query = UserRole::query()
-            ->whereIn('role_code', $roleCodes);
-
-        return BindingValidity::whereActiveOn($query, $businessDate)
-            ->orderBy('user_id')
-            ->pluck('user_id')
+        return $this->activeRoleBindings($utcDate)
+            ->whereIn('user_roles.role_code', $roleCodes)
+            ->orderBy('user_roles.user_id')
+            ->pluck('user_roles.user_id')
             ->map(static fn ($id): int => (int) $id)
             ->unique()
             ->values()
@@ -49,16 +48,39 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
     }
 
     /** @return list<string> */
-    public function roleCodesForUser(int $userId, string $businessDate): array
+    public function roleCodesForUser(int $userId, string $utcDate): array
     {
-        $query = UserRole::query()
-            ->where('user_id', $userId);
-
-        return BindingValidity::whereActiveOn($query, $businessDate)
-            ->orderBy('role_code')
-            ->pluck('role_code')
+        return $this->activeRoleBindings($utcDate)
+            ->where('user_roles.user_id', $userId)
+            ->orderBy('user_roles.role_code')
+            ->distinct()
+            ->pluck('user_roles.role_code')
             ->map(static fn ($code): string => (string) $code)
             ->all();
+    }
+
+    /**
+     * @return Builder<UserRole>
+     */
+    private function activeRoleBindings(string $utcDate): Builder
+    {
+        return UserRole::query()
+            ->join('users', 'users.id', '=', 'user_roles.user_id')
+            ->join('roles', 'roles.code', '=', 'user_roles.role_code')
+            ->whereColumn('user_roles.auth_version', 'users.auth_version')
+            ->where('users.status', User::STATUS_ACTIVE)
+            ->where('user_roles.state', 'ACTIVE')
+            ->whereNull('user_roles.revoked_at')
+            ->where('roles.status', 'ACTIVE')
+            ->where(static fn (Builder $query): Builder => BindingValidity::whereRoleActiveOn(
+                $query,
+                $utcDate,
+                'roles.expires_at',
+            ))
+            ->where('user_roles.valid_from', '<', BindingValidity::nextDayStart($utcDate))
+            ->where(static fn (Builder $query): Builder => $query
+                ->whereNull('user_roles.valid_to')
+                ->orWhere('user_roles.valid_to', '>=', BindingValidity::nextDayStart($utcDate)));
     }
 
     public function displayName(int $userId): ?string

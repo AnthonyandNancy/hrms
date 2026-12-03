@@ -41,6 +41,8 @@ abstract class ReportingTestCase extends PeopleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Reporting authorization publication baseline'])
+            ->assertExitCode(0);
 
         // Exercise the production capability gate rather than the permissive
         // People test middleware. The engine is still the real default-deny

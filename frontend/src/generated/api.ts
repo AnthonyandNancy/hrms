@@ -977,8 +977,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an authority binding immediately */
-        delete: operations["deleteBinding"];
+        /**
+         * Retired direct authority-binding delete
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        delete: operations["retireBindingDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1835,6 +1839,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/employments/contracts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出劳动合同台账 */
+        get: operations["exportEmploymentContracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/employments/contracts": {
         parameters: {
             query?: never;
@@ -2593,8 +2614,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Brief-compatible alias for POST /v1/time/leave/requests
-         * @description Requires capability `time.leave.request`.
+         * Retired leave request alias
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests.
          */
         post: operations["leaveRequestsStoreAlias"];
         delete?: never;
@@ -2613,8 +2635,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Brief-compatible alias for POST /v1/time/leave/requests/{caseId}/cancel
-         * @description Requires capability `time.leave.request.cancel`.
+         * Retired leave cancellation alias
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use POST /v1/time/leave/requests/{caseId}/cancel.
          */
         post: operations["leaveRequestsCancelAlias"];
         delete?: never;
@@ -3002,6 +3025,23 @@ export interface paths {
          * @description Requires capability `org.unit.manage`.
          */
         post: operations["createOrgUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/org-units/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出组织架构 */
+        get: operations["exportOrgUnits"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4001,6 +4041,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/positions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出岗位目录 */
+        get: operations["exportPositions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/positions/grades": {
         parameters: {
             query?: never;
@@ -4335,6 +4392,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/recruitment/requisitions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出招聘需求 */
+        get: operations["exportRecruitmentRequisitions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/recruitment/requisitions": {
         parameters: {
             query?: never;
@@ -4553,6 +4627,40 @@ export interface paths {
         patch: operations["reportingSubscriptionsUpdate"];
         trace?: never;
     };
+    "/v1/roles/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read current and historical role member bindings */
+        get: operations["listRoleMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/member-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Atomically upsert or revoke role memberships across users */
+        post: operations["changeRoleMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/roles": {
         parameters: {
             query?: never;
@@ -4585,10 +4693,27 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Full code-owned page catalogue for the role authorization matrix
-         * @description Returns every page_code, path and required capability. Unlike /v1/me/permissions this is not filtered by the caller's grants.
+         * DB-published page catalogue compatibility alias
+         * @description Returns every ACTIVE, code-registered page and its compiled action definitions. DRAFT/DISABLED/RETIRED pages and pages under an inactive parent are absent, so they cannot be granted. Unlike /v1/me/permissions this is not filtered by the caller's page grants.
          */
         get: operations["pageCatalogIndex"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/disable-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview users affected by disabling a role */
+        get: operations["previewRoleDisable"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4604,11 +4729,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a role's page grants with catalogue details */
+        /**
+         * Read a role's unified page, capability, scope and field authorization
+         * @description Compatibility read for the role workbench. It returns selected page details, the role version and every role capability grant from the same authorization selection used by the atomic write.
+         */
         get: operations["getRolePages"];
         /**
-         * Replace a custom role's page grants and replay affected users
-         * @description Template roles are code-owned and return 409.
+         * Retired split role page write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_pages or replaying users. Use PUT /v1/roles/{id}/authorization for the single atomic page, capability, scope and field write path.
          */
         put: operations["replaceRolePages"];
         post?: never;
@@ -4627,8 +4756,9 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace an exception role's capability selections
-         * @description Template roles are code-owned and return 409.
+         * Retired split role capability write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED without writing role_capabilities or replaying users. Use PUT /v1/roles/{id}/authorization for atomic authorization.
          */
         put: operations["replaceRoleCapabilities"];
         post?: never;
@@ -4645,7 +4775,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read a role's canonical page and grant authorization */
+        get: operations["getRoleAuthorization"];
         /**
          * Save page, action, scope and field authorization atomically
          * @description One transactional save for the role workbench. Page grants control view access only; action capabilities are granted explicitly and must belong to a granted page. Template roles are code-owned and return 409.
@@ -4665,7 +4796,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read role details, authorization counts and lifecycle actions */
+        get: operations["getRole"];
         put?: never;
         post?: never;
         /**
@@ -4676,10 +4808,44 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a custom role
-         * @description Role codes are immutable; only the display name and purpose change. Template roles return 409.
+         * Update editable role metadata
+         * @description Role codes and lifecycle status are not patchable. Use the disable/activate lifecycle operations so assignment revocation, materialization, session revocation and audit run atomically. Template roles return 409.
          */
         patch: operations["renameRole"];
+        trace?: never;
+    };
+    "/v1/roles/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable a role and revoke current memberships */
+        post: operations["disableRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/roles/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate a disabled role without restoring revoked memberships */
+        post: operations["activateRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/roles/{id}/copy": {
@@ -4828,6 +4994,265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List database-published permission metadata and lifecycle state
+         * @description Returns code-owned capability semantics joined to database-owned Chinese metadata, lifecycle state, related pages and reverse role/user usage. DRAFT and RETIRED rows are visible to the manager but never become role-authorization choices.
+         */
+        get: operations["listAdminPermissions"];
+        put?: never;
+        /**
+         * Register a compiled capability as a DRAFT permission row
+         * @description Only a capability code already owned by CapabilityCatalog may be registered. API, actions, anchor types, field ceiling, risk and implementation identity are read from the compiled contract. New rows default to DRAFT, are not authorizable in DRAFT, and may start ACTIVE only when a compiled implementation exists.
+         */
+        post: operations["createAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read permission metadata, implementation and reverse usage */
+        get: operations["showAdminPermission"];
+        put?: never;
+        post?: never;
+        /**
+         * Physically delete an unreferenced DRAFT permission
+         * @description A referenced or non-DRAFT capability is rejected with 409. Published capabilities use POST /v1/system/permissions/{code}/retire.
+         */
+        delete: operations["deleteAdminPermissionDraft"];
+        options?: never;
+        head?: never;
+        /**
+         * Update database-owned Chinese permission metadata
+         * @description Only name_zh, module_code and description_zh are editable. Lifecycle transitions use activate/retire; compiled code, API, actions, anchors, field ceiling, risk and registry identity are immutable.
+         */
+        patch: operations["updateAdminPermission"];
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a capability while preserving grants and reverse references
+         * @description Protected recovery-governance capabilities are rejected. Retirement immediately removes the capability from runtime authorization without deleting historical role grants. The response includes role, user and page impact.
+         */
+        post: operations["retireAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/permissions/{code}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate a permission after revalidating its compiled implementation
+         * @description Activation never recreates role grants. A capability without a real registered API implementation returns 409 CAPABILITY_NOT_IMPLEMENTED.
+         */
+        post: operations["activateAdminPermission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read page read/action permission relations and impact
+         * @description Shared by the page drawer and permission drawer. The response exposes only compiled page actions plus database publication state and impact.
+         */
+        get: operations["showPagePermissions"];
+        /**
+         * Replace page read/action permission relations from the compiled contract
+         * @description Accepts only registered page action_key values and their exact compiled capability_code. Adding a relation never grants any role. Removing the final use of a page-owned capability requires explicit confirmation before orphaned role grants are removed and affected users are rebuilt.
+         */
+        put: operations["replacePagePermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/authorization/preview-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview page, permission, role or user authorization impact
+         * @description Returns the proposed diff, scope/field deltas, affected roles/users and blocker list without writing any business table, bumping auth_version or publishing a catalog revision.
+         */
+        post: operations["previewAuthorizationChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List database-published page and directory nodes
+         * @description Management-state list over iam_pages. Filters are whitelisted and sort is restricted to the documented server keys. Drafts are visible only when explicitly requested by state.
+         */
+        get: operations["listAdminPages"];
+        put?: never;
+        /**
+         * Create a draft directory or compiled page resource
+         * @description Page nodes may only select a page_code/route_key/component_key/read capability from /v1/system/registered-resources. Directories carry presentation metadata only. Every page starts in DRAFT.
+         */
+        post: operations["createAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Diff or publish the compiled IAM page/action resource registry
+         * @description Delegates the write path to iam:sync-catalog and returns only the structured diff. A dry run performs no page/action/catalog writes.
+         */
+        post: operations["syncRegisteredPageResources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one database-published page node */
+        get: operations["showAdminPage"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an unreferenced draft or retire a published page node
+         * @description Protected pages are rejected. A DRAFT page is physically removed only when it has no role/page/child references. ACTIVE or DISABLED pages are transitioned to RETIRED with role_pages retained; they are never silently hard-deleted.
+         */
+        delete: operations["deleteAdminPageDraft"];
+        options?: never;
+        head?: never;
+        /**
+         * Update database-owned page presentation metadata
+         * @description Compiled page_code, route, component, read capability, type and protected identity are immutable. State transitions use publish/disable.
+         */
+        patch: operations["updateAdminPage"];
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish a DRAFT or DISABLED page after compiled-resource validation */
+        post: operations["publishAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/pages/{pageCode}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable an active page and return role/user/dependency impact
+         * @description role_pages grants are retained. Runtime page access, menus and deep-link gates deny the page immediately; auth_version is not repurposed as page publication state.
+         */
+        post: operations["disableAdminPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/system/registered-resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List compiled route/component/action/read resources
+         * @description Returns the generated executable whitelist with capability anchor and field ceilings. Only ACTIVE published pages appear in publishable_page_codes. No server disk path is exposed.
+         */
+        get: operations["listRegisteredPageResources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/system/menus": {
         parameters: {
             query?: never;
@@ -4835,12 +5260,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List presentation-only menu overrides */
+        /**
+         * Read legacy menu compatibility data from DB-published pages
+         * @description Compatibility projection over iam_pages label, menu_visible, sort_order and parent directory. It never reads menu_overrides and never grants page or action access. Hidden menu rows remain in this read model.
+         */
         get: operations["listMenuOverrides"];
         put?: never;
         /**
-         * Create a presentation-only menu override
-         * @description Unknown page codes are rejected. Display never grants capabilities.
+         * Retired legacy menu-override write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED. Use POST /v1/system/pages for all page creation and presentation writes. menu_overrides is never written.
          */
         post: operations["createMenuOverride"];
         delete?: never;
@@ -4859,11 +5288,19 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a menu override */
+        /**
+         * Retired legacy menu-override delete
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+         */
         delete: operations["deleteMenuOverride"];
         options?: never;
         head?: never;
-        /** Update a menu override */
+        /**
+         * Retired legacy menu-override update
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; menu_overrides is never written.
+         */
         patch: operations["updateMenuOverride"];
         trace?: never;
     };
@@ -5851,8 +6288,103 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change user status; increments auth_version and revokes sessions */
-        patch: operations["updateUserStatus"];
+        /**
+         * Update user display name and email
+         * @description Status changes are rejected; use the dedicated disable or enable endpoint.
+         */
+        patch: operations["updateUserProfile"];
+        trace?: never;
+    };
+    "/v1/users/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Disable a user, revoke sessions and rebuild authorization */
+        post: operations["disableUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enable a user without restoring revoked role history */
+        post: operations["enableUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reset a user password, revoke sessions and rebuild authorization */
+        post: operations["resetUserPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/revoke-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke every active session without changing authority */
+        post: operations["revokeUserSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/users/{id}/role-bindings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List current and historical role bindings for one user */
+        get: operations["listUserRoleBindings"];
+        /**
+         * Atomically replace every writable role binding for one user
+         * @description Creates, updates and revokes role bindings in one transaction. Dates are
+         *     strict YYYY-MM-DD UTC calendar dates; `valid_to` is exclusive and null is
+         *     unbounded. Omitting a writable binding revokes it while preserving its
+         *     history. The request fails with 422 when any binding is invalid.
+         */
+        put: operations["replaceUserRoleBindings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/users/{id}/bindings": {
@@ -5865,8 +6397,12 @@ export interface paths {
         /** List authority bindings for one access subject */
         get: operations["listUserBindings"];
         put?: never;
-        /** Create an authority binding (requires fresh MFA step-up) */
-        post: operations["createUserBinding"];
+        /**
+         * Retired direct authority-binding write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        post: operations["retireUserBindingCreate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5882,8 +6418,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Expand a role template into authority bindings */
-        post: operations["assignRole"];
+        /**
+         * Retired direct role-assignment write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        post: operations["retireUserRoleAssignmentWrite"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5920,8 +6460,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke a role from a user and replay the authorization snapshot */
-        delete: operations["revokeRole"];
+        /**
+         * Retired direct role-revocation write
+         * @deprecated
+         * @description Permanently returns 410 LEGACY_WRITE_RETIRED; use PUT /v1/users/{id}/role-bindings.
+         */
+        delete: operations["retireUserRoleRevocationWrite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6181,9 +6725,9 @@ export interface components {
                     anchor_id?: number | null;
                     field_profile: string;
                     purpose_code?: string;
-                    /** Format: date-time */
+                    /** Format: date */
                     valid_from?: string | null;
-                    /** Format: date-time */
+                    /** Format: date */
                     valid_to?: string | null;
                     /** @description Present and true only on rows synthesized from a wildcard grant. */
                     wildcard?: boolean;
@@ -7515,9 +8059,9 @@ export interface components {
                 anchor_id?: number | null;
                 field_profile: string;
                 purpose_code?: string;
-                /** Format: date-time */
+                /** Format: date */
                 valid_from?: string | null;
-                /** Format: date-time */
+                /** Format: date */
                 valid_to?: string | null;
                 wildcard?: boolean;
             }[];
@@ -7589,6 +8133,21 @@ export interface components {
             status: string;
             auth_version: number;
         };
+        PermissionGrant: {
+            capability: string;
+            anchor_type: string;
+            anchor_id: number | null;
+            field_profile: string;
+            purpose_code: string;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            source_role: string | null;
+            source_binding_key: string;
+            /** @constant */
+            wildcard?: true;
+        };
         PermissionPreviewEnvelope: {
             /** @constant */
             code: "OK";
@@ -7598,14 +8157,20 @@ export interface components {
                     id: number;
                     username: string;
                 };
-                roles: string[];
+                roles: {
+                    code: string;
+                    name: string;
+                    /** Format: date */
+                    valid_from: string;
+                    /** Format: date */
+                    valid_to: string | null;
+                }[];
+                grants: components["schemas"]["PermissionGrant"][];
                 pages: {
                     [key: string]: unknown;
                 }[];
-                actions: {
-                    [key: string]: unknown;
-                }[];
-                action_codes?: string[];
+                actions: components["schemas"]["PermissionGrant"][];
+                action_codes: string[];
                 field_capabilities?: string[];
                 scope_labels?: {
                     [key: string]: unknown;
@@ -7627,6 +8192,7 @@ export interface components {
             data: {
                 /** @constant */
                 read_only: true;
+                catalog_version: number;
                 pages: {
                     page_code: string;
                     path: string;
@@ -7645,22 +8211,563 @@ export interface components {
             };
             request_id: string;
         };
+        PageAdminImpact: {
+            role_count: number;
+            role_codes: string[];
+            user_count: number;
+            user_ids: number[];
+            dependency_count: number;
+            dependency_page_codes: string[];
+            role_pages_retained: boolean;
+        };
+        PageAdminPage: {
+            id: number;
+            page_code: string;
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            kind: string;
+            parent_id: number | null;
+            parent_code: string | null;
+            route_key: string | null;
+            path: string;
+            component_key: string | null;
+            name_zh: string;
+            label: string;
+            icon_key: string | null;
+            description: string | null;
+            sort_order: number;
+            menu_visible: boolean;
+            /** @enum {string} */
+            state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            required_read_code: string | null;
+            detail_of: string | null;
+            protected: boolean;
+            version: number;
+            action_count: number;
+            catalog_version: number;
+            created_by: number | null;
+            updated_by: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            impact?: components["schemas"]["PageAdminImpact"];
+        };
+        PageAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: components["schemas"]["PageAdminPage"];
+        };
+        PageAdminListData: {
+            items: components["schemas"]["PageAdminPage"][];
+            /** @description Filtered hierarchy; children may appear on any tree node. */
+            tree: components["schemas"]["PageAdminPage"][];
+            page: number;
+            page_size: number;
+            total: number;
+            catalog_version: number;
+            sort: string;
+            /** @enum {string} */
+            direction: "asc" | "desc";
+            source_hash: string;
+            /** Format: date */
+            as_of: string;
+            /** @enum {string} */
+            freshness: "LIVE" | "MATERIALIZED" | "STALE";
+            partial: boolean;
+            partial_reason?: string | null;
+            drilldown?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        PageAdminListEnvelope: {
+            /** @constant */
+            code: "OK";
+            message: string;
+            data: components["schemas"]["PageAdminListData"];
+            request_id: string;
+        };
+        PageCreateRequest: {
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            page_code?: string | null;
+            route_key?: string | null;
+            component_key?: string | null;
+            required_read_code?: string | null;
+            name_zh?: string;
+            parent_id?: number | null;
+            sort_order?: number;
+            icon_key?: string | null;
+            menu_visible?: boolean;
+            description?: string | null;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PageUpdateRequest: {
+            expected_version: number;
+            catalog_version: number;
+            name_zh?: string;
+            parent_id?: number | null;
+            sort_order?: number;
+            icon_key?: string | null;
+            menu_visible?: boolean;
+            description?: string | null;
+            reason?: string | null;
+        };
+        PageTransitionRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PageDisableRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason: string;
+        };
+        PageSyncRequest: {
+            reason: string;
+            /** @default false */
+            dry_run: boolean;
+            catalog_version: number;
+        };
+        PageDeleteEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                page_code: string;
+                deleted: boolean;
+                retired: boolean;
+                /** @enum {string|null} */
+                state: "RETIRED" | null;
+                version: number;
+                catalog_version: number;
+                impact: components["schemas"]["PageAdminImpact"];
+            };
+        };
+        PageSyncEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                dry_run: boolean;
+                catalog_version: number;
+                diff: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        PermissionCapabilitySummary: {
+            code: string;
+            name_zh: string;
+            exists: boolean;
+            state: string;
+            risk?: string | null;
+            field_profile_max?: string | null;
+            protected?: boolean;
+            implemented?: boolean;
+        };
+        PermissionAdminImpact: {
+            role_count: number;
+            role_codes: string[];
+            user_count: number;
+            user_ids: number[];
+            page_count: number;
+            page_codes: string[];
+            action_count: number;
+            direct_binding_count: number;
+        };
+        PermissionRelatedPage: {
+            page_code: string;
+            name_zh: string;
+            state: string;
+            /** @enum {string} */
+            source: "PUBLISHED" | "COMPILED";
+            relations: ("READ" | "ACTION")[];
+            read_capability: boolean;
+            action_keys: string[];
+            action_count: number;
+        };
+        PermissionApiDetail: {
+            api: string;
+            method: string;
+            path: string;
+            implemented: boolean;
+        };
+        PermissionAdminPage: {
+            code: string;
+            name_zh: string;
+            name?: string;
+            module_code: string | null;
+            module?: string | null;
+            description_zh?: string | null;
+            description?: string | null;
+            resource: string;
+            actions: string[];
+            action_types?: string[];
+            anchor_types: ("SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY")[];
+            /** @enum {string} */
+            field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
+            /** @enum {string} */
+            risk: "low" | "medium" | "high" | "critical";
+            sod_group?: string | null;
+            /** @enum {string} */
+            state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            status: string;
+            protected: boolean;
+            version: number;
+            registry_ref?: string | null;
+            related_pages: components["schemas"]["PermissionRelatedPage"][];
+            related_page_count: number;
+            additional_page_count?: number;
+            related_page_codes?: string[];
+            role_count: number;
+            role_codes?: string[];
+            user_count: number;
+            user_ids?: number[];
+            direct_binding_count?: number;
+            references?: {
+                [key: string]: unknown;
+            };
+            apis: string[];
+            api_details: components["schemas"]["PermissionApiDetail"][];
+            implemented?: boolean;
+            /** @enum {string} */
+            implementation_state: "IMPLEMENTED" | "UNIMPLEMENTED";
+            catalog_version: number;
+            can_activate?: boolean;
+            can_retire?: boolean;
+            can_delete?: boolean;
+            /** Format: date-time */
+            synced_at?: string | null;
+            impact?: components["schemas"]["PermissionAdminImpact"];
+            usage?: {
+                [key: string]: unknown;
+            };
+        };
+        PermissionAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: components["schemas"]["PermissionAdminPage"];
+        };
+        PermissionAdminListEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                items: components["schemas"]["PermissionAdminPage"][];
+                page: number;
+                page_size: number;
+                total: number;
+                catalog_version: number;
+                sort?: string;
+                /** @enum {string} */
+                direction?: "asc" | "desc";
+                source_hash: string;
+                /** Format: date */
+                as_of?: string;
+                /** @enum {string} */
+                freshness: "LIVE" | "MATERIALIZED" | "STALE";
+                partial: boolean;
+                partial_reason?: string | null;
+                drilldown?: {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        PermissionCreateRequest: {
+            code: string;
+            name_zh?: string | null;
+            module_code?: string | null;
+            description_zh?: string | null;
+            catalog_version: number;
+            reason?: string | null;
+            /**
+             * @default DRAFT
+             * @enum {string}
+             */
+            state: "DRAFT" | "ACTIVE";
+        };
+        PermissionUpdateRequest: {
+            expected_version: number;
+            catalog_version: number;
+            name_zh?: string;
+            module_code?: string | null;
+            description_zh?: string | null;
+            reason?: string | null;
+        };
+        PermissionTransitionRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PermissionDeleteRequest: {
+            expected_version: number;
+            catalog_version: number;
+            reason?: string | null;
+        };
+        PermissionDeleteEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                code: string;
+                /** @constant */
+                deleted: true;
+                state: null;
+                version: number;
+                catalog_version: number;
+            };
+        };
+        PagePermissionAction: {
+            action_key: string;
+            capability_code: string;
+            label_zh: string;
+            label?: string;
+            api?: string;
+            sort_order: number;
+            /** @enum {string} */
+            state: "ACTIVE" | "RETIRED";
+            registry_ref: string;
+            version: number;
+            capability?: components["schemas"]["PermissionCapabilitySummary"];
+            shared_page_codes?: string[];
+            shared_page_count?: number;
+        };
+        PagePermissionAdminEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                page: {
+                    id?: number;
+                    page_code: string;
+                    name_zh: string;
+                    node_type?: string;
+                    route_key?: string | null;
+                    path?: string | null;
+                    component_key?: string | null;
+                    required_read_code?: string | null;
+                    /** @enum {string} */
+                    state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                    protected?: boolean;
+                    version: number;
+                    catalog_version: number;
+                    updated_by?: number | null;
+                    /** Format: date-time */
+                    updated_at?: string | null;
+                };
+                read_capability: components["schemas"]["PermissionCapabilitySummary"];
+                actions: components["schemas"]["PagePermissionAction"][];
+                available_actions: {
+                    [key: string]: unknown;
+                }[];
+                impact: {
+                    [key: string]: unknown;
+                };
+                shared_page_count: number;
+                shared_capabilities?: {
+                    [key: string]: unknown;
+                }[];
+                orphan_removal?: {
+                    [key: string]: unknown;
+                };
+                catalog_version: number;
+                version: number;
+            };
+        };
+        PagePermissionReplaceRequest: {
+            expected_version: number;
+            catalog_version: number;
+            read_capability: string;
+            actions: {
+                action_key: string;
+                capability_code: string;
+                sort_order?: number;
+                /** @enum {string} */
+                state?: "ACTIVE" | "RETIRED";
+            }[];
+            reason: string;
+            /** @default false */
+            confirm_remove_orphans: boolean;
+        };
+        AuthorizationPreviewRequest: {
+            /** @enum {string} */
+            change_type: "PAGE" | "PERMISSION" | "ROLE" | "USER" | "page" | "permission" | "role" | "user";
+            catalog_version?: number;
+            target?: {
+                [key: string]: unknown;
+            } | null;
+            proposed?: {
+                [key: string]: unknown;
+            } | null;
+            page_code?: string | null;
+            capability_code?: string | null;
+            permission_code?: string | null;
+            role_code?: string | null;
+            user_id?: number | null;
+        };
+        AuthorizationPreviewEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                /** @enum {string} */
+                change_type: "PAGE" | "PERMISSION" | "ROLE" | "USER";
+                target?: {
+                    [key: string]: unknown;
+                };
+                diff: {
+                    [key: string]: unknown;
+                };
+                scope_delta: {
+                    [key: string]: unknown;
+                }[];
+                field_delta: {
+                    [key: string]: unknown;
+                }[];
+                affected_role_count: number;
+                affected_user_count: number;
+                affected_roles?: string[];
+                affected_users?: number[];
+                blockers: {
+                    [key: string]: unknown;
+                }[];
+                warnings?: {
+                    [key: string]: unknown;
+                }[];
+                catalog_version: number;
+                /** @constant */
+                read_only: true;
+                /** @constant */
+                writes_performed: false;
+            };
+        };
+        RegisteredResourceAction: {
+            action_key: string;
+            capability_code: string;
+            api: string;
+            label: string;
+            anchor_types: ("SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY")[];
+            /** @enum {string|null} */
+            field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED" | null;
+        };
+        RegisteredResource: {
+            page_code: string;
+            route_key: string;
+            path: string;
+            component_key: string;
+            kind: string;
+            /** @enum {string} */
+            type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            required_read_code: string;
+            required_read_anchor_types: string[];
+            /** @enum {string} */
+            required_read_field_profile_max: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
+            actions: components["schemas"]["RegisteredResourceAction"][];
+            apis: string[];
+            /** @enum {string} */
+            publication_state: "UNPUBLISHED" | "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            active: boolean;
+            publishable: boolean;
+            version: number | null;
+            compatibility: {
+                /** @enum {string} */
+                actor_mode: "public" | "management";
+                /** @enum {string} */
+                subject_mode: "managed_subject" | "record" | "none";
+            };
+        };
+        RegisteredResourceServiceAction: {
+            action_key: string;
+            capability_code: string;
+            api?: string;
+            reason?: string;
+        } & {
+            [key: string]: unknown;
+        };
+        RegisteredResourceCatalogEnvelope: components["schemas"]["Envelope"] & {
+            data: {
+                registry_digest: string;
+                catalog_version: number;
+                items: components["schemas"]["RegisteredResource"][];
+                service_actions: components["schemas"]["RegisteredResourceServiceAction"][];
+                /** @description Only ACTIVE pages with an ACTIVE complete parent chain. */
+                publishable_page_codes: string[];
+                total: number;
+            };
+        };
+        IamLegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+            };
+            request_id: string;
+        };
+        LegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+                /** @constant */
+                menu_overrides_written: false;
+            };
+            request_id: string;
+        };
+        RoleLegacyWriteRetiredEnvelope: {
+            /** @constant */
+            code: "LEGACY_WRITE_RETIRED";
+            message: string;
+            data: {
+                /** @constant */
+                reason: "LEGACY_WRITE_RETIRED";
+                replacement: string;
+                /** @constant */
+                role_pages_written: false;
+                /** @constant */
+                role_capabilities_written: false;
+            };
+            request_id: string;
+        };
         RoleCapabilityGrant: {
             capability: string;
-            anchor_type: string;
-            field_profile: string;
+            /** @enum {string} */
+            anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "COMPANY" | "CASE" | "PAYROLL_RUN";
+            /**
+             * @description FIXED binds a concrete anchor id when the anchor type requires one. BINDING stores a parameter key and resolves concrete anchors when the role is assigned to a user.
+             * @default FIXED
+             * @enum {string}
+             */
+            anchor_mode: "FIXED" | "BINDING";
+            /** @description Derived from anchor_id for FIXED; required for BINDING. */
+            anchor_key?: string;
+            /** @description Concrete anchor id for FIXED grants that require identity. */
+            anchor_id?: number | null;
+            /** @enum {string} */
+            field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
         };
         RoleDefinition: {
             code: string;
             name: string;
-            is_template: boolean;
+            /** @enum {string} */
+            kind: "PROTECTED" | "NORMAL" | "TEMPORARY";
+            /** @enum {string} */
+            status: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            protected: boolean;
             version: number;
             purpose: string | null;
-            /** Format: date-time */
+            /** Format: date */
             expires_at: string | null;
             capabilities: components["schemas"]["RoleCapabilityGrant"][];
+            capability_count?: number;
             page_count?: number;
             member_count?: number;
+            active_member_count?: number;
+            counts?: {
+                capabilities: number;
+                pages: number;
+                members: number;
+                active_members: number;
+            };
+            last_superadmin_safe?: {
+                is_super_admin: boolean;
+                is_last_super_admin: boolean;
+                can_assign_users: boolean;
+                can_edit: boolean;
+                can_disable: boolean;
+                can_delete: boolean;
+            };
+            actions?: {
+                [key: string]: boolean;
+            };
+            blockers?: {
+                [key: string]: unknown;
+            }[];
         };
         RolePage: {
             page_code: string;
@@ -7673,8 +8780,10 @@ export interface components {
         };
         RolePageData: {
             role_code: string;
+            version: number;
             pages: components["schemas"]["RolePage"][];
             page_codes: string[];
+            capabilities: components["schemas"]["RoleCapabilityGrant"][];
         };
         RolePageReplaceRequest: {
             pages: string[];
@@ -7696,6 +8805,52 @@ export interface components {
             capabilities: components["schemas"]["CapabilityDefinition"][];
             read_only: boolean;
         };
+        UserRoleBindingParameter: {
+            key: string;
+            /** @enum {string} */
+            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+            anchor_id: number | null;
+        };
+        UserRoleBindingRow: {
+            binding_id: string;
+            role_code: string;
+            role_name: string;
+            /** @enum {string} */
+            state: "ACTIVE" | "REVOKED";
+            parameters: components["schemas"]["UserRoleBindingParameter"][];
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            granted_by: number | null;
+            reason: string;
+            /** @constant */
+            source: "USER_ROLE";
+            row_version: number;
+        };
+        UserRoleBindingListData: {
+            user: {
+                id: number;
+                username: string;
+                display_name: string;
+            };
+            expected_version: number;
+            catalog_version: number;
+            current: components["schemas"]["UserRoleBindingRow"][];
+            history: components["schemas"]["UserRoleBindingRow"][];
+        };
+        UserRoleBindingReplacementData: {
+            user_id: number;
+            auth_version: number;
+            row_version: number;
+            catalog_version: number;
+            bindings: components["schemas"]["UserRoleBindingRow"][];
+            warnings: {
+                pair: string[];
+                /** @enum {string} */
+                kind: "CUMULATIVE" | "OBJECT_LEVEL";
+            }[];
+        };
         AuthorityBindingRow: {
             id: number;
             capability: string;
@@ -7703,10 +8858,10 @@ export interface components {
             anchor_id: number | null;
             field_profile: string;
             purpose_code: string;
-            /** Format: date-time */
+            /** Format: date */
             valid_from: string;
-            /** Format: date-time */
-            valid_to: string;
+            /** Format: date */
+            valid_to: string | null;
             active: boolean;
         };
         BindingListData: {
@@ -9033,9 +10188,9 @@ export interface components {
             code: string;
             name: string;
             purpose: string;
-            /** Format: date-time */
+            /** Format: date */
             expires_at?: string | null;
-            capabilities: components["schemas"]["RoleCapabilitySelection"][];
+            capabilities?: components["schemas"]["RoleCapabilitySelection"][];
         };
         RoleCopyRequest: {
             code: string;
@@ -9043,18 +10198,14 @@ export interface components {
             purpose: string;
         };
         RoleAuthorizationRequest: {
+            /** @description Required role version. A stale value returns 409 ROLE_AUTHORIZATION_VERSION_CONFLICT without writing. */
+            expected_version: number;
+            /** @description Required published IAM catalog version. A stale value returns 409 CATALOG_VERSION_CONFLICT without writing. */
+            catalog_version: number;
+            /** @description Assignable, published page codes selected for the role. */
             pages: string[];
-            capabilities: {
-                capability: string;
-                /** @enum {string} */
-                anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "COMPANY" | "CASE" | "PAYROLL_RUN";
-                /** @enum {string} */
-                field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
-                /** @description Required when the capability is a page action. */
-                page_code?: string;
-            }[];
-            /** @description Required by new clients; stale values return 409 ROLE_AUTHORIZATION_VERSION_CONFLICT. */
-            expected_version?: number;
+            /** @description Action, scope and field grants. Every selected page read must be present; every page action must belong to a granted page or a registered service action. */
+            capabilities: components["schemas"]["RoleCapabilityGrant"][];
             reason?: string | null;
         };
         RoleCapabilitiesRequest: {
@@ -11339,7 +12490,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    deleteBinding: {
+    retireBindingDelete: {
         parameters: {
             query?: never;
             header: {
@@ -11352,21 +12503,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Authority binding revoked */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Direct authority-binding delete retired; no binding changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["BindingRevoked"];
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            419: components["responses"]["CsrfFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13527,6 +14674,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportEmploymentContracts: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listEmploymentContractLedger: {
         parameters: {
             query?: {
@@ -15053,43 +16226,19 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example ANNUAL */
-                    leaveTypeCode: string;
-                    /** Format: date */
-                    startDate: string;
-                    /** Format: date */
-                    endDate: string;
-                    halfDay?: boolean;
-                    reason: string;
-                    employment_id?: number;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Leave request Case */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy leave request alias retired */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            caseId?: number;
-                            caseNo?: string;
-                            applicationStatus?: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            500: components["responses"]["InternalError"];
         };
     };
     leaveRequestsCancelAlias: {
@@ -15103,28 +16252,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cancellation result */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy leave cancellation alias retired */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            caseId?: number;
-                            state?: string;
-                            releasedMinutes?: number;
-                            replayed?: boolean;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            500: components["responses"]["InternalError"];
         };
     };
     listLifecycleCases: {
@@ -15717,6 +16855,32 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    exportOrgUnits: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17754,6 +18918,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportPositions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listPositionGrades: {
         parameters: {
             query?: {
@@ -18608,6 +19798,32 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    exportRecruitmentRequisitions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description UTF-8 CSV attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     recruitmentRequisitionsIndex: {
         parameters: {
             query?: never;
@@ -19184,6 +20400,75 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listRoleMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    changeRoleMembers: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_role_version: number;
+                    catalog_version: number;
+                    reason: string;
+                    /** @default false */
+                    acknowledge_sod_risk?: boolean;
+                    changes: {
+                        user_id: number;
+                        expected_user_version: number;
+                        /** @enum {string} */
+                        operation: "UPSERT" | "REVOKE";
+                        binding_id?: string;
+                        parameters?: {
+                            key: string;
+                            /** @enum {string} */
+                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+                            anchor_id: number;
+                        }[];
+                        /** Format: date */
+                        valid_from?: string;
+                        /** Format: date */
+                        valid_to?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     listRoles: {
         parameters: {
             query?: never;
@@ -19268,6 +20553,26 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    previewRoleDisable: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     getRolePages: {
         parameters: {
             query?: never;
@@ -19303,35 +20608,25 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RolePageReplaceRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Page grants replaced */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Split page write retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["RolePageData"];
-                    };
+                    "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19340,35 +20635,45 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleCapabilitiesRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Capabilities replaced */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Split capability write retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["RoleDefinition"];
-                    };
+                    "application/json": components["schemas"]["RoleLegacyWriteRetiredEnvelope"];
                 };
             };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getRoleAuthorization: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19409,6 +20714,26 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19465,6 +20790,10 @@ export interface operations {
                 "application/json": {
                     name: string;
                     purpose?: string | null;
+                    /** @enum {string} */
+                    kind?: "NORMAL" | "TEMPORARY";
+                    /** Format: date */
+                    expires_at?: string | null;
                 };
             };
         };
@@ -19485,6 +20814,57 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disableRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    activateRole: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19797,9 +21177,22 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    listMenuOverrides: {
+    listAdminPermissions: {
         parameters: {
             query?: {
+                code?: string;
+                name?: string;
+                module?: string;
+                state?: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                risk?: "low" | "medium" | "high" | "critical";
+                resource?: string;
+                action?: string;
+                related_page?: string;
+                page_code?: string;
+                role?: string;
+                implemented?: boolean;
+                sort?: "code" | "name" | "name_zh" | "module" | "module_code" | "state" | "status" | "risk" | "role_count" | "user_count" | "version";
+                direction?: "asc" | "desc";
                 page?: number;
                 page_size?: number;
             };
@@ -19811,7 +21204,629 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Menu override projection */
+            /** @description Paginated permission catalogue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminListEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft capability metadata created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Permission detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteAdminPermissionDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionDeleteEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Permission metadata updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    retireAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Capability retired with impact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    activateAdminPermission: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Capability activated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showPagePermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page permission detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagePermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replacePagePermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PagePermissionReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Page permission relations replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagePermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    previewAuthorizationChange: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthorizationPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Read-only authorization impact preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorizationPreviewEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listAdminPages: {
+        parameters: {
+            query?: {
+                name?: string;
+                module?: string;
+                read_code?: string;
+                type?: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+                state?: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+                menu_visible?: boolean;
+                parent?: string;
+                sort?: "page_code" | "name" | "name_zh" | "type" | "state" | "menu_visible" | "sort_order" | "updated_at" | "version";
+                direction?: "asc" | "desc";
+                page?: number;
+                page_size?: number;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated flat rows plus a filtered hierarchy tree */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminListEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft page or directory created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    syncRegisteredPageResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Catalog diff and resulting catalog version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSyncEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page node */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteAdminPageDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Draft deleted or published page retired */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDeleteEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Page presentation updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageTransitionRequest"];
+            };
+        };
+        responses: {
+            /** @description Page published and runtime access projected immediately */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disableAdminPage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageDisableRequest"];
+            };
+        };
+        responses: {
+            /** @description Page disabled with role/user/dependency impact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listRegisteredPageResources: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Compiled registered resource catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegisteredResourceCatalogEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listMenuOverrides: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                page_code?: string;
+            };
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DB-published page menu projection */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -19833,32 +21848,23 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MenuOverrideCreateRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Override created */
-            201: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["MenuOverride"];
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19867,7 +21873,6 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 page_code: string;
@@ -19876,24 +21881,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Override deleted */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            page_code: string;
-                            deleted: boolean;
-                        };
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -19902,34 +21900,25 @@ export interface operations {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 page_code: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MenuOverrideUpdateRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Override updated */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Legacy write retired; menu_overrides unchanged */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["MenuOverride"];
-                    };
+                    "application/json": components["schemas"]["LegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -22616,10 +24605,9 @@ export interface operations {
                     username: string;
                     /** Format: email */
                     email?: string | null;
+                    display_name?: string | null;
                     /** Format: password */
                     password: string;
-                    /** @default false */
-                    is_privileged?: boolean;
                 };
             };
         };
@@ -22642,7 +24630,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    updateUserStatus: {
+    updateUserProfile: {
         parameters: {
             query?: never;
             header: {
@@ -22656,27 +24644,217 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @enum {string} */
-                    status: "ACTIVE" | "LOCKED" | "DISABLED";
+                    display_name?: string | null;
+                    /** Format: email */
+                    email?: string | null;
                     reason: string;
                 };
             };
         };
         responses: {
-            /** @description User status changed */
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            419: components["responses"]["CsrfFailed"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    disableUser: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    enableUser: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    resetUserPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    new_password: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    revokeUserSessions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Envelope"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listUserRoleBindings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current and historical role bindings with stable binding ids */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["UserStatusChanged"];
+                        data: components["schemas"]["UserRoleBindingListData"];
                     };
                 };
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceUserRoleBindings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    catalog_version: number;
+                    bindings: {
+                        binding_id?: string;
+                        role_code: string;
+                        parameters?: {
+                            key: string;
+                            /** @enum {string} */
+                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+                            anchor_id: number;
+                        }[];
+                        /** Format: date */
+                        valid_from: string;
+                        /** Format: date */
+                        valid_to?: string | null;
+                    }[];
+                    reason: string;
+                    /** @default false */
+                    acknowledge_sod_risk?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Complete replacement committed, with any SoD warnings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data: components["schemas"]["UserRoleBindingReplacementData"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             419: components["responses"]["CsrfFailed"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
@@ -22712,7 +24890,7 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    createUserBinding: {
+    retireUserBindingCreate: {
         parameters: {
             query?: never;
             header: {
@@ -22723,53 +24901,23 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    capability_code: string;
-                    /** @enum {string} */
-                    anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY";
-                    anchor_id?: number | null;
-                    /** @enum {string} */
-                    field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
-                    purpose_code: string;
-                    /** Format: date-time */
-                    valid_from?: string;
-                    /** Format: date-time */
-                    valid_to?: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Authority binding created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: components["schemas"]["BindingCreated"];
-                    };
-                };
-            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description SOD conflict */
-            409: {
+            /** @description Direct authority-binding create retired; no binding changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            419: components["responses"]["CsrfFailed"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
-    assignRole: {
+    retireUserRoleAssignmentWrite: {
         parameters: {
             query?: never;
             header: {
@@ -22780,47 +24928,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    /** @example PAYROLL_SPECIALIST */
-                    role_code: string;
-                    reason: string;
-                    /** Format: date-time */
-                    valid_from?: string;
-                    /** Format: date-time */
-                    valid_to?: string;
-                    /** @description Required anchor ids by anchor type, e.g. PAYROLL_RUN and ORG_UNIT */
-                    binding_anchors?: {
-                        [key: string]: number;
-                    };
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description POST /v1/users/{id}/roles response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoleAssignmentEnvelope"];
-                };
-            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description SOD conflict */
-            409: {
+            /** @description Direct role assignment retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            419: components["responses"]["CsrfFailed"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -22852,12 +24972,11 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
-    revokeRole: {
+    retireUserRoleRevocationWrite: {
         parameters: {
             query?: never;
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
-                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
             };
             path: {
                 id: number;
@@ -22865,34 +24984,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": {
-                    reason: string;
-                };
-            };
-        };
+        requestBody?: never;
         responses: {
-            /** @description Role revoked */
-            200: {
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description Direct role revocation retired; no role data changed */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Envelope"] & {
-                        data?: {
-                            user_id: number;
-                            role_code: string;
-                            /** @constant */
-                            revoked: true;
-                        };
-                    };
+                    "application/json": components["schemas"]["IamLegacyWriteRetiredEnvelope"];
                 };
             };
-            401: components["responses"]["Unauthenticated"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };

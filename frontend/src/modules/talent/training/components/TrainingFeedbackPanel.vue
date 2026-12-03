@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -147,9 +148,11 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
         <h2>场次反馈</h2>
         <p>反馈必须关联本场次的有效报名，记录 append-only；匿名反馈不展示评价人身份。</p>
       </div>
-      <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-feedback-create" @click="openCreate">
-        追加反馈
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingFeedbackStore">
+        <el-button v-if="canManage" type="primary" class="training-panel__primary" data-testid="training-feedback-create" @click="openCreate">
+          追加反馈
+        </el-button>
+      </ActionGate>
     </header>
 
     <section v-if="!canManage" class="training-panel__forbidden" role="alert" data-testid="training-feedback-forbidden">
@@ -207,7 +210,9 @@ watch(() => props.sessionId, () => void load(), { immediate: true })
       </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-feedback-submit" @click="submit">追加</el-button>
+        <ActionGate page-code="training" action-key="trainingFeedbackStore">
+          <el-button type="primary" :loading="submitting" data-testid="training-feedback-submit" @click="submit">追加</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </section>

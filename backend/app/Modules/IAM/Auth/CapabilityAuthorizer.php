@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Auth;
 
+use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Contracts\Principal;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType as Anchor;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\BindingGrant;
 use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\Contracts\AccessSubjectStateDirectory;
 use App\Shared\Authorization\Contracts\AuthorityBindingRepository;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
+use App\Shared\Authorization\Contracts\ElevationGrantDirectory;
 use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
 use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
@@ -140,14 +143,19 @@ final class CapabilityAuthorizer implements Authorizer
         private readonly CaseMembershipDirectory $cases,
         private readonly PayrollRunMembershipDirectory $payroll,
         private readonly SensitiveAccessAuditor $auditor,
-        private readonly \App\Shared\Authorization\Contracts\AccessSubjectStateDirectory $subjects,
+        private readonly AccessSubjectStateDirectory $subjects,
         private readonly Clock $clock,
+        private readonly CapabilityAvailability $capabilities,
     ) {}
 
     public function constrain(Builder $query, Principal $p, string $capability, string $businessDate): Builder
     {
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            return $query->whereRaw('1 = 0');
+        }
 
         $grants = $this->matchingBindings($p, $capability, $businessDate);
 
@@ -173,6 +181,10 @@ final class CapabilityAuthorizer implements Authorizer
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
 
+        if (! $this->capabilities->isActive($capability)) {
+            return false;
+        }
+
         if ($capability === 'iam.session.manage' && $p->sessionId() !== null) {
             return true;
         }
@@ -186,7 +198,12 @@ final class CapabilityAuthorizer implements Authorizer
 
     public function allows(Principal $p, string $capability, AnchorRef $anchor, string $businessDate): bool
     {
+        $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            return false;
+        }
 
         if ($capability === 'iam.session.manage' && $p->sessionId() !== null) {
             return true;
@@ -219,6 +236,10 @@ final class CapabilityAuthorizer implements Authorizer
     {
         $this->assertPrincipalIntegrity($p);
         $this->assertLiveSubject($p);
+
+        if (! $this->capabilities->isActive($capability)) {
+            throw new NotFoundOrForbiddenException;
+        }
 
         $schema = self::FIELD_SCHEMAS[$row->resourceType] ?? null;
 
@@ -539,7 +560,7 @@ final class CapabilityAuthorizer implements Authorizer
             return false;
         }
 
-        $scope = app(\App\Shared\Authorization\Contracts\ElevationGrantDirectory::class)
+        $scope = app(ElevationGrantDirectory::class)
             ->activeCapabilities($principal->userId(), $grantId);
 
         if ($scope === null) {
@@ -551,6 +572,6 @@ final class CapabilityAuthorizer implements Authorizer
 
     private function today(): string
     {
-        return $this->clock->now()->toDateString();
+        return $this->clock->now()->utc()->toDateString();
     }
 }

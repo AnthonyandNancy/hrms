@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "add6d49",
   "updatedBy": "integration",
-  "frontendRegistry": 37,
-  "backendCatalog": 37,
+  "frontendRegistry": 38,
+  "backendCatalog": 38,
   "sourceRegistry": 155,
   "sourceBackendCatalog": 153,
   "targetRegistry": 36,
@@ -37,6 +37,12 @@
       "frontendRegistry": 37,
       "backendCatalog": 37,
       "note": "folded all remaining subpages into 26 workspaces + 7 detail + 3 base result pages + performance cycle detail"
+    },
+    {
+      "module": "V2.7 Step 12",
+      "frontendRegistry": 38,
+      "backendCatalog": 38,
+      "note": "registered the system-permissions governance page and dedicated page/permission management actions"
     }
   ],
   "consolidated": true

@@ -17,7 +17,7 @@ const props = withDefaults(
     orgUnits?: OrgUnitOption[]
     roles?: RoleOption[]
     busy?: boolean
-    /** Roles may be unavailable without iam.role.manage; show that honestly. */
+    /** Roles may be unavailable without iam.role.read; show that honestly. */
     rolesUnavailable?: boolean
   }>(),
   { orgUnits: () => [], roles: () => [], busy: false, rolesUnavailable: false },

@@ -1,391 +1,362 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import { computed, reactive, ref, watch } from 'vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
+import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import { computed, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
-import { resourceDelete, resourcePost } from '@/api/resourceClient'
+import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 
+type BindingParameter = { key: string; anchor_type: 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'; anchor_id: number }
 export type UserRoleRow = {
+  binding_id?: string
   role_code: string
-  name?: string | null
+  role_name?: string | null
+  state?: string
+  parameters?: BindingParameter[]
   valid_from?: string | null
   valid_to?: string | null
+  granted_by?: number | null
+  reason?: string | null
+  source?: string
+  row_version?: number
 }
-
 export type RoleChoice = {
   code: string
   name: string
   is_template?: boolean
   page_count?: number
-  anchor_types?: string[]
+  parameters: Array<{ key: string; anchor_type: string }>
+  parameter_error?: string
 }
-
-const props = withDefaults(
-  defineProps<{
-    modelValue: boolean
-    userId: number | null
-    username: string
-    currentRoles: UserRoleRow[]
-    roleChoices?: RoleChoice[]
-    roleChoicesLoading?: boolean
-    roleChoicesPermissionDenied?: boolean
-  }>(),
-  {
-    roleChoices: () => [],
-    roleChoicesLoading: false,
-    roleChoicesPermissionDenied: false,
-  },
-)
-
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
-  saved: []
-}>()
-
-const working = ref<string[]>([])
-const anchorValues = reactive<Record<string, string>>({})
-
-const ID_ANCHORS = new Set(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])
-const ANCHOR_LABELS: Record<string, string> = {
-  ORG_UNIT: '组织单元 ID',
-  ORG_SUBTREE: '组织子树 ID',
-  CASE: '案例 ID',
-  PAYROLL_RUN: '工资批次 ID',
+type DraftBinding = {
+  binding_id?: string
+  role_code: string
+  parameters: BindingParameter[]
+  valid_from: string
+  valid_to: string | null
+  original_valid_from?: string | null
+  original_valid_to?: string | null
+  original_valid_from_input?: string
+  original_valid_to_input?: string | null
 }
+const props = withDefaults(defineProps<{
+  modelValue: boolean
+  userId: number | null
+  username: string
+  roleChoices?: RoleChoice[]
+  roleChoicesLoading?: boolean
+  roleChoicesPermissionDenied?: boolean
+}>(), { roleChoices: () => [], roleChoicesLoading: false, roleChoicesPermissionDenied: false })
+const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [] }>()
+const rows = ref<UserRoleRow[]>([])
+const history = ref<UserRoleRow[]>([])
+const draft = ref<DraftBinding[]>([])
+const selectedAnchors = ref<Array<Array<number | null>>>([])
+const expectedVersion = ref<number | null>(null)
+const catalogVersion = ref<number | null>(null)
+const displayName = ref('')
 const reason = ref('')
 const error = ref('')
-const warning = ref('')
 const submitting = ref(false)
-
-function originalCodes(): string[] {
-  return props.currentRoles.map((role) => role.role_code)
+const loading = ref(false)
+const loadFailed = ref(false)
+let requestGeneration = 0
+const todayUtc = new Date().toISOString().slice(0, 10)
+function formatStrictDate(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
 }
-
-function reset(): void {
-  working.value = [...originalCodes()]
-  reason.value = ''
-  error.value = ''
-  warning.value = ''
-  submitting.value = false
-  for (const key of Object.keys(anchorValues)) delete anchorValues[key]
+function historyDate(value: string | null | undefined): string {
+  return value ? formatStrictDate(value) || '日期不可用' : '未设'
 }
-
-watch(
-  () => [props.modelValue, props.userId] as const,
-  ([open]) => {
-    if (open) reset()
-  },
-  { immediate: true },
-)
-
-watch(
-  () => props.currentRoles,
-  () => {
-    if (!submitting.value) working.value = [...originalCodes()]
-  },
-  { deep: true },
-)
-
-const added = computed(() => working.value.filter((code) => !originalCodes().includes(code)))
-const removed = computed(() => originalCodes().filter((code) => !working.value.includes(code)))
-
-function roleFor(code: string): RoleChoice | undefined {
-  return props.roleChoices.find((role) => role.code === code)
+class BindingDtoError extends Error {
+  constructor() { super('授权数据无法验证，请刷新后重试。') }
 }
-
-function requiredAnchors(role: RoleChoice): string[] {
-  return [...new Set((role.anchor_types ?? []).filter((anchor) => ID_ANCHORS.has(anchor)))]
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
-
-function anchorKey(roleCode: string, anchorType: string): string {
-  return `${roleCode}:${anchorType}`
+function isStrictDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const year = Number(value.slice(0, 4))
+  const month = Number(value.slice(5, 7))
+  const day = Number(value.slice(8, 10))
+  const daysInMonth = month === 2 ? ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 29 : 28) : ([4, 6, 9, 11].includes(month) ? 30 : 31)
+  return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth
 }
-
-function anchorInputsForAddedRoles(): Array<{ role: RoleChoice; anchors: string[] }> {
-  return added.value.flatMap((code) => {
-    const role = roleFor(code)
-    if (role === undefined) return []
-    const anchors = requiredAnchors(role)
-    return anchors.length === 0 ? [] : [{ role, anchors }]
+function isBindingRow(value: unknown): value is UserRoleRow {
+  const allowed = ['binding_id', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version']
+  if (!isRecord(value) || Object.keys(value).some((key) => !allowed.includes(key))
+    || typeof value.binding_id !== 'string' || value.binding_id.trim() === ''
+    || typeof value.role_code !== 'string' || value.role_code.trim() === ''
+    || typeof value.role_name !== 'string' || value.role_name.trim() === ''
+    || !(value.granted_by === null || (typeof value.granted_by === 'number' && Number.isSafeInteger(value.granted_by) && value.granted_by > 0))
+    || typeof value.reason !== 'string' || typeof value.state !== 'string' || value.state.trim() === ''
+    || value.source !== 'USER_ROLE' || typeof value.row_version !== 'number' || !Number.isSafeInteger(value.row_version) || value.row_version < 0) return false
+  if (!isStrictDate(value.valid_from) || !(value.valid_to === null || isStrictDate(value.valid_to))) return false
+  if (value.valid_to !== null && (value.valid_to as string) <= (value.valid_from as string)) return false
+  if (!Array.isArray(value.parameters)) return false
+  const keys = new Set<string>()
+  return value.parameters.every((parameter) => {
+    if (!isRecord(parameter) || Object.keys(parameter).some((key) => !['key', 'anchor_type', 'anchor_id'].includes(key))
+      || typeof parameter.key !== 'string' || parameter.key.trim() === '' || parameter.key.length > 64
+      || typeof parameter.anchor_type !== 'string' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(parameter.anchor_type)
+      || typeof parameter.anchor_id !== 'number' || !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id < 1
+      || keys.has(parameter.key)) return false
+    keys.add(parameter.key)
+    return true
   })
 }
-const hasDiff = computed(() => added.value.length + removed.value.length > 0)
-
-const HIGH_RISK_ROLES = new Set(['SUPER_ADMIN', 'SYSTEM_ADMIN'])
-
-const riskWarnings = computed(() => {
-  const messages: string[] = []
-  for (const code of added.value) {
-    if (HIGH_RISK_ROLES.has(code)) {
-      messages.push(`角色 ${roleLabel(code)} 拥有全公司管理权限，只能由既有超级管理员授予，并会立即撤销该用户的全部旧会话。`)
+function hasUniqueBindingIds(rows: UserRoleRow[]): boolean {
+  const ids = new Set<string>()
+  for (const row of rows) {
+    if (ids.has(row.binding_id!)) return false
+    ids.add(row.binding_id!)
+  }
+  return true
+}
+function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[] } {
+  if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history'].includes(key))) throw new BindingDtoError()
+  const user = value.user
+  if (Object.keys(user).some((key) => !['id', 'username', 'display_name'].includes(key))) throw new BindingDtoError()
+  if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id !== userId || typeof user.username !== 'string' || user.username.trim() === '' || typeof user.display_name !== 'string' || user.display_name.trim() === '') throw new BindingDtoError()
+  if (typeof value.expected_version !== 'number' || !Number.isSafeInteger(value.expected_version) || value.expected_version < 1 || typeof value.catalog_version !== 'number' || !Number.isSafeInteger(value.catalog_version) || value.catalog_version < 0) throw new BindingDtoError()
+  if (!Array.isArray(value.current) || !Array.isArray(value.history) || !value.current.every(isBindingRow) || !value.history.every(isBindingRow)) throw new BindingDtoError()
+  const current = value.current as UserRoleRow[]
+  const history = value.history as UserRoleRow[]
+  const allRows = [...current, ...history]
+  if (!hasUniqueBindingIds(allRows)) throw new BindingDtoError()
+  return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history }
+}
+function utcMillis(value: string): number | null {
+  if (!isStrictDate(value)) return null
+  return Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)))
+}
+function validUtcDateTime(value: string): boolean { return utcMillis(value) !== null }
+function effectiveMillis(binding: DraftBinding, field: 'valid_from' | 'valid_to'): number | null {
+  const input = binding[field]
+  const originalInput = binding[field === 'valid_from' ? 'original_valid_from_input' : 'original_valid_to_input']
+  const originalValue = binding[field === 'valid_from' ? 'original_valid_from' : 'original_valid_to']
+  if (input === originalInput && originalValue) {
+    const originalMillis = Date.parse(originalValue)
+    return Number.isFinite(originalMillis) ? originalMillis : null
+  }
+  if (input === null || input === '') return null
+  return utcMillis(input)
+}
+function toApiDate(value: string): string {
+  if (utcMillis(value) === null) throw new Error('请输入有效的 YYYY-MM-DD 日期。')
+  return value
+}
+const added = computed(() => draft.value.filter((item) => !item.binding_id))
+const removed = computed(() => rows.value.filter((row) => !draft.value.some((item) => item.binding_id === row.binding_id)))
+const hasChanges = computed(() => JSON.stringify(draft.value) !== JSON.stringify(rows.value.map(toDraft)))
+const anchorLabels: Record<string, string> = {
+  ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批案例', PAYROLL_RUN: '工资批次',
+}
+function toDraft(row: UserRoleRow): DraftBinding {
+  const validFromInput = row.valid_from ? formatStrictDate(row.valid_from) : todayUtc
+  const validToInput = row.valid_to ? formatStrictDate(row.valid_to) : null
+  return {
+    ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
+    parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })),
+    valid_from: validFromInput,
+    valid_to: validToInput,
+    original_valid_from: row.valid_from ?? null,
+    original_valid_to: row.valid_to ?? null,
+    original_valid_from_input: validFromInput,
+    original_valid_to_input: validToInput,
+  }
+}
+function setRows(value: UserRoleRow[]): void {
+  rows.value = value.map((row) => ({ ...row, parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })) }))
+  draft.value = rows.value.map(toDraft)
+  selectedAnchors.value = draft.value.map((item) => item.parameters.map((parameter) => parameter.anchor_id ?? null))
+}
+async function loadBindings(): Promise<void> {
+  const userId = props.userId
+  if (userId === null || !props.modelValue) return
+  const generation = ++requestGeneration
+  loading.value = true
+  loadFailed.value = false
+  error.value = ''
+  try {
+    const response = await resourceGet<unknown>(`/v1/users/${userId}/role-bindings`)
+    const parsed = parseBindingResponse(response, userId)
+    if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
+    displayName.value = parsed.displayName
+    expectedVersion.value = parsed.expectedVersion
+    catalogVersion.value = parsed.catalogVersion
+    history.value = parsed.history
+    setRows(parsed.current)
+  } catch (cause) {
+    if (generation !== requestGeneration || !props.modelValue || props.userId !== userId) return
+    rows.value = []
+    history.value = []
+    draft.value = []
+    selectedAnchors.value = []
+    expectedVersion.value = null
+    catalogVersion.value = null
+    loadFailed.value = true
+    error.value = cause instanceof BindingDtoError ? '授权数据无法验证，请刷新后重试。' : errorCopy(cause)
+  } finally {
+    if (generation === requestGeneration) loading.value = false
+  }
+}
+function reset(): void {
+  requestGeneration += 1
+  loading.value = false
+  loadFailed.value = false
+  expectedVersion.value = null
+  catalogVersion.value = null
+  rows.value = []
+  history.value = []
+  draft.value = []
+  selectedAnchors.value = []
+  reason.value = ''
+  error.value = ''
+  displayName.value = props.username
+  void loadBindings()
+}
+watch(() => [props.modelValue, props.userId] as const, ([open]) => {
+  if (open) reset()
+  else {
+    requestGeneration += 1
+    loading.value = false
+  }
+}, { immediate: true })
+function addBinding(code: string): void {
+  const role = props.roleChoices.find((item) => item.code === code)
+  if (submitting.value || loading.value || loadFailed.value || !role || role.parameter_error) return
+  const parameters = role.parameters.map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
+  draft.value.push({ role_code: code, parameters, valid_from: todayUtc, valid_to: null })
+  selectedAnchors.value.push(parameters.map(() => null))
+}
+function removeBinding(index: number): void {
+  draft.value.splice(index, 1)
+  selectedAnchors.value.splice(index, 1)
+}
+function updateAnchor(index: number, parameterIndex: number, value: number | null): void {
+  if (selectedAnchors.value[index]) selectedAnchors.value[index]![parameterIndex] = value
+  const parameter = draft.value[index]?.parameters[parameterIndex]
+  if (parameter && value !== null) parameter.anchor_id = value
+  else if (parameter) parameter.anchor_id = 0
+}
+function roleLabel(code: string): string {
+  const role = props.roleChoices.find((item) => item.code === code)
+  return role ? `${role.name}（${code}）` : code
+}
+function anchorLabel(parameter: Pick<BindingParameter, 'key' | 'anchor_type'>): string {
+  const typeLabel = anchorLabels[parameter.anchor_type] ?? parameter.anchor_type
+  return `${typeLabel}（${parameter.key}）`
+}
+function hasOverlap(bindings: DraftBinding[]): boolean {
+  // Match the service's scope comparison: sorted anchor type/ID pairs, not parameter names.
+  const scopes = bindings.map((item) => JSON.stringify(item.parameters.map(({ anchor_type, anchor_id }) => `${anchor_type}:${anchor_id}`).sort()))
+  for (let index = 0; index < bindings.length; index += 1) {
+    const item = bindings[index]!
+    for (let otherIndex = index + 1; otherIndex < bindings.length; otherIndex += 1) {
+      const other = bindings[otherIndex]!
+      if (item.role_code !== other.role_code || scopes[index] !== scopes[otherIndex]) continue
+      const itemStart = effectiveMillis(item, 'valid_from')
+      const otherStart = effectiveMillis(other, 'valid_from')
+      const itemEnd = item.valid_to ? effectiveMillis(item, 'valid_to') : Infinity
+      const otherEnd = other.valid_to ? effectiveMillis(other, 'valid_to') : Infinity
+      if (itemStart === null || otherStart === null || itemEnd === null || otherEnd === null) continue
+      if (itemStart < otherEnd && otherStart < itemEnd) return true
     }
   }
-  if (removed.value.length > 0) {
-    messages.push('移除角色会在保存后立即生效，该用户下一次请求将重新求值权限并被撤销现有会话。')
-  }
-  return messages
-})
-
-function roleLabel(code: string): string {
-  const choice = props.roleChoices.find((role) => role.code === code)
-  return choice === undefined ? code : `${choice.name}（${code}）`
+  return false
 }
-
-function toggle(code: string): void {
-  if (submitting.value) return
-  working.value = working.value.includes(code)
-    ? working.value.filter((item) => item !== code)
-    : [...working.value, code]
+function close(): void { if (!submitting.value) emit('update:modelValue', false) }
+const conflictLabels: Record<string, string> = {
+  BINDING_OVERLAP: '相同角色、范围和有效期不能重复或重叠。', STALE_CATALOG: '权限目录已更新，请刷新后重新选择角色。',
+  STALE_VERSION: '用户授权已发生变化，请刷新后重试。', CONFLICT: '用户授权已发生变化，请刷新后重试。', ROLE_INACTIVE: '所选角色已停用，请刷新角色列表。',
 }
-
-function isSelected(code: string): boolean {
-  return working.value.includes(code)
-}
-
-function close(): void {
-  if (submitting.value) return
-  emit('update:modelValue', false)
-}
-
-function translateConflict(reasonCode: string): string {
-  const labels: Record<string, string> = {
-    LAST_ACTIVE_ADMIN: '不能移除最后一名可用系统管理员的角色，请先授予其他账号系统管理员。',
-    LAST_ENABLED_ADMIN_PROTECTED: '不能移除最后一名可用系统管理员的角色，请先授予其他账号系统管理员。',
-    PRIVILEGE_ESCALATION_FORBIDDEN: '不能授予超出当前操作者自身权限范围的角色。',
-    SUPER_ADMIN_GRANT_FORBIDDEN: '只有现有超级管理员可以授予超级管理员角色。',
-    SOD_RISK_NOT_ACKNOWLEDGED: '该变更触发职责分离风险，需要先勾选确认。',
-    TEMPLATE_ROLE_IMMUTABLE: '模板角色由系统维护，不能在此修改。',
-    CONFLICT: '角色数据已发生变化，请刷新后重试。',
-  }
-  return labels[reasonCode] ?? '角色数据已发生变化，请刷新后重试。'
-}
-
 async function save(): Promise<void> {
   if (submitting.value) return
   error.value = ''
-  warning.value = ''
-
-  if (!hasDiff.value) {
-    error.value = '没有需要保存的角色变更。'
-    return
-  }
-  if (reason.value.trim().length < 3) {
-    error.value = '请填写至少 3 个字符的变更原因。'
-    return
-  }
-  if (props.userId === null) {
-    error.value = '无法识别用户，请刷新后重试。'
-    return
-  }
-
-  const userId = props.userId
-  const trimmedReason = reason.value.trim()
-
-  const bindingAnchors: Record<string, number> = {}
-  for (const input of anchorInputsForAddedRoles()) {
-    for (const anchor of input.anchors) {
-      const raw = anchorValues[anchorKey(input.role.code, anchor)] ?? ''
-      const parsed = Number(raw)
-      if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-        error.value = `请填写“${input.role.name || input.role.code}”的${ANCHOR_LABELS[anchor] ?? anchor}。`
-        return
-      }
-      bindingAnchors[anchor] = parsed
-    }
-  }
-
+  if (!hasChanges.value) { error.value = '没有需要保存的授权变更。'; return }
+  if (reason.value.trim().length < 3) { error.value = '请填写至少 3 个字符的变更原因。'; return }
+  if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null || loadFailed.value || loading.value) { error.value = '授权数据尚未验证，请刷新后重试。'; return }
+  if (draft.value.some((item) => item.parameters.some((parameter) => !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id <= 0))) { error.value = '请选择每项授权的业务范围。'; return }
+  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 YYYY-MM-DD 日期。'; return }
+  if (draft.value.some((item) => {
+    if (!item.valid_to || item.valid_to === '') return false
+    const startsAt = effectiveMillis(item, 'valid_from')
+    const endsAt = effectiveMillis(item, 'valid_to')
+    return startsAt === null || endsAt === null || endsAt <= startsAt
+  })) { error.value = '有效期截止日期必须晚于起始日期。'; return }
+  if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
   submitting.value = true
-
   try {
-    for (const code of added.value) {
-      const role = roleFor(code)
-      const anchors = role === undefined ? [] : requiredAnchors(role)
-      const body: Record<string, unknown> = { role_code: code, reason: trimmedReason }
-      if (anchors.length > 0) body.binding_anchors = bindingAnchors
-      await resourcePost<unknown>(
-        `/v1/users/${userId}/roles`,
-        body,
-        { idempotencyKey: `role-assign-${userId}-${code}-${Date.now()}` },
-      )
-    }
-    for (const code of removed.value) {
-      // The shared delete helper carries no request body, so the required
-      // audit reason travels as a query input accepted by the same operation.
-      await resourceDelete<unknown>(
-        `/v1/users/${userId}/roles/${encodeURIComponent(code)}?reason=${encodeURIComponent(trimmedReason)}`,
-        { idempotencyKey: `role-revoke-${userId}-${code}-${Date.now()}` },
-      )
-    }
+    await resourcePut(`/v1/users/${props.userId}/role-bindings`, {
+      expected_version: expectedVersion.value, catalog_version: catalogVersion.value,
+      bindings: draft.value.map((item) => ({
+        ...(item.binding_id ? { binding_id: item.binding_id } : {}), role_code: item.role_code,
+        parameters: item.parameters.map((parameter) => ({ key: parameter.key, anchor_type: parameter.anchor_type, anchor_id: parameter.anchor_id })),
+        valid_from: item.binding_id && item.valid_from === item.original_valid_from_input && item.original_valid_from !== null && item.original_valid_from !== undefined
+          ? item.original_valid_from
+          : toApiDate(item.valid_from),
+        valid_to: item.valid_to === item.original_valid_to_input
+          ? item.original_valid_to ?? null
+          : item.valid_to ? toApiDate(item.valid_to) : null,
+      })), reason: reason.value.trim(),
+    }, { idempotencyKey: `user-role-bindings-${props.userId}-${Date.now()}` })
     emit('saved')
     emit('update:modelValue', false)
-  } catch (reasonValue) {
-    const stableReason = reasonValue instanceof ApiError ? reasonValue.serverReason : null
-    const adminConflict = stableReason === 'LAST_ACTIVE_ADMIN'
-      || stableReason === 'LAST_ENABLED_ADMIN_PROTECTED'
-      || stableReason === 'PRIVILEGE_ESCALATION_FORBIDDEN'
-      || stableReason === 'SUPER_ADMIN_GRANT_FORBIDDEN'
-    if (reasonValue instanceof ApiError && (reasonValue.code === 'CONFLICT' || adminConflict)) {
-      error.value = translateConflict(stableReason ?? 'CONFLICT')
-      emit('saved')
-    } else {
-      error.value = errorCopy(reasonValue)
-    }
-  } finally {
-    submitting.value = false
-  }
+  } catch (cause) {
+    const stable = cause instanceof ApiError ? cause.serverReason : null
+    error.value = conflictLabels[stable ?? ''] ?? errorCopy(cause)
+  } finally { submitting.value = false }
 }
 </script>
 
 <template>
-  <FormDrawer
-    :model-value="props.modelValue"
-    :title="`分配角色 · ${props.username}`"
-    :confirm-loading="submitting"
-    @update:model-value="close"
-    @confirm="save"
-  >
+  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting" :confirm-disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null" @update:model-value="close" @confirm="save">
     <div class="user-role-drawer" data-testid="user-role-drawer">
+      <p class="muted">账号：{{ displayName || props.username }} <span v-if="loading">· 正在读取授权…</span></p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>
-      <p v-if="warning" class="inline-warning">{{ warning }}</p>
-
       <section>
-        <h3 class="section-title">当前角色</h3>
-        <p v-if="props.currentRoles.length === 0" class="muted">该用户尚未分配角色。</p>
-        <ul v-else class="role-list">
-          <li v-for="role in props.currentRoles" :key="role.role_code" class="role-list__item">
-            <span>{{ roleLabel(role.role_code) }}</span>
-            <span v-if="!isSelected(role.role_code)" class="plain-chip plain-chip--danger">待移除</span>
-            <span v-else class="plain-chip">保留</span>
+        <h3 class="section-title">当前角色绑定</h3>
+        <p class="muted small">有效期使用服务器 UTC 日历日期；截止日期为不包含的次日边界。</p>
+        <el-button v-if="loadFailed" text size="small" data-testid="role-retry" @click="loadBindings">刷新授权</el-button>
+        <p v-if="!loadFailed && draft.length === 0" class="muted">该用户尚未分配角色。</p>
+        <ul v-else-if="!loadFailed" class="role-list">
+          <li v-for="(binding, index) in draft" :key="binding.binding_id ?? `new-${index}`" class="role-list__item" :data-testid="'role-binding-row'">
+            <div class="binding-fields">
+              <strong>{{ roleLabel(binding.role_code) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
+              <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
+                <div v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><DepartmentPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
+                <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><CasePicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
+                <div v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><PayrollRunPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
+              </template>
+              <BusinessField label="有效期起（UTC 日期）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="date" :data-testid="`binding-from-${index}`" /></BusinessField>
+              <BusinessField label="有效期止（UTC 日期，不含）" :prop="`valid_to_${index}`"><el-input v-model="binding.valid_to" type="date" :data-testid="`binding-to-${index}`" /></BusinessField>
+            </div>
+            <el-button v-if="binding.binding_id" text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">撤销此绑定</el-button>
+            <el-button v-else text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">移除此项</el-button>
           </li>
         </ul>
       </section>
-
-      <section>
-        <h3 class="section-title">可分配角色</h3>
-        <p v-if="props.roleChoicesPermissionDenied" class="inline-warning">
-          当前账号没有读取角色目录的权限，暂时无法分配或移除角色。
-        </p>
-        <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
-        <p v-else-if="props.roleChoices.length === 0" class="muted">没有可分配的角色。</p>
-        <ul v-else class="role-list">
-          <li v-for="role in props.roleChoices" :key="role.code" class="role-list__item">
-            <el-checkbox
-              :model-value="isSelected(role.code)"
-              :data-testid="`role-add-${role.code}`"
-              @update:model-value="toggle(role.code)"
-            >
-              {{ role.name }}（{{ role.code }}）
-            </el-checkbox>
-            <el-button
-              v-if="isSelected(role.code)"
-              link
-              type="danger"
-              class="role-remove"
-              :data-testid="props.currentRoles.some((current) => current.role_code === role.code) ? `role-remove-${role.code}` : `role-undo-${role.code}`"
-              @click="toggle(role.code)"
-            >
-              {{ props.currentRoles.some((current) => current.role_code === role.code) ? '移除' : '撤销新增' }}
-            </el-button>
-          </li>
-        </ul>
-      </section>
-
-      <BusinessForm
-        v-if="anchorInputsForAddedRoles().length > 0"
-        :model="({ anchorValues } as unknown as Record<string, unknown>)"
-        :columns="1"
-        data-testid="role-anchor-inputs"
-      >
-        <h3 class="section-title">新增角色的授权锚点</h3>
-        <p class="muted">角色包含组织/案例/工资批次锚点时，必须在这里填写真实编号；服务端会再次校验。</p>
-        <div v-for="input in anchorInputsForAddedRoles()" :key="input.role.code" class="role-anchor-group">
-          <h4>{{ input.role.name }}（{{ input.role.code }}）</h4>
-          <BusinessField v-for="anchor in input.anchors" :key="anchor" :label="ANCHOR_LABELS[anchor] ?? anchor" prop="codeanchor">
-            <el-input
-              v-model="anchorValues[anchorKey(input.role.code, anchor)]"
-              type="number"
-              min="1"
-              :data-testid="`role-anchor-${input.role.code}-${anchor}`"
-              placeholder="必填编号"
-            />
-          </BusinessField>
-        </div>
-      </BusinessForm>
-
       <section data-testid="role-diff">
         <h3 class="section-title">变更差异</h3>
-        <p v-if="!hasDiff" class="muted">尚未修改角色。选择上方角色后，这里会显示保存前后的差异。</p>
-        <div v-else class="diff-grid">
-          <div>
-            <strong>新增（{{ added.length }}）</strong>
-            <p v-if="added.length === 0" class="muted">无</p>
-            <p v-for="code in added" :key="`add-${code}`" class="diff-add">+ {{ roleLabel(code) }}</p>
-          </div>
-          <div>
-            <strong>移除（{{ removed.length }}）</strong>
-            <p v-if="removed.length === 0" class="muted">无</p>
-            <p v-for="code in removed" :key="`remove-${code}`" class="diff-remove">- {{ roleLabel(code) }}</p>
-          </div>
-        </div>
+        <p>新增（{{ added.length }}）<span v-for="item in added" :key="item.role_code" class="diff-add">+ {{ roleLabel(item.role_code) }}</span></p>
+        <p>移除（{{ removed.length }}）<span v-for="item in removed" :key="item.binding_id" class="diff-remove">- {{ roleLabel(item.role_code) }}</span></p>
       </section>
-
-      <section v-if="riskWarnings.length > 0" class="risk-box" aria-live="polite">
-        <h3 class="section-title">风险提示</h3>
-        <p v-for="message in riskWarnings" :key="message">{{ message }}</p>
+      <section>
+        <h3 class="section-title">添加绑定实例</h3>
+        <p v-if="props.roleChoicesPermissionDenied" class="inline-warning">当前账号没有读取角色目录的权限，暂时无法分配角色。</p>
+        <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
+        <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null || Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
       </section>
-
-      <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1">
-        <BusinessField label="变更原因 *" prop="reason">
-          <el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符，例如：岗位调整" />
-        </BusinessField>
-      </BusinessForm>
+      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
+      <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
   </FormDrawer>
 </template>
 
 <style scoped>
-.user-role-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.role-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.role-list__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.role-remove {
-  border: none;
-  background: none;
-  color: var(--el-color-primary);
-  cursor: pointer;
-  padding: 0;
-}
-.diff-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.diff-add {
-  color: var(--el-color-success);
-}
-.diff-remove {
-  color: var(--el-color-danger);
-}
-.risk-box {
-  border: 1px solid var(--el-color-warning-light-5);
-  background: var(--el-color-warning-light-9);
-  border-radius: 6px;
-  padding: 12px;
-}
+.user-role-drawer{display:flex;flex-direction:column;gap:18px}.role-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}.role-list__item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--el-border-color-lighter)}.binding-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;flex:1;min-width:0}.binding-fields strong{grid-column:1/-1}.binding-anchor-field{display:flex;flex-direction:column;gap:6px;min-width:0}.binding-anchor-field__label{font-size:13px;font-weight:600;color:var(--el-text-color-regular)}.muted.small{font-size:12px;color:var(--el-text-color-secondary)}
 </style>

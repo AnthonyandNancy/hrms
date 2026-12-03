@@ -6,6 +6,7 @@ namespace Tests\Feature\Authorization;
 
 use App\Modules\IAM\Models\User;
 use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
@@ -22,7 +23,18 @@ final class ConcurrencyTest extends AuthorizationTestSupport
         $this->freeze();
         $admin = User::factory()->create(['mfa_enrolled_at' => now()]);
         $this->people->employmentByUser[(int) $admin->id] = [1];
+        foreach ([1, 2, 3] as $unitId) {
+            $this->organization->knownUnits[$unitId] = true;
+        }
         $this->grant($admin, 'iam.binding.manage', AnchorType::COMPANY, null);
+        \App\Modules\IAM\Models\AuthorityBinding::factory()
+            ->forPrincipal((int) $admin->id)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => CapabilityWildcard::WILDCARD,
+                'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
         $target = User::factory()->create();
         $this->enableMfa($admin);
         $auth = $this->loginAs($admin);

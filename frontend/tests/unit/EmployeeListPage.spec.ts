@@ -86,7 +86,11 @@ function list(items: EmployeeRecord[], overrides: Record<string, unknown> = {}) 
 function useCapabilities(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { 'hr-employees': ['onboardEmployee'] },
+  })
 }
 
 async function mountPage(capabilities = ['people.employee.read']) {

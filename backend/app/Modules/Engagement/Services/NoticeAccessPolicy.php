@@ -41,6 +41,7 @@ final class NoticeAccessPolicy
      */
     public function canManageAudience(Principal $principal, array $audience, string $businessDate): bool
     {
+        $iamDate = $this->iamAuthorizationDate();
         $employmentId = $principal->employmentId()
             ?? $this->people->employmentForUser($principal->userId());
         $snapshot = $employmentId !== null
@@ -48,7 +49,7 @@ final class NoticeAccessPolicy
             : null;
 
         if ($snapshot !== null
-            && $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::company(), $businessDate)) {
+            && $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::company(), $iamDate)) {
             return true;
         }
 
@@ -59,18 +60,18 @@ final class NoticeAccessPolicy
                 continue;
             }
 
-            if ($this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgUnit($orgId), $businessDate)
-                || $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgSubtree($orgId), $businessDate)) {
+            if ($this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgUnit($orgId), $iamDate)
+                || $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgSubtree($orgId), $iamDate)) {
                 return true;
             }
         }
 
         if ($snapshot?->orgUnitId !== null
-            && $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgUnit((int) $snapshot->orgUnitId), $businessDate)) {
+            && $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::orgUnit((int) $snapshot->orgUnitId), $iamDate)) {
             return true;
         }
 
-        return $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::self(), $businessDate);
+        return $this->authorizer->allows($principal, 'engagement.notice.manage', AnchorRef::self(), $iamDate);
     }
 
     /**
@@ -90,7 +91,7 @@ final class NoticeAccessPolicy
             'ALL' => true,
             'ROLE' => array_intersect(
                 array_map(static fn (mixed $code): string => (string) $code, (array) ($audience['role_codes'] ?? [])),
-                $this->users->roleCodesForUser($principal->userId(), $businessDate),
+                $this->users->roleCodesForUser($principal->userId(), $this->iamAuthorizationDate()),
             ) !== [],
             'ORG' => $employmentId !== null
                 && array_intersect(
@@ -104,21 +105,18 @@ final class NoticeAccessPolicy
             return false;
         }
 
-        // Older published rows are backfilled by migration; a newly created
-        // notice always writes its snapshot in the same transaction. If a
-        // snapshot exists, it is authoritative for who received the link.
-        $hasSnapshot = NoticeAudienceSnapshot::query()
-            ->where('notice_id', (int) $notice->id)
-            ->exists();
-
-        if (! $hasSnapshot) {
-            return true;
-        }
-
+        // Published notices are frozen when this table is created: the
+        // migration backfills existing published rows. No snapshot rows
+        // therefore means an empty recipient set, never a live fallback.
         return NoticeAudienceSnapshot::query()
             ->where('notice_id', (int) $notice->id)
             ->where('user_id', $principal->userId())
             ->exists();
+    }
+
+    private function iamAuthorizationDate(): string
+    {
+        return $this->clock->now()->utc()->toDateString();
     }
 
     public function isExpired(Notice $notice): bool

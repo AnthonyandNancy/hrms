@@ -316,7 +316,7 @@ final class WorkflowCommandService
         return $this->commands->run(
             new CommandDefinition(
                 name: 'workflow.template.version.create.'.$input['code'].'.'.$input['version'],
-                capability: 'workflow.case.admin',
+                capability: 'workflow.template.manage',
                 anchor: AnchorType::COMPANY,
                 idempotent: true,
                 invariants: [],

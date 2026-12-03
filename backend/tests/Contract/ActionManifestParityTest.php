@@ -19,16 +19,7 @@ final class ActionManifestParityTest extends TestCase
 {
     private const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
-    private const OWNED_CAPABILITY_GAPS = [
-        'people.contract.export' => 'Volume 3 Task 8',
-        'org.unit.export' => 'Volume 3 Task 5',
-        'org.position.export' => 'Volume 3 Task 6',
-        'recruitment.requisition.export' => 'Volume 3 Task 14',
-        'time.travel.manage' => 'Volume 3 Task 11',
-        'workflow.template.manage' => 'Volume 3 Task 17',
-        'notification.manage' => 'Volume 3 Task 16',
-        'reporting.report.create' => 'Volume 3 Task 16',
-    ];
+    private const OWNED_CAPABILITY_GAPS = [];
 
     /**
      * Frozen permission-workbench shape. Writable pages must expose actions for

@@ -1,0 +1,14 @@
+run_id=af0449915dc41e35838fca45
+image=factoryhr/v27-mysql84-runner:af0449915dc41e35838fca45
+image_id=sha256:1e7a0a089b3d32c90a0e0db33cc83f67d1e1f697540bd9ed0f33c5d2088f5adb
+716e477bf5b0167b5de32a4bf6a9527c0d70b7af9c4a139343767b8292713b4d *scripts/v27_mysql84_evidence.sh
+106a2b9ac6de1a19b04ebdea8a812443b018b6d82f2e05f14f6b6eeec23ecb6e */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/deploy/compose/mysql84-test.compose.yml
+000cf7a0e9565112b7e8bff6a398c1dca094bf69719886da38b1e40e5ff1d4a3 */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/deploy/docker/php-test.Dockerfile
+4a7628381d11e4f04f287e3a637a0b112bb0340ee3d591af702033c5c050d1ce */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/phpunit.mysql.xml
+cba64e4b900f4703d7e1e2ff58b4fa4fc022d95fe6ca96a93db6074cb3c9a31b */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Support/MySql84/bootstrap.php
+3cc3f4319ccff435fdfc99d2f8895bcc4cefbbab32fd2b28b70465168e49160d */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Support/MySql84/MySql84ConnectionTest.php
+a75e9563f6d6901793f342752fd325da540f2d1633fc06397ca26e1ac2dab639 */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Support/MySql84/MySql84Environment.php
+cba64e4b900f4703d7e1e2ff58b4fa4fc022d95fe6ca96a93db6074cb3c9a31b */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Support/MySql84/bootstrap.php
+f61fc5d4f0107611a46fa3bbda9d9bacfe3ad404d097a14f2e47adf02c61e818 */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Support/MySql84/concurrency_worker.php
+5ffc1cb001a0d050367133ae7932c2686389b4aa60386ad1a9a08a51ae13e0fd */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Integration/IAM/MySql84DateShadowTest.php
+e437f3d0e8549b354512749ace93b1bee923ecfad7cf3d17593e47e3803bdb11 */d/code/ai/factoryHR/.worktrees/v27-iam-remediation/backend/tests/Integration/IAM/MySql84RoleReferenceDeleteConcurrencyTest.php

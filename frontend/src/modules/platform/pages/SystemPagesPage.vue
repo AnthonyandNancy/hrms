@@ -1,490 +1,840 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import PageShell from '@/shared/ui/PageShell.vue'
-import FormDialog from '@/shared/ui/FormDialog.vue'
-import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import BusinessField from '@/shared/ui/BusinessField.vue'
+import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import SearchField from '@/shared/ui/SearchField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
 import { useSessionStore } from '@/stores/session'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
+import PageEditDrawer, { type PageEditMode, type RegisteredPageResource } from '../components/PageEditDrawer.vue'
+import PagePermissionDrawer from '../components/PagePermissionDrawer.vue'
 
-type CataloguePage = {
+type PageRow = PlatformRow & {
   page_code: string
-  path: string
-  menu_group: string
-  menu_label: string
-  required_capability: string
-  actions: string[]
-  order: number
-}
-
-type MenuOverride = {
-  page_code: string
-  label: string | null
-  visible: boolean
+  type: string
+  name_zh: string
+  parent_code: string | null
+  state: string
+  menu_visible: boolean
   sort_order: number
+  action_count: number
+  updated_at: string | null
+  version: number
+  catalog_version: number
 }
 
-type MenuDraft = {
-  visible: boolean
-  label: string
-  sortOrder: number
+type SyncDiff = Record<string, unknown>
+type SyncPreview = {
+  catalog_version: number
+  diff: SyncDiff
+  [key: string]: unknown
 }
 
 const session = useSessionStore()
-const canReadCatalogue = computed(() => session.can('iam.permission.read') || session.can('iam.menu.manage'))
-const canManageMenu = computed(() => session.can('iam.menu.manage'))
-const canReadCapabilities = computed(() => session.can('iam.permission.read'))
+const canRead = computed(() => session.can('iam.page.read'))
+const canCreate = computed(() => session.canAction('system-pages', 'system.pages.create'))
+const canUpdate = computed(() => session.canAction('system-pages', 'system.pages.update'))
+const canPublish = computed(() => session.canAction('system-pages', 'system.pages.publish'))
+const canDisable = computed(() => session.canAction('system-pages', 'system.pages.disable'))
+const canDelete = computed(() => session.canAction('system-pages', 'system.pages.delete'))
+const canSync = computed(() => session.canAction('system-pages', 'system.pages.sync'))
+const canBindPermissions = computed(() => session.canAction('system-pages', 'system.pages.configure-permissions'))
+const canReadPermissions = computed(() => session.can('iam.permission.read'))
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const forbidden = ref(false)
-const partial = ref(false)
-const actionError = ref('')
+const actionError = ref<string | null>(null)
 const message = ref('')
-
-const pages = ref<CataloguePage[]>([])
-const overrides = ref<MenuOverride[]>([])
-const capabilities = ref<PlatformRow[]>([])
-const menuDrafts = ref<Record<string, MenuDraft>>({})
-const savingPageCode = ref('')
-/** Page whose menu display override is being edited in the dialog. */
-const menuEditorPageCode = ref('')
+const pages = ref<PageRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
+const sort = ref('sort_order')
+const direction = ref<'asc' | 'desc'>('asc')
+const catalogVersion = ref(0)
+const directories = ref<PlatformRow[]>([])
+const pageTree = ref<PlatformRow[]>([])
+const registeredResources = ref<RegisteredPageResource[]>([])
+const availableResources = computed(() => {
+  const present = new Set([
+    ...pages.value.map((entry) => entry.page_code),
+    ...flattenPageTree(pageTree.value).map((entry) => rowText(entry, 'page_code', '')),
+  ])
+  return registeredResources.value.filter((resource) =>
+    resource.publication_state === 'UNPUBLISHED' && !present.has(resource.page_code),
+  )
+})
 const technicalOpen = ref(false)
 
-const overrideByPage = computed(() => new Map(overrides.value.map((override) => [override.page_code, override])))
+const filters = reactive<Record<string, unknown>>({
+  name: '',
+  module: '',
+  read_code: '',
+  type: '',
+  state: '',
+  menu_visible: '',
+  parent: '',
+})
+const filterDefaults: Record<string, unknown> = { ...filters }
 
-function stringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
-}
+const editOpen = ref(false)
+const editMode = ref<PageEditMode>('create-directory')
+const editPage = ref<PlatformRow | null>(null)
+const editSaving = ref(false)
 
-function normalisePage(row: PlatformRow): CataloguePage {
-  return {
-    page_code: rowText(row, 'page_code', ''),
-    path: rowText(row, 'path', ''),
-    menu_group: rowText(row, 'menu_group', ''),
-    menu_label: rowText(row, 'menu_label', rowText(row, 'page_code', '未命名页面')),
-    required_capability: rowText(row, 'required_capability', ''),
-    actions: stringArray(row.actions),
-    order: rowNumber(row, 'order') ?? 999,
+const permissionOpen = ref(false)
+const permissionPageCode = ref('')
+const permissionPageName = ref('')
+
+const pendingDelete = ref<PageRow | null>(null)
+const pendingDisable = ref<PageRow | null>(null)
+
+const syncOpen = ref(false)
+const syncLoading = ref(false)
+const syncPreview = ref<SyncPreview | null>(null)
+const syncDiff = computed<SyncDiff>(() => syncPreview.value?.diff ?? {})
+const syncSections = computed(() => {
+  const labels: Record<string, string> = {
+    pages: '页面',
+    directories: '目录',
+    actions: '动作',
+    capabilities: '能力',
+    page_actions: '页面动作',
+    node_counts: '目录节点数量',
+    menu: '菜单变化',
+    security_reduction: '安全降级影响',
   }
-}
-
-function setDrafts(): void {
-  const next: Record<string, MenuDraft> = {}
-  for (const page of pages.value) {
-    const override = overrideByPage.value.get(page.page_code)
-    next[page.page_code] = {
-      visible: override?.visible ?? true,
-      label: override?.label ?? page.menu_label,
-      sortOrder: override?.sort_order ?? page.order,
-    }
-  }
-  menuDrafts.value = next
-}
-
-async function loadCatalogue(): Promise<void> {
-  const catalogue = await resourceGet<unknown>('/v1/pages/catalog')
-  pages.value = rowsFrom(catalogue, 'pages').map(normalisePage).filter((page) => page.page_code !== '')
-}
-
-async function loadOverrides(): Promise<void> {
-  const menuPayload = await resourceGet<unknown>('/v1/system/menus', { page: 1, page_size: 100 })
-  overrides.value = rowsFrom(menuPayload).map((row) => ({
-    page_code: rowText(row, 'page_code', ''),
-    label: typeof row.label === 'string' ? row.label : null,
-    visible: row.visible === true,
-    sort_order: rowNumber(row, 'sort_order') ?? 0,
+  return Object.entries(syncDiff.value).map(([key, value]) => ({
+    key,
+    label: labels[key] ?? key,
+    lines: formatDiff(value),
   }))
+})
+const syncChanges = computed(() => {
+  const changeKeys = ['pages', 'directories', 'actions', 'capabilities', 'page_actions']
+  return changeKeys.some((key) => hasChange(syncDiff.value[key]))
+    || securityReductionChanged(syncDiff.value.security_reduction)
+})
+
+function formatPrimitive(value: unknown): string {
+  if (value === null) return '空'
+  if (value === undefined) return '未定义'
+  if (value === true) return '是'
+  if (value === false) return '否'
+  if (value === '') return '空'
+  return String(value)
 }
 
-async function loadCapabilities(): Promise<void> {
-  if (!canReadCapabilities.value) return
-  const payload = await resourceGet<unknown>('/v1/capabilities')
-  capabilities.value = rowsFrom(payload, 'capabilities')
+function formatDiff(value: unknown, prefix = ''): string[] {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return []
+    return value.flatMap((entry, index) => {
+      if (entry !== null && typeof entry === 'object') {
+        return formatDiff(entry, `${prefix}[${index}] `)
+      }
+      return [`${prefix}${formatPrimitive(entry)}`]
+    })
+  }
+
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>).flatMap(([key, entry]) => {
+      const label = key === 'added' ? '新增' : key === 'changed' ? '变更' : key === 'retired' ? '退役' : key
+      const childPrefix = `${prefix}${label}：`
+      if (Array.isArray(entry) && entry.length === 0) return []
+      if (entry !== null && typeof entry === 'object') return formatDiff(entry, childPrefix)
+      return [`${childPrefix}${formatPrimitive(entry)}`]
+    })
+  }
+
+  return [`${prefix}${formatPrimitive(value)}`]
+}
+
+function hasChange(value: unknown): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  if (value === null || typeof value !== 'object') return false
+  return ['added', 'changed', 'retired', 'reparented_pages'].some((key) => {
+    const entries = (value as Record<string, unknown>)[key]
+    return Array.isArray(entries) && entries.length > 0
+  })
+}
+
+function securityReductionChanged(value: unknown): boolean {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  return Object.entries(value as Record<string, unknown>).some(([, entry]) => {
+    if (Array.isArray(entry)) return entry.length > 0
+    if (typeof entry === 'number') return entry > 0
+    if (entry !== null && typeof entry === 'object') return securityReductionChanged(entry)
+    return false
+  })
+}
+
+const columns: DataTableColumn[] = [
+  { key: 'name_zh', label: '页面名称', minWidth: 180, sortable: true },
+  { key: 'type', label: '类型', width: 100 },
+  { key: 'parent_code', label: '所属目录', minWidth: 160 },
+  { key: 'state', label: '状态', width: 90 },
+  { key: 'menu_visible', label: '菜单显示', width: 100 },
+  { key: 'sort_order', label: '排序', width: 80, sortable: true },
+  { key: 'action_count', label: '权限数量', width: 100 },
+  { key: 'updated_at', label: '更新时间', width: 160, sortable: true },
+  { key: 'actions', label: '操作', fixed: 'right', width: 200 },
+]
+
+const typeLabels: Record<string, string> = {
+  DIRECTORY: '目录',
+  PAGE: '页面',
+  DETAIL: '详情页',
+  SYSTEM: '系统页',
+}
+const stateLabels: Record<string, string> = {
+  ACTIVE: '已发布',
+  DRAFT: '草稿',
+  DISABLED: '已停用',
+  RETIRED: '已退役',
+}
+
+function flattenPageTree(rows: PlatformRow[]): PlatformRow[] {
+  return rows.flatMap((row) => {
+    const children = Array.isArray(row.children)
+      ? row.children.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+      : []
+    return [row, ...flattenPageTree(children)]
+  })
+}
+
+function normalisePage(row: PlatformRow): PageRow {
+  return {
+    ...row,
+    page_code: rowText(row, 'page_code', ''),
+    type: rowText(row, 'type', 'PAGE'),
+    name_zh: rowText(row, 'name_zh', rowText(row, 'label', '未命名页面')),
+    parent_code: typeof row.parent_code === 'string' ? row.parent_code : null,
+    state: rowText(row, 'state', 'DRAFT'),
+    menu_visible: row.menu_visible === true,
+    sort_order: rowNumber(row, 'sort_order') ?? 0,
+    action_count: rowNumber(row, 'action_count') ?? 0,
+    updated_at: typeof row.updated_at === 'string' ? row.updated_at : null,
+    version: rowNumber(row, 'version') ?? 1,
+    catalog_version: rowNumber(row, 'catalog_version') ?? 0,
+  }
+}
+
+function queryParams(): Record<string, unknown> {
+  return {
+    ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value !== null && value !== undefined)),
+    page: page.value,
+    page_size: pageSize.value,
+    sort: sort.value,
+    direction: direction.value,
+  }
 }
 
 async function load(): Promise<void> {
-  if (!canReadCatalogue.value) {
+  if (!canRead.value) {
     forbidden.value = true
     loading.value = false
     return
   }
-
   loading.value = true
   loadError.value = null
   forbidden.value = false
-  partial.value = false
-  actionError.value = ''
-
   try {
-    await loadCatalogue()
+    const payload = await resourceGet<unknown>('/v1/system/pages', queryParams())
+    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
+    pages.value = rowsFrom(payload).map(normalisePage).filter((entry) => entry.page_code !== '')
+    pageTree.value = Array.isArray(record.tree)
+      ? record.tree.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+      : []
+    directories.value = flattenPageTree(pageTree.value)
+      .filter((entry) => rowText(entry, 'type', '') === 'DIRECTORY')
+    total.value = rowNumber(record, 'total') ?? pages.value.length
+    page.value = rowNumber(record, 'page') ?? page.value
+    pageSize.value = rowNumber(record, 'page_size') ?? pageSize.value
+    catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
   } catch (reason) {
-    if (reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')) {
+    if (isForbidden(reason)) {
       forbidden.value = true
     } else {
       loadError.value = errorCopy(reason)
     }
+  } finally {
     loading.value = false
-    return
   }
-
-  const [menuResult, capabilityResult] = await Promise.allSettled([loadOverrides(), loadCapabilities()])
-  if (menuResult.status === 'rejected' || capabilityResult.status === 'rejected') partial.value = true
-  setDrafts()
-  loading.value = false
 }
 
-const overrideCount = computed(() => overrides.value.length)
-
-const capabilityMatrix = computed(() =>
-  pages.value.flatMap((page) =>
-    page.actions.map((capability) => ({
-      id: `${page.page_code}:${capability}`,
-      pageLabel: page.menu_label,
-      capability,
-      definition: capabilities.value.find((entry) => rowText(entry, 'code', '') === capability) ?? null,
-    })),
-  ),
-)
-
-const catalogueColumns: DataTableColumn[] = [
-  { key: 'menu_label', label: '页面名称', minWidth: '150px' },
-  { key: 'menu_group', label: '菜单分组', minWidth: '130px' },
-  { key: 'path', label: '访问路径', minWidth: '200px' },
-  { key: 'actions', label: '可授权动作', minWidth: '220px' },
-  { key: 'menu', label: '菜单覆盖', minWidth: '360px' },
-]
-
-const matrixColumns: DataTableColumn[] = [
-  { key: 'pageLabel', label: '页面', minWidth: '150px' },
-  { key: 'capability', label: '动作能力', minWidth: '220px' },
-  { key: 'risk', label: '风险级别', width: '100px' },
-  { key: 'anchors', label: '可用数据范围', minWidth: '180px' },
-  { key: 'profile', label: '字段上限', width: '120px' },
-]
-
-const ANCHOR_LABELS: Record<string, string> = {
-  SELF: '仅本人',
-  MANAGED: '下属',
-  ORG_UNIT: '本部门',
-  ORG_SUBTREE: '本部门及子部门',
-  COMPANY: '本公司',
-  CASE: '指定案例',
-  PAYROLL_RUN: '指定工资批次',
-}
-const RISK_LABELS: Record<string, string> = { low: '低', medium: '中', high: '高', critical: '极高' }
-
-const CAPABILITY_RESOURCES: Record<string, string> = {
-  user: '用户', role: '角色', binding: '授权绑定', session: '登录会话', audit: '审计',
-  employee: '员工', contract: '合同', document: '员工文档', assignment: '任职', unit: '组织单元',
-  tree: '组织树', position: '岗位', leave: '请假', overtime: '加班', travel: '出差',
-  attendance: '考勤', payroll: '薪资', payslip: '工资条', notice: '公告', report: '报表',
-  permission_resource: '权限资源', menu: '菜单', data_scope: '数据范围', field_policy: '字段策略',
-  system_parameter: '系统参数', dictionary: '字典',
-}
-const CAPABILITY_ACTIONS: Record<string, string> = {
-  read: '查看', create: '新增', update: '编辑', delete: '删除', manage: '管理', export: '导出',
-  approve: '审批', publish: '发布', prepare: '准备', review: '复核', execute: '执行',
-  download: '下载', assign: '分配', revoke: '撤销', archive: '归档', restore: '恢复',
-  submit: '提交', request: '申请', confirm: '确认', settle: '结算', sort: '排序',
+async function loadResources(): Promise<void> {
+  if (!canRead.value) return
+  try {
+    const payload = await resourceGet<unknown>('/v1/system/registered-resources')
+    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
+    const items = rowsFrom(payload, 'items')
+    registeredResources.value = items.map((row) => ({
+      page_code: rowText(row, 'page_code', ''),
+      route_key: rowText(row, 'route_key', ''),
+      path: rowText(row, 'path', ''),
+      component_key: rowText(row, 'component_key', ''),
+      type: rowText(row, 'type', 'PAGE'),
+      required_read_code: rowText(row, 'required_read_code', ''),
+      publication_state: rowText(row, 'publication_state', ''),
+    })).filter((entry) => entry.page_code !== '')
+    catalogVersion.value = rowNumber(record, 'catalog_version') ?? catalogVersion.value
+  } catch {
+    registeredResources.value = []
+  }
 }
 
-function capabilityLabel(code: string): string {
-  const parts = code.split('.')
-  const resource = parts.length > 1 ? parts[parts.length - 2] ?? '' : code
-  const action = parts[parts.length - 1] ?? ''
-  return `${CAPABILITY_RESOURCES[resource] ?? '业务数据'} · ${CAPABILITY_ACTIONS[action] ?? '操作'}`
+function isForbidden(reason: unknown): boolean {
+  return reason instanceof ApiError && (reason.status === 403 || reason.code === 'FORBIDDEN')
 }
 
-function anchorsOf(entry: PlatformRow | null): string {
-  if (entry === null) return '以能力目录为准'
-  const anchors = stringArray(entry.anchor_types)
-  return anchors.length === 0 ? '以能力目录为准' : anchors.map((anchor) => ANCHOR_LABELS[anchor] ?? anchor).join('、')
+async function refreshAfterMutation(): Promise<void> {
+  await load()
+  await loadResources()
+  await session.loadPermissions()
 }
 
-function riskOf(entry: PlatformRow | null): string {
-  const value = entry === null ? '' : rowText(entry, 'risk', '')
-  return RISK_LABELS[value] ?? (value === '' ? '未标注' : value)
+function openCreateDirectory(): void {
+  editMode.value = 'create-directory'
+  editPage.value = null
+  editOpen.value = true
 }
 
-function draftFor(pageCode: string): MenuDraft {
-  return menuDrafts.value[pageCode] ?? { visible: true, label: '', sortOrder: 0 }
+function openCreatePage(): void {
+  editMode.value = 'create-page'
+  editPage.value = null
+  editOpen.value = true
 }
 
-function hasOverride(pageCode: string): boolean {
-  return overrideByPage.value.has(pageCode)
+function openEdit(row: PlatformRow): void {
+  editMode.value = 'edit'
+  editPage.value = row
+  editOpen.value = true
 }
 
-async function saveMenu(pageCode: string): Promise<void> {
-  if (!canManageMenu.value || savingPageCode.value !== '') return
-  const draft = draftFor(pageCode)
-  const page = pages.value.find((entry) => entry.page_code === pageCode)
-  if (page === undefined) return
-  savingPageCode.value = pageCode
-  actionError.value = ''
+async function saveEdit(payload: Record<string, unknown>): Promise<void> {
+  if (editSaving.value) return
+  editSaving.value = true
+  actionError.value = null
   message.value = ''
   try {
-    const label = draft.label.trim() === '' ? null : draft.label.trim()
-    if (hasOverride(pageCode)) {
+    if (editMode.value === 'edit') {
       await resourcePatch<unknown>(
-        `/v1/system/menus/${encodeURIComponent(pageCode)}`,
-        { label, visible: draft.visible, sort_order: draft.sortOrder },
-        { idempotencyKey: nextIdempotencyKey(`menu-override-${pageCode}`) },
+        `/v1/system/pages/${encodeURIComponent(String(editPage.value?.page_code ?? ''))}`,
+        payload,
+        { idempotencyKey: nextIdempotencyKey('page-update') },
       )
+      message.value = '页面元数据已保存；页面身份、读取能力和权限关系未改变。'
     } else {
-      await resourcePost<unknown>(
-        '/v1/system/menus',
-        { page_code: pageCode, label, visible: draft.visible, sort_order: draft.sortOrder },
-        { idempotencyKey: nextIdempotencyKey(`menu-override-${pageCode}`) },
-      )
+      await resourcePost<unknown>('/v1/system/pages', payload, {
+        idempotencyKey: nextIdempotencyKey('page-create'),
+      })
+      message.value = '页面草稿已创建。发布前还需要完成权限关系复核。'
     }
-    message.value = `“${page.menu_label}”的菜单展示已保存；页面授权与动作能力未发生变化。`
-    await loadOverrides()
-    setDrafts()
+    editOpen.value = false
+    await refreshAfterMutation()
   } catch (reason) {
-    actionError.value = errorCopy(reason)
+    if (reason instanceof ApiError && reason.code === 'CONFLICT') {
+      actionError.value = '页面已被其他管理员修改，已刷新最新页面，请复核后重试。'
+      await refreshAfterMutation()
+    } else {
+      actionError.value = errorCopy(reason)
+    }
   } finally {
-    savingPageCode.value = ''
+    editSaving.value = false
   }
 }
 
-async function resetMenu(pageCode: string): Promise<void> {
-  if (!canManageMenu.value || !hasOverride(pageCode) || savingPageCode.value !== '') return
-  savingPageCode.value = pageCode
-  actionError.value = ''
+function openPermissions(row: PageRow): void {
+  permissionPageCode.value = row.page_code
+  permissionPageName.value = row.name_zh
+  permissionOpen.value = true
+}
+
+async function publish(row: PageRow): Promise<void> {
+  actionError.value = null
   message.value = ''
   try {
-    await resourceDelete<unknown>(`/v1/system/menus/${encodeURIComponent(pageCode)}`, {
-      idempotencyKey: nextIdempotencyKey(`menu-override-reset-${pageCode}`),
+    await resourcePost<unknown>(
+      `/v1/system/pages/${encodeURIComponent(row.page_code)}/publish`,
+      { expected_version: row.version, catalog_version: row.catalog_version },
+      { idempotencyKey: nextIdempotencyKey(`page-publish-${row.page_code}`) },
+    )
+    message.value = '页面已发布。运行时导航需重新读取当前会话权限投影。'
+    await refreshAfterMutation()
+  } catch (reason) {
+    if (reason instanceof ApiError && reason.code === 'CONFLICT') {
+      actionError.value = '页面状态已发生变化，已刷新最新列表，请复核后重试。'
+      await refreshAfterMutation()
+    } else {
+      actionError.value = errorCopy(reason)
+    }
+  }
+}
+
+function askDisable(row: PageRow): void {
+  pendingDisable.value = row
+}
+
+async function confirmDisable(): Promise<void> {
+  const row = pendingDisable.value
+  if (row === null) return
+  pendingDisable.value = null
+  actionError.value = null
+  message.value = ''
+  try {
+    await resourcePost<unknown>(
+      `/v1/system/pages/${encodeURIComponent(row.page_code)}/disable`,
+      { expected_version: row.version, catalog_version: row.catalog_version, reason: '页面管理停用' },
+      { idempotencyKey: nextIdempotencyKey(`page-disable-${row.page_code}`) },
+    )
+    message.value = '页面已停用；角色页面关系保留，菜单和深链访问将按服务端投影立即失效。'
+    await refreshAfterMutation()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  }
+}
+
+function askDelete(row: PageRow): void {
+  pendingDelete.value = row
+}
+
+async function confirmDelete(): Promise<void> {
+  const row = pendingDelete.value
+  if (row === null) return
+  pendingDelete.value = null
+  actionError.value = null
+  message.value = ''
+  try {
+    if (row.state !== 'DRAFT') return
+    await resourceDelete<unknown>(`/v1/system/pages/${encodeURIComponent(row.page_code)}`, {
+      body: { expected_version: row.version, catalog_version: row.catalog_version },
+      idempotencyKey: nextIdempotencyKey(`page-delete-${row.page_code}`),
     })
-    message.value = '菜单展示已恢复为代码目录默认值；页面授权与动作能力未发生变化。'
-    await loadOverrides()
-    setDrafts()
+    message.value = '页面草稿已删除。'
+    await refreshAfterMutation()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  }
+}
+
+async function previewSync(): Promise<void> {
+  if (!canSync.value) return
+  syncLoading.value = true
+  actionError.value = null
+  message.value = ''
+  syncPreview.value = null
+  try {
+    syncPreview.value = await resourcePost<SyncPreview>(
+      '/v1/system/pages/sync',
+      { reason: '页面资源同步预览', dry_run: true, catalog_version: catalogVersion.value },
+      { idempotencyKey: nextIdempotencyKey('page-sync-preview') },
+    )
+    syncOpen.value = true
   } catch (reason) {
     actionError.value = errorCopy(reason)
   } finally {
-    savingPageCode.value = ''
+    syncLoading.value = false
   }
 }
 
-function resetDraft(pageCode: string): void {
-  const page = pages.value.find((entry) => entry.page_code === pageCode)
-  if (page === undefined) return
-  const override = overrideByPage.value.get(pageCode)
-  menuDrafts.value = {
-    ...menuDrafts.value,
-    [pageCode]: {
-      visible: override?.visible ?? true,
-      label: override?.label ?? page.menu_label,
-      sortOrder: override?.sort_order ?? page.order,
-    },
+async function applySync(): Promise<void> {
+  if (!canSync.value || syncLoading.value) return
+  syncLoading.value = true
+  actionError.value = null
+  try {
+    await resourcePost<unknown>(
+      '/v1/system/pages/sync',
+      { reason: '页面资源同步', dry_run: false, catalog_version: catalogVersion.value },
+      { idempotencyKey: nextIdempotencyKey('page-sync-apply') },
+    )
+    message.value = '已按编译注册合同同步页面和动作关系。'
+    syncOpen.value = false
+    await refreshAfterMutation()
+  } catch (reason) {
+    actionError.value = errorCopy(reason)
+  } finally {
+    syncLoading.value = false
   }
 }
 
-onMounted(load)
+function onSearch(value: Record<string, unknown>): void {
+  for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
+  page.value = 1
+  void load()
+}
+
+function onReset(value: Record<string, unknown>): void {
+  for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
+  page.value = 1
+  void load()
+}
+
+function changePage(value: number): void {
+  page.value = value
+  void load()
+}
+
+function changePageSize(value: number): void {
+  pageSize.value = value
+  page.value = 1
+  void load()
+}
+
+function onSort(payload: { prop: string; order: 'ascending' | 'descending' | null }): void {
+  const allowed = new Set([
+    'page_code', 'name_zh', 'type', 'state', 'menu_visible', 'sort_order', 'updated_at', 'version',
+  ])
+  if (payload.order === null || !allowed.has(payload.prop)) {
+    sort.value = 'sort_order'
+    direction.value = 'asc'
+  } else {
+    sort.value = payload.prop
+    direction.value = payload.order === 'descending' ? 'desc' : 'asc'
+  }
+  void load()
+}
+
+onMounted(async () => {
+  await load()
+  await loadResources()
+})
 </script>
 
 <template>
   <PageShell
     data-testid="system-pages-page"
-    title="页面目录"
-    description="页面与动作由代码注册表维护；此处可维护菜单显示名称、排序与可见性。展示设置不会授予或撤销任何权限。"
+    title="页面管理"
+    description="管理数据库发布的页面与目录。页面身份来自已编译注册表；菜单隐藏不等于停用，发布/停用由服务端页面投影即时生效。"
+    :state="loading ? 'loading' : 'ready'"
+    :partial-reason="loadError ?? undefined"
+    @retry="load"
   >
     <template #actions>
-      <el-button plain :disabled="loading" @click="load">刷新</el-button>
-      <span class="plain-chip">{{ pages.length }} 个页面 · {{ overrideCount }} 条展示覆盖</span>
+      <el-button plain :disabled="loading" data-testid="system-pages-refresh" @click="refreshAfterMutation">刷新</el-button>
+      <el-button
+        v-if="canCreate"
+        plain
+        data-testid="system-pages-create-directory"
+        @click="openCreateDirectory"
+      >
+        新增目录
+      </el-button>
+      <el-button
+        v-if="canCreate"
+        type="primary"
+        data-testid="system-pages-create-page"
+        @click="openCreatePage"
+      >
+        新增页面
+      </el-button>
+      <el-button
+        v-if="canSync"
+        plain
+        :loading="syncLoading"
+        data-testid="system-pages-sync"
+        @click="previewSync"
+      >
+        同步资源
+      </el-button>
     </template>
 
     <section v-if="forbidden" class="panel" data-testid="system-pages-forbidden">
       <div class="panel__body">
-        <h2 class="panel__title">无权访问页面目录</h2>
-        <p class="muted">当前账号缺少页面目录读取权限，请联系系统管理员。菜单维护需要“页面目录维护”权限。</p>
+        <h2 class="panel__title">无权访问页面管理</h2>
+        <p class="muted">当前账号缺少“读取页面目录”能力，请联系系统管理员。</p>
       </div>
     </section>
 
-    <p v-else-if="loadError" class="inline-error" role="alert" data-testid="system-pages-error">{{ loadError }}</p>
-    <p v-if="partial" class="inline-warning" data-testid="system-pages-partial">
-      页面目录已加载，但菜单覆盖或能力目录读取失败；目录内容仍可查看，请稍后刷新。
-    </p>
-    <p v-if="!canManageMenu && !forbidden" class="inline-warning" data-testid="system-pages-readonly">
-      当前账号仅可查看页面目录；菜单覆盖为只读。
-    </p>
-    <p v-if="message" class="inline-success" data-testid="system-pages-message">{{ message }}</p>
-    <p v-if="actionError" class="inline-error" role="alert" data-testid="system-pages-action-error">{{ actionError }}</p>
+    <template v-else>
+      <SearchPanel
+        :model-value="filters"
+        :defaults="filterDefaults"
+        :whitelist="['name', 'module', 'read_code', 'type', 'state', 'menu_visible', 'parent']"
+        :loading="loading"
+        submit-test-id="system-pages-search-submit"
+        reset-test-id="system-pages-search-reset"
+        @update:model-value="(value: Record<string, unknown>) => Object.assign(filters, value)"
+        @query="onSearch"
+        @reset="onReset"
+      >
+        <SearchField label="页面名称" prop="name">
+          <el-input v-model="filters.name as string" clearable data-testid="system-pages-filter-name" />
+        </SearchField>
+        <SearchField label="模块/权限编码" prop="module">
+          <el-input v-model="filters.module as string" clearable data-testid="system-pages-filter-module" />
+        </SearchField>
+        <SearchField label="读取能力" prop="read_code">
+          <el-input v-model="filters.read_code as string" clearable data-testid="system-pages-filter-read-code" />
+        </SearchField>
+        <SearchField label="类型" prop="type">
+          <el-select v-model="filters.type as string" clearable data-testid="system-pages-filter-type">
+            <el-option label="目录" value="DIRECTORY" />
+            <el-option label="页面" value="PAGE" />
+            <el-option label="详情页" value="DETAIL" />
+            <el-option label="系统页" value="SYSTEM" />
+          </el-select>
+        </SearchField>
+        <SearchField label="状态" prop="state">
+          <el-select v-model="filters.state as string" clearable data-testid="system-pages-filter-state">
+            <el-option label="已发布" value="ACTIVE" />
+            <el-option label="草稿" value="DRAFT" />
+            <el-option label="已停用" value="DISABLED" />
+            <el-option label="已退役" value="RETIRED" />
+          </el-select>
+        </SearchField>
+        <SearchField label="菜单显示" prop="menu_visible">
+          <el-select v-model="filters.menu_visible as string" clearable data-testid="system-pages-filter-menu-visible">
+            <el-option label="显示" value="true" />
+            <el-option label="隐藏" value="false" />
+          </el-select>
+        </SearchField>
+        <SearchField label="所属目录" prop="parent">
+          <el-input v-model="filters.parent as string" clearable data-testid="system-pages-filter-parent" />
+        </SearchField>
+      </SearchPanel>
 
-    <section v-if="loading" class="panel" data-testid="system-pages-loading">
-      <div class="panel__body">
-        <el-skeleton :rows="6" animated />
-        <span class="visually-hidden">正在加载页面目录</span>
-      </div>
-    </section>
+      <p v-if="loadError" class="inline-error" role="alert" data-testid="system-pages-error">{{ loadError }}</p>
+      <el-button v-if="loadError" plain data-testid="system-pages-retry" @click="load">重试</el-button>
+      <p v-if="actionError" class="inline-error" role="alert" data-testid="system-pages-action-error">{{ actionError }}</p>
+      <p v-if="message" class="inline-success" data-testid="system-pages-message">{{ message }}</p>
 
-    <section v-else-if="!forbidden && loadError === null && pages.length === 0" class="panel" data-testid="system-pages-empty">
-      <div class="panel__body">
-        <h2 class="panel__title">页面目录为空</h2>
-        <p class="muted">代码注册表尚未返回页面，请检查后端目录或联系系统管理员。</p>
-      </div>
-    </section>
-
-    <template v-else-if="!forbidden && loadError === null">
-      <section class="panel" data-testid="page-catalog">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">页面目录与菜单覆盖</h2>
-            <p class="panel__subtitle">仅调整菜单显示；页面访问仍由角色授权和服务端能力校验决定。</p>
-          </div>
-        </div>
-        <DataTable
-          :columns="catalogueColumns"
-          :rows="pages as unknown as Array<Record<string, unknown>>"
-          :total="pages.length"
-          :page="1"
-          :page-size="Math.max(1, pages.length)"
-          row-key="page_code"
-          data-testid="page-catalog-table"
-          empty-title="页面目录为空"
-        >
-          <template #cell-menu_label="{ row }">
-            <div>{{ row.menu_label }}</div>
-            <el-collapse v-if="technicalOpen" class="small muted">
-              <el-collapse-item title="管理员技术明细">
-                <span class="mono">{{ row.page_code }}</span>
-              </el-collapse-item>
-            </el-collapse>
-          </template>
-          <template #cell-menu_group="{ row }">
-            <span>{{ row.menu_group === '' ? '其他页面' : row.menu_group }}</span>
-          </template>
-          <template #cell-path="{ row }">
-            <span class="mono">{{ row.path }}</span>
-          </template>
-          <template #cell-actions="{ row }">
-            <span v-if="(row.actions as string[]).length === 0" class="muted">仅页面访问</span>
-            <template v-else>
-              <span v-for="capability in row.actions as string[]" :key="capability" class="plain-chip mono">{{ capability }}</span>
-            </template>
-          </template>
-          <template #cell-menu="{ row }">
-            <el-button
-              size="small"
-              :data-testid="`menu-edit-${String(row.page_code)}`"
-              @click="menuEditorPageCode = String(row.page_code)"
-            >
-              编辑展示
-            </el-button>
-          </template>
-        </DataTable>
+      <section v-if="!loading && loadError === null && pages.length === 0" class="panel" data-testid="system-pages-empty">
         <div class="panel__body">
-          <el-checkbox v-model="technicalOpen" data-testid="page-catalog-technical-toggle">显示管理员技术明细</el-checkbox>
+          <h2 class="panel__title">暂无页面</h2>
+          <p class="muted">当前筛选条件下没有页面。可以调整筛选，或新增目录/页面。</p>
         </div>
       </section>
 
-      <section class="panel" data-testid="capability-matrix">
-        <div class="panel__header">
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="pages as unknown as Array<Record<string, unknown>>"
+        :total="total"
+        :page="page"
+        :page-size="pageSize"
+        :loading="loading"
+        :error="loadError"
+        layout="fixed"
+        row-key="page_code"
+        data-testid="system-pages-table"
+        empty-title="暂无页面"
+        @update:page="(value: number) => changePage(value)"
+        @update:page-size="(value: number) => changePageSize(value)"
+        @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
+        @retry="load"
+      >
+        <template #cell-name_zh="{ row }">
           <div>
-            <h2 class="panel__title">能力动作矩阵</h2>
-            <p class="panel__subtitle">只读展示页面可独立授权的动作能力。授予与撤回请在角色管理的“按钮动作”中完成。</p>
-          </div>
-        </div>
-        <p v-if="!canReadCapabilities" class="inline-warning">当前账号没有能力目录读取权限，矩阵仅展示页面声明的动作。</p>
-        <p v-else-if="capabilityMatrix.length === 0" class="empty-inline">当前页面目录没有声明可独立授权的动作。</p>
-        <DataTable
-          v-else
-          :columns="matrixColumns"
-          :rows="capabilityMatrix as unknown as Array<Record<string, unknown>>"
-          :total="capabilityMatrix.length"
-          :page="1"
-          :page-size="Math.max(1, capabilityMatrix.length)"
-          row-key="id"
-          data-testid="capability-matrix-table"
-          empty-title="没有可显示的动作能力"
-        >
-          <template #cell-capability="{ row }">
-            <span>{{ capabilityLabel(String(row.capability)) }}</span>
-            <el-collapse class="small muted">
-              <el-collapse-item title="管理员技术明细">
-                <span class="mono">{{ row.capability }}</span>
+            <strong>{{ row.name_zh }}</strong>
+            <el-collapse v-if="technicalOpen" class="small muted">
+              <el-collapse-item title="管理员技术详情">
+                <p class="mono">{{ row.page_code }}</p>
+                <p v-if="row.description" class="muted">{{ row.description }}</p>
               </el-collapse-item>
             </el-collapse>
-          </template>
-          <template #cell-risk="{ row }">
-            <span>{{ riskOf(row.definition as PlatformRow | null) }}</span>
-          </template>
-          <template #cell-anchors="{ row }">
-            <span>{{ anchorsOf(row.definition as PlatformRow | null) }}</span>
-          </template>
-          <template #cell-profile="{ row }">
-            <span>{{ (row.definition as PlatformRow | null) === null ? '以能力目录为准' : rowText(row.definition as PlatformRow, 'field_profile_max', '以能力目录为准') }}</span>
-          </template>
-        </DataTable>
-      </section>
+          </div>
+        </template>
+        <template #cell-type="{ row }">
+          <span>{{ typeLabels[String(row.type)] ?? row.type }}</span>
+        </template>
+        <template #cell-parent_code="{ row }">
+          <span :class="{ muted: !row.parent_code }">{{ row.parent_code ?? '根目录' }}</span>
+        </template>
+        <template #cell-state="{ row }">
+          <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>
+        </template>
+        <template #cell-menu_visible="{ row }">
+          <span>{{ row.menu_visible ? '显示' : '隐藏' }}</span>
+        </template>
+        <template #cell-updated_at="{ row }">
+          <span>{{ row.updated_at ? String(row.updated_at).replace('T', ' ').slice(0, 19) : '—' }}</span>
+        </template>
+        <template #cell-action_count="{ row }">
+          <span>{{ row.action_count }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="page-actions">
+            <el-button
+              v-if="canUpdate"
+              link
+              size="small"
+              :data-testid="`page-edit-${String(row.page_code ?? '')}`"
+              @click="openEdit(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canBindPermissions && canReadPermissions && row.type !== 'DIRECTORY'"
+              link
+              size="small"
+              :data-testid="`page-permissions-${String(row.page_code ?? '')}`"
+              @click="openPermissions(row)"
+            >
+              配置权限
+            </el-button>
+            <el-button
+              v-if="canPublish && (row.state === 'DRAFT' || row.state === 'DISABLED')"
+              link
+              size="small"
+              :data-testid="`page-publish-${String(row.page_code ?? '')}`"
+              @click="publish(row)"
+            >
+              发布
+            </el-button>
+            <el-button
+              v-if="canDisable && row.state === 'ACTIVE'"
+              link
+              size="small"
+              danger
+              :data-testid="`page-disable-${String(row.page_code ?? '')}`"
+              @click="askDisable(row)"
+            >
+              停用
+            </el-button>
+            <el-button
+              v-if="canDelete && row.state === 'DRAFT'"
+              link
+              size="small"
+              danger
+              :data-testid="`page-delete-${String(row.page_code ?? '')}`"
+              @click="askDelete(row)"
+            >
+              删除草稿
+            </el-button>
+          </div>
+        </template>
+      </DataTable>
+
+      <div class="page-catalog__technical">
+        <el-checkbox v-model="technicalOpen" data-testid="system-pages-technical-toggle">
+          显示管理员技术详情
+        </el-checkbox>
+      </div>
     </template>
 
-    <FormDialog
-      :model-value="menuEditorPageCode !== ''"
-      title="编辑菜单展示"
-      size="sm"
-      :data-testid="`menu-override-dialog-${menuEditorPageCode}`"
-      @update:model-value="(open: boolean) => { if (!open) menuEditorPageCode = '' }"
+    <PageEditDrawer
+      v-model="editOpen"
+      :mode="editMode"
+      :page="editPage"
+      :resources="availableResources"
+      :directories="directories"
+      :catalog-version="catalogVersion"
+      :saving="editSaving"
+      @save="saveEdit"
+    />
+
+    <PagePermissionDrawer
+      v-model="permissionOpen"
+      :page-code="permissionPageCode"
+      :page-name="permissionPageName"
+      :can-write="canBindPermissions"
+      @saved="refreshAfterMutation"
+    />
+
+    <el-dialog
+      :model-value="pendingDisable !== null"
+      title="停用页面"
+      width="min(480px, calc(100vw - 32px))"
+      data-testid="page-disable-dialog"
+      @update:model-value="(open: boolean) => { if (!open) pendingDisable = null }"
     >
-      <BusinessForm :model="{ pageCode: menuEditorPageCode }" :columns="1">
-        <BusinessField label="显示名称" prop="label">
-          <el-input
-            v-model="draftFor(menuEditorPageCode).label"
-            :disabled="!canManageMenu"
-            :data-testid="`menu-label-${menuEditorPageCode}`"
-            maxlength="160"
-            placeholder="显示名称"
-          />
-        </BusinessField>
-        <BusinessField label="可见性" prop="visible">
-          <el-checkbox
-            v-model="draftFor(menuEditorPageCode).visible"
-            :disabled="!canManageMenu"
-            :data-testid="`menu-visible-${menuEditorPageCode}`"
-          >
-            {{ draftFor(menuEditorPageCode).visible ? '显示' : '隐藏' }}
-          </el-checkbox>
-        </BusinessField>
-        <BusinessField label="排序" prop="sortOrder">
-          <el-input-number
-            v-model="draftFor(menuEditorPageCode).sortOrder"
-            :min="0"
-            :max="100000"
-            :disabled="!canManageMenu"
-            controls-position="right"
-            :data-testid="`menu-order-${menuEditorPageCode}`"
-          />
-        </BusinessField>
-      </BusinessForm>
+      <p>停用后页面菜单与深链访问立即失效，角色页面关系保留。确认停用“{{ pendingDisable?.name_zh }}”？</p>
       <template #footer>
-        <el-button size="small" text :disabled="savingPageCode !== ''" @click="resetDraft(menuEditorPageCode)">撤销未保存修改</el-button>
-        <el-button
-          size="small"
-          plain
-          :disabled="!canManageMenu || !hasOverride(menuEditorPageCode) || savingPageCode !== ''"
-          :data-testid="`menu-override-reset-${menuEditorPageCode}`"
-          @click="resetMenu(menuEditorPageCode)"
-        >
-          恢复默认
-        </el-button>
+        <el-button @click="pendingDisable = null">取消</el-button>
+        <el-button type="danger" data-testid="page-disable-confirm" @click="confirmDisable">确认停用</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog
+      :model-value="pendingDelete !== null"
+      title="删除页面草稿"
+      width="min(480px, calc(100vw - 32px))"
+      data-testid="page-delete-dialog"
+      @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
+    >
+      <p>仅草稿页面可以物理删除；其他状态不会提交删除请求。确认删除“{{ pendingDelete?.name_zh }}”？</p>
+      <template #footer>
+        <el-button @click="pendingDelete = null">取消</el-button>
+        <el-button type="danger" data-testid="page-delete-confirm" @click="confirmDelete">确认</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="syncOpen" title="同步注册页面资源" width="min(720px, calc(100vw - 32px))" data-testid="sync-preview-dialog">
+      <div v-if="syncPreview" class="sync-preview">
+        <p>当前目录版本：<span class="mono">{{ syncPreview.catalog_version }}</span>；预览不会写入任何页面或动作。</p>
+        <p v-if="!syncChanges" class="muted">编译资源与已发布页面一致，无差异。</p>
+        <div v-else class="sync-preview__groups">
+          <section v-for="section in syncSections" :key="section.key" :data-testid="`sync-section-${section.key}`">
+            <h3>{{ section.label }}</h3>
+            <p v-if="section.lines.length === 0" class="muted small">无变化</p>
+            <p v-for="(line, index) in section.lines" :key="`${section.key}-${index}`" class="small mono">
+              {{ line }}
+            </p>
+          </section>
+        </div>
+      </div>
+      <template #footer>
+        <el-button :disabled="syncLoading" @click="syncOpen = false">取消</el-button>
         <el-button
           type="primary"
-          size="small"
-          :loading="savingPageCode === menuEditorPageCode"
-          :disabled="!canManageMenu || savingPageCode !== ''"
-          :data-testid="`menu-override-save-${menuEditorPageCode}`"
-          @click="saveMenu(menuEditorPageCode)"
+          :loading="syncLoading"
+          :disabled="syncLoading || syncPreview === null"
+          data-testid="sync-preview-apply"
+          @click="applySync"
         >
-          保存展示
+          应用同步
         </el-button>
       </template>
-    </FormDialog>
+    </el-dialog>
   </PageShell>
 </template>
 
 <style scoped>
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--v25-space-2);
+}
+
+.page-catalog__technical {
+  margin-top: var(--v25-space-2);
+}
+
+.sync-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-3);
+}
+
+.sync-preview__groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--v25-space-3);
+}
+
+.sync-preview__groups section {
+  padding: var(--v25-space-3);
+  background: var(--v25-layout);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+}
+
+.sync-preview__groups h3 {
+  margin-bottom: var(--v25-space-2);
+  font-size: var(--v25-font-size-base);
+}
+
+.sync-preview__groups p {
+  margin: var(--v25-space-1) 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .sync-preview__groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 </style>

@@ -13,6 +13,13 @@ use Tests\Support\TestPrincipal;
 
 final class AuthorizationScopeTest extends PeopleTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Authorization scope publication baseline'])
+            ->assertExitCode(0);
+    }
+
     public function test_self_scope_resolves_only_the_principals_employment(): void
     {
         $scenario = $this->scenario();

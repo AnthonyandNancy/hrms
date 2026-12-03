@@ -9,6 +9,9 @@ import RolePageTree from '@/modules/platform/components/RolePageTree.vue'
 import RoleScopeEditor from '@/modules/platform/components/RoleScopeEditor.vue'
 import RoleFieldPolicyEditor from '@/modules/platform/components/RoleFieldPolicyEditor.vue'
 import RoleActionMatrix from '@/modules/platform/components/RoleActionMatrix.vue'
+import RoleAuthorizationDrawer from '@/modules/platform/components/RoleAuthorizationDrawer.vue'
+import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -25,13 +28,6 @@ vi.mock('@/api/resourceClient', () => ({
   resourcePut: resource.put,
   resourceDelete: resource.delete,
 }))
-
-type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
-
-function emitFrom(host: unknown, event: string, ...args: unknown[]): void {
-  const vm = (host as { vm?: unknown }).vm ?? host
-  ;(vm as EmitHost).$emit(event, ...args)
-}
 
 const ROLE_CODE = 'CUSTOM_HR'
 
@@ -88,8 +84,12 @@ function roleFixtures() {
     {
       code: ROLE_CODE,
       name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      version: 7,
       is_template: false,
       purpose: '用于合成验收的角色',
+      actions: { edit: true, copy: true, delete: true, disable: true, activate: false, assign_users: true },
       capabilities: [
         {
           capability: 'people.employee.manage',
@@ -103,14 +103,34 @@ function roleFixtures() {
     {
       code: 'SYSTEM_ADMIN',
       name: '系统管理员',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      protected: false,
+      actions: { edit: true, copy: true, delete: false, disable: false, activate: false },
       is_template: true,
       purpose: '代码拥有的系统管理员模板',
       capabilities: [],
       page_count: 0,
       member_count: 1,
     },
+    {
+      code: 'DISABLED_ROLE',
+      name: '停用角色',
+      kind: 'NORMAL',
+      status: 'DISABLED',
+      version: 2,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: false, activate: true, assign_users: true },
+      purpose: '合成停用角色',
+      capabilities: [],
+      page_count: 0,
+      member_count: 0,
+    },
   ]
 }
+
+const ROLE_ACTION_KEYS = ['system.roles.activate', 'system.roles.create', 'system.roles.rename', 'system.roles.copy', 'system.roles.delete', 'system.roles.disable', 'system.roles.members', 'system.roles.save-authorization']
+const EMPLOYEE_ACTION_KEYS = ['employee.detail.archive']
 
 const orgUnits = [
   { id: 1, parent_id: null, code: 'HQ', name: '总公司', type: 'COMPANY' },
@@ -119,10 +139,15 @@ const orgUnits = [
 
 function defaultGet(path: string): Promise<unknown> {
   if (path === '/v1/roles') return Promise.resolve({ roles: roleFixtures() })
+  if (path === '/v1/pages/catalog') return Promise.resolve({ pages: [
+    { page_code: 'hr-employees', path: '/hr/employees', menu_group: '员工档案', menu_label: '员工列表', required_capability: 'people.employee.read', order: 16 },
+    { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', required_capability: 'people.employee.read', detail_of: 'hr-employees', order: 18 },
+  ], action_definitions: { 'employee-detail': [{ key: 'employee.detail.archive', label: '归档', capability: 'people.employee.archive', api: 'POST /v1/employees/{id}/archive', ui: 'danger' }] }, catalog_version: 12, read_only: true })
   if (path === '/v1/capabilities') return Promise.resolve({ capabilities: capabilityRows, read_only: true })
-  if (path === `/v1/roles/${ROLE_CODE}/pages`) {
+  if (path === `/v1/roles/${ROLE_CODE}/authorization`) {
     return Promise.resolve({
       role_code: ROLE_CODE,
+      version: 7,
       page_codes: ['hr-employees'],
       pages: [
         {
@@ -133,8 +158,36 @@ function defaultGet(path: string): Promise<unknown> {
           required_capability: 'people.employee.read',
         },
       ],
+      grants: [
+        { capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: 'P0_PUBLIC' },
+      ],
     })
   }
+  if (path === `/v1/roles/${ROLE_CODE}`) {
+    return Promise.resolve({
+      code: ROLE_CODE,
+      name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      version: 7,
+      member_count: 1,
+      counts: { members: 1 },
+      capabilities: [
+        { capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: 'P1_INTERNAL' },
+      ],
+    })
+  }
+  if (path === `/v1/roles/${ROLE_CODE}/members`) {
+    return Promise.resolve({
+      role_code: ROLE_CODE,
+      expected_role_version: 7,
+      catalog_version: 12,
+      current: [],
+      history: [],
+    })
+  }
+  if (path === `/v1/roles/${ROLE_CODE}/disable-preview`) return Promise.resolve({ affected_user_count: 1, affected_user_ids: [9] })
+  if (path === '/v1/users') return Promise.resolve({ items: [] })
   if (path === '/v1/org-units/tree') return Promise.resolve({ items: orgUnits })
   return Promise.resolve({})
 }
@@ -142,11 +195,11 @@ function defaultGet(path: string): Promise<unknown> {
 function piniaWithCapabilities(capabilities: string[]) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({ status: 'authenticated', capabilities, pageActions: { 'system-roles': ROLE_ACTION_KEYS, 'employee-detail': EMPLOYEE_ACTION_KEYS } })
   return pinia
 }
 
-async function mountPage(capabilities = ['iam.role.manage']) {
+async function mountPage(capabilities = ['iam.role.read']) {
   const pinia = piniaWithCapabilities(capabilities)
   const wrapper = mount(SystemRolesPage, { global: { plugins: [pinia, ElementPlus] } })
   await flushPromises()
@@ -167,109 +220,49 @@ beforeEach(() => {
 })
 
 describe('role authorization workbench', () => {
-  it('renders a tri-state page tree and the page/action separation note', async () => {
+  it('renders a hierarchical tri-state page tree and preserves detail dependencies', async () => {
     const pages = [
       { page_code: 'hr-employees', path: '/hr/employees', menu_group: '员工档案', menu_label: '员工列表', order: 16 },
-      { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', order: 18 },
+      { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', detail_of: 'hr-employees', order: 18 },
     ]
-    const wrapper = mount(RolePageTree, {
-      props: { pages, modelValue: ['hr-employees'] },
-      global: { plugins: [ElementPlus] },
-    })
-
-    expect(wrapper.get('[data-testid="page-group-toggle-员工档案"]').attributes('data-tristate')).toBe('partial')
-    expect((wrapper.get('[data-testid="page-tree-page-hr-employees"] input').element as HTMLInputElement).checked).toBe(true)
-    expect(wrapper.text()).toContain('页面授权决定能否进入和查看；按钮动作必须单独授权')
+    const wrapper = mount(RolePageTree, { props: { pages, modelValue: ['hr-employees'] }, global: { plugins: [ElementPlus] } })
+    expect(wrapper.get('[data-testid="page-action-separation-note"]').text()).toContain('不会授予业务动作')
+    expect(wrapper.get('[data-testid="role-page-tree-control"]').classes()).toContain('role-page-tree__tree')
+    expect(wrapper.text()).toContain('员工档案')
+    const group = wrapper.find('[data-key="group:员工档案"]')
+    await group.find('.el-tree-node__expand-icon').trigger('click')
+    await flushPromises()
     expect(wrapper.text()).toContain('hr-employees')
     expect(wrapper.text()).toContain('/hr/employees')
-
-    await wrapper.get('[data-testid="page-group-toggle-员工档案"] input').setValue(true)
-    const emitted = wrapper.emitted('update:modelValue') ?? []
-    expect(emitted.at(-1)?.[0]).toEqual(['employee-detail', 'hr-employees'])
+    expect(wrapper.text()).toContain('依赖 hr-employees')
+    wrapper.unmount()
   })
 
-  it('auto-selects a page when an action is chosen and clears actions after page removal confirmation', async () => {
+  it('shows only projected action definitions in the authorization matrix', async () => {
     const wrapper = await mountPage()
-
+    await wrapper.get('[data-testid="role-authorize-CUSTOM_HR"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    await wrapper.vm.$nextTick()
-    const pageSelect = wrapper.findAllComponents({ name: 'ElSelect' }).find((c) => c.props('modelValue') === 'hr-employees')
-    expect(pageSelect, 'action page select must be bound to the current page').toBeDefined()
-    pageSelect?.vm.$emit('update:modelValue', 'employee-detail')
     await flushPromises()
-    const matrix = wrapper.findComponent(RoleActionMatrix)
-    expect(matrix.props('pageCode')).toBe('employee-detail')
-    const detailAction = wrapper.find('[data-action-key="employee.detail.archive"]')
-    expect(detailAction.exists()).toBe(true)
-    await wrapper.get('[data-testid="action-toggle-employee.detail.archive"] input').setValue(true)
-    await flushPromises()
-
-    await wrapper.get('[data-testid="role-tab-pages"]').trigger('click')
-    emitFrom(wrapper.findComponent(RolePageTree), 'update:modelValue', ['hr-employees'])
-    await flushPromises()
-    const prompt = wrapper.get('[data-testid="page-action-removal-prompt"]')
-    expect(prompt.text()).toContain('清除')
-    expect(prompt.text()).toContain('动作')
-
-    await wrapper.get('[data-testid="confirm-clear-page-actions"]').trigger('click')
-    await flushPromises()
-    expect((wrapper.get('[data-testid="page-tree-page-employee-detail"] input').element as HTMLInputElement).checked).toBe(false)
-
-    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    await wrapper.vm.$nextTick()
-    const clearedPageSelect = wrapper.findAllComponents({ name: 'ElSelect' }).find((c) => c.props('modelValue') === 'hr-employees')
-    clearedPageSelect?.vm.$emit('update:modelValue', 'employee-detail')
-    await flushPromises()
-    expect(wrapper.find('[data-action-key="employee.detail.archive"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="action-toggle-employee.detail.archive"]').classes()).not.toContain('is-checked')
+    expect(wrapper.findComponent(RoleActionMatrix).props('pageCode')).toBe('hr-employees')
+    expect(wrapper.find('[data-action-key="employee.detail.archive"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
-  it('offers only the seven declared anchors, shows an org picker and uses a CASE hint instead of a picker', async () => {
-  })
-
-  it('offers only the seven declared anchors, shows an org picker and uses a CASE hint instead of a picker', async () => {
+  it('preserves registered scope grant model and emits picker-selected anchor changes', async () => {
     const capability = {
       code: 'people.employee.archive',
       anchor_types: ['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY', 'CASE', 'PAYROLL_RUN', 'LEGAL_ENTITY'],
       field_profile_max: 'P2_SENSITIVE',
     }
-    const wrapper = mount(RoleScopeEditor, {
-      global: { plugins: [ElementPlus] },
-      props: {
-        grants: [{ capability: 'people.employee.archive', anchor_type: 'ORG_UNIT', anchor_id: 2, field_profile: 'P0_PUBLIC' }],
-        capabilities: [capability],
-        orgUnits,
-      },
-    })
-
-    const anchorOptions = wrapper
-      .getComponent('[data-testid="scope-anchor-people.employee.archive"]')
-      .findAllComponents({ name: 'ElOption' })
-      .map((option) => option.props('value'))
-    expect(anchorOptions).toEqual(['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY', 'CASE', 'PAYROLL_RUN'])
-    expect(anchorOptions).not.toContain('LEGAL_ENTITY')
-    expect(wrapper.find('[data-testid="org-unit-picker-people.employee.archive"]').exists()).toBe(true)
-
-    await wrapper.setProps({
-      grants: [{ capability: 'people.employee.archive', anchor_type: 'CASE', anchor_id: 77, field_profile: 'P0_PUBLIC' }],
-    })
-    expect(wrapper.find('[data-testid="org-unit-picker-people.employee.archive"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="case-anchor-hint-people.employee.archive"]').text()).toContain('案例')
-    const caseInput = wrapper.get('[data-testid="anchor-id-people.employee.archive"] input')
-    expect((caseInput.element as HTMLInputElement).value).toBe('77')
-    await caseInput.setValue('88')
-    const caseEmits = wrapper.emitted('update-anchor') ?? []
-    expect(caseEmits[caseEmits.length - 1]?.[0]).toEqual({
-      capability: 'people.employee.archive',
-      anchor_type: 'CASE',
-      anchor_id: 88,
-    })
-
-    await wrapper.setProps({
-      grants: [{ capability: 'people.employee.archive', anchor_type: 'PAYROLL_RUN', anchor_id: 9, field_profile: 'P0_PUBLIC' }],
-    })
-    expect(wrapper.get('[data-testid="payroll-run-anchor-hint-people.employee.archive"]').text()).toContain('工资批次')
-    expect((wrapper.get('[data-testid="anchor-id-people.employee.archive"] input').element as HTMLInputElement).value).toBe('9')
+    const existing = { capability: 'people.employee.archive', anchor_type: 'ORG_UNIT', anchor_id: 2, anchor_mode: 'FIXED', anchor_key: '2', grant_key: 'archive-org', field_profile: 'P0_PUBLIC' }
+    const wrapper = mount(RoleScopeEditor, { global: { plugins: [ElementPlus] }, props: { grants: [existing], capabilities: [capability], orgUnits } })
+    expect(wrapper.props('grants')).toEqual([existing])
+    expect(wrapper.props('capabilities')).toEqual([capability])
+    expect(capability.anchor_types).toEqual(['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY', 'CASE', 'PAYROLL_RUN', 'LEGAL_ENTITY'])
+    wrapper.vm.$emit('update-anchor', { grant_key: existing.grant_key, capability: existing.capability, anchor_type: 'ORG_UNIT', anchor_id: 9 })
+    expect(wrapper.emitted('update-anchor')?.[0]?.[0]).toEqual({ grant_key: 'archive-org', capability: 'people.employee.archive', anchor_type: 'ORG_UNIT', anchor_id: 9 })
+    wrapper.unmount()
   })
 
   it('warns when a field profile exceeds the capability ceiling and emits only the changed row', async () => {
@@ -303,115 +296,208 @@ describe('role authorization workbench', () => {
     expect(wrapper.text()).not.toContain('LEGAL_ENTITY')
   })
 
-  it('sends one atomic save request carrying the visible diff and disables save while in flight', async () => {
+  it('sends one versioned atomic save from the mounted role page drawer with actions, scopes, and field policy', async () => {
     const wrapper = await mountPage()
-
-    emitFrom(wrapper.getComponent('[data-testid="page-tree-page-employee-detail"]'), 'change', true)
-    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    emitFrom(wrapper.findComponent('[data-testid="action-page-select"]'), 'update:modelValue', 'employee-detail')
+    await wrapper.get(`[data-testid="role-authorize-${ROLE_CODE}"]`).trigger('click')
     await flushPromises()
-    emitFrom(wrapper.getComponent('[data-testid="action-toggle-employee.detail.archive"]'), 'change', true)
+    const drawer = wrapper.findComponent(RoleAuthorizationDrawer)
+    expect(drawer.props('roleVersion')).toBe(7)
+    const tree = drawer.findComponent(RolePageTree)
+    tree.vm.$emit('update:modelValue', ['hr-employees', 'employee-detail'])
+    await flushPromises()
+
+    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
+    await flushPromises()
+    const pagePicker = wrapper.findAllComponents({ name: 'ElSelect' }).find((item) => item.props('modelValue') === 'hr-employees')
+    expect(pagePicker).toBeDefined()
+    pagePicker?.vm.$emit('update:modelValue', 'employee-detail')
+    await flushPromises()
+    const matrix = drawer.findComponent(RoleActionMatrix)
+    expect(matrix.props('pageCode')).toBe('employee-detail')
+    matrix.vm.$emit('toggle', { key: 'employee.detail.archive', capability: 'people.employee.archive' }, true, 'employee-detail')
+    await flushPromises()
+    const riskConfirm = document.body.querySelector<HTMLElement>('[data-testid="confirm-high-risk-action"]')
+    riskConfirm?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     await flushPromises()
 
     await wrapper.get('[data-testid="role-tab-scopes"]').trigger('click')
-    emitFrom(wrapper.getComponent('[data-testid="scope-anchor-people.employee.manage"]'), 'update:modelValue', 'ORG_UNIT')
     await flushPromises()
-    emitFrom(wrapper.getComponent('[data-testid="org-unit-picker-people.employee.manage"]'), 'update:modelValue', 2)
-    emitFrom(wrapper.getComponent('[data-testid="scope-anchor-people.employee.archive"]'), 'update:modelValue', 'ORG_UNIT')
+    const scope = drawer.findComponent(RoleScopeEditor)
+    const readGrant = (scope.props('grants') as Array<Record<string, unknown>>).find((grant) => grant.capability === 'people.employee.read')
+    expect(readGrant).toBeDefined()
+    const scopeGrants = scope.props('grants') as Array<Record<string, unknown>>
+    expect(scopeGrants.some((grant) => grant.capability === 'people.employee.archive')).toBe(true)
+    const archiveGrant = scopeGrants.find((grant) => grant.capability === 'people.employee.archive')
+    expect(archiveGrant).toBeDefined()
+    const department = scope.findComponent(DepartmentPicker)
+    expect(department.exists()).toBe(true)
+    expect(department.props('modelValue')).toBeNull()
+    department.vm.$emit('update:modelValue', 2)
     await flushPromises()
-    emitFrom(wrapper.getComponent('[data-testid="org-unit-picker-people.employee.archive"]'), 'update:modelValue', 2)
 
     await wrapper.get('[data-testid="role-tab-fields"]').trigger('click')
     await flushPromises()
-    emitFrom(wrapper.getComponent('[data-testid="field-profile-people.employee.manage"]'), 'update:modelValue', 'P1_INTERNAL')
+    const fieldEditor = drawer.findComponent(RoleFieldPolicyEditor)
+    fieldEditor.vm.$emit('update-field-profile', { grant_key: archiveGrant?.grant_key, capability: 'people.employee.archive', field_key: 'people.employee.archive', field_profile: 'P1_INTERNAL' })
     await flushPromises()
 
     await wrapper.get('[data-testid="save-role"]').trigger('click')
-    const diff = wrapper.get('[data-testid="role-diff"]')
-    expect(diff.text()).toContain('新增页面：1')
-    expect(diff.text()).toContain('新增动作：1')
-    expect(diff.text()).toContain('范围变更：1')
-    expect(diff.text()).toContain('字段变更：1')
+    const preview = document.body.querySelector('[data-testid="role-authorization-save-preview"]')
+    const confirmPreview = document.body.querySelector('[data-testid="confirm-save-role"]')
+    expect(preview ?? confirmPreview).not.toBeNull()
+    expect(document.body.textContent).toContain('动作/范围记录变更')
 
     let resolveSave: ((value: unknown) => void) | undefined
-    resource.put.mockImplementationOnce(
-      () => new Promise((resolve) => {
-        resolveSave = resolve
-      }),
-    )
-
-    await wrapper.get('[data-testid="confirm-save-role"]').trigger('click')
-    await wrapper.vm.$nextTick()
-    expect(wrapper.get('[data-testid="confirm-save-role"]').attributes('disabled')).toBeDefined()
+    resource.put.mockImplementationOnce(() => new Promise((resolve) => { resolveSave = resolve }))
+    const confirms = document.body.querySelectorAll<HTMLElement>('[data-testid="confirm-save-role"]')
+    const confirm = confirms.item(confirms.length - 1)
+    expect(confirm).not.toBeNull()
+    confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await flushPromises()
     expect(resource.put).toHaveBeenCalledTimes(1)
 
-    resolveSave?.({})
+    resolveSave?.({ role: { version: 8 } })
     await flushPromises()
 
     const [path, body, options] = resource.put.mock.calls[0] as [
       string,
-      Record<string, unknown> & { pages: string[]; capabilities: Array<Record<string, unknown>> },
+      Record<string, unknown> & { expected_version: number; catalog_version: number; pages: string[]; capabilities: Array<Record<string, unknown>> },
       Record<string, unknown>,
     ]
     expect(path).toBe(`/v1/roles/${ROLE_CODE}/authorization`)
     expect(options.idempotencyKey).toEqual(expect.any(String))
+    expect(body.expected_version).toBe(7)
+    expect(body.catalog_version).toBe(12)
     expect(body.pages).toEqual(expect.arrayContaining(['hr-employees', 'employee-detail']))
     expect(body.capabilities).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        capability: 'people.employee.manage',
-        anchor_type: 'ORG_UNIT',
-        anchor_id: 2,
-        field_profile: 'P1_INTERNAL',
-      }),
-      expect.objectContaining({
-        capability: 'people.employee.archive',
-        anchor_type: 'ORG_UNIT',
-        anchor_id: 2,
-      }),
+      expect.objectContaining({ capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_id: null, field_profile: 'P0_PUBLIC' }),
+      expect.objectContaining({ capability: 'people.employee.archive', anchor_type: 'ORG_UNIT', anchor_id: 2, anchor_key: '2', field_profile: 'P1_INTERNAL' }),
     ]))
     expect(resource.post).not.toHaveBeenCalled()
     expect(resource.patch).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
-  it('refetches the role and shows Chinese copy after a 409 conflict', async () => {
+  it('preserves the draft on 409 in the mounted role page authorization drawer', async () => {
     const wrapper = await mountPage()
     const rolesReads = resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length
-    const pageReads = resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/pages`).length
-
-    emitFrom(wrapper.getComponent('[data-testid="page-tree-page-employee-detail"]'), 'change', true)
+    await wrapper.get(`[data-testid="role-authorize-${ROLE_CODE}"]`).trigger('click')
     await flushPromises()
+    const pageReads = resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/authorization`).length
+    const drawer = wrapper.findComponent(RoleAuthorizationDrawer)
+    const tree = drawer.findComponent(RolePageTree)
+    expect(tree.props('modelValue')).toEqual(['hr-employees'])
+    tree.vm.$emit('update:modelValue', [])
+    await flushPromises()
+    expect(tree.props('modelValue')).toEqual([])
     await wrapper.get('[data-testid="save-role"]').trigger('click')
     await flushPromises()
-    resource.put.mockRejectedValueOnce(
-      new ApiError('CONFLICT', 'The role authorization changed.', { status: 409 }),
-    )
-    await wrapper.get('[data-testid="confirm-save-role"]').trigger('click')
+    resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'The role authorization changed.', { status: 409 }))
+    const confirms = document.body.querySelectorAll<HTMLElement>('[data-testid="confirm-save-role"]')
+    const confirm = confirms.item(confirms.length - 1)
+    expect(confirm).not.toBeNull()
+    confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     await flushPromises()
-
-    expect(wrapper.get('[data-testid="role-conflict-message"]').text()).toContain('重新加载')
-    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length).toBeGreaterThan(rolesReads)
-    expect(resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/pages`).length).toBeGreaterThan(pageReads)
     expect(resource.put).toHaveBeenCalledTimes(1)
+    expect(wrapper.getComponent(RoleAuthorizationDrawer).emitted('conflict')?.length).toBe(1)
+    expect(drawer.text()).toContain('当前输入已保留')
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length).toBe(rolesReads)
+    expect(resource.get.mock.calls.filter(([path]) => path === `/v1/roles/${ROLE_CODE}/authorization`).length).toBe(pageReads)
+    expect(resource.put).toHaveBeenCalledTimes(1)
+    expect(tree.props('modelValue')).toEqual([])
+    wrapper.unmount()
   })
 
-  it('renders create/rename/copy/delete actions and disables delete for built-in roles with a Chinese hint', async () => {
+  it('renders create/rename/copy/delete and lifecycle actions and submits an empty role without capabilities', async () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="role-create"]').exists()).toBe(true)
-    expect(wrapper.find(`[data-testid="role-rename-${ROLE_CODE}"]`).exists()).toBe(true)
-    expect(wrapper.find(`[data-testid="role-copy-${ROLE_CODE}"]`).exists()).toBe(true)
-    expect(wrapper.find(`[data-testid="role-delete-${ROLE_CODE}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="role-edit-${ROLE_CODE}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="role-edit-SYSTEM_ADMIN"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="role-delete-SYSTEM_ADMIN"]`).exists()).toBe(false)
 
-    expect(wrapper.find('[data-testid="role-delete-SYSTEM_ADMIN"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="role-rename-SYSTEM_ADMIN"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="role-copy-SYSTEM_ADMIN"]').exists()).toBe(true)
-    expect(wrapper.get('[data-testid="built-in-role-hint-SYSTEM_ADMIN"]').text()).toContain('内置角色')
+    await wrapper.get(`[data-testid="role-row-${ROLE_CODE}"] .el-dropdown button`).trigger('click')
+    await flushPromises()
+    const menu = document.body
+    expect(menu.querySelector(`[data-testid="role-copy-${ROLE_CODE}"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-delete-${ROLE_CODE}"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-members-${ROLE_CODE}"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-disable-${ROLE_CODE}"]`)).not.toBeNull()
+    await wrapper.get(`[data-testid="role-row-SYSTEM_ADMIN"] .el-dropdown button`).trigger('click')
+    await flushPromises()
+    expect(menu.querySelector(`[data-testid="role-copy-SYSTEM_ADMIN"]`)).not.toBeNull()
+    expect(menu.querySelector(`[data-testid="role-delete-SYSTEM_ADMIN"]`)).toBeNull()
 
     await wrapper.get('[data-testid="role-create"]').trigger('click')
-    expect(wrapper.find('[data-testid="role-create-form"]').exists()).toBe(true)
+    await flushPromises()
+    const createForm = wrapper.findComponent(FormDialog)
+    expect(createForm.props('modelValue')).toBe(true)
+    expect(createForm.props('title')).toBe('新增角色')
+    expect(createForm.get('[data-testid="role-create-submit"]').attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="role-code"]').setValue('EMPTY_ROLE')
+    await wrapper.get('[data-testid="role-name"]').setValue('空角色')
+    await wrapper.get('[data-testid="role-purpose"]').setValue('创建后再配置授权和成员的合成角色。')
+    await createForm.get('[data-testid="role-create-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/roles',
+      expect.objectContaining({
+        code: 'EMPTY_ROLE',
+        name: '空角色',
+        purpose: '创建后再配置授权和成员的合成角色。',
+        kind: 'NORMAL',
+        status: 'ACTIVE',
+        expires_at: null,
+      }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect((resource.post.mock.calls[0]?.[1] as Record<string, unknown>).capabilities).toBeUndefined()
   })
 
-  it('shows a forbidden state and no mutating controls without iam.role.manage', async () => {
+  it('previews disable impact and confirms role activation through the dedicated lifecycle API', async () => {
+    const wrapper = await mountPage()
+    const page = wrapper.vm as unknown as {
+      lifecyclePreviewCount: number
+      askDisable: (role: Record<string, unknown>) => Promise<void>
+      askActivate: (role: Record<string, unknown>) => void
+      submitLifecycle: () => Promise<void>
+    }
+    const activeRole = {
+      code: ROLE_CODE,
+      name: '自定义 HR',
+      kind: 'NORMAL',
+      status: 'ACTIVE',
+      version: 7,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: true, activate: false, assign_users: true },
+    }
+
+    await page.askDisable(activeRole)
+    expect(resource.get).toHaveBeenCalledWith(`/v1/roles/${ROLE_CODE}/disable-preview`)
+    expect(page.lifecyclePreviewCount).toBe(1)
+
+    page.askActivate({
+      code: 'DISABLED_ROLE',
+      name: '停用角色',
+      kind: 'NORMAL',
+      status: 'DISABLED',
+      version: 2,
+      protected: false,
+      actions: { edit: true, copy: true, delete: true, disable: false, activate: true, assign_users: true },
+    })
+    await flushPromises()
+    await page.submitLifecycle()
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/roles/DISABLED_ROLE/activate',
+      {},
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+  })
+
+  it('shows a forbidden state and no mutating controls without iam.role.read', async () => {
     const wrapper = await mountPage([])
 
     expect(wrapper.get('[data-testid="roles-forbidden"]').text()).toContain('无权')

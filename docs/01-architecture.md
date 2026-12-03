@@ -3,7 +3,7 @@
 Status: Accepted baseline for the reference implementation.
 Authoritative sources: approved solution v1.1 §04, §10 and plan v1.1 §02.
 
-This document describes how the repository implements the approved architecture. It does not reopen decisions D-01–D-25; changes require an ADR. ADR-0034 supersedes the tenant/legal-entity parts of D-02/D-03: this is a single-company instance with no tenant or legal-entity context.
+This document describes how the repository implements the approved architecture. It does not reopen decisions D-01–D-25; changes require an ADR. ADR-0034 supersedes the tenant/legal-entity parts of D-02/D-03: this is a single-company instance with no tenant or legal-entity context. ADR-0042 defines the V2.7 split between the code-owned executable IAM contract and database-published runtime metadata.
 
 ## 1. Five-layer model
 
@@ -26,7 +26,7 @@ Eleven modules live under `backend/app/Modules/<Module>/`. Directories may exist
 | Module | Owned tables (reference names) | Allowed dependencies |
 | --- | --- | --- |
 | Talent | `recruitment_requisitions`, `requisition_openings`, `candidates`, `candidate_evaluations`, `candidate_communications`, `talent_pool_tags`, `candidate_imports`, `candidate_conversions`, `interviews`, `offers`, `performance_cycles`, `performance_templates`, `performance_reviews`, `performance_appeals`, `performance_indicators`, `performance_goals`, `performance_feedback`, `performance_calibrations`, `training_programs`, `training_sessions`, `training_enrollments`, `training_plans`, `training_courses`, `training_checkins`, `training_exams`, `training_feedback` | People/Organization Contracts, Workflow Contracts, Lifecycle Contracts, IAM Contracts, Shared |
-| IAM | `users`, `sessions`, `capabilities`, `authority_bindings`, `auth_events`, `roles`, `role_capabilities`, `user_roles`, `role_pages`, `iam_data_scope_policies`, `iam_field_policies` | Platform Contracts, Shared |
+| IAM | `users`, `sessions`, `capabilities`, `authority_bindings`, `auth_events`, `roles`, `role_capabilities`, `user_roles`, `role_pages`, `iam_pages`, `iam_page_actions`, `iam_data_scope_policies`, `iam_field_policies` | Platform Contracts, Shared |
 | Organization | `company_profile`, `org_units`, `org_unit_closure`, `positions`, `position_qualifications`, `position_grades` | People Contracts/IDs, Shared |
 | People | `persons`, `employments`, `assignments`, `employment_terms`, `documents`, `employment_user_links`, `employment_contracts`, `contract_templates` | Organization Contracts/IDs, IAM Contracts/IDs, Lifecycle `EmploymentContractVersionLedger` contract, Shared |
 | Lifecycle | `cases`, `decisions`, `effects`, `lifecycle_tasks`, `lifecycle_intents`, `onboarding_checklist_templates`, `employment_contract_versions` | People, Workflow Contracts, Time/IAM/Talent Contracts, Shared |
@@ -44,6 +44,24 @@ Rules:
 - Platform may not depend on any business module. Business modules register capabilities, jobs and events through Platform contracts.
 - Cross-module consistency uses Case/Decision/Effect or Outbox events; never two services writing and committing separately.
 - Reporting reads projections, not live module tables.
+
+### IAM resource catalog ownership
+
+V2.7 keeps one IAM source of executable truth. Routes, Vue components, API operations, actions,
+capabilities, anchor types and field ceilings are compiled from code and constrained by the
+compiled whitelist. The database publishes only known rows: `iam_pages` holds page metadata and
+publication/enablement state, while `iam_page_actions` holds page-to-action publication relations,
+Chinese labels, ordering and enablement. `menu_visible` is display state only and never authorizes
+a page or action.
+
+`catalog_version` binds published rows to the compiled contract version. A mismatch fails closed
+for affected rows rather than inventing a second catalog. In the V2.7 target schema,
+`authority_bindings.source_binding_key` is required and non-null. Every role-derived/direct binding
+write must supply a stable deterministic source key, and migration/legacy reconciliation must
+preserve it. `/me/permissions`, navigation, action visibility and the administrator preview consume
+a **single projection**; there is no second permission evaluator. Only the IAM module writes IAM
+tables and authorization relations. These target tables are introduced by forward-only migrations;
+this architecture document does not claim they already exist.
 
 ## 3. Dependency rule and enforcement
 

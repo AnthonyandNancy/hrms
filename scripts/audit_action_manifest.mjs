@@ -19,9 +19,18 @@ import {
   ACTION_UI,
   CAPABILITY_PATTERN,
   GAP_OWNER_PATTERN,
+  PENDING_PAGE_GAPS,
   PUBLIC_WRITE_EXCEPTIONS,
   WRITE_METHODS,
+  buildActionDispositions,
+  buildRegisteredResources,
   buildServiceIndex,
+  parseActionDispositionCsv,
+  renderActionDispositionCsv,
+  renderRegisteredResourcesPhp,
+  serializeRegisteredResourcesJson,
+  validateActionDisposition,
+  validateRegisteredResources,
   parseCapabilityCatalog,
   parseCapabilityCodes,
   parseOpenApi,
@@ -162,6 +171,9 @@ function auditGeneratedManifest({
       }
       if (typeof action.capability === 'string' && !capabilities.has(action.capability)) {
         failures.push(`${label}: unknown capability ${action.capability}`)
+      }
+      if (action.disposition !== undefined && action.disposition !== 'PAGE_ACTION') {
+        failures.push(`${label}: ${action.disposition} must not appear in the page action matrix`)
       }
       if (!ACTION_UI.includes(action.ui)) failures.push(`${label}: invalid ui '${String(action.ui)}'`)
       if (action.confirm !== undefined && !ACTION_CONFIRM.includes(action.confirm)) {
@@ -374,12 +386,19 @@ function main() {
   let catalogEntries
   let manifestDocument
   let gapDocument
+  let actionInput
+  let generatedResources
+  let generatedDispositions
   try {
     pages = parseRegistryPages(read('frontend/src/router/registry.ts'))
     openapiDocument = parseOpenApi(read('docs/openapi/openapi.yaml'))
     catalogEntries = parseCapabilityCatalog(read('backend/app/Modules/IAM/Authorization/CapabilityCatalog.php'))
     manifestDocument = readJson('docs/generated/page-actions.json')
+    actionInput = readJson('docs/generated/action-input.json')
     gapDocument = readJson('docs/audit/2026-11-26-v2-action-gaps.json')
+    generatedResources = readJson('docs/generated/registered-resources.json')
+    generatedDispositions = parseActionDispositionCsv(read('docs/implementation/v27/action-disposition.csv'))
+    if (!Array.isArray(actionInput.actions)) throw new Error('action-input.json must contain an actions array')
     if (!Array.isArray(gapDocument.gaps)) throw new Error('gap document must contain a gaps array')
     if (gapDocument.capabilityGaps !== undefined && !Array.isArray(gapDocument.capabilityGaps)) {
       throw new Error('gap document capabilityGaps must be an array')
@@ -407,62 +426,152 @@ function main() {
     return
   }
 
-  for (const skip of result.workbenchSkipped ?? []) {
-    console.log(`workbench skip ${skip.pageCode} (${skip.owner}): ${skip.reason}`)
-  }
-  console.log(
-    `actions:check OK (${result.pageCount} pages, ${result.writePageCount} write pages, `
-    + `${result.pagesWithActions} pages with actions, ${result.actionCount} actions, `
-    + `${result.gapsUsed} explicit write gaps, ${result.capabilityGapsRetained} owned capability gaps, `
-    + `${result.publicWriteExceptionsUsed.length} public write exceptions)`,
-  )
-
-  const generatedJson = read('docs/generated/page-actions.json')
-  const generatedTs = read('frontend/src/generated/pageActions.ts')
-  const generatedPhp = read('backend/app/Modules/IAM/Authorization/pageActions.generated.php')
-  if (!generatedJson.endsWith('\n') || !generatedTs.endsWith('\n') || !generatedPhp.endsWith('\n')) {
-    console.error('actions:check FAIL: generated files must end with a newline')
-    process.exitCode = 1
-    return
-  }
-
-  // Freshness: the committed artifacts must be exactly what the generator
-  // produces now. This is what makes the manifest a single source of truth
-  // rather than a file someone can hand-edit.
   let expectedJson
   let expectedTs
   let expectedPhp
+  let expectedResourcesJson
+  let expectedResourcesPhp
+  let expectedDispositionsCsv
   try {
     const manifest = buildActionManifest({
       pages,
       catalog: catalogEntries,
       openapi: openapiDocument,
-      actions: readJson('docs/generated/action-input.json').actions,
+      actions: actionInput.actions,
       gaps: gapDocument.gaps,
       serviceIndex: buildServiceIndex(),
     })
+    const baseResources = buildRegisteredResources({
+      pages,
+      catalog: catalogEntries,
+      openapi: openapiDocument,
+      actions: actionInput.actions,
+    })
+    const dispositions = buildActionDispositions({
+      actions: actionInput.actions,
+      gaps: gapDocument.gaps,
+      capabilityGaps: gapDocument.capabilityGaps ?? [],
+      resources: baseResources,
+    })
+    const resources = buildRegisteredResources({
+      pages,
+      catalog: catalogEntries,
+      openapi: openapiDocument,
+      actions: actionInput.actions,
+      dispositions,
+    })
+    const resourceValidation = validateRegisteredResources({
+      resources,
+      pages,
+      catalog: catalogEntries,
+      openapi: openapiDocument,
+      actions: actionInput.actions,
+      dispositions,
+    })
+    const dispositionValidation = validateActionDisposition({
+      actions: dispositions,
+      gaps: gapDocument,
+      resources,
+      expectedCounts: { pageActions: 201, writeGaps: 50, capabilityGaps: 0 },
+   })
+    const validationErrors = [...resourceValidation.errors, ...dispositionValidation.errors]
+    if (validationErrors.length > 0) {
+      console.error('actions:check FAIL')
+      for (const error of validationErrors) console.error(`  - ${error}`)
+      process.exitCode = 1
+      return
+    }
     expectedJson = serializeManifestJson(manifest)
     expectedTs = renderPageActionsTs(manifest)
     expectedPhp = renderPageActionsPhp(manifest)
+    expectedResourcesJson = serializeRegisteredResourcesJson(resources)
+    expectedResourcesPhp = renderRegisteredResourcesPhp(resources)
+    expectedDispositionsCsv = renderActionDispositionCsv(dispositions)
+    generatedResources = resources
   } catch (error) {
     console.error(`actions:check FAIL: regeneration failed: ${error.message}`)
     process.exitCode = 1
     return
   }
 
-  if (expectedJson !== generatedJson) {
-    console.error('actions:check FAIL: docs/generated/page-actions.json is stale; run node scripts/generate_action_manifest.mjs')
+  const generatedJson = read('docs/generated/page-actions.json')
+  const generatedTs = read('frontend/src/generated/pageActions.ts')
+  const generatedPhp = read('backend/app/Modules/IAM/Authorization/pageActions.generated.php')
+  const generatedResourcesJson = read('docs/generated/registered-resources.json')
+  const generatedResourcesPhp = read('backend/app/Modules/IAM/Authorization/registeredResources.generated.php')
+  const generatedResourceContractJson = read('docs/implementation/v27/resource-contract.json')
+  const generatedDispositionsCsv = read('docs/implementation/v27/action-disposition.csv')
+  const generatedFiles = [
+    ['docs/generated/page-actions.json', generatedJson],
+    ['frontend/src/generated/pageActions.ts', generatedTs],
+    ['backend/app/Modules/IAM/Authorization/pageActions.generated.php', generatedPhp],
+    ['docs/generated/registered-resources.json', generatedResourcesJson],
+    ['backend/app/Modules/IAM/Authorization/registeredResources.generated.php', generatedResourcesPhp],
+    ['docs/implementation/v27/resource-contract.json', generatedResourceContractJson],
+    ['docs/implementation/v27/action-disposition.csv', generatedDispositionsCsv],
+  ]
+  for (const [path, contents] of generatedFiles) {
+    if (!contents.endsWith('\n')) {
+      console.error(`actions:check FAIL: ${path} must end with a newline`)
+      process.exitCode = 1
+      return
+    }
+  }
+
+  const stale = [
+    ['docs/generated/page-actions.json', expectedJson, generatedJson],
+    ['frontend/src/generated/pageActions.ts', expectedTs, generatedTs],
+    ['backend/app/Modules/IAM/Authorization/pageActions.generated.php', expectedPhp, generatedPhp],
+    ['docs/generated/registered-resources.json', expectedResourcesJson, generatedResourcesJson],
+    ['backend/app/Modules/IAM/Authorization/registeredResources.generated.php', expectedResourcesPhp, generatedResourcesPhp],
+    ['docs/implementation/v27/resource-contract.json', expectedResourcesJson, generatedResourceContractJson],
+    ['docs/implementation/v27/action-disposition.csv', expectedDispositionsCsv, generatedDispositionsCsv],
+  ].filter(([, expected, actual]) => expected !== actual)
+  if (stale.length > 0) {
+    console.error('actions:check FAIL')
+    for (const [path] of stale) {
+      console.error(`  - ${path} is stale; run node scripts/generate_action_manifest.mjs`)
+    }
     process.exitCode = 1
     return
   }
-  if (expectedTs !== generatedTs) {
-    console.error('actions:check FAIL: frontend/src/generated/pageActions.ts is stale; run node scripts/generate_action_manifest.mjs')
+
+  const diskResourceValidation = validateRegisteredResources({
+    resources: generatedResources,
+    pages,
+    catalog: catalogEntries,
+    openapi: openapiDocument,
+    actions: actionInput.actions,
+    dispositions: generatedDispositions,
+  })
+  const diskDispositionValidation = validateActionDisposition({
+    actions: generatedDispositions,
+    gaps: gapDocument,
+    resources: generatedResources,
+    expectedCounts: { pageActions: 201, writeGaps: 50, capabilityGaps: 0 },
+ })
+  const diskErrors = [...diskResourceValidation.errors, ...diskDispositionValidation.errors]
+  if (diskErrors.length > 0) {
+    console.error('actions:check FAIL')
+    for (const error of diskErrors) console.error(`  - ${error}`)
     process.exitCode = 1
+    return
   }
-  if (expectedPhp !== generatedPhp) {
-    console.error('actions:check FAIL: backend/app/Modules/IAM/Authorization/pageActions.generated.php is stale; run node scripts/generate_action_manifest.mjs')
-    process.exitCode = 1
+
+  for (const pageGap of PENDING_PAGE_GAPS) {
+    if (!pages.some((page) => page.name === pageGap.pageCode)) {
+      console.log(`page gap ${pageGap.pageCode} (${pageGap.owner}): ${pageGap.reason}`)
+    }
   }
+  for (const skip of result.workbenchSkipped ?? []) {
+    console.log(`workbench skip ${skip.pageCode} (${skip.owner}): ${skip.reason}`)
+  }
+  console.log(
+    `actions:check OK (${Object.keys(generatedResources.pages).length} registered pages, `
+    + `${Object.values(generatedResources.pages).flatMap((page) => page.actions).length} page actions, `
+    + `${generatedResources.service_actions.length} service actions, ${result.gapsUsed} explicit write gaps, `
+    + `${result.capabilityGapsRetained} owned capability gaps, ${result.publicWriteExceptionsUsed.length} public write exceptions)`,
+  )
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

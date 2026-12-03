@@ -33,11 +33,11 @@ final class EngagementAuthorizer implements Authorizer
 
     public function allows(Principal $principal, string $capability, AnchorRef $anchor, string $businessDate): bool
     {
-        if ($capability === 'engagement.notice.manage') {
+        if (in_array($capability, ['engagement.notice.manage', 'engagement.notice.publish'], true)) {
             return $principal->userId() === $this->managerUserId;
         }
 
-        return in_array($capability, ['engagement.notice.read', 'notification.read'], true);
+        return in_array($capability, ['engagement.notice.read', 'engagement.notice.export', 'notification.read'], true);
     }
 
     public function fields(Principal $principal, string $capability, ResourceRef $row): FieldSet

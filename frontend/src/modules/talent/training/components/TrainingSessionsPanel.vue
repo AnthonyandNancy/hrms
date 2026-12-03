@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -235,16 +236,18 @@ onMounted(load)
         <h2>培训场次</h2>
         <p>场次必须有项目和容量；结束时间、日期与讲师重叠由服务端再次校验。</p>
       </div>
-      <el-button
-        v-if="canManage"
-        type="primary"
-        class="training-panel__primary"
-        :disabled="programId === null"
-        data-testid="training-session-create"
-        @click="openCreate"
-      >
-        新建场次
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingSessionsStore">
+        <el-button
+          v-if="canManage"
+          type="primary"
+          class="training-panel__primary"
+          :disabled="programId === null"
+          data-testid="training-session-create"
+          @click="openCreate"
+        >
+          新建场次
+        </el-button>
+      </ActionGate>
     </header>
 
     <EmptyState

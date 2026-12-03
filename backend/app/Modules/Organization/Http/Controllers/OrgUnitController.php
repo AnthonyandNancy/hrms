@@ -14,12 +14,14 @@ use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class OrgUnitController
 {
@@ -27,6 +29,7 @@ final class OrgUnitController
         private readonly PrincipalResolver $principals,
         private readonly Authorizer $authorizer,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly AuditRecorder $audit,
     ) {}
 
     /**
@@ -50,6 +53,49 @@ final class OrgUnitController
         $items = $directory->tree($asOf->value());
 
         return ApiResponse::ok(ApiResponse::list($items, 1, max(1, count($items)), count($items)));
+    }
+
+    public function exportTree(Request $request, OrganizationDirectory $directory): StreamedResponse
+    {
+        $principal = $this->principals->resolve();
+        $asOf = $this->asOf($request);
+        $this->assertPermits($principal, 'org.tree.read', $asOf->value());
+        $this->assertPermits($principal, 'org.unit.read', $asOf->value());
+
+        $flat = [];
+        $visit = function (array $nodes, ?string $parentCode = null) use (&$visit, &$flat): void {
+            foreach ($nodes as $node) {
+                $row = is_array($node) ? $node : [];
+                $code = (string) ($row['code'] ?? '');
+                $flat[] = [
+                    $row['id'] ?? '',
+                    $parentCode ?? '',
+                    $code,
+                    $row['name'] ?? '',
+                    $row['type'] ?? '',
+                    $row['status'] ?? '',
+                    $row['valid_from'] ?? '',
+                    $row['valid_to'] ?? '',
+                ];
+                if (is_array($row['children'] ?? null)) {
+                    $visit($row['children'], $code);
+                }
+            }
+        };
+        $visit($directory->tree($asOf->value()));
+        $this->audit->record(
+            actorUserId: $principal->userId(),
+            action: 'org.unit.exported',
+            aggregateType: 'org_unit',
+            aggregateId: $asOf->value(),
+            after: ['rows' => count($flat), 'as_of' => $asOf->value()],
+        );
+
+        return $this->csvResponse(
+            'org-units-'.$asOf->value().'.csv',
+            ['ID', '上级编号', '组织编号', '名称', '类型', '状态', '生效日', '失效日'],
+            $flat,
+        );
     }
 
     public function move(Request $request, int $id, OrgUnitService $service): JsonResponse
@@ -147,5 +193,27 @@ final class OrgUnitController
             'valid_from' => (string) $unit->valid_from,
             'valid_to' => (string) $unit->valid_to,
         ];
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<mixed>>  $rows
+     */
+    private function csvResponse(string $filename, array $headers, array $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, $headers, ',', '"', chr(92), '
+');
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ',', '"', chr(92), '
+');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

@@ -23,7 +23,7 @@ final class SuperadminBaselineTest extends TestCase
         $this->app->instance(Clock::class, new FrozenClock('2026-11-26T09:00:00Z'));
     }
 
-    public function test_installer_creates_a_complete_system_admin_baseline(): void
+    public function test_installer_creates_a_complete_super_admin_baseline(): void
     {
         $this->artisan('hrms:install', [
             '--company-code' => 'ACME-CN',
@@ -39,10 +39,13 @@ final class SuperadminBaselineTest extends TestCase
 
         $admin = User::query()->where('username', 'installer')->firstOrFail();
 
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
+        $this->assertSame(38, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame(8, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
+        $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('user_roles', [
             'user_id' => $admin->id,
-            'role_code' => 'SYSTEM_ADMIN',
+            'role_code' => 'SUPER_ADMIN',
             'auth_version' => $admin->auth_version,
         ]);
         $this->assertDatabaseHas('authority_bindings', [
@@ -54,8 +57,8 @@ final class SuperadminBaselineTest extends TestCase
             'auth_version' => $admin->auth_version,
         ]);
 
-        $this->artisan('iam:verify-superadmin', ['--username' => 'installer'])
-            ->expectsOutputToContain('pages=37')
+        $this->artisan('iam:verify-superadmin', ['--username' => 'installer', '--role' => 'SUPER_ADMIN'])
+            ->expectsOutputToContain('pages=38')
             ->assertExitCode(0);
     }
 
@@ -72,17 +75,18 @@ final class SuperadminBaselineTest extends TestCase
                 'valid_to' => '2027-01-01 00:00:00',
             ]);
 
-        $this->artisan('iam:verify-superadmin', ['--username' => 'installer'])->assertExitCode(1);
+        $this->artisan('iam:verify-superadmin', ['--username' => 'installer', '--role' => 'SUPER_ADMIN'])->assertExitCode(1);
     }
 
     public function test_verify_fails_when_the_role_page_template_is_incomplete(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
-        RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->limit(1)->delete();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
+        RolePage::query()->where('role_code', 'SUPER_ADMIN')->limit(1)->delete();
         $admin = User::factory()->create(['username' => 'installer', 'auth_version' => 1]);
         UserRole::query()->create([
             'user_id' => (int) $admin->id,
-            'role_code' => 'SYSTEM_ADMIN',
+            'role_code' => 'SUPER_ADMIN',
             'valid_from' => '2026-01-01 00:00:00',
             'valid_to' => '2027-01-01 00:00:00',
             'reason' => 'TEST',
@@ -98,6 +102,6 @@ final class SuperadminBaselineTest extends TestCase
                 'valid_to' => '2027-01-01 00:00:00',
             ]);
 
-        $this->artisan('iam:verify-superadmin', ['--username' => 'installer'])->assertExitCode(1);
+        $this->artisan('iam:verify-superadmin', ['--username' => 'installer', '--role' => 'SUPER_ADMIN'])->assertExitCode(1);
     }
 }

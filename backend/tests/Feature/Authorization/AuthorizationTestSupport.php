@@ -64,6 +64,12 @@ abstract class AuthorizationTestSupport extends TestCase
         $this->clock = new FrozenClock('2026-11-23T09:00:00Z');
         $this->app->instance(\App\Shared\Time\Clock::class, $this->clock);
 
+        // Authorization now requires a published ACTIVE capability row. Publish
+        // the synthetic baseline once per test so these feature tests exercise
+        // the same fail-closed runtime state as production.
+        $this->artisan('iam:sync-catalog', ['--reason' => 'authorization test baseline'])
+            ->assertExitCode(0);
+
         $this->app->instance(PersonEmploymentDirectory::class, $this->people);
         $this->app->instance(OrganizationScopeDirectory::class, $this->organization);
         $this->app->instance(CaseMembershipDirectory::class, $this->cases);

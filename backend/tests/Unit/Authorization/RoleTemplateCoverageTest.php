@@ -6,27 +6,42 @@ namespace Tests\Unit\Authorization;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
+use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
+use App\Shared\Authorization\FieldProfile;
 use PHPUnit\Framework\TestCase;
 
 final class RoleTemplateCoverageTest extends TestCase
 {
-    public function test_super_and_system_admin_hold_exactly_one_wildcard_grant_each(): void
+    public function test_only_super_admin_holds_exactly_one_wildcard_grant(): void
     {
-        foreach (['SUPER_ADMIN', 'SYSTEM_ADMIN'] as $code) {
-            $template = RoleTemplateCatalog::find($code);
-            $this->assertNotNull($template);
-            $this->assertCount(1, $template->grants, "{$code} must have exactly one grant.");
-            $this->assertSame([CapabilityWildcard::WILDCARD], $template->capabilityCodes(), "{$code} must be a single wildcard grant.");
-            $this->assertSame('COMPANY', $template->grants[0]->anchorType->value);
-            $this->assertSame('P3_RESTRICTED', $template->grants[0]->fieldProfile->value);
-        }
+        $super = RoleTemplateCatalog::find('SUPER_ADMIN');
+        $this->assertNotNull($super);
+        $this->assertCount(1, $super->grants, 'SUPER_ADMIN must have exactly one grant.');
+        $this->assertSame([CapabilityWildcard::WILDCARD], $super->capabilityCodes(), 'SUPER_ADMIN must be a single wildcard grant.');
+        $this->assertSame(AnchorType::COMPANY, $super->grants[0]->anchorType);
+        $this->assertSame(FieldProfile::P3_RESTRICTED, $super->grants[0]->fieldProfile);
+
+        $system = RoleTemplateCatalog::find('SYSTEM_ADMIN');
+        $this->assertNotNull($system);
+        $this->assertNotContains(CapabilityWildcard::WILDCARD, $system->capabilityCodes());
+        $this->assertGreaterThan(1, count($system->grants));
+        $this->assertContains('iam.page.read', $system->capabilityCodes());
+        $this->assertContains('iam.permission.read', $system->capabilityCodes());
+        $this->assertContains('iam.role.authorize', $system->capabilityCodes());
+        $this->assertContains('iam.user.assign-roles', $system->capabilityCodes());
+        $this->assertContains('iam.audit.export', $system->capabilityCodes());
+        $this->assertContains('platform.settings.read', $system->capabilityCodes());
+        $this->assertSame(0, count(array_filter(
+            $system->grants,
+            static fn ($grant): bool => $grant->fieldProfile === FieldProfile::P3_RESTRICTED,
+        )));
     }
 
-    public function test_only_admin_templates_may_carry_the_wildcard(): void
+    public function test_only_super_admin_may_carry_the_wildcard(): void
     {
         foreach (RoleTemplateCatalog::templates() as $template) {
-            if (in_array($template->code, ['SUPER_ADMIN', 'SYSTEM_ADMIN'], true)) {
+            if ($template->code === 'SUPER_ADMIN') {
                 continue;
             }
 

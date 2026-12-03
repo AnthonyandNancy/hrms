@@ -94,6 +94,19 @@ function piniaWith(capabilities: string[]): ReturnType<typeof createPinia> {
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = capabilities
+  session.pageActions = {
+    training: [
+      'trainingCoursesStore',
+      'trainingEnrollmentsComplete',
+      'trainingEnrollmentsStore',
+      'trainingExamsPublish',
+      'trainingExamsStore',
+      'trainingFeedbackStore',
+      'trainingPlansStore',
+      'trainingSessionCheckinsStore',
+      'trainingSessionsStore',
+    ],
+  }
   session.status = 'authenticated'
   return pinia
 }

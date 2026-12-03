@@ -16,11 +16,11 @@ final class PagePermissionCoverageTest extends TestCase
 {
     private const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
-    public function test_the_catalog_contains_exactly_37_consolidated_page_resources(): void
+    public function test_the_catalog_contains_exactly_38_consolidated_page_resources(): void
     {
         $pages = (new PermissionResourceCatalog)->pages();
 
-        $this->assertCount(37, $pages);
+        $this->assertCount(38, $pages);
 
         $paths = array_map(static fn (array $page): string => $page['path'], $pages);
         $codes = array_map(static fn (array $page): string => $page['page_code'], $pages);
@@ -30,7 +30,7 @@ final class PagePermissionCoverageTest extends TestCase
 
         $layers = array_count_values(array_map(static fn (array $page): string => $page['layer'], $pages));
         $this->assertSame(23, $layers['business'] ?? 0);
-        $this->assertSame(10, $layers['platform'] ?? 0);
+        $this->assertSame(11, $layers['platform'] ?? 0);
         $this->assertSame(4, $layers['base'] ?? 0);
     }
 
@@ -49,7 +49,7 @@ final class PagePermissionCoverageTest extends TestCase
         }
     }
 
-    public function test_every_page_has_non_empty_required_api_paths_contract_first(): void
+    public function test_required_api_projection_is_well_formed(): void
     {
         foreach ((new PermissionResourceCatalog)->pages() as $page) {
             $this->assertNotEmpty($page['required_apis'], "{$page['path']} must declare at least one canonical API.");
@@ -90,7 +90,7 @@ final class PagePermissionCoverageTest extends TestCase
             '/travel', '/payroll', '/payroll/runs/:id', '/performance',
             '/performance/cycles/:id', '/recruitment/requests', '/recruitment/candidates',
             '/recruitment/candidates/:id', '/training', '/notices', '/account',
-            '/system/users', '/system/roles', '/system/pages', '/workflow',
+            '/system/users', '/system/roles', '/system/pages', '/system/permissions', '/workflow',
             '/workflow/cases/:id', '/benefits', '/system/settings', '/notifications',
             '/system/audit',
         ] as $path) {
@@ -132,14 +132,24 @@ final class PagePermissionCoverageTest extends TestCase
         $allCodes = array_column($pages, 'page_code');
         sort($allCodes);
 
-        foreach (['SUPER_ADMIN', 'SYSTEM_ADMIN'] as $role) {
-            $rolePages = array_column($assignments->pagesForRole($role), 'page_code');
+        $superPages = array_column($assignments->pagesForRole('SUPER_ADMIN'), 'page_code');
+        sort($superPages);
+        $this->assertSame($allCodes, $superPages, 'SUPER_ADMIN must be assigned all 38 pages.');
 
-            $sorted = $rolePages;
-            sort($sorted);
-
-            $this->assertSame($allCodes, $sorted, "{$role} must be assigned all 37 pages.");
-        }
+        // V2.7 Step 4 made SYSTEM_ADMIN an ordinary, explicitly scoped IAM
+        // governance role. Only the protected SUPER_ADMIN retains all pages.
+        $systemPages = array_column($assignments->pagesForRole('SYSTEM_ADMIN'), 'page_code');
+        sort($systemPages);
+        $this->assertSame([
+            'account',
+            'system-audit',
+            'system-pages',
+            'system-permissions',
+            'system-roles',
+            'system-settings',
+            'system-users',
+            'workspace',
+        ], $systemPages);
 
         // EMPLOYEE is now an account-only security template, not a personal
         // business portal. It must reach only the two base-security pages.
@@ -314,9 +324,13 @@ final class PagePermissionCoverageTest extends TestCase
         $this->assertSame($first, $second);
 
         $businessGroups = [];
+        $pagesByCode = [];
 
         foreach ($first as $page) {
+            $pagesByCode[(string) $page['page_code']] = $page;
+
             if ($page['layer'] === 'business') {
+                $this->assertNotEmpty($page['menu_group'], "{$page['page_code']}: business menu_group must not be empty.");
                 $businessGroups[$page['menu_group']] = true;
             }
         }
@@ -324,6 +338,26 @@ final class PagePermissionCoverageTest extends TestCase
         $this->assertCount(16, $businessGroups);
         $this->assertArrayNotHasKey('员工异动', $businessGroups);
         $this->assertArrayHasKey('员工档案', $businessGroups);
+
+        $detailParents = [
+            'employee-detail' => 'hr-employees',
+            'hr-movements-by-id' => 'hr-movements',
+            'hr-contracts-by-id' => 'hr-contracts',
+            'payroll-run-detail' => 'payroll',
+            'performance-cycle-detail' => 'performance',
+            'recruitment-candidates-by-id' => 'recruitment-candidates',
+            'workflow-case-detail' => 'workflow',
+        ];
+
+        foreach ($detailParents as $detailCode => $parentCode) {
+            $this->assertArrayHasKey($detailCode, $pagesByCode);
+            $this->assertArrayHasKey($parentCode, $pagesByCode);
+            $this->assertSame(
+                $pagesByCode[$parentCode]['menu_group'],
+                $pagesByCode[$detailCode]['menu_group'],
+                "{$detailCode}: detail menu_group must match {$parentCode}.",
+            );
+        }
     }
 
     public function test_menu_merge_does_not_expand_role_page_assignments(): void

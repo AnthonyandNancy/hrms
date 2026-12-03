@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -222,16 +223,18 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
         <h2>场次考核</h2>
         <p>考试版本发布后冻结；同一编码再次保存会生成下一版本。场次关联的课程必须一致。</p>
       </div>
-      <el-button
-        v-if="canManage"
-        type="primary"
-        class="training-panel__primary"
-        :disabled="sessionId === null"
-        data-testid="training-exam-create"
-        @click="openCreate"
-      >
-        新建考试
-      </el-button>
+      <ActionGate page-code="training" action-key="trainingExamsStore">
+        <el-button
+          v-if="canManage"
+          type="primary"
+          class="training-panel__primary"
+          :disabled="sessionId === null"
+          data-testid="training-exam-create"
+          @click="openCreate"
+        >
+          新建考试
+        </el-button>
+      </ActionGate>
     </header>
 
     <section v-if="!canManage" class="training-panel__forbidden" role="alert" data-testid="training-exams-forbidden">
@@ -272,15 +275,20 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
         <template #cell-status="{ row }">{{ examStatusLabel(String(row.status) as TrainingExam['status']) }}</template>
         <template #cell-actions="{ row }">
           <div v-if="row.id !== undefined">
-            <el-button
+            <ActionGate
               v-if="row.status === 'DRAFT'"
-              link
-              class="training-panel__secondary"
-              :data-testid="`training-exam-publish-${String(row.id)}`"
-              @click="publish(row as unknown as TrainingExam)"
+              page-code="training"
+              action-key="trainingExamsPublish"
             >
-              发布
-            </el-button>
+              <el-button
+                link
+                class="training-panel__secondary"
+                :data-testid="`training-exam-publish-${String(row.id)}`"
+                @click="publish(row as unknown as TrainingExam)"
+              >
+                发布
+              </el-button>
+            </ActionGate>
             <el-button
               v-else
               link
@@ -339,7 +347,9 @@ watch(() => [props.sessionId, props.courseId], () => void load(), { immediate: t
       </BusinessForm>
       <template #footer>
         <el-button @click="formOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-exam-submit" @click="submit">保存</el-button>
+        <ActionGate page-code="training" action-key="trainingExamsStore">
+          <el-button type="primary" :loading="submitting" data-testid="training-exam-submit" @click="submit">保存</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
   </section>

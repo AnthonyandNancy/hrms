@@ -8,6 +8,7 @@ use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
@@ -30,6 +31,8 @@ final class MePermissionsTest extends TestCase
 
         $this->clock = new FrozenClock('2026-11-24T09:00:00Z');
         $this->app->instance(Clock::class, $this->clock);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic Me permissions baseline'])
+            ->assertExitCode(0);
 
         // routes/api.php is owned by another integration branch. This fixture
         // exercises the exact controller action that the lead will wire at
@@ -52,15 +55,21 @@ final class MePermissionsTest extends TestCase
             ->assertOk()
             ->assertJsonStructure([
                 'data' => [
+                    'catalog_version',
                     'menus',
+                    'accessible_pages',
+                    'page_actions',
+                    'grants',
                     'actions',
+                    'action_codes',
                     'field_capabilities',
                     'scope_labels',
                     'auth_version',
                     'pages',
                 ],
             ])
-            ->assertJsonPath('data.auth_version', 1);
+            ->assertJsonPath('data.auth_version', 1)
+            ->assertJsonPath('data.catalog_version', 1);
     }
 
     public function test_permissions_filters_pages_and_actions_to_the_callers_capabilities(): void
@@ -72,8 +81,9 @@ final class MePermissionsTest extends TestCase
 
         $response = $this->actAs($user)->getJson('/v1/me/permissions')->assertOk();
 
-        $pages = $this->arrayData($response->json('data.pages'));
+        $pages = $this->arrayData($response->json('data.accessible_pages'));
         $actions = $this->arrayData($response->json('data.actions'));
+        $this->assertSame($pages, $this->arrayData($response->json('data.pages')));
 
         $this->assertNotEmpty($pages);
         $this->assertContains('/hr/employees', array_column($pages, 'path'));
@@ -131,15 +141,15 @@ final class MePermissionsTest extends TestCase
     public function test_a_wildcard_principal_receives_every_catalogued_page_and_capability(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);
-        $this->grant($user, '*', 'COMPANY', null, 'P3_RESTRICTED', 'SYSTEM_ADMIN');
-        $this->assignRole($user, 'SYSTEM_ADMIN');
+        $this->grant($user, '*', 'COMPANY', null, 'P3_RESTRICTED', 'SUPER_ADMIN');
+        $this->assignRole($user, 'SUPER_ADMIN');
         foreach ((new \App\Modules\IAM\Authorization\PermissionResourceCatalog)->pageCodes() as $pageCode) {
-            $this->grantPage('SYSTEM_ADMIN', $pageCode);
+            $this->grantPage('SUPER_ADMIN', $pageCode);
         }
 
         $response = $this->actAs($user)->getJson('/v1/me/permissions')->assertOk();
 
-        $this->assertCount(37, $this->arrayData($response->json('data.pages')));
+        $this->assertCount(38, $this->arrayData($response->json('data.pages')));
         $this->assertGreaterThanOrEqual(100, count($this->arrayData($response->json('data.actions'))));
         $this->assertContains('P3_RESTRICTED', $this->arrayData($response->json('data.field_capabilities')));
         $this->assertNotEmpty($this->arrayData($response->json('data.scope_labels')));
@@ -175,6 +185,17 @@ final class MePermissionsTest extends TestCase
 
     private function assignRole(User $user, string $roleCode): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => $roleCode],
+            [
+                'name' => 'Synthetic '.$roleCode.' role',
+                'kind' => $roleCode === 'SUPER_ADMIN' ? 'PROTECTED' : 'NORMAL',
+                'status' => 'ACTIVE',
+                'purpose' => 'Synthetic Me permissions role.',
+                'expires_at' => null,
+            ],
+        );
+
         UserRole::query()->create([
             'user_id' => (int) $user->id,
             'role_code' => $roleCode,

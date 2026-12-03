@@ -100,7 +100,8 @@ final class InstallCommand extends Command
             $report->record('company_profile', $bootstrap['company_profile_created'] ? InstallStep::STATUS_CREATED : InstallStep::STATUS_SKIPPED, 'id='.$bootstrap['company_profile_id']);
             $report->record('root_org_unit', $bootstrap['root_org_unit_created'] ? InstallStep::STATUS_CREATED : InstallStep::STATUS_SKIPPED, 'id='.$bootstrap['root_org_unit_id']);
 
-            $this->runStep($report, 'capabilities', 'iam:sync-capabilities');
+            $this->runStep($report, 'capabilities', 'iam:sync-catalog', ['--reason' => 'hrms:install baseline']);
+            $this->runStep($report, 'role_presets', 'iam:seed-role-presets');
             $this->runStep($report, 'workflow_templates', 'workflow:seed-templates');
             $this->runStep($report, 'lifecycle_templates', 'lifecycle:seed-templates');
             $this->runStep($report, 'leave_types', 'time:seed-leave-types', array_filter([
@@ -137,10 +138,13 @@ final class InstallCommand extends Command
 
             $this->runStep($report, 'administrator_role', 'iam:bind-role', [
                 '--user' => (int) $admin->id,
-                '--role' => 'SYSTEM_ADMIN',
+                '--role' => 'SUPER_ADMIN',
             ]);
 
-            $this->runStep($report, 'superadmin_baseline', 'iam:verify-superadmin', ['--username' => $username]);
+            $this->runStep($report, 'superadmin_baseline', 'iam:verify-superadmin', [
+                '--username' => $username,
+                '--role' => 'SUPER_ADMIN',
+            ]);
 
             if (! (bool) config('iam.mfa.enabled', false)) {
                 // Password-only is the final production posture. Do not create

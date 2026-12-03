@@ -9,6 +9,7 @@ use App\Modules\IAM\Authorization\PageActionCatalog;
 use App\Modules\IAM\Authorization\PermissionProjection;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\MfaPolicy;
 use App\Modules\Organization\Contracts\CompanyProfileReader;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\BindingValidity;
@@ -29,6 +30,7 @@ final class MeController
     {
         $principal = $this->context->requirePrincipal();
         $user = User::query()->whereKey($principal->userId())->firstOrFail();
+        $utcDate = $this->clock->now()->utc()->toDateString();
 
         return ApiResponse::ok([
             'id' => (int) $user->id,
@@ -46,8 +48,12 @@ final class MeController
             'roles' => BindingValidity::whereActiveOn(
                 UserRole::query()
                     ->where('user_id', $principal->userId())
-                    ->where('auth_version', $principal->authVersion()),
-                $this->clock->now()->toDateString(),
+                    ->where('auth_version', $principal->authVersion())
+                    ->whereHas('role', static fn ($query) => BindingValidity::whereRoleActiveOn(
+                        $query->where('status', 'ACTIVE'),
+                        $utcDate,
+                    )),
+                $utcDate,
             )
                 ->orderBy('role_code')
                 ->pluck('role_code')
@@ -60,11 +66,17 @@ final class MeController
     public function capabilities(Request $request): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
-        [$rows, $wildcard] = $this->permissions->effectiveBindings($principal->userId(), $principal->authVersion());
+        $projection = $this->permissions->forUser(
+            $principal->userId(),
+            $principal->authVersion(),
+        );
 
         return ApiResponse::ok([
-            'capabilities' => $rows,
-            'wildcard' => $wildcard,
+            'capabilities' => $projection['grants'],
+            'catalog_version' => $projection['catalog_version'],
+            'auth_version' => $projection['auth_version'],
+            'roles' => $projection['roles'],
+            'wildcard' => $projection['wildcard'],
             'mfa_required' => $this->requiresMfa($principal->userId()),
             'mfa_verified' => $principal->hasMfa(),
         ]);
@@ -86,17 +98,22 @@ final class MeController
         );
         $visiblePageCodes = array_map(
             static fn (array $page): string => (string) $page['page_code'],
-            $projection['pages'],
+            $projection['accessible_pages'],
         );
 
         return ApiResponse::ok([
-            'menus' => (new \App\Modules\IAM\Authorization\PermissionResourceCatalog)
-                ->menusForCapabilities($projection['action_codes']),
+            'catalog_version' => $projection['catalog_version'],
+            'menus' => $projection['menus'],
+            'accessible_pages' => $projection['accessible_pages'],
+            'page_actions' => $projection['page_actions'],
+            'grants' => $projection['grants'],
             'actions' => $projection['action_codes'],
+            'action_codes' => $projection['action_codes'],
             'action_definitions' => $this->actions->forPageCodes($visiblePageCodes),
             'field_capabilities' => $projection['field_capabilities'],
             'scope_labels' => $projection['scope_labels'],
-            'auth_version' => $principal->authVersion(),
+            'auth_version' => $projection['auth_version'],
+            'roles' => $projection['roles'],
             'pages' => $projection['pages'],
             'denied' => $projection['denied'],
             'wildcard' => $projection['wildcard'],
@@ -115,6 +132,6 @@ final class MeController
             ->first();
 
         return $user instanceof User
-            && app(\App\Modules\IAM\Services\MfaPolicy::class)->challengeRequired($user);
+            && app(MfaPolicy::class)->challengeRequired($user);
     }
 }

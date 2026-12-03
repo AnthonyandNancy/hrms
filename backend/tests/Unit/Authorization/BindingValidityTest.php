@@ -44,6 +44,16 @@ final class BindingValidityTest extends TestCase
         ));
     }
 
+    public function test_a_null_end_is_unbounded(): void
+    {
+        $this->assertTrue(BindingValidity::isActiveOn(
+            '2026-11-25 00:00:00', null, '2026-11-25',
+        ));
+        $this->assertTrue(BindingValidity::isActiveOn(
+            '2026-11-25 00:00:00', null, '2038-01-20',
+        ));
+    }
+
     public function test_the_window_starts_at_the_business_day_boundaries(): void
     {
         $this->assertSame('2026-11-25 00:00:00', BindingValidity::dayStart('2026-11-25'));

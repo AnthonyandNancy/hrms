@@ -1,0 +1,17 @@
+STATUS=FAIL
+EXIT_CODE=1
+RUN_ID=e5f9230c94065ad2db8c87dd
+PROJECT=v27-iam-mysql84-e5f9230c94065ad2db8c87dd
+DATABASE=v27_iam_mysql84_test_e5f9230c94065ad2db8c87dd
+VOLUME=v27-iam-mysql84-e5f9230c94065ad2db8c87dd-data
+NETWORK=v27-iam-mysql84-e5f9230c94065ad2db8c87dd-net
+IMAGE=factoryhr/v27-mysql84-runner:e5f9230c94065ad2db8c87dd
+SUITE=V27IamIntegration
+PASS_COUNT=12
+FAIL_COUNT=1
+BLOCKED_COUNT=0
+MYSQL_VERSION=8.4.13
+MYSQL_DATABASE_SEEN=v27_iam_mysql84_test_e5f9230c94065ad2db8c87dd
+MYSQL_SESSION_TIME_ZONE=+00:00
+MYSQL_TRANSACTION_ISOLATION=REPEATABLE-READ
+CLEANUP=PASS (containers, network, volume and runner image verified/removed by run-scoped ownership)

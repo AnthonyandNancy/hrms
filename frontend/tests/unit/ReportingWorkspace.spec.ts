@@ -50,7 +50,14 @@ vi.mock('@/api/resourceClient', () => ({
 function useCapabilities(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: {
+      notices: ['engagementNoticesAcknowledge'],
+      reports: ['reportingExportsStore', 'reportingRun'],
+    },
+  })
 }
 
 async function mountWithSession(component: object, capabilities: string[], options: Record<string, unknown> = {}) {

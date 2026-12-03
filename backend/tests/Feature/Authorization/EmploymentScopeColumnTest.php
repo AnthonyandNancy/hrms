@@ -10,6 +10,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\PeopleScenario;
+use Tests\Support\SeedsCapabilityStates;
 use Tests\Support\TestPrincipal;
 use Tests\TestCase;
 
@@ -21,11 +22,13 @@ use Tests\TestCase;
 final class EmploymentScopeColumnTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsCapabilityStates;
 
     public function test_company_anchor_returns_employments_for_the_single_company(): void
     {
         $clock = new \App\Shared\Time\FrozenClock('2026-11-23T01:00:00Z');
         $this->app->instance(\App\Shared\Time\Clock::class, $clock);
+        $this->seedActiveCapabilityStates();
         $scenario = new PeopleScenario($clock);
         $org = $scenario->orgUnit('ORG-SCOPE', null, 'Scope Org');
 

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Workflow\Services;
 
+use App\Modules\IAM\Contracts\RoleReferenceLock;
 use App\Modules\Workflow\Domain\ConditionEvaluator;
 use App\Modules\Workflow\Models\WorkflowTemplate;
+use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,7 @@ final class TemplateService
     public function __construct(
         private readonly Clock $clock,
         private readonly ConditionEvaluator $conditions,
+        private readonly RoleReferenceLock $roleReferences,
     ) {}
 
     /**
@@ -32,8 +35,16 @@ final class TemplateService
     public function create(int $actorUserId, array $data): WorkflowTemplate
     {
         $definition = $this->validateDefinition($data['definition'] ?? []);
+        $roleCodes = $this->roleCodesFromDefinition($definition);
 
-        return DB::transaction(function () use ($data, $definition): WorkflowTemplate {
+        return DB::transaction(function () use ($data, $definition, $roleCodes): WorkflowTemplate {
+            if ($roleCodes !== []) {
+                $this->roleReferences->lockActiveRoleCodes(
+                    $roleCodes,
+                    $this->clock->now()->utc()->toDateString(),
+                );
+            }
+
             $template = WorkflowTemplate::query()->firstOrCreate(
                 [
                     'code' => (string) $data['code'],
@@ -46,6 +57,14 @@ final class TemplateService
                     'created_at' => $this->clock->now(),
                 ],
             );
+
+            if (! $template->wasRecentlyCreated
+                && $this->validateDefinition($template->definition_json) !== $definition) {
+                throw new ConflictException(
+                    'A workflow template version is immutable once created.',
+                    ['reason' => 'WORKFLOW_TEMPLATE_VERSION_IMMUTABLE'],
+                );
+            }
 
             return $template;
         });
@@ -163,6 +182,38 @@ final class TemplateService
     }
 
     /**
+     * @param  array<string, mixed>  $definition
+     * @return list<string>
+     */
+    private function roleCodesFromDefinition(array $definition): array
+    {
+        $codes = [];
+        $this->collectRoleCodes($definition, $codes);
+        $codes = array_values(array_unique($codes));
+        sort($codes, SORT_STRING);
+
+        return $codes;
+    }
+
+    /**
+     * @param  list<string>  $codes
+     */
+    private function collectRoleCodes(mixed $value, array &$codes): void
+    {
+        if (! is_array($value)) {
+            return;
+        }
+
+        if (($value['type'] ?? null) === 'ROLE' && is_string($value['role_code'] ?? null)) {
+            $codes[] = $value['role_code'];
+        }
+
+        foreach ($value as $child) {
+            $this->collectRoleCodes($child, $codes);
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $rule
      */
     private function validateAssigneeRule(string $nodeKey, array $rule): void
@@ -184,8 +235,15 @@ final class TemplateService
             throw new ValidationException(['definition' => ["USER assignee on {$nodeKey} needs user_id."]], 'Invalid workflow definition.');
         }
 
-        if ($rule['type'] === 'ROLE' && (! is_string($rule['role_code'] ?? null) || $rule['role_code'] === '')) {
-            throw new ValidationException(['definition' => ["ROLE assignee on {$nodeKey} needs role_code."]], 'Invalid workflow definition.');
+        if ($rule['type'] === 'ROLE' && (
+            ! is_string($rule['role_code'] ?? null)
+            || preg_match('/^[A-Z][A-Z0-9_]{2,63}$/', $rule['role_code']) !== 1
+        )) {
+            throw new ValidationException(
+                ['definition' => ["ROLE assignee on {$nodeKey} needs a canonical role_code."]],
+                'Invalid workflow definition.',
+                ['reason' => 'WORKFLOW_ROLE_CODE_INVALID'],
+            );
         }
 
         if ($rule['type'] === 'CASE_MEMBER' && isset($rule['role']) && ! in_array($rule['role'], ['REQUESTER', 'APPROVER', 'OBSERVER', 'HR_ADMIN'], true)) {

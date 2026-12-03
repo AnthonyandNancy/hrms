@@ -26,8 +26,10 @@ final class CapabilityCatalogCoverageTest extends TestCase
 
         $catalog = new CapabilityCatalog;
         $missing = [];
+        $retired = ['notification.manage', 'reporting.report.create', 'time.travel.manage'];
 
         foreach (array_unique($matches[1]) as $code) {
+            if (in_array($code, $retired, true)) continue;
             if (! $catalog->has($code)) {
                 $missing[] = $code;
             }
@@ -48,7 +50,8 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'time.overtime.settle',
             'time.travel.read',
             'time.travel.request',
-            'time.travel.manage',
+            'time.travel.request',
+            'time.travel.approve',
             'time.travel.expense',
             'performance.calibration.manage',
             'performance.report.read',
@@ -62,7 +65,8 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'time.calendar.manage',
             'system.settings.manage',
             'notification.read',
-            'notification.manage',
+            'notification.template.manage',
+            'notification.delivery.manage',
             'engagement.notice.publish',
             'engagement.notice.export',
             'people.employee.export',
@@ -71,7 +75,7 @@ final class CapabilityCatalogCoverageTest extends TestCase
             'org.unit.export',
             'recruitment.requisition.export',
             'reporting.report.read',
-            'reporting.report.create',
+            'reporting.definition.manage',
             'reporting.subscription.manage',
         ];
 
@@ -144,16 +148,31 @@ final class CapabilityCatalogCoverageTest extends TestCase
         }
     }
 
-    public function test_super_and_system_admin_hold_wildcard_with_p3_profile(): void
+    public function test_only_super_admin_holds_the_wildcard_and_system_admin_is_explicit(): void
     {
-        foreach (['SUPER_ADMIN', 'SYSTEM_ADMIN'] as $roleCode) {
-            $template = RoleTemplateCatalog::find($roleCode);
+        $super = RoleTemplateCatalog::find('SUPER_ADMIN');
+        $this->assertNotNull($super);
+        $this->assertSame([CapabilityWildcard::WILDCARD], $super->capabilityCodes());
+        $this->assertCount(1, $super->grants);
+        $this->assertSame(FieldProfile::P3_RESTRICTED, $super->grants[0]->fieldProfile);
+        $this->assertSame(AnchorType::COMPANY, $super->grants[0]->anchorType);
 
-            $this->assertNotNull($template);
-            $this->assertSame([CapabilityWildcard::WILDCARD], $template->capabilityCodes());
-            $this->assertCount(1, $template->grants);
-            $this->assertSame(FieldProfile::P3_RESTRICTED, $template->grants[0]->fieldProfile);
-            $this->assertSame(AnchorType::COMPANY, $template->grants[0]->anchorType);
+        $system = RoleTemplateCatalog::find('SYSTEM_ADMIN');
+        $this->assertNotNull($system);
+        $this->assertNotContains(CapabilityWildcard::WILDCARD, $system->capabilityCodes());
+        $this->assertGreaterThan(1, count($system->grants));
+        $this->assertContains('iam.page.read', $system->capabilityCodes());
+        $this->assertContains('iam.role.authorize', $system->capabilityCodes());
+        $this->assertContains('iam.user.assign-roles', $system->capabilityCodes());
+        $this->assertContains('platform.settings.read', $system->capabilityCodes());
+
+        foreach ($system->grants as $grant) {
+            $this->assertStringStartsNotWith('payroll.', $grant->capabilityCode);
+            $this->assertNotSame(FieldProfile::P3_RESTRICTED, $grant->fieldProfile);
+
+            if ($grant->capabilityCode !== 'iam.session.manage') {
+                $this->assertSame(AnchorType::COMPANY, $grant->anchorType);
+            }
         }
     }
 

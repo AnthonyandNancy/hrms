@@ -34,6 +34,8 @@ abstract class PeopleTestCase extends TestCase
 
         $this->authorizer = new AllowAllAuthorizer;
         $this->app->instance(Authorizer::class, $this->authorizer);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'People authorization fixture baseline'])
+            ->assertExitCode(0);
 
         $this->actAs();
     }

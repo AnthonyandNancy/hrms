@@ -15,10 +15,12 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  *
  * @property int $id
  * @property string $username
+ * @property string|null $display_name
  * @property string|null $email
  * @property string|null $password_hash
  * @property string $status
  * @property int $auth_version
+ * @property int $row_version
  * @property int|null $person_id
  * @property bool $is_privileged
  * @property \Carbon\CarbonImmutable|null $mfa_enrolled_at
@@ -42,10 +44,12 @@ final class User extends Authenticatable
     /** @var list<string> */
     protected $fillable = [
         'username',
+        'display_name',
         'email',
         'password_hash',
         'status',
         'auth_version',
+        'row_version',
         'person_id',
         'mfa_enrolled_at',
         'is_privileged',
@@ -62,6 +66,7 @@ final class User extends Authenticatable
     {
         return [
             'auth_version' => 'integer',
+            'row_version' => 'integer',
             'is_privileged' => 'boolean',
             'person_id' => 'integer',
             'mfa_enrolled_at' => 'immutable_datetime',
@@ -73,6 +78,18 @@ final class User extends Authenticatable
     public function sessions(): HasMany
     {
         return $this->hasMany(Session::class, 'user_id');
+    }
+
+    /** @return HasMany<UserRole, $this> */
+    public function userRoles(): HasMany
+    {
+        return $this->hasMany(UserRole::class, 'user_id');
+    }
+
+    /** @return HasMany<AuthorityBinding, $this> */
+    public function authorityBindings(): HasMany
+    {
+        return $this->hasMany(AuthorityBinding::class, 'principal_id');
     }
 
     public function isActive(): bool

@@ -8,7 +8,7 @@ use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\SessionManager;
 use App\Shared\Authorization\Contracts\PersonEmploymentDirectory;
-use App\Shared\Time\CompanyBusinessDate;
+use App\Shared\Time\Clock;
 use Illuminate\Http\Request;
 
 /**
@@ -21,7 +21,7 @@ final class PrincipalResolver
     public function __construct(
         private readonly SessionManager $sessions,
         private readonly PersonEmploymentDirectory $people,
-        private readonly CompanyBusinessDate $businessDates,
+        private readonly Clock $clock,
     ) {}
 
     /**
@@ -51,8 +51,8 @@ final class PrincipalResolver
         $this->sessions->assertAuthVersion($user, $session);
         $this->sessions->touch($session);
 
-        $businessDate = $this->businessDates->today()->value();
-        $employmentIds = $this->people->employmentIdsForUser((int) $user->id, $businessDate);
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $employmentIds = $this->people->employmentIdsForUser((int) $user->id, $utcDate);
         $employmentId = $employmentIds === [] ? null : (int) $employmentIds[0];
 
         $grantId = null;

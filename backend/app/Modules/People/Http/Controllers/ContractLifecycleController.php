@@ -15,6 +15,7 @@ use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
@@ -22,6 +23,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * HTTP shell for the contract lifecycle. Reads are projections; every write is
@@ -38,6 +40,7 @@ final class ContractLifecycleController
         private readonly ProjectionResponder $projections,
         private readonly ContractAccess $access,
         private readonly ContractFieldPolicy $fields,
+        private readonly AuditRecorder $audit,
     ) {}
 
     public function contracts(Request $request): JsonResponse
@@ -73,6 +76,37 @@ final class ContractLifecycleController
         );
 
         return $this->projections->ok($this->projectRows($result, $principal, $asOf->value()));
+    }
+
+    public function exportContracts(Request $request): StreamedResponse
+    {
+        $principal = $this->principals->resolve();
+        $response = $this->contracts($request);
+        $payload = $response->getData(true);
+        $items = is_array($payload['data']['items'] ?? null) ? $payload['data']['items'] : [];
+        $asOf = $this->businessDates->today()->value();
+        $this->audit->record(
+            actorUserId: $principal->userId(),
+            action: 'people.contract.exported',
+            aggregateType: 'employment_contract',
+            aggregateId: $asOf,
+            after: ['rows' => count($items), 'as_of' => $asOf],
+        );
+
+        return $this->csvResponse(
+            'employment-contracts-'.$asOf.'.csv',
+            ['合同编号', '员工编号', '员工姓名', '合同类型', '状态', '起始日', '截止日', '签署日'],
+            array_map(static fn (array $row): array => [
+                $row['contract_no'] ?? '',
+                $row['employee_no'] ?? '',
+                $row['person_name'] ?? '',
+                $row['contract_type'] ?? '',
+                $row['status'] ?? '',
+                $row['start_date'] ?? '',
+                $row['end_date'] ?? '',
+                $row['signed_on'] ?? '',
+            ], $items),
+        );
     }
 
     public function amendments(Request $request, int $id): JsonResponse
@@ -442,5 +476,27 @@ final class ContractLifecycleController
         }
 
         return $response;
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<mixed>>  $rows
+     */
+    private function csvResponse(string $filename, array $headers, array $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, $headers, ',', '"', chr(92), '
+');
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ',', '"', chr(92), '
+');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

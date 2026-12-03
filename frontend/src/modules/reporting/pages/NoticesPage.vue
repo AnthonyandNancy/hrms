@@ -23,6 +23,7 @@ import { formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
 import { resourceGet } from '@/api/resourceClient'
+import ActionGate from '@/components/ActionGate.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
@@ -104,7 +105,7 @@ function syncQuery(patch: Record<string, string | undefined>): void {
 
 async function loadRoleCatalog(): Promise<void> {
   if (!canManage.value) return
-  if (!session.can('iam.role.manage')) {
+  if (!session.can('iam.role.read')) {
     // The only existing role directory is IAM-governed. Do not invent role
     // codes for the audience selector; say the directory is unavailable.
     roleOptions.value = []
@@ -583,15 +584,20 @@ function closeTemplatesView(): void {
                 <span v-if="selected.acknowledged" class="notice-ack" data-testid="notice-detail-acknowledged">
                   ✓ 已确认阅读
                 </span>
-                <el-button
+                <ActionGate
                   v-else
-                  type="primary"
-                  :loading="acknowledgingId === selected.id"
-                  :data-testid="`notice-acknowledge-${selected.id}`"
-                  @click="acknowledge(selected)"
+                  page-code="notices"
+                  action-key="engagementNoticesAcknowledge"
                 >
-                  确认已读
-                </el-button>
+                  <el-button
+                    type="primary"
+                    :loading="acknowledgingId === selected.id"
+                    :data-testid="`notice-acknowledge-${selected.id}`"
+                    @click="acknowledge(selected)"
+                  >
+                    确认已读
+                  </el-button>
+                </ActionGate>
               </div>
             </div>
           </aside>

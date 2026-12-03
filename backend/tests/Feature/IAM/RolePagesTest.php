@@ -19,13 +19,18 @@ final class RolePagesTest extends TestCase
         $this->assertTrue(Schema::hasColumn('role_pages', 'role_code'));
 
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
-        $this->assertSame(37, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
+        $this->assertSame(8, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
+        $this->assertSame(38, RolePage::query()->where('role_code', 'SUPER_ADMIN')->count());
         $this->assertGreaterThan(0, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
-        $this->assertLessThan(37, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
-        $this->assertSame(2, RolePage::query()->where('role_code', 'EMPLOYEE')->count());
+        $this->assertLessThan(38, RolePage::query()->where('role_code', 'HR_ADMIN')->count());
+        $this->assertSame(0, RolePage::query()->where('role_code', 'EMPLOYEE')->count());
+        $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
+        $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
         $this->assertSame(
             (int) RolePage::query()->count(),
             (int) RolePage::query()
@@ -38,10 +43,17 @@ final class RolePagesTest extends TestCase
     public function test_every_role_can_reach_the_base_security_pages(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
-        foreach (['SYSTEM_ADMIN', 'HR_ADMIN', 'HR_SPECIALIST', 'EMPLOYEE', 'LINE_MANAGER', 'PAYROLL_SPECIALIST'] as $role) {
+        foreach (\App\Modules\IAM\Authorization\RoleTemplateCatalog::templates() as $template) {
+            if ($template->code === 'EMPLOYEE') {
+                $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
+
+                continue;
+            }
+
             foreach (['workspace', 'account'] as $page) {
-                $this->assertDatabaseHas('role_pages', ['role_code' => $role, 'page_code' => $page]);
+                $this->assertDatabaseHas('role_pages', ['role_code' => $template->code, 'page_code' => $page]);
             }
         }
     }

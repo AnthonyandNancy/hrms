@@ -9,6 +9,13 @@ use Tests\Support\PeopleTestCase;
 
 final class PeopleOrgApiContractTest extends PeopleTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('iam:sync-catalog', ['--reason' => 'People contract publication baseline'])
+            ->assertExitCode(0);
+    }
+
     public function test_person_creation_envelope_matches_frozen_shape(): void
     {
         $response = $this->postJson('/v1/persons', ['legal_name' => 'Contract Person'])->assertCreated();

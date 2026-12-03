@@ -14,6 +14,7 @@ import {
   type ReportResult,
 } from '../api'
 import { formatBusinessDate, formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
+import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -227,17 +228,18 @@ void load()
         />
 
         <div class="stack report-main">
-          <ReportRunner
-            v-if="selectedDefinition"
-            :definition="selectedDefinition"
-            :as-of="asOf"
-            :filters="filters"
-            :org-units="orgUnits"
-            :running="running"
-            @update:as-of="asOf = $event"
-            @update:filters="Object.assign(filters, $event)"
-            @run="execute($event)"
-          />
+          <ActionGate v-if="selectedDefinition" page-code="reports" action-key="reportingRun">
+            <ReportRunner
+              :definition="selectedDefinition"
+              :as-of="asOf"
+              :filters="filters"
+              :org-units="orgUnits"
+              :running="running"
+              @update:as-of="asOf = $event"
+              @update:filters="Object.assign(filters, $event)"
+              @run="execute($event)"
+            />
+          </ActionGate>
 
           <ErrorState
             v-if="runError"

@@ -38,8 +38,21 @@ const authenticated = {
 
 function permissions(overrides: Record<string, unknown> = {}) {
   return {
-    pages: [{ page_code: 'hr-employees', path: '/hr/employees' }],
+    catalog_version: 12,
+    accessible_pages: [{
+      page_code: 'hr-employees',
+      path: '/hr/employees',
+      state: 'ACTIVE',
+      menu_group: '员工档案',
+      menu_label: '员工列表',
+      required_capability: 'people.employee.read',
+    }],
+    page_actions: {
+      'hr-employees': ['hr.employees.create.employment'],
+    },
+    grants: [],
     menus: [],
+    action_codes: ['people.employee.read'],
     actions: ['people.employee.read'],
     field_capabilities: [],
     scope_labels: [],
@@ -61,9 +74,43 @@ describe('session page grant projection', () => {
 
     expect(auth.permissions).toHaveBeenCalledTimes(1)
     expect(session.pages).toEqual([{ pageCode: 'hr-employees', path: '/hr/employees' }])
+    expect(session.catalogVersion).toBe(12)
+    expect(session.accessiblePages[0]?.page_code).toBe('hr-employees')
+    expect(session.pageActions['hr-employees']).toEqual(['hr.employees.create.employment'])
+    expect(session.canAction('hr-employees', 'hr.employees.create.employment')).toBe(true)
+    expect(session.permissionSnapshot).toMatchObject({
+      catalogVersion: 12,
+      authVersion: 1,
+      pageActions: { 'hr-employees': ['hr.employees.create.employment'] },
+    })
     expect(session.canPage('hr-employees')).toBe(true)
+    expect(session.canPage('/hr/employees')).toBe(true)
     expect(session.canPage('hr-employees-create')).toBe(false)
     expect(session.permissionsError).toBeNull()
+  })
+
+  it('uses legacy pages/actions compatibility fields when the V2.7 projection is absent', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    auth.bootstrap.mockResolvedValue(authenticated)
+    auth.permissions.mockResolvedValue({
+      pages: [{ page_code: 'hr-employees', path: '/hr/employees' }],
+      actions: ['people.employee.read'],
+      field_capabilities: [],
+      scope_labels: [],
+      auth_version: 1,
+      wildcard: false,
+    })
+
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    expect(session.catalogVersion).toBe(0)
+    expect(session.canonicalMenusPresent).toBe(false)
+    expect(session.pages).toEqual([{ pageCode: 'hr-employees', path: '/hr/employees' }])
+    expect(session.canPage('hr-employees')).toBe(true)
+    expect(session.pageActions).toEqual({})
+    expect(session.canAction('hr-employees', 'hr.employees.create.employment')).toBe(false)
   })
 
   it('propagates a permissions load failure instead of degrading to an empty menu', async () => {

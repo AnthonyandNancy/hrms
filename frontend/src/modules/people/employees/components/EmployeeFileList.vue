@@ -456,7 +456,7 @@ watch(
                 下载
               </el-button>
             </ActionGate>
-            <ActionGate capability="people.employee.manage">
+            <ActionGate page-code="employee-detail" action-key="deleteDocument">
               <el-button
                 link
                 type="danger"
@@ -472,7 +472,7 @@ watch(
         </template>
       </DataTable>
 
-      <ActionGate capability="people.document.read">
+      <ActionGate page-code="employee-detail" action-key="uploadEmploymentDocumentFile">
         <div class="file-upload__entry">
           <el-button type="primary" data-testid="file-upload-open" @click="uploadOpen = true">上传附件</el-button>
         </div>
@@ -520,15 +520,17 @@ watch(
         </BusinessForm>
         <template #footer="{ cancel, loading: confirmLoading }">
           <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
-          <el-button
-            type="primary"
-            :loading="confirmLoading"
-            :disabled="confirmLoading"
-            data-testid="file-upload-submit"
-            @click="submitUpload"
-          >
-            {{ upload.uploading ? '上传中…' : '上传' }}
-          </el-button>
+          <ActionGate page-code="employee-detail" action-key="uploadEmploymentDocumentFile">
+            <el-button
+              type="primary"
+              :loading="confirmLoading"
+              :disabled="confirmLoading"
+              data-testid="file-upload-submit"
+              @click="submitUpload"
+            >
+              {{ upload.uploading ? '上传中…' : '上传' }}
+            </el-button>
+          </ActionGate>
         </template>
       </FormDialog>
 

@@ -11,6 +11,7 @@ use App\Modules\IAM\Services\PasswordHasher;
 use App\Modules\IAM\Services\TotpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Tests\Support\SeedsCapabilityStates;
 use Tests\TestCase;
 
 /**
@@ -20,6 +21,13 @@ use Tests\TestCase;
 final class PasswordOnlyLoginTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsCapabilityStates;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seedActiveCapabilityStates();
+    }
 
     public function test_a_privileged_user_with_a_real_totp_factor_logs_in_with_password_only(): void
     {

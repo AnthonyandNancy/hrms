@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
-use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
-use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
+use App\Shared\Time\Clock;
 
 /**
  * Workflow assignee resolution backed by IAM role membership. The Workflow
@@ -15,7 +15,11 @@ use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
  */
 final class IamAssigneeDirectory implements AssigneeDirectory
 {
-    public function __construct(private readonly EmploymentManagerDirectory $managers) {}
+    public function __construct(
+        private readonly EmploymentManagerDirectory $managers,
+        private readonly UserAudienceDirectory $users,
+        private readonly Clock $clock,
+    ) {}
 
     public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
     {
@@ -41,14 +45,12 @@ final class IamAssigneeDirectory implements AssigneeDirectory
      */
     public function userIdsWithRole(string $roleCode, string $businessDate): array
     {
-        $query = UserRole::query()
-            ->where('role_code', $roleCode);
-
-        return BindingValidity::whereActiveOn($query, $businessDate)
-            ->orderBy('user_id')
-            ->pluck('user_id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+        // Workflow persists its own business date, but IAM role membership is
+        // always qualified by the deployed server UTC authorization date.
+        return $this->users->userIdsWithRoles(
+            [$roleCode],
+            $this->clock->now()->utc()->toDateString(),
+        );
     }
 
     /**

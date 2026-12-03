@@ -15,6 +15,7 @@ import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { todayBusinessDate } from '@/utils/format'
 
 type ProfileResource = 'education' | 'experiences' | 'contacts' | 'certificates'
+type ProfileActionResource = ProfileResource | 'change_requests'
 type FieldType = 'text' | 'date' | 'select' | 'textarea' | 'checkbox' | 'number'
 type DisplayKind = 'text' | 'date' | 'enum' | 'boolean'
 
@@ -88,6 +89,31 @@ const RELATIONSHIP_LABELS: Readonly<Record<string, string>> = Object.fromEntries
 const CERTIFICATE_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
   CERTIFICATE_OPTIONS.map((option) => [option.value, option.label]),
 )
+
+const PROFILE_ACTION_KEYS: Readonly<
+  Record<ProfileActionResource, { create: string; update: string }>
+> = {
+  certificates: {
+    create: 'createEmployeeCertificates',
+    update: 'updateEmployeeCertificates',
+  },
+  change_requests: {
+    create: 'createEmployeeChangeRequests',
+    update: 'updateEmployeeChangeRequests',
+  },
+  contacts: {
+    create: 'createEmployeeContacts',
+    update: 'updateEmployeeContacts',
+  },
+  education: {
+    create: 'createEmployeeEducation',
+    update: 'updateEmployeeEducation',
+  },
+  experiences: {
+    create: 'createEmployeeExperiences',
+    update: 'updateEmployeeExperiences',
+  },
+}
 
 const RESOURCE_CONFIG: Record<ProfileResource, SectionDefinition> = {
   education: {
@@ -191,6 +217,11 @@ const config = computed(() => RESOURCE_CONFIG[props.resource])
 const sectionTestId = computed(() => `profile-${props.resource}`)
 const dialogTitle = computed(() =>
   editingId.value === null ? config.value.addLabel : `修订${config.value.singular} · 旧版本保留`,
+)
+const createProfileActionKey = computed(() => PROFILE_ACTION_KEYS[props.resource].create)
+const updateProfileActionKey = computed(() => PROFILE_ACTION_KEYS[props.resource].update)
+const profileActionKey = computed(() =>
+  editingId.value === null ? createProfileActionKey.value : updateProfileActionKey.value,
 )
 const columns = computed<DataTableColumn[]>(() => [
   ...config.value.columns.map((column) => ({ key: column.key, label: column.label })),
@@ -485,7 +516,7 @@ watch(
         <h3>{{ config.title }}</h3>
         <p>{{ config.note ?? '按服务端返回的字段展示；缺省或遮罩字段统一显示“无权查看”。' }}</p>
       </div>
-      <ActionGate capability="people.employee.manage">
+      <ActionGate page-code="employee-detail" :action-key="createProfileActionKey">
         <el-button type="primary" data-testid="profile-add" @click="openCreate">
           {{ config.addLabel }}
         </el-button>
@@ -516,7 +547,7 @@ watch(
       :empty-title="`暂无${config.title}记录`"
     >
       <template #cell-display_actions="{ row }">
-        <ActionGate capability="people.employee.manage">
+        <ActionGate page-code="employee-detail" :action-key="updateProfileActionKey">
           <el-button
             link
             type="primary"
@@ -526,6 +557,8 @@ watch(
           >
             编辑
           </el-button>
+        </ActionGate>
+        <ActionGate capability="people.employee.manage">
           <el-button
             link
             type="danger"
@@ -540,77 +573,79 @@ watch(
       </template>
     </DataTable>
 
-    <FormDialog
-      v-if="formOpen"
-      :model-value="formOpen"
-      :title="dialogTitle"
-      :confirm-loading="submitting"
-      @update:model-value="closeForm"
-      @confirm="submit"
-    >
-      <BusinessForm :model="draft" :columns="1" data-testid="profile-form">
-        <BusinessField
-          v-for="field in config.fields"
-          :key="field.key"
-          :label="field.label"
-          :prop="field.key"
-          :rules="field.required ? [{ required: true, message: `请填写${field.label}`, trigger: 'change' }] : []"
-          :help="field.hint"
-          :error="firstFieldError(field.key)"
-        >
-          <el-select
-            v-if="field.type === 'select'"
-            :model-value="String(draft[field.key] ?? '')"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setText(field.key, String($event ?? ''))"
+    <ActionGate page-code="employee-detail" :action-key="profileActionKey">
+      <FormDialog
+        v-if="formOpen"
+        :model-value="formOpen"
+        :title="dialogTitle"
+        :confirm-loading="submitting"
+        @update:model-value="closeForm"
+        @confirm="submit"
+      >
+        <BusinessForm :model="draft" :columns="1" data-testid="profile-form">
+          <BusinessField
+            v-for="field in config.fields"
+            :key="field.key"
+            :label="field.label"
+            :prop="field.key"
+            :rules="field.required ? [{ required: true, message: `请填写${field.label}`, trigger: 'change' }] : []"
+            :help="field.hint"
+            :error="firstFieldError(field.key)"
           >
-            <el-option label="请选择" value="" />
-            <el-option v-for="option in field.options" :key="option.value" :label="option.label" :value="option.value" />
-          </el-select>
-          <el-input
-            v-else-if="field.type === 'textarea'"
-            type="textarea"
-            :model-value="String(draft[field.key] ?? '')"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setText(field.key, $event)"
-          />
-          <el-checkbox
-            v-else-if="field.type === 'checkbox'"
-            :model-value="draft[field.key] === true"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setBoolean(field.key, $event === true)"
-          />
-          <el-date-picker
-            v-else-if="field.type === 'date'"
-            :model-value="String(draft[field.key] ?? '')"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setText(field.key, String($event ?? ''))"
-          />
-          <el-input-number
-            v-else-if="field.type === 'number'"
-            :model-value="draft[field.key] === '' ? null : Number(draft[field.key])"
-            :min="1"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setText(field.key, $event === null || $event === undefined ? '' : String($event))"
-          />
-          <el-input
-            v-else
-            :model-value="String(draft[field.key] ?? '')"
-            :aria-label="field.label"
-            :data-testid="`profile-field-${field.key}`"
-            @update:model-value="setText(field.key, $event)"
-          />
-        </BusinessField>
-        <p v-if="formError" class="profile-form__error" data-testid="profile-form-error">{{ formError }}</p>
-      </BusinessForm>
-    </FormDialog>
+            <el-select
+              v-if="field.type === 'select'"
+              :model-value="String(draft[field.key] ?? '')"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setText(field.key, String($event ?? ''))"
+            >
+              <el-option label="请选择" value="" />
+              <el-option v-for="option in field.options" :key="option.value" :label="option.label" :value="option.value" />
+            </el-select>
+            <el-input
+              v-else-if="field.type === 'textarea'"
+              type="textarea"
+              :model-value="String(draft[field.key] ?? '')"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setText(field.key, $event)"
+            />
+            <el-checkbox
+              v-else-if="field.type === 'checkbox'"
+              :model-value="draft[field.key] === true"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setBoolean(field.key, $event === true)"
+            />
+            <el-date-picker
+              v-else-if="field.type === 'date'"
+              :model-value="String(draft[field.key] ?? '')"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setText(field.key, String($event ?? ''))"
+            />
+            <el-input-number
+              v-else-if="field.type === 'number'"
+              :model-value="draft[field.key] === '' ? null : Number(draft[field.key])"
+              :min="1"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setText(field.key, $event === null || $event === undefined ? '' : String($event))"
+            />
+            <el-input
+              v-else
+              :model-value="String(draft[field.key] ?? '')"
+              :aria-label="field.label"
+              :data-testid="`profile-field-${field.key}`"
+              @update:model-value="setText(field.key, $event)"
+            />
+          </BusinessField>
+          <p v-if="formError" class="profile-form__error" data-testid="profile-form-error">{{ formError }}</p>
+        </BusinessForm>
+      </FormDialog>
+    </ActionGate>
   </section>
 </template>
 

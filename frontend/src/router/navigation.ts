@@ -1,4 +1,10 @@
-import type { CaseAction } from '@/api/contracts'
+import type {
+  CaseAction,
+  MenuNode,
+  PermissionMenuDirectory,
+  PermissionMenuPage,
+  PermissionPage,
+} from '@/api/contracts'
 import { PAGE_REGISTRY, type MenuSpec } from '@/router/registry'
 import type { PageMenu, PageSpec } from '@/shared/navigation/pageModel'
 
@@ -20,26 +26,38 @@ export type NavigationGroup =
   | 'engagement'
   | 'system'
 
-export type NavigationItem = {
+export type NavigationPageNode = {
+  kind: 'page'
   key: string
-  label: string
-  path: string
-  icon: string
-  expandable: boolean
-  capability?: string
-  group: NavigationGroup
-  badge?: 'approvals' | 'notices'
-  children: NavigationChild[]
-}
-
-export type NavigationChild = {
-  key: string
+  page_code: string
   label: string
   path: string
   capability: string
   order: number
   icon: string
+  navKey: string
+  expandable: false
+  children: NavigationNode[]
 }
+
+export type NavigationDirectoryNode = {
+  kind: 'directory'
+  key: string
+  label: string
+  path: string
+  icon: string
+  order: number
+  navKey: string
+  expandable: boolean
+  group: NavigationGroup | string
+  badge?: 'approvals' | 'notices'
+  capability?: string
+  children: NavigationNode[]
+}
+
+export type NavigationNode = NavigationPageNode | NavigationDirectoryNode
+export type NavigationItem = NavigationDirectoryNode
+export type NavigationChild = NavigationPageNode
 
 const GROUP_BY_MENU: Record<string, NavigationGroup> = {
   仪表盘: 'dashboard',
@@ -213,12 +231,17 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
     const group = pageGroupKey(page)
     const children = groups.get(group) ?? []
     children.push({
+      kind: 'page',
       key: page.name,
+      page_code: page.name,
       label: page.menu.label,
       path: page.path,
       capability: page.capability,
+      navKey: page.name,
       order: page.menu.order,
       icon: page.menu.icon,
+      expandable: false,
+      children: [],
     })
     groups.set(group, children)
     groupOrder.set(group, GROUP_ORDER.indexOf(group))
@@ -229,10 +252,13 @@ export function buildNavigation(grantedPageCodes?: readonly { pageCode: string; 
     .map(([group, children]) => {
       const first = children[0]
       return {
+        kind: 'directory',
         key: group,
         label: GROUP_LABEL[group],
         path: first?.path ?? '/',
         icon: ICON_BY_GROUP[group],
+        order: Math.min(...children.map((child) => child.order)),
+        navKey: group,
         expandable: children.length > 0,
         group,
         badge: BADGE_BY_GROUP[group],
@@ -255,9 +281,153 @@ export function visibleNavigation(
   return source
     .map((item) => ({
       ...item,
-      children: item.children.filter((child) => granted.has(child.capability)),
+      children: item.children.filter((child): child is NavigationChild => child.kind === 'page' && granted.has(child.capability)),
     }))
     .filter((item) => item.children.length > 0)
+}
+
+function registryPageFor(pageCode: string, path: string): PageSpec | undefined {
+  return PAGE_REGISTRY.find((entry) => entry.name === pageCode || entry.path === path)
+}
+
+function navigationPageNode(page: PermissionMenuPage): NavigationPageNode {
+  const registryPage = registryPageFor(page.page_code, page.path)
+  return {
+    kind: 'page',
+    key: page.key,
+    page_code: page.page_code,
+    label: page.label,
+    path: page.path,
+    capability: page.capability,
+    order: page.order,
+    icon: page.icon || registryPage?.menu?.icon || 'Document',
+    navKey: registryPage?.name ?? page.page_code,
+    expandable: false,
+    children: [],
+  }
+}
+
+function navigationGroupFor(label: string, fallbackKey: string): NavigationGroup | string {
+  return GROUP_BY_MENU[label] ?? fallbackKey
+}
+
+function navigationDirectoryNode(directory: PermissionMenuDirectory, children: NavigationNode[]): NavigationDirectoryNode {
+  const group = navigationGroupFor(directory.label, directory.key)
+  return {
+    kind: 'directory',
+    key: directory.key,
+    label: directory.label,
+    path: directory.path,
+    icon: directory.icon || 'Menu',
+    order: directory.order,
+    navKey: directory.key,
+    expandable: directory.expandable || children.length > 0,
+    group,
+    ...(typeof group === 'string' && group in BADGE_BY_GROUP ? { badge: BADGE_BY_GROUP[group as NavigationGroup] } : {}),
+    children,
+  }
+}
+
+function sortNavigationNodes(nodes: NavigationNode[]): NavigationNode[] {
+  return [...nodes].sort((left, right) => left.order - right.order || left.key.localeCompare(right.key))
+}
+
+/**
+ * Build the sidebar from the canonical Step 5 page/menu projection.
+ *
+ * Server directory nesting is preserved verbatim; the page registry only
+ * supplies route identity (`navKey`) and a fallback icon. Hidden pages are
+ * excluded here but remain available to `canPage` for deep links.
+ */
+export function navigationFromServer(menus: readonly MenuNode[]): NavigationNode[] {
+  const seenPageCodes = new Set<string>()
+  const appendPage = (page: PermissionMenuPage): NavigationPageNode | null => {
+    if (seenPageCodes.has(page.page_code)) return null
+    seenPageCodes.add(page.page_code)
+    return navigationPageNode(page)
+  }
+  const convertDirectory = (directory: PermissionMenuDirectory): NavigationDirectoryNode => {
+    const children: NavigationNode[] = []
+    for (const child of directory.children) {
+      if (child.kind === 'page') {
+        const page = appendPage(child)
+        if (page !== null) children.push(page)
+      } else {
+        children.push(convertDirectory(child))
+      }
+    }
+    for (const page of directory.pages) {
+      const child = appendPage(page)
+      if (child !== null) children.push(child)
+    }
+    return navigationDirectoryNode(directory, sortNavigationNodes(children))
+  }
+
+  const nodes: NavigationNode[] = []
+  for (const menu of menus) {
+    if (menu.kind === 'directory') nodes.push(convertDirectory(menu))
+    else {
+      const page = appendPage(menu)
+      if (page !== null) nodes.push(page)
+    }
+  }
+  return sortNavigationNodes(nodes)
+}
+
+export function visibleNavigationFromProjection(
+  capabilities: readonly string[],
+  accessiblePages: readonly PermissionPage[],
+  menus: readonly MenuNode[],
+): NavigationNode[] {
+  const granted = new Set(capabilities)
+  const pagesByCode = new Map(accessiblePages.map((page) => [page.page_code, page]))
+  const seenPageCodes = new Set<string>()
+
+  const visiblePage = (page: PermissionMenuPage): NavigationPageNode | null => {
+    if (seenPageCodes.has(page.page_code)) return null
+    const projectedPage = pagesByCode.get(page.page_code)
+    if (
+      projectedPage === undefined
+      || projectedPage.state !== 'ACTIVE'
+      || projectedPage.menu_visible !== true
+    ) {
+      return null
+    }
+    if (page.capability !== 'public' && !granted.has(page.capability)) return null
+    seenPageCodes.add(page.page_code)
+    return navigationPageNode(page)
+  }
+
+  const visibleDirectory = (directory: PermissionMenuDirectory): NavigationDirectoryNode | null => {
+    const children: NavigationNode[] = []
+    for (const child of directory.children) {
+      if (child.kind === 'page') {
+        const page = visiblePage(child)
+        if (page !== null) children.push(page)
+      } else {
+        const nested = visibleDirectory(child)
+        if (nested !== null) children.push(nested)
+      }
+    }
+    for (const page of directory.pages) {
+      const child = visiblePage(page)
+      if (child !== null) children.push(child)
+    }
+    return children.length === 0 ? null : navigationDirectoryNode(directory, sortNavigationNodes(children))
+  }
+
+  const nodes: NavigationNode[] = []
+  for (const menu of menus) {
+    if (menu.kind === 'directory') {
+      const directory = visibleDirectory(menu)
+      if (directory !== null) nodes.push(directory)
+    } else {
+      const page = visiblePage(menu)
+      if (page !== null) nodes.push(page)
+    }
+  }
+
+  return sortNavigationNodes(nodes)
 }
 
 export function can(capabilities: readonly string[], capability: string | undefined): boolean {
@@ -276,6 +446,15 @@ export function visibleCaseActions(
   actions: readonly CaseAction[],
 ): CaseAction[] {
   return actions.filter((action) => capabilities.includes(CASE_ACTION_CAPABILITY[action]))
+}
+
+export function firstNavigationPath(nodes: readonly NavigationNode[]): string {
+  for (const node of nodes) {
+    if (node.kind === 'page') return node.path
+    const nested = firstNavigationPath(node.children)
+    if (nested !== '/forbidden') return nested
+  }
+  return '/forbidden'
 }
 
 export function firstAllowedPath(

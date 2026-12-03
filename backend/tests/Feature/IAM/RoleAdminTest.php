@@ -8,15 +8,55 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
 final class RoleAdminTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+
+    public function test_role_admin_commands_wait_for_catalog_lock_before_runner_transaction(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        Role::query()->create(['code' => 'LOCK_ROLE_EDIT', 'name' => 'Lock role edit', 'kind' => 'NORMAL', 'status' => 'ACTIVE', 'version' => 1, 'owner' => (int) $actor->id, 'purpose' => 'Synthetic lock test role', 'expires_at' => null]);
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = Cache::lock(CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->postJson('/v1/roles', [
+                'code' => 'LOCK_ROLE_CREATE',
+                'name' => 'Lock role create',
+                'purpose' => 'Synthetic lock test role creation',
+                'capabilities' => [['capability' => 'reporting.export', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL']],
+            ], ['Idempotency-Key' => 'lock-role-create', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseMissing('roles', ['code' => 'LOCK_ROLE_CREATE']);
+
+            $this->patchJson('/v1/roles/LOCK_ROLE_EDIT', ['name' => 'Changed lock role', 'purpose' => 'Synthetic changed lock role purpose'], ['Idempotency-Key' => 'lock-role-update', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseHas('roles', ['code' => 'LOCK_ROLE_EDIT', 'name' => 'Lock role edit']);
+
+            $this->deleteJson('/v1/roles/LOCK_ROLE_EDIT', ['Idempotency-Key' => 'lock-role-delete', ...$headers])
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseHas('roles', ['code' => 'LOCK_ROLE_EDIT']);
+        } finally {
+            $lock->release();
+        }
+    }
 
     public function test_admin_creates_exception_role_and_idempotent_replay_returns_the_same_role(): void
     {
@@ -36,7 +76,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
         $headers = ['Idempotency-Key' => 'role-1', 'X-CSRF-Token' => $auth['csrf']];
 
         $this->postJson('/v1/roles', $body, $headers)->assertCreated()->assertJsonPath('data.code', 'TEMP_REPORT_VIEWER');
-        $this->assertDatabaseHas('roles', ['code' => 'TEMP_REPORT_VIEWER', 'is_template' => false]);
+        $this->assertDatabaseHas('roles', ['code' => 'TEMP_REPORT_VIEWER', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'TEMP_REPORT_VIEWER', 'capability_code' => 'reporting.export']);
 
         $this->postJson('/v1/roles', $body, $headers)
@@ -92,6 +132,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
     public function test_role_can_be_copied_and_its_capability_overrides_replay_assigned_user_versions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -106,13 +147,16 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'purpose' => 'Synthetic copied role.',
         ], ['Idempotency-Key' => 'role-copy-1'] + $headers)->assertCreated();
 
-        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'is_template' => false]);
+        $this->assertDatabaseHas('roles', ['code' => 'HR_ADMIN_COPY', 'kind' => 'NORMAL', 'status' => 'DRAFT']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'HR_ADMIN_COPY', 'capability_code' => 'people.employee.read']);
+        $this->assertDatabaseMissing('user_roles', ['role_code' => 'HR_ADMIN_COPY']);
 
         Role::query()->create([
             'code' => 'TEMP_OVERRIDE',
             'name' => 'Temporary override',
-            'is_template' => false,
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
             'owner' => (int) $actor->id,
             'purpose' => 'Synthetic override role.',
             'expires_at' => '2027-12-31 00:00:00',
@@ -128,32 +172,107 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'created_at' => $this->clock->now(),
         ]);
 
-        $this->putJson('/v1/roles/TEMP_OVERRIDE/capabilities', [
+        $this->putJson('/v1/roles/TEMP_OVERRIDE/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
             'capabilities' => [
-                ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL'],
+                ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL'],
             ],
+            'reason' => 'Synthetic capability override.',
         ], ['Idempotency-Key' => 'role-cap-1'] + $headers)->assertOk();
 
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'TEMP_OVERRIDE', 'capability_code' => 'people.employee.read']);
         $this->assertSame(2, (int) $target->fresh()->auth_version);
+        $this->assertDatabaseHas('authority_bindings', [
+            'principal_id' => (int) $target->id,
+            'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY',
+            'field_profile' => 'P1_INTERNAL',
+            'source_type' => 'ROLE',
+            'purpose_code' => 'ROLE_TEMP_OVERRIDE',
+            'auth_version' => 2,
+        ]);
     }
 
-    public function test_template_role_capabilities_are_immutable(): void
+    public function test_only_the_protected_super_admin_role_is_immutable(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();
         $this->enableMfa($actor);
         $auth = $this->loginAs($actor);
         $this->stepUp();
 
-        $this->putJson('/v1/roles/HR_SPECIALIST/capabilities', [
+        $this->putJson('/v1/roles/SUPER_ADMIN/capabilities', [
             'capabilities' => [
                 ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'field_profile' => 'P1_INTERNAL'],
             ],
-        ], ['Idempotency-Key' => 'role-template-1', 'X-CSRF-Token' => $auth['csrf']])
-            ->assertStatus(409)
-            ->assertJsonPath('data.reason', 'TEMPLATE_ROLE_IMMUTABLE');
+        ], ['Idempotency-Key' => 'role-protected-1', 'X-CSRF-Token' => $auth['csrf']])
+            ->assertStatus(410)
+            ->assertJsonPath('code', 'LEGACY_WRITE_RETIRED')
+            ->assertJsonPath('data.reason', 'LEGACY_WRITE_RETIRED');
+
+        $this->assertDatabaseMissing('role_capabilities', [
+            'role_code' => 'SUPER_ADMIN',
+            'capability_code' => 'people.employee.read',
+        ]);
+    }
+
+    public function test_super_admin_code_is_reserved_for_normal_role_creation(): void
+    {
+        $actor = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+
+        $this->postJson('/v1/roles', [
+            'code' => 'SUPER_ADMIN',
+            'name' => 'Synthetic reserved code',
+            'purpose' => 'Synthetic reserved role code attempt.',
+            'capabilities' => [[
+                'capability' => 'reporting.export',
+                'anchor_type' => 'COMPANY',
+                'field_profile' => 'P1_INTERNAL',
+            ]],
+        ], [
+            'Idempotency-Key' => 'reserved-super-admin-code',
+            'X-CSRF-Token' => $auth['csrf'],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'ROLE_CODE_RESERVED');
+
+        Role::query()->create([
+            'code' => 'COPY_SOURCE_ROLE',
+            'name' => 'Synthetic copy source',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => (int) $actor->id,
+            'purpose' => 'Synthetic role used to attempt a reserved-code copy.',
+            'expires_at' => null,
+        ]);
+
+        $this->postJson('/v1/roles/COPY_SOURCE_ROLE/copy', [
+            'code' => 'SUPER_ADMIN',
+            'name' => 'Synthetic reserved copy',
+            'purpose' => 'Synthetic reserved role copy attempt.',
+        ], [
+            'Idempotency-Key' => 'reserved-super-admin-copy',
+            'X-CSRF-Token' => $auth['csrf'],
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'ROLE_CODE_RESERVED');
+
+        $this->assertDatabaseMissing('roles', ['code' => 'SUPER_ADMIN']);
+    }
+
+    private function catalogVersion(): int
+    {
+        return (int) (\App\Modules\IAM\Models\IamCatalogRevision::query()
+            ->where('status', 'PUBLISHED')
+            ->max('version') ?? 0);
     }
 
     private function roleManager(): User

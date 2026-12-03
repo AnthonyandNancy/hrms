@@ -1,0 +1,56 @@
+V2.7 IAM follow-up — sanitized acceptance record
+
+Run ID: 6a4cfee0c95b4585479d4cbf
+Command: bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration
+Execution window: 2026-12-03 20:23–20:26 Asia/Singapore (12:23–12:26 UTC)
+Git provenance caveat: the runner does not capture HEAD or staged/dirty state at execution time. Baseline and working-tree-state text in this historical record is not automated run proof. A later PHPStan correction changed a source covered by this run's manifest; therefore this is pre-correction evidence, superseded for current-source checks by run 9d371f2bb89ba6d9bc492eca. Preserve this run and its hashes as history.
+
+Isolated environment:
+- MySQL server version: 8.4.13
+- Run-scoped database identity: v27_iam_mysql84_test_6a4cfee0c95b4585479d4cbf
+- Session time zone: +00:00
+- Transaction isolation: REPEATABLE-READ
+- Fresh schema gate: PASS; no tables existed before migrations
+- Application account access to factoryhr: denied
+- Actual Laravel write-PDO identity matched the isolated MySQL target in the integration-test image
+- Migrated-schema gate: rejected the existing 182-table schema before automatic migration/install
+- Container/network/volume/image ownership checks and run-scoped cleanup: PASS
+
+PHPUnit result:
+- Suite: V27IamIntegration
+- Expected and verified manifest identities: 24/24 exact
+- Tests: 24; assertions: 285
+- Failures: 0; errors: 0; skipped: 0; incomplete: 0
+- JUnit verification: PASS; harness: 16 PASS / 0 FAIL / 0 BLOCKED
+- Overall isolated runner: PASS
+
+Final-source digest cross-check:
+- The run source-hashes.txt contains the canonical OpenAPI source hash:
+  ff012db7485abfcdbd0f49ce53728be795304235f44c317c0d4392e72c0bf30c  docs/openapi/openapi.yaml
+- Other changed Step 7 source files not included in the runner's source set were independently hashed in the working tree:
+  ebc96bad46223fb7944ba86e62895e328f3cf445c5031a9def0dc490f227476a  frontend/src/generated/api.ts
+  04addf010601f10770dec47848fd59c2aac31bfb3f6fca210fdd26b94ef042e3  frontend/src/modules/platform/components/UserPermissionPreview.vue
+  f08c0ce143fbdbcbc169287b6625bc2f0f115f52f5e0849b82be87053cfe8803  frontend/src/modules/platform/pages/SystemUsersPage.vue
+  b177ee2e12b2414b68d366ac178df25d3316176b3f28d34b106019c7b48c37e5  frontend/tests/unit/userPermissionPreview.spec.ts
+  4f1a2da62bb20e768a08691d33012528f5571f60ec1c8fd6be078f54d5b6de81  frontend/tests/unit/systemUsersPage.spec.ts
+  c98a0e157b4ba353654be15df6f219900343c937bc5f5e8cc5801a444cf43c1b  backend/tests/Contract/OpenApiSchemaContractTest.php
+  9c75c2fbd889aa62eb2fe0155511568c70aec714541433d10766e7270ef48e03  backend/tests/Feature/IAM/PermissionPreviewApiTest.php
+
+Follow-up contract and UI tests (same final source tree):
+- Backend: vendor/bin/phpunit --filter 'OpenApiSchemaContractTest|PermissionPreviewApiTest' — 13 tests / 145 assertions PASS.
+- Frontend: Vitest tests/unit/userPermissionPreview.spec.ts and tests/unit/systemUsersPage.spec.ts — 25 tests PASS.
+- Frontend typecheck, lint, and VITE_API_MODE=http build: PASS (existing large-chunk warning remains).
+- pnpm openapi:check, pnpm openapi:validate and node deploy/scripts/openapi-lint.mjs: PASS; Redocly reported 16 repository-wide warnings.
+- backend Pint and full PHPStan final rerun: PENDING at evidence creation. Prior full PHPStan run failed with 34 diagnostics, but this acceptance record does not attribute those diagnostics to baseline without a verified baseline comparison. Record fresh Pint/PHPStan outcomes in the dated follow-up document after current rerun. Do not claim repository-wide PHPStan PASS.
+- capability:audit, arch:test, pnpm actions:check: PASS.
+- bash scripts/v27_mysql84_evidence.sh --self-test: PASS, including exact 24-case identity verifier and runner transport checks.
+
+Boundaries / blockers:
+- This proves only the isolated synthetic MySQL 8.4 integration runner, not production Compose equivalence, persistent database state, or production readiness.
+- Step 4 / R07 remains BLOCKED: app-account visibility of performance_schema lock-wait metadata is unproven; no PROCESS grant, INNODB_TRX, observer sidecar, or sleep/processlist substitute was used. No real service-writer lock-wait claim is made.
+- The database defines authority_bindings.valid_to NOT NULL. Therefore an actual GET grants[].valid_to=null case cannot be produced without a separately approved storage/runtime change. The schema/type retain nullable DTO representation per the approved contract, but live API coverage for null grant end date is BLOCKED; no fabricated row or projection was used. roles[].valid_to null is covered with a real API response.
+- Production source mapping, backup/restore, business reconciliation, shadow backfill/cutover, E01–E32, full Playwright and gate:all remain NOT RUN / BLOCKED. Production decision remains NO-GO.
+
+Artifact notes:
+- summary.txt, source-hashes.txt, test-results.txt and this sanitized record are text deliverables.
+- Raw *.log outputs and docker-info.txt are not delivery artifacts; *.log is ignored by repository policy. No raw credentials, database URL, host username path, or Docker host diagnostics are included here.

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { ElDrawer } from 'element-plus'
 
-type OverlaySize = 'sm' | 'md' | 'lg'
+type OverlaySize = 'sm' | 'md' | 'lg' | 'xl'
 
 defineOptions({ inheritAttrs: false })
 
@@ -11,6 +11,7 @@ const props = withDefaults(
     modelValue: boolean
     title: string
     confirmLoading?: boolean
+    confirmDisabled?: boolean
     size?: OverlaySize
     dirty?: boolean
     submitError?: string | null
@@ -20,6 +21,7 @@ const props = withDefaults(
   }>(),
   {
     confirmLoading: false,
+    confirmDisabled: false,
     size: 'md',
     dirty: false,
     submitError: null,
@@ -44,6 +46,7 @@ let closeAccepted = false
 const drawerSize = computed(() => {
   if (props.size === 'sm') return '480px'
   if (props.size === 'lg') return '800px'
+  if (props.size === 'xl') return 'min(1100px, calc(100vw - 32px))'
   return '640px'
 })
 
@@ -151,7 +154,7 @@ function focusField(field: string): void {
       <div class="form-drawer__footer">
         <slot name="footer" :confirm="() => emit('confirm')" :cancel="() => requestClose()" :loading="props.confirmLoading">
           <el-button :disabled="props.confirmLoading" @click="requestClose()">{{ props.cancelText }}</el-button>
-          <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading" @click="emit('confirm')">
+          <el-button type="primary" :loading="props.confirmLoading" :disabled="props.confirmLoading || props.confirmDisabled" @click="emit('confirm')">
             {{ props.confirmText }}
           </el-button>
         </slot>

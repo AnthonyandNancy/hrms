@@ -6,8 +6,10 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -26,6 +28,8 @@ final class MePermissionsPageGrantTest extends TestCase
     {
         parent::setUp();
         $this->app->instance(Clock::class, new FrozenClock('2026-11-23T09:00:00Z'));
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic page grant baseline'])
+            ->assertExitCode(0);
     }
 
     public function test_only_pages_granted_to_an_effective_role_are_visible(): void
@@ -35,10 +39,19 @@ final class MePermissionsPageGrantTest extends TestCase
         $this->role($user, 'HR_ADMIN');
         RolePage::query()->create(['role_code' => 'HR_ADMIN', 'page_code' => 'employee-detail', 'created_at' => now()]);
 
-        $pages = $this->permissions($user)['pages'];
+        $data = $this->permissions($user);
+        $pages = $data['pages'];
+        $detail = $this->pageByCode($pages, 'employee-detail');
+        $compiled = app(RegisteredResourceCatalog::class)->find('employee-detail');
 
+        $this->assertNotNull($compiled);
+        $this->assertSame($pages, $data['accessible_pages']);
         $this->assertContains('/hr/employees/:id', array_column($pages, 'path'));
         $this->assertNotContains('/hr/employees', array_column($pages, 'path'));
+        $this->assertSame($compiled['required_apis'], $detail['required_apis']);
+        $this->assertContains('GET /v1/employees/{employment_id}', $detail['required_apis']);
+        $this->assertContains('POST /v1/employments/{employment_id}/assignments', $detail['required_apis']);
+        $this->assertSame('员工档案', $detail['menu_group']);
     }
 
     public function test_a_page_grant_without_its_required_capability_is_not_visible(): void
@@ -98,6 +111,21 @@ final class MePermissionsPageGrantTest extends TestCase
     }
 
     /**
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, mixed>
+     */
+    private function pageByCode(array $pages, string $pageCode): array
+    {
+        foreach ($pages as $page) {
+            if (($page['page_code'] ?? null) === $pageCode) {
+                return $page;
+            }
+        }
+
+        $this->fail("Page {$pageCode} is absent from the projection.");
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function permissions(User $user): array
@@ -124,6 +152,17 @@ final class MePermissionsPageGrantTest extends TestCase
 
     private function role(User $user, string $roleCode): void
     {
+        Role::query()->firstOrCreate(
+            ['code' => $roleCode],
+            [
+                'name' => 'Synthetic '.$roleCode.' role',
+                'kind' => 'NORMAL',
+                'status' => 'ACTIVE',
+                'purpose' => 'Synthetic page grant role.',
+                'expires_at' => null,
+            ],
+        );
+
         UserRole::query()->create([
             'user_id' => (int) $user->id,
             'role_code' => $roleCode,

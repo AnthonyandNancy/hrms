@@ -150,9 +150,94 @@ php artisan hrms:install   --legal-entity-code=ACME-CN --legal-entity-name="Acme
 后，特权账号与持有 P2/P3 绑定的账号会被要求先完成 `POST /v1/auth/mfa/challenge`，
 安装器也会在控制台打印一次性的 TOTP 密钥与恢复码。
 
+### Upgrade deployment note for the system-permissions page grant
+
+The installer seeds built-in role presets only during first-run installation;
+re-running `hrms:install` is **not** the upgrade repair procedure. On an existing
+published catalog, `iam:sync-catalog` introduces the newly compiled
+`system-permissions` page as `DRAFT`; seeding before a protected page publication
+intentionally does not grant it. An authorized IAM administrator must publish the
+page through the existing page-administration API, then rerun the idempotent preset
+seed so an eligible existing `SYSTEM_ADMIN` receives only the missing page grant.
+
+First, synchronize the compiled catalog and inspect the newly added page:
+
+```bash
+cd backend
+php artisan iam:sync-catalog --reason="add system-permissions page"
+curl --fail-with-body -b "$SESSION_COOKIE" \
+  -H "X-CSRF-Token: $CSRF_TOKEN" \
+  "http://localhost:8000/v1/system/pages/system-permissions"
+```
+
+Then publish the DRAFT using the version values returned by the page record and
+current page listing. Authenticate as an active `SYSTEM_ADMIN` (or other actor with
+company-anchored `iam.page.publish` authority), complete MFA enrollment and a fresh
+step-up, and submit the session CSRF token plus a unique idempotency key:
+
+```bash
+curl --fail-with-body -X POST -b "$SESSION_COOKIE" \
+  -H "Content-Type: application/json" \
+  -H "X-CSRF-Token: $CSRF_TOKEN" \
+  -H "Idempotency-Key: publish-system-permissions-<unique-value>" \
+  -d '{"expected_version":<page-version>,"catalog_version":<published-catalog-version>,"reason":"Publish compiled system-permissions page"}' \
+  "http://localhost:8000/v1/system/pages/system-permissions/publish"
+
+php artisan iam:seed-role-presets
+```
+
+Do not send the seed command until the protected publish request returns `ACTIVE`.
+The seed command preserves other ordinary roles, grants and metadata. The repair is a
+no-op when the grant already exists, the page is not active/published, or
+`SYSTEM_ADMIN` is not an active normal role. The pre-existing protected
+`SUPER_ADMIN` seed policy continues to receive active pages; that is separate from
+the additive existing-`SYSTEM_ADMIN` repair. Verify `/system/permissions` access after
+deployment.
+
 `deploy/scripts/docker_up.sh` runs the installer by default. It requires
-`ADMIN_PASSWORD`, `LEGAL_ENTITY_CODE`, `LEGAL_ENTITY_NAME`, `ADMIN_USERNAME`,
-`ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`.
+`ADMIN_PASSWORD`, `COMPANY_CODE`, `COMPANY_NAME`, `ADMIN_USERNAME`,
+`ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`. `DB_DATABASE` must identify the
+intended application database and match the connection the PHP container uses.
+
+The script is a **fresh-instance installer**, not an upgrade command. It builds
+images, starts only MySQL with a bounded health wait, and performs a read-only
+root-client preflight before any schema mutation or long-lived application
+service start. It then runs a CLI-only Laravel probe in the same runtime image
+and pinned connection environment used by migrations and install; the probe
+compares the effective write PDO's driver, host, port, schema and MySQL server
+UUID with the root preflight. `DB_URL`, `DB_SOCKET` and cached Laravel config
+cannot silently redirect this first-install path. Automatic migrations and
+installation proceed only when the target database contains no application
+tables and no migration history and the Laravel write target matches. Existing,
+partially initialised, unreadable or identity-mismatched databases fail closed
+before migrations or installation and must go through a separately approved
+controlled upgrade. The persistent PHP/worker/scheduler/nginx services start
+only after successful installation. The script's gate does not protect direct
+`docker compose up`, staging deployments or other deployment mechanisms.
+
+`--reset` is **disabled** and rejected before any Docker operation. The reference
+Compose `mysql-data` volume is persistent; Compose project/resource labels and a
+matching database/server identity cannot prove that a database is exclusively
+owned and safe to destroy. No reset/drop is performed by `docker_up.sh`, and this
+path must not be used to reset an existing or shared database. Reintroducing a
+reset operation requires an approved, self-created disposable lifecycle with a
+provable exclusive-ownership and concurrent-access boundary.
+
+`--demo` is for explicit non-production environments only; it refuses when the
+resolved Compose `APP_ENV` is `production`. It shares the same fresh database
+and Laravel target gates and one-off migration/install path before demo seeds
+run.
+
+V2.7 upgrade sequencing is **not an automated install side effect**. First
+review the generated/read-only contract with `iam:sync-catalog --dry-run`, then
+run the explicit, approved `hrms:install` path only for a new instance. For a
+legacy upgrade, `iam:migrate-v27 --dry-run` currently reports inventory and
+blockers only. No authoritative Step 3 mapping or transactional migration
+executor is included yet, so `iam:migrate-v27 --apply` is deliberately disabled
+and must not be attempted in production or against any shared/persistent DB.
+A future upgrade requires approved mapping, restricted backup/restore evidence,
+write-freeze confirmation, disposable-copy rehearsal, business reconciliation,
+and release approval; it is not run by the regular install/migrate commands.
 
 ## Optional demo dataset
 

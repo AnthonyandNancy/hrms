@@ -8,6 +8,7 @@ use App\Modules\IAM\Auth\AuthenticatedPrincipal;
 use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Http\Middleware\RequireMfaStepUp;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -41,32 +42,26 @@ final class AdminProtectionTest extends AuthorizationTestSupport
         $this->app->instance(Clock::class, $this->clock);
     }
 
-    public function test_the_last_enabled_role_manager_cannot_be_disabled(): void
+    public function test_an_ordinary_role_manager_is_not_a_protected_admin(): void
     {
         $admin = $this->admin();
         $guard = app(AdminProtectionGuard::class);
 
-        $this->expectDomainFailure(
-            static fn () => $guard->assertNotLastAdminDisable((int) $admin->id),
-            'LAST_ENABLED_ADMIN_PROTECTED',
-            422,
-        );
-
-        // A second enabled manager removes the veto.
-        $this->admin();
+        // Only a usable protected SUPER_ADMIN is protected. An ordinary role
+        // manager may be disabled without leaving a recovery account behind.
         $guard->assertNotLastAdminDisable((int) $admin->id);
         $this->addToAssertionCount(1);
     }
 
-    public function test_disabled_candidates_do_not_count_as_remaining_admins(): void
+    public function test_disabled_super_admin_candidates_do_not_count_as_remaining_admins(): void
     {
-        $admin = $this->admin();
-        $disabledPeer = $this->admin();
+        $admin = $this->superAdmin();
+        $disabledPeer = $this->superAdmin();
         $guard = app(AdminProtectionGuard::class);
 
-        // A second, DISABLED admin must not satisfy the invariant: disabling
-        // the only remaining ENABLED manager would leave the system without
-        // any administrator who can actually log in and recover it.
+        // A second, DISABLED SUPER_ADMIN must not satisfy the invariant:
+        // disabling the only usable recovery account would leave no login
+        // capable super administrator.
         User::query()->whereKey($disabledPeer->id)->update(['status' => User::STATUS_DISABLED]);
 
         $this->expectDomainFailure(
@@ -84,10 +79,13 @@ final class AdminProtectionTest extends AuthorizationTestSupport
         $this->addToAssertionCount(1);
     }
 
-    public function test_the_last_admin_role_cannot_be_removed_or_self_demoted(): void
+    public function test_the_last_super_admin_role_cannot_be_removed_or_self_demoted(): void
     {
-        $admin = $this->admin();
-        $role = UserRole::query()->where('user_id', $admin->id)->firstOrFail();
+        $admin = $this->superAdmin();
+        $role = UserRole::query()
+            ->where('user_id', $admin->id)
+            ->where('role_code', 'SUPER_ADMIN')
+            ->firstOrFail();
         $guard = app(AdminProtectionGuard::class);
 
         $this->expectDomainFailure(
@@ -103,7 +101,7 @@ final class AdminProtectionTest extends AuthorizationTestSupport
             422,
         );
 
-        $this->admin();
+        $this->superAdmin();
         $guard->assertNotLastAdminRoleRemoval((int) $admin->id, [(int) $role->id], (int) $admin->id);
         $this->addToAssertionCount(1);
     }
@@ -182,11 +180,13 @@ final class AdminProtectionTest extends AuthorizationTestSupport
                 'valid_to' => '2030-01-01 00:00:00',
             ]);
 
+        $this->organization->knownUnits[7] = true;
         $guard->assertNoPrivilegeEscalation(
             (int) $unitAdmin->id,
             'iam.role.manage',
             AnchorType::ORG_UNIT->value,
             FieldProfile::P1_INTERNAL->value,
+            7,
         );
 
         $this->expectDomainFailure(
@@ -264,7 +264,7 @@ final class AdminProtectionTest extends AuthorizationTestSupport
             403,
         );
 
-        $super = $this->admin('SUPER_ADMIN');
+        $super = $this->superAdmin();
         $guard->assertRoleGrantAllowed((int) $super->id, 'SUPER_ADMIN');
         $this->addToAssertionCount(1);
     }
@@ -365,6 +365,18 @@ final class AdminProtectionTest extends AuthorizationTestSupport
 
     private function admin(string $role = 'ROLE_MANAGER'): User
     {
+        Role::query()->firstOrCreate(
+            ['code' => $role],
+            [
+                'name' => 'Synthetic '.$role,
+                'kind' => $role === 'SUPER_ADMIN' ? 'PROTECTED' : 'NORMAL',
+                'status' => 'ACTIVE',
+                'version' => 1,
+                'owner' => null,
+                'purpose' => 'Synthetic admin protection role.',
+                'expires_at' => null,
+            ],
+        );
         $user = User::factory()->create(['auth_version' => 1]);
         $this->people->employmentByUser[(int) $user->id] = [1];
 
@@ -397,6 +409,11 @@ final class AdminProtectionTest extends AuthorizationTestSupport
             ]);
 
         return $user;
+    }
+
+    private function superAdmin(): User
+    {
+        return $this->admin('SUPER_ADMIN');
     }
 
     private function expectDomainFailure(callable $operation, string $reason, int $status): void

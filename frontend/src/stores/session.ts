@@ -1,9 +1,18 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { LoginRequest, Principal, SessionBootstrap } from '@/api/contracts'
+import { normalisePermissionsProjection } from '@/api/contracts'
+import type {
+  LoginRequest,
+  MenuNode,
+  PermissionGrant,
+  PermissionPage,
+  PermissionSnapshot,
+  Principal,
+  SessionBootstrap,
+} from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { getApi } from '@/api'
-import { firstAllowedPath, visibleCaseActions, visibleNavigation } from '@/router/navigation'
+import { firstAllowedPath, firstNavigationPath, visibleCaseActions, visibleNavigation, visibleNavigationFromProjection } from '@/router/navigation'
 
 export type SessionStatus = 'idle' | 'bootstrapping' | 'anonymous' | 'mfa_required' | 'authenticated' | 'expired'
 
@@ -12,6 +21,20 @@ export const useSessionStore = defineStore('session', () => {
   const principal = ref<Principal | null>(null)
   const capabilities = ref<string[]>([])
   const pages = ref<Array<{ pageCode: string; path: string }>>([])
+  const catalogVersion = ref<number | null>(null)
+  const authVersion = ref<number | null>(null)
+  const accessiblePages = ref<PermissionPage[]>([])
+  const serverMenus = ref<MenuNode[]>([])
+  const canonicalMenusPresent = ref(false)
+  const pageActions = ref<Record<string, string[]>>({})
+  const grants = ref<PermissionGrant[]>([])
+  const permissionSnapshot = computed<PermissionSnapshot>(() => ({
+    catalogVersion: catalogVersion.value,
+    authVersion: authVersion.value,
+    accessiblePages: accessiblePages.value,
+    menus: serverMenus.value,
+    pageActions: pageActions.value,
+  }))
   const permissionsError = ref<string | null>(null)
   const csrfToken = ref<string | null>(null)
   const sessionExpiresAt = ref<string | null>(null)
@@ -21,14 +44,58 @@ export const useSessionStore = defineStore('session', () => {
   const unauthorizedMessage = ref<string | null>(null)
 
   const isAuthenticated = computed(() => status.value === 'authenticated' && principal.value !== null)
-  const navigation = computed(() => visibleNavigation(capabilities.value, pages.value))
-  const landingPath = computed(() => firstAllowedPath(capabilities.value, pages.value))
+  const navigation = computed(() => {
+    if (canonicalMenusPresent.value) {
+      return visibleNavigationFromProjection(
+        capabilities.value,
+        accessiblePages.value,
+        serverMenus.value,
+      )
+    }
+    // V2.6 compatibility: no canonical `menus` field was projected.
+    return visibleNavigation(capabilities.value, pages.value)
+  })
+  const landingPath = computed(() => canonicalMenusPresent.value
+    ? firstNavigationPath(navigation.value)
+    : firstAllowedPath(capabilities.value, pages.value))
   const can = (capability: string | undefined): boolean =>
     !capability || capabilities.value.includes(capability)
-  const canPage = (pageCode: string | undefined): boolean =>
-    !pageCode || pages.value.some((page) => page.pageCode === pageCode || page.path === pageCode)
+  const canPage = (pageCodeOrPath: string | undefined): boolean => {
+    if (!pageCodeOrPath) return true
+    const projectedPage = accessiblePages.value.find(
+      (page) => page.page_code === pageCodeOrPath || page.path === pageCodeOrPath,
+    )
+    if (projectedPage !== undefined) return projectedPage.state === 'ACTIVE'
+    // A canonical projection is authoritative. Only fall back to the legacy
+    // camelCase guard page list when no projection has been loaded at all.
+    if (accessiblePages.value.length > 0) return false
+    return pages.value.some((page) => page.pageCode === pageCodeOrPath || page.path === pageCodeOrPath)
+  }
+  const canAction = (
+    pageCode: string,
+    actionKey: string | undefined,
+    allowedActions?: readonly string[],
+  ): boolean => {
+    const normalizedPageCode = pageCode.trim()
+    const normalizedActionKey = actionKey?.trim() ?? ''
+    if (normalizedPageCode === '' || normalizedActionKey === '') return false
+    const actionKeys = allowedActions ?? pageActions.value[normalizedPageCode] ?? []
+    return actionKeys.includes(normalizedActionKey)
+  }
   const caseActions = (actions: Parameters<typeof visibleCaseActions>[1]) =>
     visibleCaseActions(capabilities.value, actions)
+
+  function resetPermissionSnapshot(): void {
+    pages.value = []
+    catalogVersion.value = null
+    authVersion.value = null
+    accessiblePages.value = []
+    serverMenus.value = []
+    canonicalMenusPresent.value = false
+    pageActions.value = {}
+    grants.value = []
+    permissionsError.value = null
+  }
 
   function adopt(session: SessionBootstrap): void {
     if (!session.authenticated || !session.principal) {
@@ -38,8 +105,7 @@ export const useSessionStore = defineStore('session', () => {
     }
     principal.value = session.principal
     capabilities.value = [...session.capabilities]
-    pages.value = []
-    permissionsError.value = null
+    resetPermissionSnapshot()
     csrfToken.value = session.csrfToken
     sessionExpiresAt.value = session.sessionExpiresAt
     mfaEnrollmentRequired.value = session.mfaEnrollmentRequired
@@ -50,8 +116,7 @@ export const useSessionStore = defineStore('session', () => {
   function clear(): void {
     principal.value = null
     capabilities.value = []
-    pages.value = []
-    permissionsError.value = null
+    resetPermissionSnapshot()
     csrfToken.value = null
     sessionExpiresAt.value = null
     mfaEnrollmentRequired.value = false
@@ -65,17 +130,17 @@ export const useSessionStore = defineStore('session', () => {
    * explicit failure state.
    */
   async function loadPermissions(): Promise<void> {
-    const result = await getApi().auth.permissions()
-    const entries = Array.isArray(result.pages) ? result.pages : []
-    pages.value = entries
-      .map((entry: unknown): { pageCode: string; path: string } | null => {
-        if (typeof entry !== 'object' || entry === null) return null
-        const record = entry as Record<string, unknown>
-        const pageCode = typeof record.page_code === 'string' ? record.page_code : null
-        const path = typeof record.path === 'string' ? record.path : ''
-        return pageCode === null ? null : { pageCode, path }
-      })
-      .filter((entry): entry is { pageCode: string; path: string } => entry !== null)
+    const result = normalisePermissionsProjection(await getApi().auth.permissions())
+    catalogVersion.value = result.catalog_version
+    authVersion.value = result.auth_version
+    accessiblePages.value = result.accessible_pages
+    serverMenus.value = result.menus
+    canonicalMenusPresent.value = result.canonical_menus_present
+    pageActions.value = Object.fromEntries(
+      Object.entries(result.page_actions).map(([pageCode, actions]) => [pageCode, [...actions]]),
+    )
+    grants.value = result.grants
+    pages.value = result.accessible_pages.map((page) => ({ pageCode: page.page_code, path: page.path }))
     permissionsError.value = null
   }
 
@@ -177,6 +242,14 @@ export const useSessionStore = defineStore('session', () => {
     principal,
     capabilities,
     pages,
+    catalogVersion,
+    authVersion,
+    accessiblePages,
+    serverMenus,
+    canonicalMenusPresent,
+    pageActions,
+    grants,
+    permissionSnapshot,
     permissionsError,
     csrfToken,
     sessionExpiresAt,
@@ -189,6 +262,7 @@ export const useSessionStore = defineStore('session', () => {
     landingPath,
     can,
     canPage,
+    canAction,
     caseActions,
     loadPermissions,
     bootstrap,

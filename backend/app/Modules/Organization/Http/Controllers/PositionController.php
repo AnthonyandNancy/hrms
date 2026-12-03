@@ -13,11 +13,13 @@ use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\CompanyBusinessDate;
 use App\Shared\Validation\BusinessDateRule;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PositionController
 {
@@ -28,6 +30,7 @@ final class PositionController
         private readonly PositionService $positions,
         private readonly PositionCatalogService $catalog,
         private readonly CommandRunner $commands,
+        private readonly AuditRecorder $audit,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -66,6 +69,55 @@ final class PositionController
             'partial' => false,
             'partial_reason' => null,
         ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $principal = $this->principals->resolve();
+        $this->assertPermits($principal, 'org.position.read');
+        $data = $request->validate([
+            'as_of' => ['nullable', new BusinessDateRule],
+            'q' => ['nullable', 'string', 'max:160'],
+            'org_unit_id' => ['nullable', 'integer', 'min:1'],
+            'status' => ['nullable', 'string', 'in:ACTIVE,DISABLED'],
+            'sort' => ['nullable', 'string', 'in:code,code_desc,title,level'],
+        ]);
+        $on = isset($data['as_of']) ? (string) $data['as_of'] : $this->businessDates->today()->value();
+        $result = $this->positions->paginate(
+            principal: $principal,
+            on: $on,
+            filters: [
+                'q' => $data['q'] ?? null,
+                'org_unit_id' => isset($data['org_unit_id']) ? (int) $data['org_unit_id'] : null,
+                'status' => $data['status'] ?? null,
+                'sort' => $data['sort'] ?? 'code',
+            ],
+            page: 1,
+            pageSize: 5000,
+        );
+        $this->audit->record(
+            actorUserId: $principal->userId(),
+            action: 'org.position.exported',
+            aggregateType: 'position',
+            aggregateId: $on,
+            after: ['rows' => count($result['items']), 'as_of' => $on],
+        );
+
+        return $this->csvResponse(
+            'positions-'.$on.'.csv',
+            ['ID', '组织ID', '岗位编号', '岗位名称', '职级', '状态', '编制上限', '生效日', '失效日'],
+            array_map(static fn (array $row): array => [
+                $row['id'] ?? '',
+                $row['org_unit_id'] ?? '',
+                $row['code'] ?? '',
+                $row['title'] ?? '',
+                $row['grade'] ?? '',
+                $row['status'] ?? '',
+                $row['headcount_limit'] ?? '',
+                $row['valid_from'] ?? '',
+                $row['valid_to'] ?? '',
+            ], $result['items']),
+        );
     }
 
     public function store(Request $request): JsonResponse
@@ -248,5 +300,27 @@ final class PositionController
         }
 
         return $response;
+    }
+
+    /**
+     * @param  list<string>  $headers
+     * @param  list<list<mixed>>  $rows
+     */
+    private function csvResponse(string $filename, array $headers, array $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headers, $rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, chr(0xEF).chr(0xBB).chr(0xBF));
+            fputcsv($out, $headers, ',', '"', chr(92), '
+');
+            foreach ($rows as $row) {
+                fputcsv($out, $row, ',', '"', chr(92), '
+');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 }

@@ -40,11 +40,16 @@ final class RolePageController
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $data = $request->validate([
-            'pages' => ['required', 'array', 'max:160'],
-            'pages.*' => ['required', 'string', 'max:120'],
-        ]);
-
-        return ApiResponse::ok($this->rolePages->replace($id, array_values((array) $data['pages'])));
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            'The split role page write is retired. Use the atomic role authorization endpoint.',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/roles/'.$id.'/authorization',
+                'role_pages_written' => false,
+                'role_capabilities_written' => false,
+            ],
+        );
     }
 }

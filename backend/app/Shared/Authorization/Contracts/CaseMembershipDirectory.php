@@ -10,6 +10,9 @@ namespace App\Shared\Authorization\Contracts;
  */
 interface CaseMembershipDirectory
 {
+    /** Whether a case business object exists, independent of user membership. */
+    public function caseExists(int $caseId): bool;
+
     /**
      * Whether the capability is intended for a case (e.g. read/decide) and the
      * user is a current member of that case.

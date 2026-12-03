@@ -43,7 +43,7 @@ final class MfaPolicy
             return self::REASON_PRIVILEGED;
         }
 
-        $businessDate = $this->clock->now()->toDateString();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $profiles = [
             FieldProfile::P2_SENSITIVE->value,
             FieldProfile::P3_RESTRICTED->value,
@@ -57,7 +57,7 @@ final class MfaPolicy
                     ->orWhere('capability_code', CapabilityWildcard::WILDCARD);
             });
 
-        $holdsSensitive = BindingValidity::whereActiveOn($query, $businessDate)
+        $holdsSensitive = BindingValidity::whereActiveOn($query, $utcDate)
             ->exists();
 
         return $holdsSensitive ? self::REASON_RESTRICTED_FIELDS : null;

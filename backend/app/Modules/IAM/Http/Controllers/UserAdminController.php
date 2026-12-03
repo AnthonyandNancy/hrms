@@ -11,23 +11,29 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\AdminProtectionGuard;
+use App\Modules\IAM\Services\AuthorizationMaterializer;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PasswordHasher;
+use App\Modules\IAM\Services\RoleAssignmentRevalidationHook;
 use App\Modules\IAM\Services\SecurityEventService;
 use App\Modules\IAM\Services\SessionManager;
+use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Contracts\PeopleEmploymentWriter;
 use App\Modules\People\Contracts\PeopleWorkspaceDirectory;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
-use App\Shared\Authorization\AuthorizationSnapshot;
-use App\Shared\Authorization\FieldProfile;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
 use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,12 +47,15 @@ final class UserAdminController
         private readonly SecurityEventService $events,
         private readonly SessionManager $sessions,
         private readonly Clock $clock,
-        private readonly AuthorizationSnapshot $snapshot,
+        private readonly AuthorizationMaterializer $materializer,
+        private readonly RoleAssignmentRevalidationHook $assignmentRevalidation,
         private readonly PeopleDirectory $people,
         private readonly PeopleWorkspaceDirectory $workspaceProfiles,
         private readonly PeopleEmploymentWriter $employments,
         private readonly CompanyBusinessDate $businessDates,
         private readonly AdminProtectionGuard $adminProtection,
+        private readonly UserRoleBindingService $roleBindings,
+        private readonly CatalogPublicationLock $catalogLock,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -69,7 +78,8 @@ final class UserAdminController
             $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%';
             $query->where(function ($inner) use ($term): void {
                 $inner->where('username', 'like', $term)
-                    ->orWhere('email', 'like', $term);
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('display_name', 'like', $term);
             });
         }
 
@@ -78,18 +88,31 @@ final class UserAdminController
         }
 
         $now = $this->clock->now();
+        $today = $now->utc()->toDateString();
+        $nextDayStart = BindingValidity::nextDayStart($today);
         $businessDate = $this->businessDates->today()->value();
 
         $roleCode = isset($validated['role_code']) ? strtoupper(trim((string) $validated['role_code'])) : '';
         if ($roleCode !== '') {
-            $query->whereExists(function ($sub) use ($roleCode, $now): void {
+            $query->whereExists(function ($sub) use ($roleCode, $nextDayStart, $today): void {
                 $sub->selectRaw('1')
                     ->from('user_roles')
+                    ->join('roles', 'roles.code', '=', 'user_roles.role_code')
                     ->whereColumn('user_roles.user_id', 'users.id')
+                    ->where('roles.status', 'ACTIVE')
+                    ->where(static function ($expiry) use ($today): void {
+                        $expiry->whereNull('roles.expires_at')
+                            ->orWhere('roles.expires_at', '>=', BindingValidity::nextDayStart($today));
+                    })
                     ->where('user_roles.role_code', $roleCode)
+                    ->where('user_roles.state', 'ACTIVE')
+                    ->whereNull('user_roles.revoked_at')
                     ->whereColumn('user_roles.auth_version', 'users.auth_version')
-                    ->where('user_roles.valid_from', '<=', $now)
-                    ->where('user_roles.valid_to', '>', $now);
+                    ->where('user_roles.valid_from', '<', $nextDayStart)
+                    ->where(function ($validity) use ($nextDayStart): void {
+                        $validity->whereNull('user_roles.valid_to')
+                            ->orWhere('user_roles.valid_to', '>=', $nextDayStart);
+                    });
             });
         }
 
@@ -103,8 +126,19 @@ final class UserAdminController
             $rows = UserRole::query()
                 ->where('user_id', (int) $user->id)
                 ->where('auth_version', (int) $user->auth_version)
-                ->where('valid_from', '<=', $now)
-                ->where('valid_to', '>', $now)
+                ->where('state', 'ACTIVE')
+                ->whereNull('revoked_at')
+                ->where('valid_from', '<', $nextDayStart)
+                ->where(function ($validity) use ($nextDayStart): void {
+                    $validity->whereNull('valid_to')
+                        ->orWhere('valid_to', '>=', $nextDayStart);
+                })
+                ->where(static fn ($query) => $query
+                    ->whereDoesntHave('role')
+                    ->orWhereHas('role', static fn ($roleQuery) => BindingValidity::whereRoleActiveOn(
+                        $roleQuery->where('status', 'ACTIVE'),
+                        $today,
+                    )))
                 ->orderBy('role_code')
                 ->get();
             foreach ($rows as $role) {
@@ -112,16 +146,16 @@ final class UserAdminController
                 $to = $role->getAttribute('valid_to');
                 $roles[] = [
                     'role_code' => (string) $role->role_code,
-                    'valid_from' => $from instanceof \Carbon\CarbonInterface ? $from->toIso8601ZuluString() : null,
-                    'valid_to' => $to instanceof \Carbon\CarbonInterface ? $to->toIso8601ZuluString() : null,
+                    'valid_from' => $from instanceof CarbonInterface ? $from->utc()->toDateString() : null,
+                    'valid_to' => $to instanceof CarbonInterface ? $to->utc()->toDateString() : null,
                 ];
             }
 
             $employmentId = $this->people->employmentForUser((int) $user->id);
             $binding = null;
-            $displayName = (string) $user->username;
+            $displayName = trim((string) $user->display_name);
 
-            if ($employmentId !== null) {
+            if ($displayName === '' && $employmentId !== null) {
                 $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
 
                 if ($snapshot !== null) {
@@ -132,8 +166,23 @@ final class UserAdminController
                         'employee_no' => $snapshot->employeeNo,
                         'person_name' => $personName ?? $snapshot->personName,
                     ];
-                    $displayName = $personName ?? $snapshot->personName ?? $displayName;
+                    $displayName = $personName ?? $snapshot->personName ?? '';
                 }
+            } elseif ($employmentId !== null) {
+                $snapshot = $this->people->employmentSnapshot($employmentId, $businessDate);
+                if ($snapshot !== null) {
+                    $profile = $this->workspaceProfiles->profile($employmentId, $businessDate);
+                    $personName = $profile === null ? null : $profile->personName;
+                    $binding = [
+                        'employment_id' => $snapshot->employmentId,
+                        'employee_no' => $snapshot->employeeNo,
+                        'person_name' => $personName ?? $snapshot->personName,
+                    ];
+                }
+            }
+
+            if ($displayName === '') {
+                $displayName = (string) $user->username;
             }
 
             $items[] = [
@@ -145,7 +194,7 @@ final class UserAdminController
                 'is_privileged' => (bool) $user->is_privileged,
                 'mfa_enrolled' => $user->hasConfirmedMfa(),
                 'auth_version' => (int) $user->auth_version,
-                'last_login_at' => $user->last_login_at instanceof \Carbon\CarbonInterface
+                'last_login_at' => $user->last_login_at instanceof CarbonInterface
                     ? $user->last_login_at->toIso8601ZuluString()
                     : null,
                 'roles' => $roles,
@@ -164,12 +213,11 @@ final class UserAdminController
             'email' => ['nullable', 'email', 'max:255'],
             'display_name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'password' => ['required', 'string', 'min:12', 'max:1024'],
-            'is_privileged' => ['sometimes', 'boolean'],
             'employment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:255'],
             ...$this->scopeFieldRules([
                 'username', 'email', 'display_name', 'password',
-                'is_privileged', 'employment_id', 'reason',
+                'employment_id', 'reason',
             ]),
         ]);
 
@@ -195,11 +243,12 @@ final class UserAdminController
             /** @var User $created */
             $created = User::query()->create([
                 'username' => $username,
+                'display_name' => $displayName === '' ? null : $displayName,
                 'email' => $validated['email'] ?? null,
                 'password_hash' => $this->passwords->hash((string) $validated['password']),
                 'status' => User::STATUS_ACTIVE,
                 'auth_version' => 1,
-                'is_privileged' => (bool) ($validated['is_privileged'] ?? false),
+                'is_privileged' => false,
             ]);
 
             if ($employmentId !== null) {
@@ -231,100 +280,334 @@ final class UserAdminController
 
     public function update(Request $request, int $id): JsonResponse
     {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->updateWithCatalogLock($request, $id));
+    }
+
+    private function updateWithCatalogLock(Request $request, int $id): JsonResponse
+    {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
-            'status' => ['required', Rule::in(User::STATUS_ACTIVE, User::STATUS_LOCKED, User::STATUS_DISABLED)],
+            'display_name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
+            ...$this->scopeFieldRules(['display_name', 'email', 'reason', 'status']),
         ]);
+
+        if ($request->has('status')) {
+            throw new ValidationException(
+                ['status' => ['Use the dedicated disable or enable endpoint to change user status.']],
+                'The given data was invalid.',
+                ['reason' => 'DEDICATED_USER_STATUS_ENDPOINT'],
+            );
+        }
+        if (! array_key_exists('display_name', $validated) && ! array_key_exists('email', $validated)) {
+            throw new ValidationException(['display_name' => ['At least one editable profile field is required.']]);
+        }
 
         /** @var User|null $user */
         $user = User::query()->whereKey($id)->first();
-
-        if ($user === null) {
+        if (! $user instanceof User) {
             throw new NotFoundOrForbiddenException;
         }
 
-        /** @var array{status: string, auth_version: int} $result */
         $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
             /** @var User $locked */
             $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
-
-            $this->assertNotLastActiveAdmin($locked, (string) $validated['status']);
-
-            $old = $locked->status;
-            $locked->forceFill([
-                'status' => (string) $validated['status'],
-            ])->save();
-
-            $this->sessions->revokeAllForUser((int) $locked->id);
-            $version = $this->snapshot->replay($locked, 'user.status.changed');
-            $this->events->record($principal->userId(), 'user.status.changed', 'SUCCESS', [
+            $changes = [];
+            if (array_key_exists('display_name', $validated)) {
+                $displayName = trim((string) ($validated['display_name'] ?? ''));
+                $changes['display_name'] = $displayName === '' ? null : $displayName;
+            }
+            if (array_key_exists('email', $validated)) {
+                $changes['email'] = $validated['email'] === null ? null : mb_strtolower(trim((string) $validated['email']));
+            }
+            $locked->forceFill($changes)->save();
+            $locked->refresh();
+            $this->events->record($principal->userId(), 'user.profile.updated', 'SUCCESS', [
                 'target_user_id' => (int) $locked->id,
                 'reason' => (string) $validated['reason'],
-                'role_code' => $old.'->'.$locked->status,
+                'changed_fields' => array_keys($changes),
             ], $request);
 
-            return ['status' => (string) $locked->status, 'auth_version' => $version];
+            return [
+                'id' => (int) $locked->id,
+                'username' => (string) $locked->username,
+                'display_name' => (string) ($locked->display_name ?? $locked->username),
+                'email' => $locked->email,
+                'auth_version' => (int) $locked->auth_version,
+                'row_version' => (int) $locked->row_version,
+            ];
         });
 
-        return ApiResponse::ok([
-            'id' => (int) $user->id,
-            'status' => $result['status'],
-            'auth_version' => $result['auth_version'],
+        return ApiResponse::ok($result);
+    }
+
+    public function disable(Request $request, int $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->changeStatus(
+            $request,
+            $id,
+            User::STATUS_DISABLED,
+            'user.disabled',
+        ));
+    }
+
+    public function enable(Request $request, int $id): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->changeStatus(
+            $request,
+            $id,
+            User::STATUS_ACTIVE,
+            'user.enabled',
+        ));
+    }
+
+    private function changeStatus(Request $request, int $id, string $status, string $eventType): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
         ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request, $status, $eventType): array {
+            Role::query()->whereKey('SUPER_ADMIN')->lockForUpdate()->first();
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $this->assertNotLastActiveAdmin($locked, $status);
+            $before = (string) $locked->status;
+            $locked->forceFill(['status' => $status])->save();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->materializer->rebuildForUser($locked, $eventType, true);
+            $locked->refresh();
+            $this->events->record($principal->userId(), $eventType, 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'status' => $before.'->'.$status,
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'status' => (string) $locked->status,
+                'auth_version' => (int) $locked->auth_version,
+                'sessions_revoked' => $revokedSessions,
+            ];
+        });
+
+        return ApiResponse::ok($result);
+    }
+
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'new_password' => ['required', 'string', 'min:12', 'max:1024'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->forceFill([
+                'password_hash' => $this->passwords->hash((string) $validated['new_password']),
+            ])->save();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->materializer->rebuildForUser($locked, 'user.password.reset', true);
+            $locked->refresh();
+            $this->events->record($principal->userId(), 'user.password.reset', 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'status' => (string) $locked->status,
+                'auth_version' => (int) $locked->auth_version,
+                'sessions_revoked' => $revokedSessions,
+            ];
+        });
+
+        return ApiResponse::ok($result);
+    }
+
+    public function revokeSessions(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+        ]);
+        /** @var User|null $user */
+        $user = User::query()->whereKey($id)->first();
+        if (! $user instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = DB::transaction(function () use ($user, $validated, $principal, $request): array {
+            /** @var User $locked */
+            $locked = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $revokedSessions = $this->sessions->revokeAllForUser((int) $locked->id);
+            $this->events->record($principal->userId(), 'user.sessions.revoked', 'SUCCESS', [
+                'target_user_id' => (int) $locked->id,
+                'reason' => (string) $validated['reason'],
+                'sessions_revoked' => $revokedSessions,
+            ], $request);
+
+            return [
+                'id' => (int) $locked->id,
+                'sessions_revoked' => $revokedSessions,
+                'auth_version' => (int) $locked->auth_version,
+            ];
+        });
+
+        return ApiResponse::ok($result);
+    }
+
+    public function roleBindings(Request $request, int $id): JsonResponse
+    {
+        $target = User::query()->whereKey($id)->first();
+        if (! $target instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return ApiResponse::ok($this->roleBindings->list($target));
+    }
+
+    public function replaceRoleBindings(Request $request, int $id): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $this->assertStrictRawBindingDates($request);
+        $validated = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:1'],
+            'catalog_version' => ['required', 'integer', 'min:0'],
+            'bindings' => ['present', 'array', 'max:50'],
+            'bindings.*.binding_id' => ['sometimes', 'string', 'size:26'],
+            'bindings.*.role_code' => ['required', 'string', 'max:64'],
+            'bindings.*.parameters' => ['sometimes', 'array'],
+            'bindings.*.parameters.*.key' => ['required_with:bindings.*.parameters', 'string', 'max:64'],
+            'bindings.*.parameters.*.anchor_type' => ['required_with:bindings.*.parameters', 'string', Rule::in(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])],
+            'bindings.*.parameters.*.anchor_id' => ['required_with:bindings.*.parameters', 'integer', 'min:1'],
+            'bindings.*.valid_from' => ['required', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'bindings.*.valid_to' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            'acknowledge_sod_risk' => ['sometimes', 'boolean'],
+        ]);
+        $target = User::query()->whereKey($id)->first();
+        if (! $target instanceof User) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $result = $this->roleBindings->replace(
+            userId: $id,
+            expectedVersion: (int) $validated['expected_version'],
+            catalogVersion: (int) $validated['catalog_version'],
+            bindings: $validated['bindings'],
+            reason: (string) $validated['reason'],
+            actorUserId: (int) $principal->userId(),
+            request: $request,
+            acknowledgeSodRisk: (bool) ($validated['acknowledge_sod_risk'] ?? false),
+        );
+
+        return ApiResponse::ok($result);
+    }
+
+    public function retiredRoleWrite(Request $request, int $id, ?string $roleCode = null): JsonResponse
+    {
+        return ApiResponse::error(
+            'LEGACY_WRITE_RETIRED',
+            '此写入接口已退役，请使用用户角色绑定接口。',
+            410,
+            [
+                'reason' => 'LEGACY_WRITE_RETIRED',
+                'replacement' => '/v1/users/{id}/role-bindings',
+            ],
+        );
+    }
+
+    private function assertStrictRawBindingDates(Request $request): void
+    {
+        $payload = json_decode($request->getContent(), true);
+        $bindings = is_array($payload) ? ($payload['bindings'] ?? null) : null;
+        if (! is_array($bindings)) {
+            return;
+        }
+
+        foreach ($bindings as $index => $binding) {
+            if (! is_array($binding)) {
+                continue;
+            }
+
+            foreach (['valid_from', 'valid_to'] as $field) {
+                $value = $binding[$field] ?? null;
+                if (is_string($value) && $value !== trim($value)) {
+                    throw new ValidationException([
+                        "bindings.{$index}.{$field}" => ['Dates must not contain surrounding whitespace.'],
+                    ]);
+                }
+            }
+        }
     }
 
     public function assignRole(Request $request, int $id): JsonResponse
     {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->assignRoleWithCatalogLock($request, $id));
+    }
+
+    private function assignRoleWithCatalogLock(Request $request, int $id): JsonResponse
+    {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
             'role_code' => ['required', 'string', 'max:64'],
-            'valid_from' => ['sometimes', 'date'],
-            'valid_to' => ['sometimes', 'date', 'after:valid_from'],
+            'valid_from' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
+            'valid_to' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d', 'after:valid_from'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
             'binding_anchors' => ['sometimes', 'array'],
             'binding_anchors.*' => ['integer', 'min:1'],
             'acknowledge_sod_risk' => ['sometimes', 'boolean'],
         ]);
 
-        if (! RoleTemplateCatalog::validateCode((string) $validated['role_code'])) {
+        $roleCode = strtoupper(trim((string) $validated['role_code']));
+
+        if (! RoleTemplateCatalog::validateCode($roleCode)) {
             throw new ValidationException(['role_code' => ['Role codes must be structural uppercase identifiers, not person or department names.']]);
         }
 
         /** @var User|null $target */
         $target = User::query()->whereKey($id)->first();
         /** @var Role|null $role */
-        $role = Role::query()->whereKey((string) $validated['role_code'])->first();
+        $role = Role::query()->whereKey($roleCode)->first();
 
         if ($target === null || $role === null) {
             throw new NotFoundOrForbiddenException;
         }
 
-        if (! $role->is_template) {
-            if ($role->owner === null || $role->purpose === '' || $role->expires_at === null) {
-                throw new ValidationException(['role_code' => ['Exception roles require owner, purpose and expiry.']]);
-            }
-        }
+        $now = $this->clock->now()->utc();
+        $utcDate = $now->toDateString();
 
-        $grants = RoleCapability::query()->where('role_code', $role->code)->get();
-        $this->adminProtection->assertRoleAssignmentAllowed((int) $principal->userId(), (string) $role->code);
-        $anchors = $this->resolveRoleAnchors($request, $grants);
-        /** @var list<string> $capabilities */
-        $capabilities = $grants->pluck('capability_code')->map(static fn (mixed $code): string => (string) $code)->all();
-        $combined = array_values(array_unique([...$capabilities, ...$this->currentCapabilityCodes((int) $target->id)]));
-        $risks = SodRules::risks($combined);
-
-        if ($risks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
+        if ((string) $role->status !== 'ACTIVE'
+            || ! BindingValidity::isRoleActiveOn($role->expires_at, $utcDate)) {
             throw new ValidationException(
-                ['acknowledge_sod_risk' => ['This grant creates a separation-of-duties risk. Confirm to proceed.']],
+                ['role_code' => ['This role is not active for assignment.']],
                 'The given data was invalid.',
-                ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $risks],
+                ['reason' => 'ROLE_INACTIVE'],
             );
         }
 
-        // Bindings are evaluated per business day, so the stored window starts
-        // at the day boundary. A grant created at 00:42 must be usable today.
-        $now = $this->clock->now();
+        $providedAnchors = $validated['binding_anchors'] ?? [];
+        $providedAnchors = is_array($providedAnchors) ? $providedAnchors : [];
+        $grants = RoleCapability::query()->where('role_code', $role->code)->orderBy('id')->get();
+        $resolvedAnchors = $this->resolveRoleAnchors($grants, $providedAnchors);
+
         $from = isset($validated['valid_from'])
             ? CarbonImmutable::parse((string) $validated['valid_from'], 'UTC')->startOfDay()
             : $now->startOfDay();
@@ -332,85 +615,175 @@ final class UserAdminController
             ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
             : $from->addYear();
 
-        if ($role->expires_at instanceof \Carbon\CarbonInterface && $role->expires_at->lessThan($to)) {
-            $to = $role->expires_at;
+        if ($role->expires_at instanceof CarbonInterface) {
+            $roleExpiry = $role->expires_at->utc()->startOfDay();
+
+            if ($roleExpiry->lessThan($to)) {
+                $to = $roleExpiry;
+            }
         }
 
-        DB::transaction(function () use ($target, $principal, $role, $grants, $anchors, $validated, $risks, $from, $to, $request): void {
+        if ($to->lessThanOrEqualTo($from)) {
+            throw new ValidationException(
+                ['valid_to' => ['The assignment validity must intersect the active role window.']],
+                'The given data was invalid.',
+                ['reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID'],
+            );
+        }
+
+        $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
+            (int) $principal->userId(),
+            $roleCode,
+            $resolvedAnchors,
+            $from->format('Y-m-d H:i:s'),
+            $to->format('Y-m-d H:i:s'),
+        );
+
+        /** @var list<string> $capabilities */
+        $capabilities = $grants->pluck('capability_code')->map(static fn (mixed $code): string => (string) $code)->all();
+        $combined = array_values(array_unique([...$capabilities, ...$this->currentCapabilityCodes((int) $target->id)]));
+        $preflightRisks = SodRules::risks($combined);
+
+        if ($preflightRisks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
+            throw new ValidationException(
+                ['acknowledge_sod_risk' => ['This grant creates a separation-of-duties risk. Confirm to proceed.']],
+                'The given data was invalid.',
+                ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $preflightRisks],
+            );
+        }
+
+        // Explicit test seam: role grants can change after the read-only
+        // preflight. The transaction below locks and re-reads them before any
+        // assignment or materialization write.
+        $this->assignmentRevalidation->afterPreflight();
+
+        /** @var list<array<string, mixed>> $risks */
+        $risks = DB::transaction(function () use (
+            $target,
+            $principal,
+            $roleCode,
+            $providedAnchors,
+            $validated,
+            $from,
+            $request,
+        ): array {
+            /** @var User $user */
             $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
-            $currentVersion = (int) $user->auth_version;
+            UserRole::query()
+                ->where('user_id', (int) $user->id)
+                ->where('auth_version', (int) $user->auth_version)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-            UserRole::query()->create([
-                'user_id' => (int) $user->id,
-                'role_code' => (string) $role->code,
-                'valid_from' => $from,
-                'valid_to' => $to,
-                'granted_by' => $principal->userId(),
-                'reason' => (string) $validated['reason'],
-                'auth_version' => $currentVersion,
-                'created_at' => $this->clock->now(),
-            ]);
+            /** @var Role $lockedRole */
+            $lockedRole = Role::query()->whereKey($roleCode)->lockForUpdate()->firstOrFail();
+            $now = $this->clock->now();
+            $utcDate = $now->utc()->toDateString();
 
-            foreach ($grants as $grant) {
-                $anchorId = $anchors[(string) $grant->anchor_type]
-                    ?? ($grant->anchor_id === null ? null : (int) $grant->anchor_id);
-                $anchorKey = $anchors[(string) $grant->anchor_type] ?? 0;
-                $existing = AuthorityBinding::query()
-                    ->where('principal_id', (int) $user->id)
-                    ->where('capability_code', (string) $grant->capability_code)
-                    ->where('anchor_type', (string) $grant->anchor_type)
-                    ->where('anchor_key', $anchorKey)
-                    ->where('valid_from', $from)
-                    ->where('auth_version', $currentVersion)
-                    ->lockForUpdate()
-                    ->first();
+            if ((string) $lockedRole->status !== 'ACTIVE'
+                || ! BindingValidity::isRoleActiveOn($lockedRole->expires_at, $utcDate)) {
+                throw new ValidationException(
+                    ['role_code' => ['This role is not active for assignment.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ROLE_INACTIVE'],
+                );
+            }
 
-                if ($existing === null) {
-                    AuthorityBinding::query()->create([
-                        'principal_id' => (int) $user->id,
-                        'capability_code' => (string) $grant->capability_code,
-                        'anchor_type' => (string) $grant->anchor_type,
-                        'anchor_id' => $anchorId,
-                        'anchor_key' => $anchorKey,
-                        'field_profile' => (string) $grant->field_profile,
-                        'purpose_code' => 'ROLE_'.$role->code,
-                        'valid_from' => $from,
-                        'valid_to' => $to,
-                        'source_type' => 'ROLE',
-                        'source_id' => null,
-                        'auth_version' => $currentVersion,
-                        'created_at' => $this->clock->now(),
-                    ]);
+            $lockedGrants = RoleCapability::query()
+                ->where('role_code', (string) $lockedRole->code)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $lockedAnchors = $this->resolveRoleAnchors($lockedGrants, $providedAnchors);
+            $lockedTo = isset($validated['valid_to'])
+                ? CarbonImmutable::parse((string) $validated['valid_to'], 'UTC')->startOfDay()
+                : $from->addYear();
 
-                    continue;
-                }
+            if ($lockedRole->expires_at instanceof CarbonInterface) {
+                $lockedRoleExpiry = $lockedRole->expires_at->utc()->startOfDay();
 
-                // Multiple roles can grant the same capability at the same
-                // anchor. Keep one binding per version and widen only the field
-                // profile; inserting a second row violates the version unique key.
-                $currentProfile = FieldProfile::from((string) $existing->field_profile);
-                $newProfile = FieldProfile::from((string) $grant->field_profile);
-                if ($newProfile->rank() > $currentProfile->rank()) {
-                    $existing->forceFill(['field_profile' => $newProfile->value])->save();
+                if ($lockedRoleExpiry->lessThan($lockedTo)) {
+                    $lockedTo = $lockedRoleExpiry;
                 }
             }
 
-            $this->snapshot->replay($user, 'role.assigned');
+            if ($lockedTo->lessThanOrEqualTo($from)) {
+                throw new ValidationException(
+                    ['valid_to' => ['The assignment validity must intersect the active role window.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID'],
+                );
+            }
+
+            $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
+                (int) $principal->userId(),
+                (string) $lockedRole->code,
+                $lockedAnchors,
+                $from->format('Y-m-d H:i:s'),
+                $lockedTo->format('Y-m-d H:i:s'),
+            );
+
+            /** @var list<string> $lockedCapabilities */
+            $lockedCapabilities = $lockedGrants
+                ->pluck('capability_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->all();
+            $lockedCombined = array_values(array_unique([
+                ...$lockedCapabilities,
+                ...$this->currentCapabilityCodes((int) $user->id),
+            ]));
+            $lockedRisks = SodRules::risks($lockedCombined);
+
+            if ($lockedRisks !== [] && ! $request->boolean('acknowledge_sod_risk')) {
+                throw new ValidationException(
+                    ['acknowledge_sod_risk' => ['This grant creates a separation-of-duties risk. Confirm to proceed.']],
+                    'The given data was invalid.',
+                    ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $lockedRisks],
+                );
+            }
+
+            $userRole = UserRole::query()->create([
+                'user_id' => (int) $user->id,
+                'role_code' => (string) $lockedRole->code,
+                'valid_from' => $from,
+                'valid_to' => $lockedTo,
+                'granted_by' => $principal->userId(),
+                'reason' => (string) $validated['reason'],
+                'auth_version' => (int) $user->auth_version,
+                'state' => 'ACTIVE',
+                'created_at' => $now,
+            ]);
+
+            foreach ($lockedAnchors as $parameterKey => $anchor) {
+                UserRoleAnchor::query()->create([
+                    'user_role_id' => (int) $userRole->id,
+                    'parameter_key' => $parameterKey,
+                    'anchor_type' => (string) $anchor['type'],
+                    'anchor_id' => (int) $anchor['id'],
+                    'anchor_key' => (string) $anchor['id'],
+                    'created_at' => $now,
+                ]);
+            }
+
+            $this->materializer->rebuildForUser($user, 'role.assigned', true);
             $this->sessions->revokeAllForUser((int) $user->id);
             $this->events->record($principal->userId(), 'role.assigned', 'SUCCESS', [
                 'target_user_id' => (int) $user->id,
-                'role_code' => (string) $role->code,
+                'role_code' => (string) $lockedRole->code,
                 'reason' => (string) $validated['reason'],
             ], $request);
 
-            if ($risks !== []) {
+            if ($lockedRisks !== []) {
                 $this->events->record($principal->userId(), 'security.sod_risk_accepted', 'SUCCESS', [
                     'target_user_id' => (int) $user->id,
-                    'role_code' => (string) $role->code,
+                    'role_code' => (string) $lockedRole->code,
                     'reason' => (string) $validated['reason'],
-                    'risks' => $risks,
+                    'risks' => $lockedRisks,
                 ], $request);
             }
+
+            return $lockedRisks;
         });
 
         $payload = ['user_id' => (int) $target->id, 'role_code' => $role->code];
@@ -423,6 +796,11 @@ final class UserAdminController
     }
 
     public function revokeRole(Request $request, int $id, string $roleCode): JsonResponse
+    {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->revokeRoleWithCatalogLock($request, $id, $roleCode));
+    }
+
+    private function revokeRoleWithCatalogLock(Request $request, int $id, string $roleCode): JsonResponse
     {
         $principal = $this->context->requirePrincipal();
         $validated = $request->validate([
@@ -439,10 +817,16 @@ final class UserAdminController
         $roleCode = strtoupper(trim($roleCode));
 
         DB::transaction(function () use ($target, $roleCode, $principal, $validated, $request): void {
+            /** @var User $user */
             $user = User::query()->whereKey($target->id)->lockForUpdate()->firstOrFail();
             $currentVersion = (int) $user->auth_version;
 
-            $this->assertNotLastAdminRoleRemoval($user, $roleCode);
+            $this->adminProtection->assertRoleGrantAllowed((int) $principal->userId(), $roleCode);
+            $this->adminProtection->assertNotLastSuperAdminRoleCodeRemoval(
+                (int) $user->id,
+                $roleCode,
+                (int) $principal->userId(),
+            );
 
             $deleted = UserRole::query()
                 ->where('user_id', (int) $user->id)
@@ -454,14 +838,7 @@ final class UserAdminController
                 throw new NotFoundOrForbiddenException;
             }
 
-            // Remove the capability bundle this role granted in this snapshot.
-            AuthorityBinding::query()
-                ->where('principal_id', (int) $user->id)
-                ->where('auth_version', $currentVersion)
-                ->where('purpose_code', 'ROLE_'.$roleCode)
-                ->delete();
-
-            $this->snapshot->replay($user, 'role.revoked');
+            $this->materializer->rebuildForUser($user, 'role.revoked', true);
             $this->sessions->revokeAllForUser((int) $user->id);
             $this->events->record($principal->userId(), 'role.revoked', 'SUCCESS', [
                 'target_user_id' => (int) $user->id,
@@ -493,31 +870,16 @@ final class UserAdminController
     }
 
     /**
-     * Revoking the last administrator role from the last enabled administrator
-     * would leave the company with no manageable authority.
-     */
-    private function assertNotLastAdminRoleRemoval(User $user, string $roleCode): void
-    {
-        // Roles are keyed by their code, and the guard works with the live
-        // role assignments rather than a synthetic numeric id.
-        $this->adminProtection->assertNotLastAdminRoleRemoval(
-            (int) $user->id,
-            [Role::query()->whereKey($roleCode)->firstOrFail()->getKey()],
-        );
-    }
-
-    /**
-     * Role templates can span anchors. Every anchor that requires an id must
-     * be supplied explicitly; COMPANY is the whole single-company instance
-     * and never carries an anchor id.
+     * Resolve every BINDING role grant from the assignment parameters. The
+     * legacy top-level anchor type key remains accepted, while the new
+     * parameter-key form supports multiple anchors of the same type.
      *
-     * @param  \Illuminate\Database\Eloquent\Collection<int, RoleCapability>  $grants
-     * @return array<string, int>
+     * @param  Collection<int, RoleCapability>  $grants
+     * @param  array<string, mixed>  $provided
+     * @return array<string, array{type: string, id: int}>
      */
-    private function resolveRoleAnchors(Request $request, $grants): array
+    private function resolveRoleAnchors($grants, array $provided): array
     {
-        $provided = $request->input('binding_anchors');
-        $provided = is_array($provided) ? $provided : [];
         $resolved = [];
 
         foreach ($grants as $grant) {
@@ -527,21 +889,33 @@ final class UserAdminController
                 throw new ValidationException(['binding_anchors' => ['A role contains an unknown anchor type.']]);
             }
 
-            // COMPANY is the whole single-company instance: anchor_id is null,
-            // anchor_key is 0, and no client header can widen or narrow it.
-            if (! $anchor->requiresAnchorId() || $anchor === AnchorType::COMPANY) {
+            if (strtoupper((string) $grant->anchor_mode) !== 'BINDING') {
                 continue;
             }
 
-            $value = $provided[$anchor->value] ?? null;
+            $parameterKey = trim((string) $grant->anchor_key);
 
-            if (! is_numeric($value) || (int) $value <= 0) {
-                throw new ValidationException([
-                    'binding_anchors.'.$anchor->value => ['This role requires an anchor id for '.$anchor->value.'.'],
-                ], 'The given data was invalid.', ['reason' => 'ROLE_ANCHOR_REQUIRED']);
+            if ($parameterKey === '' || isset($resolved[$parameterKey])) {
+                continue;
             }
 
-            $resolved[$anchor->value] = (int) $value;
+            $value = $provided[$parameterKey]
+                ?? $provided[$anchor->value]
+                ?? $provided[strtolower($anchor->value)]
+                ?? null;
+
+            if (! is_numeric($value) || (int) $value <= 0) {
+                throw new ValidationException(
+                    ['binding_anchors.'.$parameterKey => ['This role requires an anchor id for '.$parameterKey.'.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ROLE_ANCHOR_REQUIRED', 'parameter_key' => $parameterKey],
+                );
+            }
+
+            $resolved[$parameterKey] = [
+                'type' => $anchor->value,
+                'id' => (int) $value,
+            ];
         }
 
         return $resolved;
@@ -573,10 +947,18 @@ final class UserAdminController
      */
     private function currentCapabilityCodes(int $userId): array
     {
-        return AuthorityBinding::query()
-            ->where('principal_id', $userId)
-            ->where('valid_from', '<=', $this->clock->now())
-            ->where('valid_to', '>', $this->clock->now())
+        $user = User::query()->whereKey($userId)->first();
+
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        return BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', $userId)
+                ->where('auth_version', (int) $user->auth_version),
+            $this->clock->now()->utc()->toDateString(),
+        )
             ->pluck('capability_code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();

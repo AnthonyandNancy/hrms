@@ -50,6 +50,20 @@ final class CapabilityCatalog
     }
 
     /**
+     * @return list<string>
+     */
+    public function activeCodes(): array
+    {
+        return array_values(array_map(
+            static fn (CapabilityDefinition $definition): string => $definition->code,
+            array_filter(
+                $this->all(),
+                static fn (CapabilityDefinition $definition): bool => $definition->state === 'ACTIVE',
+            ),
+        ));
+    }
+
+    /**
      * @return list<CapabilityDefinition>
      */
     private function build(): array
@@ -57,17 +71,46 @@ final class CapabilityCatalog
         $allFields = [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::CASE, AnchorType::PAYROLL_RUN, AnchorType::COMPANY];
 
         return [
-            new CapabilityDefinition('iam.user.read', 'user', ['read'], [AnchorType::SELF, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Read user accounts within an anchor.'),
+            new CapabilityDefinition('iam.user.read', 'user', ['read'], [AnchorType::SELF, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Read user accounts within an anchor.', nameZh: '读取用户账号', moduleCode: 'IAM', registryRef: 'iam.user.read', protected: true),
             new CapabilityDefinition('iam.user.manage', 'user', ['create', 'update'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Create and update user accounts.'),
             new CapabilityDefinition('iam.role.manage', 'role', ['read', 'create', 'update'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Manage role assignments and templates.'),
             new CapabilityDefinition('iam.binding.manage', 'authority_binding', ['read', 'create', 'delete'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Manage authority bindings.'),
-            new CapabilityDefinition('iam.session.manage', 'session', ['read', 'revoke'], [AnchorType::SELF], FieldProfile::P0_PUBLIC, 'low', null, 'Intrinsic self-service access to the caller own session; cannot be delegated.'),
-            new CapabilityDefinition('iam.audit.read', 'auth_event', ['read', 'export'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', 'identity_audit', 'Read authentication and authorization audit evidence.'),
+            new CapabilityDefinition('iam.session.manage', 'session', ['read', 'revoke'], [AnchorType::SELF], FieldProfile::P0_PUBLIC, 'low', null, 'Intrinsic self-service access to the caller own session; cannot be delegated.', nameZh: '管理本人会话', moduleCode: 'IAM', registryRef: 'iam.session.manage'),
+            new CapabilityDefinition('iam.audit.read', 'auth_event', ['read', 'export'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', 'identity_audit', 'Read authentication and authorization audit evidence.', nameZh: '读取安全审计', moduleCode: 'IAM', registryRef: 'iam.audit.read', protected: true),
 
             new CapabilityDefinition('iam.menu.manage', 'menu', ['create', 'update', 'delete', 'sort'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Manage the code-declared menu tree, ordering and enabled state.'),
-            new CapabilityDefinition('iam.permission.read', 'permission_resource', ['read'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'identity_governance', 'Read permission resources and detect role/page coverage gaps.'),
+            new CapabilityDefinition('iam.permission.read', 'permission_resource', ['read'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'identity_governance', 'Read permission resources and detect role/page coverage gaps.', nameZh: '读取权限目录', moduleCode: 'IAM', registryRef: 'iam.permission.read', protected: true),
             new CapabilityDefinition('iam.scope.manage', 'data_scope', ['create', 'update', 'delete'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'identity_governance', 'Configure whitelisted data scopes and preview their membership.'),
             new CapabilityDefinition('iam.field.manage', 'field_policy', ['create', 'update'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'identity_governance', 'Configure P0-P3 field visibility, masking and export policies.'),
+
+            // V2.7 granular IAM publication capabilities. Legacy coarse codes
+            // remain active until the generated action contract is remapped.
+            new CapabilityDefinition('iam.page.read', 'iam_page', ['read'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'identity_governance', 'Read the published page and action catalog.', nameZh: '读取页面目录', moduleCode: 'IAM', registryRef: 'iam.page.read', protected: true),
+            new CapabilityDefinition('iam.page.create', 'iam_page', ['create'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Create a draft page from the compiled registry.', nameZh: '创建页面', moduleCode: 'IAM', registryRef: 'iam.page.create', protected: true),
+            new CapabilityDefinition('iam.page.update', 'iam_page', ['update'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Update database-owned page presentation fields.', nameZh: '更新页面', moduleCode: 'IAM', registryRef: 'iam.page.update', protected: true),
+            new CapabilityDefinition('iam.page.delete', 'iam_page', ['delete'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Retire a page from the published catalog.', nameZh: '退役页面', moduleCode: 'IAM', registryRef: 'iam.page.delete'),
+            new CapabilityDefinition('iam.page.publish', 'iam_page', ['publish'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Publish a draft page after compiled-resource validation.', nameZh: '发布页面', moduleCode: 'IAM', registryRef: 'iam.page.publish', protected: true),
+            new CapabilityDefinition('iam.page.disable', 'iam_page', ['disable'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Disable access to a published page.', nameZh: '停用页面', moduleCode: 'IAM', registryRef: 'iam.page.disable'),
+            new CapabilityDefinition('iam.page.sync', 'iam_page', ['sync'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Publish the compiled page and action catalog.', nameZh: '同步页面目录', moduleCode: 'IAM', registryRef: 'iam.page.sync', protected: true),
+            new CapabilityDefinition('iam.page.bind-permission', 'iam_page', ['bind'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Bind a page or action to a compiled capability.', nameZh: '绑定页面权限', moduleCode: 'IAM', registryRef: 'iam.page.bind-permission', protected: true),
+            new CapabilityDefinition('iam.permission.create', 'permission_resource', ['create'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Register a permission resource from the compiled whitelist.', nameZh: '创建权限资源', moduleCode: 'IAM', registryRef: 'iam.permission.create', protected: true),
+            new CapabilityDefinition('iam.permission.update', 'permission_resource', ['update'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Update permission resource presentation metadata.', nameZh: '更新权限资源', moduleCode: 'IAM', registryRef: 'iam.permission.update', protected: true),
+            new CapabilityDefinition('iam.permission.retire', 'permission_resource', ['retire'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Retire a permission resource without deleting history.', nameZh: '退役权限资源', moduleCode: 'IAM', registryRef: 'iam.permission.retire', protected: true),
+            new CapabilityDefinition('iam.permission.activate', 'permission_resource', ['activate'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Activate a previously retired permission resource.', nameZh: '启用权限资源', moduleCode: 'IAM', registryRef: 'iam.permission.activate', protected: true),
+            new CapabilityDefinition('iam.role.read', 'role', ['read'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'identity_governance', 'Read roles and their explicit authority grants.', nameZh: '读取角色', moduleCode: 'IAM', registryRef: 'iam.role.read', protected: true),
+            new CapabilityDefinition('iam.role.create', 'role', ['create'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Create an ordinary editable role.', nameZh: '创建角色', moduleCode: 'IAM', registryRef: 'iam.role.create'),
+            new CapabilityDefinition('iam.role.update', 'role', ['update'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Update an ordinary editable role.', nameZh: '更新角色', moduleCode: 'IAM', registryRef: 'iam.role.update'),
+            new CapabilityDefinition('iam.role.delete', 'role', ['delete'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Retire an unassigned ordinary role.', nameZh: '退役角色', moduleCode: 'IAM', registryRef: 'iam.role.delete'),
+            new CapabilityDefinition('iam.role.copy', 'role', ['copy'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Copy an ordinary role into a new editable role.', nameZh: '复制角色', moduleCode: 'IAM', registryRef: 'iam.role.copy'),
+            new CapabilityDefinition('iam.role.authorize', 'role', ['authorize'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'identity_governance', 'Replace a role page, action, scope and field authorization atomically.', nameZh: '角色授权', moduleCode: 'IAM', registryRef: 'iam.role.authorize', protected: true),
+            new CapabilityDefinition('iam.role.assign-users', 'role', ['assign'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'identity_governance', 'Assign and revoke role bindings for users.', nameZh: '分配角色用户', moduleCode: 'IAM', registryRef: 'iam.role.assign-users', protected: true),
+            new CapabilityDefinition('iam.user.create', 'user', ['create'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Create an IAM user account explicitly.', nameZh: '创建用户', moduleCode: 'IAM', registryRef: 'iam.user.create'),
+            new CapabilityDefinition('iam.user.update', 'user', ['update'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Update an IAM user account.', nameZh: '更新用户', moduleCode: 'IAM', registryRef: 'iam.user.update'),
+            new CapabilityDefinition('iam.user.disable', 'user', ['disable'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Disable an IAM user account while preserving history.', nameZh: '停用用户', moduleCode: 'IAM', registryRef: 'iam.user.disable'),
+            new CapabilityDefinition('iam.user.reset-password', 'user', ['reset-password'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'critical', 'identity_governance', 'Reset an IAM user password through the audited management flow.', nameZh: '重置用户密码', moduleCode: 'IAM', registryRef: 'iam.user.reset-password'),
+            new CapabilityDefinition('iam.user.assign-roles', 'user', ['assign-roles'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'identity_governance', 'Assign roles to an IAM user in one transaction.', nameZh: '分配用户角色', moduleCode: 'IAM', registryRef: 'iam.user.assign-roles', protected: true),
+            new CapabilityDefinition('iam.user.revoke-session', 'user', ['revoke-session'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'identity_governance', 'Revoke an IAM user session.', nameZh: '撤销用户会话', moduleCode: 'IAM', registryRef: 'iam.user.revoke-session'),
+            new CapabilityDefinition('iam.audit.export', 'auth_event', ['export'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', 'identity_audit', 'Export authentication and authorization audit evidence.', nameZh: '导出安全审计', moduleCode: 'IAM', registryRef: 'iam.audit.export', protected: true),
 
             new CapabilityDefinition('org.unit.read', 'org_unit', ['read'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', null, 'Read organization units.'),
             new CapabilityDefinition('org.unit.manage', 'org_unit', ['create', 'update', 'delete'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', null, 'Manage organization units.'),
@@ -136,7 +179,6 @@ final class CapabilityCatalog
             new CapabilityDefinition('time.overtime.settle', 'overtime_settlement', ['settle', 'reverse'], [AnchorType::PAYROLL_RUN, AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'payroll_publish', 'Settle overtime through pay or time-off and reverse an erroneous settlement.'),
             new CapabilityDefinition('time.travel.read', 'travel_request', ['read'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', null, 'Read business-travel requests, changes and reports.'),
             new CapabilityDefinition('time.travel.request', 'travel_request', ['create', 'update', 'cancel'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P0_PUBLIC, 'low', null, 'Create, change or cancel business-travel requests for an explicit authorized subject.'),
-            new CapabilityDefinition('time.travel.manage', 'travel_request', ['create', 'update', 'approve'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'time_travel', 'Manage travel policies, approvals and department travel statistics.'),
             new CapabilityDefinition('time.travel.expense', 'travel_expense', ['create', 'update'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', 'time_travel', 'Register travel expenses and receipts against a budget.'),
 
             new CapabilityDefinition('payroll.report.read', 'payroll_run', ['read', 'report'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', null, 'Read aggregate payroll reports for the company.'),
@@ -190,15 +232,14 @@ final class CapabilityCatalog
             new CapabilityDefinition('engagement.notice.export', 'notice', ['export'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'notice_publish', 'Export notice read rates and acknowledgement details.'),
             new CapabilityDefinition('notification.read', 'notification', ['read'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'low', null, 'Read in-app notifications and delivery status.'),
             new CapabilityDefinition('engagement.notification.read', 'notification', ['read'], [AnchorType::SELF], FieldProfile::P1_INTERNAL, 'low', null, 'Legacy route code for reading the caller own in-app notifications; same semantics as notification.read.'),
-            new CapabilityDefinition('notification.manage', 'notification_template', ['create', 'update', 'retry'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'high', 'notification_admin', 'Manage notification templates and retry failed delivery attempts.'),
 
             new CapabilityDefinition('reporting.dashboard.read', 'dashboard', ['read'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', null, 'Read role-scoped dashboards.'),
             new CapabilityDefinition('reporting.export', 'report', ['export'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'high', null, 'Export reports with a field whitelist and row cap.'),
             new CapabilityDefinition('reporting.export.read', 'export_job', ['read'], [AnchorType::SELF, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', null, 'Read export job history with hashes, field whitelists and audit trail.'),
 
             new CapabilityDefinition('reporting.report.read', 'report', ['read'], [AnchorType::SELF, AnchorType::MANAGED, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'medium', null, 'Read report definitions and execute authorized report views.'),
-            new CapabilityDefinition('reporting.report.create', 'report', ['create', 'update'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'report_create', 'Build and save custom report definitions from approved dimensions and metrics.'),
             new CapabilityDefinition('reporting.subscription.manage', 'report_subscription', ['create', 'update', 'delete'], [AnchorType::SELF, AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'report_create', 'Create, pause or remove report subscriptions owned by the caller or role.'),
+            new CapabilityDefinition('platform.settings.read', 'system_setting', ['read'], [AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'low', null, 'Read dictionaries, global parameters, company profile and file classifications.'),
             new CapabilityDefinition('system.settings.manage', 'system_setting', ['create', 'update', 'delete'], [AnchorType::COMPANY], FieldProfile::P2_SENSITIVE, 'critical', 'system_config', 'Manage dictionaries, global parameters, file classifications and access policy.'),
             // ---- V1.1 gap-completion capabilities (ADR-0028, Spec 5.3.1) ----
             new CapabilityDefinition('org.position.qualification.manage', 'position_qualification', ['create', 'update', 'delete'], [AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE, AnchorType::COMPANY], FieldProfile::P1_INTERNAL, 'medium', 'org_position', 'Version and retire position qualification requirements.'),

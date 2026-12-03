@@ -7,11 +7,39 @@ import {
 } from '@/router/registry'
 
 describe('V1.1 controlled page registry', () => {
-  it('registers the V2.3 consolidated 37-page model', () => {
-    expect(PAGE_REGISTRY).toHaveLength(37)
+  it('registers the V2.7 38-page model derived from registry data', () => {
+    expect(PAGE_REGISTRY).toHaveLength(38)
     expect(PAGE_REGISTRY.filter((page) => page.layer === 'business')).toHaveLength(23)
-    expect(PAGE_REGISTRY.filter((page) => page.layer === 'platform')).toHaveLength(10)
+    expect(PAGE_REGISTRY.filter((page) => page.layer === 'platform')).toHaveLength(11)
     expect(PAGE_REGISTRY.filter((page) => page.layer === 'base')).toHaveLength(4)
+    expect(PAGE_REGISTRY.filter((page) => page.layer === 'base').length
+      + PAGE_REGISTRY.filter((page) => page.layer === 'business').length
+      + PAGE_REGISTRY.filter((page) => page.layer === 'platform').length).toBe(PAGE_REGISTRY.length)
+  })
+
+  it('keeps the page and permission entry points distinct with dedicated capabilities and actions', () => {
+    const pages = pageByName('system-pages')
+    const permissions = pageByName('system-permissions')
+    expect(pages?.path).toBe('/system/pages')
+    expect(pages?.capability).toBe('iam.page.read')
+    expect(pages?.actions.map((action) => action.key)).toEqual([
+      'system.pages.configure-permissions',
+      'system.pages.create',
+      'system.pages.delete',
+      'system.pages.disable',
+      'system.pages.publish',
+      'system.pages.sync',
+      'system.pages.update',
+    ])
+    expect(permissions?.path).toBe('/system/permissions')
+    expect(permissions?.capability).toBe('iam.permission.read')
+    expect(permissions?.actions.map((action) => action.key)).toEqual([
+      'system.permissions.activate',
+      'system.permissions.bind-page',
+      'system.permissions.create',
+      'system.permissions.retire',
+      'system.permissions.update',
+    ])
   })
 
   it('has a unique path and route name for every page', () => {
@@ -40,7 +68,7 @@ describe('V1.1 controlled page registry', () => {
     expect(pageByName('hr-employees')).not.toBe(pageByName('employee-detail'))
   })
 
-  it('covers the V2.3 menu groups after module folds', () => {
+  it('covers the V2.7 menu groups after module folds', () => {
     const groups = new Set(
       PAGE_REGISTRY
         .filter((page) => page.layer === 'business' && page.menu !== null)

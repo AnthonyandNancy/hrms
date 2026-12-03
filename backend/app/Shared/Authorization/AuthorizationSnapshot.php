@@ -16,15 +16,15 @@ use Illuminate\Support\Facades\DB;
  * auth_version.
  *
  * auth_version is a snapshot generation, not a session-revocation counter.
- * Copying only the row that triggered a change silently drops every other
- * grant: the historical "password change revokes all capabilities" defect.
- * This service locks the subject and copies all currently effective bindings
- * and roles forward in the same transaction, preserving history.
+ * Role-derived authority is never copied as rows: only current role
+ * assignments/anchors and non-role bindings move forward, then the single
+ * RoleAuthorityPlanner regenerates ROLE rows for the target generation.
  */
 final class AuthorizationSnapshot
 {
     public function __construct(
         private readonly Clock $clock,
+        private readonly RoleAuthorityPlanner $planner,
         private readonly AuditRecorder $audit,
     ) {}
 
@@ -39,8 +39,11 @@ final class AuthorizationSnapshot
             $fromVersion = (int) $locked->auth_version;
             $toVersion = $fromVersion + 1;
 
-            $this->copyEffectiveBindings($locked, $fromVersion, $toVersion);
             $this->copyEffectiveRoles($locked, $fromVersion, $toVersion);
+            $this->copyScheduledRoles($locked, $fromVersion, $toVersion);
+            $this->copyDirectBindings($locked, $fromVersion, $toVersion);
+            $rolePlan = $this->planner->planForVersion($locked, $toVersion);
+            $this->insertRoleBindings($locked, $toVersion, $rolePlan['rows']);
 
             $locked->forceFill(['auth_version' => $toVersion])->save();
 
@@ -53,6 +56,7 @@ final class AuthorizationSnapshot
                     'from_version' => $fromVersion,
                     'to_version' => $toVersion,
                     'reason' => $reason,
+                    'role_binding_count' => count($rolePlan['rows']),
                 ],
             );
 
@@ -127,38 +131,139 @@ final class AuthorizationSnapshot
         });
     }
 
-    private function copyEffectiveBindings(User $user, int $fromVersion, int $toVersion): void
+    /**
+     * Copy only effective assignments and their selected anchors. The planner
+     * remains the sole authority on which role grants become effective rows.
+     */
+    private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): void
     {
-        $now = $this->clock->now();
+        foreach ($this->planner->effectiveUserRoles($user, $fromVersion) as $role) {
+            $copy = $role->replicate();
+            $copy->auth_version = $toVersion;
+            $copy->save();
 
-        AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
+            foreach ($role->anchors as $anchor) {
+                $anchorCopy = $anchor->replicate();
+                $anchorCopy->user_role_id = (int) $copy->id;
+                $anchorCopy->save();
+            }
+        }
+    }
+
+    /**
+     * Preserve scheduled role assignments across a generation change without
+     * making them effective early. The planner still selects only assignments
+     * effective on the current business date; it will rebuild the authority
+     * rows once the scheduled window starts.
+     */
+    private function copyScheduledRoles(User $user, int $fromVersion, int $toVersion): void
+    {
+        $utcDate = $this->clock->now()->utc()->toDateString();
+        $rows = UserRole::query()
+            ->where('user_id', (int) $user->id)
             ->where('auth_version', $fromVersion)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '>=', BindingValidity::nextDayStart($utcDate))
+            ->where(static function ($query): void {
+                $query->whereNull('valid_to')->orWhereColumn('valid_to', '>', 'valid_from');
+            })
+            ->whereHas('role', static function ($query) use ($utcDate): void {
+                $query->where('status', 'ACTIVE')
+                    ->where(static function ($expiry): void {
+                        $expiry->whereNull('expires_at')
+                            ->orWhereColumn('expires_at', '>', 'user_roles.valid_from');
+                    })
+                    ->where(static fn ($expiry) => BindingValidity::whereRoleActiveOn($expiry, $utcDate));
+            })
+            ->with('anchors')
             ->orderBy('id')
+            ->get();
+
+        foreach ($rows as $role) {
+            $copy = $role->replicate();
+            $copy->auth_version = $toVersion;
+            $copy->save();
+
+            foreach ($role->anchors as $anchor) {
+                $anchorCopy = $anchor->replicate();
+                $anchorCopy->user_role_id = (int) $copy->id;
+                $anchorCopy->save();
+            }
+        }
+    }
+
+    /**
+     * Copy direct/manual/CLI/break-glass authority only. ROLE rows are never
+     * trusted, even when they carry a source binding key.
+     */
+    private function copyDirectBindings(User $user, int $fromVersion, int $toVersion): void
+    {
+        $utcDate = $this->clock->now()->utc()->toDateString();
+
+        BindingValidity::whereActiveOn(
+            AuthorityBinding::query()
+                ->where('principal_id', (int) $user->id)
+                ->where('auth_version', $fromVersion),
+            $utcDate,
+        )
+            ->orderBy('id')
+            ->get()
             ->each(function (AuthorityBinding $binding) use ($toVersion): void {
+                if (strtoupper((string) $binding->source_type) === 'ROLE') {
+                    return;
+                }
+
                 $copy = $binding->replicate();
+                $sourceKey = (string) $binding->source_binding_key;
+
+                if (strtoupper((string) $binding->source_type) === 'MANUAL' && $sourceKey === '') {
+                    $sourceKey = $this->deterministicManualSourceKey($binding);
+                }
+
                 $copy->auth_version = $toVersion;
+                $copy->source_binding_key = $sourceKey;
                 $copy->last_used_at = null;
                 $copy->save();
             });
     }
 
-    private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): void
+    /**
+     * @param  array<string, array<string, mixed>>  $rows
+     */
+    private function insertRoleBindings(User $user, int $version, array $rows): void
     {
-        $now = $this->clock->now();
+        foreach ($rows as $row) {
+            AuthorityBinding::query()->create([
+                'principal_id' => (int) $user->id,
+                'capability_code' => (string) $row['capability_code'],
+                'anchor_type' => (string) $row['anchor_type'],
+                'anchor_id' => $row['anchor_id'] === null ? null : (int) $row['anchor_id'],
+                'anchor_key' => (int) $row['anchor_key'],
+                'field_profile' => (string) $row['field_profile'],
+                'purpose_code' => (string) $row['purpose_code'],
+                'valid_from' => $row['valid_from'],
+                'valid_to' => $row['valid_to'],
+                'source_type' => 'ROLE',
+                'source_id' => (int) $row['source_id'],
+                'source_binding_key' => (string) $row['source_binding_key'],
+                'auth_version' => $version,
+                'created_at' => $row['created_at'],
+            ]);
+        }
+    }
 
-        UserRole::query()
-            ->where('user_id', (int) $user->id)
-            ->where('auth_version', $fromVersion)
-            ->where('valid_from', '<=', $now)
-            ->where('valid_to', '>', $now)
-            ->orderBy('id')
-            ->each(function (UserRole $role) use ($toVersion): void {
-                $copy = $role->replicate();
-                $copy->auth_version = $toVersion;
-                $copy->save();
-            });
+    private function deterministicManualSourceKey(AuthorityBinding $binding): string
+    {
+        $identity = implode('|', [
+            (int) $binding->principal_id,
+            (string) $binding->capability_code,
+            strtoupper((string) $binding->anchor_type),
+            (int) $binding->anchor_key,
+            $binding->valid_from->format('Y-m-d H:i:s'),
+            $binding->valid_to?->format('Y-m-d H:i:s') ?? 'NULL',
+        ]);
+
+        return 'M'.strtoupper(substr(hash('sha256', $identity), 0, 25));
     }
 }

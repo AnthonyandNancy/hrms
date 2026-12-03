@@ -4,12 +4,31 @@ import { PAGE_REGISTRY } from '@/router/registry'
 import {
   NAVIGATION,
   buildMenu,
+  navigationFromServer,
   can,
   firstAllowedPath,
   visibleCaseActions,
   visibleNavigation,
+  visibleNavigationFromProjection,
 } from '@/router/navigation'
+import { normalisePermissionsProjection } from '@/api/contracts'
 import type { PageSpec } from '@/shared/navigation/pageModel'
+
+type NavigationTreeLike = {
+  kind?: string
+  key: string
+  label: string
+  path: string
+  icon: string
+  order: number
+  navKey?: string
+  capability?: string
+  children?: readonly NavigationTreeLike[]
+}
+
+function flattenMenuTree(nodes: readonly NavigationTreeLike[]): NavigationTreeLike[] {
+  return nodes.flatMap((node) => [node, ...flattenMenuTree(node.children ?? [])])
+}
 
 function menuPage(overrides: Pick<PageSpec, 'name' | 'path' | 'menu'> & Partial<PageSpec>): PageSpec {
   return {
@@ -40,7 +59,7 @@ describe('capability-driven navigation', () => {
     const system = visibleNavigation(['iam.user.read']).find((item) => item.group === 'system')
     expect(system?.children.some((child) => child.path === '/system/users')).toBe(true)
 
-    const roleManager = visibleNavigation(['iam.role.manage']).find((item) => item.group === 'system')
+    const roleManager = visibleNavigation(['iam.role.read']).find((item) => item.group === 'system')
     expect(roleManager?.children.some((child) => child.path === '/system/roles')).toBe(true)
     expect(visibleNavigation(['random.capability']).find((item) => item.group === 'system')).toBeUndefined()
   })
@@ -256,15 +275,335 @@ describe('menu-only navigation model', () => {
     expect(menu.flatMap((group) => group.pages.map((page) => page.name))).not.toContain('login')
   })
 
-  it('derives the effective menu from the V2.3 37-entry registry without dropping menu groups', () => {
+  it('derives the effective menu from the V2.7 38-entry registry without dropping menu groups', () => {
     const menu = buildMenu(PAGE_REGISTRY)
     const children = menu.flatMap((group) => group.pages)
 
     // ADR-0035: seven create/edit/archive form routes became workspace actions.
-    expect(PAGE_REGISTRY).toHaveLength(37)
-    expect(children).toHaveLength(26)
+    expect(PAGE_REGISTRY).toHaveLength(38)
+    expect(children).toHaveLength(27)
     expect(menu).toHaveLength(17)
     expect(new Set(children.map((page) => page.name)).size).toBe(children.length)
     expect(children.every((page) => page.menu !== null)).toBe(true)
+    expect(children.some((page) => page.name === 'system-pages')).toBe(true)
+    expect(children.some((page) => page.name === 'system-permissions')).toBe(true)
+  })
+})
+
+describe('server navigation adapter', () => {
+  it('keeps server labels, routes and visible membership without static grouping inference', () => {
+    const page = { kind: 'page' as const, key: 'custom', page_code: 'custom', path: '/custom', label: '服务器菜单标题', icon: 'Lock', order: 3, capability: 'unrelated.capability' }
+    const directory = { kind: 'directory' as const, key: 'CUSTOM', label: '服务端自定义分组', path: '/custom', icon: 'Lock', order: 11, expandable: true, pages: [], children: [page] }
+    const navigation = navigationFromServer([directory])
+    expect(navigation).toHaveLength(1)
+    expect(navigation[0]).toMatchObject({
+      kind: 'directory',
+      key: 'CUSTOM',
+      label: '服务端自定义分组',
+      path: '/custom',
+      icon: 'Lock',
+      order: 11,
+      children: [{
+        kind: 'page',
+        key: 'custom',
+        label: '服务器菜单标题',
+        path: '/custom',
+        icon: 'Lock',
+        order: 3,
+        capability: 'unrelated.capability',
+      }],
+    })
+  })
+
+  it('preserves recursive server directory depth and server ordering', () => {
+    const first = { kind: 'page' as const, key: 'first-page', page_code: 'first-page', path: '/first', label: '第一页', icon: 'Document', order: 2, capability: 'first.read' }
+    const second = { kind: 'page' as const, key: 'second-page', page_code: 'second-page', path: '/second', label: '第二页', icon: 'Lock', order: 1, capability: 'second.read' }
+    const nested = { kind: 'directory' as const, key: 'NESTED', label: '服务端嵌套目录', path: '/second', icon: 'Share', order: 20, expandable: true, pages: [], children: [first, second] }
+    const root = { kind: 'directory' as const, key: 'ROOT', label: '服务端根目录', path: '/', icon: 'Menu', order: 5, expandable: true, pages: [], children: [nested] }
+
+    const navigation = navigationFromServer([root])
+    expect(navigation[0]).toMatchObject({ kind: 'directory', key: 'ROOT', label: '服务端根目录', order: 5 })
+    expect(navigation[0]?.children?.[0]).toMatchObject({ kind: 'directory', key: 'NESTED', label: '服务端嵌套目录', order: 20 })
+    expect(navigation[0]?.children?.[0]?.children?.map((node) => node.path)).toEqual(['/second', '/first'])
+  })
+})
+
+describe('canonical V2.7 menu projection', () => {
+  it('preserves mixed directory/page identity and canonical order', () => {
+    const page = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      id: order,
+      page_code: pageCode,
+      path,
+      label,
+      name_zh: label,
+      menu_group: '系统管理',
+      menu_label: label,
+      icon: 'Lock',
+      order,
+      sort_order: order,
+      menu_visible: true,
+      state: 'ACTIVE',
+      required_read_code: capability,
+      required_capability: capability,
+    })
+    const child = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      key: pageCode,
+      page_code: pageCode,
+      path,
+      label,
+      icon: 'Lock',
+      order,
+      capability,
+    })
+
+    const projection = normalisePermissionsProjection({
+      catalog_version: 5,
+      auth_version: 2,
+      accessible_pages: [
+        page('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
+        page('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101),
+        page('system-audit', '/system/audit', '审计日志', 'iam.audit.read', 104),
+      ],
+      menus: [{
+        key: 'SYSTEM',
+        label: '系统管理',
+        path: '/system/users',
+        icon: 'Lock',
+        order: 100,
+        expandable: true,
+        pages: [child('system-users', '/system/users', '用户管理', 'iam.user.read', 100)],
+        children: [
+          child('system-audit', '/system/audit', '审计日志', 'iam.audit.read', 104),
+          {
+            key: 'SYSTEM_SECURITY',
+            label: '安全管理',
+            path: '/system/roles',
+            icon: 'Lock',
+            order: 101,
+            expandable: true,
+            pages: [child('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101)],
+            children: [child('system-roles', '/system/roles', '角色管理', 'iam.role.read', 101)],
+          },
+          child('system-users', '/system/users', '用户管理', 'iam.user.read', 100),
+        ],
+      }],
+      page_actions: {},
+      grants: [],
+      action_codes: ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
+      actions: ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
+      denied: [],
+      field_capabilities: [],
+      scope_labels: [],
+      action_definitions: {},
+      wildcard: false,
+    })
+
+    const directory = projection.menus[0]
+    expect(directory?.kind).toBe('directory')
+    if (directory?.kind !== 'directory') throw new Error('expected a canonical menu directory')
+    const nested = directory.children.find((entry) => entry.kind === 'directory' && entry.key === 'SYSTEM_SECURITY')
+    expect(nested?.kind).toBe('directory')
+    const audit = directory.children.find((entry) => entry.kind === 'page' && entry.page_code === 'system-audit')
+    expect(audit).toMatchObject({
+      kind: 'page',
+      page_code: 'system-audit',
+      path: '/system/audit',
+      capability: 'iam.audit.read',
+      order: 104,
+    })
+
+    const all = visibleNavigationFromProjection(
+      ['iam.user.read', 'iam.role.read', 'iam.audit.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    expect(all).toHaveLength(1)
+    const system = all[0]
+    expect(system).toMatchObject({
+      kind: 'directory',
+      key: 'SYSTEM',
+      label: '系统管理',
+      path: '/system/users',
+      icon: 'Lock',
+      order: 100,
+    })
+    expect(system?.children?.map((entry) => ({
+      kind: entry.kind,
+      key: entry.key,
+      path: entry.path,
+      navKey: entry.navKey,
+    }))).toEqual([
+      { kind: 'page', key: 'system-users', path: '/system/users', navKey: 'system-users' },
+      { kind: 'directory', key: 'SYSTEM_SECURITY', path: '/system/roles', navKey: 'SYSTEM_SECURITY' },
+      { kind: 'page', key: 'system-audit', path: '/system/audit', navKey: 'system-audit' },
+    ])
+    const security = system?.children?.find((entry) => entry.key === 'SYSTEM_SECURITY')
+    expect(security).toMatchObject({
+      kind: 'directory',
+      label: '安全管理',
+      path: '/system/roles',
+      icon: 'Lock',
+      order: 101,
+    })
+    expect(security?.children?.[0]).toMatchObject({
+      kind: 'page',
+      key: 'system-roles',
+      page_code: 'system-roles',
+      label: '角色管理',
+      path: '/system/roles',
+      icon: 'Lock',
+      order: 101,
+      capability: 'iam.role.read',
+      navKey: 'system-roles',
+    })
+    expect(flattenMenuTree(all).filter((entry) => entry.kind === 'page').map((entry) => entry.path))
+      .toEqual(['/system/users', '/system/roles', '/system/audit'])
+
+    const auditOnly = visibleNavigationFromProjection(
+      ['iam.audit.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    expect(auditOnly).toHaveLength(1)
+    expect(auditOnly[0]?.children?.map((entry) => entry.path)).toEqual(['/system/audit'])
+    expect(auditOnly[0]?.children?.[0]).toMatchObject({ kind: 'page', navKey: 'system-audit' })
+  })
+
+  it('applies stable page registry overrides before custom directory labels', () => {
+    const page = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+      menuGroup: string | null,
+    ): Record<string, unknown> => ({
+      id: order,
+      page_code: pageCode,
+      path,
+      label,
+      name_zh: label,
+      menu_group: menuGroup,
+      menu_label: label,
+      icon: 'Lock',
+      order,
+      sort_order: order,
+      menu_visible: true,
+      state: 'ACTIVE',
+      required_read_code: capability,
+      required_capability: capability,
+    })
+    const child = (
+      pageCode: string,
+      path: string,
+      label: string,
+      capability: string,
+      order: number,
+    ): Record<string, unknown> => ({
+      key: pageCode,
+      page_code: pageCode,
+      path,
+      label,
+      icon: 'Lock',
+      order,
+      capability,
+    })
+
+    const projection = normalisePermissionsProjection({
+      catalog_version: 5,
+      auth_version: 2,
+      accessible_pages: [
+        page('benefits', '/benefits', '福利', 'benefit.read', 110, '自定义导航'),
+        page('notifications', '/notifications', '通知', 'notification.read', 113, '自定义导航'),
+        page('synthetic-payroll-page', '/synthetic-payroll', '自定义薪资页', 'synthetic.payroll.read', 120, '薪资管理'),
+        page('synthetic-directory-page', '/synthetic-directory', '目录回退页', 'synthetic.directory.read', 121, null),
+      ],
+      menus: [
+        {
+          key: 'CUSTOM_NAVIGATION',
+          label: '自定义导航',
+          path: '/benefits',
+          icon: 'Lock',
+          order: 100,
+          expandable: true,
+          pages: [],
+          children: [
+            child('benefits', '/benefits', '福利', 'benefit.read', 110),
+            child('notifications', '/notifications', '通知', 'notification.read', 113),
+            child('synthetic-payroll-page', '/synthetic-payroll', '自定义薪资页', 'synthetic.payroll.read', 120),
+          ],
+        },
+        {
+          key: 'CUSTOM_DIRECTORY_FALLBACK',
+          label: '薪资管理',
+          path: '/synthetic-directory',
+          icon: 'Money',
+          order: 101,
+          expandable: true,
+          pages: [],
+          children: [
+            child('synthetic-directory-page', '/synthetic-directory', '目录回退页', 'synthetic.directory.read', 121),
+          ],
+        },
+      ],
+      page_actions: {},
+      grants: [],
+      action_codes: ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      actions: ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      denied: [],
+      field_capabilities: [],
+      scope_labels: [],
+      action_definitions: {},
+      wildcard: false,
+    })
+
+    const navigation = visibleNavigationFromProjection(
+      ['benefit.read', 'notification.read', 'synthetic.payroll.read', 'synthetic.directory.read'],
+      projection.accessible_pages,
+      projection.menus,
+    )
+    expect(navigation.map((node) => ({
+      kind: node.kind,
+      key: node.key,
+      label: node.label,
+      path: node.path,
+      icon: node.icon,
+      order: node.order,
+    }))).toEqual([
+      { kind: 'directory', key: 'CUSTOM_NAVIGATION', label: '自定义导航', path: '/benefits', icon: 'Lock', order: 100 },
+      { kind: 'directory', key: 'CUSTOM_DIRECTORY_FALLBACK', label: '薪资管理', path: '/synthetic-directory', icon: 'Money', order: 101 },
+    ])
+    expect(navigation[0]?.children?.map((entry) => ({
+      key: entry.key,
+      label: entry.label,
+      path: entry.path,
+      icon: entry.icon,
+      order: entry.order,
+      navKey: entry.navKey,
+    }))).toEqual([
+      { key: 'benefits', label: '福利', path: '/benefits', icon: 'Lock', order: 110, navKey: 'benefits' },
+      { key: 'notifications', label: '通知', path: '/notifications', icon: 'Lock', order: 113, navKey: 'notifications' },
+      { key: 'synthetic-payroll-page', label: '自定义薪资页', path: '/synthetic-payroll', icon: 'Lock', order: 120, navKey: 'synthetic-payroll-page' },
+    ])
+    expect(navigation[1]?.children?.[0]).toMatchObject({
+      key: 'synthetic-directory-page',
+      label: '目录回退页',
+      path: '/synthetic-directory',
+      icon: 'Lock',
+      order: 121,
+      navKey: 'synthetic-directory-page',
+    })
   })
 })

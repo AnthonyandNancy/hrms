@@ -54,6 +54,11 @@ return [
         'super_admin_max_hours' => 24,
     ],
 
+    'catalog' => [
+        'lock_ttl_seconds' => (int) env('IAM_CATALOG_LOCK_TTL_SECONDS', 60),
+        'lock_wait_seconds' => (int) env('IAM_CATALOG_LOCK_WAIT_SECONDS', 10),
+    ],
+
     'demo_password_env' => 'DEMO_SEED_PASSWORD',
     'demo_seed_password' => env('DEMO_SEED_PASSWORD'),
 ];

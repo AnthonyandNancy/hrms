@@ -127,7 +127,10 @@ final class RolePageAssignmentCatalog
 
         $rolePages = [];
         $rolePages['SUPER_ADMIN'] = array_values($pageCodes);
-        $rolePages['SYSTEM_ADMIN'] = array_values($pageCodes);
+        $rolePages['SYSTEM_ADMIN'] = [
+            'account', 'system-audit', 'system-pages', 'system-permissions',
+            'system-roles', 'system-settings', 'system-users', 'workspace',
+        ];
         $rolePages['HR_ADMIN'] = [
             'account', 'attendance', 'benefits', 'dashboard', 'employee-detail',
             'hr-contracts', 'hr-contracts-by-id', 'hr-departments', 'hr-employees', 'hr-movements',

@@ -101,6 +101,13 @@ async function mountDetail(capabilities: string[] = ALL_CAPABILITIES, path = '/r
   setActivePinia(pinia)
   const session = useSessionStore()
   session.capabilities = capabilities
+  session.pageActions = {
+    'recruitment-candidates-by-id': [
+      'recruitmentCandidateCommunicationsStore',
+      'recruitmentCandidateEvaluationsStore',
+      'recruitmentInterviewsStore',
+    ],
+  }
   session.status = 'authenticated'
   const router = createRouter({
     history: createMemoryHistory(),

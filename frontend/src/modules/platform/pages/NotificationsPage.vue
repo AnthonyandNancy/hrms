@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { RouterLink } from 'vue-router'
+import ActionGate from '@/components/ActionGate.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
@@ -289,16 +290,21 @@ onMounted(() => {
   >
     <template #actions>
       <el-button plain :disabled="loading || markingAll" @click="retry">刷新</el-button>
-      <el-button
+      <ActionGate
         v-if="canRead && unreadCount > 0 && filter !== 'read'"
-        type="primary"
-        plain
-        :loading="markingAll"
-        data-testid="notification-mark-all-read"
-        @click="markAllRead"
+        page-code="notifications"
+        action-key="engagementNotificationsRead"
       >
-        全部标记已读
-      </el-button>
+        <el-button
+          type="primary"
+          plain
+          :loading="markingAll"
+          data-testid="notification-mark-all-read"
+          @click="markAllRead"
+        >
+          全部标记已读
+        </el-button>
+      </ActionGate>
     </template>
 
     <section v-if="!canRead" class="panel" data-testid="notification-forbidden">
@@ -437,17 +443,22 @@ onMounted(() => {
                 {{ openingNoticeId === item.id ? '正在读取公告…' : '查看公告' }}
               </el-button>
               <RouterLink v-else-if="item.link !== null" :to="item.link" class="notification-link">查看关联对象</RouterLink>
-              <el-button
+              <ActionGate
                 v-if="item.valid && !item.read"
-                text
-                size="small"
-                :loading="marking === item.id"
-                :disabled="markingAll"
-                :data-testid="`notification-mark-read-${item.id}`"
-                @click="markRead(item)"
+                page-code="notifications"
+                action-key="engagementNotificationsRead"
               >
-                标记已读
-              </el-button>
+                <el-button
+                  text
+                  size="small"
+                  :loading="marking === item.id"
+                  :disabled="markingAll"
+                  :data-testid="`notification-mark-read-${item.id}`"
+                  @click="markRead(item)"
+                >
+                  标记已读
+                </el-button>
+              </ActionGate>
             </div>
           </li>
         </ul>

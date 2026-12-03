@@ -89,7 +89,7 @@ describe('V2.3 cluster metadata', () => {
     const registry = readFileSync(resolve(root, 'frontend/src/router/registry.ts'), 'utf8')
     const clusters = [...registry.matchAll(/\{cluster: '(K(?:[1-9]|1[0-2]))'/g)].map((match) => match[1])
 
-    expect(clusters).toHaveLength(9)
+    expect(clusters).toHaveLength(10)
     expect(new Set(clusters)).toEqual(new Set(['K5', 'K8', 'K10', 'K11']))
   })
 })

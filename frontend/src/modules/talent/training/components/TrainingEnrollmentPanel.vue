@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import ActionGate from '@/components/ActionGate.vue'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -248,9 +249,11 @@ watch(() => props.selectedProgramId, () => void load())
       </div>
       <div class="training-panel__header-actions">
         <span v-if="remaining !== null" class="training-panel__meta">剩余 {{ remaining }} / 容量 {{ sessionRow?.capacity ?? '—' }}</span>
-        <el-button v-if="canRead" type="primary" class="training-panel__primary" data-testid="training-enroll-open" @click="openEnroll">
-          报名
-        </el-button>
+        <ActionGate page-code="training" action-key="trainingEnrollmentsStore">
+          <el-button v-if="canRead" type="primary" class="training-panel__primary" data-testid="training-enroll-open" @click="openEnroll">
+            报名
+          </el-button>
+        </ActionGate>
       </div>
     </header>
 
@@ -307,7 +310,9 @@ watch(() => props.selectedProgramId, () => void load())
       </BusinessForm>
       <template #footer>
         <el-button @click="enrollOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-enroll-submit" @click="submitEnrollment">确认报名</el-button>
+        <ActionGate page-code="training" action-key="trainingEnrollmentsStore">
+          <el-button type="primary" :loading="submitting" data-testid="training-enroll-submit" @click="submitEnrollment">确认报名</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
 
@@ -336,7 +341,9 @@ watch(() => props.selectedProgramId, () => void load())
       </BusinessForm>
       <template #footer>
         <el-button @click="completeOpen = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" data-testid="training-complete-submit" @click="submitCompletion">确认登记</el-button>
+        <ActionGate page-code="training" action-key="trainingEnrollmentsComplete">
+          <el-button type="primary" :loading="submitting" data-testid="training-complete-submit" @click="submitCompletion">确认登记</el-button>
+        </ActionGate>
       </template>
     </FormDialog>
 

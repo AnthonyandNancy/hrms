@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use Illuminate\Testing\TestResponse;
@@ -75,6 +76,11 @@ trait EngagementFixture
         $manager = User::factory()->create();
         $userA = User::factory()->create();
         $userB = User::factory()->create();
+
+        Role::query()->firstOrCreate(
+            ['code' => 'NOTICE_RECIPIENT'],
+            ['name' => 'Synthetic notice recipient', 'purpose' => 'Notice audience fixture'],
+        );
 
         $employmentA = $scenario->employment($scenario->person(), 'E-A-'.$suffix);
         $employmentB = $scenario->employment($scenario->person(), 'E-B-'.$suffix);

@@ -5,7 +5,11 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { ArrowDown, ArrowRight } from '@element-plus/icons-vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AppShell from '@/layouts/AppShell.vue'
-import type { Principal } from '@/api/contracts'
+import type {
+  PermissionMenuDirectory,
+  PermissionPage,
+  Principal,
+} from '@/api/contracts'
 import { PAGE_REGISTRY } from '@/router/registry'
 import { useSessionStore } from '@/stores/session'
 
@@ -45,6 +49,38 @@ const PRINCIPAL: Principal = {
   tenantTimezone: 'Asia/Shanghai',
 }
 
+function projectedPage(overrides: Partial<PermissionPage> & Pick<PermissionPage, 'page_code' | 'path' | 'label' | 'required_capability'>): PermissionPage {
+  return {
+    id: 1,
+    node_type: 'workspace',
+    parent_id: null,
+    parent_code: null,
+    route_key: overrides.page_code,
+    component_key: null,
+    name_zh: overrides.label,
+    menu_group: null,
+    menu_label: overrides.label,
+    icon_key: 'Lock',
+    icon: 'Lock',
+    sort_order: overrides.order ?? 1,
+    order: overrides.order ?? 1,
+    menu_visible: true,
+    state: 'ACTIVE',
+    required_read_code: overrides.required_capability,
+    detail_of: null,
+    protected: false,
+    version: 1,
+    actions: [],
+    required_apis: [],
+    parent_chain_active: true,
+    page_actions: [],
+    granted_by_role: [],
+    field_profiles: [],
+    field_profile_max: null,
+    ...overrides,
+  }
+}
+
 /** Shared test doubles; one file, so the test fixture stays explicit. */
 // eslint-disable-next-line vue/one-component-per-file
 const RoutePage = defineComponent({
@@ -70,6 +106,8 @@ const elementStubs = {
 async function mountShell(options: {
   path?: string
   capabilities?: string[]
+  canonicalMenus?: PermissionMenuDirectory[]
+  accessiblePages?: PermissionPage[]
 } = {}): Promise<ReturnType<typeof mount>> {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -81,6 +119,9 @@ async function mountShell(options: {
     csrfToken: 'test-csrf',
     sessionExpiresAt: null,
     mfaEnrollmentRequired: false,
+    canonicalMenusPresent: options.canonicalMenus !== undefined,
+    serverMenus: options.canonicalMenus ?? [],
+    accessiblePages: options.accessiblePages ?? [],
   })
 
   const router = createRouter({
@@ -199,13 +240,13 @@ describe('V1.1 expandable shell menu', () => {
     // V2.3 folds 155 legacy pages into workspaces. The sidebar renders only the
     // menu-bearing workspace entries; the 7 detail routes are deep links.
     expect(children).toHaveLength(ALL_MENU_PAGES.length)
-    expect(ALL_MENU_PAGES.length).toBe(26)
-    expect(PAGE_REGISTRY).toHaveLength(37)
+    expect(ALL_MENU_PAGES.length).toBe(27)
+    expect(PAGE_REGISTRY).toHaveLength(38)
     expect(children.every((child) => child.find('.nav-link__child-icon').exists())).toBe(true)
   })
 
   it('opens the group containing the active route without persisting permission state', async () => {
-    const wrapper = await mountShell({ path: '/system/roles', capabilities: ['iam.role.manage'] })
+    const wrapper = await mountShell({ path: '/system/roles', capabilities: ['iam.role.read'] })
     const system = groupButton(wrapper, '系统管理')
     const active = wrapper.find('.nav-link--child[aria-current="page"]')
 
@@ -242,7 +283,7 @@ describe('V1.1 expandable shell menu', () => {
   })
 
   it('never writes capability decisions to storage when a group is toggled', async () => {
-    const wrapper = await mountShell({ capabilities: ['iam.role.manage'] })
+    const wrapper = await mountShell({ capabilities: ['iam.role.read'] })
     const system = groupButton(wrapper, '系统管理')
 
     await system.trigger('click')
@@ -250,7 +291,7 @@ describe('V1.1 expandable shell menu', () => {
     expect(Object.keys(window.localStorage)).toEqual([NAV_EXPANDED_KEY])
     const stored = window.localStorage.getItem(NAV_EXPANDED_KEY) ?? ''
     expect(JSON.parse(stored)).toEqual(['system'])
-    expect(stored).not.toContain('iam.role.manage')
+    expect(stored).not.toContain('iam.role.read')
     expect(stored.toLowerCase()).not.toContain('permission')
   })
 
@@ -266,5 +307,85 @@ describe('V1.1 expandable shell menu', () => {
     const payroll = groupButton(rebuilt, '薪资管理')
 
     expect(payroll.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('renders the canonical server menu tree recursively while hidden pages remain deep-linkable', async () => {
+    const rolePage = projectedPage({
+      page_code: 'system-roles',
+      path: '/system/roles',
+      label: '服务端角色菜单',
+      required_capability: 'iam.role.read',
+      order: 30,
+    })
+    const hiddenPayroll = projectedPage({
+      page_code: 'payroll',
+      path: '/payroll',
+      label: '隐藏薪资菜单',
+      required_capability: 'payroll.run.read',
+      menu_visible: false,
+      order: 20,
+    })
+    const disabledPage = projectedPage({
+      page_code: 'hr-employees',
+      path: '/hr/employees',
+      label: '停用员工菜单',
+      required_capability: 'people.employee.read',
+      state: 'DISABLED',
+      order: 10,
+    })
+    const nested: PermissionMenuDirectory = {
+      kind: 'directory',
+      key: 'NESTED_SECURITY',
+      label: '服务端嵌套目录',
+      path: '/system/roles',
+      icon: 'Share',
+      order: 20,
+      expandable: true,
+      pages: [],
+      children: [{
+        kind: 'page',
+        key: 'system-roles',
+        page_code: 'system-roles',
+        label: '服务端角色菜单',
+        path: '/system/roles',
+        icon: 'Lock',
+        order: 30,
+        capability: 'iam.role.read',
+      }],
+    }
+    const root: PermissionMenuDirectory = {
+      kind: 'directory',
+      key: 'ROOT',
+      label: '服务端根目录',
+      path: '/system/roles',
+      icon: 'Lock',
+      order: 10,
+      expandable: true,
+      pages: [],
+      children: [nested],
+    }
+
+    const wrapper = await mountShell({
+      path: '/system/roles',
+      capabilities: ['iam.role.read', 'payroll.run.read', 'people.employee.read'],
+      canonicalMenus: [root],
+      accessiblePages: [rolePage, hiddenPayroll, disabledPage],
+    })
+
+    expect(wrapper.text()).toContain('服务端根目录')
+    expect(wrapper.text()).toContain('服务端嵌套目录')
+    expect(wrapper.text()).toContain('服务端角色菜单')
+    const rootGroup = wrapper.get('#nav-group-ROOT')
+    const nestedGroup = rootGroup.get('#nav-group-NESTED_SECURITY')
+    const roleLink = nestedGroup.get('a.nav-link--child')
+    expect(roleLink.attributes('href')).toBe('/system/roles')
+    expect(roleLink.text()).toContain('服务端角色菜单')
+    expect(roleLink.find('span.nav-link__child-icon').exists()).toBe(true)
+    expect(wrapper.find('a[href="/payroll"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/hr/employees"]').exists()).toBe(false)
+
+    const session = useSessionStore()
+    expect(session.canPage('/payroll')).toBe(true)
+    expect(session.canPage('/hr/employees')).toBe(false)
   })
 })

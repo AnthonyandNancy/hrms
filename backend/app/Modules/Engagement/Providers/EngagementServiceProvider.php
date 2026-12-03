@@ -7,9 +7,13 @@ namespace App\Modules\Engagement\Providers;
 use App\Modules\Engagement\Adapters\NoticeApprovalWorkflowAdapter;
 use App\Modules\Engagement\Adapters\PayslipPublicationNotifierAdapter;
 use App\Modules\Engagement\Contracts\ExternalNotificationChannel;
+use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Engagement\Contracts\NoticeApprovalPort;
 use App\Modules\Engagement\Contracts\NoticeWorkspaceDirectory;
+use App\Modules\Engagement\Contracts\RoleReferenceReader;
 use App\Modules\Engagement\Services\EloquentNoticeWorkspaceDirectory;
+use App\Modules\Engagement\Services\EloquentRoleReferenceReader;
+use App\Modules\Engagement\Services\MigrationRoleReferenceReaderService;
 use App\Modules\Engagement\Services\NoticeAccessPolicy;
 use App\Modules\Engagement\Services\NoticeAudienceService;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
@@ -27,9 +31,11 @@ final class EngagementServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->bind(MigrationRoleReferenceReader::class, MigrationRoleReferenceReaderService::class);
         $this->app->bindIf(ExternalNotificationChannel::class, UnavailableExternalNotificationChannel::class);
         $this->app->bind(PayslipPublicationNotifier::class, PayslipPublicationNotifierAdapter::class);
         $this->app->bind(NoticeWorkspaceDirectory::class, EloquentNoticeWorkspaceDirectory::class);
+        $this->app->bind(RoleReferenceReader::class, EloquentRoleReferenceReader::class);
 
         $this->app->bind(NotificationDeliveryRetry::class, NotificationService::class);
         $this->app->bind(NotificationService::class, fn ($app): NotificationService => new NotificationService(

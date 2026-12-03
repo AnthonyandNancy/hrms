@@ -41,7 +41,11 @@ const OverlayStub = defineComponent({
 function useCapabilities(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: { notifications: ['engagementNotificationsRead'] },
+  })
 }
 
 function testRouter() {

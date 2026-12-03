@@ -16,6 +16,7 @@ use App\Shared\Time\FrozenClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AllowAllAuthorizer;
+use Tests\Support\SeedsCapabilityStates;
 use Tests\TestCase;
 
 /**
@@ -26,6 +27,7 @@ use Tests\TestCase;
 final class ManagementWorkspaceProjectionTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsCapabilityStates;
 
     private FrozenClock $clock;
 
@@ -36,6 +38,7 @@ final class ManagementWorkspaceProjectionTest extends TestCase
         $this->clock = new FrozenClock(CarbonImmutable::parse('2026-11-23T09:00:00Z', 'UTC'));
         $this->app->instance(Clock::class, $this->clock);
         $this->app->instance(\App\Shared\Authorization\Authorizer::class, new AllowAllAuthorizer);
+        $this->seedActiveCapabilityStates();
     }
 
     public function test_workspace_projects_management_shortcuts_and_not_employment_terms(): void

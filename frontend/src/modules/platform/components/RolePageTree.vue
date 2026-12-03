@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 export type RolePageOption = {
   page_code: string
@@ -7,6 +7,10 @@ export type RolePageOption = {
   menu_group?: string | null
   menu_label?: string | null
   order?: number | null
+  required_capability?: string
+  required_read_code?: string
+  detail_of?: string | null
+  shared_capability?: boolean
 }
 
 export type RolePageGroup = {
@@ -17,195 +21,87 @@ export type RolePageGroup = {
   state: 'checked' | 'partial' | 'unchecked'
 }
 
-const props = defineProps<{
-  pages: RolePageOption[]
-  modelValue: string[]
-  disabled?: boolean
-}>()
-
-const emit = defineEmits<{
-  'update:modelValue': [value: string[]]
-}>()
-
-function codeOf(page: RolePageOption): string {
-  return typeof page.page_code === 'string' ? page.page_code : ''
-}
-
-function groupOf(page: RolePageOption): string {
-  const group = typeof page.menu_group === 'string' ? page.menu_group.trim() : ''
-  return group === '' ? '其他页面' : group
-}
-
-const pageGroups = computed<RolePageGroup[]>(() => {
-  const grouped = new Map<string, RolePageOption[]>()
-  for (const page of props.pages) {
-    const key = groupOf(page)
-    const list = grouped.get(key) ?? []
-    list.push(page)
-    grouped.set(key, list)
+const props = defineProps<{ pages: RolePageOption[]; modelValue: string[]; disabled?: boolean }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
+const query = ref('')
+const pageTree = computed(() => {
+  const groups = new Map<string, RolePageOption[]>()
+  const visible = props.pages.filter((page) => `${page.menu_label ?? ''} ${page.page_code} ${page.path} ${page.menu_group ?? ''}`.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase()))
+  for (const page of visible) {
+    const key = page.menu_group?.trim() || '其他页面'
+    const bucket = groups.get(key) ?? []
+    bucket.push(page)
+    groups.set(key, bucket)
   }
-
-  return [...grouped.entries()].map(([label, groupPages]) => {
-    const sorted = [...groupPages].sort((left, right) => {
-      const leftOrder = typeof left.order === 'number' ? left.order : Number.MAX_SAFE_INTEGER
-      const rightOrder = typeof right.order === 'number' ? right.order : Number.MAX_SAFE_INTEGER
-      return leftOrder === rightOrder
-        ? (left.menu_label ?? left.page_code).localeCompare(right.menu_label ?? right.page_code, 'zh-CN')
-        : leftOrder - rightOrder
-    })
-    const selectedCount = sorted.filter((page) => props.modelValue.includes(codeOf(page))).length
-    const state: RolePageGroup['state'] =
-      sorted.length > 0 && selectedCount === sorted.length
-        ? 'checked'
-        : selectedCount > 0
-          ? 'partial'
-          : 'unchecked'
-    return { key: label, label, pages: sorted, selectedCount, state }
-  })
+  return [...groups].map(([label, children]) => ({
+    id: `group:${label}`, label, selectable: false,
+    children: children.sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.page_code.localeCompare(b.page_code)).map((page) => ({
+      id: page.page_code,
+      label: `${page.menu_label ?? page.page_code} · ${page.page_code}`,
+      page,
+      selectable: true,
+      children: [],
+    })),
+  }))
 })
-
-const allCodes = computed(() => props.pages.map(codeOf).filter((code) => code !== ''))
-const allSelected = computed(
-  () => allCodes.value.length > 0 && allCodes.value.every((code) => props.modelValue.includes(code)),
-)
-
-function emitSelection(codes: string[]): void {
-  emit('update:modelValue', [...new Set(codes)].sort((left, right) => left.localeCompare(right)))
-}
-
-function togglePage(code: string, checked: boolean): void {
-  if (props.disabled || code === '') return
-  const current = new Set(props.modelValue)
-  if (checked) current.add(code)
-  else current.delete(code)
-  emitSelection([...current])
-}
-
-function toggleGroup(group: RolePageGroup, checked: boolean): void {
+const keys = computed(() => props.pages.map((page) => page.page_code))
+function change(node: { id?: string; children?: Array<{ id: string; page?: RolePageOption }> }, state: { checkedKeys: Array<string | number> }) {
   if (props.disabled) return
-  const current = new Set(props.modelValue)
-  for (const page of group.pages) {
-    const code = codeOf(page)
-    if (code === '') continue
-    if (checked) current.add(code)
-    else current.delete(code)
+  const checkedKeys = state.checkedKeys.filter((key): key is string => typeof key === 'string' && keys.value.includes(key))
+  const group = node.id?.startsWith('group:') ? pageTree.value.find((entry) => entry.id === node.id) : undefined
+  const next = new Set(checkedKeys)
+  if (group) {
+    for (const child of group.children) {
+      if (state.checkedKeys.includes(group.id)) next.add(child.id)
+      else next.delete(child.id)
+    }
   }
-  emitSelection([...current])
+  emit('update:modelValue', [...next].sort())
 }
-
-function toggleAll(checked: boolean): void {
-  if (props.disabled) return
-  emitSelection(checked ? [...allCodes.value] : [])
-}
-
-const openGroups = ref<string[]>([])
-watch(
-  pageGroups,
-  (groups) => {
-    openGroups.value = groups.map((group) => group.key)
-  },
-  { immediate: true },
-)
 </script>
 
 <template>
   <section class="role-page-tree" data-testid="role-page-tree">
-    <p class="inline-note" data-testid="page-action-separation-note">
-      页面授权决定能否进入和查看；按钮动作必须单独授权，隐藏按钮不代替服务端校验。
-    </p>
-
-    <p v-if="props.pages.length === 0" class="empty-inline">页面目录为空。</p>
-
-    <template v-else>
-      <el-checkbox
-        :model-value="allSelected"
-        data-testid="page-tree-toggle-all"
-        :disabled="props.disabled"
-        @change="(checked: boolean | string | number) => toggleAll(Boolean(checked))"
-      >
-        全选页面（{{ allCodes.length }}）
-      </el-checkbox>
-
-      <el-collapse v-model="openGroups">
-        <el-collapse-item
-          v-for="group in pageGroups"
-          :key="group.key"
-          :name="group.key"
-          class="role-page-tree__group"
-          :data-testid="`page-group-${group.key}`"
-        >
-          <template #title>
-            <span class="role-page-tree__group-label" @click.stop>
-              <el-checkbox
-                :model-value="group.state === 'checked'"
-                :indeterminate="group.state === 'partial'"
-                :data-group-toggle="group.label"
-                :data-testid="`page-group-toggle-${group.key}`"
-                :data-tristate="group.state"
-                :disabled="props.disabled"
-                @change="(checked: boolean | string | number) => toggleGroup(group, Boolean(checked))"
-              >
-                {{ group.label }}
-                <span class="muted small">{{ group.selectedCount }} / {{ group.pages.length }}</span>
-              </el-checkbox>
-            </span>
-          </template>
-          <div class="role-page-tree__pages">
-            <el-checkbox
-              v-for="page in group.pages"
-              :key="page.page_code"
-              :model-value="props.modelValue.includes(page.page_code)"
-              :data-page-code="page.page_code"
-              :data-testid="`page-tree-page-${page.page_code}`"
-              :disabled="props.disabled"
-              class="platform-check"
-              @change="(checked: boolean | string | number) => togglePage(page.page_code, Boolean(checked))"
-            >
-              <span>
-                {{ page.menu_label ?? page.page_code }}
-                <span class="mono">{{ page.page_code }}</span>
-                <span class="mono muted">{{ page.path }}</span>
-              </span>
-            </el-checkbox>
-          </div>
-        </el-collapse-item>
-      </el-collapse>
-    </template>
+    <p class="inline-note" data-testid="page-action-separation-note">页面授权只决定能否进入页面；目录和父级仅用于组织及批量选择，不会授予业务动作或隐含子页面权限。</p>
+    <el-input v-model="query" clearable placeholder="搜索页面名称、编号或路径" aria-label="搜索页面" data-testid="page-tree-search" />
+    <p v-if="props.pages.length === 0" class="empty-inline">没有可授权页面或无法读取页面目录。</p>
+    <el-tree
+      v-else
+      :data="pageTree"
+      node-key="id"
+      show-checkbox
+      check-strictly
+      :default-expanded-keys="[]"
+      :default-checked-keys="props.modelValue"
+      :checked-keys="props.modelValue"
+      :props="{ label: 'label', children: 'children', disabled: (node: { selectable: boolean }) => !node.selectable }"
+      :check-on-click-node="false"
+      :expand-on-click-node="true"
+      :disabled="props.disabled"
+      class="role-page-tree__tree"
+      data-testid="role-page-tree-control"
+      @check="(node: { id?: string; children?: Array<{ id: string; page?: RolePageOption }> }, state: { checkedKeys: Array<string | number> }) => change(node, state)"
+    >
+      <template #default="{ data }">
+        <span v-if="data.page" class="role-page-tree__node">
+          <span>{{ data.page.menu_label ?? data.page.page_code }}</span>
+          <code>{{ data.page.page_code }}</code>
+          <span class="muted small">{{ data.page.path }}</span>
+          <el-tag v-if="data.page.detail_of" size="small" effect="plain">依赖 {{ data.page.detail_of }}</el-tag>
+          <el-tag v-if="data.page.shared_capability" size="small" type="info" effect="plain">共享查看能力</el-tag>
+          <span v-if="data.page.required_capability && data.page.required_capability !== 'public'" class="muted small">查看：{{ data.page.required_capability }}</span>
+        </span>
+        <span v-else class="role-page-tree__group">{{ data.label }} <span class="muted small">（仅目录）</span></span>
+      </template>
+    </el-tree>
   </section>
 </template>
 
 <style scoped>
-.role-page-tree {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.inline-note {
-  border-left: 3px solid var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
-  padding: 8px 12px;
-  margin: 0;
-}
-.role-page-tree__group-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-.role-page-tree__pages {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 0 4px 24px;
-}
-.role-page-tree__pages .platform-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  height: auto;
-  margin-right: 0;
-}
-.role-page-tree__pages .mono {
-  margin-left: 6px;
-}
+.role-page-tree { display: grid; gap: 12px; min-width: 0; }
+.role-page-tree__tree { min-width: 0; }
+.role-page-tree__node { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.role-page-tree__node code { overflow-wrap: anywhere; }
+.role-page-tree__group { font-weight: 600; }
+.inline-note { margin: 0; padding: 8px 12px; border-left: 3px solid var(--el-color-info); background: var(--el-color-info-light-9); }
 </style>

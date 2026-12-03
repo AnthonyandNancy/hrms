@@ -1,0 +1,12 @@
+container=v27-iam-mysql84-af0449915dc41e35838fca45-mysql-1
+run_id_label=af0449915dc41e35838fca45
+project_label=v27-iam-mysql84-af0449915dc41e35838fca45
+purpose_label=mysql84-test
+container=v27-iam-mysql84-af0449915dc41e35838fca45-mysql-1
+run_id_label=af0449915dc41e35838fca45
+project_label=v27-iam-mysql84-af0449915dc41e35838fca45
+purpose_label=mysql84-test
+container=v27-iam-mysql84-af0449915dc41e35838fca45-mysql-1
+run_id_label=af0449915dc41e35838fca45
+project_label=v27-iam-mysql84-af0449915dc41e35838fca45
+purpose_label=mysql84-test

@@ -9,6 +9,7 @@ export type GeneratedPageAction = {
   api: string
   ui: 'primary' | 'secondary' | 'danger' | 'hidden'
   confirm?: 'none' | 'danger' | 'sod'
+  disposition?: 'PAGE_ACTION'
   services?: string[]
   anchorTypes: string[]
   fieldProfileMax: string
@@ -24,6 +25,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/confirm",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -37,6 +39,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/disable",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -50,6 +53,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/mfa/totp/enroll",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -63,6 +67,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/password",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -76,6 +81,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/auth/sessions/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -89,6 +95,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/auth/logout-all",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -104,6 +111,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/closings",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -119,6 +127,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/corrections",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -136,6 +145,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/recalculate",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -151,6 +161,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/closings/{id}/reopen",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -166,6 +177,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/attendance/rules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -181,6 +193,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shift-schedules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -196,6 +209,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shifts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -209,6 +223,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/shifts/{id}/disable",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -222,6 +237,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/time/shifts/{id}",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -237,6 +253,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/enrollments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -252,6 +269,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/plans",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -267,6 +285,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/transactions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -282,9 +301,24 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/benefits/transactions/{id}/reverse",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "benefits",
+      "key": "payrollv1_payroll_statutory_parameters_post",
+      "label": "新增法定参数版本",
+      "capability": "payroll.parameters.manage",
+      "api": "POST /v1/payroll/statutory-parameters",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
@@ -293,12 +327,109 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "employee-detail": [
     {
       "pageCode": "employee-detail",
+      "key": "createEmployeeCertificates",
+      "label": "新增员工证书",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/certificates",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeChangeRequests",
+      "label": "新增资料变更申请",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/change_requests",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeContacts",
+      "label": "新增员工联系人",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/contacts",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeEducation",
+      "label": "新增教育经历",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/education",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "createEmployeeExperiences",
+      "label": "新增工作经历",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/{employmentId}/experiences",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "deleteDocument",
+      "label": "删除员工附件",
+      "capability": "people.employee.manage",
+      "api": "DELETE /v1/documents/{document_id}",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
       "key": "employee.change.submit",
       "label": "提交资料变更审批",
       "capability": "people.employee.manage",
       "api": "POST /v1/employees/{employmentId}/change_requests/{id}/submit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -314,6 +445,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employment_id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -329,6 +461,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments/{employment_id}/assignments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -344,6 +477,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employees/{employment_id}/restore",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -359,6 +493,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/certificates/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -374,6 +509,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/contacts/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -389,6 +525,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/education/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -404,7 +541,106 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/employees/{employmentId}/experiences/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeCertificates",
+      "label": "更新员工证书",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/certificates/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeChangeRequests",
+      "label": "更新资料变更申请",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/change_requests/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeContacts",
+      "label": "更新员工联系人",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/contacts/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeEducation",
+      "label": "更新教育经历",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/education/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "updateEmployeeExperiences",
+      "label": "更新工作经历",
+      "capability": "people.employee.manage",
+      "api": "PATCH /v1/employees/{employmentId}/experiences/{id}",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "employee-detail",
+      "key": "uploadEmploymentDocumentFile",
+      "label": "上传员工附件",
+      "capability": "people.document.read",
+      "api": "POST /v1/employments/{employment_id}/document-files",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
@@ -415,18 +651,47 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "hr-contracts": [
     {
       "pageCode": "hr-contracts",
+      "key": "createContractTemplate",
+      "label": "新增合同模板",
+      "capability": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "hr-contracts",
       "key": "people.contracts.create",
       "label": "签订劳动合同",
       "capability": "people.contract.manage",
       "api": "POST /v1/employments/{employmentId}/contracts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
       ],
       "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "hr-contracts",
+      "key": "publishContractTemplate",
+      "label": "发布合同模板",
+      "capability": "people.contract.template.manage",
+      "api": "POST /v1/contract-templates/{id}/publish",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ],
   "hr-contracts-by-id": [
@@ -438,6 +703,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/activate",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -453,6 +719,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/amendments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -468,6 +735,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employment-contracts/{id}/terminate",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -479,12 +747,29 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "hr-departments": [
     {
       "pageCode": "hr-departments",
+      "key": "addDepartmentMember",
+      "label": "添加部门成员",
+      "capability": "org.unit.manage",
+      "api": "POST /v1/departments/{id}/members",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "hr-departments",
       "key": "org.departments.create",
       "label": "新建部门",
       "capability": "org.unit.manage",
       "api": "POST /v1/departments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -500,6 +785,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/departments/{id}",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -515,6 +801,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "DELETE /v1/departments/{id}/members/{employmentId}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -532,6 +819,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments/{employmentId}/contracts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -547,6 +835,23 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/employments",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "hr-employees",
+      "key": "onboardEmployee",
+      "label": "发起员工入职",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/onboard",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -562,6 +867,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -579,6 +885,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/onboarding-tasks/{id}",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -594,6 +901,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起离职",
       "capability": "lifecycle.offboard.manage",
       "api": "POST /v1/lifecycle/offboardings",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -609,6 +917,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起入职",
       "capability": "lifecycle.onboarding.manage",
       "api": "POST /v1/lifecycle/onboarding",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -624,6 +933,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起转正",
       "capability": "lifecycle.probation.manage",
       "api": "POST /v1/lifecycle/probation-confirmations",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -640,6 +950,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起调薪",
       "capability": "lifecycle.terms.manage",
       "api": "POST /v1/lifecycle/salary-changes",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -655,6 +966,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起借调",
       "capability": "lifecycle.secondment.manage",
       "api": "POST /v1/lifecycle/secondments",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -670,6 +982,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "label": "发起调岗",
       "capability": "lifecycle.transfer.manage",
       "api": "POST /v1/lifecycle/transfers",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -688,6 +1001,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -703,6 +1017,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/positions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -718,6 +1033,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions/grades",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -731,6 +1047,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/positions/{id}/requirements",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -748,6 +1065,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -761,6 +1079,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/policies/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -774,6 +1093,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/{caseId}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -787,6 +1107,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/on-behalf",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -802,6 +1123,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests/{caseId}/revoke",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -817,6 +1139,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF"
       ],
@@ -830,6 +1153,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/leave/types",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -843,6 +1167,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/time/leave/types/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -858,6 +1183,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notice-templates",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -873,6 +1199,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/archive",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -888,6 +1215,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/audience-preview",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -903,6 +1231,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -918,6 +1247,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/decision",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -933,6 +1263,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/publish",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -948,6 +1279,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/remind",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -963,6 +1295,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/restore",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -978,7 +1311,26 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/engagement/notices/{notice}/submit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagementNoticesAcknowledge",
+      "label": "确认公告",
+      "capability": "engagement.notice.read",
+      "api": "POST /v1/engagement/notices/{notice}/acknowledge",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
@@ -989,12 +1341,31 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "notifications": [
     {
       "pageCode": "notifications",
+      "key": "engagementNotificationsRead",
+      "label": "标记通知已读",
+      "capability": "notification.read",
+      "api": "POST /v1/engagement/notifications/{notification}/read",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notifications",
       "key": "notifications.delivery.retry",
       "label": "重试消息投递",
       "capability": "notification.delivery.manage",
       "api": "POST /v1/notifications/deliveries/{id}/retry",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1010,6 +1381,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1025,6 +1397,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/policies/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1040,6 +1413,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests/{id}/approve",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1055,6 +1429,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests/{id}/confirm",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -1071,6 +1446,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/time/overtime/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -1088,6 +1464,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/overtime/records/{recordId}/settlements",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1104,6 +1481,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/employee-plans",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1117,6 +1495,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1131,6 +1510,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1145,6 +1525,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/items/{id}/versions",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1159,6 +1540,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/scheme-items/{id}/rules",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1173,6 +1555,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/rules/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1187,6 +1570,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/rules/{id}/retire",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1201,6 +1585,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1215,6 +1600,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1229,6 +1615,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/review",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1243,6 +1630,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/schemes",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1259,6 +1647,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/approve",
       "ui": "primary",
       "confirm": "sod",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1273,6 +1662,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/members",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1287,6 +1677,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/calculate",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1301,6 +1692,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1315,6 +1707,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/close",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1329,6 +1722,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/corrections",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1343,6 +1737,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/lock-inputs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1357,6 +1752,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/mark-paid",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1371,6 +1767,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1385,6 +1782,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/reopen",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1399,6 +1797,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/review",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1413,6 +1812,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/payroll/runs/{id}/corrections/void",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "PAYROLL_RUN",
         "COMPANY"
@@ -1429,6 +1829,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/reviews/{id}/appeals",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -1444,6 +1845,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/bonus-mappings/{id}/approve",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1459,6 +1861,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/bonus-mappings",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1474,6 +1877,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/cycles",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1489,7 +1893,61 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/performance/cycles/{id}/publish",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    }
+  ],
+  "performance-cycle-detail": [
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "calibratePerformanceReview",
+      "label": "校准绩效评估",
+      "capability": "performance.calibration.manage",
+      "api": "POST /v1/performance/reviews/{id}/calibration",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "performanceReviewsStore",
+      "label": "新增绩效评估",
+      "capability": "performance.review.manage",
+      "api": "POST /v1/performance/reviews",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "performance-cycle-detail",
+      "key": "performanceReviewsSubmit",
+      "label": "提交绩效评估",
+      "capability": "performance.review.submit",
+      "api": "POST /v1/performance/reviews/{id}/submit",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
@@ -1506,6 +1964,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/applications",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1521,6 +1980,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/convert",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1536,6 +1996,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/imports",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1551,6 +2012,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/recruitment/candidates/{id}/stage",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1566,6 +2028,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/candidates/{id}/talent-pool",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1581,6 +2044,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/offers/{id}/accept",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1596,6 +2060,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/offers",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1604,7 +2069,74 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "fieldProfileMax": "P3_RESTRICTED"
     }
   ],
+  "recruitment-candidates-by-id": [
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentCandidateCommunicationsStore",
+      "label": "记录候选人沟通",
+      "capability": "recruitment.communication.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/communications",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentCandidateEvaluationsStore",
+      "label": "记录候选人评估",
+      "capability": "recruitment.evaluation.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/evaluations",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "recruitment-candidates-by-id",
+      "key": "recruitmentInterviewsStore",
+      "label": "安排候选人面试",
+      "capability": "recruitment.interview.manage",
+      "api": "POST /v1/recruitment/candidates/{id}/interviews",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    }
+  ],
   "recruitment-requests": [
+    {
+      "pageCode": "recruitment-requests",
+      "key": "publishRequisitionOpening",
+      "label": "发布招聘职位",
+      "capability": "recruitment.requisition.manage",
+      "api": "POST /v1/recruitment/requisitions/{id}/openings",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
     {
       "pageCode": "recruitment-requests",
       "key": "recruitment.requisitions.close",
@@ -1613,6 +2145,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/requisitions/{id}/close",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1628,6 +2161,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/recruitment/requisitions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1643,7 +2177,44 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/recruitment/requisitions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    }
+  ],
+  "reports": [
+    {
+      "pageCode": "reports",
+      "key": "reportingExportsStore",
+      "label": "创建报表导出",
+      "capability": "reporting.export",
+      "api": "POST /v1/reporting/exports",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "reports",
+      "key": "reportingRun",
+      "label": "运行报表",
+      "capability": "reporting.report.read",
+      "api": "POST /v1/reporting/run",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "SELF",
+        "MANAGED",
         "ORG_UNIT",
         "ORG_SUBTREE",
         "COMPANY"
@@ -1660,6 +2231,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/commit",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1675,6 +2247,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/retry-failed",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1690,6 +2263,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1705,6 +2279,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/imports/jobs/{id}/validate",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1720,6 +2295,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/audit/events/export",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1729,15 +2305,16 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "system-pages": [
     {
       "pageCode": "system-pages",
-      "key": "system.pages.menu.create",
-      "label": "新增菜单展示覆盖",
-      "capability": "iam.menu.manage",
-      "api": "POST /v1/system/menus",
+      "key": "system.pages.configure-permissions",
+      "label": "配置页面权限",
+      "capability": "iam.page.bind-permission",
+      "api": "PUT /v1/system/pages/{pageCode}/permissions",
       "ui": "primary",
       "confirm": "none",
       "services": [
-        "MenuOverrideService::create"
+        "PagePermissionService::replace"
       ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1745,15 +2322,84 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "system-pages",
-      "key": "system.pages.menu.reset",
-      "label": "恢复默认菜单展示",
-      "capability": "iam.menu.manage",
-      "api": "DELETE /v1/system/menus/{page_code}",
+      "key": "system.pages.create",
+      "label": "新增页面节点",
+      "capability": "iam.page.create",
+      "api": "POST /v1/system/pages",
+      "ui": "primary",
+      "confirm": "none",
+      "services": [
+        "PageAdminService::create"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.delete",
+      "label": "删除或退役页面",
+      "capability": "iam.page.delete",
+      "api": "DELETE /v1/system/pages/{pageCode}",
+      "ui": "danger",
+      "confirm": "danger",
+      "services": [
+        "PageAdminService::delete"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.disable",
+      "label": "停用页面",
+      "capability": "iam.page.disable",
+      "api": "POST /v1/system/pages/{pageCode}/disable",
+      "ui": "danger",
+      "confirm": "danger",
+      "services": [
+        "PageAdminService::disable"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.publish",
+      "label": "发布页面",
+      "capability": "iam.page.publish",
+      "api": "POST /v1/system/pages/{pageCode}/publish",
+      "ui": "secondary",
+      "confirm": "none",
+      "services": [
+        "PageAdminService::publish"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.sync",
+      "label": "同步页面资源",
+      "capability": "iam.page.sync",
+      "api": "POST /v1/system/pages/sync",
       "ui": "secondary",
       "confirm": "danger",
       "services": [
-        "MenuOverrideService::delete"
+        "PageAdminService::sync"
       ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1761,15 +2407,117 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "system-pages",
-      "key": "system.pages.menu.update",
-      "label": "保存菜单展示",
-      "capability": "iam.menu.manage",
-      "api": "PATCH /v1/system/menus/{page_code}",
+      "key": "system.pages.update",
+      "label": "编辑页面元数据",
+      "capability": "iam.page.update",
+      "api": "PATCH /v1/system/pages/{pageCode}",
       "ui": "primary",
       "confirm": "none",
       "services": [
-        "MenuOverrideService::update"
+        "PageAdminService::update"
       ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    }
+  ],
+  "system-permissions": [
+    {
+      "pageCode": "system-permissions",
+      "key": "deleteAdminPermissionDraft",
+      "label": "删除权限草稿",
+      "capability": "iam.permission.retire",
+      "api": "DELETE /v1/system/permissions/{code}",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-permissions",
+      "key": "system.permissions.activate",
+      "label": "恢复权限资源",
+      "capability": "iam.permission.activate",
+      "api": "POST /v1/system/permissions/{code}/activate",
+      "ui": "secondary",
+      "confirm": "none",
+      "services": [
+        "PermissionAdminService::activate"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-permissions",
+      "key": "system.permissions.bind-page",
+      "label": "关联页面权限",
+      "capability": "iam.page.bind-permission",
+      "api": "PUT /v1/system/pages/{pageCode}/permissions",
+      "ui": "secondary",
+      "confirm": "none",
+      "services": [
+        "PagePermissionService::replace"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-permissions",
+      "key": "system.permissions.create",
+      "label": "新增权限资源",
+      "capability": "iam.permission.create",
+      "api": "POST /v1/system/permissions",
+      "ui": "primary",
+      "confirm": "none",
+      "services": [
+        "PermissionAdminService::create"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-permissions",
+      "key": "system.permissions.retire",
+      "label": "停用权限资源",
+      "capability": "iam.permission.retire",
+      "api": "POST /v1/system/permissions/{code}/retire",
+      "ui": "danger",
+      "confirm": "danger",
+      "services": [
+        "PermissionAdminService::retire"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-permissions",
+      "key": "system.permissions.update",
+      "label": "编辑权限元数据",
+      "capability": "iam.permission.update",
+      "api": "PATCH /v1/system/permissions/{code}",
+      "ui": "primary",
+      "confirm": "none",
+      "services": [
+        "PermissionAdminService::update"
+      ],
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1779,12 +2527,27 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "system-roles": [
     {
       "pageCode": "system-roles",
+      "key": "system.roles.activate",
+      "label": "启用角色",
+      "capability": "iam.role.update",
+      "api": "POST /v1/roles/{id}/activate",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-roles",
       "key": "system.roles.copy",
       "label": "复制角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.copy",
       "api": "POST /v1/roles/{id}/copy",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1794,10 +2557,11 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.create",
       "label": "新增角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.create",
       "api": "POST /v1/roles",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1807,10 +2571,11 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.delete",
       "label": "删除角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.delete",
       "api": "DELETE /v1/roles/{id}",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1818,12 +2583,41 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "system-roles",
+      "key": "system.roles.disable",
+      "label": "停用角色",
+      "capability": "iam.role.update",
+      "api": "POST /v1/roles/{id}/disable",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-roles",
+      "key": "system.roles.members",
+      "label": "维护角色成员",
+      "capability": "iam.user.assign-roles",
+      "api": "POST /v1/roles/{id}/member-changes",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P2_SENSITIVE"
+    },
+    {
+      "pageCode": "system-roles",
       "key": "system.roles.rename",
       "label": "重命名角色",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.update",
       "api": "PATCH /v1/roles/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1833,14 +2627,15 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "system-roles",
       "key": "system.roles.save-authorization",
       "label": "保存角色授权",
-      "capability": "iam.role.manage",
+      "capability": "iam.role.authorize",
       "api": "PUT /v1/roles/{id}/authorization",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
-      "fieldProfileMax": "P1_INTERNAL"
+      "fieldProfileMax": "P2_SENSITIVE"
     }
   ],
   "system-settings": [
@@ -1852,6 +2647,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/system/calendars/publish",
       "ui": "primary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1867,6 +2663,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/system/company-profile",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1880,6 +2677,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/system/dictionaries/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1893,6 +2691,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PUT /v1/platform/features/{flag}",
       "ui": "secondary",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1906,6 +2705,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PUT /v1/system/parameters",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -1915,43 +2715,98 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
   "system-users": [
     {
       "pageCode": "system-users",
-      "key": "system.users.assign.role",
+      "key": "system.users.assign.roles",
       "label": "分配角色",
-      "capability": "iam.role.manage",
-      "api": "POST /v1/users/{id}/roles",
+      "capability": "iam.user.assign-roles",
+      "api": "PUT /v1/users/{id}/role-bindings",
       "ui": "primary",
       "confirm": "sod",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
-      "fieldProfileMax": "P1_INTERNAL"
+      "fieldProfileMax": "P2_SENSITIVE"
     },
     {
       "pageCode": "system-users",
       "key": "system.users.create",
       "label": "新增用户",
-      "capability": "iam.user.manage",
+      "capability": "iam.user.create",
       "api": "POST /v1/users",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "ORG_UNIT",
-        "ORG_SUBTREE",
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"
     },
     {
       "pageCode": "system-users",
-      "key": "system.users.update",
+      "key": "system.users.disable",
+      "label": "停用用户",
+      "capability": "iam.user.disable",
+      "api": "POST /v1/users/{id}/disable",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-users",
+      "key": "system.users.edit",
       "label": "编辑用户",
-      "capability": "iam.user.manage",
+      "capability": "iam.user.update",
       "api": "PATCH /v1/users/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "ORG_UNIT",
-        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-users",
+      "key": "system.users.enable",
+      "label": "启用用户",
+      "capability": "iam.user.update",
+      "api": "POST /v1/users/{id}/enable",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-users",
+      "key": "system.users.reset-password",
+      "label": "重置密码",
+      "capability": "iam.user.reset-password",
+      "api": "POST /v1/users/{id}/reset-password",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-users",
+      "key": "system.users.revoke-sessions",
+      "label": "撤销全部会话",
+      "capability": "iam.user.revoke-session",
+      "api": "POST /v1/users/{id}/revoke-sessions",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
         "COMPANY"
       ],
       "fieldProfileMax": "P1_INTERNAL"
@@ -1966,6 +2821,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/courses/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1981,6 +2837,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/enrollments/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -1996,6 +2853,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/exams/{id}/attempts",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2011,6 +2869,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/training/programs",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2026,6 +2885,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/programs/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2041,6 +2901,152 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "PATCH /v1/training/sessions/{id}",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingCoursesStore",
+      "label": "新增培训课程",
+      "capability": "training.course.manage",
+      "api": "POST /v1/training/courses",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingEnrollmentsComplete",
+      "label": "完成培训报名",
+      "capability": "training.completion.manage",
+      "api": "POST /v1/training/enrollments/{id}/complete",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingEnrollmentsStore",
+      "label": "新增培训报名",
+      "capability": "training.enrollment.manage",
+      "api": "POST /v1/training/enrollments",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingExamsPublish",
+      "label": "发布培训考试",
+      "capability": "training.exam.manage",
+      "api": "POST /v1/training/exams/{id}/publish",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingExamsStore",
+      "label": "新增培训考试",
+      "capability": "training.exam.manage",
+      "api": "POST /v1/training/exams",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingFeedbackStore",
+      "label": "提交培训反馈",
+      "capability": "training.feedback.manage",
+      "api": "POST /v1/training/feedback",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "MANAGED",
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingPlansStore",
+      "label": "新增培训计划",
+      "capability": "training.plan.manage",
+      "api": "POST /v1/training/plans",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingSessionCheckinsStore",
+      "label": "培训签到",
+      "capability": "training.checkin.manage",
+      "api": "POST /v1/training/sessions/{id}/checkins",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "training",
+      "key": "trainingSessionsStore",
+      "label": "新增培训场次",
+      "capability": "training.session.manage",
+      "api": "POST /v1/training/sessions",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2058,6 +3064,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/expenses",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "ORG_UNIT",
         "ORG_SUBTREE",
@@ -2073,6 +3080,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/policies",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "COMPANY"
       ],
@@ -2086,6 +3094,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/approve",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "MANAGED",
         "ORG_UNIT",
@@ -2102,6 +3111,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/cancel",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2119,6 +3129,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests/{id}/change",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2136,6 +3147,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/travel/requests",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2155,6 +3167,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/cases/{caseId}/decisions",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "CASE",
         "MANAGED"
@@ -2169,6 +3182,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/cases/{id}/withdraw",
       "ui": "secondary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "SELF",
         "MANAGED",
@@ -2186,6 +3200,7 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "api": "POST /v1/effects/{id}/retry",
       "ui": "danger",
       "confirm": "danger",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
         "CASE",
         "COMPANY"
@@ -2196,15 +3211,15 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "pageCode": "workflow",
       "key": "workflow.template.version.create",
       "label": "新建流程模板版本",
-      "capability": "workflow.case.admin",
+      "capability": "workflow.template.manage",
       "api": "POST /v1/workflow/templates",
       "ui": "primary",
       "confirm": "none",
+      "disposition": "PAGE_ACTION",
       "anchorTypes": [
-        "CASE",
         "COMPANY"
       ],
-      "fieldProfileMax": "P2_SENSITIVE"
+      "fieldProfileMax": "P1_INTERNAL"
     }
   ]
 }
