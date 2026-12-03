@@ -788,4 +788,21 @@ final class V27IamSchemaTest extends TestCase
             'created_at' => now(),
         ]);
     }
+
+    public function test_authority_bindings_allow_null_valid_to(): void
+    {
+        $definitions = collect(Schema::getColumns('authority_bindings'))->keyBy('name');
+
+        $this->assertTrue(
+            (bool) $definitions['valid_to']['nullable'],
+            'authority_bindings.valid_to must be nullable so an open-ended grant is stored as NULL, not a 2038 sentinel.',
+        );
+
+        $user = User::factory()->create();
+        $binding = AuthorityBinding::factory()->forPrincipal((int) $user->id)->create([
+            'valid_to' => null,
+        ]);
+
+        $this->assertNull($binding->fresh()->valid_to);
+    }
 }
