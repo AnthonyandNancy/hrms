@@ -18,7 +18,7 @@ final class BindingGrant
         public readonly ?int $anchorId,
         public readonly FieldProfile $fieldProfile,
         public readonly string $validFrom,
-        public readonly string $validTo,
+        public readonly ?string $validTo,
         public readonly int $authVersion,
         public readonly string $purposeCode,
     ) {}

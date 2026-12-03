@@ -111,7 +111,7 @@ final class AnchorCoverageService
     {
         return BindingValidity::isActiveOn(
             $held->valid_from->format('Y-m-d H:i:s'),
-            $held->valid_to->format('Y-m-d H:i:s'),
+            $held->valid_to?->format('Y-m-d H:i:s'),
             $this->clock->now()->utc()->toDateString(),
         );
     }
