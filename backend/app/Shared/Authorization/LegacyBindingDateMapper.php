@@ -36,6 +36,10 @@ final class LegacyBindingDateMapper
 
     public const REASON_ACTIVE_DAYS_MISMATCH = 'ACTIVE_DAY_SET_MISMATCH';
 
+    public const SEMANTICS_LEGACY_TIMESTAMP_OVERLAP = 'LEGACY_TIMESTAMP_OVERLAP';
+
+    public const SEMANTICS_CURRENT_RUNTIME = 'CURRENT_RUNTIME';
+
     private const OPEN_END_SENTINEL = '2038-01-19 03:14:06';
 
     private const MAX_CHECK_WINDOW_DAYS = 366;
@@ -46,9 +50,14 @@ final class LegacyBindingDateMapper
         bool $sourceValidToIsNull,
         string $utcCheckFrom,
         string $utcCheckThrough,
+        string $semantics = self::SEMANTICS_LEGACY_TIMESTAMP_OVERLAP,
     ): LegacyBindingDateMappingResult {
         $checkFrom = BusinessDate::tryFrom($utcCheckFrom);
         $checkThrough = BusinessDate::tryFrom($utcCheckThrough);
+
+        if (! in_array($semantics, [self::SEMANTICS_LEGACY_TIMESTAMP_OVERLAP, self::SEMANTICS_CURRENT_RUNTIME], true)) {
+            return $this->review(self::REASON_INVALID_CHECK_WINDOW);
+        }
 
         if ($checkFrom === null || $checkThrough === null || $checkFrom->compareTo($checkThrough) > 0) {
             return $this->review(self::REASON_INVALID_CHECK_WINDOW);
@@ -113,6 +122,7 @@ final class LegacyBindingDateMapper
                     $utcCheckFrom,
                     $utcCheckThrough,
                     self::REASON_MAPPED_FINITE,
+                    semantics: $semantics,
                 );
             }
         }
@@ -143,11 +153,14 @@ final class LegacyBindingDateMapper
         return $this->verifyCandidate(
             $candidate,
             $start,
-            $hasProvenNullEnd ? null : $end,
+            $semantics === self::SEMANTICS_CURRENT_RUNTIME
+                ? $end
+                : ($hasProvenNullEnd ? null : $end),
             $utcCheckFrom,
             $utcCheckThrough,
             $reasonCode,
             $end,
+            $semantics,
         );
     }
 
@@ -159,12 +172,18 @@ final class LegacyBindingDateMapper
         string $utcCheckThrough,
         string $mappedReasonCode,
         ?string $legacyProjectionEnd = null,
+        string $semantics = self::SEMANTICS_LEGACY_TIMESTAMP_OVERLAP,
     ): LegacyBindingDateMappingResult {
         $date = $utcCheckFrom;
 
         while (true) {
-            $legacyEnd = $legacyProjectionEnd ?? $legacyValidTo ?? $utcCheckThrough.' 23:59:59';
-            $legacyIsActive = $this->legacyInstantIsActiveOn($legacyValidFrom, $legacyEnd, $date);
+            $legacyIsActive = $semantics === self::SEMANTICS_CURRENT_RUNTIME
+                ? BindingValidity::isActiveOn($legacyValidFrom, $legacyValidTo, $date)
+                : $this->legacyInstantIsActiveOn(
+                    $legacyValidFrom,
+                    $legacyProjectionEnd ?? $legacyValidTo ?? $utcCheckThrough.' 23:59:59',
+                    $date,
+                );
             $candidateIsActive = $candidate->includesUtcDate($date);
 
             if ($legacyIsActive !== $candidateIsActive) {

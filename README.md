@@ -199,18 +199,34 @@ deployment.
 `ADMIN_EMAIL`, `ANNUAL_DAYS` and `LEGAL_BASIS`. `DB_DATABASE` must identify the
 intended application database and match the connection the PHP container uses.
 
-The script is a **fresh-instance installer**, not an upgrade command. After the
-stack is healthy it performs a read-only database preflight before any schema
-mutation. Automatic migrations and installation proceed only when the target
-database contains no application tables and no migration history. Existing,
+The script is a **fresh-instance installer**, not an upgrade command. It builds
+images, starts only MySQL with a bounded health wait, and performs a read-only
+root-client preflight before any schema mutation or long-lived application
+service start. It then runs a CLI-only Laravel probe in the same runtime image
+and pinned connection environment used by migrations and install; the probe
+compares the effective write PDO's driver, host, port, schema and MySQL server
+UUID with the root preflight. `DB_URL`, `DB_SOCKET` and cached Laravel config
+cannot silently redirect this first-install path. Automatic migrations and
+installation proceed only when the target database contains no application
+tables and no migration history and the Laravel write target matches. Existing,
 partially initialised, unreadable or identity-mismatched databases fail closed
 before migrations or installation and must go through a separately approved
-controlled upgrade.
+controlled upgrade. The persistent PHP/worker/scheduler/nginx services start
+only after successful installation. The script's gate does not protect direct
+`docker compose up`, staging deployments or other deployment mechanisms.
 
-`--reset` remains an explicit, destructive local operation: it drops and
-recreates only the configured application database before the fresh-install
-preflight. Never use it for an existing deployment, a shared database, or as an
-upgrade mechanism; it is not exercised by the normal test path.
+`--reset` is **disabled** and rejected before any Docker operation. The reference
+Compose `mysql-data` volume is persistent; Compose project/resource labels and a
+matching database/server identity cannot prove that a database is exclusively
+owned and safe to destroy. No reset/drop is performed by `docker_up.sh`, and this
+path must not be used to reset an existing or shared database. Reintroducing a
+reset operation requires an approved, self-created disposable lifecycle with a
+provable exclusive-ownership and concurrent-access boundary.
+
+`--demo` is for explicit non-production environments only; it refuses when the
+resolved Compose `APP_ENV` is `production`. It shares the same fresh database
+and Laravel target gates and one-off migration/install path before demo seeds
+run.
 
 V2.7 upgrade sequencing is **not an automated install side effect**. First
 review the generated/read-only contract with `iam:sync-catalog --dry-run`, then

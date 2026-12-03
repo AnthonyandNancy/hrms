@@ -1,0 +1,152 @@
+V2.7 IAM remediation - current static-analysis verification
+=========================================================
+Worktree: .
+Requested baseline: c6dd60e1ebdc49afc40e589c1b01c3163e75b852
+Observed HEAD: c6dd60e1ebdc49afc40e589c1b01c3163e75b852
+Verification date: 2026-12-03 (+08:00); final source-scope check at 20:55:58.
+Scope: read-only source verification. No fixes, database commands, Docker commands,
+full gate:all, staging, commits, or pushes were performed by this verification.
+This relative-path report is the only explicit evidence-file write.
+
+Instructions read: AGENTS.md; backend/AGENTS.md;
+backend/.claude/skills/testing-best-practices/SKILL.md.
+
+Changed/new PHP selection
+-------------------------
+Tracked changes:
+  git diff --name-only --diff-filter=ACMRTUXB -z c6dd60e1ebdc49afc40e589c1b01c3163e75b852 -- '*.php' ':!**/vendor/**' ':!**/node_modules/**' ':!.tools/**'
+Untracked additions:
+  git ls-files --others --exclude-standard -z -- '*.php' ':!**/vendor/**' ':!**/node_modules/**' ':!.tools/**'
+Combined, sorted, deduplicated current-file set: 13 PHP files (10 tracked modified,
+3 untracked). Dependencies excluded. No deleted paths in the current selection.
+
+M backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php
+M backend/app/Shared/Authorization/IamDateShadowBackfill.php
+? backend/app/Shared/Authorization/IamDateShadowMySqlSession.php
+M backend/app/Shared/Authorization/IamDateShadowPreflight.php
+M backend/app/Shared/Authorization/LegacyBindingDateMapper.php
+M backend/tests/Contract/OpenApiSchemaContractTest.php
+M backend/tests/Feature/IAM/PermissionPreviewApiTest.php
+M backend/tests/Feature/IAM/V27IamMigrationTest.php
+M backend/tests/Feature/IAM/V27PagePermissionApiTest.php
+M backend/tests/Integration/IAM/MySql84DateShadowTest.php
+? backend/tests/Support/MySql84/verify_junit.php
+M backend/tests/Unit/Authorization/LegacyBindingDateMapperTest.php
+? deploy/scripts/lib/laravel_database_probe.php
+
+Full PHPStan
+------------
+Requested command, executed with backend as working directory:
+  ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpstan analyse --no-progress
+Actual process exit code: 1
+Output summary: [ERROR] Found 33 errors
+Files with diagnostics: 12
+Configuration: backend/phpstan.neon, level 6, paths app/routes/database/tests,
+treatPhpDocTypesAsCertain false, maximumNumberOfProcesses 1.
+No database or Docker commands were invoked.
+
+Exact current diagnostics (repository-relative paths; wrapped CLI text joined):
+
+backend/app/Modules/Talent/Services/EloquentRecruitmentFunnelDirectory.php
+  44 [property.notFound] Access to an undefined property App\Modules\Talent\Models\CandidateApplication::$aggregate.
+  45 [property.notFound] Access to an undefined property App\Modules\Talent\Models\CandidateApplication::$org_unit_id.
+
+backend/app/Modules/Time/Services/TravelService.php
+  653 [missingType.iterableValue] Method App\Modules\Time\Services\TravelService::requestProjection() has parameter $employmentScope with no value type specified in iterable type array.
+  653 [missingType.iterableValue] Method App\Modules\Time\Services\TravelService::requestProjection() has parameter $filters with no value type specified in iterable type array.
+  653 [missingType.iterableValue] Method App\Modules\Time\Services\TravelService::requestProjection() has parameter $managedEmploymentIds with no value type specified in iterable type array.
+
+backend/tests/Feature/Engagement/V27RoleAudienceTest.php
+  647 [method.alreadyNarrowedType] Call to method PHPUnit\Framework\Assert::assertSame() with mixed and int<0, max> will always evaluate to true.
+
+backend/tests/Feature/IAM/BindRoleCommandTest.php
+  118 [method.alreadyNarrowedType] Call to method PHPUnit\Framework\Assert::assertSame() with 0 and 0 will always evaluate to true.
+  127 [method.alreadyNarrowedType] Call to method PHPUnit\Framework\Assert::assertSame() with 0 and 0 will always evaluate to true.
+
+backend/tests/Feature/IAM/V27GranularIamCapabilityApiTest.php
+  101 [method.notFound] Call to an undefined method Illuminate\Database\Migrations\Migration::up().
+  165 [method.notFound] Call to an undefined method Illuminate\Database\Migrations\Migration::up().
+  224 [missingType.iterableValue] Method Tests\Feature\IAM\V27GranularIamCapabilityApiTest::writeHeaders() has parameter $headers with no value type specified in iterable type array.
+  232 [return.type] Method Tests\Feature\IAM\V27GranularIamCapabilityApiTest::rolePayload() should return array<string, string> but returns array<string, string|null>.
+
+backend/tests/Feature/IAM/V27IamMigrationTest.php
+  398 [if.alwaysTrue] If condition is always true.
+
+backend/tests/Feature/IAM/V27UserAdminApiTest.php
+  59 [argument.type] Parameter #2 $people of class App\Modules\IAM\Auth\PrincipalResolver constructor expects App\Shared\Authorization\Contracts\PersonEmploymentDirectory, Mockery\MockInterface given.
+
+backend/tests/Feature/IAM/V27UserRoleBindingApiTest.php
+  225 [argument.templateType] Unable to resolve the template type TKey in call to function collect
+  225 [argument.templateType] Unable to resolve the template type TValue in call to function collect
+  232 [argument.templateType] Unable to resolve the template type TKey in call to function collect
+  232 [argument.templateType] Unable to resolve the template type TValue in call to function collect
+  362 [argument.templateType] Unable to resolve the template type TKey in call to function collect
+  362 [argument.templateType] Unable to resolve the template type TValue in call to function collect
+
+backend/tests/Integration/IAM/MySql84RoleReferenceDeleteConcurrencyTest.php
+  135 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleReferenceDeleteConcurrencyTest::assertCommand() has parameter $worker with no value type specified in iterable type array.
+  135 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleReferenceDeleteConcurrencyTest::assertCommand() return type has no value type specified in iterable type array.
+  144 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleReferenceDeleteConcurrencyTest::writeCommand() has parameter $worker with no value type specified in iterable type array.
+  154 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleReferenceDeleteConcurrencyTest::send() has parameter $worker with no value type specified in iterable type array.
+  160 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleReferenceDeleteConcurrencyTest::read() has parameter $worker with no value type specified in iterable type array.
+
+backend/tests/Integration/IAM/MySql84RoleWriterServiceConcurrencyTest.php
+  210 [missingType.iterableValue] Method Tests\Integration\IAM\MySql84RoleWriterServiceConcurrencyTest::waitForMarker() has parameter $worker with no value type specified in iterable type array.
+
+backend/tests/Support/MySql84/concurrency_worker.php
+  9 [missingType.iterableValue] Function respond() has parameter $payload with no value type specified in iterable type array.
+
+backend/tests/Support/MySql84/verify_junit.php
+  284 [missingType.iterableValue] Function readTransport() return type has no value type specified in iterable type array.
+  361 [notIdentical.alwaysFalse] Strict comparison using !== between 0 and 0 will always evaluate to false.
+  366 [notIdentical.alwaysFalse] Strict comparison using !== between 1 and 1 will always evaluate to false.
+  379 [missingType.iterableValue] Function buildSelfTestReport() has parameter $identities with no value type specified in iterable type array.
+  585 [missingType.iterableValue] Function verifySynthetic() has parameter $expected with no value type specified in iterable type array.
+  585 [missingType.iterableValue] Function verifySynthetic() return type has no value type specified in iterable type array.
+
+Changed/new-path findings
+-------------------------
+2 of the 13 selected current PHP paths occur in PHPStan diagnostics, with 7 errors:
+  M backend/tests/Feature/IAM/V27IamMigrationTest.php:398 (1 error)
+  ? backend/tests/Support/MySql84/verify_junit.php:284,361,366,379,585 (6 errors; line 585 has 2)
+The other 26 diagnostics occur in paths outside the changed/new file set.
+No diagnostic names backend/tests/Feature/IAM/PermissionPreviewApiTest.php.
+A current-file search also found no assertContainsOnlyString occurrence there.
+The current total is 33, not the previously reported 34.
+
+The other 11 selected paths do not occur in the diagnostic output. This is not a
+claim that every selected path is within PHPStan's configured full-analysis scope:
+deploy/scripts/lib/laravel_database_probe.php is outside app/routes/database/tests
+under backend and was included in Pint only.
+
+No independent baseline PHPStan run was performed and no baseline-source
+attribution was made. None of these errors is labeled pre-existing or newly
+introduced by this report.
+
+Changed/new-file Pint
+---------------------
+Executed from backend using all 13 explicitly derived paths (backend paths made
+relative as app/... or tests/..., deploy path ../deploy/...; equivalent ../backend/...
+arguments were passed by the shell):
+  ../.tools/php/php.exe vendor/bin/pint --test --cache-file=NUL <all 13 selected PHP paths>
+The Windows NUL device was used for cache output; no formatter fixes were run.
+Actual process exit code: 0
+Actual output summary: PASS 13 files
+Pint findings: 0
+SHA-256 hashes of all 13 current source files were identical before and after Pint.
+
+Current selected-file SHA-256 values
+-----------------------------------
+2c04a070dfeef0518e478bcaed5d4ba967b5828ba15cd07f1587c9cd4d2fa396  backend/app/Modules/IAM/Http/Controllers/AuthorizationPreviewController.php
+b5c29b43e1c595b8a3010674ae164b7e8c9502af397c3ca20543834bf930558e  backend/app/Shared/Authorization/IamDateShadowBackfill.php
+66b7877707eb7fd9bf1071b9208d1438a69d286066f1a2fdbd95dbb7d893f66e  backend/app/Shared/Authorization/IamDateShadowMySqlSession.php
+469539a6248e806464ca0e9f4a9337e959f2ade471affcce43501d66eae4cd72  backend/app/Shared/Authorization/IamDateShadowPreflight.php
+33139ad406659e5b7a3bc9f937ec902db5717798f359d5710ec5f38290660b50  backend/app/Shared/Authorization/LegacyBindingDateMapper.php
+c98a0e157b4ba353654be15df6f219900343c937bc5f5e8cc5801a444cf43c1b  backend/tests/Contract/OpenApiSchemaContractTest.php
+9c75c2fbd889aa62eb2fe0155511568c70aec714541433d10766e7270ef48e03  backend/tests/Feature/IAM/PermissionPreviewApiTest.php
+591461bf70bd0a83dec2d30f24cd472ea415f0902b7725d60aec81f40c34306a  backend/tests/Feature/IAM/V27IamMigrationTest.php
+405a6bd3f197f2de7f562379d6a59cae487bb2f3de6ffc28eb67e464816c92c7  backend/tests/Feature/IAM/V27PagePermissionApiTest.php
+6b73ce68c0e7841de97a9f59b3ee45def4bd57be2e6f80334c75fb40fee14aab  backend/tests/Integration/IAM/MySql84DateShadowTest.php
+25747f62147e04679724aeeb387902ddcfbcbb40ddd8d6b7dc0fc76afe0ed78c  backend/tests/Support/MySql84/verify_junit.php
+29c41727aab3a4ed0bdd95cb8b058a08912f7fe0b2d594ac7e01ba4e8908cf1d  backend/tests/Unit/Authorization/LegacyBindingDateMapperTest.php
+ef9f4a638dc3d1a61912326cd4c3aa62e600b436ed75fdf0c2a0275d7e81c7c2  deploy/scripts/lib/laravel_database_probe.php

@@ -222,14 +222,18 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             ->assertJsonPath('data.current.0.valid_to', '2027-01-01');
 
         $users = $this->getJson('/v1/users?page=1&page_size=100', $headers)->assertOk();
-        $item = collect($users->json('data.items'))->firstWhere('id', (int) $target->id);
+        /** @var list<array<string, mixed>> $items */
+        $items = $users->json('data.items');
+        $item = collect($items)->firstWhere('id', (int) $target->id);
         $this->assertIsArray($item);
         $this->assertSame('2026-11-23', $item['roles'][0]['valid_from']);
         $this->assertSame('2027-01-01', $item['roles'][0]['valid_to']);
 
         $projection = app(PermissionProjection::class)
             ->forUser((int) $target->id, (int) $target->fresh()->auth_version);
-        $projectedRole = collect($projection['roles'])->firstWhere('code', 'USER_HTTP_BINDING');
+        /** @var list<array{code: string, name: string, valid_from: string, valid_to: string|null}> $projectedRoles */
+        $projectedRoles = $projection['roles'];
+        $projectedRole = collect($projectedRoles)->firstWhere('code', 'USER_HTTP_BINDING');
         $this->assertIsArray($projectedRole);
         $this->assertSame('2026-11-23', $projectedRole['valid_from']);
         $this->assertSame('2027-01-01', $projectedRole['valid_to']);
@@ -359,7 +363,9 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
         $projection = app(PermissionProjection::class)
             ->forUser((int) $target->id, 1);
-        $projectedRole = collect($projection['roles'])->firstWhere('code', 'USER_NULL_END');
+        /** @var list<array{code: string, name: string, valid_from: string, valid_to: string|null}> $projectedRoles */
+        $projectedRoles = $projection['roles'];
+        $projectedRole = collect($projectedRoles)->firstWhere('code', 'USER_NULL_END');
         $this->assertIsArray($projectedRole);
         $this->assertSame('2026-11-23', $projectedRole['valid_from']);
         $this->assertNull($projectedRole['valid_to']);

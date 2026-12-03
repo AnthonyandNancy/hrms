@@ -1,58 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { translate } from '@/shared/display/dictionary'
+import type { components } from '@/generated/api'
 
-export type PreviewPage = {
-  page_code?: string
-  path?: string
-  menu_label?: string
-  required_capability?: string
-  field_profile_max?: string
-}
-
-export type PreviewAction = {
-  capability: string
-  anchor_type?: string
-  field_profile?: string
-}
-
-export type PreviewGrant = {
-  capability: string
-  anchor_type?: string
-  anchor_id?: number | null
-  field_profile?: string
-  purpose_code?: string
-  valid_from?: string
-  valid_to?: string | null
-  source_role?: string | null
-  source_binding_key?: string
-  wildcard?: boolean
-}
-
-export type PreviewDenied = {
-  page_code: string
-  path: string
-  reason: string
-}
-
-export type PreviewScopeLabel = {
-  anchor_type: string
-  label: string
-}
+export type PermissionPreviewContract = components['schemas']['PermissionPreviewEnvelope']['data']
+export type PreviewPage = PermissionPreviewContract['pages'][number]
+export type PreviewAction = PermissionPreviewContract['actions'][number]
+export type PreviewGrant = PermissionPreviewContract['grants'][number]
+export type PreviewDenied = PermissionPreviewContract['denied'][number]
+export type PreviewScopeLabel = NonNullable<PermissionPreviewContract['scope_labels']>[number]
 
 const props = withDefaults(
   defineProps<{
-    preview?: {
-      roles?: string[]
-      pages?: PreviewPage[]
-      actions?: PreviewAction[]
-      grants?: PreviewGrant[]
-      action_codes?: string[]
-      field_capabilities?: string[]
-      scope_labels?: PreviewScopeLabel[]
-      denied?: PreviewDenied[]
-      wildcard?: boolean
-    } | null
+    preview?: PermissionPreviewContract | null
     loading?: boolean
   }>(),
   { preview: null, loading: false },
@@ -156,7 +116,7 @@ function actionLabel(capability: string): string {
 const groups = computed(() => {
   if (props.preview === null) return []
   const grouped = new Map<string, Array<{ capability: string; label: string; anchor: string; profile: string }>>()
-  for (const action of props.preview.actions ?? []) {
+  for (const action of props.preview.grants ?? []) {
     if (typeof action.capability !== 'string' || action.capability === '') continue
     const module = moduleOf(action.capability)
     const rows = grouped.get(module) ?? []
@@ -200,7 +160,7 @@ const scopes = computed(() => {
   }
 
   const anchors = new Set<string>()
-  for (const action of props.preview?.actions ?? []) {
+  for (const action of props.preview?.grants ?? []) {
     if (typeof action.anchor_type === 'string' && action.anchor_type !== '') {
       anchors.add(ANCHOR_LABELS[action.anchor_type] ?? action.anchor_type)
     }
@@ -208,16 +168,22 @@ const scopes = computed(() => {
   return [...anchors]
 })
 
-const pages = computed(() => props.preview?.pages ?? [])
+const pages = computed(() => (props.preview?.pages ?? []).map((page) => ({
+  page_code: typeof page.page_code === 'string' ? page.page_code : undefined,
+  path: typeof page.path === 'string' ? page.path : undefined,
+  menu_label: typeof page.menu_label === 'string' ? page.menu_label : undefined,
+  field_profile_max: typeof page.field_profile_max === 'string' ? page.field_profile_max : undefined,
+})))
 const denied = computed(() => props.preview?.denied ?? [])
-const roleCodes = computed(() => (props.preview?.roles ?? []).filter((role): role is string => typeof role === 'string'))
+const roles = computed(() => (props.preview?.roles ?? [])
+  .filter((role) => typeof role === 'object' && role !== null && typeof role.code === 'string' && role.code !== ''))
 const grants = computed<PreviewGrant[]>(() => (props.preview?.grants ?? [])
   .filter((grant): grant is PreviewGrant => typeof grant === 'object' && grant !== null && typeof grant.capability === 'string' && grant.capability !== ''))
 
 function scopeLabel(grant: PreviewGrant): string {
   const anchorType = typeof grant.anchor_type === 'string' && grant.anchor_type !== '' ? grant.anchor_type : ''
   const declared = props.preview?.scope_labels?.find((row) => row.anchor_type === anchorType)?.label
-  const label = declared ?? ANCHOR_LABELS[anchorType] ?? (anchorType || '未声明范围')
+  const label = typeof declared === 'string' ? declared : ANCHOR_LABELS[anchorType] ?? (anchorType || '未声明范围')
   return grant.anchor_id === null || grant.anchor_id === undefined ? label : `${label} #${grant.anchor_id}`
 }
 
@@ -227,7 +193,7 @@ function grantProfileLabel(grant: PreviewGrant): string {
     : translate('platform', 'fieldProfile', grant.field_profile, '未声明字段档位').label
 }
 
-function validityLabel(grant: PreviewGrant): string {
+function validityLabel(grant: { valid_from?: string; valid_to?: string | null }): string {
   const from = typeof grant.valid_from === 'string' && grant.valid_from !== '' ? grant.valid_from : '未声明'
   const to = typeof grant.valid_to === 'string' && grant.valid_to !== '' ? grant.valid_to : '长期有效'
   return `${from} 至 ${to}`
@@ -250,8 +216,11 @@ function grantSourceLabel(grant: PreviewGrant): string {
       <div class="preview-summary">
         <div>
           <strong>角色</strong>
-          <p v-if="roleCodes.length === 0" class="muted">未分配角色</p>
-          <p v-else>{{ roleCodes.join('、') }}</p>
+          <p v-if="roles.length === 0" class="muted">未分配角色</p>
+          <p v-for="role in roles" :key="role.code" data-testid="permission-preview-role">
+            {{ typeof role.name === 'string' && role.name !== '' ? `${role.name}（${role.code}）` : role.code }}
+            <span class="muted small"> · {{ validityLabel(role) }}</span>
+          </p>
         </div>
         <div>
           <strong>有效页面</strong>

@@ -3584,6 +3584,20 @@ components:
           type: string
         auth_version:
           type: integer
+    PermissionGrant:
+      type: object
+      required: [capability, anchor_type, anchor_id, field_profile, purpose_code, valid_from, valid_to, source_role, source_binding_key]
+      properties:
+        capability: { type: string }
+        anchor_type: { type: string }
+        anchor_id: { type: [integer, 'null'] }
+        field_profile: { type: string }
+        purpose_code: { type: string }
+        valid_from: { type: string, format: date }
+        valid_to: { type: [string, 'null'], format: date }
+        source_role: { type: [string, 'null'] }
+        source_binding_key: { type: string, minLength: 0 }
+        wildcard: { type: boolean, const: true }
     PermissionPreviewEnvelope:
       type: object
       required: [code, message, data, request_id]
@@ -3592,7 +3606,7 @@ components:
         message: { type: string }
         data:
           type: object
-          required: [user, roles, pages, actions, denied, wildcard]
+          required: [user, roles, pages, grants, actions, action_codes, denied, wildcard]
           properties:
             user:
               type: object
@@ -3602,7 +3616,17 @@ components:
                 username: { type: string }
             roles:
               type: array
-              items: { type: string }
+              items:
+                type: object
+                required: [code, name, valid_from, valid_to]
+                properties:
+                  code: { type: string }
+                  name: { type: string }
+                  valid_from: { type: string, format: date }
+                  valid_to: { type: [string, 'null'], format: date }
+            grants:
+              type: array
+              items: { $ref: '#/components/schemas/PermissionGrant' }
             pages:
               type: array
               items:
@@ -3610,9 +3634,7 @@ components:
                 additionalProperties: true
             actions:
               type: array
-              items:
-                type: object
-                additionalProperties: true
+              items: { $ref: '#/components/schemas/PermissionGrant' }
             action_codes:
               type: array
               items: { type: string }

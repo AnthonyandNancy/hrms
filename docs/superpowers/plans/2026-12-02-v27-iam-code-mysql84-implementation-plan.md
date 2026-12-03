@@ -514,7 +514,7 @@ Evidence status is part of the behavior; historical PASS must not be mistaken fo
 
 ## 4. Changed Files Tracking
 
-Actual implementation result recorded from the working tree at completion. `nul` was pre-existing and untouched; `.superpowers/` handoff files are not product changes. Generated evidence is grouped by its run directory.
+The original implementation rows below are a **scoped historical subset recorded at 2026-12-02 completion**, followed by explicitly dated follow-up evidence rows; this is **not a complete current-worktree inventory**. The canonical complete follow-up file table is [follow-up plan §4](2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md#4-changed-files-tracking), reconciled against `git diff --name-only` plus `git ls-files --others --exclude-standard`. It includes the follow-up modifications to `LegacyBindingDateMapper.php`, `PermissionPreviewApiTest.php`, `V27PagePermissionApiTest.php`, `V27IamMigrationTest.php`, `LegacyBindingDateMapperTest.php`, `MySql84DateShadowTest.php`, `deploy/compose/docker-compose.yml`, `SystemUsersPage.vue` and `systemUsersPage.spec.ts`, as well as added helpers and approved Boost files. `nul` was pre-existing and untouched. Tracked `.superpowers/sdd/progress.md` is process bookkeeping, not a product change; ignored `.superpowers/sdd/iam-follow-up/` handoff files are **not tracked deliverables**. Run directories contain non-deliverable raw artifacts as well as selected text evidence; a directory row does not make every contained file deliverable.
 
 | File | Action | Change |
 | ---- | ------ | ------ |
@@ -609,63 +609,94 @@ Actual implementation result recorded from the working tree at completion. `nul`
 | `frontend/tests/unit/userPermissionPreview.spec.ts` | Add | Add focused per-grant source/scope/profile preview test. |
 | `frontend/tests/unit/v27RoleAuthorizationDrawer.spec.ts` | Modify | Cover server action/risk, BINDING and per-high-risk confirmation flows. |
 | `scripts/v27_mysql84_evidence.sh` | Add | Add fail-closed run-id resource orchestration, collision guard, evidence capture and label-verified cleanup. |
+| `evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/summary.txt` | Add | 2026-12-03 pre-correction historical suite/count/session/cleanup evidence; superseded by run `9d371f2bb89ba6d9bc492eca` for final-source verification. |
+| `evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/source-hashes.txt` | Add | Preserved pre-correction repo-relative source hashes and runner image identity; not current-source proof after the verifier PHPStan correction. |
+| `evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/test-results.txt` | Add | Pre-correction historical exact 24-case identity/result verification, 24 tests / 285 assertions, no faults/skips/incomplete. |
+| `evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/acceptance-evidence.txt` | Add | Historical pre-correction acceptance record; Git attribution unproven, superseded for final-source verification by run `9d371f2bb89ba6d9bc492eca`. |
+| `evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/static-analysis-results.txt` | Add | Pre-correction historical static report: PHPStan FAIL 33 errors (7 in 2 corrected paths; 26 outside selection, no baseline attribution); Pint PASS 13 explicit paths before correction, source hashes unchanged. |
+| `evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/summary.txt` | Add | Earlier post-correction isolated MySQL 8.4.13 UTC/RR checkpoint, harness 16/0/0 and cleanup PASS; not the latest run. |
+| `evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/summary.txt` | Add | Latest final-source isolated MySQL 8.4.13 UTC/RR result: 24/24 exact identities, 24 tests / 285 assertions, zero failures/errors/skips/incomplete, harness 16/0/0 and cleanup PASS. |
+| `evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/source-hashes.txt` | Add | Latest run source hashes and image identity; run-start provenance separately records a dirty tree. |
+| `evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/test-results.txt` | Add | Latest exact identity/count/result verification. |
+| `evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/git-provenance.txt` | Add | Run-start Git HEAD/branch, staged/unstaged/untracked counts and sanitized path/content hashes; DIRTY_NOT_A_CLEAN_COMMIT. |
+| `evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/mysql-preflight.txt` | Add | Exact run-scoped MySQL 8.4.13, UTC and REPEATABLE-READ identity. |
+| `summary.txt` 的 CLEANUP 字段 | Add | Run-owned container/network/volume/image absence verification. |
+| `evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/summary.txt` | Add | R07 observer-denial run result: phpunit_nonzero, harness 12/1, cleanup PASS; not a suite PASS. |
+| `evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt` | Add | Sanitized app-account P_S denial (SQLSTATE 42000 / native 1142), exact scope and non-PASS interpretation. |
+| `evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/mysql-preflight.txt` | Add | Oracle-qualified MySQL 8.4.13, UTC, RR, empty isolated schema and app visibility boundary for the denial run. |
+| `evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/source-hashes.txt` | Add | Final-run repo-relative source hashes and runner image identity; no automatic runtime Git HEAD or staged/dirty-state capture. |
+| `evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/test-results.txt` | Add | Exact 24 identities, 24 tests / 285 assertions and zero failures/errors/skips/incomplete after correction. |
+| `evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/acceptance-evidence.txt` | Add | Sanitized final-source acceptance, post-correction MySQL counts and explicit remaining blockers; raw logs/docker-info are not deliverables. |
+| `evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/static-analysis-results.txt` | Add | Fresh post-correction final verification: 216/2584 regression, verifier self-test, Pint 13 current paths, targeted PHPStan 0, full PHPStan 26 diagnostics, source hashes preserved. |
 
 ---
 
 ## 5. Verification Checklist
 
+### 2026-12-03 reconciliation — 证据索引与勾选规则（Asia/Singapore）
+
+本节按已批准 follow-up Step 8 逐项核对原清单。`[x]` 仅代表该条注明范围已有证据；含未验证子条件的原条目保留 `[ ]` 并标 `PARTIAL / NOT RUN` 或 `BLOCKED`，不把局部 PASS 扩为整条 PASS。下方 2026-12-02 Execution Log 和原 Changed Files Tracking 保留为历史记录，**不是本轮重跑或放行证明**。本次文档 reconciliation 只修改本文档，不运行源码、DB、Docker 或 Git 写操作；lead 随后完成的 final-source gates 另列于 E7 及其静态报告，不扩大其实际范围。
+
+- **E1 — 最新最终源码隔离 MySQL 证据：** [`summary.txt`](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/summary.txt)、[`source-hashes.txt`](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/source-hashes.txt)、[`test-results.txt`](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/test-results.txt)、[`git-provenance.txt`](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/git-provenance.txt)、[`mysql-preflight.txt`](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/mysql-preflight.txt)。命令 `bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration`；2026-12-04 Asia/Singapore；latest run `7edd9dabf9f9ca645f640bbd`，MySQL **8.4.13 / +00:00 / REPEATABLE-READ**，精确 **24/24 identities，24 tests / 285 assertions，0 failures / errors / skipped / incomplete**，harness **16 PASS / 0 FAIL / 0 BLOCKED**，cleanup PASS。日期 8、raw 两连接 8、旧 service-writer 8 的身份全部列出；身份核验不能补足 service-writer 的真实锁等待证明。本文核对时 manifest 中所列仓库相对路径的 SHA-256 全部匹配（`sha256sum --check --status` exit 0）。latest run 的 run-start provenance 记录 `DIRTY_NOT_A_CLEAN_COMMIT`，0 staged / 39 unstaged tracked / 233 untracked nonignored；**不能称 clean commit**。较早 9d 是 post-PHPStan checkpoint；`6a4cfee0c95b4585479d4cbf` 是**修正前历史证据**。`acceptance-evidence.txt` 只作为该 run 的脱敏摘要，不替代原始结果；源码归属以实际 hashes 和 provenance 为准。
+- **E2 — 日期及 RED/GREEN：** [follow-up 计划](2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md) 的 Steps 1–2、Execution Log 记录 POST 二次 UTC 授权 RED/GREEN、mapper current-runtime mismatch RED/GREEN、会话/外层事务拒绝及零写入。其 42 tests / 568 assertions 是该阶段结果；本轮定向回归见 E4，不冒充所有原始行为都有 RED。
+- **E3 — 部署 gate：** follow-up `Step 3 final execution log` 记录 `bash deploy/scripts/tests/docker_up_guard_test.sh` 最终 exit 0 / 320 秒（fake Docker，无真实资源），包含 fresh/demo、existing/partial/unknown/timeout/identity mismatch、配置覆盖、reset 拒绝、顺序及信号/并发用例；shell syntax PASS。E1 的 fresh/existing SQL gate 与 Laravel write-PDO 身份核对是真实隔离 integration-test image 证据；**不是普通 reference Compose、staging 或 full-stack install 证据**。
+- **E4 — final-source lead backend regression:** [`static-analysis-results.txt`](../../../evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/static-analysis-results.txt) records the combined targeted regression: **216 tests / 2584 assertions PASS**, PHP 8.4.28. This is a focused default SQLite regression, not the full backend suite; it does not separately rerun `V27IamSchemaTest`, `NoticeGovernanceTest` or the Workflow template writer feature suite.
+- **E5 — GET DTO/消费者：** `vendor/bin/phpunit --filter 'OpenApiSchemaContractTest|PermissionPreviewApiTest'` **13 tests / 145 assertions PASS**；`pnpm --dir frontend exec vitest run tests/unit/userPermissionPreview.spec.ts tests/unit/systemUsersPage.spec.ts` **25 tests PASS**。真实 API 覆盖 grant 九字段、direct/role 来源、finite grant date、`roles[].valid_to=null`、`actions === grants` 和 `action_codes`；**`grants[].valid_to=null` 因 `authority_bindings.valid_to NOT NULL` BLOCKED**，mock/null DTO 不算 live API 证据。见 E1 acceptance record 及 follow-up Step 7。
+- **E6 — 契约/UI/架构 gates：** 本轮 lead 报告及 E1 acceptance record：`pnpm openapi:generate`、`pnpm openapi:check`、`pnpm openapi:validate`、`node deploy/scripts/openapi-lint.mjs` PASS（**345 paths / 440 operations，16 warnings**，非 warning-free）；`pnpm actions:check`、`capability:audit`（**440 operations / 0 violations**）、`arch:test` PASS；前端 typecheck、lint、`VITE_API_MODE=http pnpm --dir frontend build` PASS（**chunk >1200 kB warning** 单列保留）；`bash scripts/v27_mysql84_evidence.sh --self-test` PASS。原 action matrix/BINDING/menu 完整 Vitest 文件组本轮未重跑。
+- **E7 — fresh final-source verification:** [`static-analysis-results.txt`](../../../evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/static-analysis-results.txt), verified 2026-12-03 21:39:53 +08:00 (run source reference `9d371f2bb89ba6d9bc492eca`), records the current **216 tests / 2584 assertions PASS** combined regression (PHP 8.4.28), verifier self-test PASS (exact 24 identities, XML rejection, 13 strict transport cases), Pint `--test --cache-file=NUL` **exit 0 / 13 current changed/new PHP paths**, targeted PHPStan on both corrected paths **exit 0 / 0 diagnostics**, full PHPStan **exit 1 / 26 diagnostics**, and source hash preservation PASS. No independent baseline comparison was performed; **do not attribute the 26 findings as pre-existing or newly introduced**. [`6a4cfee0c95b4585479d4cbf/static-analysis-results.txt`](../../../evidence/v27-iam-mysql84/6a4cfee0c95b4585479d4cbf/static-analysis-results.txt) and its **33 errors / 12 paths** (7 in the two paths later corrected; 26 outside that selection) are pre-correction historical evidence only. No repository-wide Pint/PHPStan PASS is claimed.
+
 ### 5.1 主流程验证
 
-- [ ] 全新空 Docker test DB 可通过独立 first-install gate；existing/unknown/partial DB 在 migrate/install 之前 fail-closed。
-- [ ] IAM 绑定 `valid_from` inclusive、`valid_to` exclusive、`null` unbounded、非法/offset/时间戳输入拒绝。
-- [ ] temporary role `expires_at` 是严格 UTC date，expiry date 为首个无效日；有效期校验、current role projection、preview、superadmin protections 一致。
-- [ ] Role HTTP PUT、CLI bind、Workflow role template create、Notice ROLE audience create 的 authority / owner records 原子一致。
-- [ ] UI can render server actions/risk, BINDING scopes, grant attribution and arbitrary nested published menus without introducing new client auth.
+- [x] 全新空 Docker test DB 可通过独立 first-install gate；existing/unknown/partial DB 在 migrate/install 之前 fail-closed。**PASS（限定 gate，E1/E3）**：真实隔离 fresh/existing + Laravel 写目标一致；unknown/partial/identity 负例为 fake-Docker。普通/full-stack install 未运行，不能据此声称通过。
+- [x] IAM 绑定 `valid_from` inclusive、`valid_to` exclusive、`null` unbounded、非法/offset/时间戳输入拒绝。**PASS（E4，限受测 binding/role 日期契约）**：`V27UserRoleBindingApiTest` 的 strict-date、half-open、null-end 与拒绝用例通过；不扩为真实 GET grant null-end 已覆盖（该子项 BLOCKED，E5）。
+- [x] temporary role `expires_at` 是严格 UTC date，expiry date 为首个无效日；有效期校验、current role projection、preview、superadmin protections 一致。**PASS（E4）**：role-admin strict-date/UTC overlap、role-binding expiry/planner/projection 及 preview/last-superadmin 定向用例通过；不表示 shadow runtime cutover。
+- [ ] Role HTTP PUT、CLI bind、Workflow role template create、Notice ROLE audience create 的 authority / owner records 原子一致。**PARTIAL / BLOCKED（E1/E4）**：HTTP/CLI/Notice 定向回滚与拒绝、已有 MySQL service-suite 终态断言通过；完整真实入口竞争及同一 Role 锁等待未观察，follow-up **Step 4 / R07 BLOCKED**，Workflow writer 完整 feature suite 本轮 NOT RUN。
+- [ ] UI can render server actions/risk, BINDING scopes, grant attribution and arbitrary nested published menus without introducing new client auth. **PARTIAL / NOT RUN（E5/E6）**：本轮 grant/role preview 消费者 25 tests、typecheck/lint/build PASS；actions/risk、BINDING、任意深度菜单完整文件组仅历史记录，本轮未重跑，不勾整条。
 
 ### 5.2 关联流程验证
 
-- [ ] CompanyBusinessDate ≠ UTC date 时，IAM employment linkage 与 role audience/authority 按 UTC date；People/Organization/Engagement 自己的 DATE query 仍按原契约。
-- [ ] Notice published-recipient snapshot、live role/org matching、MFA/TTL、session revocation 和 audit 行为无意外变化。
-- [ ] Role deletion 对 existing Workflow/Notice live references 与 Lifecycle static/history reference 的已确认 disposition 不变；unknown historical references 保持 fail-closed。
-- [ ] 每个发生 route/schema contract 改动的操作都有 OpenAPI 3.1、capability middleware、negative test、generated client 同步；若没有 API 改动，不产生虚构 route/contract。
-- [ ] 数据 owner one-writer 边界保持，无 IAM 直接写 Workflow/Engagement/Lifecycle 表。
+- [ ] CompanyBusinessDate ≠ UTC date 时，IAM employment linkage 与 role audience/authority 按 UTC date；People/Organization/Engagement 自己的 DATE query 仍按原契约。**PARTIAL / NOT RUN（E2/E4）**：`V27UserAdminApiTest::test_principal_employment_link_uses_the_server_utc_date`、`V27RoleAudienceTest` 的 UTC IAM/business-date 分离及 POST preview 镜像跨日用例 PASS；未独立重验 People/Organization/Engagement 所有原有业务 DATE query，不将这些定向跨日断言扩为整条 PASS。
+- [ ] Notice published-recipient snapshot、live role/org matching、MFA/TTL、session revocation 和 audit 行为无意外变化。**PARTIAL / NOT RUN（E4）**：`V27RoleAudienceTest` frozen snapshot/live-role 与 `V27UserAdminApiTest` revocation、相关 audit 用例通过；完整 Notice governance/org、MFA/TTL suite 本轮未跑，不能声称全链路无变化。
+- [ ] Role deletion 对 existing Workflow/Notice live references 与 Lifecycle static/history reference 的已确认 disposition 不变；unknown historical references 保持 fail-closed。**PARTIAL / NOT RUN（E4）**：`V27RoleAdminApiTest` live Workflow/Notice、seeded Lifecycle static、history-preserving delete 与锁内重读用例通过；所有 unknown historical-reference disposition 未独立重验，不能整条 PASS。
+- [x] 每个发生 route/schema contract 改动的操作都有 OpenAPI 3.1、capability middleware、negative test、generated client 同步；若没有 API 改动，不产生虚构 route/contract。**PASS（E5/E6，限定本轮）**：只补既有 GET permissions-preview DTO；真实 capability-guarded 负例、schema/生成及 parity 通过，无新 route/capability；POST 与 `/v1/me/permissions.actions: string[]` 未改。grant-null live 覆盖单独 BLOCKED，不以 schema PASS 代替。
+- [x] 数据 owner one-writer 边界保持，无 IAM 直接写 Workflow/Engagement/Lifecycle 表。**PASS（E6，architecture gate 范围）**：`arch:test`、`capability:audit` 通过，本轮未修改生产 writer；不是所有运行时竞争的证明。
 
 ### 5.3 边界情况验证
 
-- [ ] UTC midnight D-1/D/D+1、non-midnight legacy timestamps、same instant rows、null provenance、2038 sentinel、inverted range、MySQL collation normalized collision、active UTC date set mismatch。
-- [ ] BINDING mode 要求 key 且禁止 anchor_id；FIXED mode 继续使用选定 anchor；共享 capability 不因去掉单页而丢失其他使用方 grant。
-- [ ] 高风险/P0/P1 capability 不能从 bulk-select 授予；单项已有确认机制不退化。
-- [ ] Nested menu hidden vs disabled vs authorized deep link 区分准确；collapsed/mobile sidebar、focus/current page 状态保留。
-- [ ] 两连接竞争的先后两种合法终态均验证；deadlock/lock timeout 有明确非成功结果，不能产生半写/孤儿记录。
+- [x] UTC midnight D-1/D/D+1、non-midnight legacy timestamps、same instant rows、null provenance、2038 sentinel、inverted range、MySQL collation normalized collision、active UTC date set mismatch。**PASS（E1/E2/E4，合成受测范围）**：mapper/unit/feature 对应边界通过；MySQL 日期 8 个 identities 包含 sentinel 与 active-day mismatch 独立零写入负例、collision/unknown-row/source-change 与 additive nullable DDL；历史 overlap 与 current-runtime 比较用途明确区分，不把非午夜向上取整当作安全扩权。
+- [ ] BINDING mode 要求 key 且禁止 anchor_id；FIXED mode 继续使用选定 anchor；共享 capability 不因去掉单页而丢失其他使用方 grant。**PARTIAL / NOT RUN（E4）**：后端 page shared-grant/parameter 断言通过；`roleScopeEditor.spec.ts`、drawer 完整 BINDING/FIXED/UI 交互本轮未跑，只保留历史状态。
+- [ ] 高风险/P0/P1 capability 不能从 bulk-select 授予；单项已有确认机制不退化。**NOT RUN（本轮）**：E5 两个 preview suites 不覆盖 action-matrix bulk-select/确认；2026-12-02 drawer 记录仅历史。
+- [ ] Nested menu hidden vs disabled vs authorized deep link 区分准确；collapsed/mobile sidebar、focus/current page 状态保留。**PARTIAL / NOT RUN（E4/E6）**：后端 `V27PermissionProjectionTest` hidden/disabled/deep-link 断言通过；`navigation.spec.ts` / `shellMenu.spec.ts` 与真实浏览器 collapsed/mobile/focus 本轮未跑。
+- [ ] 两连接竞争的先后两种合法终态均验证；deadlock/lock timeout 有明确非成功结果，不能产生半写/孤儿记录。**PARTIAL / BLOCKED（E1）**：raw 两连接 2×4 与现有 service 2×4 身份/终态通过；真实 service 同一 role-key 的等待未观察，不能从通过或定时窗口推断序列化，follow-up **Step 4 / R07 BLOCKED**。严格入口、等待及错误分类验收不能由 raw suite 代替。
 
 ### 5.4 Test
 
-- [ ] RED：每项代码行为的目标 test 在实现前按计划失败。
-- [ ] Backend focused feature/unit suites：`V27UserRoleBindingApiTest`、`V27RoleAdminApiTest`、`V27PermissionProjectionTest`、`V27PagePermissionApiTest`、`V27UserAdminApiTest`、`BindRoleCommandTest`、`V27IamSchemaTest`、`V27IamMigrationTest`、`V27RoleAudienceTest`、`NoticeGovernanceTest` 和 Workflow template writer suite。
-- [ ] `backend/tests/Integration/IAM/MySql84DateShadowTest.php` 与 `MySql84RoleReferenceDeleteConcurrencyTest.php` 在专用 8.4 runner PASS；核实 PHPUnit 没有 skip/only SQLite fallback。
-- [ ] 前端 Vitest：`v27RoleAuthorizationDrawer.spec.ts`、`systemRolesPage.spec.ts`、`navigation.spec.ts`、`shellMenu.spec.ts` 及新增 component tests PASS。
-- [ ] OpenAPI/contract/action parity：`node deploy/scripts/openapi-lint.mjs`、`php artisan openapi:validate/check`、`php artisan actions:check` 与生成一致性检查 PASS。
-- [ ] MySQL runner 输出真实测试数量、失败数、skip 数和 driver；任一 MySQL integration 测试被 skip 不得报告验收 PASS。
+- [ ] RED：每项代码行为的目标 test 在实现前按计划失败。**PARTIAL / NOT RUN（E2/E3/E5）**：follow-up UTC、mapper/session、fake gate、GET schema/role-object UI 和 verifier 有记录的 RED/GREEN 各按原记录；真实 API payload 已有字段未伪造 RED；没有逐个原始行为的完整 RED 证据，不追认整条。
+- [ ] Backend focused feature/unit suites：`V27UserRoleBindingApiTest`、`V27RoleAdminApiTest`、`V27PermissionProjectionTest`、`V27PagePermissionApiTest`、`V27UserAdminApiTest`、`BindRoleCommandTest`、`V27IamSchemaTest`、`V27IamMigrationTest`、`V27RoleAudienceTest`、`NoticeGovernanceTest` 和 Workflow template writer suite。**PARTIAL / NOT RUN（E4）**：实际 11-class filter 为 216 tests / 2584 assertions PASS；原清单 `V27IamSchemaTest`、`NoticeGovernanceTest`、Workflow writer suite 本轮 NOT RUN，不把 filter 当完整原矩阵。
+- [x] `backend/tests/Integration/IAM/MySql84DateShadowTest.php` 与 `MySql84RoleReferenceDeleteConcurrencyTest.php` 在专用 8.4 runner PASS；核实 PHPUnit 没有 skip/only SQLite fallback。**PASS（E1，限定实际测试）**：日期 8 + raw 8（另有旧 service 8），24/24 精确身份与 0 skip/incomplete；真实 MySQL 8.4.13，不替代 R07 的缺失等待验收。
+- [ ] 前端 Vitest：`v27RoleAuthorizationDrawer.spec.ts`、`systemRolesPage.spec.ts`、`navigation.spec.ts`、`shellMenu.spec.ts` 及新增 component tests PASS。**PARTIAL / NOT RUN（E5）**：当前仅 `userPermissionPreview.spec.ts` + `systemUsersPage.spec.ts` 25 tests PASS；原完整文件组未重跑，旧 6 files / 47 tests 只作历史。
+- [x] OpenAPI/contract/action parity：`node deploy/scripts/openapi-lint.mjs`、`php artisan openapi:validate/check`、`php artisan actions:check` 与生成一致性检查 PASS。**PASS（E5/E6，使用仓库实际 canonical `pnpm openapi:*` / `pnpm actions:check`）**：generate/check/validate/lint 与 13/145 contract/API tests 通过；16 warnings 保留，不声称零 warning。
+- [x] MySQL runner 输出真实测试数量、失败数、skip 数和 driver；任一 MySQL integration 测试被 skip 不得报告验收 PASS。**PASS（E1/E6）**：24 tests / 285 assertions，0 failures/errors/skipped/incomplete，MySQL 8.4.13；严格 verifier 拒绝缺失、替换/重复身份、空/skip/incomplete/fault，self-test PASS。此处 follow-up **R08 是用例身份门禁**，不是生产 R08 reconciliation。
 
 ### 5.5 Build
 
-- [ ] `pnpm --dir frontend build` PASS；已有 warning 单列记录。
-- [ ] Docker test runner image build PASS，镜像含 PHP 8.4、Composer dependencies、`pdo_mysql`、`pcntl`；MySQL version由服务端实际 query 验证。
-- [ ] 不运行全量 Playwright；全量 e2e 标 `NOT RUN`。
+- [x] `pnpm --dir frontend build` PASS；已有 warning 单列记录。**PASS（E6）**：实际 `VITE_API_MODE=http pnpm --dir frontend build`；chunk >1200 kB warning 保留，非 warning-free。
+- [x] Docker test runner image build PASS，镜像含 PHP 8.4、Composer dependencies、`pdo_mysql`、`pcntl`；MySQL version由服务端实际 query 验证。**PASS（E1，限定 integration-test image）**：run-scoped image build 与真实两进程 MySQL suite 成功；source manifest 绑定 Dockerfile/config，8.4.13 来自服务端。不是 production image/Compose 等价性证明。
+- [ ] 不运行全量 Playwright；全量 e2e 标 `NOT RUN`。**NOT RUN（按批准范围）**：本轮无 Playwright / full e2e 执行，不将“遵守不执行”勾作测试 PASS。
 
 ### 5.6 Lint
 
-- [ ] 变更 PHP 文件 `backend/vendor/bin/pint --test` PASS。
-- [ ] `pnpm --dir frontend lint` PASS。
-- [ ] Shell `bash -n`、fake-docker guard suite、可用时 ShellCheck PASS。
-- [ ] OpenAPI lint、`git diff --check` PASS。
+- [x] 变更 PHP 文件 Pint scoped PASS。**PASS（E7，current selection）**：fresh `--test --cache-file=NUL` covered all 13 current changed/new PHP paths; exit 0 / 13 files. This is not a repository-wide Pint claim.
+- [x] `pnpm --dir frontend lint` PASS。**PASS（E6）**：本轮实际 lint exit 0。
+- [ ] Shell `bash -n`、fake-docker guard suite、可用时 ShellCheck PASS。**PARTIAL / NOT RUN（E3/E6）**：相关 shell syntax、最终 fake guard exit 0 / 320s、runner self-test PASS；本次文档核对 `command -v shellcheck` 无可用工具，ShellCheck NOT RUN，未声称其通过。
+- [x] OpenAPI lint、`git diff --check` PASS。**PASS（E6 + 本文档核对）**：OpenAPI lint 345 paths / 440 operations；diff whitespace 检查 exit 0，CRLF 提示不当作测试错误或无 warning 声明。
 
 ### 5.7 Typecheck
 
-- [ ] `pnpm --dir frontend typecheck` PASS。
-- [ ] PHPStan 对受影响 PHP application files PASS；如仓库既有外部错误，保留原诊断并准确标记，不能报整仓通过。
-- [ ] Generated API client/typecheck 与 OpenAPI schema一致。
-- [ ] `phpunit.mysql.xml` 没有修改默认 SQLite 测试环境；默认 `phpunit.xml` targeted suite PASS。
+- [x] `pnpm --dir frontend typecheck` PASS。**PASS（E6）**：本轮实际 typecheck exit 0。
+- [ ] PHPStan 对受影响 PHP application files PASS；如有外部错误，保留原诊断并准确标记，不能报整仓通过。**FAIL（E7）**：fresh full PHPStan exit 1 / **26 diagnostics**; targeted PHPStan on both corrected test/helper paths exit 0 / **0 diagnostics**. The prior 33-diagnostic result is pre-correction history. No independent baseline was run, so the remaining diagnostics are not attributed as pre-existing; targeted success is not a full PHPStan PASS.
+- [x] Generated API client/typecheck 与 OpenAPI schema一致。**PASS（E5/E6）**：canonical generate/check 与 typecheck 通过，GET 使用生成 `PermissionPreviewEnvelope` data / `PermissionGrant` / role object types；POST 和 `/me.actions` string list 不变。nullable DTO 不是 live grant-null 证据。
+- [x] `phpunit.mysql.xml` 没有修改默认 SQLite 测试环境；默认 `phpunit.xml` targeted suite PASS。**PASS（E1/E4，限定定向执行）**：专用 MySQL config 与默认 SQLite config 分离；root 显式 `-c backend/phpunit.xml` 的 216/2584 PASS；不是默认全 suite PASS。
 
 ---
 
@@ -687,6 +718,24 @@ Actual implementation result recorded from the working tree at completion. `nul`
 ## Plan Adjustments
 
 暂无。若确定 MySQL concurrency test 必须改变 owner transaction boundary、OpenAPI 发生意外的非兼容变化、date shadow source mapping 需要新增持久 quarantine、或角色停用/公告访问产品语义必须改变，暂停并在此记录新发现、原计划、必要变更及影响，等待用户审批。
+
+## 2026-12-03 Follow-up Step 8 Reconciliation (Asia/Singapore)
+
+This is an appended current-status record for approved follow-up Steps 1–8. It does not replace or retroactively amend the historical 2026-12-02 execution entries above. The original plan's §5 checklist now carries an individual status and evidence pointer for each original item; only the supported scope is checked. Follow-up status distinguishes follow-up **R08** (runner identity verifier) from production migration/reconciliation **R08**.
+
+- **Baseline / worktree:** requested baseline `c6dd60e1ebdc49afc40e589c1b01c3163e75b852`; unchanged at reconciliation start. Existing worktree was already dirty with unrelated source/docs/evidence changes and generated evidence directories. No staging, commit, push, merge, source changes, DB/Docker operation, or edits to other files were made for this reconciliation. Historical acceptance prose claiming that run's baseline/unstaged attribution is not independently proven; do not use it as proof that the run started at that HEAD. The exact repo-relative source hashes listed for post-correction run `9d371f2bb89ba6d9bc492eca` were independently checked against the present tree and match (exit 0). Run `6a4cfee0c95b4585479d4cbf` is preserved pre-correction history, not current-source proof. The runner captures neither runtime Git HEAD nor staged/dirty state; post-run HEAD observation does not establish those runtime facts.
+- **Follow-up Steps/R-items:** Steps 1–3 recorded complete in the approved follow-up plan; fresh isolated MySQL acceptance and image/run-scoped setup for Step 3 evidence are in E1/E3. **Step 4 / R07 BLOCKED (observer denial confirmed)**: run `a1ac812fdffca248f916cc95` used the existing app account and was denied the required `performance_schema` columns with SQLSTATE `42000` / native `1142`; it failed closed and cleaned up. Actual service-role lock waits were not observed; raw/order outcomes and the latest service-suite exit do not establish real lock waiting. Evidence: `evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt`. **Step 5 / R08 PASS**: exact expected 24-case manifest, 24 PHPUnit tests / 285 assertions, 0 faults, skips or incomplete; harness 16/0/0; cleanup PASS (E1). **Step 6 / R09–R10 PASS**: final-source MySQL identities prove unproven sentinel and active-day mismatch independently block with zero shadow writes (E1). **Step 7 / R11 PARTIAL/BLOCKED**: real role `valid_to=null`, generated DTO/schema and consumer behavior tested; real grant `valid_to=null` is BLOCKED by the existing `authority_bindings.valid_to NOT NULL` storage contract. No mock is live API evidence and no schema/writer change was made. POST preview and `/v1/me/permissions.actions` strings are unchanged. **Step 8 / R12 PARTIAL**: this append-only reconciliation records findings and limitations; it does not imply each original checklist suite passed.
+- **Remaining current checks:** The latest final MySQL suite PASSes as stated above, but R07 remains blocked by the runtime observer denial.  E4–E7 record the post-correction focused gates and their exact scope. Full frontend suite, ordinary full-stack install, real-database/source reconciliation, production backfill/cutover, full `gate:all`, E01–E32, 21-module matrix and Playwright were not run. Post-correction full PHPStan remains FAIL with **26 diagnostics**; targeted analysis of the two corrected paths has **0 diagnostics**. No baseline run or pre-existing attribution was performed. Pint PASS is scoped to the fresh check over 13 current changed/new PHP paths; it is not repository-wide. See E4–E7 for exact boundaries.
+- **Overall decision:** isolated synthetic MySQL evidence is not production data-owner approval. Real source mapping, restoration/recovery, reconciliation, backfill, runtime cutover and production GO remain **NO-GO / NOT RUN or BLOCKED** as applicable. No reset was performed; no persistent database was accessed.
+
+## Plan Adjustments (follow-up reconciliation)
+
+### PA-FU-GET-DTO — GET permission-preview schema and generated consumer
+
+- **Original plan:** Step 7 in the approved follow-up plan expressly adds exact GET `/v1/users/{id}/permissions-preview` `grants` and role-object DTO schemas, regenerates and consumes typed UI data. The original implementation plan anticipated no Step 6 API change and prohibited undocumented contract expansion.
+- **Confirmed adjustment:** Record the already-approved follow-up Step 7 change as a **GET-only** contract adjustment: document the existing `PermissionGrant` rows and role objects in OpenAPI, generate and consume typed DTOs in the existing preview UI, and retain compatibility members (`actions` as grant-object alias and string `action_codes`) as live API/contract evidence supports. This is not a new route, permission path, or authorization decision.
+- **Scope boundary:** Do not modify the POST `/v1/system/authorization/preview-change` request/response or its authorization semantics; do not change `/v1/me/permissions.actions`, which remains a string list. `roles[].valid_to=null` is live-supported; `grants[].valid_to=null` is **not** currently producible by the persisted `authority_bindings.valid_to NOT NULL` schema and remains blocked. Do not change schema, writers or runtime, nor invent a mocked/null grant as proof.
+- **Status/evidence:** Implemented and verified in follow-up Step 7 (E5/E6, and E1 `acceptance-evidence.txt` lines 40–52); contract/API tests 13/145, preview UI tests 25, generated contract/check and typecheck pass. Grant-null live coverage stays BLOCKED, not waived as PASS.
 
 ## Self-Review
 

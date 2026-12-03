@@ -12,6 +12,22 @@ use PHPUnit\Framework\TestCase;
 
 final class LegacyBindingDateMapperTest extends TestCase
 {
+    public function test_non_midnight_end_that_expands_the_current_runtime_active_days_requires_review(): void
+    {
+        $result = (new LegacyBindingDateMapper)->map(
+            '2026-12-01 00:00:00',
+            '2026-12-02 09:15:00',
+            false,
+            '2026-11-30',
+            '2026-12-03',
+            LegacyBindingDateMapper::SEMANTICS_CURRENT_RUNTIME,
+        );
+
+        $this->assertSame(LegacyDateMappingStatus::REVIEW_REQUIRED, $result->status);
+        $this->assertNull($result->range);
+        $this->assertSame(LegacyBindingDateMapper::REASON_ACTIVE_DAYS_MISMATCH, $result->reasonCode);
+    }
+
     public function test_non_midnight_timestamps_map_to_utc_calendar_days_and_match_the_old_predicate(): void
     {
         $mapper = new LegacyBindingDateMapper;
@@ -153,6 +169,22 @@ final class LegacyBindingDateMapperTest extends TestCase
         $this->assertSame(LegacyBindingDateMapper::REASON_SENTINEL_UNPROVEN, $result->reasonCode);
     }
 
+    public function test_current_runtime_comparison_keeps_a_proven_finite_sentinel_end_finite(): void
+    {
+        $result = (new LegacyBindingDateMapper)->map(
+            '2038-01-18 18:00:00',
+            '2038-01-19 03:14:06',
+            true,
+            '2038-01-18',
+            '2038-01-20',
+            LegacyBindingDateMapper::SEMANTICS_CURRENT_RUNTIME,
+        );
+
+        $this->assertSame(LegacyDateMappingStatus::REVIEW_REQUIRED, $result->status);
+        $this->assertNull($result->range);
+        $this->assertSame(LegacyBindingDateMapper::REASON_ACTIVE_DAYS_MISMATCH, $result->reasonCode);
+    }
+
     public function test_a_check_window_spanning_exactly_366_days_is_allowed(): void
     {
         $result = (new LegacyBindingDateMapper)->map(
@@ -197,8 +229,8 @@ final class LegacyBindingDateMapperTest extends TestCase
         $this->assertSame(LegacyDateMappingStatus::REVIEW_REQUIRED, $result->status);
         $this->assertNull($result->range);
         $this->assertSame(LegacyBindingDateMapper::REASON_ACTIVE_DAYS_MISMATCH, $result->reasonCode);
-        $legacyActiveOn = static fn (string $date): bool => '2038-01-18 18:00:00' < BindingValidity::nextDayStart($date)
-            && '2038-01-19 03:14:06' > BindingValidity::dayStart($date);
+        $legacyActiveOn = static fn (string $date): bool => BindingValidity::nextDayStart($date) > '2038-01-18 18:00:00'
+            && BindingValidity::dayStart($date) < '2038-01-19 03:14:06';
         $this->assertTrue($legacyActiveOn('2038-01-19'));
         $this->assertFalse($legacyActiveOn('2038-01-20'));
     }

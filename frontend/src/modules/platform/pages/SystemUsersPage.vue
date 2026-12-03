@@ -18,7 +18,8 @@ import UserCreateDialog from '../components/UserCreateDialog.vue'
 import UserRoleDrawer, { type RoleChoice, type UserRoleRow } from '../components/UserRoleDrawer.vue'
 import UserEditDialog from '../components/UserEditDialog.vue'
 import UserResetPasswordDialog from '../components/UserResetPasswordDialog.vue'
-import UserPermissionPreview from '../components/UserPermissionPreview.vue'
+import UserPermissionPreview, { type PermissionPreviewContract } from '../components/UserPermissionPreview.vue'
+import type { components } from '@/generated/api'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 
 type Status = typeof DISPLAY_CODES.userStatus.active | typeof DISPLAY_CODES.userStatus.locked | typeof DISPLAY_CODES.userStatus.disabled | ''
@@ -73,7 +74,10 @@ const selectedEditableUser = computed(() => {
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
-const preview = ref<Record<string, unknown> | null>(null)
+type PermissionPreviewEnvelope = components['schemas']['PermissionPreviewEnvelope']
+type PermissionPreviewData = PermissionPreviewEnvelope['data']
+
+const preview = ref<PermissionPreviewContract | null>(null)
 
 const pendingAction = ref<PendingAction | null>(null)
 const actionLoading = ref(false)
@@ -280,8 +284,8 @@ async function openPreview(user: PlatformRow): Promise<void> {
   previewOpen.value = true
   previewLoading.value = true
   try {
-    const payload = await resourceGet<unknown>(`/v1/users/${user.id}/permissions-preview`)
-    preview.value = typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : null
+    const payload = await resourceGet<PermissionPreviewData>(`/v1/users/${user.id}/permissions-preview`)
+    preview.value = typeof payload === 'object' && payload !== null ? payload : null
   } catch (reason) {
     actionError.value = friendlyError(reason)
   } finally {

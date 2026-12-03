@@ -1,0 +1,34 @@
+V2.7 IAM follow-up — sanitized final-source acceptance record
+
+Run ID: 9d371f2bb89ba6d9bc492eca
+Command: bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration
+Repository source hashes: recorded by the runner in source-hashes.txt and independently cross-checked for key files after run completion.
+Git provenance: runner does not capture HEAD or staged/dirty state at execution time. The surrounding worktree was dirty during this work; do not treat the previously supplied baseline HEAD text as automated run proof. HEAD observed during post-run reconciliation: c6dd60e1ebdc49afc40e589c1b01c3163e75b852.
+
+Isolated environment:
+- MySQL: 8.4.13; session time zone +00:00; transaction isolation REPEATABLE-READ.
+- Unique run-scoped database: v27_iam_mysql84_test_9d371f2bb89ba6d9bc492eca.
+- Schema empty before migration; application user denied access to factoryhr.
+- Real Laravel write-PDO probe matched the run-scoped MySQL target in the integration-test image.
+- Fresh gate accepted the empty isolated schema; post-migration existing-schema gate rejected the 182-table schema before automatic install.
+- Runner image, containers, volume and network were verified by run ID and removed by the approved harness; cleanup PASS.
+
+PHPUnit:
+- Suite V27IamIntegration; manifest/JUnit identity verification PASS, exact 24/24 identities.
+- 24 tests / 285 assertions; 0 failures, 0 errors, 0 skipped, 0 incomplete.
+- Harness 16 PASS / 0 FAIL / 0 BLOCKED; runner/JUnit transport PASS; overall harness FINAL PASS.
+
+This run includes final OpenAPI/preview consumer sources and the PHPStan remediation in the IAM migration test and JUnit verifier. It supersedes the pre-correction run 6a4cfee0c95b4585479d4cbf for source verification; the earlier run and its hashes remain unchanged historical evidence.
+
+Other scoped verification after the PHPStan remediation:
+- V27IamMigrationTest: 26 tests / 128 assertions PASS; verifier --self-test PASS (exact 24 cases, XML rejection, 13 strict transport cases).
+- Targeted PHPStan on the two corrected changed/new files: exit 0, no diagnostics.
+- Full PHPStan: exit 1, 26 diagnostics remain on other paths; none names either corrected file. No baseline PHPStan run was performed; do not label remaining diagnostics pre-existing.
+- Fresh Pint `--test --cache-file=NUL` over all 13 selected current changed/new PHP paths: PASS, exit 0 / 13 files. The two corrected paths also previously passed `pint --dirty --format agent`; do not claim repository-wide Pint.
+
+Known blockers and boundaries:
+- Follow-up Step 4 / R07 actual service-writer role-lock wait evidence remains BLOCKED: app-account performance_schema lock observer visibility is unproven. This run's passing serial outcomes do not establish observed waits. No PROCESS, INNODB_TRX, privilege expansion, observer sidecar, sleep/processlist substitution or grant changes were used.
+- Live grants[].valid_to=null API coverage remains BLOCKED because authority_bindings.valid_to is NOT NULL. Actual roles[].valid_to=null is covered; UI null fixtures and nullable DTO declaration are not live API proof. No storage/runtime change or fabricated row was made.
+- No persistent/reference DB, ordinary deploy/demo/reset, real source mapping, backup/restore, production reconciliation, backfill/cutover, E01–E32, full Playwright, 21-module matrix or gate:all was run. Production stays NO-GO.
+
+Deliverable evidence files for this run are summary.txt, source-hashes.txt, test-results.txt, this sanitized record and static-analysis-results.txt. Raw *.log files and docker-info.txt are not deliverable evidence.

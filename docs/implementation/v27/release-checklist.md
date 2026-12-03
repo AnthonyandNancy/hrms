@@ -1,6 +1,8 @@
 # V2.7 IAM migration release checklist
 
-## 2026-12-02 scoped V2.7 remediation delivery
+**Current status (2026-12-04, Asia/Singapore): production NO-GO / BLOCKED; follow-up acceptance is PARTIAL / BLOCKED.** The [current follow-up update](#2026-12-04-current-follow-up-update) is authoritative for this follow-up's evidence. The 2026-12-02 delivery and synthetic-run updates are historical records, not current-source or production approval; their writer-lock PASS descriptions do not establish follow-up R07's actual service-writer lock waits. The production release R01–R09 and E01–E32 gates below remain separate and unfulfilled.
+
+## Historical 2026-12-02 scoped V2.7 remediation delivery
 
 **Code-level disposition: COMPLETE for the scoped Steps 1–8 on `v27-iam-remediation` code HEAD `4da1c002`.**
 
@@ -127,3 +129,41 @@ This is an additive status update. It does not change the release decision below
 | Production apply | **NOT RUN / FORBIDDEN HERE** | `iam:migrate-v27 --apply` was not executed against any database. |
 
 **Release decision remains NO-GO / BLOCKED** for production migration and cutover.
+
+## 2026-12-04 current follow-up update
+
+**Production release: NO-GO / BLOCKED. Follow-up acceptance: PARTIAL / BLOCKED.** The approved [follow-up plan](../../superpowers/plans/2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md) was executed in the existing dirty `v27-iam-remediation` worktree, baseline HEAD `c6dd60e1ebdc49afc40e589c1b01c3163e75b852`. No commit, push or merge was performed. Historical records above are retained, not current-source release approval. Earlier concurrency PASS rows do not establish follow-up R07's actual service-writer lock waits.
+
+**Keep ID namespaces separate:** follow-up **R07** = actual service-writer role-lock waits; follow-up **R08** = runner execution integrity. This checklist's production **R07** = publication/security epoch; production **R08** = business reconciliation. Passing the follow-up R08 does not close production R07/R08, any E01–E32 item, or the 21-module matrix.
+
+| Follow-up item | Current disposition | Scope boundary |
+|---|---|---|
+| Steps 1–3 / R01–R06 | **PASS (scoped)** | UTC preview reauthorization, runtime-equivalent DATE mapping, owned UTC/RR transaction guards and first-install gate. Fake-Docker verifies launch ordering/error closure; isolated MySQL verifies SQL gates and Laravel effective write-PDO identity. This is not an ordinary/demo full-stack deployment or staging/production equivalence. `--reset` is rejected before Docker under PA-3. |
+| Step 4 / follow-up R07 | **BLOCKED (observer denial confirmed)** | Isolation run `a1ac812fdffca248f916cc95` exercised the existing app account against the required `performance_schema` columns; MySQL denied it with SQLSTATE `42000` / native `1142`, and the probe failed closed. No exact service-writer role wait was observed. Run `7edd9dabf9f9ca645f640bbd` only proves existing serial outcomes, not observed waits. No PROCESS, INNODB_TRX, expanded privileges, observer service or sleep/processlist substitute. Evidence: [sanitized denial](../../../evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt). |
+| Step 5 / follow-up R08 | **PASS** | Exact independent JUnit manifest: 24/24 identities, no failures/errors/skips/incomplete. This does not convert the R07 concurrency tests into actual-wait proof. |
+| Step 6 / R09–R10 | **PASS (synthetic isolated MySQL)** | 2038 sentinel and active-day mismatch are distinct negative cases; each blocks backfill and verifies source and three-table shadow values unchanged. No real source mapping is approved. |
+| Step 7 / R11 | **Implemented; live grant-null case BLOCKED** | Preview DTO/OpenAPI/generated client/UI align; actual `roles[].valid_to=null` is covered. `authority_bindings.valid_to NOT NULL` blocks real `grants[].valid_to=null`. Nullable schemas or mocks are not live API evidence. Storage, payload, POST contract and `/v1/me/permissions.actions` were not changed. |
+| Step 8 / R12 | **Evidence/docs updated; not all-pass** | See [current implementation result](implementation-result.md#2026-12-04-current-follow-up-update) and [inventory update](utc-iam-consumer-inventory.md#2026-12-04-current-follow-up-update). |
+
+### Final-source evidence and scoped checks
+
+Latest final-source isolated run **`7edd9dabf9f9ca645f640bbd`**: MySQL **8.4.13**, `+00:00`, `REPEATABLE-READ`; fresh gate PASS, migrated 182-table schema rejected, real Laravel write-PDO target matched, app user denied access to `factoryhr`; exact **24 identities / 24 tests / 285 assertions / zero failures, errors, skips and incomplete**; harness **16/0/0**, cleanup **PASS**. Run-start provenance reports `DIRTY_NOT_A_CLEAN_COMMIT` at `c6dd60e1…` with 0 staged / 39 unstaged tracked / 233 untracked nonignored; it is not a clean-commit claim. Harness zero-blocked is not the absence of follow-up R07. Evidence: [summary](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/summary.txt), [hashes](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/source-hashes.txt), [JUnit identities/results](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/test-results.txt), [run-start provenance](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/git-provenance.txt), [sanitized acceptance](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/acceptance-evidence.txt). The separate [R07 observer denial](../../../evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt) is not a suite PASS. Run `9d371f2bb89ba6d9bc492eca` and its [static report](../../../evidence/v27-iam-mysql84/9d371f2bb89ba6d9bc492eca/static-analysis-results.txt) remain an earlier post-correction checkpoint. Canonical OpenAPI SHA-256: `ff012db7485abfcdbd0f49ce53728be795304235f44c317c0d4392e72c0bf30c`.
+
+Run **`6a4cfee0c95b4585479d4cbf` is PRE-CORRECTION / HISTORICAL**, not final-source evidence: its verifier digest differs from final/current (`25747f62147e04679724aeeb387902ddcfbcbb40ddd8d6b7dc0fc76afe0ed78c` vs `cb0517bc9d7dd98fb8d3da421a79e2bcdbb79c4307050a6eed62a4393c2ab026`). Its 33-diagnostic PHPStan record remains historical; no evidence file was overwritten or rehashed.
+
+- Post-correction `V27IamMigrationTest`: **26 tests / 128 assertions PASS**; verifier self-test: exact 24 identity/XML checks and **13 strict transport cases PASS**.
+- Fresh root combined affected backend regression: **exit 0, 216 tests / 2,584 assertions PASS**. Fresh Pint `--test --cache-file=NUL` on all **13 selected current changed/new PHP paths**: **exit 0, PASS 13 files** (not repo-wide).
+- Fresh full PHPStan after final edits: **FAIL, exit 1, 5 diagnostics** in two unrelated Talent/Time files; none on a changed path. No independent baseline comparison was run, so they are not labeled pre-existing and this is not a PASS. The earlier 26-diagnostic result is historical. Latest runtime evidence is the [7edd summary](../../../evidence/v27-iam-mysql84/7edd9dabf9f9ca645f640bbd/summary.txt); run 9d remains an earlier checkpoint.
+- Earlier scoped frontend/contract/OpenAPI/action/capability/architecture and preview Vitest checks remain recorded in `implementation-result.md`; do not infer they were rerun in the fresh post-correction backend regression.
+- **Git provenance caveat:** runner hashes establish file digests only, not execution-time Git HEAD or dirty/staged state. Worktree was dirty; recorded HEAD is not automated run provenance.
+
+### Production release gates still open
+
+- [ ] Follow-up R07 actual writer-wait evidence under existing isolation/account boundary (**BLOCKED**).
+- [ ] Live grant `valid_to=null` API case (**BLOCKED by NOT NULL storage**; do not fabricate or change storage without separate approved scope).
+- [ ] Owner-approved source manifest/mapping and representative backup/restore rehearsal.
+- [ ] Production release R01–R09, including publication/security epoch and business reconciliation.
+- [ ] Real-source DATE backfill, NOT NULL tightening, runtime DATE switch/cutover.
+- [ ] E01–E32, 21-module matrix, full Playwright/visual acceptance and `gate:all` (**NOT RUN**, outside this follow-up).
+
+No persistent/reference DB, real deploy/demo/reset, business reconciliation, production backfill/cutover or `iam:migrate-v27 --apply` was performed. **Do not deploy, reset, backfill, cut over or infer production GO from this synthetic run.**

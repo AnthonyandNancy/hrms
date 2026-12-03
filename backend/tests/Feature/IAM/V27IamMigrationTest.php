@@ -15,13 +15,19 @@ use App\Modules\Workflow\Contracts\MigrationRoleReferenceReader as WorkflowRoleR
 use App\Modules\Workflow\Enums\CaseEffectStatus;
 use App\Modules\Workflow\Enums\CaseStatus;
 use App\Modules\Workflow\Models\CaseModel;
+use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\IamDateShadowBackfill;
+use App\Shared\Authorization\IamDateShadowBackfillResult;
 use App\Shared\Authorization\IamDateShadowManifest;
 use App\Shared\Authorization\IamDateShadowManifestEntry;
 use App\Shared\Authorization\IamDateShadowPreflight;
 use App\Shared\Authorization\IamDateShadowPreflightResult;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PDO;
+use PDOException;
+use RuntimeException;
 use Tests\TestCase;
 
 final class V27IamMigrationTest extends TestCase
@@ -357,6 +363,125 @@ final class V27IamMigrationTest extends TestCase
         self::assertTrue($plan['unresolved_role_mappings'][0]['template_candidate'] === false);
     }
 
+    public function test_date_shadow_operations_block_an_unreachable_mysql_write_pdo(): void
+    {
+        $this->assertDateShadowOperationsBlockUnreadableSession(static function (): PDO {
+            throw new PDOException('Synthetic connection error with internal details');
+        });
+    }
+
+    public function test_date_shadow_operations_block_a_failed_mysql_metadata_query(): void
+    {
+        // The SQLite PDO cannot execute MySQL's session metadata query.
+        $this->assertDateShadowOperationsBlockUnreadableSession(static fn (): PDO => new PDO('sqlite::memory:'));
+    }
+
+    public function test_date_shadow_operations_block_incomplete_mysql_metadata(): void
+    {
+        $this->assertDateShadowOperationsBlockUnreadableSession(static fn (): PDO => new class('sqlite::memory:') extends PDO
+        {
+            public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
+            {
+                return parent::query("SELECT '+00:00' AS session_time_zone");
+            }
+        });
+    }
+
+    public function test_date_shadow_preflight_failure_preserves_the_sqlite_caller_transaction(): void
+    {
+        [$userRole] = $this->dateShadowFixture();
+        $connection = DB::connection();
+        $level = $connection->transactionLevel();
+        $this->assertGreaterThan(0, $level);
+        $connection->beforeExecuting(static function (string $sql): void {
+            if (str_contains($sql, 'sqlite_master')) {
+                throw new RuntimeException('Synthetic schema query failure');
+            }
+        });
+
+        $result = app(IamDateShadowPreflight::class)->run();
+
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_BLOCKED, $result->status);
+        $this->assertSame($level, $connection->transactionLevel());
+        $this->assertTrue($connection->getPdo()->inTransaction());
+        $this->assertModelExists($userRole);
+    }
+
+    private function assertDateShadowOperationsBlockUnreadableSession(\Closure $pdoFactory): void
+    {
+        $this->dateShadowFixture();
+        $ready = new IamDateShadowPreflightResult(IamDateShadowPreflightResult::STATUS_READY, [], [], []);
+        $manifest = new IamDateShadowManifest([]);
+        $original = DB::getDefaultConnection();
+        $name = 'date_shadow_fault';
+        $sourceQueries = [];
+        config(['database.connections.'.$name => ['driver' => 'mysql', 'database' => 'synthetic']]);
+        DB::extend($name, static function (array $config) use ($pdoFactory, &$sourceQueries): MySqlConnection {
+            $connection = new MySqlConnection($pdoFactory, 'synthetic', '', $config);
+            $connection->beforeExecuting(static function (string $sql) use (&$sourceQueries): void {
+                $sourceQueries[] = $sql;
+            });
+
+            return $connection;
+        });
+        DB::setDefaultConnection($name);
+
+        try {
+            $preflight = app(IamDateShadowPreflight::class)->run();
+            $backfill = app(IamDateShadowBackfill::class)->apply($ready, $manifest);
+        } finally {
+            DB::setDefaultConnection($original);
+            DB::purge($name);
+            DB::forgetExtension($name);
+        }
+
+        $blockers = [['table' => 'session', 'reason_code' => 'MYSQL_SESSION_UNREADABLE', 'count' => 1]];
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_BLOCKED, $preflight->status);
+        $this->assertSame($blockers, $preflight->blockers);
+        $this->assertSame([], $preflight->rows);
+        $this->assertSame([], $preflight->report['shadow_columns']);
+        $this->assertArrayNotHasKey('Synthetic connection error with internal details', $preflight->report);
+        $this->assertSame([], $sourceQueries);
+        $this->assertSame(IamDateShadowBackfillResult::STATUS_BLOCKED, $backfill->status);
+        $this->assertSame($blockers, $backfill->blockers);
+        $this->assertSame([], $backfill->writtenCounts);
+        $this->assertSame([], $sourceQueries);
+    }
+
+    public function test_date_shadow_preflight_rejects_candidate_that_expands_current_runtime_active_days(): void
+    {
+        [$userRole, $binding, $role] = $this->dateShadowFixture(bindingValidTo: '2026-12-02 09:15:00');
+
+        $preflight = app(IamDateShadowPreflight::class)->run();
+
+        $this->assertSame(IamDateShadowPreflightResult::STATUS_REVIEW_REQUIRED, $preflight->status);
+        $this->assertContains('ACTIVE_DAY_SET_MISMATCH', array_column($preflight->blockers, 'reason_code'));
+        $before = [
+            DB::table('user_roles')->where('id', (int) $userRole->id)->value('valid_from_date'),
+            DB::table('user_roles')->where('id', (int) $userRole->id)->value('valid_to_date'),
+            DB::table('authority_bindings')->where('id', (int) $binding->id)->value('valid_from_date'),
+            DB::table('authority_bindings')->where('id', (int) $binding->id)->value('valid_to_date'),
+        ];
+        $blocked = app(IamDateShadowBackfill::class)->apply($preflight, new IamDateShadowManifest([]));
+
+        $this->assertSame(IamDateShadowBackfillResult::STATUS_BLOCKED, $blocked->status);
+        $this->assertSame([], $blocked->writtenCounts);
+        $this->assertSame($before, [
+            DB::table('user_roles')->where('id', (int) $userRole->id)->value('valid_from_date'),
+            DB::table('user_roles')->where('id', (int) $userRole->id)->value('valid_to_date'),
+            DB::table('authority_bindings')->where('id', (int) $binding->id)->value('valid_from_date'),
+            DB::table('authority_bindings')->where('id', (int) $binding->id)->value('valid_to_date'),
+        ]);
+        $this->assertFalse(BindingValidity::isActiveOn(
+            (string) $binding->valid_from,
+            (string) $binding->valid_to,
+            '2026-12-02',
+        ));
+        $this->assertNull($userRole->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($binding->fresh()->getAttribute('valid_from_date'));
+        $this->assertNull($role->fresh()->getAttribute('expires_at_date'));
+    }
+
     public function test_date_shadow_preflight_and_explicit_manifest_backfill_are_additive_and_atomic(): void
     {
         [$userRole, $binding, $role] = $this->dateShadowFixture();
@@ -385,7 +510,7 @@ final class V27IamMigrationTest extends TestCase
         $this->assertDatabaseHas('authority_bindings', [
             'id' => (int) $binding->id,
             'valid_from' => '2026-12-01 10:00:00',
-            'valid_to' => '2026-12-02 09:15:00',
+            'valid_to' => '2026-12-03 00:00:00',
             'valid_from_date' => '2026-12-01',
             'valid_to_date' => '2026-12-03',
         ]);
@@ -499,7 +624,7 @@ final class V27IamMigrationTest extends TestCase
     /**
      * @return array{0: UserRole, 1: AuthorityBinding, 2: Role}
      */
-    private function dateShadowFixture(?string $validTo = null): array
+    private function dateShadowFixture(?string $validTo = null, string $bindingValidTo = '2026-12-03 00:00:00'): array
     {
         $user = User::factory()->create();
         $role = Role::query()->create([
@@ -531,7 +656,7 @@ final class V27IamMigrationTest extends TestCase
             'field_profile' => 'P1_INTERNAL',
             'purpose_code' => 'SYNTHETIC',
             'valid_from' => '2026-12-01 10:00:00',
-            'valid_to' => '2026-12-02 09:15:00',
+            'valid_to' => $bindingValidTo,
             'source_type' => 'TEST',
             'source_binding_key' => '01J00000000000000000000000',
             'auth_version' => 1,

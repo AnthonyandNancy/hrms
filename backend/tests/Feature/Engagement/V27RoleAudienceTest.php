@@ -622,7 +622,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
     {
         $fixture = $this->workforceFixture();
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
-        $beforeNotices = Notice::query()->count();
+        $beforeNotices = (int) Notice::query()->count();
         $beforeSnapshots = NoticeAudienceSnapshot::query()->count();
 
         $payload = [
@@ -633,7 +633,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
         ];
         $this->postJson('/v1/engagement/notices', $payload)->assertUnprocessable();
-        $this->assertSame($beforeNotices, Notice::query()->count());
+        $this->assertDatabaseCount('notices', $beforeNotices);
 
         Role::query()->create([
             'code' => 'INACTIVE_NOTICE_ROLE',
@@ -644,7 +644,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
         $payload['roleCodes'] = ['INACTIVE_NOTICE_ROLE'];
         $this->postJson('/v1/engagement/notices', $payload)->assertUnprocessable();
 
-        $this->assertSame($beforeNotices, Notice::query()->count());
+        $this->assertDatabaseCount('notices', $beforeNotices);
         $this->assertSame($beforeSnapshots, NoticeAudienceSnapshot::query()->count());
     }
 

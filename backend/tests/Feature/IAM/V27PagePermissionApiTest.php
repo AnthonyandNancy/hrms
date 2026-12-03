@@ -797,6 +797,68 @@ final class V27PagePermissionApiTest extends TestCase
         $this->assertSame($authVersion, (int) $actor->fresh()->auth_version);
     }
 
+    public function test_preview_secondary_iam_authorization_uses_utc_day_across_company_timezone_midnight(): void
+    {
+        $cases = [
+            'Shanghai grants ending on UTC today remain effective before UTC midnight' => [
+                'Asia/Shanghai',
+                '2026-12-01T16:30:00Z',
+                '2026-12-01 00:00:00',
+                '2026-12-02 00:00:00',
+                true,
+            ],
+            'Shanghai future-day grant does not authorize the previous UTC day' => [
+                'Asia/Shanghai',
+                '2026-12-01T16:30:00Z',
+                '2026-12-02 00:00:00',
+                '2026-12-03 00:00:00',
+                false,
+            ],
+            'Los Angeles local yesterday does not deny a UTC today grant' => [
+                'America/Los_Angeles',
+                '2026-12-02T00:30:00Z',
+                '2026-12-02 00:00:00',
+                '2026-12-03 00:00:00',
+                true,
+            ],
+        ];
+
+        foreach ($cases as $caseName => [$timezone, $instant, $validFrom, $validTo, $permitted]) {
+            config()->set('hrms.default_timezone', $timezone);
+            $this->clock->setNow($instant);
+
+            $actor = User::factory()->create(['auth_version' => 1]);
+            foreach ([
+                ['iam.permission.read', '2026-12-01 00:00:00', '2026-12-03 00:00:00'],
+                ['iam.user.read', $validFrom, $validTo],
+            ] as [$capability, $from, $to]) {
+                AuthorityBinding::factory()
+                    ->forPrincipal((int) $actor->id, 1)
+                    ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+                    ->create([
+                        'capability_code' => $capability,
+                        'valid_from' => $from,
+                        'valid_to' => $to,
+                    ]);
+            }
+
+            $auth = $this->loginAs($actor);
+            $response = $this->postJson('/v1/system/authorization/preview-change', [
+                'change_type' => 'USER',
+                'user_id' => (int) $actor->id,
+                'proposed' => ['roles' => []],
+            ], ['X-CSRF-Token' => $auth['csrf']]);
+
+            if ($permitted) {
+                $response->assertOk();
+            } else {
+                $response->assertForbidden();
+            }
+
+            $this->assertSame(0, IamCatalogRevision::query()->count(), $caseName.' preview must not write.');
+        }
+    }
+
     public function test_preview_requires_a_secondary_permission_for_each_change_type_even_when_the_route_gate_allows(): void
     {
         [$actor, $headers] = $this->wildcardActor();

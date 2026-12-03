@@ -8133,6 +8133,21 @@ export interface components {
             status: string;
             auth_version: number;
         };
+        PermissionGrant: {
+            capability: string;
+            anchor_type: string;
+            anchor_id: number | null;
+            field_profile: string;
+            purpose_code: string;
+            /** Format: date */
+            valid_from: string;
+            /** Format: date */
+            valid_to: string | null;
+            source_role: string | null;
+            source_binding_key: string;
+            /** @constant */
+            wildcard?: true;
+        };
         PermissionPreviewEnvelope: {
             /** @constant */
             code: "OK";
@@ -8142,14 +8157,20 @@ export interface components {
                     id: number;
                     username: string;
                 };
-                roles: string[];
+                roles: {
+                    code: string;
+                    name: string;
+                    /** Format: date */
+                    valid_from: string;
+                    /** Format: date */
+                    valid_to: string | null;
+                }[];
+                grants: components["schemas"]["PermissionGrant"][];
                 pages: {
                     [key: string]: unknown;
                 }[];
-                actions: {
-                    [key: string]: unknown;
-                }[];
-                action_codes?: string[];
+                actions: components["schemas"]["PermissionGrant"][];
+                action_codes: string[];
                 field_capabilities?: string[];
                 scope_labels?: {
                     [key: string]: unknown;

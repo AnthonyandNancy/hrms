@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Shared\Authorization;
 
 use App\Shared\Time\BusinessDate;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 /**
@@ -30,14 +30,77 @@ final class IamDateShadowPreflight
 
     public function run(): IamDateShadowPreflightResult
     {
-        return DB::transaction(fn (): IamDateShadowPreflightResult => $this->inspect(), 3);
+        $connection = DB::connection();
+        $pdo = IamDateShadowMySqlSession::prepare($connection);
+        if (is_array($pdo)) {
+            return $this->transactionBlocked($connection, $pdo);
+        }
+
+        $startingLevel = $connection->transactionLevel();
+        $startedTransaction = false;
+        try {
+            return $connection->transaction(function (Connection $transaction) use ($pdo, &$startedTransaction): IamDateShadowPreflightResult {
+                $startedTransaction = true;
+                $contextBlocker = IamDateShadowMySqlSession::transactionContextBlocker($transaction, $pdo);
+                if ($contextBlocker !== null) {
+                    return $this->transactionBlocked($transaction, $contextBlocker);
+                }
+                $session = IamDateShadowMySqlSession::details($transaction, $pdo);
+                $sessionBlocker = IamDateShadowMySqlSession::blocker($session);
+                if ($sessionBlocker !== null) {
+                    return $this->transactionBlocked($transaction, $sessionBlocker);
+                }
+
+                return $this->inspect($transaction, $pdo);
+            }, 3);
+        } catch (Throwable) {
+            if ($startedTransaction && $connection->transactionLevel() > $startingLevel) {
+                $connection->rollBack($startingLevel);
+            }
+
+            return $this->transactionBlocked($connection, IamDateShadowMySqlSession::unreadable());
+        }
     }
 
-    private function inspect(): IamDateShadowPreflightResult
+    /** @param array{table: string, reason_code: string, count: int} $blocker */
+    private function transactionBlocked(Connection $connection, array $blocker): IamDateShadowPreflightResult
     {
-        $schemaState = $this->shadowSchemaState();
-        $session = $this->sessionDetails();
+        return $this->result([], [
+            'driver' => $connection->getDriverName(),
+            'database' => basename(str_replace('\\', '/', (string) $connection->getDatabaseName())),
+            'session_time_zone' => null,
+            'transaction_isolation' => null,
+            'schema_ready' => false,
+            'shadow_columns' => [],
+            'source_ranges' => [],
+            'row_counts' => ['user_roles' => 0, 'authority_bindings' => 0, 'roles' => 0],
+            'disposition_counts' => [],
+            'normalized_collision_count' => 0,
+        ], [$blocker], IamDateShadowPreflightResult::STATUS_BLOCKED);
+    }
 
+    private function inspect(Connection $connection, ?\PDO $pdo): IamDateShadowPreflightResult
+    {
+        $session = IamDateShadowMySqlSession::details($connection, $pdo);
+        $sessionBlocker = IamDateShadowMySqlSession::blocker($session);
+        if ($sessionBlocker !== null) {
+            return $this->result(
+                rows: [],
+                report: [
+                    ...$session,
+                    'schema_ready' => false,
+                    'shadow_columns' => [],
+                    'source_ranges' => [],
+                    'row_counts' => ['user_roles' => 0, 'authority_bindings' => 0, 'roles' => 0],
+                    'disposition_counts' => [],
+                    'normalized_collision_count' => 0,
+                ],
+                blockers: [$sessionBlocker],
+                status: IamDateShadowPreflightResult::STATUS_BLOCKED,
+            );
+        }
+
+        $schemaState = $this->shadowSchemaState($connection);
         if (in_array(false, $schemaState, true)) {
             $missing = array_keys(array_filter($schemaState, static fn (bool $exists): bool => ! $exists));
 
@@ -67,7 +130,7 @@ final class IamDateShadowPreflight
         $sourceRanges = [];
         $rowCounts = [];
 
-        $userRoles = DB::table('user_roles')->orderBy('id')->get();
+        $userRoles = $connection->table('user_roles')->orderBy('id')->get();
         $rowCounts['user_roles'] = $userRoles->count();
         $sourceRanges['user_roles'] = $this->range(
             $userRoles->pluck('valid_from')->all(),
@@ -83,7 +146,7 @@ final class IamDateShadowPreflight
             }
         }
 
-        $authorityBindings = DB::table('authority_bindings')->orderBy('id')->get();
+        $authorityBindings = $connection->table('authority_bindings')->orderBy('id')->get();
         $rowCounts['authority_bindings'] = $authorityBindings->count();
         $sourceRanges['authority_bindings'] = $this->range(
             $authorityBindings->pluck('valid_from')->all(),
@@ -99,7 +162,7 @@ final class IamDateShadowPreflight
             }
         }
 
-        $roles = DB::table('roles')->orderBy('code')->get();
+        $roles = $connection->table('roles')->orderBy('code')->get();
         $rowCounts['roles'] = $roles->count();
         $sourceRanges['roles'] = $this->range($roles->pluck('expires_at')->all(), []);
         foreach ($roles as $source) {
@@ -182,6 +245,7 @@ final class IamDateShadowPreflight
             $sourceNull,
             $checkFrom,
             $checkThrough,
+            LegacyBindingDateMapper::SEMANTICS_CURRENT_RUNTIME,
         );
 
         if ($mapping->status !== LegacyDateMappingStatus::MAPPED || $mapping->range === null) {
@@ -309,45 +373,17 @@ final class IamDateShadowPreflight
     }
 
     /** @return array<string, bool> */
-    private function shadowSchemaState(): array
+    private function shadowSchemaState(Connection $connection): array
     {
         $state = [];
         foreach (self::SHADOW_COLUMNS as $table => $columns) {
             foreach ($columns as $column) {
-                $state[$table.'.'.$column] = Schema::hasTable($table) && Schema::hasColumn($table, $column);
+                $state[$table.'.'.$column] = $connection->getSchemaBuilder()->hasTable($table)
+                    && $connection->getSchemaBuilder()->hasColumn($table, $column);
             }
         }
 
         return $state;
-    }
-
-    /** @return array<string, mixed> */
-    private function sessionDetails(): array
-    {
-        $driver = DB::connection()->getDriverName();
-        $details = [
-            'driver' => $driver,
-            'database' => basename(str_replace('\\', '/', (string) DB::connection()->getDatabaseName())),
-            'session_time_zone' => null,
-            'transaction_isolation' => null,
-        ];
-
-        if ($driver !== 'mysql') {
-            return $details;
-        }
-
-        try {
-            $row = DB::selectOne(
-                'SELECT @@session.time_zone AS session_time_zone, @@transaction_isolation AS transaction_isolation',
-            );
-            $details['session_time_zone'] = is_object($row) ? (string) ($row->session_time_zone ?? '') : null;
-            $details['transaction_isolation'] = is_object($row) ? (string) ($row->transaction_isolation ?? '') : null;
-        } catch (Throwable) {
-            $details['session_time_zone'] = 'UNREADABLE';
-            $details['transaction_isolation'] = 'UNREADABLE';
-        }
-
-        return $details;
     }
 
     /**

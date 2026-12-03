@@ -52,7 +52,24 @@ const roles = [
 
 const preview = {
   user: { id: 12, username: 'alice.synthetic' },
-  roles: ['HR_SPECIALIST'],
+  roles: [{ code: 'HR_SPECIALIST', name: '人事专员', valid_from: '2026-01-01', valid_to: null }],
+  grants: [
+    {
+      capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_id: null,
+      field_profile: 'P1_INTERNAL', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
+    {
+      capability: 'people.employee.manage', anchor_type: 'COMPANY', anchor_id: null,
+      field_profile: 'P2_SENSITIVE', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
+    {
+      capability: 'time.leave.read', anchor_type: 'SELF', anchor_id: null,
+      field_profile: 'P1_INTERNAL', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
+  ],
   pages: [
     {
       page_code: 'hr-employees',
@@ -63,9 +80,21 @@ const preview = {
     },
   ],
   actions: [
-    { capability: 'people.employee.read', anchor_type: 'COMPANY', field_profile: 'P1_INTERNAL' },
-    { capability: 'people.employee.manage', anchor_type: 'COMPANY', field_profile: 'P2_SENSITIVE' },
-    { capability: 'time.leave.read', anchor_type: 'SELF', field_profile: 'P1_INTERNAL' },
+    {
+      capability: 'people.employee.read', anchor_type: 'COMPANY', anchor_id: null,
+      field_profile: 'P1_INTERNAL', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
+    {
+      capability: 'people.employee.manage', anchor_type: 'COMPANY', anchor_id: null,
+      field_profile: 'P2_SENSITIVE', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
+    {
+      capability: 'time.leave.read', anchor_type: 'SELF', anchor_id: null,
+      field_profile: 'P1_INTERNAL', purpose_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: null,
+      source_role: 'HR_SPECIALIST', source_binding_key: 'role:HR_SPECIALIST',
+    },
   ],
   action_codes: ['people.employee.read', 'people.employee.manage', 'time.leave.read'],
   field_capabilities: ['P1_INTERNAL', 'P2_SENSITIVE'],
@@ -402,6 +431,9 @@ describe('system users permissions management', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-testid="permission-preview-panel"]').text()).toContain('员工列表')
+    expect(wrapper.find('[data-testid="permission-preview-panel"]').text()).toContain('人事专员（HR_SPECIALIST）')
+    expect(wrapper.find('[data-testid="permission-grant-row"]').text()).toContain('role:HR_SPECIALIST')
+    expect(wrapper.find('[data-testid="permission-grant-row"]').text()).toContain('2026-01-01 至 长期有效')
     expect(wrapper.find('[data-testid="denied-list"]').text()).toContain('角色未授予该页面')
 
     await wrapper.find('.el-table__body [data-testid="permission-preview"]').trigger('click')
@@ -575,8 +607,10 @@ describe('system users permissions management', () => {
     expect(panel.text()).toContain('仅本人')
     expect(panel.text()).toContain('内部')
     expect(panel.text()).toContain('敏感')
-    expect(panel.text()).not.toContain('people.employee.read')
-    expect(panel.text()).not.toContain('time.leave.read')
+    expect(panel.findAll('[data-testid="permission-grant-row"]')).toHaveLength(3)
+    expect(panel.findAll('[data-testid^="preview-group-"]')).toHaveLength(2)
+    expect(panel.find('[data-testid="preview-group-people"]').text()).toContain('查看')
+    expect(panel.find('[data-testid="preview-group-time"]').text()).toContain('请假')
   })
 
   it('confirms disabling a user by display name and surfaces last-admin protection', async () => {

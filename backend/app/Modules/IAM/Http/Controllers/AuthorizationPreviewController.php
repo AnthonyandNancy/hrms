@@ -33,7 +33,6 @@ use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
-use App\Shared\Time\CompanyBusinessDate;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -57,7 +56,6 @@ final class AuthorizationPreviewController
         private readonly CapabilityCatalog $catalog,
         private readonly Clock $clock,
         private readonly Authorizer $authorizer,
-        private readonly CompanyBusinessDate $businessDates,
         private readonly PermissionResourceCatalog $resourcePages,
         private readonly PageActionCatalog $pageActions,
         private readonly AdminProtectionGuard $adminProtection,
@@ -161,15 +159,15 @@ final class AuthorizationPreviewController
         array $data,
         array $proposed,
     ): void {
-        $businessDate = $this->businessDates->today()->value();
+        $utcDate = $this->clock->now()->utc()->toDateString();
         $permitted = match ($type) {
-            'PAGE' => $this->authorizer->permits($principal, 'iam.page.read', $businessDate)
+            'PAGE' => $this->authorizer->permits($principal, 'iam.page.read', $utcDate)
                 && (! $this->hasPageRelationChange($data, $proposed)
-                    || $this->authorizer->permits($principal, 'iam.permission.read', $businessDate)),
-            'PERMISSION' => $this->authorizer->permits($principal, 'iam.permission.read', $businessDate),
-            'ROLE' => $this->authorizer->permits($principal, 'iam.role.read', $businessDate)
-                || $this->authorizer->permits($principal, 'iam.role.manage', $businessDate),
-            'USER' => $this->authorizer->permits($principal, 'iam.user.read', $businessDate),
+                    || $this->authorizer->permits($principal, 'iam.permission.read', $utcDate)),
+            'PERMISSION' => $this->authorizer->permits($principal, 'iam.permission.read', $utcDate),
+            'ROLE' => $this->authorizer->permits($principal, 'iam.role.read', $utcDate)
+                || $this->authorizer->permits($principal, 'iam.role.manage', $utcDate),
+            'USER' => $this->authorizer->permits($principal, 'iam.user.read', $utcDate),
             default => false,
         };
 

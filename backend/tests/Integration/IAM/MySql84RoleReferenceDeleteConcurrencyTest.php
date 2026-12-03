@@ -131,7 +131,11 @@ final class MySql84RoleReferenceDeleteConcurrencyTest extends TestCase
         ]);
     }
 
-    /** @param array<string, mixed> $command */
+    /**
+     * @param  array{process: resource, pipes: array<int, resource>}  $worker
+     * @param  array<string, mixed>  $command
+     * @return array<string, mixed>
+     */
     private function assertCommand(array $worker, array $command): array
     {
         $this->writeCommand($worker, $command);
@@ -140,7 +144,10 @@ final class MySql84RoleReferenceDeleteConcurrencyTest extends TestCase
         return $response;
     }
 
-    /** @param array<string, mixed> $command */
+    /**
+     * @param  array{process: resource, pipes: array<int, resource>}  $worker
+     * @param  array<string, mixed>  $command
+     */
     private function writeCommand(array $worker, array $command): void
     {
         $encoded = json_encode($command, JSON_THROW_ON_ERROR)."\n";
@@ -150,13 +157,19 @@ final class MySql84RoleReferenceDeleteConcurrencyTest extends TestCase
         fflush($worker['pipes'][0]);
     }
 
-    /** @param array<string, mixed> $command */
+    /**
+     * @param  array{process: resource, pipes: array<int, resource>}  $worker
+     * @param  array<string, mixed>  $command
+     */
     private function send(array $worker, array $command): void
     {
         $this->writeCommand($worker, $command);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array{process: resource, pipes: array<int, resource>}  $worker
+     * @return array<string, mixed>
+     */
     private function read(array $worker): array
     {
         $line = fgets($worker['pipes'][1]);

@@ -1,0 +1,33 @@
+Run 669dd5b6291cac4e1a03eace — PRE-observer / pre-new-R07 comparison only
+Record authored 2026-12-04 (Asia/Singapore) from existing result files; no rerun.
+
+Scope: V27IamIntegration isolated synthetic MySQL comparison checkpoint.
+Not current-source sign-off, observed-wait acceptance, release approval or waiver.
+Recorded summary: complete; exit 0; MySQL 8.4.13; +00:00; REPEATABLE-READ.
+PHPUnit/JUnit: 24 tests / 285 assertions; 24 exact identities (8 date, 8 raw,
+8 historical service-writer); zero failures, errors, skipped or incomplete.
+Harness: 16 PASS / 0 FAIL / 0 BLOCKED. Run-owned cleanup: PASS.
+Harness zero-blocked does not close follow-up R07: actual service-writer wait
+on the exact role key was not proved by this run. R07 remains BLOCKED here.
+
+Run-start git-provenance.txt records capture before Docker checks/builds/resources:
+HEAD=c6dd60e1ebdc49afc40e589c1b01c3163e75b852; attached v27-iam-remediation.
+Staged tracked entries=0; unstaged tracked entries=39; untracked nonignored=213.
+State=DIRTY_NOT_A_CLEAN_COMMIT; no clean-commit provenance is implied.
+Staged diff SHA-256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+Unstaged diff SHA-256=18521d934cd1d1c7335399cc09c76ea2daf35d706319f9012405d1a3222b9cbf
+Source hashes describe this run's captured inputs only, not later R07/observer edits.
+
+6a4cfee0c95b4585479d4cbf (pre-correction) and 9d371f2bb89ba6d9bc492eca
+(post-correction) remain historical; no hashes or old results were rewritten.
+Aborted run 24f50a22ebcc9e975cde1a3b is excluded from acceptance.
+Raw logs/docker-info are not deliverables. The 27 tracked raw docker-info files
+must not reach main or its history; ignored status alone is not remediation.
+No source edits, Git writes, Docker/DB execution or fresh code gates were performed
+for this documentation record. Production remains NO-GO; no waiver.
+
+Existing evidence SHA-256 (immutable inputs to this authored record):
+4b9e12bffad5294a3bb4f6ad3918258d9a531d44b532011f1573bf38d5007910  summary.txt
+fd5f3f1a03c66b0af19ce9db8483e611bbee5de8330f7a47e77bc29741098b1b  test-results.txt
+c50eef205f686159661a8a56274cb6c573b2ab32e14307300639b1a30ea2b4a6  git-provenance.txt
+64ee03bd0af8c039d64410f9dc1db3504c812851fd74d2025af2f42fc2ed64dc  source-hashes.txt

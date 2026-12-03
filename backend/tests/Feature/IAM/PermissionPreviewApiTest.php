@@ -34,11 +34,11 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         [, $headers] = $this->viewer(true);
         $target = User::factory()->create(['auth_version' => 1]);
         $this->previewRole();
-        UserRole::query()->create([
+        $assignment = UserRole::query()->create([
             'user_id' => (int) $target->id,
             'role_code' => 'HR_SPECIALIST',
             'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '2027-01-01 00:00:00',
+            'valid_to' => null,
             'granted_by' => 10,
             'reason' => 'Synthetic preview test',
             'auth_version' => 1,
@@ -50,9 +50,62 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
                 ['created_at' => now()],
             );
         }
-        $this->grant($target, 'people.employee.read', FieldProfile::P2_SENSITIVE);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, (int) $target->auth_version)
+            ->anchor(AnchorType::ORG_UNIT, 101, FieldProfile::P2_SENSITIVE)
+            ->create([
+                'capability_code' => 'people.employee.read',
+                'purpose_code' => 'role-preview-fixture',
+                'source_type' => 'ROLE',
+                'source_binding_key' => $assignment->binding_key,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, (int) $target->auth_version)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'iam.user.read',
+                'purpose_code' => 'direct-preview-fixture',
+                'source_binding_key' => '',
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2026-11-27 00:00:00',
+            ]);
 
         $data = $this->getJson('/v1/users/'.$target->id.'/permissions-preview', $headers)->assertOk()->json('data');
+
+        $this->assertSame($data['grants'], $data['actions']);
+        $this->assertSame(['iam.user.read', 'people.employee.read'], $data['action_codes']);
+        $this->assertSame([
+            'capability' => 'iam.user.read',
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+            'purpose_code' => 'direct-preview-fixture',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '2026-11-27',
+            'source_role' => null,
+            'source_binding_key' => '',
+        ], $data['grants'][0]);
+        $this->assertSame([
+            'capability' => 'people.employee.read',
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_id' => 101,
+            'field_profile' => 'P2_SENSITIVE',
+            'purpose_code' => 'role-preview-fixture',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '2027-01-01',
+            'source_role' => 'HR_SPECIALIST',
+            'source_binding_key' => $assignment->binding_key,
+        ], $data['grants'][1]);
+        $this->assertSame([
+            'code' => 'HR_SPECIALIST',
+            'name' => 'Synthetic preview role',
+            'valid_from' => '2026-01-01',
+            'valid_to' => null,
+        ], $data['roles'][0]);
+        $this->assertArrayNotHasKey('wildcard', $data['grants'][0]);
+        $this->assertArrayNotHasKey('wildcard', $data['grants'][1]);
 
         $paths = array_column($data['pages'], 'path');
         $detail = $this->pageByCode($data['pages'], 'employee-detail');
@@ -72,6 +125,86 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         $this->assertSame('PAGE_NOT_GRANTED', $denied['reason'] ?? null);
         $this->assertContains('people.employee.read', array_column($data['actions'], 'capability'));
         $this->assertSame(['HR_SPECIALIST'], array_column($data['roles'], 'code'));
+    }
+
+    public function test_preview_marks_only_wildcard_expansions_while_preserving_role_sources(): void
+    {
+        [$viewer, $headers] = $this->viewer(true);
+        $target = User::factory()->create(['auth_version' => 1]);
+        $role = Role::query()->create([
+            'code' => 'PREVIEW_WILDCARD',
+            'name' => 'Synthetic wildcard preview role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'purpose' => 'Synthetic wildcard permission preview role.',
+            'expires_at' => null,
+        ]);
+        $assignment = UserRole::query()->create([
+            'user_id' => (int) $target->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $viewer->id,
+            'reason' => 'Synthetic wildcard preview assignment',
+            'auth_version' => (int) $target->auth_version,
+            'state' => 'ACTIVE',
+            'created_at' => now(),
+        ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, (int) $target->auth_version)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->create([
+                'capability_code' => '*',
+                'purpose_code' => 'wildcard-preview-fixture',
+                'source_type' => 'ROLE',
+                'source_binding_key' => $assignment->binding_key,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+        AuthorityBinding::factory()
+            ->forPrincipal((int) $target->id, (int) $target->auth_version)
+            ->anchor(AnchorType::ORG_UNIT, 204, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'people.employee.read',
+                'purpose_code' => 'concrete-preview-fixture',
+                'source_type' => 'ROLE',
+                'source_binding_key' => $assignment->binding_key,
+                'valid_from' => '2026-01-01 00:00:00',
+                'valid_to' => '2027-01-01 00:00:00',
+            ]);
+
+        $data = $this->getJson('/v1/users/'.$target->id.'/permissions-preview', $headers)
+            ->assertOk()
+            ->json('data');
+        $sameCapability = array_values(array_filter(
+            $data['grants'],
+            static fn (array $grant): bool => $grant['capability'] === 'people.employee.read',
+        ));
+        $wildcardExpansion = array_values(array_filter(
+            $sameCapability,
+            static fn (array $grant): bool => ($grant['wildcard'] ?? false) === true,
+        ));
+        $concreteGrant = array_values(array_filter(
+            $sameCapability,
+            static fn (array $grant): bool => ! array_key_exists('wildcard', $grant),
+        ));
+
+        $this->assertTrue($data['wildcard']);
+        $this->assertSame($data['grants'], $data['actions']);
+        $this->assertCount(1, $wildcardExpansion);
+        $this->assertSame('COMPANY', $wildcardExpansion[0]['anchor_type']);
+        $this->assertSame('PREVIEW_WILDCARD', $wildcardExpansion[0]['source_role']);
+        $this->assertSame($assignment->binding_key, $wildcardExpansion[0]['source_binding_key']);
+        $this->assertCount(1, $concreteGrant);
+        $this->assertSame(204, $concreteGrant[0]['anchor_id']);
+        $this->assertSame('PREVIEW_WILDCARD', $concreteGrant[0]['source_role']);
+        $this->assertSame($assignment->binding_key, $concreteGrant[0]['source_binding_key']);
+        $this->assertSame([
+            'code' => 'PREVIEW_WILDCARD',
+            'name' => 'Synthetic wildcard preview role',
+            'valid_from' => '2026-01-01',
+            'valid_to' => '2027-01-01',
+        ], $data['roles'][0]);
     }
 
     public function test_granted_page_without_the_required_capability_is_capability_denied(): void
@@ -95,6 +228,18 @@ final class PermissionPreviewApiTest extends AuthorizationTestSupport
         $denied = $this->deniedByCode($data['denied'], 'hr-employees');
         $this->assertSame('CAPABILITY_NOT_GRANTED', $denied['reason'] ?? null);
         $this->assertNotContains('/hr/employees', array_column($data['pages'], 'path'));
+    }
+
+    public function test_me_permissions_keeps_actions_as_a_string_code_list(): void
+    {
+        [$actor, $headers] = $this->viewer(true);
+        $this->grant($actor, 'people.employee.read', FieldProfile::P1_INTERNAL);
+
+        $actions = $this->getJson('/v1/me/permissions', $headers)
+            ->assertOk()
+            ->json('data.actions');
+
+        $this->assertSame(['iam.user.read', 'people.employee.read'], $actions);
     }
 
     public function test_preview_is_capability_guarded(): void

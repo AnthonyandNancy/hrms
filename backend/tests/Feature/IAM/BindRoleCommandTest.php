@@ -115,7 +115,7 @@ final class BindRoleCommandTest extends TestCase
         $role->forceFill(['status' => 'DRAFT'])->save();
         $this->artisan('iam:bind-role', ['--user' => (int) $user->id, '--role' => 'SYSTEM_ADMIN'])
             ->assertExitCode(1);
-        $this->assertSame(0, UserRole::query()->where('user_id', (int) $user->id)->count());
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $user->id]);
 
         $role->forceFill([
             'status' => 'ACTIVE',
@@ -124,7 +124,7 @@ final class BindRoleCommandTest extends TestCase
         ])->save();
         $this->artisan('iam:bind-role', ['--user' => (int) $user->id, '--role' => 'SYSTEM_ADMIN'])
             ->assertExitCode(1);
-        $this->assertSame(0, UserRole::query()->where('user_id', (int) $user->id)->count());
+        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $user->id]);
         $this->assertSame(1, (int) $user->fresh()->auth_version);
     }
 

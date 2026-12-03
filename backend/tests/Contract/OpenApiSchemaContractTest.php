@@ -108,6 +108,72 @@ final class OpenApiSchemaContractTest extends TestCase
      */
     private array $spec;
 
+    public function test_permission_preview_documents_grant_and_role_projection_contract(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+        $previewData = $schemas['PermissionPreviewEnvelope']['properties']['data'];
+        $preview = $previewData['properties'];
+
+        $this->assertSame(
+            '#/components/schemas/PermissionPreviewEnvelope',
+            $this->spec['paths']['/v1/users/{id}/permissions-preview']['get']['responses']['200']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame([
+            'user', 'roles', 'pages', 'grants', 'actions', 'action_codes', 'denied', 'wildcard',
+        ], $previewData['required']);
+        foreach (['grants', 'actions', 'action_codes', 'roles'] as $property) {
+            $this->assertSame('array', $preview[$property]['type']);
+        }
+        $this->assertSame(['$ref' => '#/components/schemas/PermissionGrant'], $preview['grants']['items']);
+        $this->assertSame($preview['grants']['items'], $preview['actions']['items']);
+        $this->assertSame(['type' => 'string'], $preview['action_codes']['items']);
+        $this->assertSame(['type' => 'object', 'required' => ['code', 'name', 'valid_from', 'valid_to'], 'properties' => [
+            'code' => ['type' => 'string'],
+            'name' => ['type' => 'string'],
+            'valid_from' => ['type' => 'string', 'format' => 'date'],
+            'valid_to' => ['type' => ['string', 'null'], 'format' => 'date'],
+        ]], $preview['roles']['items']);
+
+        $grant = $schemas['PermissionGrant'];
+        $this->assertSame([
+            'capability', 'anchor_type', 'anchor_id', 'field_profile', 'purpose_code',
+            'valid_from', 'valid_to', 'source_role', 'source_binding_key',
+        ], $grant['required']);
+        $this->assertSame(['type' => ['string', 'null']], $grant['properties']['source_role']);
+        $this->assertSame(['type' => 'string', 'minLength' => 0], $grant['properties']['source_binding_key']);
+        $this->assertSame(['type' => ['integer', 'null']], $grant['properties']['anchor_id']);
+        $this->assertSame(['type' => 'string', 'format' => 'date'], $grant['properties']['valid_from']);
+        $this->assertSame(['type' => ['string', 'null'], 'format' => 'date'], $grant['properties']['valid_to']);
+        $this->assertSame(['type' => 'boolean', 'const' => true], $grant['properties']['wildcard']);
+    }
+
+    public function test_permission_preview_keeps_me_actions_and_post_change_preview_contracts_separate(): void
+    {
+        $schemas = $this->spec['components']['schemas'];
+        $meData = $this->spec['paths']['/v1/me/permissions']['get']['responses']['200']['content']['application/json']['schema']['allOf'][1]['properties']['data'];
+        $post = $this->spec['paths']['/v1/system/authorization/preview-change']['post'];
+
+        $this->assertSame('#/components/schemas/MyPermissionsData', $meData['$ref']);
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $schemas['MyPermissionsData']['properties']['actions']);
+        $this->assertSame(
+            '#/components/schemas/AuthorizationPreviewRequest',
+            $post['requestBody']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame(
+            '#/components/schemas/AuthorizationPreviewEnvelope',
+            $post['responses']['200']['content']['application/json']['schema']['$ref'],
+        );
+        $this->assertSame(['change_type'], $schemas['AuthorizationPreviewRequest']['required']);
+
+        $postData = $schemas['AuthorizationPreviewEnvelope']['allOf'][1]['properties']['data'];
+        $this->assertSame([
+            'change_type', 'diff', 'scope_delta', 'field_delta', 'affected_role_count',
+            'affected_user_count', 'blockers', 'catalog_version', 'read_only', 'writes_performed',
+        ], $postData['required']);
+        $this->assertSame(['type' => 'boolean', 'const' => true], $postData['properties']['read_only']);
+        $this->assertSame(['type' => 'boolean', 'const' => false], $postData['properties']['writes_performed']);
+    }
+
     public function test_iam_role_and_authority_binding_dates_are_strict_calendar_dates(): void
     {
         $schemas = $this->spec['components']['schemas'];

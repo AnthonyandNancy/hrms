@@ -207,6 +207,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         }
     }
 
+    /** @param array{process: resource, pipes: array<int, resource>} $worker */
     private function waitForMarker(string $markerTable, array $worker, string $outputFile): void
     {
         for ($attempt = 0; $attempt < 200; $attempt++) {

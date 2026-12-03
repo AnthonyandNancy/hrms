@@ -23,6 +23,13 @@ if [[ ! -x "$PHP_BIN" ]]; then
 fi
 
 SELF_TEST=0
+SELF_TEST_PROBE=0
+SELF_TEST_JUNIT=0
+SELF_TEST_PROVENANCE=0
+GIT_PROVENANCE_STATUS="NOT CAPTURED"
+PROVENANCE_HEAD="NOT AVAILABLE"
+PROVENANCE_BRANCH="NOT AVAILABLE"
+PROVENANCE_WORKTREE_STATE="NOT AVAILABLE"
 SELF_TEST_TMP_DIR=""
 RUN_ID=""
 SUITE="${V27_MYSQL84_SUITE:-V27IamIntegration}"
@@ -39,12 +46,21 @@ MYSQL_VERSION=""
 MYSQL_DATABASE_SEEN=""
 MYSQL_SESSION_TIME_ZONE=""
 MYSQL_TRANSACTION_ISOLATION=""
+PROVENANCE_TMP_DIR=""
+PHPUNIT_EXIT_CODE="NOT RUN"
+PHPUNIT_RAN="false"
+RUNNER_PHASE="NOT RUN"
+JUNIT_STATUS="NOT RUN"
+TRANSPORT_STATUS="NOT RUN"
 
 usage() {
   cat <<'USAGE'
-Usage: scripts/v27_mysql84_evidence.sh [--self-test] [--run-id ID] [--suite NAME]
+Usage: scripts/v27_mysql84_evidence.sh [--self-test | --self-test-probe | --self-test-junit | --self-test-provenance] [--run-id ID] [--suite NAME]
 
   --self-test      Validate the static MySQL 8.4 harness without Docker resources.
+  --self-test-probe Validate only the runner probe adapter, without Docker calls.
+  --self-test-junit Validate verifier transport integration without Docker.
+  --self-test-provenance Validate run-start Git provenance capture using temporary repositories.
   --run-id ID      Override the generated run id (24-32 lowercase alphanumeric
                    characters). Any existing matching project/container/
                    volume/network/image makes the command fail before resources
@@ -59,6 +75,9 @@ USAGE
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --self-test) SELF_TEST=1; shift ;;
+    --self-test-probe) SELF_TEST_PROBE=1; shift ;;
+    --self-test-junit) SELF_TEST_JUNIT=1; shift ;;
+    --self-test-provenance) SELF_TEST_PROVENANCE=1; shift ;;
     --run-id)
       [[ $# -ge 2 ]] || { echo "FAIL: --run-id requires a value" >&2; exit 2; }
       RUN_ID="$2"
@@ -96,7 +115,523 @@ fail_self_test() {
   return 1
 }
 
+# Write sanitized, run-start repository provenance. Paths are represented by
+# SHA-256 identifiers; content is never copied into the evidence directory.
+capture_git_provenance() {
+  local repo_root="$1" manifest="$2" git_root head branch branch_hex
+  local status_file staged_hash unstaged_hash tracked_staged=0 tracked_unstaged=0
+  local staged_paths_file unstaged_paths_file scratch_dir
+  local untracked_count=0 path record x y path_id content_hash symlink_target branch_kind
+  local unavailable_reason=""
+
+  if ! command -v git >/dev/null 2>&1; then
+    unavailable_reason="git executable unavailable"
+  elif ! git_root="$(git -C "$repo_root" rev-parse --show-toplevel 2>/dev/null)"; then
+    unavailable_reason="repository root unavailable"
+  elif [[ -n "$(git -C "$repo_root" rev-parse --show-prefix 2>/dev/null)" ]]; then
+    unavailable_reason="runner root is not the Git repository root"
+  elif ! head="$(git -C "$repo_root" rev-parse --verify HEAD 2>/dev/null)" || [[ ! "$head" =~ ^[0-9a-fA-F]{40,64}$ ]]; then
+    unavailable_reason="HEAD unavailable"
+  fi
+
+  if [[ -n "$unavailable_reason" ]]; then
+    {
+      printf 'schema_version=1\n'
+      printf 'capture_status=UNAVAILABLE\n'
+      printf 'reason=%s\n' "$unavailable_reason"
+      printf 'repository_root=runner repository root; absolute path intentionally omitted\n'
+      printf 'HEAD=NOT AVAILABLE\nbranch=NOT AVAILABLE\n'
+      printf 'worktree_state=NOT AVAILABLE; provenance is not claimed\n'
+    } >"$manifest"
+    GIT_PROVENANCE_STATUS="UNAVAILABLE"
+    PROVENANCE_HEAD="NOT AVAILABLE"
+    PROVENANCE_BRANCH="NOT AVAILABLE"
+    PROVENANCE_WORKTREE_STATE="NOT AVAILABLE"
+    return 1
+  fi
+
+  branch="$(git -C "$repo_root" symbolic-ref --quiet --short HEAD 2>/dev/null || printf 'DETACHED')"
+  if [[ "$branch" == DETACHED ]]; then
+    branch_kind="DETACHED"
+  else
+    branch_kind="ATTACHED"
+  fi
+  branch_hex="$(printf '%s' "$branch" | od -An -tx1 | tr -d ' \n')"
+  scratch_dir="$(mktemp -d)"
+  scratch_dir="$(realpath -- "$scratch_dir")"
+  [[ -d "$scratch_dir" && ! -L "$scratch_dir" && "$scratch_dir" != / ]] || return 1
+  status_file="${scratch_dir}/status"
+  staged_paths_file="${scratch_dir}/staged-paths"
+  unstaged_paths_file="${scratch_dir}/unstaged-paths"
+  if ! git -C "$repo_root" status --porcelain=v1 -z --untracked-files=all --ignored=no >"$status_file" 2>/dev/null || \
+      ! git -C "$repo_root" diff --cached --name-only -z HEAD -- >"$staged_paths_file" 2>/dev/null || \
+      ! git -C "$repo_root" diff --name-only -z -- >"$unstaged_paths_file" 2>/dev/null || \
+      ! staged_hash="$(git -C "$repo_root" diff --cached --binary HEAD -- 2>/dev/null | sha256sum | awk '{print $1}')" || \
+      ! unstaged_hash="$(git -C "$repo_root" diff --binary -- 2>/dev/null | sha256sum | awk '{print $1}')" || \
+      [[ ! "$staged_hash" =~ ^[0-9a-f]{64}$ || ! "$unstaged_hash" =~ ^[0-9a-f]{64}$ ]]; then
+    rm -rf -- "$scratch_dir"
+    {
+      printf 'schema_version=1\n'
+      printf 'capture_status=UNAVAILABLE\nreason=Git worktree status or tracked diff unavailable\n'
+      printf 'repository_root=runner repository root; absolute path intentionally omitted\n'
+      printf 'HEAD=%s\nbranch_hex=%s\nbranch_encoding=hex\n' "$head" "$branch_hex"
+      printf 'worktree_state=NOT AVAILABLE; provenance is not claimed\n'
+    } >"$manifest"
+    GIT_PROVENANCE_STATUS="UNAVAILABLE"
+    PROVENANCE_HEAD="$head"
+    PROVENANCE_BRANCH="NOT AVAILABLE"
+    PROVENANCE_WORKTREE_STATE="NOT AVAILABLE"
+    return 1
+  fi
+
+  {
+    printf 'schema_version=1\n'
+    printf 'capture_status=CAPTURED\n'
+    printf 'capture_point=run start before Docker availability checks, builds, or resource creation\n'
+    printf 'repository_root=runner repository root; absolute path intentionally omitted\n'
+    printf 'HEAD=%s\n' "$head"
+    printf 'branch_hex=%s\nbranch_kind=%s\nbranch_encoding=hex (UTF-8 bytes)\n' "$branch_hex" "$branch_kind"
+    printf 'staged_tracked_diff_sha256=%s\n' "$staged_hash"
+    printf 'unstaged_tracked_diff_sha256=%s\n' "$unstaged_hash"
+    printf 'tracked_entries_begin\n'
+    while IFS= read -r -d '' record; do
+      x="${record:0:1}"
+      y="${record:1:1}"
+      path="${record:3}"
+      path_id="$(printf '%s' "$path" | sha256sum | awk '{print $1}')"
+      if [[ "$x$y" == '??' ]]; then
+        untracked_count=$((untracked_count + 1))
+        if [[ -L "$repo_root/$path" ]]; then
+          symlink_target="$(readlink -- "$repo_root/$path" 2>/dev/null || true)"
+          content_hash="$(printf '%s' "$symlink_target" | sha256sum | awk '{print $1}')"
+        elif [[ -f "$repo_root/$path" ]]; then
+          content_hash="$(sha256sum -- "$repo_root/$path" 2>/dev/null | awk '{print $1}')"
+        else
+          content_hash="UNAVAILABLE"
+        fi
+        printf 'untracked_path_id=%s content_sha256=%s\n' "$path_id" "$content_hash"
+      else
+        printf 'tracked_path_id=%s index_status=%s worktree_status=%s staged=%s unstaged=%s\n' \
+          "$path_id" "$x" "$y" \
+          "$(grep -Fzxq -- "$path" "$staged_paths_file" && printf yes || printf no)" \
+          "$(grep -Fzxq -- "$path" "$unstaged_paths_file" && printf yes || printf no)"
+        if grep -Fzxq -- "$path" "$staged_paths_file"; then tracked_staged=$((tracked_staged + 1)); fi
+        if grep -Fzxq -- "$path" "$unstaged_paths_file"; then tracked_unstaged=$((tracked_unstaged + 1)); fi
+      fi
+      if [[ "$x$y" == *R* || "$x$y" == *C* ]]; then
+        IFS= read -r -d '' path || path=''
+        if [[ -n "$path" ]]; then
+          path_id="$(printf '%s' "$path" | sha256sum | awk '{print $1}')"
+          printf 'rename_or_copy_path_id=%s status=%s%s\n' "$path_id" "$x" "$y"
+        fi
+      fi
+    done <"$status_file"
+    printf 'tracked_entries_end\n'
+    printf 'staged_tracked_entry_count=%s\n' "$tracked_staged"
+    printf 'unstaged_tracked_entry_count=%s\n' "$tracked_unstaged"
+    printf 'untracked_nonignored_path_count=%s\n' "$untracked_count"
+    if [[ "$tracked_staged" -eq 0 && "$tracked_unstaged" -eq 0 && "$untracked_count" -eq 0 ]]; then
+      printf 'worktree_state=CLEAN_COMMIT (no staged, unstaged, or untracked nonignored paths)\n'
+    else
+      printf 'worktree_state=DIRTY_NOT_A_CLEAN_COMMIT\n'
+    fi
+  } >"$manifest"
+  rm -rf -- "$scratch_dir"
+  GIT_PROVENANCE_STATUS="CAPTURED"
+  PROVENANCE_HEAD="$head"
+  PROVENANCE_BRANCH="$branch"
+  if [[ "$tracked_staged" -eq 0 && "$tracked_unstaged" -eq 0 && "$untracked_count" -eq 0 ]]; then
+    PROVENANCE_WORKTREE_STATE="CLEAN_COMMIT"
+  else
+    PROVENANCE_WORKTREE_STATE="DIRTY_NOT_A_CLEAN_COMMIT"
+  fi
+  return 0
+}
+
+run_provenance_self_test() (
+  set -euo pipefail
+  local tmp_dir repo manifest status
+  tmp_dir="$(mktemp -d)"
+  tmp_dir="$(realpath -- "$tmp_dir")"
+  [[ -d "$tmp_dir" && ! -L "$tmp_dir" && "$tmp_dir" != / ]] || exit 1
+  trap '[[ "$(realpath -- "$tmp_dir")" == "$tmp_dir" && ! -L "$tmp_dir" ]] && rm -rf -- "$tmp_dir"' EXIT
+
+  repo="$tmp_dir/clean"
+  mkdir "$repo"
+  git -C "$repo" init -q -b provenance-test
+  git -C "$repo" config core.autocrlf false
+  git -C "$repo" config user.email test@example.invalid
+  git -C "$repo" config user.name 'Synthetic Test'
+  printf 'base\n' >"$repo/tracked.txt"
+  git -C "$repo" add tracked.txt
+  git -C "$repo" commit -qm baseline
+  manifest="$tmp_dir/clean.manifest"
+  capture_git_provenance "$repo" "$manifest"
+  grep -Fq 'capture_status=CAPTURED' "$manifest"
+  grep -Fq "HEAD=$(git -C "$repo" rev-parse HEAD)" "$manifest"
+  grep -Fq 'branch_hex=70726f76656e616e63652d74657374' "$manifest"
+  grep -Fq 'worktree_state=CLEAN_COMMIT' "$manifest"
+  echo 'PASS: clean repository records exact HEAD/branch and clean commit status'
+
+  printf 'unstaged\n' >>"$repo/tracked.txt"
+  manifest="$tmp_dir/dirty.manifest"
+  capture_git_provenance "$repo" "$manifest"
+  grep -Fq 'unstaged_tracked_entry_count=1' "$manifest"
+  grep -Fq 'worktree_state=DIRTY_NOT_A_CLEAN_COMMIT' "$manifest"
+  ! grep -Fq 'tracked.txt' "$manifest"
+  ! grep -Fq "$tmp_dir" "$manifest"
+  echo 'PASS: unstaged tracked changes are marked dirty with sanitized paths'
+
+  git -C "$repo" add tracked.txt
+  printf 'unstaged again\n' >>"$repo/tracked.txt"
+  manifest="$tmp_dir/staged.manifest"
+  capture_git_provenance "$repo" "$manifest"
+  grep -Fq 'staged_tracked_entry_count=1' "$manifest"
+  grep -Fq 'unstaged_tracked_entry_count=1' "$manifest"
+  grep -Fq 'worktree_state=DIRTY_NOT_A_CLEAN_COMMIT' "$manifest"
+  echo 'PASS: staged and unstaged tracked state are independently counted'
+
+  printf 'SYNTHETIC_PRIVATE_SECRET_DO_NOT_RECORD\n' >"$repo/private-secret-path.txt"
+  manifest="$tmp_dir/untracked.manifest"
+  capture_git_provenance "$repo" "$manifest"
+  grep -Fq 'untracked_nonignored_path_count=1' "$manifest"
+  grep -Fq 'content_sha256=' "$manifest"
+  ! grep -Fq 'private-secret-path.txt' "$manifest"
+  ! grep -Fq 'SYNTHETIC_PRIVATE_SECRET_DO_NOT_RECORD' "$manifest"
+  ! grep -Fq "$tmp_dir" "$manifest"
+  echo 'PASS: untracked path and secret content are represented only by hashes'
+
+  mkdir "$repo/nested"
+  manifest="$tmp_dir/unknown-root.manifest"
+  status=0
+  capture_git_provenance "$repo/nested" "$manifest" || status=$?
+  [[ "$status" -ne 0 ]]
+  grep -Fq 'capture_status=UNAVAILABLE' "$manifest"
+  ! grep -Fq "$tmp_dir" "$manifest"
+  echo 'PASS: unknown runner root is unavailable without path leakage'
+
+  manifest="$tmp_dir/no-git.manifest"
+  status=0
+  PATH="$tmp_dir/no-git-bin" capture_git_provenance "$repo" "$manifest" || status=$?
+  [[ "$status" -ne 0 ]]
+  grep -Fq 'capture_status=UNAVAILABLE' "$manifest"
+  grep -Fq 'provenance is not claimed' "$manifest"
+  ! grep -Fq "$tmp_dir" "$manifest"
+  echo 'PASS: unavailable Git provenance is explicit and never claimed'
+  echo 'PASS: run-start Git provenance self-test'
+)
+
+# Runner-only transport for the unchanged production verifier. Preserve all
+# one-off environment arguments; substitute only the unavailable service/path.
+# Other calls (including the exported GNU-timeout SQL wrapper) stay scoped.
+database_gate_runner_compose() {
+  if [[ "$#" -ge 3 && "${@: -3:1}" == bootstrap && "${@: -2:1}" == php && \
+      "${@: -1}" == deploy/scripts/lib/laravel_database_probe.php ]]; then
+    local runner_command
+    runner_command="$(cat <<'RUNNER_PROBE'
+set -euo pipefail
+umask 077
+stage="$(mktemp -d /tmp/v27-iam-probe.XXXXXXXXXX)"
+[[ "$stage" == /tmp/v27-iam-probe.* && -d "$stage" && ! -L "$stage" ]] || exit 1
+stage="$(realpath -- "$stage")"
+trap '[[ "$(realpath -- "$stage")" == "$stage" && -d "$stage" && ! -L "$stage" ]] && rm -rf -- "$stage"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -p "$stage/deploy/scripts/lib"
+ln -s /var/www/html/backend "$stage/backend"
+cat >"$stage/deploy/scripts/lib/laravel_database_probe.php"
+php "$stage/deploy/scripts/lib/laravel_database_probe.php"
+RUNNER_PROBE
+)"
+    docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "${@:1:$#-3}" \
+      integration-test bash -c "$runner_command" \
+      <"${REPO_ROOT}/deploy/scripts/lib/laravel_database_probe.php"
+  else
+    docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"
+  fi
+}
+
+# Exercises the real adapter and unchanged verifier; docker/php are shell fakes.
+run_probe_self_test() (
+  set -euo pipefail
+  local tmp_dir status runner_command first_stage second_stage
+  local -a actual_args
+  tmp_dir="$(mktemp -d)"
+  tmp_dir="$(realpath -- "$tmp_dir")"
+  [[ -d "$tmp_dir" && ! -L "$tmp_dir" && "$tmp_dir" != / ]] || exit 1
+  trap '[[ "$(realpath -- "$tmp_dir")" == "$tmp_dir" && ! -L "$tmp_dir" ]] && rm -rf -- "$tmp_dir"' EXIT
+
+  declare -F database_gate_runner_compose >/dev/null \
+    || fail_self_test "runner probe compose adapter is missing"
+  # shellcheck source=../deploy/scripts/lib/common.sh
+  source "${REPO_ROOT}/deploy/scripts/lib/common.sh"
+  # shellcheck source=../deploy/scripts/lib/database_gate.sh
+  source "${REPO_ROOT}/deploy/scripts/lib/database_gate.sh"
+  export PROJECT='v27-iam-mysql84-261202120000abcd1234ef56'
+  export COMPOSE_FILE
+  export PROBE_TEST_DIR="$tmp_dir"
+  export PROBE_TEST_DATABASE='v27_iam_mysql84_test_261202120000abcd1234ef56'
+  export PROBE_TEST_UUID='12345678-1234-1234-1234-123456789abc'
+  export PROBE_TEST_SOURCE="${REPO_ROOT}/deploy/scripts/lib/laravel_database_probe.php"
+  export PROBE_TEST_MODE=metadata
+  mkdir -p "$PROBE_TEST_DIR/backend"
+  compose() { database_gate_runner_compose "$@"; }
+  docker() {
+    printf '%s\0' "$@" >"$PROBE_TEST_DIR/args"
+    if [[ " $* " == *' integration-test bash -c '* ]]; then
+      cat >"$PROBE_TEST_DIR/source.php"
+      if [[ "$PROBE_TEST_MODE" == metadata ]]; then
+        printf 'mysql\tmysql\t3306\t%s\t%s\t%s\n' "$PROBE_TEST_DATABASE" "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID"
+      else
+        bash -c "${@: -1}" <"$PROBE_TEST_DIR/source.php"
+      fi
+    elif [[ " $* " == *' exec -T mysql '* ]]; then
+      printf '0\t0\t%s\t%s\n' "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID"
+    else
+      return 91
+    fi
+  }
+  ln() {
+    [[ "$1" == -s && "$2" == /var/www/html/backend ]] || return 97
+    printf '%s
+' "$2" >"$PROBE_TEST_DIR/backend-target"
+    mkdir "$3"
+  }
+  php() {
+    local stage="${1%/deploy/scripts/lib/laravel_database_probe.php}"
+    [[ "$stage" != "$1" && -d "$stage/backend" ]] || return 92
+    [[ "$(cat "$PROBE_TEST_DIR/backend-target")" == /var/www/html/backend ]] || return 93
+    [[ "$(stat -c '%a' "$stage")" == 700 ]] || return 94
+    [[ "$(stat -c '%a' "$1")" == 600 ]] || return 95
+    cmp -s -- "$1" "$PROBE_TEST_SOURCE" || return 96
+    printf '%s\n' "$stage" >>"$PROBE_TEST_DIR/stages"
+    if [[ "$PROBE_TEST_MODE" == failure ]]; then
+      printf 'PRIVATE_PROBE_EXCEPTION_MUST_NOT_ESCAPE\n' >&2
+      return 17
+    fi
+    printf 'mysql\tmysql\t3306\t%s\t%s\t%s\n' "$PROBE_TEST_DATABASE" "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID"
+  }
+  export -f compose database_gate_runner_compose docker php ln
+
+  database_gate_preflight "$PROBE_TEST_DATABASE" >"$tmp_dir/root.log" 2>&1
+  [[ "$DATABASE_GATE_RESULT" == FRESH_EMPTY && "$DATABASE_GATE_SERVER_UUID" == "$PROBE_TEST_UUID" ]] \
+    || fail_self_test "adapter changed fresh SQL identity"
+  printf '%s\0' compose -p "$PROJECT" -f "$COMPOSE_FILE" exec -T mysql sh -c \
+    'MYSQL_PWD="${MYSQL_ROOT_PASSWORD:?}" exec mysql -uroot --batch --skip-column-names --database="$1" -e "$2"' \
+    sh "$PROBE_TEST_DATABASE" "$DATABASE_GATE_SQL" >"$tmp_dir/expected-args"
+  cmp -s "$tmp_dir/args" "$tmp_dir/expected-args" \
+    || fail_self_test "exported timeout wrapper lost isolated SQL compose arguments"
+  echo "PASS: exported timeout wrapper preserves isolated SQL compose arguments"
+
+  database_gate_verify_laravel_target "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID" >"$tmp_dir/probe.log" 2>&1
+  mapfile -d '' -t actual_args <"$tmp_dir/args"
+  runner_command="${actual_args[${#actual_args[@]}-1]}"
+  printf '%s\0' compose -p "$PROJECT" -f "$COMPOSE_FILE" run --rm --no-deps -T \
+    -e DB_CONNECTION=mysql -e DB_HOST=mysql -e DB_PORT=3306 -e "DB_DATABASE=$PROBE_TEST_DATABASE" \
+    -e DB_URL= -e DB_SOCKET= -e APP_CONFIG_CACHE=/tmp/factoryhr-config-cache-disabled.php \
+    integration-test bash -c "$runner_command" >"$tmp_dir/expected-args"
+  cmp -s "$tmp_dir/args" "$tmp_dir/expected-args" \
+    || fail_self_test "probe adapter did not preserve the exact verifier environment/compose contract"
+  echo "PASS: bootstrap probe maps only to isolated integration-test with identical overrides"
+  cmp -s "$tmp_dir/source.php" "$PROBE_TEST_SOURCE" \
+    || fail_self_test "probe adapter did not stream the exact PHP source"
+  echo "PASS: adapter forwards exact probe PHP source on stdin"
+
+  PROBE_TEST_MODE=staging
+  status=0
+  database_gate_verify_laravel_target "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID" >"$tmp_dir/probe.log" 2>&1 || status=$?
+  [[ "$status" == 0 ]] || fail_self_test "staging self-test failed with status $status"
+  database_gate_verify_laravel_target "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID" >"$tmp_dir/probe.log" 2>&1
+  { read -r first_stage; read -r second_stage; } <"$tmp_dir/stages"
+  [[ "$first_stage" != "$second_stage" && ! -e "$first_stage" && ! -e "$second_stage" ]] \
+    || fail_self_test "probe staging was not unique or was not cleaned"
+  echo "PASS: private staging layout contract and cleanup checked by fake runner"
+
+  PROBE_TEST_MODE=failure
+  status=0
+  database_gate_verify_laravel_target "$PROBE_TEST_DATABASE" "$PROBE_TEST_UUID" >"$tmp_dir/probe.log" 2>&1 || status=$?
+  [[ "$status" == 3 ]] || fail_self_test "runner probe failure was not fail-closed"
+  ! grep -Fq PRIVATE_PROBE_EXCEPTION_MUST_NOT_ESCAPE "$tmp_dir/probe.log" \
+    || fail_self_test "raw probe exception escaped"
+  first_stage="$(tail -n 1 "$tmp_dir/stages")"
+  [[ ! -e "$first_stage" ]] || fail_self_test "failed probe staging was not cleaned"
+  echo "PASS: probe failure stays generic, fail-closed, and cleans private staging"
+
+  PROBE_TEST_MODE=metadata
+  status=0
+  database_gate_verify_laravel_target "$PROBE_TEST_DATABASE" 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' >"$tmp_dir/probe.log" 2>&1 || status=$?
+  [[ "$status" == 3 ]] || fail_self_test "unchanged verifier accepted a mismatched write-PDO server"
+  echo "PASS: unchanged verifier rejects mismatched write-PDO server identity"
+  echo "PASS: runner probe adapter self-test (6 checks; no Docker calls)"
+)
+
+build_runner_command() {
+  cat <<'RUNNER_COMMAND'
+set -uo pipefail
+set +e
+suite="$1"
+run_id="$2"
+phase=preparation
+phase_status=0
+phpunit_status=125
+phpunit_ran=false
+(php -r 'if (PHP_VERSION_ID < 80400 || PHP_VERSION_ID >= 80500) exit(1); foreach (["pdo_mysql","pdo_sqlite","pcntl"] as $e) { if (!extension_loaded($e)) exit(1); }' && php tests/Support/MySql84/bootstrap.php && php artisan migrate --force) >/dev/null 2>&1
+prep_status=$?
+if [[ "$suite" == "MySql84" ]]; then
+  [[ "$prep_status" -eq 0 ]] || exit "$prep_status"
+  vendor/bin/phpunit -c phpunit.mysql.xml --testsuite MySql84 --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete >/dev/null 2>&1
+  exit $?
+fi
+if [[ "$prep_status" -ne 0 ]]; then
+  phase_status="$prep_status"
+else
+  phase=complete
+  phpunit_ran=true
+  # Only emit a fixed diagnostic, never raw test output or database identifiers.
+  vendor/bin/phpunit -c phpunit.mysql.xml --testsuite V27IamIntegration --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --log-junit /tmp/v27-iam-junit.xml 2>&1 | awk '
+    /^RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable \(SQLSTATE=42000; native=1142\)\.[[:space:]]*$/ { denied=1 }
+    END { if (denied) print "R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED" }
+  '
+  phpunit_status=${PIPESTATUS[0]}
+  if [[ "$phpunit_status" -ne 0 ]]; then
+    phase=phpunit
+    phase_status="$phpunit_status"
+  fi
+fi
+php tests/Support/MySql84/verify_junit.php --junit /tmp/v27-iam-junit.xml V27IamIntegration "$phpunit_status" --emit "$run_id" "$phase" "$phase_status" "$phpunit_ran"
+verify_status=$?
+if [[ "$phase" == "complete" ]]; then exit "$verify_status"; fi
+exit "$phase_status"
+RUNNER_COMMAND
+}
+
+run_junit_self_test() (
+  set -euo pipefail
+  local tmp_dir transport_file result_file bad_status run_id runner_command case_name
+  tmp_dir="$(mktemp -d)"
+  tmp_dir="$(realpath -- "$tmp_dir")"
+  [[ -d "$tmp_dir" && ! -L "$tmp_dir" && "$tmp_dir" != / ]] || exit 1
+  trap '[[ "$(realpath -- "$tmp_dir")" == "$tmp_dir" && ! -L "$tmp_dir" ]] && rm -rf -- "$tmp_dir"' EXIT
+  transport_file="$tmp_dir/runner.log"
+  result_file="$tmp_dir/test-results.txt"
+  run_id='0123456789abcdef01234567'
+
+  "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --self-test
+
+  # Build a synthetic XML fixture from the independently reviewed manifest. The
+  # real verifier (not a fabricated transport schema) creates the positive record.
+  cat >"$tmp_dir/fixture.php" <<'PHP'
+<?php
+$manifest = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+$cases = '';
+foreach ($manifest['classes'] as $group) {
+    foreach ($group['cases'] as $case) {
+        $name = $case['dataset'] === null ? $case['method'] : $case['method'].' with data set "'.$case['dataset'].'"';
+        $cases .= '<testcase class="'.htmlspecialchars($group['class'], ENT_XML1 | ENT_QUOTES).'" name="'.htmlspecialchars($name, ENT_XML1 | ENT_QUOTES).'" assertions="1"/>';
+    }
+}
+echo '<?xml version="1.0"?><testsuites><testsuite name="V27IamIntegration" tests="24" assertions="24" failures="0" errors="0" skipped="0">'.$cases.'</testsuite></testsuites>';
+PHP
+  "$PHP_BIN" "$tmp_dir/fixture.php" "$SUPPORT_DIR/v27-iam-expected-tests.json" >"$tmp_dir/good.xml"
+  "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --junit "$tmp_dir/good.xml" V27IamIntegration 0 --emit "$run_id" complete 0 true >"$tmp_dir/valid-record"
+  cat "$tmp_dir/valid-record" >"$transport_file"
+  "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" 0 >"$result_file"
+  "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="PASS" || ($j["tests"]??null)!==24 || ($j["run_id"]??null)!==$argv[2]) exit(1);' "$result_file" "$run_id"
+  echo "PASS: runner extracts and revalidates a unique run-id-tagged transport record"
+
+  for case_name in missing duplicate wrong-id corrupt; do
+    case "$case_name" in
+      missing) : >"$transport_file" ;;
+      duplicate) cat "$tmp_dir/valid-record" "$tmp_dir/valid-record" >"$transport_file" ;;
+      wrong-id) sed "s/^V27_JUNIT_RESULT:${run_id}:/V27_JUNIT_RESULT:fedcba9876543210fedcba98:/" "$tmp_dir/valid-record" >"$transport_file" ;;
+      corrupt) printf 'V27_JUNIT_RESULT:%s:not-base64!
+' "$run_id" >"$transport_file" ;;
+    esac
+    bad_status=0
+    "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" 0 >"$result_file" || bad_status=$?
+    [[ "$bad_status" -ne 0 ]] || fail_self_test "transport self-test accepted ${case_name} record"
+    "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="FAIL" || ($j["identities"]??null)!==[] || !array_key_exists("tests",$j) || $j["tests"]!==null || isset($j["message"])) exit(1);' "$result_file"
+    echo "PASS: ${case_name} transport rejected with sanitized fail result"
+  done
+
+  declare -F build_runner_command >/dev/null || fail_self_test "runner command builder is missing"
+  runner_command="$(build_runner_command)"
+  export JUNIT_TEST_DIR="$tmp_dir" JUNIT_TEST_PHP="$PHP_BIN" JUNIT_TEST_SUPPORT="$SUPPORT_DIR"
+  php() {
+    if [[ "${1:-}" == *tests/Support/MySql84/verify_junit.php ]]; then
+      shift
+      "$JUNIT_TEST_PHP" "$JUNIT_TEST_SUPPORT/verify_junit.php" "$1" "$JUNIT_TEST_DIR/current.xml" "${@:3}"
+      return
+    fi
+    printf 'PRIVATE_PREP_OUTPUT_MUST_NOT_ESCAPE
+'
+    case "${1:-}:${2:-}" in
+      -r:*) [[ "$JUNIT_TEST_MODE" != extension ]] || return 17 ;;
+      tests/Support/MySql84/bootstrap.php:*) [[ "$JUNIT_TEST_MODE" != bootstrap ]] || return 18 ;;
+      artisan:migrate) [[ "$JUNIT_TEST_MODE" != migrate ]] || return 19 ;;
+      *) return 90 ;;
+    esac
+  }
+  export -f php
+  mkdir -p "$tmp_dir/vendor/bin"
+  cat >"$tmp_dir/vendor/bin/phpunit" <<'FAKE_PHPUNIT'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\0' "$@" >"$JUNIT_TEST_DIR/phpunit-args"
+printf 'PRIVATE_PHPUNIT_OUTPUT_MUST_NOT_ESCAPE
+'
+if [[ "$JUNIT_TEST_MODE" == verification ]]; then
+  printf '<broken>PRIVATE_XML_MUST_NOT_ESCAPE' >"$JUNIT_TEST_DIR/current.xml"
+else
+  cp "$JUNIT_TEST_DIR/good.xml" "$JUNIT_TEST_DIR/current.xml"
+fi
+if [[ "$JUNIT_TEST_MODE" == phpunit ]]; then
+  printf '%s\n' 'RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable (SQLSTATE=42000; native=1142).'
+  exit 23
+fi
+FAKE_PHPUNIT
+  chmod +x "$tmp_dir/vendor/bin/phpunit"
+  local expected_runner expected_phpunit expected_phase expected_ran expected_verdict status transport_status
+  for case_name in pass extension bootstrap migrate phpunit verification; do
+    export JUNIT_TEST_MODE="$case_name"
+    expected_runner=0 expected_phpunit=0 expected_phase=complete expected_ran=true expected_verdict=PASS
+    case "$case_name" in
+      extension) expected_runner=17 expected_phpunit=125 expected_phase=preparation expected_ran=false expected_verdict=FAIL ;;
+      bootstrap) expected_runner=18 expected_phpunit=125 expected_phase=preparation expected_ran=false expected_verdict=FAIL ;;
+      migrate) expected_runner=19 expected_phpunit=125 expected_phase=preparation expected_ran=false expected_verdict=FAIL ;;
+      phpunit) expected_runner=23 expected_phpunit=23 expected_phase=phpunit expected_verdict=FAIL ;;
+      verification) expected_runner=1 expected_phase=verification expected_verdict=FAIL ;;
+    esac
+    status=0
+    (cd "$tmp_dir" && bash -c "$runner_command" bash V27IamIntegration "$run_id") >"$transport_file" 2>&1 || status=$?
+    [[ "$status" == "$expected_runner" ]] || fail_self_test "${case_name} runner status ${status}, expected ${expected_runner}"
+    [[ "$(grep -c '^V27_JUNIT_RESULT:' "$transport_file")" == 1 ]] || fail_self_test "${case_name} did not preserve exactly one result"
+    ! grep -Fq PRIVATE_ "$transport_file" || fail_self_test "${case_name} leaked private runner output"
+    if [[ "$case_name" == phpunit ]]; then
+      grep -Fxq 'R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED' "$transport_file" || fail_self_test 'runner did not classify the observer access denial on failed PHPUnit'
+    fi
+    transport_status=0
+    "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" "$status" >"$result_file" || transport_status=$?
+    [[ "$transport_status" == 0 && "$expected_verdict" == PASS || "$transport_status" == 1 && "$expected_verdict" == FAIL ]] || fail_self_test "${case_name} transport status mismatch"
+    "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if ($j["status"]!==$argv[2] || $j["phase"]!==$argv[3] || $j["phase_exit_code"]!==(int)$argv[4] || $j["phpunit_exit_code"]!==(int)$argv[5] || $j["phpunit_ran"]!==($argv[6]==="true")) exit(1);' "$result_file" "$expected_verdict" "$expected_phase" "$expected_runner" "$expected_phpunit" "$expected_ran"       || fail_self_test "${case_name} lost exact phase/status metadata"
+    echo "PASS: ${case_name} wrapper phase/status preserved without raw output"
+  done
+  printf '%s\0' -c phpunit.mysql.xml --testsuite V27IamIntegration --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --log-junit /tmp/v27-iam-junit.xml >"$tmp_dir/expected-args"
+  cmp -s "$tmp_dir/phpunit-args" "$tmp_dir/expected-args" || fail_self_test "IAM PHPUnit flags differ from the exact plan command"
+  echo "PASS: IAM runner uses exact fail-closed PHPUnit/JUnit flags"
+
+  status=0
+  export JUNIT_TEST_MODE=pass
+  (cd "$tmp_dir" && bash -c "$runner_command" bash MySql84 "$run_id") >"$transport_file" 2>&1 || status=$?
+  [[ "$status" == 0 && ! -s "$transport_file" ]] || fail_self_test "infra suite emitted an IAM acceptance record"
+  echo "PASS: MySql84 remains infrastructure-only, without an IAM PASS record"
+  echo "PASS: runner JUnit integration self-test (13 checks; no Docker or database calls)"
+)
+
 run_self_test() {
+  run_probe_self_test
+  run_junit_self_test
+  run_provenance_self_test
   local tmp_dir
   local config_json
   local checker
@@ -112,9 +647,53 @@ run_self_test() {
   require_file "$BOOTSTRAP_FILE"
   require_file "$DEFAULT_PHPUNIT_CONFIG"
   [[ -n "$PHP_BIN" ]] || fail_self_test "PHP CLI is required"
-  command -v docker >/dev/null || fail_self_test "docker CLI is required"
-  docker compose version >/dev/null || fail_self_test "docker compose is required"
-  echo "PASS: required files and CLI tools are present"
+  local compose_fake_dir="${tmp_dir}/compose-fake-bin"
+  mkdir -p "$compose_fake_dir"
+  cat >"${compose_fake_dir}/docker" <<'FAKE_COMPOSE'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "${1:-}" == compose ]] || exit 90
+shift
+if [[ "${1:-}" == version ]]; then
+  echo 'Docker Compose self-test shim'
+  exit 0
+fi
+if [[ " ${*} " == *' config --quiet '* ]]; then
+  [[ "${V27_MYSQL84_PROJECT:-}" == "${2:-}" && -n "${V27_MYSQL84_RUN_ID:-}" && -n "${V27_MYSQL84_DATABASE:-}" && -n "${V27_MYSQL84_USER:-}" && -n "${V27_MYSQL84_PASSWORD:-}" && -n "${V27_MYSQL84_ROOT_PASSWORD:-}" && -n "${V27_MYSQL84_IMAGE:-}" && -n "${V27_MYSQL84_VOLUME:-}" && -n "${V27_MYSQL84_NETWORK:-}" ]]
+  exit
+fi
+if [[ " ${*} " == *' config --format json '* ]]; then
+  "$V27_SELF_TEST_PHP" -r '
+    $run = getenv("V27_MYSQL84_RUN_ID");
+    $project = getenv("V27_MYSQL84_PROJECT");
+    $database = getenv("V27_MYSQL84_DATABASE");
+    $volume = getenv("V27_MYSQL84_VOLUME");
+    $network = getenv("V27_MYSQL84_NETWORK");
+    $image = getenv("V27_MYSQL84_IMAGE");
+    $services = [];
+    foreach (["mysql", "integration-test"] as $service) {
+      $services[$service] = ["labels" => ["com.factoryhr.v27.run-id" => $run, "com.factoryhr.v27.project" => $project]];
+    }
+    $services["mysql"]["image"] = "mysql:8.4";
+    $services["mysql"]["command"] = ["--default-time-zone=+00:00", "--transaction-isolation=REPEATABLE-READ"];
+    $services["mysql"]["environment"]["MYSQL_DATABASE"] = $database;
+    $services["integration-test"]["image"] = $image;
+    $services["integration-test"]["build"]["dockerfile"] = "deploy/docker/php-test.Dockerfile";
+    $services["integration-test"]["environment"]["DB_DATABASE"] = $database;
+    $services["integration-test"]["environment"]["V27_MYSQL84_RUN_ID"] = $run;
+    echo json_encode(["name" => $project, "services" => $services,
+      "volumes" => ["mysql84-data" => ["name" => $volume]],
+      "networks" => ["mysql84-test" => ["name" => $network, "internal" => true]]], JSON_THROW_ON_ERROR);
+  '
+  exit
+fi
+exit 91
+FAKE_COMPOSE
+  chmod +x "${compose_fake_dir}/docker"
+  export V27_SELF_TEST_PHP="$PHP_BIN"
+  PATH="${compose_fake_dir}:${PATH}"
+  export PATH
+  echo "PASS: required files and Docker-free Compose test shim are available"
 
   bash -n "$0" || fail_self_test "evidence runner has a shell syntax error"
   "$PHP_BIN" -l "$BOOTSTRAP_FILE" >/dev/null || fail_self_test "bootstrap.php has a PHP syntax error"
@@ -179,6 +758,7 @@ run_self_test() {
   echo "PASS: compose config fails closed when required run-scoped environment is missing"
 
   config_json="$tmp_dir/compose.json"
+  export COMPOSE_SELFTEST_CONFIG="$config_json"
   docker compose -p "$V27_MYSQL84_PROJECT" -f "$COMPOSE_FILE" config --quiet \
     || fail_self_test "docker compose config rejected the isolated stack"
   docker compose -p "$V27_MYSQL84_PROJECT" -f "$COMPOSE_FILE" config --format json >"$config_json" \
@@ -356,6 +936,66 @@ docker_resource_state() {
 }
 
 
+write_run_start_source_hashes() {
+  local target="$1"
+  {
+    printf 'capture_point=run start before Docker availability checks, builds, or resource creation\n'
+    printf 'path_format=repository-relative\n'
+    (
+      cd "$REPO_ROOT"
+      sha256sum scripts/v27_mysql84_evidence.sh deploy/compose/mysql84-test.compose.yml deploy/docker/php-test.Dockerfile backend/phpunit.mysql.xml backend/tests/Support/MySql84/bootstrap.php
+      sha256sum deploy/scripts/docker_up.sh deploy/scripts/lib/database_gate.sh deploy/scripts/lib/laravel_database_probe.php deploy/scripts/tests/docker_up_guard_test.sh
+      find backend/tests/Support/MySql84 -maxdepth 1 -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
+      sha256sum backend/tests/Support/MySql84/v27-iam-expected-tests.json
+      find backend/tests/Integration/IAM -maxdepth 1 -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
+      find backend/app -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
+      sha256sum backend/database/migrations/2026_12_02_000300_add_v27_iam_date_shadow_columns.php docs/openapi/iam.yaml docs/openapi/openapi.yaml
+    )
+  } >"$target"
+}
+
+cleanup_provenance_stage() {
+  [[ -n "${PROVENANCE_TMP_DIR:-}" ]] || return 0
+  local resolved repo_device stage_device
+  resolved="$(realpath -- "$PROVENANCE_TMP_DIR" 2>/dev/null)" || {
+    echo 'FAIL: unable to verify private provenance staging directory during cleanup' >&2
+    return 1
+  }
+  [[ "$resolved" == "$PROVENANCE_TMP_DIR" && -d "$resolved" && ! -L "$resolved" && "$resolved" != / ]] || {
+    echo 'FAIL: refusing unsafe provenance staging cleanup' >&2
+    return 1
+  }
+  if [[ "$resolved" == "$REPO_ROOT" || "$resolved" == "$REPO_ROOT/"* ]]; then
+    echo 'FAIL: refusing provenance staging cleanup inside the repository' >&2
+    return 1
+  fi
+  rm -rf -- "$resolved"
+  PROVENANCE_TMP_DIR=""
+}
+
+create_provenance_stage() {
+  local repo_real parent stage_real repo_device stage_device
+  repo_real="$(realpath -- "$REPO_ROOT")"
+  parent="$(dirname -- "$repo_real")"
+  PROVENANCE_TMP_DIR="$(mktemp -d "${parent}/.v27-iam-provenance.XXXXXXXXXX")"
+  PROVENANCE_TMP_DIR="$(realpath -- "$PROVENANCE_TMP_DIR")"
+  [[ -d "$PROVENANCE_TMP_DIR" && ! -L "$PROVENANCE_TMP_DIR" && "$PROVENANCE_TMP_DIR" != / ]] || {
+    echo 'FAIL: private provenance staging directory is unavailable' >&2
+    return 1
+  }
+  [[ "$PROVENANCE_TMP_DIR" != "$repo_real" && "$PROVENANCE_TMP_DIR" != "$repo_real/"* ]] || {
+    echo 'FAIL: private provenance staging directory must be outside the repository' >&2
+    return 1
+  }
+  repo_device="$(stat -c '%d' -- "$repo_real")"
+  stage_device="$(stat -c '%d' -- "$PROVENANCE_TMP_DIR")"
+  [[ "$repo_device" == "$stage_device" ]] || {
+    echo 'FAIL: provenance staging and evidence must share a filesystem for atomic publication' >&2
+    return 1
+  }
+  chmod 700 -- "$PROVENANCE_TMP_DIR"
+}
+
 prepare_run() {
   if [[ -z "$RUN_ID" ]]; then
     RUN_ID="$(random_hex 12)"
@@ -364,8 +1004,8 @@ prepare_run() {
     echo "FAIL: run id must be 24-32 lowercase alphanumeric characters" >&2
     exit 2
   fi
-  if [[ ! "$SUITE" =~ ^[A-Za-z0-9_-]+$ ]]; then
-    echo "FAIL: suite name contains unsupported characters" >&2
+  if [[ "$SUITE" != "V27IamIntegration" && "$SUITE" != "MySql84" ]]; then
+    echo "FAIL: only V27IamIntegration and MySql84 suites are accepted" >&2
     exit 2
   fi
 
@@ -389,17 +1029,30 @@ prepare_run() {
   export V27_MYSQL84_NETWORK="$NETWORK"
   export V27_MYSQL84_VOLUME="$VOLUME"
 
+  # Snapshot before creating even the evidence parent: fresh-run output must
+  # not contaminate the provenance status or any selected source hash.
+  create_provenance_stage
+  # Keep direct calls under errexit/pipefail; conditional function calls could
+  # disable errexit and conceal failed provenance or source hashing.
+  capture_git_provenance "$REPO_ROOT" "${PROVENANCE_TMP_DIR}/git-provenance.txt"
+  write_run_start_source_hashes "${PROVENANCE_TMP_DIR}/source-hashes.txt"
+
   mkdir -p "$BASE_EVIDENCE_DIR"
   if [[ -e "$EVIDENCE_DIR" ]]; then
     echo "FAIL: evidence directory already exists for run id ${RUN_ID}: ${EVIDENCE_DIR}" >&2
     exit 1
   fi
   mkdir "$EVIDENCE_DIR"
-  RUN_INITIALIZED=1
+  mv -- "${PROVENANCE_TMP_DIR}/git-provenance.txt" "${EVIDENCE_DIR}/git-provenance.txt"
+  mv -- "${PROVENANCE_TMP_DIR}/source-hashes.txt" "${EVIDENCE_DIR}/source-hashes.txt"
+  cleanup_provenance_stage
+
   LOG="${EVIDENCE_DIR}/run.log"
   CLEANUP_LOG="${EVIDENCE_DIR}/cleanup.log"
   : >"$LOG"
   : >"$CLEANUP_LOG"
+  SOURCE_HASHES="${EVIDENCE_DIR}/source-hashes.txt"
+  RUN_INITIALIZED=1
 
   section "0. Run identity"
   note "run_id=${RUN_ID}"
@@ -430,6 +1083,19 @@ write_summary() {
     printf 'MYSQL_DATABASE_SEEN=%s\n' "$MYSQL_DATABASE_SEEN"
     printf 'MYSQL_SESSION_TIME_ZONE=%s\n' "$MYSQL_SESSION_TIME_ZONE"
     printf 'MYSQL_TRANSACTION_ISOLATION=%s\n' "$MYSQL_TRANSACTION_ISOLATION"
+    if [[ "$SUITE" == "V27IamIntegration" && -s "${EVIDENCE_DIR}/test-results.txt" ]]; then
+      "$PHP_BIN" -r '
+        $j = json_decode(file_get_contents($argv[1]), true, 32, JSON_THROW_ON_ERROR);
+        foreach (["status" => "JUNIT_STATUS", "phase" => "RUNNER_PHASE", "phase_exit_code" => "PHASE_EXIT_CODE", "phpunit_ran" => "PHPUNIT_RAN", "phpunit_exit_code" => "PHPUNIT_EXIT_CODE", "tests" => "PHPUNIT_TESTS", "assertions" => "PHPUNIT_ASSERTIONS", "failures" => "PHPUNIT_FAILURES", "errors" => "PHPUNIT_ERRORS", "skipped" => "PHPUNIT_SKIPPED", "incomplete" => "PHPUNIT_INCOMPLETE", "skipped_or_incomplete" => "PHPUNIT_SKIPPED_OR_INCOMPLETE"] as $key => $label) {
+          $value = $j[$key] ?? "NOT VERIFIED";
+          if (is_bool($value)) $value = $value ? "true" : "false";
+          echo $label."=".$value."\n";
+        }
+      ' "${EVIDENCE_DIR}/test-results.txt"
+    else
+      printf 'JUNIT_STATUS=%s\nPHPUNIT_RAN=%s\nPHPUNIT_EXIT_CODE=%s\nRUNNER_PHASE=%s\n' "$JUNIT_STATUS" "$PHPUNIT_RAN" "$PHPUNIT_EXIT_CODE" "$RUNNER_PHASE"
+    fi
+    printf 'TRANSPORT_STATUS=%s\n' "$TRANSPORT_STATUS"
     printf 'CLEANUP=%s\n' "$CLEANUP_RESULT"
   } >"${EVIDENCE_DIR}/summary.txt"
 }
@@ -906,6 +1572,12 @@ finish() {
   trap - EXIT INT TERM
   set +e
 
+  if [[ -n "${PROVENANCE_TMP_DIR:-}" ]]; then
+    if ! cleanup_provenance_stage; then
+      echo 'FAIL: private provenance staging cleanup failed' >&2
+      incoming_code=1
+    fi
+  fi
   if [[ "${RUN_INITIALIZED:-0}" -ne 1 ]]; then
     echo 'FINAL: FAIL (run was not initialised; no evidence was written)' >&2
     exit "$incoming_code"
@@ -951,6 +1623,21 @@ finish() {
   printf 'Evidence: %s\n' "$EVIDENCE_DIR" | tee -a "$LOG"
   exit "$incoming_code"
 }
+
+if [[ "$SELF_TEST_PROVENANCE" -eq 1 ]]; then
+  run_provenance_self_test
+  exit 0
+fi
+
+if [[ "$SELF_TEST_PROBE" -eq 1 ]]; then
+  run_probe_self_test
+  exit 0
+fi
+
+if [[ "$SELF_TEST_JUNIT" -eq 1 ]]; then
+  run_junit_self_test
+  exit 0
+fi
 
 if [[ "$SELF_TEST" -eq 1 ]]; then
   run_self_test
@@ -1011,10 +1698,15 @@ run_real_database_gate() {
     source "${REPO_ROOT}/deploy/scripts/lib/common.sh"
     # shellcheck source=../deploy/scripts/lib/database_gate.sh
     source "${REPO_ROOT}/deploy/scripts/lib/database_gate.sh"
-    compose() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE" "$@"; }
+    compose() { database_gate_runner_compose "$@"; }
+    export -f database_gate_runner_compose
+    export COMPOSE_FILE PROJECT REPO_ROOT
     MYSQL_ROOT_PASSWORD="$V27_MYSQL84_ROOT_PASSWORD"
     gate_status=0
     database_gate_preflight "$DATABASE" || gate_status=$?
+    if [[ "$gate_status" -eq 0 && "$mode" == fresh ]]; then
+      database_gate_verify_laravel_target "$DATABASE" "$DATABASE_GATE_SERVER_UUID" || gate_status=$?
+    fi
     printf 'GATE_STATUS=%s\n' "$gate_status"
     printf 'GATE_RESULT=%s\n' "${DATABASE_GATE_RESULT:-UNKNOWN}"
     exit "$gate_status"
@@ -1038,42 +1730,62 @@ run_real_database_gate() {
       || { fail "Real MySQL existing database gate did not reject the migrated schema"; return 1; }
   fi
 
+  if [[ "$mode" == fresh ]]; then
+    pass "Real Laravel write-PDO probe matched the run-scoped MySQL target (integration-test image only)"
+  fi
   pass "Real MySQL database gate ${mode} returned the expected fail-closed result"
 }
 
 run_real_database_gate fresh 0 database-gate-fresh.log
 
 section "5. Migrations and PHPUnit ${SUITE} suite in runner"
-SOURCE_HASHES="${EVIDENCE_DIR}/source-hashes.txt"
+RUNNER_IMAGE_ID="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null)" || {
+  fail "Unable to record the built runner image identity"
+  exit 1
+}
+[[ "$RUNNER_IMAGE_ID" =~ ^sha256:[0-9a-f]{64}$ ]] || {
+  fail "Built runner image identity has an unexpected format"
+  exit 1
+}
 {
-  echo "run_id=${RUN_ID}"
-  echo "image=${IMAGE}"
-  echo "image_id=$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>&1)"
-  sha256sum "$0" "$COMPOSE_FILE" "$DOCKERFILE" "$PHPUNIT_CONFIG" "$BOOTSTRAP_FILE"
-  sha256sum "$REPO_ROOT/deploy/scripts/docker_up.sh" "$REPO_ROOT/deploy/scripts/lib/database_gate.sh" "$REPO_ROOT/deploy/scripts/tests/docker_up_guard_test.sh"
-  find "$SUPPORT_DIR" -maxdepth 1 -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
-  find "$REPO_ROOT/backend/tests/Integration/IAM" -maxdepth 1 -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
-  find "$REPO_ROOT/backend/app" -type f -name '*.php' -print0 | sort -z | xargs -0 sha256sum
-  sha256sum "$REPO_ROOT/backend/database/migrations/2026_12_02_000300_add_v27_iam_date_shadow_columns.php"
-  sha256sum "$REPO_ROOT/docs/openapi/iam.yaml" "$REPO_ROOT/docs/openapi/openapi.yaml"
-} >"$SOURCE_HASHES"
-pass "Recorded runner image and source hashes in ${SOURCE_HASHES}"
-RUNNER_COMMAND="set -euo pipefail
-php -r 'echo \"PHP_VERSION=\".PHP_VERSION.\"\\n\"; foreach ([\"pdo_mysql\",\"pdo_sqlite\",\"pcntl\"] as \$extension) { if (! extension_loaded(\$extension)) { fwrite(STDERR, \"missing extension: \".\$extension.\"\\n\"); exit(1); } echo \"EXTENSION_\".strtoupper(\$extension).\"=loaded\\n\"; }'
-php tests/Support/MySql84/bootstrap.php
-php artisan migrate --force
-vendor/bin/phpunit -c phpunit.mysql.xml --testsuite '${SUITE}'"
+  printf 'run_id=%s\n' "$RUN_ID"
+  printf 'image=%s\n' "$IMAGE"
+  printf 'image_id=%s\n' "$RUNNER_IMAGE_ID"
+} >>"$SOURCE_HASHES"
+pass "Recorded built runner image identity in ${SOURCE_HASHES}"
 RUNNER_LOG="${EVIDENCE_DIR}/runner.log"
+TEST_RESULTS="${EVIDENCE_DIR}/test-results.txt"
 : >"$RUNNER_LOG"
+: >"$TEST_RESULTS"
+RUNNER_COMMAND="$(build_runner_command)"
 set +e
-compose run --rm --no-deps -T integration-test bash -lc "$RUNNER_COMMAND" 2>&1 | tee -a "$LOG" "$RUNNER_LOG"
+compose run --rm --no-deps -T integration-test bash -lc "$RUNNER_COMMAND" runner "$SUITE" "$RUN_ID" 2>&1 | tee -a "$LOG" "$RUNNER_LOG"
 RUNNER_STATUS="${PIPESTATUS[0]}"
 set -e
-if [[ "$RUNNER_STATUS" -ne 0 ]]; then
-  fail "Migration or PHPUnit ${SUITE} suite failed in the MySQL 8.4 runner (exit ${RUNNER_STATUS})"
-  exit 1
+if [[ "$SUITE" == "V27IamIntegration" ]]; then
+  set +e
+  "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$RUNNER_LOG" "$RUN_ID" "$RUNNER_STATUS" >"$TEST_RESULTS"
+  TRANSPORT_STATUS=$?
+  set -e
+  if [[ "$TRANSPORT_STATUS" -ne 0 ]]; then
+    JUNIT_STATUS="FAIL"
+    fail "JUnit identity or execution gate rejected suite (runner exit=${RUNNER_STATUS})"
+    exit 1
+  fi
+  JUNIT_STATUS="PASS"
+  PHPUNIT_RAN="true"
+  PHPUNIT_EXIT_CODE="0"
+  RUNNER_PHASE="complete"
+  pass "PHPUnit V27IamIntegration passed exact identity and result verification (24 expected cases)"
+else
+  printf 'schema_version=1\nstatus=INFRA_ONLY\nsuite=MySql84\nrunner_exit_code=%s\nIAM_ACCEPTANCE=NOT RUN\n' "$RUNNER_STATUS" >"$TEST_RESULTS"
+  JUNIT_STATUS="NOT APPLICABLE (infra only)"
+  PHPUNIT_RAN="unknown"
+  PHPUNIT_EXIT_CODE="NOT CLAIMED"
+  RUNNER_PHASE="INFRA_ONLY"
+  [[ "$RUNNER_STATUS" -eq 0 ]] || { fail "MySql84 infrastructure suite failed (exit ${RUNNER_STATUS})"; exit 1; }
+  pass "MySql84 infrastructure suite passed; IAM acceptance is not claimed"
 fi
-pass "Migrations and PHPUnit ${SUITE} suite passed in the MySQL 8.4 runner"
 
 run_real_database_gate existing 2 database-gate-existing.log
 

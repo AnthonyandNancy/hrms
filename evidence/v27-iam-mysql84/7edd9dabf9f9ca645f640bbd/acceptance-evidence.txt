@@ -1,0 +1,24 @@
+Run 7edd9dabf9f9ca645f640bbd — sanitized final-source acceptance
+Authored 2026-12-04 (Asia/Singapore) from the immutable run artifacts; no rerun.
+Raw logs and docker-info.txt are not deliverables and must not be committed.
+
+Result: FINAL PASS / exit 0 for the isolated synthetic V27IamIntegration suite.
+- MySQL 8.4.13; session/global isolation REPEATABLE-READ; session time zone +00:00.
+- Run-scoped empty database before migrations; app account denied access to factoryhr.
+- Real Laravel write-PDO probe matched the isolated target; fresh gate PASS.
+- Exact 24 identities: 8 date, 8 raw two-connection, 8 service-writer cases.
+- PHPUnit/JUnit: 24 tests / 285 assertions; 0 failures, 0 errors, 0 skipped,
+  0 incomplete.
+- Harness: 16 PASS / 0 FAIL / 0 BLOCKED.
+- Run-owned containers, network, volume and runner image verified removed.
+- Image: factoryhr/v27-mysql84-runner:7edd9dabf9f9ca645f640bbd
+  id: sha256:9a5c5d80adacb37f2dd5c44a0f5c22df0131e7ae45f87ccc5e4aa02a8d6c735a
+- Run-start provenance: HEAD c6dd60e1ebdc49afc40e589c1b01c3163e75b852,
+  attached v27-iam-remediation, 0 staged tracked, 39 unstaged tracked,
+  233 untracked nonignored; state DIRTY_NOT_A_CLEAN_COMMIT.
+- Source-hash manifest contains 1,012 digest rows / 1,011 unique paths (one
+  duplicate row) and was independently checked with zero mismatches.
+- This run is execution/runner identity evidence and serial outcome evidence.
+  It does NOT prove follow-up R07 observed role-lock waits. The separate
+  a1ac812fdffca248f916cc95 observer probe was denied and remains BLOCKED.
+- Production remains NO-GO; no persistent database, backfill or cutover.

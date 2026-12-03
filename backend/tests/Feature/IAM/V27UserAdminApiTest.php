@@ -21,6 +21,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Mockery;
+use Mockery\MockInterface;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
@@ -46,6 +47,7 @@ final class V27UserAdminApiTest extends AuthorizationTestSupport
             'absolute_expires_at' => $this->clock->now()->addDay(),
             'created_at' => $this->clock->now(),
         ]);
+        /** @var PersonEmploymentDirectory&MockInterface $people */
         $people = Mockery::mock(PersonEmploymentDirectory::class);
         $people->shouldReceive('employmentIdsForUser')
             ->once()

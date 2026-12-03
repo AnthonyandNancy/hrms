@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Shared\Authorization;
 
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -24,8 +25,23 @@ final class IamDateShadowBackfill
             return $this->blocked($preflight->blockers);
         }
 
+        $connection = DB::connection();
+        $pdo = IamDateShadowMySqlSession::prepare($connection);
+        if (is_array($pdo)) {
+            return $this->blocked([$pdo]);
+        }
+
         try {
-            return DB::transaction(function () use ($preflight, $manifest): IamDateShadowBackfillResult {
+            return $connection->transaction(function (Connection $transaction) use ($preflight, $manifest, $pdo): IamDateShadowBackfillResult {
+                $contextBlocker = IamDateShadowMySqlSession::transactionContextBlocker($transaction, $pdo);
+                if ($contextBlocker !== null) {
+                    return $this->blocked([$contextBlocker]);
+                }
+                $sessionBlocker = IamDateShadowMySqlSession::blocker(IamDateShadowMySqlSession::details($transaction, $pdo));
+                if ($sessionBlocker !== null) {
+                    return $this->blocked([$sessionBlocker]);
+                }
+
                 $blockers = [];
                 $usedManifestEntries = [];
                 $currentHashes = [];
@@ -45,7 +61,7 @@ final class IamDateShadowBackfill
                     // Lock the complete owned table before hashing. Under MySQL
                     // REPEATABLE READ this stabilises the source snapshot and
                     // blocks a concurrent row from appearing after validation.
-                    $lockedSources = DB::table($table)
+                    $lockedSources = $transaction->table($table)
                         ->orderBy($keyColumn)
                         ->lockForUpdate()
                         ->get()
@@ -109,7 +125,7 @@ final class IamDateShadowBackfill
                 $written = ['user_roles' => 0, 'authority_bindings' => 0, 'roles' => 0];
                 foreach ($preflight->rows as $row) {
                     $table = (string) $row['table'];
-                    $affected = $this->writeShadow($table, (string) $row['source_key'], $row);
+                    $affected = $this->writeShadow($transaction, $table, (string) $row['source_key'], $row);
                     if ($affected !== 1) {
                         throw new RuntimeException("DATE shadow update did not affect exactly one {$table} row.");
                     }
@@ -141,18 +157,18 @@ final class IamDateShadowBackfill
     }
 
     /** @param array<string, mixed> $row */
-    private function writeShadow(string $table, string $sourceKey, array $row): int
+    private function writeShadow(Connection $connection, string $table, string $sourceKey, array $row): int
     {
         return match ($table) {
-            'user_roles' => DB::table('user_roles')->where('id', $sourceKey)->update([
+            'user_roles' => $connection->table('user_roles')->where('id', $sourceKey)->update([
                 'valid_from_date' => $row['valid_from_date'],
                 'valid_to_date' => $row['valid_to_date'],
             ]),
-            'authority_bindings' => DB::table('authority_bindings')->where('id', $sourceKey)->update([
+            'authority_bindings' => $connection->table('authority_bindings')->where('id', $sourceKey)->update([
                 'valid_from_date' => $row['valid_from_date'],
                 'valid_to_date' => $row['valid_to_date'],
             ]),
-            'roles' => DB::table('roles')->where('code', $sourceKey)->update([
+            'roles' => $connection->table('roles')->where('code', $sourceKey)->update([
                 'expires_at_date' => $row['expires_at_date'],
             ]),
             default => throw new \InvalidArgumentException("Unsupported IAM date shadow table: {$table}"),

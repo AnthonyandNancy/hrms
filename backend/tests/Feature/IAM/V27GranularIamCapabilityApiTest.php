@@ -96,7 +96,6 @@ final class V27GranularIamCapabilityApiTest extends AuthorizationTestSupport
         $this->coarseGrant($userManager, 'iam.user.manage');
         $this->coarseGrant($bindingManager, 'iam.binding.manage');
 
-        /** @var \Illuminate\Database\Migrations\Migration $migration */
         $migration = require database_path('migrations/2026_12_02_000100_bridge_v27_granular_iam_capabilities.php');
         $migration->up();
 
@@ -160,7 +159,6 @@ final class V27GranularIamCapabilityApiTest extends AuthorizationTestSupport
         $this->coarseGrant($role, 'reporting.report.create');
         $this->coarseGrant($role, 'time.travel.manage');
 
-        /** @var \Illuminate\Database\Migrations\Migration $migration */
         $migration = require database_path('migrations/2026_12_02_000200_retire_v27_legacy_capabilities.php');
         $migration->up();
 
@@ -220,13 +218,16 @@ final class V27GranularIamCapabilityApiTest extends AuthorizationTestSupport
         return ['X-CSRF-Token' => $auth['csrf']];
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
     private function writeHeaders(array $headers, string $key): array
     {
         return ['Idempotency-Key' => $key] + $headers;
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|null> */
     private function rolePayload(string $code): array
     {
         return [

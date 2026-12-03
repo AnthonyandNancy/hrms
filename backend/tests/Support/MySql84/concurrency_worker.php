@@ -6,6 +6,7 @@ use Tests\Support\MySql84\MySql84Environment;
 
 require __DIR__.'/../../../vendor/autoload.php';
 
+/** @param array<string, mixed> $payload */
 function respond(array $payload): void
 {
     fwrite(STDOUT, json_encode($payload, JSON_THROW_ON_ERROR)."\n");

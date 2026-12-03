@@ -1,0 +1,46 @@
+Run a1ac812fdffca248f916cc95 — R07 observer prerequisite: DENIED
+Record authored 2026-12-04 (Asia/Singapore) from this run's existing artifacts; no rerun.
+
+Scope: isolated synthetic MySQL 8.4 environment using the run-scoped application account.
+Result: FAIL by design of the fail-closed probe; R07 remains BLOCKED. No resource or
+privilege expansion was attempted.
+
+Environment and gate evidence (existing logs):
+- MySQL 8.4.13; session and global isolation REPEATABLE-READ; session time zone +00:00.
+- Empty, run-scoped database before migration; app account denied access to factoryhr.
+- Real Laravel write-PDO probe matched the isolated target; fresh database gate PASS.
+- Migrations and the two-process suite were started only after the observer probe.
+- Harness: 12 PASS / 1 FAIL / 0 BLOCKED; run-owned containers, network, volume and
+  runner image cleanup PASS (verified absent after the run).
+
+Observer outcome:
+- R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED
+- The probe used the application PDO against exactly:
+  performance_schema.data_lock_waits, performance_schema.data_locks,
+  and performance_schema.threads, selecting requester/blocker lock identities,
+  connection IDs, roles table/index/type/key/mode/status columns.
+- Sanitized PHP exception class: PDOException.
+- SQLSTATE=42000; native error=1142.
+- PHPUnit did not run the R07 test bodies or produce a passing result; JUnit status is
+  FAIL with phpunit_exit_code=2 and no verified identities/counts.
+
+Interpretation:
+- This is runtime proof that the existing application account cannot read all columns
+  required to observe the exact roles record lock in this isolated MySQL environment.
+  It is not proof of a particular grant, configured role, or production privilege.
+- Therefore the required real two-connection roles PRIMARY RECORD wait cannot be
+  demonstrated with the approved observer boundary. R07 remains BLOCKED / NOT PASS.
+- No PROCESS permission, INNODB_TRX, observer sidecar/service, fixed sleep,
+  processlist substitute, SQLite substitute, direct catalog write, or production
+  writer change was used.
+- No waiver was granted and production remains NO-GO.
+
+Evidence files (this directory):
+- summary.txt — harness status, MySQL identity, PHPUnit failure transport and CLEANUP.
+- runner.log — contains the fixed diagnostic and sanitized transport record only.
+- test-results.txt — FAIL / phpunit_nonzero; counts and identities are NOT VERIFIED.
+- mysql-preflight.txt, factoryhr-denied.txt, database-gate-fresh.log — environment/gate.
+- git-provenance.txt — run-start report; HEAD/branch and dirty state are NOT proven.
+- source-hashes.txt — digests of captured run inputs only; not a clean-commit claim.
+- cleanup.log — run-scoped resource removal (containers, network, volume, image).
+- Raw .log files and docker-info.txt are non-deliverable and must not be committed.
