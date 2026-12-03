@@ -4,67 +4,79 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   acknowledgeNotice,
   archiveNotice,
-  audienceText,
   decideNotice,
   getNotice,
   listNotices,
   listOrgUnits,
+  listRevisions,
   noticeStatusText,
   publishApprovedNotice,
   restoreNotice,
+  restoreTrashNotice,
+  retractNotice,
   submitNotice,
+  trashNotice,
   type Notice,
-  type OrgUnitOption,
   type NoticeDetailTab,
+  type OrgUnitOption,
   type RoleOption,
 } from '../components/noticeApi'
-import { errorCopy, ApiError } from '@/api/errors'
+import { ApiError, errorCopy } from '@/api/errors'
 import { formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
 import { resourceGet } from '@/api/resourceClient'
 import ActionGate from '@/components/ActionGate.vue'
-import LoadingState from '@/components/LoadingState.vue'
-import EmptyState from '@/components/EmptyState.vue'
-import ErrorState from '@/components/ErrorState.vue'
+import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import NoticeComposer from '../components/NoticeComposer.vue'
 import NoticeDetailDrawer from '../components/NoticeDetailDrawer.vue'
+import PageShell, { type PageShellState } from '@/shared/ui/PageShell.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
+import StatusBadge from '@/components/StatusBadge.vue'
 
-type NoticeFilter = 'all' | 'unread' | 'managed'
+type NoticeFilter = 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash'
+type NoticeStatusKind = 'application' | 'effect'
 
 const DETAIL_TABS: ReadonlyArray<NoticeDetailTab> = ['content', 'approval', 'audience', 'reads', 'templates']
 
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
-const hasRouter = typeof route === 'object' && route !== null && typeof router === 'object' && router !== null
-const defaultSearch: { filter: NoticeFilter } = { filter: 'all' }
-/** Draft edited by the filter select; selecting a value never loads. */
-const searchDraft = reactive<{ filter: NoticeFilter }>({ ...defaultSearch })
-/** Applied snapshot read by `load()` and the empty-state copy. */
-const filter = ref<NoticeFilter>('all')
+const defaultSearch = reactive<{ filter: NoticeFilter; query: string }>({ filter: 'all', query: '' })
+const searchDraft = reactive<{ filter: NoticeFilter; query: string }>({ ...defaultSearch })
+const appliedSearch = reactive<{ filter: NoticeFilter; query: string }>({ ...defaultSearch })
 const notices = ref<Notice[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = ref(20)
 const loading = ref(false)
 const loadError = ref<unknown>(null)
 const partialReason = ref('')
 const selected = ref<Notice | null>(null)
-const archivingId = ref<number | null>(null)
-const acknowledgingId = ref<number | null>(null)
-const actionMessage = ref('')
-const actionError = ref('')
 const detailLoading = ref(false)
-const detailError = ref<string>('')
-const orgUnits = ref<OrgUnitOption[]>([])
-const successMessage = ref('')
+const detailError = ref('')
 const detailRequestId = ref<string | null>(null)
 const actionBusy = ref(false)
+const actionMessage = ref('')
+const actionError = ref('')
+const composerOpen = ref(false)
+const composerNotice = ref<Notice | null>(null)
+const orgUnits = ref<OrgUnitOption[]>([])
 const roleOptions = ref<RoleOption[]>([])
 const rolesUnavailable = ref(false)
 const activeTab = ref<NoticeDetailTab>(initialTab())
 const assignedCaseId = ref<number | null>(null)
 const templatesView = ref(false)
+const revisions = ref<Notice[]>([])
+const revisionsLoading = ref(false)
+const revisionsError = ref('')
+const trashReason = ref('')
+const trashDialogNotice = ref<Notice | null>(null)
+const archiveDialogNotice = ref<Notice | null>(null)
+const dialogSaving = ref(false)
 
 const canRead = computed(() => session.can('engagement.notice.read'))
 const canManage = computed(() => session.can('engagement.notice.manage'))
@@ -72,14 +84,68 @@ const canPublish = computed(() => session.can('engagement.notice.publish'))
 const canExport = computed(() => session.can('engagement.notice.export'))
 const errorMessage = computed(() => (loadError.value === null ? '' : errorCopy(loadError.value)))
 const errorRequestId = computed(() => (loadError.value === null ? null : requestIdFromError(loadError.value)))
-const unacknowledgedCount = computed(
-  () => notices.value.filter((notice) => notice.requiresAck && !notice.acknowledged).length,
-)
 const filters = computed(() => [
   { key: 'all' as const, label: '全部公告' },
   { key: 'unread' as const, label: '待我确认' },
-  ...(canManage.value ? [{ key: 'managed' as const, label: '管理视图' }] : []),
+  { key: 'acknowledged' as const, label: '我已确认' },
+  ...(canManage.value ? [
+    { key: 'managed' as const, label: '管理视图' },
+    { key: 'trash' as const, label: '回收站' },
+  ] : []),
 ])
+const pageState = computed<PageShellState>(() => {
+  if (!canRead.value) return 'forbidden'
+  if (loadError.value !== null) return 'error'
+  if (loading.value) return 'loading'
+  if (partialReason.value !== '') return 'partial'
+  return 'ready'
+})
+const tableRows = computed<Array<Record<string, unknown>>>(() =>
+  notices.value
+    .filter((notice) => {
+      if (appliedSearch.query.trim() === '') return true
+      const needle = appliedSearch.query.trim().toLowerCase()
+      return [
+        notice.title,
+        notice.summary,
+        notice.audienceLabel,
+        String(notice.logicalId ?? notice.id),
+        String(notice.revisionNo),
+      ].some((value) => value.toLowerCase().includes(needle))
+    })
+    .map((notice) => ({ ...notice })),
+)
+const emptyTitle = computed(() => {
+  if (appliedSearch.filter === 'unread') return '没有待确认的公告'
+  if (appliedSearch.filter === 'trash') return '回收站为空'
+  if (appliedSearch.filter === 'managed') return '没有可管理的公告'
+  return '暂无公告'
+})
+const columns: DataTableColumn[] = [
+  { key: 'status', label: '状态', width: 130 },
+  { key: 'title', label: '标题', minWidth: 240 },
+  { key: 'revision', label: '逻辑公告 / 版本', width: 150 },
+  { key: 'audience', label: '受众', minWidth: 140 },
+  { key: 'author', label: '作者', width: 130 },
+  { key: 'published', label: '发布时间', width: 160 },
+  { key: 'acknowledgement', label: '确认进度', minWidth: 130 },
+  { key: 'actions', label: '操作', width: 330, fixed: 'right' },
+]
+const archiveDialogOpen = computed({
+  get: () => archiveDialogNotice.value !== null,
+  set: (open: boolean) => {
+    if (!open) archiveDialogNotice.value = null
+  },
+})
+const trashDialogOpen = computed({
+  get: () => trashDialogNotice.value !== null,
+  set: (open: boolean) => {
+    if (!open) {
+      trashDialogNotice.value = null
+      trashReason.value = ''
+    }
+  },
+})
 
 function initialTab(): NoticeDetailTab {
   const query = route?.query ?? {}
@@ -103,11 +169,38 @@ function syncQuery(patch: Record<string, string | undefined>): void {
   void router?.replace({ query })
 }
 
+function statusKind(notice: Notice): NoticeStatusKind {
+  return ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'].includes(notice.status) ? 'application' : 'effect'
+}
+
+function statusContractValue(notice: Notice): 'DRAFT' | 'SUBMITTED' | 'IN_APPROVAL' | 'APPROVED' | 'REJECTED' | 'SCHEDULED' | 'APPLIED' | 'REVERSED' {
+  if (notice.status === 'PENDING_APPROVAL') return 'IN_APPROVAL'
+  if (notice.status === 'APPROVED') return 'APPROVED'
+  if (notice.status === 'REJECTED') return 'REJECTED'
+  if (notice.status === 'DRAFT') return 'DRAFT'
+  if (notice.status === 'RETRACTED') return 'REVERSED'
+  if (notice.status === 'PUBLISHED') return 'APPLIED'
+  if (notice.status === 'ARCHIVED') return 'REVERSED'
+  return 'SCHEDULED'
+}
+
+function isApplicationNoticeStatus(status: string): boolean {
+  return status === 'PENDING_APPROVAL' || status === 'APPROVED' || status === 'REJECTED'
+}
+
+function lifecycleStatusSymbol(status: string): string {
+  switch (status) {
+    case 'DRAFT': return '·'
+    case 'PUBLISHED': return '✓'
+    case 'RETRACTED': return '↩'
+    case 'ARCHIVED': return '▣'
+    default: return '·'
+  }
+}
+
 async function loadRoleCatalog(): Promise<void> {
   if (!canManage.value) return
   if (!session.can('iam.role.read')) {
-    // The only existing role directory is IAM-governed. Do not invent role
-    // codes for the audience selector; say the directory is unavailable.
     roleOptions.value = []
     rolesUnavailable.value = true
     return
@@ -132,7 +225,6 @@ async function loadRoleCatalog(): Promise<void> {
   }
 }
 
-/** The Workflow case detail is the only truthful source for the assignee. */
 async function loadAssignedCase(caseId: number | null): Promise<void> {
   assignedCaseId.value = null
   if (caseId === null) return
@@ -150,6 +242,19 @@ async function loadAssignedCase(caseId: number | null): Promise<void> {
   }
 }
 
+async function loadRevisions(id: number): Promise<void> {
+  revisionsLoading.value = true
+  revisionsError.value = ''
+  try {
+    revisions.value = await listRevisions(id)
+  } catch (reason) {
+    revisions.value = []
+    revisionsError.value = errorCopy(reason)
+  } finally {
+    revisionsLoading.value = false
+  }
+}
+
 async function loadDetail(id: number): Promise<void> {
   if (selected.value?.id === id) return
   detailLoading.value = true
@@ -158,10 +263,14 @@ async function loadDetail(id: number): Promise<void> {
   try {
     const notice = await getNotice(id)
     selected.value = notice
-    await loadAssignedCase(notice.approvalCaseId ?? null)
+    await Promise.all([
+      loadAssignedCase(notice.approvalCaseId ?? null),
+      loadRevisions(notice.logicalId === null ? notice.id : id),
+    ])
   } catch (reason) {
     selected.value = null
     assignedCaseId.value = null
+    revisions.value = []
     detailError.value = reason instanceof ApiError && reason.code === 'NOT_FOUND'
       ? '该公告不可见，可能已撤回或不在你的受众范围内。'
       : errorCopy(reason)
@@ -192,45 +301,58 @@ async function load(): Promise<void> {
   loadError.value = null
   partialReason.value = ''
   try {
-    const page = await listNotices(filter.value)
-    notices.value = page.items
-    if (page.partial) partialReason.value = page.partialReason ?? '公告列表只返回了部分结果。'
-    if (canManage.value) {
+    const result = await listNotices(appliedSearch.filter, page.value, pageSize.value)
+    notices.value = result.items
+    total.value = result.total
+    page.value = result.page
+    pageSize.value = result.pageSize
+    if (result.partial) partialReason.value = result.partialReason ?? '公告列表只返回了部分结果。'
+    if (canManage.value && orgUnits.value.length === 0) {
       orgUnits.value = await listOrgUnits(todayBusinessDate())
     }
   } catch (reason) {
     notices.value = []
+    total.value = 0
     loadError.value = reason
   } finally {
     loading.value = false
   }
 }
 
-/**
- * Archiving and restoring are authoring actions, so they live in the same
- * workspace that publishes notices — the page that hosts these actions must
- * actually offer the controls (V3-B5).
- */
-async function changeArchiveState(notice: Notice, archive: boolean): Promise<void> {
-  archivingId.value = notice.id
-  actionMessage.value = ''
-  actionError.value = ''
+function applySearch(value: Record<string, unknown>): void {
+  const nextFilter = typeof value.filter === 'string' && filters.value.some((item) => item.key === value.filter)
+    ? value.filter as NoticeFilter
+    : defaultSearch.filter
+  appliedSearch.filter = nextFilter
+  appliedSearch.query = typeof value.query === 'string' ? value.query : ''
+  searchDraft.filter = appliedSearch.filter
+  searchDraft.query = appliedSearch.query
+  page.value = 1
+  void load()
+}
 
-  const reason = archive ? '公告工作台归档' : '公告工作台恢复'
+function querySearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
 
-  try {
-    const updated = archive
-      ? await archiveNotice(notice.id, reason)
-      : await restoreNotice(notice.id, reason)
+function resetSearch(value: Record<string, unknown>): void {
+  applySearch(value)
+}
 
-    notices.value = notices.value.map((row) => (row.id === updated.id ? updated : row))
-    if (selected.value?.id === updated.id) selected.value = updated
-    actionMessage.value = archive ? '公告已归档。' : '公告已恢复。'
-  } catch (reason) {
-    actionError.value = errorCopy(reason)
-  } finally {
-    archivingId.value = null
-  }
+function changePage(next: number): void {
+  page.value = next
+  void load()
+}
+
+function changePageSize(next: number): void {
+  pageSize.value = next
+  page.value = 1
+  void load()
+}
+
+function replaceNotice(updated: Notice): void {
+  notices.value = notices.value.map((notice) => (notice.id === updated.id ? updated : notice))
+  if (selected.value?.id === updated.id) selected.value = updated
 }
 
 async function openDetail(notice: Notice): Promise<void> {
@@ -248,39 +370,23 @@ function changeTab(tab: NoticeDetailTab): void {
 function closeDetail(): void {
   selected.value = null
   assignedCaseId.value = null
+  revisions.value = []
   syncQuery({ notice: undefined, tab: undefined })
 }
 
 async function acknowledge(notice: Notice): Promise<void> {
-  if (acknowledgingId.value !== null) return
-  acknowledgingId.value = notice.id
-  detailError.value = ''
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
   try {
     const updated = await acknowledgeNotice(notice.id)
-    applyAcknowledged(updated)
+    replaceNotice(updated)
+    actionMessage.value = '已确认阅读，确认记录已保存。'
   } catch (reason) {
     actionError.value = actionCopy(reason, '确认阅读未完成')
   } finally {
-    acknowledgingId.value = null
+    actionBusy.value = false
   }
-}
-
-function applyAcknowledged(updated: Notice): void {
-  replaceNotice(updated)
-  selected.value = updated
-  successMessage.value = '已确认阅读，确认记录已保存。'
-}
-
-function replaceNotice(updated: Notice): void {
-  notices.value = notices.value.map((notice) => (notice.id === updated.id ? updated : notice))
-}
-
-function onPublished(created: Notice): void {
-  successMessage.value = created.status === 'PENDING_APPROVAL'
-    ? `公告已提交审批：${audienceText(created)}。`
-    : `公告已发布：${audienceText(created)}可见。`
-  filter.value = 'managed'
-  void load()
 }
 
 async function submitApproval(notice: Notice): Promise<void> {
@@ -289,13 +395,14 @@ async function submitApproval(notice: Notice): Promise<void> {
   actionError.value = ''
   try {
     const result = await submitNotice(notice.id)
-    applyActionNotice(result.notice)
+    replaceNotice(result.notice)
     actionMessage.value = result.caseId !== null
       ? `公告已提交审批，审批案例 ${result.caseId}。`
       : '公告已提交审批。'
     await loadAssignedCase(result.notice.approvalCaseId ?? null)
     activeTab.value = 'approval'
     syncQuery({ notice: String(notice.id), tab: 'approval' })
+    await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '提交审批未完成')
   } finally {
@@ -309,9 +416,11 @@ async function decide(notice: Notice, action: 'APPROVE' | 'REJECT'): Promise<voi
   actionError.value = ''
   try {
     const result = await decideNotice(notice.id, action, action === 'APPROVE' ? '公告审批通过' : '公告审批驳回')
-    applyActionNotice(result.notice)
+    replaceNotice(result.notice)
     actionMessage.value = action === 'APPROVE' ? '公告审批已通过。' : '公告审批已驳回。'
     await loadAssignedCase(null)
+    await loadRevisions(notice.logicalId ?? notice.id)
+    await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '审批决定未完成')
   } finally {
@@ -325,8 +434,8 @@ async function publishApproved(notice: Notice): Promise<void> {
   actionError.value = ''
   try {
     const updated = await publishApprovedNotice(notice.id)
-    applyActionNotice(updated)
-    actionMessage.value = '公告已发布，通知只携带公告编号。'
+    replaceNotice(updated)
+    actionMessage.value = '公告已发布；通知只携带公告编号。'
     await load()
   } catch (reason) {
     actionError.value = actionCopy(reason, '公告发布未完成')
@@ -335,41 +444,162 @@ async function publishApproved(notice: Notice): Promise<void> {
   }
 }
 
-async function archiveFromDetail(notice: Notice): Promise<void> {
-  await changeArchiveState(notice, true)
+async function retract(notice: Notice): Promise<void> {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
+  try {
+    const updated = await retractNotice(notice.id)
+    replaceNotice(updated)
+    actionMessage.value = '公告已撤回。历史版本与确认记录保持不变。'
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '公告撤回未完成')
+  } finally {
+    actionBusy.value = false
+  }
 }
 
-async function restoreFromDetail(notice: Notice): Promise<void> {
-  await changeArchiveState(notice, false)
+function requestArchive(notice: Notice): void {
+  archiveDialogNotice.value = notice
 }
 
-function applyActionNotice(updated: Notice): void {
-  replaceNotice(updated)
-  selected.value = updated
+async function confirmArchive(): Promise<void> {
+  if (archiveDialogNotice.value === null || dialogSaving.value) return
+  const notice = archiveDialogNotice.value
+  dialogSaving.value = true
+  actionMessage.value = ''
+  actionError.value = ''
+  try {
+    const updated = await archiveNotice(notice.id, '公告工作台归档')
+    replaceNotice(updated)
+    actionMessage.value = '公告已归档；归档是保留证据的独立状态。'
+    archiveDialogNotice.value = null
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '公告归档未完成')
+  } finally {
+    dialogSaving.value = false
+  }
+}
+
+async function restoreArchived(notice: Notice): Promise<void> {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
+  try {
+    const updated = await restoreNotice(notice.id, '公告工作台恢复')
+    replaceNotice(updated)
+    actionMessage.value = '公告已从归档恢复。'
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '公告恢复未完成')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+function requestTrash(notice: Notice): void {
+  trashReason.value = ''
+  trashDialogNotice.value = notice
+}
+
+async function confirmTrash(): Promise<void> {
+  if (trashDialogNotice.value === null || dialogSaving.value) return
+  const notice = trashDialogNotice.value
+  dialogSaving.value = true
+  actionMessage.value = ''
+  actionError.value = ''
+  try {
+    const updated = await trashNotice(notice.id, trashReason.value)
+    replaceNotice(updated)
+    actionMessage.value = '公告已移入回收站；证据仍保留，可随时恢复。'
+    trashDialogNotice.value = null
+    trashReason.value = ''
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '移入回收站未完成')
+  } finally {
+    dialogSaving.value = false
+  }
+}
+
+async function restoreTrash(notice: Notice): Promise<void> {
+  if (actionBusy.value) return
+  actionBusy.value = true
+  actionError.value = ''
+  try {
+    const updated = await restoreTrashNotice(notice.id)
+    replaceNotice(updated)
+    actionMessage.value = '公告已从回收站恢复，未重新发布。'
+    await load()
+  } catch (reason) {
+    actionError.value = actionCopy(reason, '回收站恢复未完成')
+  } finally {
+    actionBusy.value = false
+  }
+}
+
+function openComposer(notice: Notice | null = null): void {
+  composerNotice.value = notice
+  composerOpen.value = true
+}
+
+function closeComposer(): void {
+  composerOpen.value = false
+  composerNotice.value = null
+}
+
+function onComposerSaved(saved: Notice): void {
+  closeComposer()
+  actionMessage.value = saved.status === 'DRAFT' ? '公告草稿已保存，未发布。' : '公告已保存。'
+  actionError.value = ''
+  void load()
+}
+
+function onComposerSubmitted(submitted: Notice): void {
+  closeComposer()
+  actionMessage.value = '公告已提交审批。'
+  selected.value = submitted
+  activeTab.value = 'approval'
+  syncQuery({ notice: String(submitted.id), tab: 'approval' })
+  void load()
+}
+
+function onComposerPublished(): void {
+  closeComposer()
+  actionMessage.value = '公告已发布；通知只携带公告编号。'
+  void load()
+}
+
+function editNotice(notice: Notice): void {
+  if (notice.status === 'DRAFT') {
+    openComposer(notice)
+    return
+  }
+  openComposer(notice)
+}
+
+function openTemplatesView(): void {
+  templatesView.value = true
+  selected.value = null
+  activeTab.value = 'templates'
+  syncQuery({ notice: undefined, tab: 'templates' })
+}
+
+function closeTemplatesView(): void {
+  templatesView.value = false
+  syncQuery({ tab: undefined })
 }
 
 function actionCopy(reason: unknown, prefix: string): string {
   if (reason instanceof ApiError && (reason.code === 'FORBIDDEN' || reason.code === 'NOT_FOUND')) {
-    return `${prefix}：当前账号不是该公告的指派审批人，或公告已不在可操作状态。`
+    return `${prefix}：当前账号无权执行此操作，或公告已不在可操作状态。`
   }
   if (reason instanceof ApiError && reason.code === 'CONFLICT') {
     return `${prefix}：公告状态已变化，请刷新后重试。`
   }
   return `${prefix}：${errorCopy(reason)}`
-}
-function querySearch(value: Record<string, unknown>): void {
-  applySearch(value)
-}
-
-function resetSearch(value: Record<string, unknown>): void {
-  applySearch(value)
-}
-
-function applySearch(value: Record<string, unknown>): void {
-  const next = typeof value.filter === 'string' ? value.filter : defaultSearch.filter
-  filter.value = (next === '' ? defaultSearch.filter : next) as NoticeFilter
-  searchDraft.filter = filter.value
-  void load()
 }
 
 onMounted(() => {
@@ -386,76 +616,38 @@ watch(
     void loadFromQuery()
   },
 )
-
-function openTemplatesView(): void {
-  templatesView.value = true
-  selected.value = null
-  activeTab.value = 'templates'
-  syncQuery({ notice: undefined, tab: 'templates' })
-}
-
-function closeTemplatesView(): void {
-  templatesView.value = false
-  syncQuery({ tab: undefined })
-}
 </script>
 
 <template>
-  <div class="page notices-page" data-testid="notices-page">
-    <header class="page-header">
-      <div class="page-header__copy">
-        <p class="page-header__breadcrumb">公告通知</p>
-        <h1 class="page-header__title">公告工作台</h1>
-        <p class="page-header__description">
-          公告、审批、受众、阅读回执与模板统一在此工作台完成。通知只携带公告编号，详情始终以公告接口为准。
-        </p>
-      </div>
-      <div class="page-header__actions">
-        <span v-if="unacknowledgedCount > 0" class="plain-chip">{{ unacknowledgedCount }} 条待确认</span>
-        <el-button v-if="canRead" plain data-testid="notice-templates-entry" @click="openTemplatesView">
-          模板设置
-        </el-button>
-      </div>
-    </header>
+  <PageShell
+    title="公告工作台"
+    description="公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。"
+    :breadcrumb="['公告通知', '公告工作台']"
+    :state="pageState"
+    :partial-reason="partialReason"
+    :request-id="errorRequestId"
+    :loading-label="'正在加载公告'"
+    :data-testid="!canRead ? 'notices-forbidden' : 'notices-page'"
+    @retry="load"
+  >
+    <template #actions>
+      <span v-if="notices.some((notice) => notice.requiresAck && !notice.acknowledged)" class="notices-page__pending">
+        {{ notices.filter((notice) => notice.requiresAck && !notice.acknowledged).length }} 条待确认
+      </span>
+      <ActionGate page-code="notices" action-key="engagement.notices.create">
+        <el-button type="primary" data-testid="notice-create" @click="openComposer(null)">新建公告草稿</el-button>
+      </ActionGate>
+      <el-button plain data-testid="notice-templates-entry" @click="openTemplatesView">模板设置</el-button>
+    </template>
 
-    <section v-if="!canRead" class="panel notices-forbidden" data-testid="notices-forbidden">
-      <h2 class="panel__title">无权查看公告</h2>
-      <p class="panel__subtitle">当前账号缺少公告读取能力。如确需访问，请提交授权申请。</p>
-    </section>
+    <template #empty-action>
+      <ActionGate page-code="notices" action-key="engagement.notices.create">
+        <el-button type="primary" data-testid="notice-create-empty" @click="openComposer(null)">新建公告草稿</el-button>
+      </ActionGate>
+    </template>
 
-    <template v-else>
-      <section v-if="templatesView" class="panel" data-testid="notice-templates-view">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">公告模板</h2>
-            <p class="panel__subtitle">模板按代码追加版本，历史版本不被改写。</p>
-          </div>
-          <el-button text data-testid="notice-templates-close" @click="closeTemplatesView">返回公告列表</el-button>
-        </div>
-        <div class="panel__body">
-          <NoticeDetailDrawer
-            :notice="null"
-            :active-tab="'templates'"
-            :can-manage="canManage"
-            :can-publish="canPublish"
-            :can-export="canExport"
-            :org-units="orgUnits"
-            :role-options="roleOptions"
-            :assigned-case-id="assignedCaseId"
-            :busy="actionBusy"
-            standalone-templates
-            @tab-change="changeTab"
-            @closed="closeTemplatesView"
-          />
-        </div>
-      </section>
-
-      <section v-if="canManage && !templatesView" data-testid="notice-composer-host">
-        <NoticeComposer :org-units="orgUnits" :roles="roleOptions" :roles-unavailable="rolesUnavailable" @created="onPublished" />
-      </section>
-
+    <section v-if="!templatesView" class="notices-page__filters">
       <SearchPanel
-        v-if="!templatesView && canRead"
         :model-value="searchDraft"
         :defaults="defaultSearch"
         :loading="loading"
@@ -475,285 +667,475 @@ function closeTemplatesView(): void {
             />
           </el-select>
         </SearchField>
-      </SearchPanel>
-
-      <p v-if="successMessage" class="notice-success" role="status" data-testid="notice-list-success">{{ successMessage }}</p>
-      <p v-if="actionMessage" class="notice-success" role="status" data-testid="notice-action-success">{{ actionMessage }}</p>
-      <p v-if="actionError" class="notice-error" role="alert" data-testid="notice-action-error">{{ actionError }}</p>
-
-      <LoadingState v-if="loading" :rows="6" label="正在加载公告" data-testid="notices-loading" />
-
-      <ErrorState
-        v-else-if="loadError"
-        description="公告暂时无法加载。"
-        :code="errorMessage"
-        :request-id="errorRequestId"
-        data-testid="notices-error"
-        @retry="load"
-      />
-
-      <template v-else>
-        <el-alert v-if="partialReason" type="warning" :closable="false" show-icon data-testid="notices-partial">
-          <template #title>部分公告：{{ partialReason }}</template>
-        </el-alert>
-
-        <p v-if="detailError && selected === null" class="notice-error" role="alert" data-testid="notice-detail-error">
-          {{ detailError }}
-          <span v-if="detailRequestId" class="mono small">（请求编号：{{ detailRequestId }}）</span>
-        </p>
-
-        <div v-if="!templatesView" class="notice-layout">
-          <section class="stack notice-feed" aria-label="公告列表">
-            <EmptyState
-              v-if="notices.length === 0"
-              :title="filter === 'unread' ? '没有待确认的公告' : '暂无公告'"
-              :description="filter === 'unread' ? '所有需要确认的公告都已完成阅读确认。' : '有新的公告发布时会出现在这里。'"
-              data-testid="notices-empty"
-            />
-            <article
-              v-for="notice in notices"
-              :key="notice.id"
-              class="panel notice-card"
-              data-testid="notice-item"
-            >
-              <div class="notice-card__top">
-                <span class="plain-chip">{{ noticeStatusText(notice.status) }}</span>
-                <span v-if="notice.requiresAck && notice.acknowledged" class="notice-ack" data-testid="notice-acknowledged">
-                  ✓ 已确认
-                </span>
-                <span v-else-if="notice.requiresAck" class="notice-pending">待确认</span>
-                <span class="small muted">{{ audienceText(notice) }}</span>
-              </div>
-              <h2 class="notice-card__title">{{ notice.title }}</h2>
-              <p class="notice-card__summary">{{ notice.summary }}</p>
-              <div class="notice-card__footer">
-                <span class="small muted">{{ formatDateTimeInTimezone(notice.publishedAt) }}</span>
-                <span v-if="notice.requiresAck" class="small muted">
-                  已确认 {{ notice.acknowledgementCount }} / {{ notice.audienceCount }} 个可登录接收人
-                </span>
-                <el-button
-                  size="small"
-                  plain
-                  :data-testid="`notice-detail-${notice.id}`"
-                  @click="openDetail(notice)"
-                >
-                  查看详情
-                </el-button>
-                <el-button
-                  v-if="canManage && notice.status !== 'ARCHIVED'"
-                  size="small"
-                  type="warning"
-                  plain
-                  :loading="archivingId === notice.id"
-                  :data-testid="`notice-archive-${notice.id}`"
-                  @click="changeArchiveState(notice, true)"
-                >
-                  归档
-                </el-button>
-                <el-button
-                  v-if="canManage && notice.status === 'ARCHIVED'"
-                  size="small"
-                  type="success"
-                  plain
-                  :loading="archivingId === notice.id"
-                  :data-testid="`notice-restore-${notice.id}`"
-                  @click="changeArchiveState(notice, false)"
-                >
-                  恢复
-                </el-button>
-              </div>
-            </article>
-          </section>
-
-          <LoadingState v-if="detailLoading && selected === null" :rows="4" label="正在加载公告详情" data-testid="notice-detail-loading" />
-          <aside
-            v-else-if="selected && !hasRouter"
-            class="panel notice-detail"
-            data-testid="notice-detail"
-          >
-            <div class="panel__header">
-              <div>
-                <p class="page-header__breadcrumb">公告详情</p>
-                <h2 class="panel__title">{{ selected.title }}</h2>
-              </div>
-              <el-button text data-testid="notice-detail-close" @click="closeDetail">关闭</el-button>
-            </div>
-            <div class="panel__body notice-detail__body">
-              <p v-for="(line, index) in selected.body" :key="index">{{ line }}</p>
-              <div v-if="selected.requiresAck" class="notice-detail__ack">
-                <span v-if="selected.acknowledged" class="notice-ack" data-testid="notice-detail-acknowledged">
-                  ✓ 已确认阅读
-                </span>
-                <ActionGate
-                  v-else
-                  page-code="notices"
-                  action-key="engagementNoticesAcknowledge"
-                >
-                  <el-button
-                    type="primary"
-                    :loading="acknowledgingId === selected.id"
-                    :data-testid="`notice-acknowledge-${selected.id}`"
-                    @click="acknowledge(selected)"
-                  >
-                    确认已读
-                  </el-button>
-                </ActionGate>
-              </div>
-            </div>
-          </aside>
-          <NoticeDetailDrawer
-            v-else-if="selected"
-            :notice="selected"
-            :active-tab="activeTab"
-            :can-manage="canManage"
-            :can-publish="canPublish"
-            :can-export="canExport"
-            :org-units="orgUnits"
-            :role-options="roleOptions"
-            :assigned-case-id="assignedCaseId"
-            :busy="actionBusy || detailLoading"
-            @tab-change="changeTab"
-            @submitted="submitApproval"
-            @decided="(notice, decision) => decide(notice, decision)"
-            @published="publishApproved"
-            @archived="archiveFromDetail"
-            @restored="restoreFromDetail"
-            @acknowledged="applyAcknowledged"
-            @closed="closeDetail"
+        <SearchField label="关键词" prop="query">
+          <el-input
+            v-model="searchDraft.query"
+            clearable
+            data-testid="notice-filter-query"
+            placeholder="标题、摘要、受众或公告编号"
           />
-        </div>
-      </template>
+        </SearchField>
+      </SearchPanel>
+    </section>
+
+    <template v-if="!templatesView">
+      <p v-if="actionMessage" class="notices-page__success" role="status" data-testid="notice-list-success">
+        {{ actionMessage }}
+      </p>
+      <p v-if="actionError" class="notices-page__error" role="alert" data-testid="notice-action-error">
+        {{ actionError }}
+      </p>
+      <p v-if="detailError && selected === null" class="notices-page__error" role="alert" data-testid="notice-detail-error">
+        {{ detailError }}
+        <span v-if="detailRequestId" class="mono small">（请求编号：{{ detailRequestId }}）</span>
+      </p>
+
+      <DataTable
+        :columns="columns"
+        :rows="tableRows"
+        :total="total"
+        :page="page"
+        :page-size="pageSize"
+        :loading="loading"
+        :error="loadError === null ? null : errorMessage"
+        :empty-title="emptyTitle"
+        row-key="id"
+        layout="fixed"
+        :row-test-id="(row) => `notice-item-${String(row.id)}`"
+        data-testid="notice-table"
+        @update:page="changePage"
+        @update:page-size="changePageSize"
+        @retry="load"
+      >
+        <template #cell-status="{ row }">
+          <StatusBadge
+            v-if="isApplicationNoticeStatus(String(row.status))"
+            :kind="statusKind(row as unknown as Notice)"
+            :status="statusContractValue(row as unknown as Notice)"
+            size="sm"
+            data-testid="notice-status"
+          />
+          <span v-else class="notices-page__lifecycle-status" data-testid="notice-status">
+            <span class="notices-page__status-symbol" aria-hidden="true">{{ lifecycleStatusSymbol(String(row.status)) }}</span>
+            {{ noticeStatusText(String(row.status)) }}
+          </span>
+          <span class="notices-page__stored">{{ row.storedStatus || row.status }}</span>
+        </template>
+
+        <template #cell-title="{ row }">
+          <el-button
+            text
+            class="notices-page__title-button"
+            :data-testid="`notice-detail-${String(row.id)}`"
+            @click="openDetail(row as unknown as Notice)"
+          >
+            {{ row.title }}
+          </el-button>
+          <span class="notices-page__summary">{{ row.summary }}</span>
+          <span v-if="row.requiresAck" class="notices-page__ack">
+            {{ row.acknowledged ? '✓ 已确认' : '待确认' }}
+          </span>
+        </template>
+
+        <template #cell-revision="{ row }">
+          <span class="notices-page__revision">逻辑 #{{ row.logicalId ?? row.id }} · 版本 {{ row.revisionNo }}</span>
+          <span v-if="row.isCurrent" class="notices-page__current">当前版本</span>
+        </template>
+
+        <template #cell-audience="{ row }">{{ row.audienceLabel || row.audience }}</template>
+        <template #cell-author="{ row }">{{ row.authorName ?? '—' }}</template>
+        <template #cell-published="{ row }">{{ formatDateTimeInTimezone(row.publishedAt as string | null) }}</template>
+        <template #cell-acknowledgement="{ row }">
+          <span v-if="row.requiresAck">{{ row.acknowledgementCount }} / {{ row.audienceCount }}</span>
+          <span v-else>无需确认</span>
+        </template>
+
+        <template #cell-actions="{ row }">
+          <div class="notices-page__row-actions">
+            <el-button text size="small" :data-testid="`notice-view-${String(row.id)}`" @click="openDetail(row as unknown as Notice)">
+              详情
+            </el-button>
+
+            <ActionGate
+              v-if="row.status === 'DRAFT'"
+              page-code="notices"
+              action-key="engagement.notices.update"
+            >
+              <el-button text size="small" :data-testid="`notice-edit-${String(row.id)}`" @click="editNotice(row as unknown as Notice)">
+                编辑草稿
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status === 'DRAFT'"
+              page-code="notices"
+              action-key="engagement.notices.submit"
+            >
+              <el-button text size="small" :data-testid="`notice-submit-${String(row.id)}`" @click="submitApproval(row as unknown as Notice)">
+                提交审批
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status === 'APPROVED'"
+              page-code="notices"
+              action-key="engagement.notices.publish-approved"
+            >
+              <el-button
+                type="primary"
+                text
+                size="small"
+                :data-testid="`notice-publish-${String(row.id)}`"
+                @click="publishApproved(row as unknown as Notice)"
+              >
+                发布
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status === 'PUBLISHED'"
+              page-code="notices"
+              action-key="engagement.notices.retract"
+            >
+              <el-button
+                type="warning"
+                text
+                size="small"
+                :data-testid="`notice-retract-${String(row.id)}`"
+                @click="retract(row as unknown as Notice)"
+              >
+                撤回
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status === 'RETRACTED'"
+              page-code="notices"
+              action-key="engagement.notices.create-revision"
+            >
+              <el-button
+                type="primary"
+                text
+                size="small"
+                :data-testid="`notice-create-revision-${String(row.id)}`"
+                @click="openComposer(row as unknown as Notice)"
+              >
+                创建下一版
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status !== 'ARCHIVED' && appliedSearch.filter !== 'trash'"
+              page-code="notices"
+              action-key="engagement.notices.archive"
+            >
+              <el-button
+                text
+                size="small"
+                :data-testid="`notice-archive-${String(row.id)}`"
+                @click="requestArchive(row as unknown as Notice)"
+              >
+                归档
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.status === 'ARCHIVED'"
+              page-code="notices"
+              action-key="engagement.notices.restore"
+            >
+              <el-button
+                text
+                size="small"
+                :data-testid="`notice-restore-${String(row.id)}`"
+                @click="restoreArchived(row as unknown as Notice)"
+              >
+                恢复归档
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="appliedSearch.filter === 'trash'"
+              page-code="notices"
+              action-key="engagement.notices.restore-trash"
+            >
+              <el-button
+                text
+                size="small"
+                :data-testid="`notice-restore-trash-${String(row.id)}`"
+                @click="restoreTrash(row as unknown as Notice)"
+              >
+                从回收站恢复
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-else-if="row.status === 'DRAFT' || row.status === 'RETRACTED'"
+              page-code="notices"
+              action-key="engagement.notices.trash"
+            >
+              <el-button
+                type="danger"
+                text
+                size="small"
+                :data-testid="`notice-trash-${String(row.id)}`"
+                @click="requestTrash(row as unknown as Notice)"
+              >
+                移入回收站
+              </el-button>
+            </ActionGate>
+
+            <ActionGate
+              v-if="row.requiresAck && !row.acknowledged"
+              page-code="notices"
+              action-key="engagementNoticesAcknowledge"
+            >
+              <el-button
+                text
+                size="small"
+                :data-testid="`notice-acknowledge-${String(row.id)}`"
+                @click="acknowledge(row as unknown as Notice)"
+              >
+                确认已读
+              </el-button>
+            </ActionGate>
+          </div>
+        </template>
+      </DataTable>
+
+      <FormDrawer
+        v-if="selected"
+        :model-value="true"
+        title="公告详情"
+        size="lg"
+        data-testid="notice-detail-overlay"
+        @update:model-value="(open: boolean) => { if (!open) closeDetail() }"
+        @close-request="closeDetail"
+      >
+        <NoticeDetailDrawer
+          :notice="selected"
+          :active-tab="activeTab"
+          :can-manage="canManage"
+          :can-publish="canPublish"
+          :can-export="canExport"
+          :org-units="orgUnits"
+          :role-options="roleOptions"
+          :assigned-case-id="assignedCaseId"
+          :busy="actionBusy || detailLoading"
+          :revisions="revisions"
+          :revisions-loading="revisionsLoading"
+          :revisions-error="revisionsError"
+          @tab-change="changeTab"
+          @submitted="submitApproval"
+          @decided="(notice, decision) => decide(notice, decision)"
+          @published="publishApproved"
+          @archived="requestArchive"
+          @restored="restoreArchived"
+          @trashed="requestTrash"
+          @restored-trash="restoreTrash"
+          @edit="editNotice"
+          @create-revision="openComposer"
+          @retracted="retract"
+          @acknowledged="replaceNotice"
+          @closed="closeDetail"
+        />
+        <template #footer>
+          <el-button data-testid="notice-detail-overlay-close" @click="closeDetail">关闭</el-button>
+        </template>
+      </FormDrawer>
     </template>
-  </div>
+
+    <section v-else class="notices-page__templates" data-testid="notice-templates-view">
+      <NoticeDetailDrawer
+        :notice="null"
+        :active-tab="'templates'"
+        :can-manage="canManage"
+        :can-publish="canPublish"
+        :can-export="canExport"
+        :org-units="orgUnits"
+        :role-options="roleOptions"
+        :assigned-case-id="assignedCaseId"
+        :busy="actionBusy"
+        standalone-templates
+        @tab-change="changeTab"
+        @closed="closeTemplatesView"
+      />
+    </section>
+
+    <NoticeComposer
+      :open="composerOpen"
+      :notice="composerNotice"
+      :org-units="orgUnits"
+      :roles="roleOptions"
+      :roles-unavailable="rolesUnavailable"
+      :busy="actionBusy"
+      @saved="onComposerSaved"
+      @submitted="onComposerSubmitted"
+      @published="onComposerPublished"
+      @closed="closeComposer"
+    />
+
+    <FormDialog
+      v-model="archiveDialogOpen"
+      title="归档公告"
+      size="sm"
+      :confirm-loading="dialogSaving"
+      @confirm="confirmArchive"
+    >
+      <p>归档是保留公告与证据的独立状态，不等于删除，也不会移入回收站。</p>
+      <p class="notices-page__dialog-copy">{{ archiveDialogNotice?.title }}</p>
+      <template #footer>
+        <el-button :disabled="dialogSaving" @click="archiveDialogNotice = null">取消</el-button>
+        <el-button type="primary" :loading="dialogSaving" data-testid="notice-archive-confirm" @click="confirmArchive">
+          确认归档
+        </el-button>
+      </template>
+    </FormDialog>
+
+    <FormDialog
+      v-model="trashDialogOpen"
+      title="移入回收站"
+      size="sm"
+      :confirm-loading="dialogSaving"
+      @confirm="confirmTrash"
+    >
+      <p>公告将移入可恢复的回收站，历史版本、通知和阅读确认证据仍会保留。不会永久删除。</p>
+      <p class="notices-page__dialog-copy">{{ trashDialogNotice?.title }}</p>
+      <el-input
+        v-model="trashReason"
+        type="textarea"
+        :rows="3"
+        maxlength="500"
+        data-testid="notice-trash-reason"
+        placeholder="可选：填写移入回收站的原因"
+      />
+      <template #footer>
+        <el-button :disabled="dialogSaving" @click="trashDialogNotice = null">取消</el-button>
+        <el-button type="danger" :loading="dialogSaving" data-testid="notice-trash-confirm" @click="confirmTrash">
+          移入回收站
+        </el-button>
+      </template>
+    </FormDialog>
+  </PageShell>
 </template>
 
 <style scoped>
-
-.notice-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.notice-filter {
-  border-radius: 999px;
-}
-
-.notice-filter--active {
-  font-weight: 600;
-}
-
-.notice-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.notice-feed {
-  gap: 10px;
-}
-
-.notice-card {
-  padding: 14px 16px;
-}
-
-.notice-card__top {
-  display: flex;
-  flex-wrap: wrap;
+.notices-page__pending {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  min-height: var(--v25-control-height);
+  padding: 0 var(--v25-space-2);
+  color: var(--v25-warning);
+  font-size: var(--v25-font-size-small);
+  background: var(--v25-warning-soft);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
 }
 
-.notice-card__title {
-  margin: 8px 0 4px;
-  font-size: 14px;
-}
-
-.notice-card__summary {
-  margin: 0;
-  color: var(--color-ink-secondary);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.notice-card__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.notice-ack {
-  padding: 2px 8px;
-  color: #1d5b43;
-  font-size: 11px;
-  font-weight: 600;
-  background: #f1faf5;
-  border: 1px solid #bfe3d0;
-  border-radius: 999px;
-}
-
-.notice-pending {
-  padding: 2px 8px;
-  color: #8a5a12;
-  font-size: 11px;
-  font-weight: 600;
-  background: #fffbf0;
-  border: 1px solid #e7c98a;
-  border-radius: 999px;
-}
-
-.notice-detail__body {
+.notices-page__filters {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 12.5px;
-  line-height: 1.65;
+  gap: var(--v25-space-3);
 }
 
-.notice-detail__body p {
+.notices-page__success,
+.notices-page__error {
   margin: 0;
+  padding: var(--v25-space-2) var(--v25-space-3);
+  font-size: var(--v25-font-size-small);
+  border-radius: var(--v25-radius-card);
 }
 
-.notice-detail__ack {
+.notices-page__success {
+  color: var(--v25-success);
+  background: var(--v25-success-soft);
+  border: 1px solid var(--v25-border);
+}
+
+.notices-page__error {
+  color: var(--v25-danger);
+  background: var(--v25-danger-soft);
+  border: 1px solid var(--v25-border);
+}
+
+.notices-page__lifecycle-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v25-space-1);
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
+  font-weight: var(--v25-font-weight-heading);
+}
+
+.notices-page__status-symbol {
+  color: var(--v25-primary);
+  font-weight: var(--v25-font-weight-heading);
+}
+
+.notices-page__stored {
+  display: block;
+  margin-top: var(--v25-space-1);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
+}
+
+.notices-page__title-button {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: var(--v25-text);
+  font: inherit;
+  font-weight: var(--v25-font-weight-heading);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.notices-page__summary {
+  display: block;
+  margin-top: var(--v25-space-1);
+  overflow: hidden;
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notices-page__ack,
+.notices-page__current {
+  display: inline-flex;
+  margin-top: var(--v25-space-1);
+  padding: 0 var(--v25-space-1);
+  color: var(--v25-info);
+  font-size: var(--v25-font-size-small);
+  background: var(--v25-info-soft);
+  border-radius: var(--v25-radius-control);
+}
+
+.notices-page__revision {
+  display: block;
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
+}
+
+.notices-page__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-1);
+}
+
+.notices-page__templates {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-line);
+  gap: var(--v25-space-3);
 }
 
-.notice-error,
-.notice-success {
-  margin: 0;
-  padding: 9px 11px;
-  font-size: 12px;
-  border-radius: var(--radius-sm);
-}
-
-.notice-error {
-  color: #8a2c2c;
-  background: #fff4f2;
-  border: 1px solid #f0c7c0;
-}
-
-.notice-success {
-  color: #1d5b43;
-  background: #f1faf5;
-  border: 1px solid #bfe3d0;
-}
-
-.notices-forbidden {
-  max-width: 560px;
-}
-
-@media (max-width: 980px) {
-  .notice-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.notices-page__dialog-copy {
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
 }
 </style>

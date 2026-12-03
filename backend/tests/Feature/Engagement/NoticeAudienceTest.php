@@ -27,19 +27,20 @@ final class NoticeAudienceTest extends PeopleTestCase
             'requiresAck' => true,
         ])->assertCreated()
             ->assertJsonPath('data.audienceLabel', 'Org A')
-            ->assertJsonPath('data.status', 'PUBLISHED');
+            ->assertJsonPath('data.status', 'DRAFT');
 
         $noticeId = (int) $created->json('data.id');
+        $this->publishNotice($noticeId);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->getJson('/v1/engagement/notices')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $noticeId)
-            ->assertJsonPath('data.0.acknowledged', false);
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $noticeId)
+            ->assertJsonPath('data.items.0.acknowledged', false);
 
         $this->actAs($fixture['user_b_id'], $fixture['employment_b_id']);
-        $this->getJson('/v1/engagement/notices')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/v1/engagement/notices')->assertOk()->assertJsonCount(0, 'data.items');
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
     }
 
@@ -57,6 +58,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => true,
         ])->assertCreated()->json('data.id');
+        $this->publishNotice($noticeId);
 
         $this->actAs($fixture['user_b_id'], $fixture['employment_b_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge")->assertOk();
@@ -68,7 +70,7 @@ final class NoticeAudienceTest extends PeopleTestCase
         $this->assertDatabaseCount('notice_acknowledgements', 1);
         $this->getJson('/v1/engagement/notices?filter=acknowledged')
             ->assertOk()
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data.items');
     }
 
     public function test_all_audience_reaches_notifications_created_for_target_users_without_cross_user_leakage(): void
@@ -84,6 +86,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
+        $this->publishNotice($noticeId);
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $fixture['user_a_id'],
@@ -122,6 +125,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => true,
         ])->json('data.id');
+        $this->publishNotice($noticeId);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/acknowledge")->assertOk();
@@ -132,7 +136,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             ->assertJsonPath('data.status', 'RETRACTED');
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
-        $this->getJson('/v1/engagement/notices')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/v1/engagement/notices')->assertOk()->assertJsonCount(0, 'data.items');
         $this->assertDatabaseCount('notice_acknowledgements', 1);
     }
 
@@ -155,6 +159,7 @@ final class NoticeAudienceTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
+        $this->publishNotice($departmentNotice);
 
         $this->actAs($fixture['user_b_id'], $fixture['employment_b_id']);
         $this->getJson('/v1/engagement/notices/'.$departmentNotice)->assertNotFound();
@@ -181,5 +186,22 @@ final class NoticeAudienceTest extends PeopleTestCase
 
         $this->forgetPrincipal();
         $this->getJson('/v1/engagement/notices')->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
+    }
+
+    private function publishNotice(int $noticeId): void
+    {
+        \App\Modules\IAM\Models\Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR admin', 'purpose' => 'Notice lifecycle fixture', 'status' => 'ACTIVE'],
+        );
+        $managerId = (int) \App\Modules\Engagement\Models\Notice::query()->whereKey($noticeId)->value('created_by');
+        $manager = \App\Modules\IAM\Models\User::query()->findOrFail($managerId);
+        \App\Modules\IAM\Models\UserRole::query()->firstOrCreate(
+            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
+            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
+        );
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'publish-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE', 'comment' => 'Synthetic fixture approval.'], ['Idempotency-Key' => 'publish-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], ['Idempotency-Key' => 'publish-final-'.bin2hex(random_bytes(4))])->assertOk();
     }
 }

@@ -1226,9 +1226,25 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     {
       "pageCode": "notices",
       "key": "engagement.notices.create",
-      "label": "发布公告",
+      "label": "保存公告草稿",
       "capability": "engagement.notice.manage",
       "api": "POST /v1/engagement/notices",
+      "ui": "primary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagement.notices.create-revision",
+      "label": "创建下一版公告草稿",
+      "capability": "engagement.notice.manage",
+      "api": "POST /v1/engagement/notices/{notice}/revisions",
       "ui": "primary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
@@ -1305,11 +1321,75 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "notices",
+      "key": "engagement.notices.restore-trash",
+      "label": "从回收站恢复公告",
+      "capability": "engagement.notice.manage",
+      "api": "POST /v1/engagement/notices/{notice}/restore-trash",
+      "ui": "secondary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagement.notices.retract",
+      "label": "撤回公告",
+      "capability": "engagement.notice.publish",
+      "api": "POST /v1/engagement/notices/{notice}/retract",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
       "key": "engagement.notices.submit",
       "label": "提交公告审批",
       "capability": "engagement.notice.manage",
       "api": "POST /v1/engagement/notices/{notice}/submit",
       "ui": "primary",
+      "confirm": "none",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagement.notices.trash",
+      "label": "移入回收站",
+      "capability": "engagement.notice.manage",
+      "api": "DELETE /v1/engagement/notices/{notice}",
+      "ui": "danger",
+      "confirm": "danger",
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "ORG_UNIT",
+        "ORG_SUBTREE",
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "notices",
+      "key": "engagement.notices.update",
+      "label": "保存公告草稿",
+      "capability": "engagement.notice.manage",
+      "api": "PATCH /v1/engagement/notices/{notice}",
+      "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
       "anchorTypes": [

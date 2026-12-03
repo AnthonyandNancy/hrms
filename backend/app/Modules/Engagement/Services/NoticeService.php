@@ -6,7 +6,7 @@ namespace App\Modules\Engagement\Services;
 
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAcknowledgement;
-use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
+use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\IAM\Contracts\Principal;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -23,7 +23,6 @@ final class NoticeService
     public function __construct(
         private readonly NoticeAudienceService $audience,
         private readonly NoticeAccessPolicy $policy,
-        private readonly NotificationService $notifications,
         private readonly CompanyBusinessDate $businessDates,
         private readonly Clock $clock,
         private readonly ?AuditRecorder $audit = null,
@@ -40,7 +39,6 @@ final class NoticeService
         $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
         $title = trim((string) ($input['title'] ?? ''));
         $body = trim((string) ($input['body'] ?? ''));
-        $approvalRequired = (bool) ($input['approval_required'] ?? $input['approvalRequired'] ?? false);
 
         if ($title === '' || $body === '') {
             throw new ValidationException(
@@ -50,7 +48,7 @@ final class NoticeService
             );
         }
 
-        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $approvalRequired, $today): Notice {
+        $notice = DB::transaction(function () use ($principal, $publishAt, $expiresAt, $title, $body, $input, $today): Notice {
             $this->audience->lockRoleAudienceInput($input);
             $resolved = $this->audience->resolve($input, $today);
 
@@ -66,32 +64,13 @@ final class NoticeService
                 'retract_at' => null,
                 'expires_at' => $expiresAt,
                 'created_by' => $principal->userId(),
-                'status' => $approvalRequired ? Notice::STATUS_DRAFT : Notice::STATUS_PUBLISHED,
+                'status' => Notice::STATUS_DRAFT,
                 'requires_ack' => (bool) ($input['requiresAck'] ?? $input['requires_ack'] ?? false),
                 'audience_count' => $resolved['audience_count'],
                 'template_code' => isset($input['template_code']) ? (string) $input['template_code'] : null,
+                'revision_no' => 1,
             ]);
-
-            if (! $approvalRequired) {
-                $publishedAt = $notice->publish_at ?? $this->clock->now();
-                foreach (array_values(array_unique($resolved['recipients'])) as $userId) {
-                    NoticeAudienceSnapshot::query()->create([
-                        'notice_id' => (int) $notice->id,
-                        'user_id' => (int) $userId,
-                        'recorded_at' => $publishedAt,
-                    ]);
-                }
-
-                $this->notifications->notify(
-                    userIds: $resolved['recipients'],
-                    type: 'NOTICE_PUBLISHED',
-                    payload: [
-                        'notice_id' => (int) $notice->id,
-                        'requires_ack' => (bool) $notice->requires_ack,
-                    ],
-                    eventKey: 'notice-published:'.(int) $notice->id,
-                );
-            }
+            $notice->refresh();
 
             $this->audit()->record(
                 actorUserId: $principal->userId(),
@@ -141,35 +120,41 @@ final class NoticeService
     }
 
     /**
-     * @param  array{filter?: string|null}  $filters
-     * @return list<array<string, mixed>>
+     * @param  array{filter?: string|null, page?: int|null, page_size?: int|null}  $filters
+     * @return array{items: list<array<string, mixed>>, page: int, page_size: int, total: int}
      */
     public function list(Principal $principal, array $filters): array
     {
         $today = $this->businessDates->today()->value();
         $filter = (string) ($filters['filter'] ?? 'all');
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $pageSize = min(100, max(1, (int) ($filters['page_size'] ?? 20)));
 
-        if (! in_array($filter, ['all', 'unread', 'acknowledged', 'managed'], true)) {
+        if (! in_array($filter, ['all', 'unread', 'acknowledged', 'managed', 'trash'], true)) {
             throw new ValidationException(
-                ['filter' => ['Filter must be all, unread, acknowledged or managed.']],
+                ['filter' => ['Filter must be all, unread, acknowledged, managed or trash.']],
                 'The given data was invalid.',
                 ['reason' => 'INVALID_NOTICE_FILTER'],
             );
         }
 
         $query = Notice::query()
-            ->when($filter !== 'managed', fn ($builder) => $builder
+            ->when($filter !== 'trash', fn ($builder) => $builder->whereIn('id', NoticeAggregate::query()
+                ->whereNull('trashed_at')
+                ->select('current_revision_id')))
+            ->when($filter === 'trash', fn ($builder) => $builder->whereIn('id', NoticeAggregate::query()
+                ->whereNotNull('trashed_at')
+                ->select('current_revision_id')))
+            ->when($filter !== 'managed' && $filter !== 'trash', fn ($builder) => $builder
                 ->where('status', Notice::STATUS_PUBLISHED)
                 ->where('publish_at', '<=', $this->clock->now()))
-            ->when($filter === 'managed', fn ($builder) => $builder->whereIn('status', [
+            ->when(in_array($filter, ['managed', 'trash'], true), fn ($builder) => $builder->whereIn('status', [
                 Notice::STATUS_DRAFT,
                 Notice::STATUS_PENDING_APPROVAL,
                 Notice::STATUS_APPROVED,
                 Notice::STATUS_REJECTED,
                 Notice::STATUS_PUBLISHED,
                 Notice::STATUS_RETRACTED,
-                // Managers must still see archived notices: restore is an
-                // authoring action on exactly those rows (V3-B5).
                 Notice::STATUS_ARCHIVED,
             ]))
             ->orderByDesc('publish_at')
@@ -191,16 +176,19 @@ final class NoticeService
             $query->whereNotIn('id', $acknowledgedIds === [] ? [-1] : $acknowledgedIds);
         }
 
-        $items = [];
+        // Row scope is applied before pagination so an out-of-scope row cannot
+        // consume a page slot or leak into the reported total.
+        $visible = $query->get()
+            ->filter(fn (Notice $notice): bool => $this->policy->canRead($principal, $notice, $today))
+            ->values();
+        $total = $visible->count();
+        $items = $visible
+            ->slice(($page - 1) * $pageSize, $pageSize)
+            ->map(fn (Notice $notice): array => $this->payload($principal, $notice, $today))
+            ->values()
+            ->all();
 
-        foreach ($query->get() as $notice) {
-            /** @var Notice $notice */
-            if ($this->policy->canRead($principal, $notice, $today)) {
-                $items[] = $this->payload($principal, $notice, $today);
-            }
-        }
-
-        return $items;
+        return ['items' => $items, 'page' => $page, 'page_size' => $pageSize, 'total' => $total];
     }
 
     /**
@@ -211,6 +199,91 @@ final class NoticeService
         $today = $this->businessDates->today()->value();
 
         return $this->payload($principal, $this->findVisible($principal, $noticeId, $today), $today);
+    }
+
+    /**
+     * Persist edits to the current DRAFT revision. Published and retracted
+     * revisions are immutable; a retracted revision must first become the next
+     * draft through createNextRevision().
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public function updateDraft(Principal $principal, int $noticeId, array $input, ?string $businessDate = null): array
+    {
+        $today = $this->businessDates->resolve($businessDate)->value();
+        $title = trim((string) ($input['title'] ?? ''));
+        $body = trim((string) ($input['body'] ?? ''));
+
+        if ($title === '' || $body === '') {
+            throw new ValidationException(
+                ['title' => ['Title and body are required.']],
+                'The given data was invalid.',
+                ['reason' => 'NOTICE_CONTENT_REQUIRED'],
+            );
+        }
+
+        $notice = DB::transaction(function () use ($principal, $noticeId, $input, $title, $body, $today): Notice {
+            $current = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
+
+            if ($current === null || ! $this->policy->canManage($principal, $current, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            if ($current->status !== Notice::STATUS_DRAFT) {
+                throw new ConflictException('Only the current draft revision can be edited.', [
+                    'reason' => 'NOTICE_NOT_EDITABLE',
+                    'status' => (string) $current->status,
+                ]);
+            }
+
+            $aggregate = NoticeAggregate::query()->whereKey((int) $current->aggregate_id)->lockForUpdate()->first();
+
+            if ($aggregate === null || (int) $aggregate->current_revision_id !== (int) $current->id || $aggregate->trashed_at !== null) {
+                throw new ConflictException('This is not the current editable notice revision.', [
+                    'reason' => 'NOTICE_NOT_CURRENT_REVISION',
+                    'status' => (string) $current->status,
+                ]);
+            }
+
+            $this->audience->lockRoleAudienceInput($input);
+            $resolved = $this->audience->resolve($input, $today);
+
+            if (! $this->policy->canManageAudience($principal, $resolved['audience_json'], $today)) {
+                throw new AuthorizationException('Forbidden.');
+            }
+
+            $publishAt = $this->instant((string) ($input['publishAt'] ?? $input['publish_at'] ?? $this->clock->now()->toIso8601ZuluString()));
+            $expiresAt = $this->optionalInstant($input['expiresAt'] ?? $input['expires_at'] ?? null);
+
+            $current->forceFill([
+                'title' => mb_substr($title, 0, 200),
+                'body' => $body,
+                'audience_json' => $resolved['audience_json'],
+                'publish_at' => $publishAt,
+                'expires_at' => $expiresAt,
+                'requires_ack' => (bool) ($input['requiresAck'] ?? $input['requires_ack'] ?? $current->requires_ack),
+                'audience_count' => $resolved['audience_count'],
+                'template_code' => isset($input['template_code']) ? (string) $input['template_code'] : $current->template_code,
+            ])->save();
+
+            $this->audit()->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.updated',
+                aggregateType: 'notice',
+                aggregateId: (int) $current->id,
+                after: [
+                    'status' => (string) $current->status,
+                    'revision_no' => (int) $current->revision_no,
+                    'audience_type' => (string) $resolved['audience_json']['type'],
+                    'audience_count' => (int) $resolved['audience_count'],
+                ],
+            );
+
+            return $current;
+        });
+
+        return $this->payload($principal, $notice, $today);
     }
 
     /**
@@ -296,7 +369,17 @@ final class NoticeService
             ->whereKey($noticeId)
             ->first();
 
-        if ($notice === null || ! $this->policy->canRead($principal, $notice, $today)) {
+        if ($notice === null) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->first();
+
+        if ($aggregate?->trashed_at !== null && ! $this->policy->canManage($principal, $notice, $today)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        if (! $this->policy->canRead($principal, $notice, $today)) {
             throw new NotFoundOrForbiddenException;
         }
 
@@ -323,6 +406,7 @@ final class NoticeService
             'summary' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $notice->body) ?? ''), 0, 120),
             'body' => array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $notice->body) ?: []))),
             'status' => (string) $notice->status,
+            'storedStatus' => (string) $notice->status,
             'audience' => (string) ($audience['type'] ?? 'ALL'),
             'audienceLabel' => (string) ($audience['label'] ?? ''),
             'orgUnitIds' => array_values(array_map('intval', (array) ($audience['org_unit_ids'] ?? []))),
@@ -341,6 +425,11 @@ final class NoticeService
             'archivedAt' => $notice->archived_at?->toIso8601ZuluString(),
             'templateCode' => $notice->template_code !== null ? (string) $notice->template_code : null,
             'templateVersion' => $notice->template_version !== null ? (int) $notice->template_version : null,
+            'aggregate_id' => $notice->aggregate_id !== null ? (int) $notice->aggregate_id : null,
+            'logicalId' => $notice->aggregate_id !== null ? (int) $notice->aggregate_id : null,
+            'revision_no' => (int) $notice->revision_no,
+            'previous_revision_id' => $notice->previous_revision_id !== null ? (int) $notice->previous_revision_id : null,
+            'is_current' => $notice->aggregate?->current_revision_id === $notice->id,
         ];
     }
 

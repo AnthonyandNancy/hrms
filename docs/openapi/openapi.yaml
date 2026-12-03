@@ -6004,6 +6004,8 @@ components:
             type: string
         status:
           type: string
+        storedStatus:
+          type: string
         audience:
           type: string
         audienceLabel:
@@ -6044,17 +6046,35 @@ components:
           type: integer
         audienceCount:
           type: integer
+        aggregate_id:
+          type: integer
+        logicalId:
+          type: integer
+        revision_no:
+          type: integer
+        previous_revision_id:
+          type:
+            - integer
+            - "null"
+        is_current:
+          type: boolean
     NoticeList:
       type: object
       required:
         - items
         - total
+        - page
+        - page_size
       properties:
         items:
           type: array
           items:
             $ref: "#/components/schemas/Notice"
         total:
+          type: integer
+        page:
+          type: integer
+        page_size:
           type: integer
     Notification:
       type: object
@@ -6799,6 +6819,23 @@ components:
           properties:
             data:
               $ref: "#/components/schemas/Notice"
+    NoticeRevisionEnvelope:
+      type: object
+      required: [code, message, data, request_id]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        data:
+          type: object
+          required: [items, total]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Notice"
+            total:
+              type: integer
+        request_id: { type: string }
     NoticeListEnvelope:
       allOf:
         - $ref: "#/components/schemas/Envelope"
@@ -14551,6 +14588,20 @@ paths:
               - unread
               - acknowledged
               - managed
+              - trash
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
           description: GET /v1/engagement/notices response
@@ -14569,7 +14620,7 @@ paths:
       operationId: engagementNoticesStore
       tags:
         - Engagement
-      summary: Publish a notice to an org, role or all audience
+      summary: Create a draft notice for an org, role or all audience
       requestBody:
         required: true
         content:
@@ -14702,6 +14753,191 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: engagement.notice.read
+    patch:
+      operationId: engagementNoticesUpdate
+      tags:
+        - Engagement
+      summary: Update the current draft revision of a notice
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+                - body
+                - audience
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                body:
+                  type: string
+                audience:
+                  type: string
+                  enum:
+                    - ALL
+                    - ORG
+                    - ROLE
+                audienceLabel:
+                  type:
+                    - string
+                    - "null"
+                orgUnitIds:
+                  type: array
+                  items:
+                    type: integer
+                roleCodes:
+                  type: array
+                  items:
+                    type: string
+                publishAt:
+                  type:
+                    - string
+                    - "null"
+                  format: date-time
+                requiresAck:
+                  type: boolean
+      responses:
+        "200":
+          description: Draft updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: engagement.notice.manage
+      x-action-label: 保存公告草稿
+    delete:
+      operationId: engagementNoticesTrash
+      tags:
+        - Engagement
+      summary: Move a logical notice to recoverable trash
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+                business_date:
+                  type: string
+                  format: date
+      responses:
+        "200":
+          description: Notice moved to trash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: engagement.notice.manage
+      x-action-label: 移入回收站
+
+  /v1/engagement/notices/{notice}/revisions:
+    get:
+      operationId: engagementNoticesRevisionsIndex
+      tags:
+        - Engagement
+      summary: List immutable revisions of a logical notice
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Revision history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeRevisionEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: engagement.notice.read
+    post:
+      operationId: engagementNoticesRevisionsStore
+      tags:
+        - Engagement
+      summary: Create the next draft revision from a retracted notice
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "201":
+          description: Next draft revision created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: engagement.notice.manage
+      x-action-label: 创建下一版公告草稿
   /v1/engagement/notices/{notice}/acknowledge:
     post:
       operationId: engagementNoticesAcknowledge
@@ -15000,6 +15236,41 @@ paths:
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: engagement.notice.export
+  /v1/engagement/notices/{notice}/restore-trash:
+    post:
+      operationId: engagementNoticesRestoreTrash
+      tags:
+        - Engagement
+      summary: Restore a logical notice from recoverable trash
+      parameters:
+        - name: notice
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Notice restored from trash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoticeEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: engagement.notice.manage
+      x-action-label: 从回收站恢复公告
   /v1/engagement/notices/{notice}/restore:
     post:
       operationId: engagementNoticesRestore
@@ -15062,7 +15333,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
-      x-capability: engagement.notice.manage
+      x-capability: engagement.notice.publish
       x-action-label: 撤回公告
   /v1/engagement/notices/{notice}/submit:
     post:

@@ -35,14 +35,17 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'audience' => 'ALL',
             'audienceLabel' => 'All employees',
             'requiresAck' => true,
-            'approval_required' => true,
         ], ['Idempotency-Key' => 'notice-governed-create'])
             ->assertCreated()
-            ->assertJsonPath('data.status', 'PENDING_APPROVAL')
+            ->assertJsonPath('data.status', 'DRAFT')
             ->json('data');
 
         $noticeId = (int) $created['id'];
-        $caseId = (int) $created['approval_case_id'];
+        $submitted = $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'notice-governed-submit'])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'PENDING_APPROVAL')
+            ->json('data');
+        $caseId = (int) $submitted['approval_case_id'];
         $this->assertGreaterThan(0, $caseId);
         $this->assertDatabaseHas('cases', [
             'id' => $caseId,
@@ -79,8 +82,8 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'audience' => 'ALL',
             'audienceLabel' => 'All employees',
             'requiresAck' => false,
-            'approval_required' => true,
         ], ['Idempotency-Key' => 'notice-approved-create'])->json('data.id');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'notice-approved-submit'])->assertCreated();
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_b_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", [
@@ -193,6 +196,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'audienceLabel' => 'All employees',
             'requiresAck' => false,
         ], ['Idempotency-Key' => 'notice-archive-create'])->json('data.id');
+        $this->publishNoticeForGovernance($noticeId);
 
         $this->postJson("/v1/engagement/notices/{$noticeId}/archive", [
             'reason' => 'Synthetic retention window completed.',
@@ -209,7 +213,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
         // the restore control disappears on reload and restore is unreachable.
         $managed = $this->getJson('/v1/engagement/notices?filter=managed')
             ->assertOk();
-        $managedIds = array_column($managed->json('data') ?? [], 'id');
+        $managedIds = array_column($managed->json('data.items') ?? [], 'id');
         $this->assertContains($noticeId, $managedIds, 'managed view must include archived notices');
 
         $this->postJson("/v1/engagement/notices/{$noticeId}/restore", [], ['Idempotency-Key' => 'notice-restore'])
@@ -235,5 +239,22 @@ final class NoticeGovernanceTest extends PeopleTestCase
             'auth_version' => (int) $user->auth_version,
             'created_at' => $this->clock->now(),
         ]);
+    }
+
+    private function publishNoticeForGovernance(int $noticeId): void
+    {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR admin', 'purpose' => 'Notice governance fixture', 'status' => 'ACTIVE'],
+        );
+        $managerId = (int) Notice::query()->whereKey($noticeId)->value('created_by');
+        $manager = User::query()->findOrFail($managerId);
+        UserRole::query()->firstOrCreate(
+            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
+            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
+        );
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'governance-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE', 'comment' => 'Synthetic fixture approval.'], ['Idempotency-Key' => 'governance-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], ['Idempotency-Key' => 'governance-publish-'.bin2hex(random_bytes(4))])->assertOk();
     }
 }

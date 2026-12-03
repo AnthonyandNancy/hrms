@@ -18,6 +18,8 @@ import {
   type OrgUnitOption,
   type RoleOption,
 } from './noticeApi'
+import ActionGate from '@/components/ActionGate.vue'
+import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -36,6 +38,9 @@ const props = withDefaults(
     assignedCaseId?: number | null
     busy?: boolean
     standaloneTemplates?: boolean
+    revisions?: Notice[]
+    revisionsLoading?: boolean
+    revisionsError?: string
   }>(),
   {
     orgUnits: () => [],
@@ -43,6 +48,9 @@ const props = withDefaults(
     assignedCaseId: null,
     busy: false,
     standaloneTemplates: false,
+    revisions: () => [],
+    revisionsLoading: false,
+    revisionsError: '',
   },
 )
 
@@ -54,6 +62,11 @@ const emit = defineEmits<{
   archived: [notice: Notice]
   restored: [notice: Notice]
   acknowledged: [notice: Notice]
+  trashed: [notice: Notice]
+  restoredTrash: [notice: Notice]
+  edit: [notice: Notice]
+  createRevision: [notice: Notice]
+  retracted: [notice: Notice]
   closed: []
 }>()
 
@@ -163,6 +176,34 @@ function statusLabel(status: string | undefined): string {
     case 'ARCHIVED': return '已归档'
     default: return '其他状态'
   }
+}
+
+function statusKind(notice: Notice): 'application' | 'effect' {
+  return ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'].includes(notice.status) ? 'application' : 'effect'
+}
+
+function isApplicationNoticeStatus(status: string | undefined): boolean {
+  return status === 'PENDING_APPROVAL' || status === 'APPROVED' || status === 'REJECTED'
+}
+
+function lifecycleStatusSymbol(status: string | undefined): string {
+  switch (status) {
+    case 'DRAFT': return '·'
+    case 'PUBLISHED': return '✓'
+    case 'RETRACTED': return '↩'
+    case 'ARCHIVED': return '▣'
+    default: return '·'
+  }
+}
+
+function statusContractValue(notice: Notice): 'DRAFT' | 'SUBMITTED' | 'IN_APPROVAL' | 'APPROVED' | 'REJECTED' | 'SCHEDULED' | 'APPLIED' | 'REVERSED' {
+  if (notice.status === 'PENDING_APPROVAL') return 'IN_APPROVAL'
+  if (notice.status === 'APPROVED') return 'APPROVED'
+  if (notice.status === 'REJECTED') return 'REJECTED'
+  if (notice.status === 'DRAFT') return 'DRAFT'
+  if (notice.status === 'RETRACTED' || notice.status === 'ARCHIVED') return 'REVERSED'
+  if (notice.status === 'PUBLISHED') return 'APPLIED'
+  return 'SCHEDULED'
 }
 
 function audienceTypeLabel(type: string | undefined): string {
@@ -331,6 +372,26 @@ function actionRestore(notice: Notice): void {
   emit('restored', notice)
 }
 
+function actionTrash(notice: Notice): void {
+  emit('trashed', notice)
+}
+
+function actionRestoreTrash(notice: Notice): void {
+  emit('restoredTrash', notice)
+}
+
+function actionEdit(notice: Notice): void {
+  emit('edit', notice)
+}
+
+function actionCreateRevision(notice: Notice): void {
+  emit('createRevision', notice)
+}
+
+function actionRetract(notice: Notice): void {
+  emit('retracted', notice)
+}
+
 watch(
   () => props.standaloneTemplates,
   (standalone) => {
@@ -370,9 +431,20 @@ watch(
         <h2 class="panel__title">{{ notice ? notice.title : '公告模板设置' }}</h2>
         <p class="panel__subtitle">
           {{ notice
-            ? `${statusLabel(notice.status)} · ${audienceTypeLabel(notice.audience)} · 受众快照 ${notice.audienceCount} 个可登录接收人`
+            ? `逻辑 #${notice.logicalId ?? notice.id} · 版本 ${notice.revisionNo} · ${statusLabel(notice.status)} · ${audienceTypeLabel(notice.audience)} · 受众快照 ${notice.audienceCount} 个可登录接收人`
             : '模板按代码追加版本，历史版本不改写。' }}
         </p>
+        <StatusBadge
+          v-if="notice && isApplicationNoticeStatus(notice.status)"
+          :kind="statusKind(notice)"
+          :status="statusContractValue(notice)"
+          size="sm"
+          data-testid="notice-detail-status"
+        />
+        <span v-else-if="notice" class="notice-lifecycle-status" data-testid="notice-detail-status">
+          <span aria-hidden="true">{{ lifecycleStatusSymbol(notice.status) }}</span>
+          {{ statusLabel(notice.status) }}
+        </span>
       </div>
       <el-button text data-testid="notice-detail-close" @click="emit('closed')">关闭</el-button>
     </div>
@@ -413,19 +485,49 @@ watch(
           <span v-if="notice.acknowledged" class="notice-ack" data-testid="notice-detail-acknowledged">
             ✓ 已确认阅读
           </span>
-          <el-button
+          <ActionGate
             v-else
-            type="primary"
-            :loading="acknowledging"
-            :data-testid="`notice-acknowledge-${notice.id}`"
-            @click="acknowledge"
+            page-code="notices"
+            action-key="engagementNoticesAcknowledge"
           >
-            确认已读
-          </el-button>
+            <el-button
+              type="primary"
+              :loading="acknowledging"
+              :data-testid="`notice-acknowledge-${notice.id}`"
+              @click="acknowledge"
+            >
+              确认已读
+            </el-button>
+          </ActionGate>
           <p v-if="acknowledgeError" class="notice-error" data-testid="notice-acknowledge-error" role="alert">
             {{ acknowledgeError }}
           </p>
         </div>
+
+        <section class="notice-revision-history" data-testid="notice-revision-history">
+          <h3 class="notice-detail-section-title">版本历史</h3>
+          <p v-if="revisionsLoading" class="small muted">正在加载版本历史…</p>
+          <p v-else-if="revisionsError" class="notice-error" role="alert" data-testid="notice-revisions-error">
+            {{ revisionsError }}
+          </p>
+          <p v-else-if="revisions.length === 0" class="small muted">暂无历史版本。</p>
+          <ul v-else class="notice-revision-list">
+            <li v-for="revision in revisions" :key="revision.id" data-testid="notice-revision-row">
+              <div class="notice-revision-list__head">
+                <strong>版本 {{ revision.revisionNo }}</strong>
+                <span v-if="revision.isCurrent" class="notice-revision-current">当前</span>
+                <span class="small muted">{{ statusLabel(revision.status) }}</span>
+                <span class="small muted">逻辑 #{{ revision.logicalId ?? revision.id }}</span>
+              </div>
+              <p class="notice-revision-list__title">{{ revision.title }}</p>
+              <p class="small muted">
+                受众：{{ revision.audienceLabel || audienceTypeLabel(revision.audience) }}
+                · 确认：{{ revision.acknowledgementCount }} / {{ revision.audienceCount }}
+                · 发布：{{ formatDateTimeInTimezone(revision.publishedAt) }}
+              </p>
+            </li>
+          </ul>
+        </section>
       </section>
 
       <section v-else-if="!standaloneTemplates && activeTab === 'approval' && notice" data-testid="notice-panel-approval">
@@ -443,16 +545,34 @@ watch(
         </p>
 
         <div class="notice-detail-actions">
-          <el-button
-            v-if="canManage && notice.status === 'DRAFT'"
-            type="primary"
-            :loading="busy"
-            data-testid="notice-submit"
-            @click="actionDetail(notice)"
+          <ActionGate
+            v-if="notice.status === 'DRAFT'"
+            page-code="notices"
+            action-key="engagement.notices.update"
           >
-            提交审批
-          </el-button>
-          <template v-if="canDecide">
+            <el-button :loading="busy" data-testid="notice-edit" @click="actionEdit(notice)">
+              编辑草稿
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'DRAFT'"
+            page-code="notices"
+            action-key="engagement.notices.submit"
+          >
+            <el-button
+              type="primary"
+              :loading="busy"
+              data-testid="notice-submit"
+              @click="actionDetail(notice)"
+            >
+              提交审批
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="canDecide"
+            page-code="notices"
+            action-key="engagement.notices.decide"
+          >
             <el-button
               type="success"
               :loading="busy"
@@ -470,36 +590,109 @@ watch(
             >
               驳回
             </el-button>
-          </template>
-          <el-button
-            v-if="canPublish && notice.status === 'APPROVED'"
-            type="primary"
-            :loading="busy"
-            data-testid="notice-publish-approved"
-            @click="actionPublish(notice)"
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'APPROVED'"
+            page-code="notices"
+            action-key="engagement.notices.publish-approved"
           >
-            发布公告
-          </el-button>
-          <el-button
-            v-if="canManage && notice.status === 'PUBLISHED'"
-            type="warning"
-            plain
-            :loading="busy"
-            data-testid="notice-archive"
-            @click="actionArchive(notice)"
+            <el-button
+              type="primary"
+              :loading="busy"
+              data-testid="notice-publish-approved"
+              @click="actionPublish(notice)"
+            >
+              发布公告
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'PUBLISHED'"
+            page-code="notices"
+            action-key="engagement.notices.retract"
           >
-            归档
-          </el-button>
-          <el-button
-            v-if="canManage && notice.status === 'ARCHIVED'"
-            type="success"
-            plain
-            :loading="busy"
-            data-testid="notice-restore"
-            @click="actionRestore(notice)"
+            <el-button
+              type="warning"
+              plain
+              :loading="busy"
+              data-testid="notice-retract"
+              @click="actionRetract(notice)"
+            >
+              撤回公告
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'RETRACTED'"
+            page-code="notices"
+            action-key="engagement.notices.create-revision"
           >
-            恢复
-          </el-button>
+            <el-button
+              type="primary"
+              :loading="busy"
+              data-testid="notice-create-revision"
+              @click="actionCreateRevision(notice)"
+            >
+              创建下一版草稿
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status !== 'ARCHIVED'"
+            page-code="notices"
+            action-key="engagement.notices.archive"
+          >
+            <el-button
+              type="warning"
+              plain
+              :loading="busy"
+              data-testid="notice-archive"
+              @click="actionArchive(notice)"
+            >
+              归档
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'ARCHIVED'"
+            page-code="notices"
+            action-key="engagement.notices.restore"
+          >
+            <el-button
+              type="success"
+              plain
+              :loading="busy"
+              data-testid="notice-restore"
+              @click="actionRestore(notice)"
+            >
+              恢复
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            v-if="notice.status === 'DRAFT' || notice.status === 'RETRACTED'"
+            page-code="notices"
+            action-key="engagement.notices.trash"
+          >
+            <el-button
+              type="danger"
+              plain
+              :loading="busy"
+              data-testid="notice-trash"
+              @click="actionTrash(notice)"
+            >
+              移入回收站
+            </el-button>
+          </ActionGate>
+          <ActionGate
+            page-code="notices"
+            action-key="engagement.notices.restore-trash"
+          >
+            <el-button
+              type="success"
+              plain
+              :loading="busy"
+              data-testid="notice-restore-trash"
+              @click="actionRestoreTrash(notice)"
+            >
+              从回收站恢复
+            </el-button>
+          </ActionGate>
         </div>
       </section>
 
@@ -531,24 +724,30 @@ watch(
         </p>
 
         <div class="notice-detail-actions">
-          <el-button
-            v-if="canManage && notice.status === 'PUBLISHED'"
-            type="primary"
-            plain
-            :loading="reminding"
-            data-testid="notice-remind"
-            @click="sendReminder"
+          <ActionGate
+            v-if="notice.status === 'PUBLISHED'"
+            page-code="notices"
+            action-key="engagement.notices.remind"
           >
-            催阅未读受众
-          </el-button>
-          <el-button
-            v-if="canExport"
-            :loading="exporting"
-            data-testid="notice-reads-export"
-            @click="exportReads"
-          >
-            导出阅读明细
-          </el-button>
+            <el-button
+              type="primary"
+              plain
+              :loading="reminding"
+              data-testid="notice-remind"
+              @click="sendReminder"
+            >
+              催阅未读受众
+            </el-button>
+          </ActionGate>
+          <ActionGate capability="engagement.notice.export">
+            <el-button
+              :loading="exporting"
+              data-testid="notice-reads-export"
+              @click="exportReads"
+            >
+              导出阅读明细
+            </el-button>
+          </ActionGate>
         </div>
 
         <p v-if="remindResult" class="notice-success" data-testid="notice-remind-result" role="status">
@@ -622,38 +821,39 @@ watch(
           </li>
         </ul>
 
-        <BusinessForm
-          v-if="canManage"
-          :model="templateFormModel"
-          :columns="1"
-          class="notice-template-form"
-          :loading="templateSaving"
-          @submit="saveTemplate"
-        >
-          <h3 class="notice-detail-section-title">追加新版本</h3>
-          <BusinessField label="模板代码" prop="templateCode">
-            <el-input v-model="templateCode" maxlength="64" data-testid="notice-template-code" placeholder="PAYROLL_REMINDER" />
-          </BusinessField>
-          <BusinessField label="模板名称" prop="templateName">
-            <el-input v-model="templateName" maxlength="160" data-testid="notice-template-name" />
-          </BusinessField>
-          <BusinessField label="模板正文" prop="templateBody">
-            <el-input
-              v-model="templateBody"
-              type="textarea"
-              :rows="4"
-              maxlength="20000"
-              data-testid="notice-template-body"
-            />
-          </BusinessField>
-          <BusinessField label="变量（逗号分隔）" prop="templateVariables">
-            <el-input v-model="templateVariables" data-testid="notice-template-variables" placeholder="period, amount" />
-          </BusinessField>
-          <p v-if="templateError" class="notice-error" data-testid="notice-template-error" role="alert">{{ templateError }}</p>
-          <el-button type="primary" native-type="submit" :loading="templateSaving" data-testid="notice-template-submit">
-            发布新版本
-          </el-button>
-        </BusinessForm>
+        <ActionGate page-code="notices" action-key="engagement.notice-templates.create">
+          <BusinessForm
+            :model="templateFormModel"
+            :columns="1"
+            class="notice-template-form"
+            :loading="templateSaving"
+            @submit="saveTemplate"
+          >
+            <h3 class="notice-detail-section-title">追加新版本</h3>
+            <BusinessField label="模板代码" prop="templateCode">
+              <el-input v-model="templateCode" maxlength="64" data-testid="notice-template-code" placeholder="PAYROLL_REMINDER" />
+            </BusinessField>
+            <BusinessField label="模板名称" prop="templateName">
+              <el-input v-model="templateName" maxlength="160" data-testid="notice-template-name" />
+            </BusinessField>
+            <BusinessField label="模板正文" prop="templateBody">
+              <el-input
+                v-model="templateBody"
+                type="textarea"
+                :rows="4"
+                maxlength="20000"
+                data-testid="notice-template-body"
+              />
+            </BusinessField>
+            <BusinessField label="变量（逗号分隔）" prop="templateVariables">
+              <el-input v-model="templateVariables" data-testid="notice-template-variables" placeholder="period, amount" />
+            </BusinessField>
+            <p v-if="templateError" class="notice-error" data-testid="notice-template-error" role="alert">{{ templateError }}</p>
+            <el-button type="primary" native-type="submit" :loading="templateSaving" data-testid="notice-template-submit">
+              发布新版本
+            </el-button>
+          </BusinessForm>
+        </ActionGate>
       </section>
     </div>
   </section>
@@ -703,9 +903,62 @@ watch(
   font-size: 12.5px;
 }
 
+.notice-lifecycle-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--v25-space-1);
+  color: var(--v25-text-secondary);
+  font-size: var(--v25-font-size-small);
+  font-weight: var(--v25-font-weight-heading);
+}
+
 .notice-detail-section-title {
-  margin: 0 0 8px;
-  font-size: 13px;
+  margin: 0 0 var(--v25-space-2);
+  color: var(--v25-text);
+  font-size: var(--v25-font-size-label);
+}
+
+.notice-revision-history {
+  margin-top: var(--v25-space-4);
+  padding-top: var(--v25-space-3);
+  border-top: 1px solid var(--v25-border);
+}
+
+.notice-revision-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v25-space-2);
+  padding: 0;
+  margin: var(--v25-space-2) 0 0;
+  list-style: none;
+}
+
+.notice-revision-list > li {
+  padding: var(--v25-space-2);
+  background: var(--v25-surface-muted);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
+}
+
+.notice-revision-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v25-space-2);
+  align-items: center;
+}
+
+.notice-revision-list__title {
+  margin: var(--v25-space-1) 0;
+  color: var(--v25-text);
+  font-size: var(--v25-font-size-base);
+}
+
+.notice-revision-current {
+  padding: 0 var(--v25-space-1);
+  color: var(--v25-success);
+  font-size: var(--v25-font-size-small);
+  background: var(--v25-success-soft);
+  border-radius: var(--v25-radius-control);
 }
 
 .notice-detail-actions {
@@ -785,12 +1038,12 @@ watch(
 }
 
 .notice-ack {
-  padding: 3px 9px;
-  color: #1d5b43;
-  font-size: 11px;
-  background: #f1faf5;
-  border: 1px solid #bfe3d0;
-  border-radius: 999px;
+  padding: var(--v25-space-1) var(--v25-space-2);
+  color: var(--v25-success);
+  font-size: var(--v25-font-size-small);
+  background: var(--v25-success-soft);
+  border: 1px solid var(--v25-border);
+  border-radius: var(--v25-radius-card);
 }
 
 .notice-export-table {
@@ -813,21 +1066,21 @@ watch(
 }
 
 .notice-success {
-  color: #1d5b43;
-  background: #f1faf5;
-  border: 1px solid #bfe3d0;
+  color: var(--v25-success);
+  background: var(--v25-success-soft);
+  border: 1px solid var(--v25-border);
 }
 
 .notice-error {
-  color: #8a2c2c;
-  background: #fff4f2;
-  border: 1px solid #f0c7c0;
+  color: var(--v25-danger);
+  background: var(--v25-danger-soft);
+  border: 1px solid var(--v25-border);
 }
 
 .plain-chip--warning {
-  color: #8a5a00;
-  background: #fff6e5;
-  border-color: #ead49f;
+  color: var(--v25-warning);
+  background: var(--v25-warning-soft);
+  border-color: var(--v25-border);
 }
 
 @media (max-width: 720px) {

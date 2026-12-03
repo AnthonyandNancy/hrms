@@ -87,6 +87,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
         ])->assertCreated()
             ->assertJsonPath('data.audienceCount', 0);
         $noticeId = (int) $created->json('data.id');
+        $this->publishNoticeFixture($noticeId);
 
         $this->assertSame(0, NoticeAudienceSnapshot::query()->where('notice_id', $noticeId)->count());
         $this->assertSame(0, Notification::query()->where('type', 'NOTICE_PUBLISHED')->count());
@@ -95,7 +96,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
 
         $this->actAs($member->id);
         $listed = $this->getJson('/v1/engagement/notices')->assertOk();
-        $this->assertNotContains($noticeId, array_column($listed->json('data'), 'id'), json_encode($listed->json('data'), JSON_THROW_ON_ERROR));
+        $this->assertNotContains($noticeId, array_column($listed->json('data.items'), 'id'), json_encode($listed->json('data'), JSON_THROW_ON_ERROR));
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertNotFound();
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
@@ -142,6 +143,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 0)->json('data.id');
+        $this->publishNoticeFixture($noticeId);
 
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/archive', ['reason' => 'Synthetic empty-snapshot archive.'], [
             'Idempotency-Key' => 'v27-empty-snapshot-archive',
@@ -218,6 +220,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
+        $this->publishNoticeFixture($noticeId);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->get()
@@ -258,6 +261,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
+        $this->publishNoticeFixture($noticeId);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->orderBy('user_id')
@@ -325,6 +329,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 1)->json('data.id');
+        $this->publishNoticeFixture($noticeId);
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
             ->get()
@@ -372,6 +377,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->assertJsonPath('data.audienceCount', 0)->json('data.id');
+        $this->publishNoticeFixture($noticeId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/retract', [], [
             'Idempotency-Key' => 'v27-empty-snapshot-retract',
         ])->assertOk()->assertJsonPath('data.status', 'RETRACTED');
@@ -457,6 +463,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeFixture($noticeId);
         Notice::query()->whereKey($noticeId)->update(['status' => Notice::STATUS_APPROVED]);
 
         $resolutionTransactionLevels = [];
@@ -501,6 +508,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeFixture($noticeId);
 
         $snapshotBefore = NoticeAudienceSnapshot::query()
             ->where('notice_id', $noticeId)
@@ -557,6 +565,7 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeFixture($noticeId);
 
         $this->actAs($recipient->id, $fixture['employment_a_id']);
         $this->getJson('/v1/engagement/notices/'.$noticeId)->assertOk();
@@ -671,5 +680,22 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'auth_version' => 3,
             'reason' => 'Synthetic test binding',
         ]);
+    }
+
+    private function publishNoticeFixture(int $noticeId): void
+    {
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR admin', 'purpose' => 'V27 notice fixture', 'status' => 'ACTIVE'],
+        );
+        $managerId = (int) Notice::query()->whereKey($noticeId)->value('created_by');
+        $manager = User::query()->findOrFail($managerId);
+        UserRole::query()->firstOrCreate(
+            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
+            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
+        );
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/submit', [], ['Idempotency-Key' => 'v27-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/decision', ['action' => 'APPROVE', 'comment' => 'Synthetic V27 approval.'], ['Idempotency-Key' => 'v27-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/publish', [], ['Idempotency-Key' => 'v27-publish-'.bin2hex(random_bytes(4))])->assertOk();
     }
 }

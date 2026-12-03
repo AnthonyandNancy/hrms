@@ -7,6 +7,7 @@ namespace App\Modules\Engagement\Services;
 use App\Modules\Engagement\Contracts\NoticeWorkspaceDirectory;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAcknowledgement;
+use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Shared\Time\Clock;
 
 /**
@@ -31,6 +32,9 @@ final class EloquentNoticeWorkspaceDirectory implements NoticeWorkspaceDirectory
             ->all();
 
         $notices = Notice::query()
+            ->whereIn('id', NoticeAggregate::query()
+                ->whereNull('trashed_at')
+                ->select('current_revision_id'))
             ->where('status', Notice::STATUS_PUBLISHED)
             ->where('publish_at', '<=', $this->clock->now())
             ->whereIn('id', static fn ($query) => $query

@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
+import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -9,8 +10,6 @@ import type {
   DashboardSnapshot,
   ExportJob,
   MetricCardMetric,
-  Notice,
-  NoticeListResult,
   OrgUnitOption,
   ReportDefinition,
   ReportResult,
@@ -18,18 +17,12 @@ import type {
 import MetricCard from '@/modules/reporting/components/MetricCard.vue'
 import ExportPanel from '@/modules/reporting/components/ExportPanel.vue'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
+import type { Notice, NoticeListResult } from '@/modules/reporting/components/noticeApi'
 import DashboardPage from '@/modules/reporting/pages/DashboardPage.vue'
 import ReportsPage from '@/modules/reporting/pages/ReportsPage.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
-
-type EmitHost = { $emit: (event: string, ...args: unknown[]) => void }
-
-function emitFrom(host: unknown, event: string, ...args: unknown[]): void {
-  ;const vm = (host as { vm?: unknown }).vm ?? host
-  ;(vm as EmitHost).$emit(event, ...args)
-}
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -47,6 +40,34 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+// Element Plus selects are rendered as labelled native controls so notice
+// draft tests do not depend on popper teleports or ElSelect's jsdom render loop.
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number, Array], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const target = event.target as HTMLSelectElement
+        const value = target.multiple
+          ? Array.from(target.selectedOptions).map((option) => option.value)
+          : target.value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :multiple="Array.isArray(modelValue)" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
+
 function useCapabilities(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -54,7 +75,19 @@ function useCapabilities(capabilities: string[]): void {
     status: 'authenticated',
     capabilities,
     pageActions: {
-      notices: ['engagementNoticesAcknowledge'],
+      notices: [
+        'engagementNoticesAcknowledge',
+        'engagement.notices.create',
+        'engagement.notices.update',
+        'engagement.notices.create-revision',
+        'engagement.notices.submit',
+        'engagement.notices.publish-approved',
+        'engagement.notices.archive',
+        'engagement.notices.restore',
+        'engagement.notices.trash',
+        'engagement.notices.restore-trash',
+        'engagement.notices.retract',
+      ],
       reports: ['reportingExportsStore', 'reportingRun'],
     },
   })
@@ -79,10 +112,12 @@ async function mountWithSession(component: object, capabilities: string[], optio
   })
   await router.push('/dashboard')
   await router.isReady()
-  return mount(component, {
+  const wrapper = mount(component, {
     global: { plugins: [ElementPlus, router] },
     ...options,
   })
+  await flushPromises()
+  return wrapper
 }
 
 function metric(overrides: Partial<MetricCardMetric> = {}): MetricCardMetric {
@@ -227,9 +262,15 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     summary: '本月薪酬将在 11 月 28 日发放。',
     body: ['本月薪酬将在 11 月 28 日发放。', '如有疑问请联系人力资源部。'],
     status: 'PUBLISHED',
+    storedStatus: 'PUBLISHED',
     audience: 'ALL',
     audienceLabel: '全体员工',
     orgUnitIds: [],
+    roleCodes: [],
+    logicalId: 42,
+    revisionNo: 1,
+    previousRevisionId: null,
+    isCurrent: true,
     publishedAt: '2026-11-24T02:00:00Z',
     authorName: null,
     requiresAck: true,
@@ -244,6 +285,8 @@ const ORG_UNITS: OrgUnitOption[] = [
   { id: 1, parentId: null, name: '澄明科技', label: '澄明科技' },
   { id: 12, parentId: 1, name: '人力资源部', label: '　人力资源部' },
 ]
+
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   resource.get.mockReset()
@@ -523,12 +566,15 @@ describe('reporting workspace', () => {
     const list: NoticeListResult = {
       items: [unread, alreadyAcknowledged],
       total: 2,
+      page: 1,
+      pageSize: 20,
       partial: false,
       partialReason: null,
     }
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/engagement/notices') return Promise.resolve(list)
       if (path === '/v1/engagement/notices/42') return Promise.resolve(unread)
+      if (path === '/v1/engagement/notices/42/revisions') return Promise.resolve({ items: [unread], total: 1 })
       if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
       return Promise.reject(new Error(`Unexpected path ${path}`))
     })
@@ -539,12 +585,12 @@ describe('reporting workspace', () => {
 
     expect(wrapper.text()).toContain('十一月薪酬发放安排')
     expect(wrapper.text()).toContain('已确认')
-    expect(wrapper.findAll('[data-testid="notice-acknowledged"]')).toHaveLength(1)
+    expect(wrapper.findAll('.notices-page__ack')).toHaveLength(2)
 
     await wrapper.get('[data-testid="notice-detail-42"]').trigger('click')
     await flushPromises()
     expect(resource.get).toHaveBeenCalledWith('/v1/engagement/notices/42')
-    expect(wrapper.get('[data-testid="notice-detail"]').text()).toContain('本月薪酬将在 11 月 28 日发放')
+    expect(wrapper.get('[data-testid="notice-detail-overlay"]').text()).toContain('本月薪酬将在 11 月 28 日发放')
 
     await wrapper.get('[data-testid="notice-acknowledge-42"]').trigger('click')
     await flushPromises()
@@ -555,72 +601,68 @@ describe('reporting workspace', () => {
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
     expect(wrapper.get('[data-testid="notice-detail-acknowledged"]').text()).toContain('已确认')
-    expect(wrapper.findAll('[data-testid="notice-acknowledged"]')).toHaveLength(2)
+    expect(wrapper.findAll('.notices-page__ack')).toHaveLength(2)
   })
 
-  it('requires an explicit confirmation before the notice composer publishes', async () => {
+  it('saves a notice draft explicitly without publishing', async () => {
     resource.post.mockResolvedValue(notice({
       id: 77,
       title: '新的合成公告',
+      status: 'DRAFT',
+      storedStatus: 'DRAFT',
       audience: 'ORG',
       audienceLabel: '人力资源部',
       orgUnitIds: [12],
     }))
 
     const wrapper = await mountWithSession(NoticeComposer, ['engagement.notice.manage'], {
-      props: { orgUnits: ORG_UNITS },
+      props: { open: true, orgUnits: ORG_UNITS },
+      global: {
+        plugins: [ElementPlus],
+        stubs: {
+          teleport: true,
+          ElSelect: NativeSelectStub,
+          ElOption: NativeOptionStub,
+        },
+      },
     })
+    await flushPromises()
 
     await wrapper.get('[data-testid="notice-title"]').setValue('新的合成公告')
     await wrapper.get('[data-testid="notice-body"]').setValue('这是一条至少十个字的合成公告正文。')
-    const audienceSelect = wrapper.findComponent('[data-testid="notice-audience"]')
-    emitFrom(audienceSelect, 'update:modelValue', 'ORG')
-    emitFrom(audienceSelect, 'change', 'ORG')
+    await wrapper.get('[data-testid="notice-audience"]').setValue('ORG')
+    await wrapper.get('[data-testid="notice-org-unit"]').setValue('12')
     await flushPromises()
-    const orgSelect = wrapper.findComponent('[data-testid="notice-org-unit"]')
-    emitFrom(orgSelect, 'update:modelValue', 12)
-    emitFrom(orgSelect, 'change', 12)
-    const ackCheckbox = wrapper.findComponent('[data-testid="notice-requires-ack"]')
-    emitFrom(ackCheckbox, 'update:modelValue', true)
-    await wrapper.get('[data-testid="notice-publish"]').trigger('click')
-    await flushPromises()
-
-    // The confirmation step may perform one audience-preview POST, but it must
-    // not create the notice until the operator confirms explicitly.
-    expect(resource.post).not.toHaveBeenCalledWith(
-      '/v1/engagement/notices',
-      expect.anything(),
-      expect.anything(),
-    )
-    expect(wrapper.get('[data-testid="notice-confirm"]').text()).toContain('确认发布公告')
-    expect(wrapper.get('[data-testid="notice-confirm"]').text()).toContain('人力资源部')
-
-    await wrapper.get('[data-testid="notice-confirm-publish"]').trigger('click')
+    await wrapper.get('[data-testid="notice-save-draft"]').trigger('click')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/engagement/notices',
-      {
+      expect.objectContaining({
         title: '新的合成公告',
         body: '这是一条至少十个字的合成公告正文。',
         audience: 'ORG',
         audienceLabel: '人力资源部',
         orgUnitIds: [12],
         requiresAck: true,
-        approvalRequired: false,
-      },
+      }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    expect(wrapper.text()).toContain('公告已发布')
-    expect(wrapper.emitted('created')).toHaveLength(1)
+    expect(resource.post).not.toHaveBeenCalledWith(
+      '/v1/engagement/notices/77/publish',
+      expect.anything(),
+      expect.anything(),
+    )
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    expect(wrapper.emitted('created')).toBeUndefined()
   })
 
   it('shows a Chinese forbidden state and no fake notices without notice read', async () => {
     const wrapper = await mountWithSession(NoticesPage, [])
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="notices-forbidden"]').text()).toContain('无权查看公告')
-    expect(wrapper.findAll('[data-testid="notice-item"]')).toHaveLength(0)
+    expect(wrapper.get('[data-testid="page-shell-forbidden"]').text()).toContain('没有访问此页面的权限')
+    expect(wrapper.findAll('[data-testid^="notice-item-"]')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('engagement.notice.read')
     expect(resource.get).not.toHaveBeenCalled()
   })

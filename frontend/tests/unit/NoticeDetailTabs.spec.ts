@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -75,10 +75,15 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     summary: '合成公告摘要。',
     body: ['合成公告摘要。', '合成公告正文。'],
     status: 'DRAFT',
+    storedStatus: 'DRAFT',
     audience: 'ALL',
     audienceLabel: '全体员工',
     orgUnitIds: [],
     roleCodes: [],
+    logicalId: 7,
+    revisionNo: 1,
+    previousRevisionId: null,
+    isCurrent: true,
     publishedAt: '2026-11-27T01:00:00Z',
     retractedAt: null,
     expiresAt: null,
@@ -102,7 +107,20 @@ async function mountNotices(capabilities: string[], path = '/notices?notice=7&ta
   useSessionStore().$patch({
     status: 'authenticated',
     capabilities,
-    pageActions: { notices: ['engagementNoticesAcknowledge'] },
+    pageActions: {
+      notices: [
+        'engagementNoticesAcknowledge',
+        'engagement.notices.update',
+        'engagement.notices.submit',
+        'engagement.notices.publish-approved',
+        'engagement.notices.archive',
+        'engagement.notices.restore',
+        'engagement.notices.retract',
+        'engagement.notices.trash',
+        'engagement.notices.restore-trash',
+        'engagement.notices.create-revision',
+      ],
+    },
   })
   await router.push(path)
   await router.isReady()
@@ -120,6 +138,8 @@ async function mountNotices(capabilities: string[], path = '/notices?notice=7&ta
   })
 }
 
+enableAutoUnmount(afterEach)
+
 beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
@@ -130,6 +150,7 @@ describe('notice detail five tabs', () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/engagement/notices') return Promise.resolve({ items: [notice()], total: 1, partial: false, partial_reason: null })
       if (path === '/v1/engagement/notices/7') return Promise.resolve(notice())
+      if (path === '/v1/engagement/notices/7/revisions') return Promise.resolve({ items: [notice()], total: 1 })
       if (path === '/v1/cases/31') return Promise.resolve({ id: 31, is_awaiting_me: true, decision_context: { is_awaiting_me: true } })
       if (path === '/v1/org-units/tree') return Promise.resolve({ items: [] })
       if (path === '/v1/roles') return Promise.resolve({ roles: [] })
@@ -157,7 +178,8 @@ describe('notice detail five tabs', () => {
   it('renders reads and template versions from real endpoints', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/engagement/notices') return Promise.resolve({ items: [notice({ status: 'PUBLISHED' })], total: 1, partial: false, partial_reason: null })
-      if (path === '/v1/engagement/notices/7') return Promise.resolve(notice({ status: 'PUBLISHED' }))
+      if (path === '/v1/engagement/notices/7') return Promise.resolve(notice({ status: 'PUBLISHED', storedStatus: 'PUBLISHED' }))
+      if (path === '/v1/engagement/notices/7/revisions') return Promise.resolve({ items: [notice({ status: 'PUBLISHED', storedStatus: 'PUBLISHED' })], total: 1 })
       if (path === '/v1/engagement/notices/7/reads') {
         return Promise.resolve({
           items: [{ user_id: 11, acknowledged_at: '2026-11-27T02:00:00Z', employment_id: 1, employee_no: 'E-A', display_name: '合成员工' }],

@@ -1,4 +1,4 @@
-import { resourceGet, resourcePost } from '@/api/resourceClient'
+import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
 
 /**
  * M18 notice transport boundary.
@@ -16,10 +16,15 @@ export type Notice = {
   summary: string
   body: string[]
   status: string
+  storedStatus: string
   audience: string
   audienceLabel: string
   orgUnitIds: number[]
   roleCodes?: string[]
+  logicalId: number | null
+  revisionNo: number
+  previousRevisionId: number | null
+  isCurrent: boolean
   publishedAt: string | null
   retractedAt?: string | null
   expiresAt?: string | null
@@ -38,15 +43,13 @@ export type Notice = {
 export type NoticeListResult = {
   items: Notice[]
   total: number
+  page: number
+  pageSize: number
   partial: boolean
   partialReason: string | null
 }
 
-export type NoticeAudience = 'ALL' | 'ORG' | 'ROLE'
-
-export type NoticeDetailTab = 'content' | 'approval' | 'audience' | 'reads' | 'templates'
-
-export type PublishNoticeInput = {
+export type NoticeDraftInput = {
   title: string
   body: string
   audience: NoticeAudience
@@ -54,9 +57,13 @@ export type PublishNoticeInput = {
   orgUnitIds?: number[]
   roleCodes?: string[]
   requiresAck: boolean
-  approvalRequired?: boolean
   expiresAt?: string | null
+  templateCode?: string | null
 }
+
+export type NoticeAudience = 'ALL' | 'ORG' | 'ROLE'
+
+export type NoticeDetailTab = 'content' | 'approval' | 'audience' | 'reads' | 'templates'
 
 export type NoticeAudiencePreview = {
   audienceType: string
@@ -223,10 +230,15 @@ function normaliseNotice(raw: unknown): Notice | null {
     summary: text(raw.summary),
     body,
     status: text(raw.status).toUpperCase(),
+    storedStatus: text(raw.storedStatus, text(raw.status)).toUpperCase(),
     audience: text(raw.audience, 'ALL').toUpperCase(),
     audienceLabel: text(raw.audienceLabel),
-    orgUnitIds: numberList(raw.orgUnitIds),
-    roleCodes: stringList(raw.roleCodes),
+    orgUnitIds: numberList(raw.orgUnitIds ?? raw.org_unit_ids),
+    roleCodes: stringList(raw.roleCodes ?? raw.role_codes),
+    logicalId: nullableInteger(raw.logicalId ?? raw.aggregate_id ?? raw.aggregateId),
+    revisionNo: integer(raw.revisionNo ?? raw.revision_no, 1),
+    previousRevisionId: nullableInteger(raw.previousRevisionId ?? raw.previous_revision_id),
+    isCurrent: raw.isCurrent === true || raw.is_current === true,
     publishedAt: nullableText(raw.publishedAt),
     retractedAt: nullableText(raw.retractedAt),
     expiresAt: nullableText(raw.expiresAt),
@@ -239,7 +251,7 @@ function normaliseNotice(raw: unknown): Notice | null {
     approvedAt: nullableText(raw.approvedAt),
     archivedAt: nullableText(raw.archivedAt),
     templateCode: nullableText(raw.templateCode),
-    templateVersion: nullableInteger(raw.templateVersion),
+    templateVersion: nullableInteger(raw.templateVersion ?? raw.template_version),
   }
 }
 
@@ -261,9 +273,15 @@ export function audienceText(notice: Pick<Notice, 'audience' | 'audienceLabel'>)
 }
 
 export async function listNotices(
-  filter: 'all' | 'unread' | 'acknowledged' | 'managed' = 'all',
+  filter: 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash' = 'all',
+  page = 1,
+  pageSize = 20,
 ): Promise<NoticeListResult> {
-  const raw = await resourceGet<unknown>('/v1/engagement/notices', { filter })
+  const raw = await resourceGet<unknown>('/v1/engagement/notices', {
+    filter,
+    page,
+    page_size: pageSize,
+  })
   const payload = isRecord(raw) ? raw : null
   const rawItems = Array.isArray(raw)
     ? raw
@@ -277,9 +295,93 @@ export async function listNotices(
   return {
     items,
     total: payload !== null ? integer(payload.total, items.length) : items.length,
+    page: payload !== null ? integer(payload.page, page) : page,
+    pageSize: payload !== null ? integer(payload.page_size ?? payload.pageSize, pageSize) : pageSize,
     partial: payload !== null && payload.partial === true,
     partialReason: payload !== null ? nullableText(payload.partial_reason) : null,
   }
+}
+
+function draftPayload(input: NoticeDraftInput): RawRecord {
+  const payload: RawRecord = {
+    title: input.title,
+    body: input.body,
+    audience: input.audience,
+    audienceLabel: input.audienceLabel,
+    requiresAck: input.requiresAck,
+  }
+  if (input.audience === 'ORG') payload.orgUnitIds = [...(input.orgUnitIds ?? [])]
+  if (input.audience === 'ROLE') payload.roleCodes = [...(input.roleCodes ?? [])]
+  if (input.expiresAt !== undefined && input.expiresAt !== null && input.expiresAt !== '') {
+    payload.expiresAt = input.expiresAt
+  }
+  if (input.templateCode !== undefined && input.templateCode !== null && input.templateCode !== '') {
+    payload.template_code = input.templateCode
+  }
+  return payload
+}
+
+export async function createDraft(input: NoticeDraftInput): Promise<Notice> {
+  const raw = await resourcePost<unknown>(
+    '/v1/engagement/notices',
+    draftPayload(input),
+    { idempotencyKey: idempotencyKey('notice-draft-create') },
+  )
+  const notice = normaliseNotice(raw)
+  if (notice === null) throw new TypeError('公告草稿接口未返回有效记录。')
+  return notice
+}
+
+export async function updateDraft(id: number, input: NoticeDraftInput): Promise<Notice> {
+  const raw = await resourcePatch<unknown>(
+    `/v1/engagement/notices/${id}`,
+    draftPayload(input),
+    { idempotencyKey: idempotencyKey('notice-draft-update') },
+  )
+  const notice = normaliseNotice(raw)
+  if (notice === null) throw new TypeError('公告草稿更新接口未返回有效记录。')
+  return notice
+}
+
+export async function createNextRevision(id: number): Promise<Notice> {
+  const raw = await resourcePost<unknown>(
+    `/v1/engagement/notices/${id}/revisions`,
+    {},
+    { idempotencyKey: idempotencyKey('notice-revision-create') },
+  )
+  const notice = normaliseNotice(raw)
+  if (notice === null) throw new TypeError('公告下一版本接口未返回有效记录。')
+  return notice
+}
+
+export async function listRevisions(id: number): Promise<Notice[]> {
+  const raw = await resourceGet<unknown>(`/v1/engagement/notices/${id}/revisions`)
+  const payload = isRecord(raw) ? raw : {}
+  const items = Array.isArray(raw) ? raw : Array.isArray(payload.items) ? payload.items : []
+  return items
+    .map(normaliseNotice)
+    .filter((notice): notice is Notice => notice !== null)
+}
+
+export async function trashNotice(id: number, reason = ''): Promise<Notice> {
+  const raw = await resourceDelete<unknown>(`/v1/engagement/notices/${id}`, {
+    body: reason === '' ? {} : { reason },
+    idempotencyKey: idempotencyKey('notice-trash'),
+  })
+  const notice = normaliseNotice(raw)
+  if (notice === null) throw new TypeError('公告回收站接口未返回有效记录。')
+  return notice
+}
+
+export async function restoreTrashNotice(id: number): Promise<Notice> {
+  const raw = await resourcePost<unknown>(
+    `/v1/engagement/notices/${id}/restore-trash`,
+    {},
+    { idempotencyKey: idempotencyKey('notice-trash-restore') },
+  )
+  const notice = normaliseNotice(raw)
+  if (notice === null) throw new TypeError('公告回收站恢复接口未返回有效记录。')
+  return notice
 }
 
 export async function getNotice(id: number): Promise<Notice> {
@@ -322,38 +424,14 @@ export async function restoreNotice(id: number, reason: string): Promise<Notice>
   return notice
 }
 
-export async function publishNotice(input: PublishNoticeInput): Promise<Notice> {
-  const payload: RawRecord = {
-    title: input.title,
-    body: input.body,
-    audience: input.audience,
-    audienceLabel: input.audienceLabel,
-    requiresAck: input.requiresAck,
-  }
-  if (input.audience === 'ORG' && input.orgUnitIds !== undefined) {
-    payload.orgUnitIds = [...input.orgUnitIds]
-  }
-  if (input.audience === 'ROLE' && input.roleCodes !== undefined) {
-    payload.roleCodes = [...input.roleCodes]
-  }
-  payload.approvalRequired = input.approvalRequired === true
-  if (input.expiresAt !== undefined && input.expiresAt !== null && input.expiresAt !== '') {
-    payload.expiresAt = input.expiresAt
-  }
-  if (input.audience === 'ROLE' && input.roleCodes !== undefined) {
-    payload.roleCodes = [...input.roleCodes]
-  }
-  if (input.approvalRequired !== undefined) {
-    payload.approvalRequired = input.approvalRequired
-  }
-
+export async function retractNotice(id: number): Promise<Notice> {
   const raw = await resourcePost<unknown>(
-    '/v1/engagement/notices',
-    payload,
-    { idempotencyKey: idempotencyKey('notice-publish') },
+    `/v1/engagement/notices/${id}/retract`,
+    {},
+    { idempotencyKey: idempotencyKey('notice-retract') },
   )
   const notice = normaliseNotice(raw)
-  if (notice === null) throw new TypeError('公告发布接口未返回有效记录。')
+  if (notice === null) throw new TypeError('公告撤回接口未返回有效记录。')
   return notice
 }
 
