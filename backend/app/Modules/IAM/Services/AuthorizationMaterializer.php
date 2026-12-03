@@ -371,7 +371,9 @@ final class AuthorizationMaterializer
             (string) $row['field_profile'],
             (string) $row['purpose_code'],
             CarbonImmutable::parse((string) $row['valid_from'])->format('Y-m-d H:i:s'),
-            CarbonImmutable::parse((string) $row['valid_to'])->format('Y-m-d H:i:s'),
+            $row['valid_to'] === null
+                ? 'NULL'
+                : CarbonImmutable::parse((string) $row['valid_to'])->format('Y-m-d H:i:s'),
         ]);
     }
 
@@ -386,7 +388,7 @@ final class AuthorizationMaterializer
             (string) $binding->field_profile,
             (string) $binding->purpose_code,
             $binding->valid_from->format('Y-m-d H:i:s'),
-            $binding->valid_to->format('Y-m-d H:i:s'),
+            $binding->valid_to?->format('Y-m-d H:i:s') ?? 'NULL',
         ]);
     }
 

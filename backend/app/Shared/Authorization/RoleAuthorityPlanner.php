@@ -22,8 +22,6 @@ use Illuminate\Support\Collection;
  */
 final class RoleAuthorityPlanner
 {
-    private const OPEN_ENDED_VALID_TO = '2038-01-19 03:14:06';
-
     public function __construct(private readonly Clock $clock) {}
 
     /**
@@ -153,14 +151,22 @@ final class RoleAuthorityPlanner
                     $existing = $rows[$persistenceKey];
                     $newRank = FieldProfile::from((string) $row['field_profile'])->rank();
                     $existingRank = FieldProfile::from((string) $existing['field_profile'])->rank();
-                    $newValidTo = CarbonImmutable::parse((string) $row['valid_to']);
-                    $existingValidTo = CarbonImmutable::parse((string) $existing['valid_to']);
+                    $newValidTo = $row['valid_to'] === null
+                        ? null
+                        : CarbonImmutable::parse((string) $row['valid_to']);
+                    $existingValidTo = $existing['valid_to'] === null
+                        ? null
+                        : CarbonImmutable::parse((string) $existing['valid_to']);
 
                     // authority_bindings' unique key excludes field_profile
                     // and valid_to. Keep the widest profile, then the later
-                    // end of the validity window, deterministically.
+                    // end of the validity window, deterministically. NULL is
+                    // later than any concrete timestamp because it never ends.
+                    $newIsLater = $newValidTo === null
+                        || ($existingValidTo !== null && $newValidTo->greaterThan($existingValidTo));
+
                     if ($newRank > $existingRank
-                        || ($newRank === $existingRank && $newValidTo->greaterThan($existingValidTo))) {
+                        || ($newRank === $existingRank && $newIsLater)) {
                         $rows[$persistenceKey] = $row;
                     }
                 }
@@ -241,13 +247,13 @@ final class RoleAuthorityPlanner
     }
 
     /**
-     * @return array{from: CarbonImmutable, to: CarbonImmutable}|null
+     * @return array{from: CarbonImmutable, to: CarbonImmutable|null}|null
      */
     private function validityWindow(UserRole $userRole): ?array
     {
         $from = CarbonImmutable::parse((string) $userRole->valid_from);
         $to = $userRole->valid_to === null
-            ? CarbonImmutable::parse(self::OPEN_ENDED_VALID_TO, 'UTC')
+            ? null
             : CarbonImmutable::parse((string) $userRole->valid_to);
         $role = $userRole->role;
 
@@ -255,12 +261,13 @@ final class RoleAuthorityPlanner
             $expiryDate = CarbonImmutable::parse((string) $role->expires_at)->utc()->toDateString();
             $expiry = CarbonImmutable::parse($expiryDate.' 00:00:00', 'UTC');
 
-            if ($expiry->lessThan($to)) {
+            // A role expiry bounds an otherwise open-ended assignment.
+            if ($to === null || $expiry->lessThan($to)) {
                 $to = $expiry;
             }
         }
 
-        if ($to->lessThanOrEqualTo($from)) {
+        if ($to !== null && $to->lessThanOrEqualTo($from)) {
             return null;
         }
 

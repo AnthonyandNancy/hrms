@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $source_binding_key
  * @property int $auth_version
  * @property \Carbon\CarbonImmutable $valid_from
- * @property \Carbon\CarbonImmutable $valid_to
+ * @property \Carbon\CarbonImmutable|null $valid_to
  * @property \Carbon\CarbonImmutable|null $last_used_at
  * @property \Carbon\CarbonImmutable|null $created_at
  */

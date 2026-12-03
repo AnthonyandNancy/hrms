@@ -40,6 +40,16 @@ class AuthorityBindingFactory extends Factory
         ];
     }
 
+    /**
+     * A grant with no end date. Storage keeps NULL, not a 2038 sentinel.
+     */
+    public function openEnded(): static
+    {
+        return $this->state(fn (): array => [
+            'valid_to' => null,
+        ]);
+    }
+
     public function forPrincipal(int $userId, int $authVersion = 1): static
     {
         return $this->state(fn (): array => [
