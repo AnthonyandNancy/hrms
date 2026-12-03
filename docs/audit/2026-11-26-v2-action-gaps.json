@@ -31,12 +31,12 @@
         "POST /v1/auth/mfa/challenge"
       ],
       "registeredPages": 38,
-      "pageActions": 201,
-      "uniquePageActionApis": 196,
-      "serviceActions": 50,
-      "writeGaps": 50,
+      "pageActions": 206,
+      "uniquePageActionApis": 201,
+      "serviceActions": 49,
+      "writeGaps": 49,
       "capabilityGaps": 0,
-      "dispositionRows": 251
+      "dispositionRows": 255
     }
   },
   "dispositionArtifact": "docs/implementation/v27/action-disposition.csv",
@@ -167,12 +167,6 @@
       "reason": "当前无前端调用，保留 owner/API；MovementDetailPage 仅管理生命周期 Case，未直接调用法人转移端点。",
       "owner": "Volume 3 Task 7",
       "disposition": "SERVICE_ACTION"
-    },
-    {
-      "api": "POST /v1/engagement/notices/{notice}/retract",
-      "reason": "当前无前端调用，保留 owner/API；公告撤回入口尚未开放。",
-      "owner": "Volume 3 Task 16",
-      "disposition": "NO_UI"
     },
     {
       "api": "POST /v1/leave/requests",

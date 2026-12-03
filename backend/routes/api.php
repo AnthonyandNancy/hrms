@@ -943,13 +943,17 @@ Route::prefix('engagement')->middleware('auth.session')->group(function (): void
     Route::post('/notices', [NoticeController::class, 'store'])
         ->middleware('capability:engagement.notice.manage,COMPANY')
         ->name('engagement.notices.store');
+    Route::patch('/notices/{notice}', [NoticeController::class, 'update'])
+        ->whereNumber('notice')
+        ->middleware('capability:engagement.notice.manage,COMPANY')
+        ->name('engagement.notices.update');
     Route::post('/notices/{notice}/acknowledge', [NoticeController::class, 'acknowledge'])
         ->whereNumber('notice')
         ->middleware('capability:engagement.notice.read')
         ->name('engagement.notices.acknowledge');
     Route::post('/notices/{notice}/retract', [NoticeController::class, 'retract'])
         ->whereNumber('notice')
-        ->middleware('capability:engagement.notice.manage,COMPANY')
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY'])
         ->name('engagement.notices.retract');
 
     // Notice approval is a Workflow Case decision, never a status write.
@@ -959,12 +963,20 @@ Route::prefix('engagement')->middleware('auth.session')->group(function (): void
         ->name('engagement.notices.submit');
     Route::post('/notices/{notice}/decision', [NoticeGovernanceController::class, 'decision'])
         ->whereNumber('notice')
-        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY'])
         ->name('engagement.notices.decision');
     Route::post('/notices/{notice}/publish', [NoticeGovernanceController::class, 'publish'])
         ->whereNumber('notice')
-        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:engagement.notice.publish,COMPANY'])
         ->name('engagement.notices.publish');
+    Route::post('/notices/{notice}/revisions', [NoticeGovernanceController::class, 'createRevision'])
+        ->whereNumber('notice')
+        ->middleware('capability:engagement.notice.manage')
+        ->name('engagement.notices.revisions.store');
+    Route::get('/notices/{notice}/revisions', [NoticeGovernanceController::class, 'revisions'])
+        ->whereNumber('notice')
+        ->middleware('capability:engagement.notice.read')
+        ->name('engagement.notices.revisions.index');
     Route::get('/notices/{notice}/audience', [NoticeGovernanceController::class, 'audience'])
         ->whereNumber('notice')
         ->middleware('capability:engagement.notice.manage')
@@ -997,6 +1009,14 @@ Route::prefix('engagement')->middleware('auth.session')->group(function (): void
         ->whereNumber('notice')
         ->middleware('capability:engagement.notice.manage')
         ->name('engagement.notices.archive');
+    Route::delete('/notices/{notice}', [NoticeGovernanceController::class, 'trash'])
+        ->whereNumber('notice')
+        ->middleware('capability:engagement.notice.manage')
+        ->name('engagement.notices.trash');
+    Route::post('/notices/{notice}/restore-trash', [NoticeGovernanceController::class, 'restoreTrash'])
+        ->whereNumber('notice')
+        ->middleware('capability:engagement.notice.manage')
+        ->name('engagement.notices.trash.restore');
     Route::post('/notices/{notice}/restore', [NoticeGovernanceController::class, 'restore'])
         ->whereNumber('notice')
         ->middleware('capability:engagement.notice.manage')

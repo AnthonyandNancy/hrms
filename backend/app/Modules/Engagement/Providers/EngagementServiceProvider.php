@@ -73,7 +73,6 @@ final class EngagementServiceProvider extends ServiceProvider
         $this->app->bind(NoticeService::class, fn ($app): NoticeService => new NoticeService(
             $app->make(NoticeAudienceService::class),
             $app->make(NoticeAccessPolicy::class),
-            $app->make(NotificationService::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
         ));

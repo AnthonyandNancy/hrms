@@ -102,11 +102,11 @@
 | 81 | `POST` | `/v1/employments/{employment_id}/transfer` | `people.employee.manage` | `—` | legacy | E3 |
 | 82 | `GET` | `/v1/engagement/notice-templates` | `engagement.notice.read` | `—` | kernel | — |
 | 83 | `POST` | `/v1/engagement/notice-templates` | `engagement.notice.manage` | `—` | kernel | — |
-| 84 | `GET` | `/v1/engagement/notices` | `engagement.notice.read` | `—` | legacy | D1 |
-| 85 | `POST` | `/v1/engagement/notices` | `engagement.notice.manage` | `LEGAL_ENTITY` | legacy | D1 |
+| 84 | `GET` | `/v1/engagement/notices` | `engagement.notice.read` | `—` | kernel | — |
+| 85 | `POST` | `/v1/engagement/notices` | `engagement.notice.manage` | `COMPANY` | kernel | — |
 | 86 | `GET` | `/v1/engagement/notices/archive` | `engagement.notice.manage` | `—` | kernel | — |
-| 87 | `GET` | `/v1/engagement/notices/{notice}` | `engagement.notice.read` | `—` | legacy | D1 |
-| 88 | `POST` | `/v1/engagement/notices/{notice}/acknowledge` | `engagement.notice.read` | `—` | legacy | D1 |
+| 87 | `GET` | `/v1/engagement/notices/{notice}` | `engagement.notice.read` | `—` | kernel | — |
+| 88 | `POST` | `/v1/engagement/notices/{notice}/acknowledge` | `engagement.notice.read` | `—` | kernel | — |
 | 89 | `POST` | `/v1/engagement/notices/{notice}/archive` | `engagement.notice.manage` | `—` | kernel | — |
 | 90 | `GET` | `/v1/engagement/notices/{notice}/audience` | `engagement.notice.manage` | `—` | kernel | — |
 | 91 | `POST` | `/v1/engagement/notices/{notice}/decision` | `engagement.notice.publish` | `—` | kernel | — |
@@ -114,7 +114,7 @@
 | 93 | `GET` | `/v1/engagement/notices/{notice}/reads` | `engagement.notice.read` | `—` | kernel | — |
 | 94 | `GET` | `/v1/engagement/notices/{notice}/reads/export` | `engagement.notice.export` | `—` | kernel | — |
 | 95 | `POST` | `/v1/engagement/notices/{notice}/restore` | `engagement.notice.manage` | `—` | kernel | — |
-| 96 | `POST` | `/v1/engagement/notices/{notice}/retract` | `engagement.notice.manage` | `LEGAL_ENTITY` | legacy | D1 |
+| 96 | `POST` | `/v1/engagement/notices/{notice}/retract` | `engagement.notice.publish` | `COMPANY` | kernel | — |
 | 97 | `POST` | `/v1/engagement/notices/{notice}/submit` | `engagement.notice.manage` | `—` | kernel | — |
 | 98 | `GET` | `/v1/engagement/notifications` | `engagement.notification.read` | `—` | legacy | E3 |
 | 99 | `POST` | `/v1/engagement/notifications/{notification}/read` | `engagement.notification.read` | `—` | legacy | E3 |
@@ -476,3 +476,8 @@
 | 443 | `GET` | `/v1/org-units/export` | `org.unit.export` | `COMPANY` | kernel | — |
 | 444 | `GET` | `/v1/positions/export` | `org.position.export` | `COMPANY` | kernel | — |
 | 445 | `GET` | `/v1/recruitment/requisitions/export` | `recruitment.requisition.export` | `COMPANY` | kernel | — |
+| 446 | `PATCH` | `/v1/engagement/notices/{notice}` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+| 447 | `POST` | `/v1/engagement/notices/{notice}/revisions` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+| 448 | `GET` | `/v1/engagement/notices/{notice}/revisions` | `engagement.notice.read` | `—` | kernel | — |
+| 449 | `DELETE` | `/v1/engagement/notices/{notice}` | `engagement.notice.manage` | `COMPANY` | kernel | — |
+| 450 | `POST` | `/v1/engagement/notices/{notice}/restore-trash` | `engagement.notice.manage` | `COMPANY` | kernel | — |

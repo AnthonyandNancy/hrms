@@ -2080,7 +2080,7 @@ export interface paths {
         /** List notices visible to the caller */
         get: operations["engagementNoticesIndex"];
         put?: never;
-        /** Publish a notice to an org, role or all audience */
+        /** Create a draft notice for an org, role or all audience */
         post: operations["engagementNoticesStore"];
         delete?: never;
         options?: never;
@@ -2116,6 +2116,26 @@ export interface paths {
         get: operations["engagementNoticesShow"];
         put?: never;
         post?: never;
+        /** Move a logical notice to recoverable trash */
+        delete: operations["engagementNoticesTrash"];
+        options?: never;
+        head?: never;
+        /** Update the current draft revision of a notice */
+        patch: operations["engagementNoticesUpdate"];
+        trace?: never;
+    };
+    "/v1/engagement/notices/{notice}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List immutable revisions of a logical notice */
+        get: operations["engagementNoticesRevisionsIndex"];
+        put?: never;
+        /** Create the next draft revision from a retracted notice */
+        post: operations["engagementNoticesRevisionsStore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2235,6 +2255,23 @@ export interface paths {
         get: operations["engagementNoticesReadsExport"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/engagement/notices/{notice}/restore-trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore a logical notice from recoverable trash */
+        post: operations["engagementNoticesRestoreTrash"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9342,6 +9379,7 @@ export interface components {
             summary: string;
             body: string[];
             status: string;
+            storedStatus?: string;
             audience: string;
             audienceLabel: string;
             orgUnitIds: number[];
@@ -9360,10 +9398,17 @@ export interface components {
             acknowledged: boolean;
             acknowledgementCount: number;
             audienceCount: number;
+            aggregate_id?: number;
+            logicalId?: number;
+            revision_no?: number;
+            previous_revision_id?: number | null;
+            is_current?: boolean;
         };
         NoticeList: {
             items: components["schemas"]["Notice"][];
             total: number;
+            page: number;
+            page_size: number;
         };
         Notification: {
             id: number;
@@ -9677,6 +9722,15 @@ export interface components {
         };
         NoticeEnvelope: components["schemas"]["Envelope"] & {
             data?: components["schemas"]["Notice"];
+        };
+        NoticeRevisionEnvelope: {
+            code: string;
+            message: string;
+            data: {
+                items: components["schemas"]["Notice"][];
+                total: number;
+            };
+            request_id: string;
         };
         NoticeListEnvelope: components["schemas"]["Envelope"] & {
             data?: components["schemas"]["NoticeList"];
@@ -15191,7 +15245,9 @@ export interface operations {
     engagementNoticesIndex: {
         parameters: {
             query?: {
-                filter?: "all" | "unread" | "acknowledged" | "managed";
+                filter?: "all" | "unread" | "acknowledged" | "managed" | "trash";
+                page?: number;
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -15306,6 +15362,148 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesTrash: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                    /** Format: date */
+                    business_date?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Notice moved to trash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title: string;
+                    body: string;
+                    /** @enum {string} */
+                    audience: "ALL" | "ORG" | "ROLE";
+                    audienceLabel?: string | null;
+                    orgUnitIds?: number[];
+                    roleCodes?: string[];
+                    /** Format: date-time */
+                    publishAt?: string | null;
+                    requiresAck?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Draft updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesRevisionsIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revision history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeRevisionEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesRevisionsStore: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Next draft revision created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -15540,6 +15738,37 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    engagementNoticesRestoreTrash: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                notice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notice restored from trash */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };

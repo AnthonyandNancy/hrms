@@ -439,7 +439,7 @@ return [
         'capability' => 'recruitment.candidate.import',
         'anchor' => 'SELF',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'csrf_missing', 'mfa_required'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
     ],
     'GET /v1/recruitment/candidates/{id}/evaluations' => [
         'capability' => 'recruitment.evaluation.manage',
@@ -814,10 +814,40 @@ return [
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'csrf_missing'],
     ],
     'POST /v1/engagement/notices/{notice}/retract' => [
-        'capability' => 'engagement.notice.manage',
+        'capability' => 'engagement.notice.publish',
         'anchor' => 'COMPANY',
         'risk' => 'high',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required'],
+    ],
+    'PATCH /v1/engagement/notices/{notice}' => [
+        'capability' => 'engagement.notice.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing'],
+    ],
+    'POST /v1/engagement/notices/{notice}/revisions' => [
+        'capability' => 'engagement.notice.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing'],
+    ],
+    'GET /v1/engagement/notices/{notice}/revisions' => [
+        'capability' => 'engagement.notice.read',
+        'anchor' => 'SELF',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'out_of_scope_id'],
+    ],
+    'DELETE /v1/engagement/notices/{notice}' => [
+        'capability' => 'engagement.notice.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'invalid_state'],
+    ],
+    'POST /v1/engagement/notices/{notice}/restore-trash' => [
+        'capability' => 'engagement.notice.manage',
+        'anchor' => 'COMPANY',
+        'risk' => 'medium',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'invalid_state'],
     ],
     'POST /v1/engagement/notifications/{notification}/read' => [
         'capability' => 'notification.read',
@@ -869,15 +899,15 @@ return [
     ],
     'POST /v1/engagement/notices/{notice}/decision' => [
         'capability' => 'engagement.notice.publish',
-        'anchor' => 'SELF',
+        'anchor' => 'COMPANY',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'csrf_missing', 'mfa_required', 'case_not_approved'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'case_not_approved'],
     ],
     'POST /v1/engagement/notices/{notice}/publish' => [
         'capability' => 'engagement.notice.publish',
-        'anchor' => 'SELF',
+        'anchor' => 'COMPANY',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'csrf_missing', 'mfa_required', 'case_not_approved'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'case_not_approved'],
     ],
     'GET /v1/engagement/notices/{notice}/audience' => [
         'capability' => 'engagement.notice.manage',

@@ -54,7 +54,7 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(hash('sha256', $payload), $php['registry_digest'], 'registry_digest must cover pages, menus, API capabilities, service APIs and service actions.');
     }
 
-    public function test_contract_records_38_pages_201_page_actions_50_service_actions_and_system_permissions(): void
+    public function test_contract_records_38_pages_206_page_actions_49_service_actions_and_system_permissions(): void
     {
         $root = $this->repositoryRoot();
         /** @var array<string, mixed> $resources */
@@ -71,8 +71,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         )));
 
         $this->assertCount(38, $pages);
-        $this->assertCount(201, $pageActions);
-        $this->assertCount(50, $serviceActions);
+        $this->assertCount(206, $pageActions);
+        $this->assertCount(49, $serviceActions);
         $this->assertArrayHasKey('system-permissions', $pages, 'system-permissions must be present after Step 12.');
         $this->assertCount(6, $pages['system-permissions']['actions']);
     }
@@ -233,8 +233,8 @@ final class V27RegisteredResourceContractTest extends TestCase
         $this->assertSame(self::DISPOSITION_COLUMNS, $header);
 
         $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), $lines);
-        $this->assertCount(251, $rows);
-        $this->assertCount(201, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
+        $this->assertCount(255, $rows);
+        $this->assertCount(206, array_filter($rows, static fn (array $row): bool => $row[5] === 'PAGE_ACTION'));
         $this->assertSame([], array_values(array_filter(
             $rows,
             static fn (array $row): bool => count($row) !== count(self::DISPOSITION_COLUMNS)
@@ -257,7 +257,7 @@ final class V27RegisteredResourceContractTest extends TestCase
             true,
             flags: JSON_THROW_ON_ERROR,
         );
-        $this->assertCount(50, $gapDocument['gaps']);
+        $this->assertCount(49, $gapDocument['gaps']);
         $this->assertCount(0, $gapDocument['capabilityGaps']);
         $nonPageDispositions = ['SERVICE_ACTION', 'INTERNAL_ACTION', 'DEPRECATED', 'NO_UI'];
         foreach (array_merge($gapDocument['gaps'], $gapDocument['capabilityGaps']) as $gap) {
@@ -272,12 +272,12 @@ final class V27RegisteredResourceContractTest extends TestCase
             'unlabelledWrites' => 0,
             'unguardedPublicWrites' => ['POST /v1/auth/login', 'POST /v1/auth/mfa/challenge'],
             'registeredPages' => 38,
-            'pageActions' => 201,
-            'uniquePageActionApis' => 196,
-            'serviceActions' => 50,
-            'writeGaps' => 50,
+            'pageActions' => 206,
+            'uniquePageActionApis' => 201,
+            'serviceActions' => 49,
+            'writeGaps' => 49,
             'capabilityGaps' => 0,
-            'dispositionRows' => 251,
+            'dispositionRows' => 255,
         ], $gapDocument['measurement']['current']);
     }
 

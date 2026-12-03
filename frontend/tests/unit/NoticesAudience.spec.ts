@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
@@ -59,13 +59,29 @@ const router = createRouter({
   ],
 })
 
-function mountComposer(capabilities: string[]) {
+async function mountComposer(capabilities: string[]) {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().$patch({
+    status: 'authenticated',
+    capabilities,
+    pageActions: {
+      notices: [
+        'engagement.notices.create',
+        'engagement.notices.update',
+        'engagement.notices.create-revision',
+        'engagement.notices.submit',
+        'engagement.notices.publish-approved',
+        'engagement.notices.audience-preview',
+      ],
+    },
+  })
 
-  return mount(NoticeComposer, {
+  await router.push('/notices')
+  await router.isReady()
+  const wrapper = mount(NoticeComposer, {
     props: {
+      open: true,
       orgUnits: [{ id: 12, parentId: null, name: '人力资源部', label: '人力资源部' }],
       roles: [
         { code: 'HR_ADMIN', name: '人力资源管理员' },
@@ -77,18 +93,25 @@ function mountComposer(capabilities: string[]) {
       stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub, ElCheckbox: true },
     },
   })
+  await flushPromises()
+  return wrapper
 }
 
-const publishedNotice = {
+const savedDraft = {
   id: 77,
   title: '角色公告',
   summary: '合成公告正文',
   body: ['合成公告正文至少十个字。'],
-  status: 'PUBLISHED',
+  status: 'DRAFT',
+  storedStatus: 'DRAFT',
   audience: 'ROLE',
   audienceLabel: '人力资源管理员',
   orgUnitIds: [],
   roleCodes: ['HR_ADMIN'],
+  logicalId: 77,
+  revisionNo: 1,
+  previousRevisionId: null,
+  isCurrent: true,
   publishedAt: '2026-11-27T01:00:00Z',
   retractedAt: null,
   expiresAt: null,
@@ -103,6 +126,8 @@ const publishedNotice = {
   templateCode: null,
   templateVersion: null,
 }
+
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   resource.get.mockReset()
@@ -123,9 +148,9 @@ describe('notice role audience', () => {
         hasAccountLinkedEmployees: true,
         resolvedOn: '2026-11-27',
       })
-      .mockResolvedValueOnce(publishedNotice)
+      .mockResolvedValueOnce(savedDraft)
 
-    const wrapper = mountComposer(['engagement.notice.manage'])
+    const wrapper = await mountComposer(['engagement.notice.manage'])
     await wrapper.get('[data-testid="notice-title"]').setValue('角色公告')
     await wrapper.get('[data-testid="notice-body"]').setValue('合成公告正文至少十个字。')
     await wrapper.get('[data-testid="notice-audience"]').setValue('ROLE')
@@ -138,6 +163,9 @@ describe('notice role audience', () => {
     await roleSelect.trigger('change')
     await flushPromises()
 
+    await wrapper.get('[data-testid="notice-audience-preview"]').trigger('click')
+    await flushPromises()
+
     expect(resource.post).toHaveBeenCalledWith(
       '/v1/engagement/notices/audience-preview',
       expect.objectContaining({ audience: 'ROLE', roleCodes: ['HR_ADMIN'] }),
@@ -147,9 +175,7 @@ describe('notice role audience', () => {
     expect(wrapper.get('[data-testid="notice-audience-account-distinction"]').text()).toContain('员工记录 5 名')
     expect(wrapper.get('[data-testid="notice-audience-account-distinction"]').text()).toContain('已关联账号 3 名')
 
-    await wrapper.get('[data-testid="notice-publish"]').trigger('click')
-    await flushPromises()
-    await wrapper.get('[data-testid="notice-confirm-publish"]').trigger('click')
+    await wrapper.get('[data-testid="notice-save-draft"]').trigger('click')
     await flushPromises()
 
     expect(resource.post).toHaveBeenCalledWith(
@@ -157,16 +183,12 @@ describe('notice role audience', () => {
       expect.objectContaining({ audience: 'ROLE', roleCodes: ['HR_ADMIN'] }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    expect(wrapper.emitted('saved')).toHaveLength(1)
   })
 
   it('does not invent roles when the role directory is unavailable', async () => {
-    const wrapper = mount(NoticeComposer, {
-      props: { rolesUnavailable: true, roles: [] },
-      global: {
-        plugins: [ElementPlus, createPinia(), router],
-        stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub, ElCheckbox: true },
-      },
-    })
+    const wrapper = await mountComposer(['engagement.notice.manage'])
+    await wrapper.setProps({ rolesUnavailable: true, roles: [] })
 
     await wrapper.get('[data-testid="notice-audience"]').setValue('ROLE')
 

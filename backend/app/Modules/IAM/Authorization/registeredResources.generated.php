@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '60dee2f9624ba43de646c698318466bb1379bd3d57e206c9854eaf1d94cc0311',
+    'registry_digest' => '5029a0e74e882795ec34eaf5c66b3472aba1050541444900e0f8d100a99d7f12',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -852,12 +852,18 @@ return [
             'required_apis' => [
                 'GET /v1/engagement/notices',
                 'POST /v1/engagement/notices',
+                'PATCH /v1/engagement/notices/{notice}',
+                'DELETE /v1/engagement/notices/{notice}',
+                'POST /v1/engagement/notices/{notice}/restore-trash',
+                'GET /v1/engagement/notices/{notice}/revisions',
+                'POST /v1/engagement/notices/{notice}/revisions',
                 'POST /v1/engagement/notices/{notice}/archive',
                 'POST /v1/engagement/notices/{notice}/restore',
                 'POST /v1/engagement/notices/audience-preview',
                 'POST /v1/engagement/notices/{notice}/submit',
                 'POST /v1/engagement/notices/{notice}/decision',
                 'POST /v1/engagement/notices/{notice}/publish',
+                'POST /v1/engagement/notices/{notice}/retract',
                 'GET /v1/engagement/notices/{notice}/reads',
                 'POST /v1/engagement/notice-templates',
                 'POST /v1/engagement/notices/{notice}/remind',
@@ -886,7 +892,13 @@ return [
                     'action_key' => 'engagement.notices.create',
                     'capability_code' => 'engagement.notice.manage',
                     'api' => 'POST /v1/engagement/notices',
-                    'label' => '发布公告',
+                    'label' => '保存公告草稿',
+                ],
+                [
+                    'action_key' => 'engagement.notices.create-revision',
+                    'capability_code' => 'engagement.notice.manage',
+                    'api' => 'POST /v1/engagement/notices/{notice}/revisions',
+                    'label' => '创建下一版公告草稿',
                 ],
                 [
                     'action_key' => 'engagement.notices.decide',
@@ -913,10 +925,34 @@ return [
                     'label' => '恢复公告',
                 ],
                 [
+                    'action_key' => 'engagement.notices.restore-trash',
+                    'capability_code' => 'engagement.notice.manage',
+                    'api' => 'POST /v1/engagement/notices/{notice}/restore-trash',
+                    'label' => '从回收站恢复公告',
+                ],
+                [
+                    'action_key' => 'engagement.notices.retract',
+                    'capability_code' => 'engagement.notice.publish',
+                    'api' => 'POST /v1/engagement/notices/{notice}/retract',
+                    'label' => '撤回公告',
+                ],
+                [
                     'action_key' => 'engagement.notices.submit',
                     'capability_code' => 'engagement.notice.manage',
                     'api' => 'POST /v1/engagement/notices/{notice}/submit',
                     'label' => '提交公告审批',
+                ],
+                [
+                    'action_key' => 'engagement.notices.trash',
+                    'capability_code' => 'engagement.notice.manage',
+                    'api' => 'DELETE /v1/engagement/notices/{notice}',
+                    'label' => '移入回收站',
+                ],
+                [
+                    'action_key' => 'engagement.notices.update',
+                    'capability_code' => 'engagement.notice.manage',
+                    'api' => 'PATCH /v1/engagement/notices/{notice}',
+                    'label' => '保存公告草稿',
                 ],
                 [
                     'action_key' => 'engagementNoticesAcknowledge',
@@ -2386,6 +2422,12 @@ return [
             ],
         ],
         [
+            'api' => 'DELETE /v1/engagement/notices/{notice}',
+            'capability_codes' => [
+                'engagement.notice.manage',
+            ],
+        ],
+        [
             'api' => 'DELETE /v1/reporting/subscriptions/{subscriptionId}',
             'capability_codes' => [
                 'reporting.subscription.manage',
@@ -2701,6 +2743,12 @@ return [
             'api' => 'GET /v1/engagement/notices/{notice}/reads/export',
             'capability_codes' => [
                 'engagement.notice.export',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/engagement/notices/{notice}/revisions',
+            'capability_codes' => [
+                'engagement.notice.read',
             ],
         ],
         [
@@ -3587,6 +3635,12 @@ return [
             ],
         ],
         [
+            'api' => 'PATCH /v1/engagement/notices/{notice}',
+            'capability_codes' => [
+                'engagement.notice.manage',
+            ],
+        ],
+        [
             'api' => 'PATCH /v1/onboarding-tasks/{id}',
             'capability_codes' => [
                 'lifecycle.checklist.manage',
@@ -4007,7 +4061,19 @@ return [
             ],
         ],
         [
+            'api' => 'POST /v1/engagement/notices/{notice}/restore-trash',
+            'capability_codes' => [
+                'engagement.notice.manage',
+            ],
+        ],
+        [
             'api' => 'POST /v1/engagement/notices/{notice}/retract',
+            'capability_codes' => [
+                'engagement.notice.publish',
+            ],
+        ],
+        [
+            'api' => 'POST /v1/engagement/notices/{notice}/revisions',
             'capability_codes' => [
                 'engagement.notice.manage',
             ],
@@ -5617,12 +5683,6 @@ return [
             ],
         ],
         [
-            'api' => 'POST /v1/engagement/notices/{notice}/retract',
-            'capability_codes' => [
-                'engagement.notice.manage',
-            ],
-        ],
-        [
             'api' => 'POST /v1/leave/requests',
             'capability_codes' => [
                 'time.leave.request',
@@ -5869,12 +5929,6 @@ return [
             'capability_code' => 'notification.delivery.manage',
             'api' => 'POST /v1/notifications/dispatch',
             'reason' => 'Internal authentication or delivery flow; POST /v1/notifications/dispatch has no page mapping in PAGE_REGISTRY in Volume 1; tracked for Volume 3 Task 16.',
-        ],
-        [
-            'action_key' => 'engagementNoticesRetract',
-            'capability_code' => 'engagement.notice.manage',
-            'api' => 'POST /v1/engagement/notices/{notice}/retract',
-            'reason' => 'No page action is exposed; 当前无前端调用，保留 owner/API；公告撤回入口尚未开放。',
         ],
         [
             'action_key' => 'leaveRequestsCancelAlias',

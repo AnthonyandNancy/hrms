@@ -26,6 +26,23 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
 {
     use EngagementFixture;
 
+    private function publishNoticeForNotification(int $noticeId): void
+    {
+        \App\Modules\IAM\Models\Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR admin', 'purpose' => 'Notification fixture', 'status' => 'ACTIVE'],
+        );
+        $managerId = (int) \App\Modules\Engagement\Models\Notice::query()->whereKey($noticeId)->value('created_by');
+        $manager = \App\Modules\IAM\Models\User::query()->findOrFail($managerId);
+        \App\Modules\IAM\Models\UserRole::query()->firstOrCreate(
+            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
+            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
+        );
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/submit', [], ['Idempotency-Key' => 'notif-submit-'.bin2hex(random_bytes(4))])->assertCreated();
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/decision', ['action' => 'APPROVE', 'comment' => 'Synthetic notification approval.'], ['Idempotency-Key' => 'notif-approve-'.bin2hex(random_bytes(4))])->assertOk();
+        $this->postJson('/v1/engagement/notices/'.$noticeId.'/publish', [], ['Idempotency-Key' => 'notif-publish-'.bin2hex(random_bytes(4))])->assertOk();
+    }
+
     public function test_without_a_provider_receipt_a_delivery_is_not_sent_and_can_be_retried_once(): void
     {
         $fixture = $this->workforceFixture();
@@ -266,6 +283,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'audienceLabel' => '全体人员',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeForNotification($noticeId);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $before = $this->getJson('/v1/engagement/notifications')
@@ -310,6 +328,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'publishAt' => '2026-11-23T00:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeForNotification($noticeId);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_a_id']);
         $visible = $this->getJson('/v1/engagement/notifications')
@@ -354,6 +373,7 @@ final class NotificationDeliveryAndRevocationTest extends PeopleTestCase
             'expiresAt' => '2026-11-23T02:00:00Z',
             'requiresAck' => false,
         ])->assertCreated()->json('data.id');
+        $this->publishNoticeForNotification($noticeId);
 
         $this->clock->setNow(\Carbon\CarbonImmutable::parse('2026-11-23T03:00:00Z', 'UTC'));
 

@@ -7,6 +7,7 @@ namespace App\Modules\Engagement\Services;
 use App\Modules\Engagement\Contracts\NoticeApprovalPort;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAcknowledgement;
+use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\Engagement\Models\NoticeAudienceSnapshot;
 use App\Modules\Engagement\Models\NoticeReminder;
 use App\Modules\Engagement\Models\NoticeTemplate;
@@ -138,6 +139,75 @@ final class NoticeGovernanceService
     }
 
     /**
+     * Create the next editable DRAFT revision from a RETRACTED current
+     * revision. The prior revision and all of its evidence stay untouched.
+     *
+     * @return array<string, mixed>
+     */
+    public function createNextRevision(Principal $principal, int $noticeId, string $businessDate): array
+    {
+        $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $source = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
+
+            if ($source === null || ! $this->policy->canManage($principal, $source, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $aggregate = NoticeAggregate::query()->whereKey((int) $source->aggregate_id)->lockForUpdate()->first();
+
+            if ($aggregate === null
+                || $aggregate->trashed_at !== null
+                || (int) $aggregate->current_revision_id !== (int) $source->id
+                || $source->status !== Notice::STATUS_RETRACTED) {
+                throw new ConflictException('Only the current retracted revision can create a new draft.', [
+                    'reason' => 'NOTICE_NOT_RETRACTED_CURRENT',
+                    'status' => (string) $source->status,
+                ]);
+            }
+
+            $nextRevisionNo = ((int) Notice::query()->where('aggregate_id', (int) $aggregate->id)->max('revision_no')) + 1;
+
+            $next = Notice::query()->create([
+                'title' => (string) $source->title,
+                'body' => (string) $source->body,
+                'audience_json' => (array) $source->audience_json,
+                'publish_at' => $this->clock->now(),
+                'retract_at' => null,
+                'expires_at' => $source->expires_at,
+                'created_by' => $principal->userId(),
+                'status' => Notice::STATUS_DRAFT,
+                'requires_ack' => (bool) $source->requires_ack,
+                'audience_count' => (int) $source->audience_count,
+                'template_id' => $source->template_id,
+                'template_version' => $source->template_version,
+                'template_code' => $source->template_code,
+                'aggregate_id' => (int) $aggregate->id,
+                'revision_no' => $nextRevisionNo,
+                'previous_revision_id' => (int) $source->id,
+            ]);
+
+            $aggregate->forceFill(['current_revision_id' => (int) $next->id])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.revision.created',
+                aggregateType: 'notice',
+                aggregateId: (int) $next->id,
+                after: [
+                    'logical_id' => (int) $aggregate->id,
+                    'revision_no' => $nextRevisionNo,
+                    'previous_revision_id' => (int) $source->id,
+                    'status' => Notice::STATUS_DRAFT,
+                ],
+            );
+
+            return $this->noticesPayload($principal, $next->refresh(), $today);
+        });
+    }
+
+    /**
      * Apply an APPROVE/REJECT decision through Workflow, then mirror the Case
      * state onto the notice. A notice can never be approved by this method
      * without the Case decision actually succeeding.
@@ -246,6 +316,9 @@ final class NoticeGovernanceService
                 }
             }
 
+            $caseApproved = $notice->approval_case_id !== null
+                && (($this->approval->find((int) $notice->approval_case_id)['status'] ?? null) === 'APPROVED');
+
             if ($notice->status === Notice::STATUS_REJECTED) {
                 throw new ConflictException('A rejected notice cannot be published.', [
                     'reason' => 'NOTICE_NOT_APPROVED',
@@ -253,7 +326,7 @@ final class NoticeGovernanceService
                 ]);
             }
 
-            if ($notice->status !== Notice::STATUS_APPROVED) {
+            if ($notice->status !== Notice::STATUS_APPROVED && ! $caseApproved) {
                 throw new ConflictException('Only an approved notice can be published.', [
                     'reason' => 'NOTICE_NOT_APPROVED',
                     'notice_status' => (string) $notice->status,
@@ -299,6 +372,36 @@ final class NoticeGovernanceService
 
             return $this->noticesPayload($principal, $notice->refresh(), $today);
         });
+    }
+
+    /**
+     * Authorized revision history for one logical notice. Historical revisions
+     * remain readable to managers even after retraction or republishing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function revisions(Principal $principal, int $noticeId, string $businessDate): array
+    {
+        $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+        $current = $this->noticeOrFail($noticeId);
+
+        if (! $this->policy->canManage($principal, $current, $today)) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $aggregate = NoticeAggregate::query()->whereKey((int) $current->aggregate_id)->first();
+
+        if ($aggregate === null) {
+            return [$this->noticesPayload($principal, $current, $today)];
+        }
+
+        return Notice::query()
+            ->where('aggregate_id', (int) $aggregate->id)
+            ->orderByDesc('revision_no')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (Notice $notice): array => $this->noticesPayload($principal, $notice, $today))
+            ->all();
     }
 
     /**
@@ -670,6 +773,113 @@ final class NoticeGovernanceService
     }
 
     /**
+     * Move a logical notice aggregate to recoverable trash. Only the current
+     * DRAFT/RETRACTED revision is eligible; evidence and history are retained.
+     *
+     * @return array<string, mixed>
+     */
+    public function trash(Principal $principal, int $noticeId, string $reason, string $businessDate): array
+    {
+        $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+
+        return DB::transaction(function () use ($principal, $noticeId, $reason, $today): array {
+            $notice = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
+
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->lockForUpdate()->first();
+
+            if ($aggregate === null
+                || (int) $aggregate->current_revision_id !== (int) $notice->id
+                || ! in_array((string) $notice->status, [Notice::STATUS_DRAFT, Notice::STATUS_RETRACTED], true)) {
+                throw new ConflictException('Only a current draft or retracted notice can be moved to trash.', [
+                    'reason' => 'NOTICE_NOT_TRASHABLE',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
+            if ($aggregate->trashed_at !== null) {
+                return $this->noticesPayload($principal, $notice, $today);
+            }
+
+            $previous = (string) $notice->status;
+            $aggregate->forceFill([
+                'trashed_at' => $this->clock->now(),
+                'trashed_by' => $principal->userId(),
+                'trash_reason' => trim($reason) !== '' ? mb_substr(trim($reason), 0, 500) : null,
+                'trash_previous_status' => $previous,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.trashed',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                before: ['status' => $previous],
+                after: ['trashed' => true, 'reason' => $aggregate->trash_reason, 'logical_id' => (int) $aggregate->id],
+            );
+
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
+    }
+
+    /**
+     * Restore a trashed logical notice to its prior eligible state without
+     * republishing or reopening approval.
+     *
+     * @return array<string, mixed>
+     */
+    public function restoreTrash(Principal $principal, int $noticeId, string $businessDate): array
+    {
+        $today = $this->businessDates->resolve($businessDate !== '' ? $businessDate : null)->value();
+
+        return DB::transaction(function () use ($principal, $noticeId, $today): array {
+            $notice = Notice::query()->whereKey($noticeId)->lockForUpdate()->first();
+
+            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+                throw new NotFoundOrForbiddenException;
+            }
+
+            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->lockForUpdate()->first();
+
+            if ($aggregate === null || $aggregate->trashed_at === null) {
+                throw new ConflictException('Only a trashed notice can be restored.', [
+                    'reason' => 'NOTICE_NOT_TRASHED',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
+            $restored = (string) $aggregate->trash_previous_status;
+
+            if (! in_array($restored, [Notice::STATUS_DRAFT, Notice::STATUS_RETRACTED], true)) {
+                throw new ConflictException('The trashed notice has no recognized prior-state provenance.', [
+                    'reason' => 'NOTICE_TRASH_PROVENANCE_UNKNOWN',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
+            $aggregate->forceFill([
+                'trashed_at' => null,
+                'trashed_by' => null,
+                'trash_reason' => null,
+                'trash_previous_status' => null,
+            ])->save();
+
+            $this->audit->record(
+                actorUserId: $principal->userId(),
+                action: 'engagement.notice.trash.restored',
+                aggregateType: 'notice',
+                aggregateId: (int) $notice->id,
+                after: ['status' => $restored, 'logical_id' => (int) $aggregate->id],
+            );
+
+            return $this->noticesPayload($principal, $notice->refresh(), $today);
+        });
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function archive(Principal $principal, int $noticeId, string $reason, string $businessDate): array
@@ -684,6 +894,15 @@ final class NoticeGovernanceService
 
             if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
                 throw new NotFoundOrForbiddenException;
+            }
+
+            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->first();
+
+            if ($aggregate?->trashed_at !== null) {
+                throw new ConflictException('A trashed notice must be restored before it can be archived.', [
+                    'reason' => 'NOTICE_TRASHED',
+                    'status' => (string) $notice->status,
+                ]);
             }
 
             if ($notice->status === Notice::STATUS_ARCHIVED) {
@@ -859,6 +1078,31 @@ final class NoticeGovernanceService
     /**
      * @return array<string, mixed>
      */
+    /**
+     * Effective approval status for a pending revision. Workflow is the source
+     * of truth; the notice row keeps an immediately-written cache for the
+     * notice-specific decision endpoint. Generic case decisions are reflected
+     * here without mutating Workflow or a second approval state machine.
+     */
+    public function effectiveStatus(Notice $notice): string
+    {
+        if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
+            return (string) $notice->status;
+        }
+
+        $case = $this->approval->find((int) $notice->approval_case_id);
+        $caseStatus = strtoupper((string) ($case['status'] ?? ''));
+
+        return match ($caseStatus) {
+            'APPROVED' => Notice::STATUS_APPROVED,
+            'REJECTED' => Notice::STATUS_REJECTED,
+            default => (string) $notice->status,
+        };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     private function noticesPayload(Principal $principal, Notice $notice, string $today): array
     {
         return [
@@ -866,7 +1110,8 @@ final class NoticeGovernanceService
             'title' => (string) $notice->title,
             'summary' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $notice->body) ?? ''), 0, 120),
             'body' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $notice->body) ?: []))),
-            'status' => (string) $notice->status,
+            'status' => $this->effectiveStatus($notice),
+            'storedStatus' => (string) $notice->status,
             'audience' => (string) ($notice->audience_json['type'] ?? 'ALL'),
             'audienceLabel' => (string) ($notice->audience_json['label'] ?? ''),
             'orgUnitIds' => array_values(array_map('intval', (array) ($notice->audience_json['org_unit_ids'] ?? []))),
@@ -884,6 +1129,11 @@ final class NoticeGovernanceService
             'archivedAt' => $notice->archived_at?->toIso8601ZuluString(),
             'templateCode' => $notice->template_code !== null ? (string) $notice->template_code : null,
             'templateVersion' => $notice->template_version !== null ? (int) $notice->template_version : null,
+            'aggregate_id' => $notice->aggregate_id !== null ? (int) $notice->aggregate_id : null,
+            'logicalId' => $notice->aggregate_id !== null ? (int) $notice->aggregate_id : null,
+            'revision_no' => (int) $notice->revision_no,
+            'previous_revision_id' => $notice->previous_revision_id !== null ? (int) $notice->previous_revision_id : null,
+            'is_current' => $notice->aggregate?->current_revision_id === $notice->id,
         ];
     }
 

@@ -153,6 +153,51 @@ final class NoticeGovernanceController
         return $this->commandResponse($result->status, $result->body, $result->replayed);
     }
 
+    public function createRevision(Request $request, int $notice): JsonResponse
+    {
+        $data = $request->validate([
+            'business_date' => ['nullable', new BusinessDateRule],
+        ]);
+        $businessDate = (string) ($data['business_date'] ?? '');
+        $result = $this->commands->run(
+            new CommandDefinition(
+                name: 'engagement.notice.revision.create',
+                capability: 'engagement.notice.manage',
+                anchor: AnchorType::COMPANY,
+                idempotent: true,
+                invariants: [],
+                effect: null,
+                auditAction: 'engagement.notice.revision.created',
+            ),
+            ['notice_id' => $notice, 'business_date' => $businessDate],
+            function () use ($notice, $businessDate): array {
+                $payload = $this->notices->createNextRevision(
+                    $this->principals->resolve(),
+                    $notice,
+                    $businessDate,
+                );
+
+                return [
+                    'http_status' => 201,
+                    'body' => $payload,
+                    'resource_type' => 'notice',
+                    'resource_id' => (string) $payload['id'],
+                ];
+            },
+            $this->idempotencyKey($request),
+        );
+
+        return $this->commandResponse($result->status, $result->body, $result->replayed);
+    }
+
+    public function revisions(Request $request, int $notice): JsonResponse
+    {
+        $principal = $this->principals->resolve();
+        $items = $this->notices->revisions($principal, $notice, $this->notices->businessDate());
+
+        return ApiResponse::ok(['items' => $items, 'total' => count($items)]);
+    }
+
     public function audience(Request $request, int $notice): JsonResponse
     {
         $data = $request->validate([
@@ -326,6 +371,63 @@ final class NoticeGovernanceController
             $pageSize,
             'notices_archive',
         ));
+    }
+
+    public function trash(Request $request, int $notice): JsonResponse
+    {
+        $data = $request->validate([
+            'reason' => ['nullable', 'string', 'max:500'],
+            'business_date' => ['nullable', new BusinessDateRule],
+        ]);
+        $businessDate = (string) ($data['business_date'] ?? '');
+        $result = $this->commands->run(
+            new CommandDefinition(
+                name: 'engagement.notice.trash',
+                capability: 'engagement.notice.manage',
+                anchor: AnchorType::COMPANY,
+                idempotent: true,
+                invariants: [],
+                effect: null,
+                auditAction: 'engagement.notice.trashed',
+            ),
+            ['notice_id' => $notice, 'reason' => $data['reason'] ?? ''],
+            function () use ($notice, $data, $businessDate): array {
+                $payload = $this->notices->trash($this->principals->resolve(), $notice, (string) ($data['reason'] ?? ''), $businessDate);
+
+                return ['http_status' => 200, 'body' => $payload, 'resource_type' => 'notice', 'resource_id' => (string) $notice];
+            },
+            $this->idempotencyKey($request),
+        );
+
+        return $this->commandResponse($result->status, $result->body, $result->replayed);
+    }
+
+    public function restoreTrash(Request $request, int $notice): JsonResponse
+    {
+        $data = $request->validate([
+            'business_date' => ['nullable', new BusinessDateRule],
+        ]);
+        $businessDate = (string) ($data['business_date'] ?? '');
+        $result = $this->commands->run(
+            new CommandDefinition(
+                name: 'engagement.notice.trash.restore',
+                capability: 'engagement.notice.manage',
+                anchor: AnchorType::COMPANY,
+                idempotent: true,
+                invariants: [],
+                effect: null,
+                auditAction: 'engagement.notice.trash.restored',
+            ),
+            ['notice_id' => $notice],
+            function () use ($notice, $businessDate): array {
+                $payload = $this->notices->restoreTrash($this->principals->resolve(), $notice, $businessDate);
+
+                return ['http_status' => 200, 'body' => $payload, 'resource_type' => 'notice', 'resource_id' => (string) $notice];
+            },
+            $this->idempotencyKey($request),
+        );
+
+        return $this->commandResponse($result->status, $result->body, $result->replayed);
     }
 
     public function archive(Request $request, int $notice): JsonResponse

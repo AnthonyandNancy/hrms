@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Engagement\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -29,6 +30,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $template_id
  * @property int|null $template_version
  * @property string|null $template_code
+ * @property int|null $aggregate_id
+ * @property int $revision_no
+ * @property int|null $previous_revision_id
  */
 final class Notice extends Model
 {
@@ -70,6 +74,9 @@ final class Notice extends Model
         'template_id',
         'template_version',
         'template_code',
+        'aggregate_id',
+        'revision_no',
+        'previous_revision_id',
     ];
 
     /**
@@ -92,7 +99,40 @@ final class Notice extends Model
             'archived_by' => 'integer',
             'template_id' => 'integer',
             'template_version' => 'integer',
+            'aggregate_id' => 'integer',
+            'revision_no' => 'integer',
+            'previous_revision_id' => 'integer',
         ];
+    }
+
+    /** @return BelongsTo<NoticeAggregate, $this> */
+    public function aggregate(): BelongsTo
+    {
+        return $this->belongsTo(NoticeAggregate::class, 'aggregate_id');
+    }
+
+    /**
+     * Every Engagement-owned notice row must have logical aggregate provenance.
+     * Existing migrated rows already satisfy this; the hook covers fixtures and
+     * future commands without duplicating aggregate setup at each call site.
+     */
+    protected static function booted(): void
+    {
+        self::created(static function (self $notice): void {
+            if ($notice->aggregate_id === null) {
+                $notice->forceFill(['aggregate_id' => (int) $notice->id, 'revision_no' => 1])->saveQuietly();
+                NoticeAggregate::query()->firstOrCreate(
+                    ['id' => (int) $notice->id],
+                    ['current_revision_id' => (int) $notice->id],
+                );
+            }
+        });
+    }
+
+    /** @return BelongsTo<Notice, $this> */
+    public function previousRevision(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'previous_revision_id');
     }
 
     /** @return HasMany<NoticeAcknowledgement, $this> */

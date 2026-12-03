@@ -1,5 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -24,6 +24,34 @@ vi.mock('@/api/resourceClient', () => ({
   resourceDelete: resource.delete,
 }))
 
+// Element Plus selects are rendered as native controls in jsdom. This avoids
+// ElSelect's recursive render loop without weakening the page's v-model contract.
+// eslint-disable-next-line vue/one-component-per-file
+const NativeSelectStub = defineComponent({
+  inheritAttrs: false,
+  props: { modelValue: { type: [String, Number, Array], default: '' } },
+  emits: ['update:modelValue', 'change'],
+  setup(_props, { emit }) {
+    return {
+      onChange: (event: Event) => {
+        const target = event.target as HTMLSelectElement
+        const value = target.multiple
+          ? Array.from(target.selectedOptions).map((option) => option.value)
+          : target.value
+        emit('update:modelValue', value)
+        emit('change', value)
+      },
+    }
+  },
+  template: `<select v-bind="$attrs" :multiple="Array.isArray(modelValue)" :value="modelValue" @change="onChange"><slot /></select>`,
+})
+
+// eslint-disable-next-line vue/one-component-per-file
+const NativeOptionStub = defineComponent({
+  props: { value: { type: [String, Number], default: '' }, label: { type: String, default: '' } },
+  template: `<option :value="value">{{ label }}</option>`,
+})
+
 const router = createRouter({
   history: createMemoryHistory(),
   routes: [
@@ -33,6 +61,7 @@ const router = createRouter({
   ],
 })
 
+// eslint-disable-next-line vue/one-component-per-file
 const OverlayStub = defineComponent({
   props: { modelValue: Boolean, title: String },
   emits: ['update:modelValue', 'close'],
@@ -45,16 +74,20 @@ async function mountInbox() {
   useSessionStore().$patch({ status: 'authenticated', capabilities: ['notification.read'] })
   await router.push('/notifications')
   await router.isReady()
-  return mount(NotificationsPage, {
+  const wrapper = mount(NotificationsPage, {
     global: {
       plugins: [ElementPlus, pinia, router],
       stubs: {
         'el-dialog': OverlayStub,
         'el-drawer': OverlayStub,
+        ElSelect: NativeSelectStub,
+        ElOption: NativeOptionStub,
         teleport: true,
       },
     },
   })
+  await flushPromises()
+  return wrapper
 }
 
 function notification(overrides: Record<string, unknown> = {}) {
@@ -67,6 +100,8 @@ function notification(overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
 }
+
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   resource.get.mockReset()
