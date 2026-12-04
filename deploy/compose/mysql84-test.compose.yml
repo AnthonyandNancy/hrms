@@ -62,6 +62,10 @@ services:
       DB_PASSWORD: ${V27_MYSQL84_PASSWORD:?V27_MYSQL84_PASSWORD is required}
       V27_MYSQL84_RUN_ID: ${V27_MYSQL84_RUN_ID:?V27_MYSQL84_RUN_ID is required}
       V27_MYSQL84_DATABASE: ${V27_MYSQL84_DATABASE:?V27_MYSQL84_DATABASE is required}
+      # Deterministic test-only key: the R07 HTTP entrypoints store MFA factor
+      # secrets through the encrypter. It is never used outside this isolated
+      # run-scoped container and no production secret is reused.
+      APP_KEY: ${V27_MYSQL84_APP_KEY:?V27_MYSQL84_APP_KEY is required}
     networks:
       - mysql84-test
     labels:

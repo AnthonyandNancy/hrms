@@ -81,7 +81,7 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
             anchorId: $row['anchor_id'] === null ? null : (int) $row['anchor_id'],
             fieldProfile: FieldProfile::from((string) $row['field_profile']),
             validFrom: (string) $row['valid_from'],
-            validTo: (string) $row['valid_to'],
+            validTo: $row['valid_to'] === null ? null : (string) $row['valid_to'],
             authVersion: (int) $row['auth_version'],
             purposeCode: (string) $row['purpose_code'],
         ), $rows);

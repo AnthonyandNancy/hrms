@@ -765,7 +765,7 @@ final class AdminProtectionGuard
     {
         return BindingValidity::isActiveOn(
             $binding->valid_from->format('Y-m-d H:i:s'),
-            $binding->valid_to->format('Y-m-d H:i:s'),
+            $binding->valid_to?->format('Y-m-d H:i:s'),
             $this->clock->now()->utc()->toDateString(),
         );
     }
@@ -805,12 +805,22 @@ final class AdminProtectionGuard
             return true;
         }
 
-        if ($targetFrom === null || $targetTo === null) {
+        // An open-ended target has no upper bound, so only an open-ended
+        // holder can cover it; a bounded holder would silently shorten it.
+        if ($targetTo === null) {
+            return $holder->valid_to === null;
+        }
+
+        if ($targetFrom === null) {
             return false;
         }
 
+        $holderTo = $holder->valid_to === null
+            ? null
+            : CarbonImmutable::parse((string) $holder->valid_to);
+
         return $targetFrom->greaterThanOrEqualTo(CarbonImmutable::parse((string) $holder->valid_from))
-            && $targetTo->lessThanOrEqualTo(CarbonImmutable::parse((string) $holder->valid_to));
+            && ($holderTo === null || $targetTo->lessThanOrEqualTo($holderTo));
     }
 
     private function typeCovers(AuthorityBinding $holder, AnchorType $target): bool

@@ -730,6 +730,13 @@ FAKE_COMPOSE
   grep -Fq 'COPY --from=vendor --chown=app:app /app/backend/vendor ./vendor' "$DOCKERFILE" \
     || fail_self_test "runner must copy the Composer-installed vendor tree"
   echo "PASS: runner Dockerfile contract checks"
+  grep -Fq 'GRANT SELECT ON performance_schema.data_lock_waits TO' "$REPO_ROOT/scripts/v27_mysql84_evidence.sh"     || fail_self_test "observer grant for data_lock_waits is missing"
+  grep -Fq 'GRANT SELECT ON performance_schema.data_locks TO' "$REPO_ROOT/scripts/v27_mysql84_evidence.sh"     || fail_self_test "observer grant for data_locks is missing"
+  grep -Fq 'GRANT SELECT ON performance_schema.threads TO' "$REPO_ROOT/scripts/v27_mysql84_evidence.sh"     || fail_self_test "observer grant for threads is missing"
+  if grep -Eq '^[[:space:]]*(GRANT[[:space:]]+[^#]*PROCESS)' "$REPO_ROOT/scripts/v27_mysql84_evidence.sh"; then
+    fail_self_test "observer grant must not include PROCESS"
+  fi
+  echo "PASS: observer grants are limited to three Performance Schema SELECTs"
 
   grep -Fq 'mysql:8.4' "$COMPOSE_FILE" || fail_self_test "Compose file must pin MySQL 8.4"
   grep -Fq 'mysql84-data:/var/lib/mysql' "$COMPOSE_FILE" || fail_self_test "Compose file must use the dedicated test volume"
@@ -1018,6 +1025,10 @@ prepare_run() {
   EVIDENCE_DIR="${BASE_EVIDENCE_DIR}/${RUN_ID}"
   MYSQL_PASSWORD="$(random_hex 24)"
   MYSQL_ROOT_PASSWORD="$(random_hex 24)"
+  # Test-only Laravel key for the isolated runner. The R07 HTTP entrypoints
+  # encrypt MFA factor secrets, so the application needs a key. It is
+  # generated per run and never leaves this disposable container.
+  APP_KEY="base64:$(printf %s "$(random_hex 16)" | base64)"
 
   export V27_MYSQL84_RUN_ID="$RUN_ID"
   export V27_MYSQL84_PROJECT="$PROJECT"
@@ -1028,6 +1039,7 @@ prepare_run() {
   export V27_MYSQL84_IMAGE="$IMAGE"
   export V27_MYSQL84_NETWORK="$NETWORK"
   export V27_MYSQL84_VOLUME="$VOLUME"
+  export V27_MYSQL84_APP_KEY="$APP_KEY"
 
   # Snapshot before creating even the evidence parent: fresh-run output must
   # not contaminate the provenance status or any selected source hash.
@@ -1681,8 +1693,42 @@ fi
 verify_container_ownership "$MYSQL_CONTAINER_ID" || exit 1
 wait_for_mysql_health "$MYSQL_CONTAINER_ID" || exit 1
 
+grant_observer_permissions() {
+  local sql
+  # The application account must be able to read lock metadata from the three
+  # Performance Schema tables. This is SELECT only: no PROCESS, no SUPER, and
+  # it is granted exclusively to the disposable run-scoped account.
+  sql="GRANT SELECT ON performance_schema.data_lock_waits TO '${MYSQL_USER}'@'%';"
+  sql+="GRANT SELECT ON performance_schema.data_locks TO '${MYSQL_USER}'@'%';"
+  sql+="GRANT SELECT ON performance_schema.threads TO '${MYSQL_USER}'@'%';"
+
+  if ! compose exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql \
+      mysql --protocol=TCP -h 127.0.0.1 -uroot --batch --skip-column-names \
+      -e "$sql" >>"$LOG" 2>&1; then
+    fail "Unable to grant run-scoped observer SELECT permissions"
+    return 1
+  fi
+
+  if ! compose exec -T -e MYSQL_PWD="$MYSQL_PASSWORD" mysql \
+      mysql --protocol=TCP -h 127.0.0.1 -u "$MYSQL_USER" --batch --skip-column-names \
+      "$DATABASE" \
+      -e "SELECT COUNT(*) AS waits FROM performance_schema.data_lock_waits; SELECT COUNT(*) AS locks FROM performance_schema.data_locks; SELECT COUNT(*) AS threads FROM performance_schema.threads;" \
+      >"${EVIDENCE_DIR}/observer-preflight.txt" 2>>"$LOG"; then
+    fail "Run-scoped app account cannot read the Performance Schema observer tables"
+    return 1
+  fi
+
+  if grep -Fq 'ERROR ' "${EVIDENCE_DIR}/observer-preflight.txt"; then
+    fail "Observer preflight returned an error despite success exit"
+    return 1
+  fi
+
+  pass "Run-scoped app account can read the observer tables with SELECT only (no PROCESS)"
+}
+
 section "4. MySQL identity, UTC and isolation preflight"
 query_mysql_preflight || exit 1
+grant_observer_permissions || exit 1
 
 run_real_database_gate() {
   local mode="$1"
