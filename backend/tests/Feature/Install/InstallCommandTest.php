@@ -122,6 +122,7 @@ final class InstallCommandTest extends TestCase
         $this->app['router']->aliasMiddleware('auth.session', \App\Modules\IAM\Http\Middleware\AuthenticateSession::class);
         $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
         $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
         config(['iam.mfa.enabled' => false]);
 
         $this->artisan('hrms:install', $this->installOptions())->assertSuccessful();
