@@ -136,13 +136,14 @@ final class PagePermissionService
     public function replace(string $pageCode, array $data, int $expectedVersion, int $actorId): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
+            $this->publicationLock->lockRevisionWriter();
+            $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $page = IamPage::query()->where('page_code', $pageCode)->lockForUpdate()->first();
 
             if (! $page instanceof IamPage) {
                 throw new NotFoundOrForbiddenException;
             }
 
-            $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $this->assertPageVersion($page, $expectedVersion);
 
             $readCapability = trim((string) ($data['read_capability'] ?? ''));
@@ -605,6 +606,14 @@ final class PagePermissionService
             return $result;
         }
 
+        // Role lifecycle commands lock the role before touching its grants.
+        $affectedRoles = Role::query()
+            ->whereIn('code', $roleCodes)
+            ->orderBy('code')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('code');
+
         $deletedGrants = RoleCapability::query()
             ->whereIn('capability_code', $capabilities)
             ->whereIn('role_code', $roleCodes)
@@ -624,13 +633,7 @@ final class PagePermissionService
             ->sort()
             ->values()
             ->all();
-        $affectedRoles = Role::query()
-            ->whereIn('code', $deletedRoleCodes)
-            ->orderBy('code')
-            ->lockForUpdate()
-            ->get();
-
-        foreach ($affectedRoles as $role) {
+        foreach ($affectedRoles->only($deletedRoleCodes) as $role) {
             $role->forceFill([
                 'version' => (int) $role->version + 1,
                 'updated_at' => $this->clock->now(),
@@ -930,17 +933,17 @@ final class PagePermissionService
 
     private function assertCatalogVersion(?int $expected, bool $lock): void
     {
-        if ($expected === null) {
+        if ($expected === null && ! $lock) {
             return;
         }
 
-        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED');
+        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version');
         if ($lock) {
             $query->lockForUpdate();
         }
 
-        $current = (int) ($query->max('version') ?? 0);
-        if ($current !== $expected) {
+        $current = (int) ($query->value('version') ?? 0);
+        if ($expected !== null && $current !== $expected) {
             throw new ConflictException(
                 'The IAM catalog changed since it was loaded.',
                 [
@@ -976,13 +979,14 @@ final class PagePermissionService
         $registryDigest = (string) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->latest('version')
+            ->lockForUpdate()
             ->value('registry_digest') ?? $this->registered->registryDigest());
 
         IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
 
-        $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        $version = (int) (IamCatalogRevision::query()->orderByDesc('version')->lockForUpdate()->value('version') ?? 0) + 1;
 
         try {
             IamCatalogRevision::query()->create([

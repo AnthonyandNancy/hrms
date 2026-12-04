@@ -21,6 +21,7 @@ use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -155,7 +156,7 @@ final class PermissionAdminService
     /**
      * @return array<string, mixed>
      */
-    public function show(string $code): array
+    public function show(string $code, bool $includePageOptions = false): array
     {
         $capability = Capability::query()->whereKey($code)->first();
 
@@ -163,7 +164,14 @@ final class PermissionAdminService
             throw new NotFoundOrForbiddenException;
         }
 
-        return $this->row($capability, $this->context(), $this->catalogVersion());
+        $context = $this->context($includePageOptions);
+        $payload = $this->row($capability, $context, $this->catalogVersion());
+
+        if ($includePageOptions) {
+            $payload['page_options'] = $context['page_options'];
+        }
+
+        return $payload;
     }
 
     /**
@@ -193,6 +201,7 @@ final class PermissionAdminService
     public function create(array $data, int $actorId): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($data, $actorId): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $code = trim((string) ($data['code'] ?? ''));
 
@@ -271,8 +280,9 @@ final class PermissionAdminService
     public function update(string $code, array $data, int $expectedVersion, int $actorId): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $data, $expectedVersion, $actorId): array {
-            $capability = $this->lockCapability($code);
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
+            $capability = $this->lockCapability($code);
             $this->assertVersion($capability, $expectedVersion);
             $this->assertNoIdentityMutation($data);
 
@@ -345,8 +355,9 @@ final class PermissionAdminService
     public function activate(string $code, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null, ?string $reason = null): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
-            $capability = $this->lockCapability($code);
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $capability = $this->lockCapability($code);
             $this->assertVersion($capability, $expectedVersion);
 
             if ((string) $capability->state === 'ACTIVE') {
@@ -414,8 +425,9 @@ final class PermissionAdminService
     public function retire(string $code, int $expectedVersion, string $reason, int $actorId, ?int $expectedCatalogVersion = null): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
-            $capability = $this->lockCapability($code);
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $capability = $this->lockCapability($code);
             $this->assertVersion($capability, $expectedVersion);
 
             if ((bool) $capability->protected) {
@@ -480,8 +492,9 @@ final class PermissionAdminService
     public function delete(string $code, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($code, $expectedVersion, $actorId, $expectedCatalogVersion): array {
-            $capability = $this->lockCapability($code);
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
+            $capability = $this->lockCapability($code);
             $this->assertVersion($capability, $expectedVersion);
 
             if ((bool) $capability->protected) {
@@ -677,17 +690,17 @@ final class PermissionAdminService
 
     private function assertCatalogVersion(?int $expected, bool $lock): void
     {
-        if ($expected === null) {
+        if ($expected === null && ! $lock) {
             return;
         }
 
-        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED');
+        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version');
         if ($lock) {
             $query->lockForUpdate();
         }
 
-        $current = (int) ($query->max('version') ?? 0);
-        if ($current !== $expected) {
+        $current = (int) ($query->value('version') ?? 0);
+        if ($expected !== null && $current !== $expected) {
             throw new ConflictException(
                 'The IAM catalog changed since it was loaded.',
                 [
@@ -723,13 +736,14 @@ final class PermissionAdminService
         $registryDigest = (string) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->latest('version')
+            ->lockForUpdate()
             ->value('registry_digest') ?? $this->registered->registryDigest());
 
         IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
 
-        $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        $version = (int) (IamCatalogRevision::query()->orderByDesc('version')->lockForUpdate()->value('version') ?? 0) + 1;
 
         try {
             IamCatalogRevision::query()->create([
@@ -759,7 +773,7 @@ final class PermissionAdminService
     /**
      * @return array<string, mixed>
      */
-    private function context(): array
+    private function context(bool $includePageOptions = false): array
     {
         $utcDate = $this->clock->now()->utc()->toDateString();
         $roleGrants = RoleCapability::query()->orderBy('role_code')->get();
@@ -826,22 +840,49 @@ final class PermissionAdminService
             sort($normalisedUserIds[$capability]);
         }
 
+        $databasePages = IamPage::query()->get()->keyBy('page_code');
+
         return [
             'role_codes' => $roleCodesByCapability,
             'user_ids' => $normalisedUserIds,
-            'related_pages' => $this->relatedPagesByCapability(),
+            'related_pages' => $this->relatedPagesByCapability($databasePages),
+            'page_options' => $includePageOptions ? $this->pageOptions($databasePages) : [],
             'apis' => $this->apisByCapability(),
             'references' => $this->referenceCountsByCapability(),
         ];
     }
 
     /**
+     * @param  Collection<string, IamPage>  $databasePages
+     * @return list<array{page_code: string, name_zh: string}>
+     */
+    private function pageOptions(Collection $databasePages): array
+    {
+        $options = [];
+        foreach ($this->registered->pages() as $resource) {
+            if ($resource['required_read_code'] === 'public') {
+                continue;
+            }
+
+            $code = (string) $resource['page_code'];
+            $options[] = ['page_code' => $code, 'name_zh' => $this->pageName($code, $databasePages->get($code))];
+        }
+
+        return $options;
+    }
+
+    private function pageName(string $code, ?IamPage $page): string
+    {
+        return $page->name_zh ?? $this->registered->displayNameFor($code) ?? $code;
+    }
+
+    /**
+     * @param  Collection<string, IamPage>  $databasePages
      * @return array<string, list<array<string, mixed>>>
      */
-    private function relatedPagesByCapability(): array
+    private function relatedPagesByCapability(Collection $databasePages): array
     {
         $result = [];
-        $databasePages = IamPage::query()->get()->keyBy('page_code');
         $databaseActions = IamPageAction::query()->get();
         $databaseActionMap = [];
 
@@ -890,7 +931,7 @@ final class PermissionAdminService
                 sort($keys);
                 $result[$capability][] = [
                     'page_code' => $pageCode,
-                    'name_zh' => $page instanceof IamPage ? (string) $page->name_zh : $pageCode,
+                    'name_zh' => $this->pageName($pageCode, $page),
                     'state' => $page instanceof IamPage ? (string) $page->state : 'UNPUBLISHED',
                     'source' => $page instanceof IamPage ? 'PUBLISHED' : 'COMPILED',
                     'relations' => $types,

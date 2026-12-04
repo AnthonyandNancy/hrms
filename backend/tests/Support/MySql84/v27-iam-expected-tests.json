@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "suite": "V27IamIntegration",
-  "expected_case_count": 24,
+  "expected_case_count": 35,
   "classes": [
     {
       "class": "Tests\\Integration\\IAM\\MySql84DateShadowTest",
@@ -40,6 +40,32 @@
         {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Notice ROLE audience writer"},
         {"method": "test_cli_writer_first_then_second_cli_writer_blocks_on_the_same_role_row", "dataset": null},
         {"method": "test_cli_second_writer_first_then_first_cli_writer_blocks_on_the_same_role_row", "dataset": null}
+      ]
+    },
+    {
+      "class": "Tests\\Integration\\IAM\\MySql84AuthorizationCeilingTest",
+      "cases": [
+        {"method": "test_early_open_end_is_denied_without_writes", "dataset": null},
+        {"method": "test_equal_start_materializes_null_in_live_preview", "dataset": null}
+      ]
+    },
+    {
+      "class": "Tests\\Integration\\IAM\\MySql84IamMutationConcurrencyTest",
+      "cases": [
+        {"method": "test_assignment_commit_after_patch_snapshot_blocks_expiry_update", "dataset": null},
+        {"method": "test_expiry_commit_blocks_late_assignment", "dataset": null},
+        {"method": "test_replace_then_stale_member_revoke_conflicts", "dataset": null},
+        {"method": "test_member_revoke_then_stale_replace_conflicts", "dataset": null},
+        {"method": "test_concurrent_removal_preserves_a_recoverable_super_admin", "dataset": null}
+      ]
+    },
+    {
+      "class": "Tests\\Integration\\IAM\\MySql84CatalogPublicationRaceTest",
+      "cases": [
+        {"method": "test_concurrent_first_publication", "dataset": null},
+        {"method": "test_expired_lease_still_waits_on_publication_transaction", "dataset": null},
+        {"method": "test_stale_publication_conflicts_and_fresh_retry_succeeds", "dataset": null},
+        {"method": "test_rollback_releases_publication_guard", "dataset": null}
       ]
     }
   ]

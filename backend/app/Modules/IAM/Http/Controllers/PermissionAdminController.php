@@ -77,11 +77,13 @@ final class PermissionAdminController
         ]);
     }
 
-    public function show(string $code): JsonResponse
+    public function show(Request $request, string $code): JsonResponse
     {
         $this->context->requirePrincipal();
 
-        return ApiResponse::ok($this->permissions->show($code));
+        $includePageOptions = $request->query('include') === 'page_options';
+
+        return ApiResponse::ok($this->permissions->show($code, $includePageOptions));
     }
 
     public function store(Request $request): JsonResponse

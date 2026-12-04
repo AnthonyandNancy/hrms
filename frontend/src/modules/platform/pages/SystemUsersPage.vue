@@ -133,9 +133,7 @@ function rolesFor(user: PlatformRow): UserRoleRow[] {
 function roleLabels(user: PlatformRow): string {
   const roles = rolesFor(user)
   if (roles.length === 0) return '未分配'
-  // The list shows the canonical role code so administrators can match the
-  // same identifier used by role templates and audit events.
-  return roles.map((role) => role.role_code).join('、')
+  return roles.map((role) => role.role_name?.trim() || role.role_code).join('、')
 }
 
 function employmentText(user: PlatformRow): string {
@@ -531,7 +529,7 @@ onMounted(async () => {
         </template>
 
         <template #cell-roles="{ row }">
-          <span data-testid="user-roles">{{ roleLabels(row as PlatformRow) }}</span>
+          <span data-testid="user-roles" :title="rolesFor(row as PlatformRow).map((role) => role.role_code).join('、')">{{ roleLabels(row as PlatformRow) }}</span>
         </template>
 
         <template #cell-employment="{ row }">

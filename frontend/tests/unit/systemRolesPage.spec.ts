@@ -234,7 +234,7 @@ describe('role authorization workbench', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('hr-employees')
     expect(wrapper.text()).toContain('/hr/employees')
-    expect(wrapper.text()).toContain('依赖 hr-employees')
+    expect(wrapper.text()).toContain('依赖 员工列表')
     wrapper.unmount()
   })
 

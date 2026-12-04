@@ -20,6 +20,7 @@ use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 final class RoleAdminController
@@ -214,7 +215,13 @@ final class RoleAdminController
 
     public function destroy(Request $request, string $id): JsonResponse
     {
-        return $this->catalogLock->run(fn (): JsonResponse => $this->destroyWithCatalogLock($request, $id));
+        return $this->catalogLock->run(fn (): JsonResponse => DB::transaction(function () use ($request, $id): JsonResponse {
+            // Establish the command's consistent snapshot only after waiting
+            // for writers that hold this role while publishing domain references.
+            Role::query()->whereKey(strtoupper(trim($id)))->lockForUpdate()->first(['code']);
+
+            return $this->destroyWithCatalogLock($request, $id);
+        }));
     }
 
     private function destroyWithCatalogLock(Request $request, string $id): JsonResponse

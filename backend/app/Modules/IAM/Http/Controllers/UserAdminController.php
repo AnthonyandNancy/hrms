@@ -120,32 +120,40 @@ final class UserAdminController
         /** @var list<array<string, mixed>> $items */
         $items = [];
 
-        foreach ($query->forPage($page, $pageSize)->get() as $user) {
-            /** @var list<array{role_code: string, valid_from: string|null, valid_to: string|null}> $roles */
+        $users = $query->forPage($page, $pageSize)->get();
+        $bindings = UserRole::query()
+            ->whereIn('user_id', $users->modelKeys())
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->where('valid_from', '<', $nextDayStart)
+            ->where(function ($validity) use ($nextDayStart): void {
+                $validity->whereNull('valid_to')
+                    ->orWhere('valid_to', '>=', $nextDayStart);
+            })
+            ->where(static fn ($query) => $query
+                ->whereDoesntHave('role')
+                ->orWhereHas('role', static fn ($roleQuery) => BindingValidity::whereRoleActiveOn(
+                    $roleQuery->where('status', 'ACTIVE'),
+                    $today,
+                )))
+            ->whereHas('user', static fn ($userQuery) => $userQuery->whereColumn('users.auth_version', 'user_roles.auth_version'))
+            ->with('role:code,name')
+            ->orderBy('role_code')
+            ->get()
+            ->groupBy('user_id');
+
+        foreach ($users as $user) {
             $roles = [];
-            $rows = UserRole::query()
-                ->where('user_id', (int) $user->id)
-                ->where('auth_version', (int) $user->auth_version)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->where('valid_from', '<', $nextDayStart)
-                ->where(function ($validity) use ($nextDayStart): void {
-                    $validity->whereNull('valid_to')
-                        ->orWhere('valid_to', '>=', $nextDayStart);
-                })
-                ->where(static fn ($query) => $query
-                    ->whereDoesntHave('role')
-                    ->orWhereHas('role', static fn ($roleQuery) => BindingValidity::whereRoleActiveOn(
-                        $roleQuery->where('status', 'ACTIVE'),
-                        $today,
-                    )))
-                ->orderBy('role_code')
-                ->get();
-            foreach ($rows as $role) {
+            foreach ($bindings->get((int) $user->id, []) as $role) {
+                if ((int) $role->auth_version !== (int) $user->auth_version) {
+                    continue;
+                }
+
                 $from = $role->getAttribute('valid_from');
                 $to = $role->getAttribute('valid_to');
                 $roles[] = [
                     'role_code' => (string) $role->role_code,
+                    'role_name' => $role->role?->name ?: (string) $role->role_code,
                     'valid_from' => $from instanceof CarbonInterface ? $from->utc()->toDateString() : null,
                     'valid_to' => $to instanceof CarbonInterface ? $to->utc()->toDateString() : null,
                 ];

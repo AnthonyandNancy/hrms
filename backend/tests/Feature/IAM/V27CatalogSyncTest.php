@@ -42,6 +42,34 @@ final class V27CatalogSyncTest extends TestCase
         $this->app->instance(Clock::class, new FrozenClock('2026-11-30T10:00:00Z'));
     }
 
+    public function test_detail_page_display_migration_updates_only_historical_defaults(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Synthetic page localization upgrade'])->assertSuccessful();
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'employee-detail', 'name_zh' => '员工档案详情']);
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'workspace', 'name_zh' => '工作台']);
+
+        DB::table('iam_pages')->where('page_code', 'employee-detail')->update(['name_zh' => 'Employee Detail']);
+        DB::table('iam_pages')->where('page_code', 'workspace')->update(['name_zh' => 'workspace']);
+        DB::table('iam_pages')->where('page_code', 'workflow-case-detail')->update(['name_zh' => '运营审批详情']);
+        DB::table('iam_pages')->where('page_code', 'performance-cycle-detail')->update(['name_zh' => 'PERFORMANCE CYCLE DETAIL']);
+
+        $before = DB::table('iam_pages')->orderBy('id')->get()->map(fn ($page): array => (array) $page)->all();
+        $actions = DB::table('iam_page_actions')->orderBy('id')->get()->all();
+        $revision = DB::table('iam_catalog_revisions')->orderBy('id')->get()->all();
+        $migration = require database_path('migrations/2026_12_04_000300_localize_v27_detail_page_names.php');
+        $migration->up();
+        $migration->up();
+
+        $expected = array_map(static fn (array $page): array => match ($page['page_code']) {
+            'employee-detail' => array_replace($page, ['name_zh' => '员工档案详情']),
+            'workspace' => array_replace($page, ['name_zh' => '工作台']),
+            default => $page,
+        }, $before);
+        $this->assertSame($expected, DB::table('iam_pages')->orderBy('id')->get()->map(fn ($page): array => (array) $page)->all());
+        $this->assertEquals($actions, DB::table('iam_page_actions')->orderBy('id')->get()->all());
+        $this->assertEquals($revision, DB::table('iam_catalog_revisions')->orderBy('id')->get()->all());
+    }
+
     public function test_dry_run_makes_zero_writes_and_reports_the_pending_publication(): void
     {
         $this->artisan('iam:sync-catalog', [
@@ -317,6 +345,50 @@ final class V27CatalogSyncTest extends TestCase
 
         $this->assertFalse($innerBypassed, 'A concurrent fiber must not inherit another fiber’s reentrant lock depth.');
         $this->assertTrue($innerBusy, 'A concurrent fiber must contend for the process-wide cache lock.');
+    }
+
+    public function test_expired_catalog_lease_does_not_share_the_write_connection_across_fibers(): void
+    {
+        config()->set([
+            'iam.catalog.lock_ttl_seconds' => 1,
+            'iam.catalog.lock_wait_seconds' => 0,
+        ]);
+        $lock = app(CatalogPublicationLock::class);
+        $busyReason = null;
+
+        $this->freezeTime(function () use ($lock, &$busyReason): void {
+            $lock->run(function () use ($lock, &$busyReason): void {
+                $this->travel(2)->seconds();
+                $fiber = new \Fiber(function () use ($lock, &$busyReason): void {
+                    try {
+                        $lock->run(static fn (): string => 'entered');
+                    } catch (ConflictException $exception) {
+                        $busyReason = $exception->details()['reason'] ?? null;
+                    }
+                });
+                $fiber->start();
+
+                $this->assertSame('nested', $lock->run(static fn (): string => 'nested'));
+            });
+        });
+
+        $this->assertSame('CATALOG_PUBLICATION_BUSY', $busyReason);
+    }
+
+    public function test_catalog_publication_lock_releases_the_execution_after_an_exception(): void
+    {
+        $lock = app(CatalogPublicationLock::class);
+
+        try {
+            $lock->run(fn () => $lock->run(static fn () => throw new \LogicException('rollback')));
+            $this->fail('The nested exception was not propagated.');
+        } catch (\LogicException $exception) {
+            $this->assertSame('rollback', $exception->getMessage());
+        }
+
+        $fiber = new \Fiber(fn () => $lock->run(static fn (): string => 'acquired'));
+        $fiber->start();
+        $this->assertSame('acquired', $fiber->getReturn());
     }
 
     public function test_publish_uses_the_shared_catalog_publication_lock(): void

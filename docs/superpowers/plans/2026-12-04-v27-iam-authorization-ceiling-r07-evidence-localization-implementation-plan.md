@@ -96,7 +96,7 @@ return $targetFrom !== null
 
 ### Task 4 · 目录发布事务与租约
 
-**文件** `backend/app/Modules/IAM/Services/CatalogPublicationLock.php`、`PageAdminService.php`、`PagePermissionService.php`、`PermissionAdminService.php`、`backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php`、`backend/app/Shared/Architecture/ModuleBoundaryScanner.php`，新增 `backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php`、 `backend/database/migrations/2026_12_04_000500_create_iam_catalog_publication_guard.php`、`backend/tests/Integration/IAM/MySql84CatalogPublicationRaceTest.php` 和 `docs/adr/0045-iam-catalog-publication-transaction-lock.md`。增强 `backend/tests/Feature/IAM/V27CatalogSyncTest.php` 和 Task 2/3 复用的测试 worker。
+**文件** `backend/app/Modules/IAM/Services/CatalogPublicationLock.php`、`PageAdminService.php`、`PagePermissionService.php`、`PermissionAdminService.php`、`backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php`、`backend/app/Shared/Architecture/ModuleBoundaryScanner.php`，新增 `backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php`、 `backend/database/migrations/2026_12_04_000500_create_iam_catalog_publication_guard.php`、`backend/tests/Integration/IAM/MySql84CatalogPublicationRaceTest.php` 和 `docs/adr/0045-iam-catalog-publication-transaction-lock.md`。增强 `backend/tests/Feature/IAM/V27CatalogSyncTest.php`，新增目录 worker `backend/tests/Support/MySql84/catalog_publication_worker.php`，角色并发仍由 Task 2/3 的 worker 执行。
 
 - [ ] schema 仅创建 IAM 拥有的 `iam_catalog_publication_guard`，唯一行 `id=1` 在同一 migration 初始化。它不保存授权或目录内容。ADR 记录首次发布、锁序、回滚、缓存不可用、同执行嵌套与容量影响，计划确认后提交 Accepted 决策再实施。在 `ModuleBoundaryScanner` 的 IAM 表清单注册并通过 `arch:test`。模型明确 `$table` 和关闭 timestamps，只有迁移初始化记录，运行时只读取锁。
 - [ ] 给 `CatalogPublicationLock` 添加 `lockRevisionWriter(): void`，必须在调用者已有的写事务内且同一 write PDO 上运行。该方法以 Eloquent 定位主键、`lockForUpdate()` 读取 guard，缺行或无事务报告目录写不可用。IAM 现有四个 revision 写入方在各自事务首个可变读取前调用。覆盖页面和关系编辑触及的所有 `appendRevision()` 分支及 CLI/Web 同步入口，dry run 保持无写。拿到 guard 再以 current read 校验当前目录版本并选取 revision。PagePermission 的页面锁也排在 guard 和 revision 后。读取历史最大 `version` 若可能已有 RR snapshot，改用同事务 `orderByDesc('version')->lockForUpdate()->value('version')`。同一事务内原子 supersede 与 insert，唯一 version 索引继续校验。
@@ -181,7 +181,19 @@ return $targetFrom !== null
 
 ## 7. Plan Adjustment
 
+- Task 7 补列 `backend/tests/Feature/IAM/EmployeeSelfServiceRetirementMigrationTest.php`。主分支对照复现三项失败。旧迁移测试先建立当前 schema，再调用 2026-11-29 的历史迁移，插入因后续新增的 `user_roles.binding_key` 非空列失败。让测试在隔离的 SQLite 历史 schema 执行原迁移，保留对角色、会话授权和历史的断言。
+
+- Task 3 的 R07 删除侧改走真实 HTTP DELETE。MySQL 实跑复现了 Workflow 与 Notice 提交后，删除命令仍因幂等查询先建立快照而错误返回 200。删除入口先在同一外层事务锁住目标角色，再进入原命令和幂等流程，使已有域引用读取观察到竞争写入，避免锁定域表的扫描范围。8 个 R07 测试身份保留。
+
+- Task 5 核实员工档案详情的注册码为 `employee-detail`。升级迁移使用注册表中的实际身份及旧值 `Employee Detail`。
+- Task 5 补列 `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php` 与 `frontend/src/modules/platform/components/UserPermissionPreview.vue`。注册页面默认名称进入授权树既有投影，权限预览中每条授权的来源名称取自同一响应的角色列表。稳定编码继续显示。
+
 - Task 5 补列 `UserRoleDrawer.vue`。绑定详情已经提供角色名称，抽屉使用该名称渲染现有与历史绑定。在已列出的系统用户页面测试中覆盖角色目录读取被拒绝时的展示。
+
+- Task 4 增加测试专用 catalog_publication_worker.php。首发以 CLI 共享发布入口传入期望版本 0，已发布目录用真实 HTTP 验证冲突和刷新重试。目录预览核对目录、revision 和审计零写，保留 HTTP 按请求键记录预览响应的现行幂等行为。回滚场景使用真实页面服务写入目录、revision 和审计后回滚。角色写入口对旧目录版本沿用 STALE_CATALOG。
+
+- Tasks 5–6 实跑发现过滤后的页面树没有父目录，页面列表退回显示目录编码。页面列表在筛选与分页前从既有目录投影取 `parent_name_zh`，同步 OpenAPI 和生成客户端。目录编码保留为提示，定向 API 回归覆盖父目录被筛选掉的场景。
+- Task 7 合并 35 个 MySQL 用例后发现目录竞争留下两个测试授权，污染后续 DATE 清点和回填计数。目录测试在回收 worker 后删除本场景创建的合成授权，保留 DATE 的全表零写和精确计数断言。runner 仅输出固定锁等待标记的计数。
 
 - 从此前的 `ee5924b0` 更新到 `daf0e711`，补回原 Task 7 要求和现行公告写入口复验。
 - 采用 IAM 稳定锁定行、事务 current read 和统一锁序，增加前向 migration 与 ADR。

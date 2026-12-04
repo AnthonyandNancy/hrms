@@ -77,18 +77,33 @@ final class RealEntrypointClient
      * @param  array<string, mixed>  $payload
      * @return array{status: int, body: array<string, mixed>}
      */
-    public function put(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null): array
+    public function put(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null, bool $allowErrorResponse = false): array
     {
-        return $this->send('PUT', $uri, $payload, $cookie, $csrf, $idempotencyKey);
+        return $this->send('PUT', $uri, $payload, $cookie, $csrf, $idempotencyKey, $allowErrorResponse);
     }
 
     /**
      * @param  array<string, mixed>  $payload
      * @return array{status: int, body: array<string, mixed>}
      */
-    public function post(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null): array
+    public function post(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null, bool $allowErrorResponse = false): array
     {
-        return $this->send('POST', $uri, $payload, $cookie, $csrf, $idempotencyKey);
+        return $this->send('POST', $uri, $payload, $cookie, $csrf, $idempotencyKey, $allowErrorResponse);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function patch(string $uri, array $payload, string $cookie, string $csrf, string $idempotencyKey, bool $allowErrorResponse = false): array
+    {
+        return $this->send('PATCH', $uri, $payload, $cookie, $csrf, $idempotencyKey, $allowErrorResponse);
+    }
+
+    /** @return array{status: int, body: array<string, mixed>} */
+    public function delete(string $uri, string $cookie, string $csrf, string $idempotencyKey, bool $allowErrorResponse = false): array
+    {
+        return $this->send('DELETE', $uri, [], $cookie, $csrf, $idempotencyKey, $allowErrorResponse);
     }
 
     /**
@@ -102,6 +117,7 @@ final class RealEntrypointClient
         string $cookie,
         string $csrf,
         ?string $idempotencyKey = null,
+        bool $allowErrorResponse = false,
     ): array {
         if ($cookie === '' || $csrf === '') {
             throw new RuntimeException('Real HTTP entrypoint requires an authenticated session and CSRF token.');
@@ -111,7 +127,7 @@ final class RealEntrypointClient
         $status = $response->getStatusCode();
         $body = $this->body($response);
 
-        if ($status >= 400) {
+        if ($status >= 400 && ! $allowErrorResponse) {
             $reason = (string) ($body['reason'] ?? $body['data']['reason'] ?? '');
             $errors = json_encode($body['errors'] ?? $body['data']['errors'] ?? null);
 

@@ -64,6 +64,7 @@ final class RoleAuthorizationService
             $actorUserId,
             $reason,
         ): array {
+            $this->assertCatalogVersion($catalogVersion);
             $role = Role::query()
                 ->whereKey($roleCode)
                 ->lockForUpdate()
@@ -74,7 +75,6 @@ final class RoleAuthorizationService
             }
 
             $this->roles->assertRoleMutable($role);
-            $this->assertCatalogVersion($catalogVersion);
             $this->assertRoleVersion($role, $expectedVersion);
 
             $validatedPages = $this->pages->validateAuthorizationPages($pages);

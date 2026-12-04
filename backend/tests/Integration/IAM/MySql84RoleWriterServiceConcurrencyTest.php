@@ -8,11 +8,13 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Authorization\RoleAuthoritySource;
 use App\Shared\Time\Clock;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -105,10 +107,12 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $deleter = $this->startWorker([
                 'role' => 'deleter',
                 'slot' => 'deleter',
-                'action' => 'delete',
+                'action' => 'delete_http',
                 'barrier' => $barrier,
                 'role_code' => $roleCode,
                 'marker' => $marker,
+                'username' => $fixture['deleter_username'],
+                'password' => $fixture['password'],
             ]);
 
             // The deleter blocks inside lockForUpdate(), so it cannot announce
@@ -143,6 +147,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $this->assertTrue($observed['waited'], 'No performance_schema lock wait was observed for the delete.');
             // The conflict must protect the role: a referenced role survives.
             $this->assertNotNull(Role::query()->whereKey($roleCode)->first(), 'The referenced role was deleted.');
+            $this->assertWriterState($action, $roleCode, $marker, (int) $fixture['target_user_id'], true);
             $this->assertSame(0, $this->orphanCount($roleCode), 'The delete left orphaned authority rows.');
         } finally {
             $this->cleanup($barrier, $roleCode, $fixture);
@@ -171,10 +176,12 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $deleter = $this->startWorker([
                 'role' => 'deleter',
                 'slot' => 'deleter',
-                'action' => 'delete',
+                'action' => 'delete_http',
                 'barrier' => $barrier,
                 'role_code' => $roleCode,
                 'marker' => $marker,
+                'username' => $fixture['deleter_username'],
+                'password' => $fixture['password'],
             ]);
 
             $deleterReady = RoleLockBarrier::waitFor($barrier, 'deleter.ready', 60.0);
@@ -213,6 +220,12 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $this->assertTrue($observed['waited'], 'No performance_schema lock wait was observed for the writer.');
             // The delete committed first, so the late writer must not revive it.
             $this->assertNull(Role::query()->whereKey($roleCode)->first(), 'The deleted role was resurrected.');
+            $this->assertSame(422, $writerResult['status'] ?? null, json_encode($writerResult, JSON_THROW_ON_ERROR));
+            $this->assertSame(
+                $action === 'http_replace' ? 'ROLE_INACTIVE' : 'ROLE_REFERENCE_INACTIVE',
+                $writerResult['reason'] ?? null,
+            );
+            $this->assertWriterState($action, $roleCode, $marker, (int) $fixture['target_user_id'], false);
             $this->assertSame(0, $this->orphanCount($roleCode), 'The failed writer left orphaned authority rows.');
         } finally {
             $this->cleanup($barrier, $roleCode, $fixture);
@@ -234,6 +247,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         $roleCode = 'SYSTEM_ADMIN';
         $marker = 'r07-cli-first-'.strtolower($suffix);
         $barrier = RoleLockBarrier::create($this->barrierRoot);
+        $this->publishCatalog();
         $fixture = $this->fixture('cli_bind', $roleCode, $marker);
 
         $secondUser = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
@@ -275,17 +289,15 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $secondResult = RoleLockBarrier::waitFor($barrier, 'second.result', 60.0);
 
             $this->assertTrue($observed['waited'], 'No performance_schema lock wait was observed for the second CLI writer.');
-            $this->assertTrue(
-                ($firstResult['ok'] ?? false) || ($secondResult['ok'] ?? false),
-                'At least one CLI writer must succeed.',
-            );
+            $this->assertCliBinding($firstResult, (int) $fixture['target_user_id'], $roleCode);
+            $this->assertCliBinding($secondResult, (int) $secondUser->id, $roleCode);
             $this->assertSame(1, (int) Role::query()->whereKey($roleCode)->count(), 'The shared role directory row was lost.');
             $this->assertGreaterThan(0, RoleCapability::query()->where('role_code', $roleCode)->count(), 'Catalog grants for the role were lost.');
 
-            $this->finishWorker($first);
-            $this->finishWorker($second);
+            $this->assertSame(0, $this->finishWorker($first));
+            $this->assertSame(0, $this->finishWorker($second));
         } finally {
-            $this->cleanup($barrier, $roleCode, $fixture);
+            $this->cleanup($barrier, $roleCode, [...$fixture, 'second_target_user_id' => (int) $secondUser->id]);
         }
     }
 
@@ -299,6 +311,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         $barrier = RoleLockBarrier::create($this->barrierRoot);
         $this->publishCatalog();
 
+        $this->publishCatalog();
         $fixture = $this->fixture('cli_bind', $roleCode, $marker);
         $secondUser = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
 
@@ -339,16 +352,14 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             $contenderResult = RoleLockBarrier::waitFor($barrier, 'contender.result', 60.0);
 
             $this->assertTrue($observed['waited'], 'No performance_schema lock wait was observed for the competing CLI writer.');
-            $this->assertTrue(
-                ($holderResult['ok'] ?? false) || ($contenderResult['ok'] ?? false),
-                'At least one CLI writer must succeed.',
-            );
+            $this->assertCliBinding($holderResult, (int) $secondUser->id, $roleCode);
+            $this->assertCliBinding($contenderResult, (int) $fixture['target_user_id'], $roleCode);
             $this->assertSame(1, (int) Role::query()->whereKey($roleCode)->count(), 'The shared role directory row was lost.');
 
-            $this->finishWorker($holder);
-            $this->finishWorker($contender);
+            $this->assertSame(0, $this->finishWorker($holder));
+            $this->assertSame(0, $this->finishWorker($contender));
         } finally {
-            $this->cleanup($barrier, $roleCode, $fixture);
+            $this->cleanup($barrier, $roleCode, [...$fixture, 'second_target_user_id' => (int) $secondUser->id]);
         }
     }
 
@@ -365,6 +376,16 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         ]);
         $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
         $this->enableMfa($actor);
+        $deleter = User::factory()->create(['auth_version' => 1, 'is_privileged' => true]);
+        $this->enableMfa($deleter);
+        AuthorityBinding::factory()->forPrincipal((int) $deleter->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+            ->openEnded()
+            ->create([
+                'capability_code' => 'iam.role.delete',
+                'purpose_code' => 'R07_SYNTHETIC',
+                'valid_from' => '2025-01-01 00:00:00',
+            ]);
 
         $employmentId = $this->attachEmployment($actor);
 
@@ -406,6 +427,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
             'actor_user_id' => (int) $actor->id,
             'actor_employment_id' => $employmentId,
             'username' => (string) $actor->username,
+            'deleter_username' => (string) $deleter->username,
             'password' => 'Correct-Horse-9!',
             'business_date' => '2026-11-23',
             'expected_version' => 1,
@@ -474,8 +496,8 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
 
     private function publishCatalog(): void
     {
-        $code = \Illuminate\Support\Facades\Artisan::call('iam:sync-catalog', ['--reason' => 'R07 synthetic fixture']);
-        $out = \Illuminate\Support\Facades\Artisan::output();
+        $code = Artisan::call('iam:sync-catalog', ['--reason' => 'R07 synthetic fixture']);
+        $out = Artisan::output();
 
         if ($code !== 0) {
             throw new RuntimeException('R07 catalog publication failed: '.$out);
@@ -485,8 +507,8 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         // code-owned role directory (including SYSTEM_ADMIN) is created by the
         // preset seeder, and iam:bind-role requires that row to exist and be
         // lockable.
-        $presetCode = \Illuminate\Support\Facades\Artisan::call('iam:seed-role-presets');
-        $presetOut = \Illuminate\Support\Facades\Artisan::output();
+        $presetCode = Artisan::call('iam:seed-role-presets');
+        $presetOut = Artisan::output();
 
         if ($presetCode !== 0) {
             throw new RuntimeException('R07 role preset seeding failed: '.$presetOut);
@@ -591,6 +613,7 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
                 // LOCK_DATA renders the key with SQL quoting, so compare on the
                 // unquoted value.
                 $this->assertSame($roleCode, trim((string) $row->lock_data, " '"), 'Lock wait was on a different row.');
+                fwrite(STDERR, "\nV27_R07_ROLE_PRIMARY_WAIT_OBSERVED\n");
 
                 return ['waited' => true, 'row' => (array) $row];
             }
@@ -628,6 +651,86 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
      * in the directory. Surviving holders of a role that still exists are not
      * orphans: refusing the delete is the correct outcome.
      */
+    private function assertWriterState(string $action, string $roleCode, string $marker, int $targetId, bool $committed): void
+    {
+        if ($action === 'http_replace') {
+            if ($committed) {
+                $this->assertCurrentRoleGrant($targetId, $roleCode);
+            } else {
+                $this->assertDatabaseMissing('user_roles', ['user_id' => $targetId, 'role_code' => $roleCode]);
+                $this->assertDatabaseMissing('authority_bindings', ['principal_id' => $targetId, 'source_type' => 'ROLE']);
+                $this->assertDatabaseHas('users', ['id' => $targetId, 'auth_version' => 1, 'row_version' => 1]);
+            }
+
+            return;
+        }
+
+        if ($action === 'workflow_create') {
+            $owner = DB::table('workflow_templates')->where('code', $marker)->first(['definition_json']);
+            if ($committed) {
+                $this->assertNotNull($owner);
+                $definition = json_decode((string) $owner->definition_json, true, flags: JSON_THROW_ON_ERROR);
+                $this->assertContains($roleCode, array_column(array_column($definition['nodes'], 'assignee_rule'), 'role_code'));
+            } else {
+                $this->assertNull($owner);
+            }
+
+            return;
+        }
+
+        $owner = DB::table('notices')->where('title', $marker)->first(['audience_json']);
+        if ($committed) {
+            $this->assertNotNull($owner);
+            $audience = json_decode((string) $owner->audience_json, true, flags: JSON_THROW_ON_ERROR);
+            $this->assertContains($roleCode, $audience['role_codes']);
+        } else {
+            $this->assertNull($owner);
+        }
+    }
+
+    private function assertCurrentRoleGrant(int $targetId, string $roleCode): void
+    {
+        $version = (int) User::query()->findOrFail($targetId)->auth_version;
+        $assignments = UserRole::query()
+            ->where('user_id', $targetId)
+            ->where('role_code', $roleCode)
+            ->where('auth_version', $version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->get();
+        $this->assertCount(1, $assignments);
+        $this->assertNotEmpty($assignments[0]->binding_key);
+        $grants = AuthorityBinding::query()
+            ->where('principal_id', $targetId)
+            ->where('auth_version', $version)
+            ->where('source_type', 'ROLE')
+            ->where('source_binding_key', (string) $assignments[0]->binding_key)
+            ->where('purpose_code', RoleAuthoritySource::purposeCode($roleCode))
+            ->count();
+        $this->assertGreaterThan(0, $grants);
+    }
+
+    /** @param array<string,mixed> $result */
+    private function assertCliBinding(array $result, int $targetId, string $roleCode): void
+    {
+        $this->assertTrue($result['ok'] ?? false, json_encode($result, JSON_THROW_ON_ERROR));
+        $this->assertSame(0, $result['result']['status'] ?? null);
+        $this->assertStringContainsString("Bound {$roleCode} to user {$targetId}", $result['result']['output'] ?? '');
+        $this->assertCurrentRoleGrant($targetId, $roleCode);
+
+        $snapshotQuery = AuthorityBinding::query()->where('principal_id', $targetId)->orderBy('id');
+        $auditQuery = DB::table('audit_events')->where('aggregate_type', 'user')->where('aggregate_id', (string) $targetId);
+        $snapshot = (clone $snapshotQuery)->pluck('id')->all();
+        $audits = (clone $auditQuery)->count();
+        $version = (int) User::query()->findOrFail($targetId)->auth_version;
+        $this->assertSame(0, Artisan::call('iam:bind-role', ['--user' => $targetId, '--role' => $roleCode]));
+        $this->assertStringContainsString('nothing changed', Artisan::output());
+        $this->assertSame($version, (int) User::query()->findOrFail($targetId)->auth_version);
+        $this->assertSame($snapshot, $snapshotQuery->pluck('id')->all());
+        $this->assertSame($audits, $auditQuery->count());
+        $this->assertCurrentRoleGrant($targetId, $roleCode);
+    }
+
     private function orphanCount(string $roleCode): int
     {
         if (Role::query()->whereKey($roleCode)->exists()) {
@@ -684,8 +787,9 @@ final class MySql84RoleWriterServiceConcurrencyTest extends TestCase
         RoleLockBarrier::destroy($barrier);
 
         DB::table('authority_bindings')->where('purpose_code', 'R07_SYNTHETIC')->delete();
-        DB::table('authority_bindings')->where('principal_id', (int) ($fixture['target_user_id'] ?? 0))->delete();
-        DB::table('user_roles')->where('role_code', $roleCode)->delete();
+        $targetIds = array_filter([(int) ($fixture['target_user_id'] ?? 0), (int) ($fixture['second_target_user_id'] ?? 0)]);
+        DB::table('authority_bindings')->whereIn('principal_id', $targetIds)->delete();
+        DB::table('user_roles')->whereIn('user_id', $targetIds)->where('role_code', $roleCode)->delete();
 
         // SYSTEM_ADMIN is a shared, catalog-owned role. Its directory row and
         // grants belong to the catalog sync, not to this fixture, so only the

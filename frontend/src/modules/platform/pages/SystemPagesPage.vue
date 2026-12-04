@@ -16,6 +16,7 @@ type PageRow = PlatformRow & {
   type: string
   name_zh: string
   parent_code: string | null
+  parent_name_zh: string | null
   state: string
   menu_visible: boolean
   sort_order: number
@@ -212,6 +213,7 @@ function normalisePage(row: PlatformRow): PageRow {
     type: rowText(row, 'type', 'PAGE'),
     name_zh: rowText(row, 'name_zh', rowText(row, 'label', '未命名页面')),
     parent_code: typeof row.parent_code === 'string' ? row.parent_code : null,
+    parent_name_zh: typeof row.parent_name_zh === 'string' ? row.parent_name_zh : null,
     state: rowText(row, 'state', 'DRAFT'),
     menu_visible: row.menu_visible === true,
     sort_order: rowNumber(row, 'sort_order') ?? 0,
@@ -641,7 +643,7 @@ onMounted(async () => {
           <span>{{ typeLabels[String(row.type)] ?? row.type }}</span>
         </template>
         <template #cell-parent_code="{ row }">
-          <span :class="{ muted: !row.parent_code }">{{ row.parent_code ?? '根目录' }}</span>
+          <span :class="{ muted: !row.parent_code }" :title="typeof row.parent_code === 'string' ? row.parent_code : undefined">{{ row.parent_code ? row.parent_name_zh ?? '未命名目录' : '根目录' }}</span>
         </template>
         <template #cell-state="{ row }">
           <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>

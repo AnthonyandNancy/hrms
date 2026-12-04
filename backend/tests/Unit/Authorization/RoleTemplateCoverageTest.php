@@ -104,4 +104,12 @@ final class RoleTemplateCoverageTest extends TestCase
             $this->assertTrue($covered, "No role template issues {$code}.");
         }
     }
+
+    public function test_each_template_has_a_chinese_name_and_purpose(): void
+    {
+        foreach (RoleTemplateCatalog::templates() as $template) {
+            $this->assertMatchesRegularExpression('/\p{Han}/u', $template->name, $template->code);
+            $this->assertMatchesRegularExpression('/\p{Han}/u', $template->purpose, $template->code);
+        }
+    }
 }

@@ -377,7 +377,6 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => { if (open) { mes
         <template v-if="loaded">
           <header class="role-auth-drawer__summary">
             <div><h2>{{ props.roleCode }}</h2><p class="muted">角色版本 {{ roleVersion }} · 目录版本 {{ catalogVersion }} · 影响 {{ affectedUsers }} 个用户</p></div>
-            <span class="plain-chip">Step 9 原子保存</span>
           </header>
           <nav class="platform-tabs" role="tablist">
             <el-button v-for="tab in [{ key: 'pages', label: '页面' }, { key: 'actions', label: '动作' }, { key: 'scopes', label: '范围' }, { key: 'fields', label: '字段' }]" :key="tab.key" :data-testid="`role-tab-${tab.key}`" role="tab" :aria-selected="activeTab === tab.key" @click="selectTab(tab.key as 'pages' | 'actions' | 'scopes' | 'fields')">{{ tab.label }}</el-button>

@@ -138,7 +138,7 @@ function mountWith(
   })
 }
 
-function defaultGet(path: string): Promise<unknown> {
+function defaultGet(path: string, params?: Record<string, unknown>): Promise<unknown> {
   if (path === '/v1/system/permissions') {
     return Promise.resolve({
       items: permissionRows,
@@ -153,7 +153,19 @@ function defaultGet(path: string): Promise<unknown> {
       partial: false,
     })
   }
-  if (path === '/v1/system/permissions/people.employee.manage') return Promise.resolve(permissionRows[0])
+  if (path === '/v1/system/permissions/people.employee.manage') {
+    return Promise.resolve(params?.include === 'page_options' ? {
+      ...permissionRows[0],
+      page_options: [
+        { page_code: 'hr-employees', name_zh: '员工档案' },
+        { page_code: 'hr-movements', name_zh: '已改名异动页' },
+        { page_code: 'employee-detail', name_zh: '员工档案详情' },
+        { page_code: 'workspace', name_zh: '工作台' },
+        { page_code: 'login', name_zh: '登录' },
+        { page_code: 'unregistered-route', name_zh: '未注册选项' },
+      ],
+    } : permissionRows[0])
+  }
   if (path.startsWith('/v1/system/pages/') && path.endsWith('/permissions')) {
     const pageCode = decodeURIComponent(path.split('/')[4] ?? '')
     return Promise.resolve({
@@ -423,11 +435,14 @@ describe('permission administration workspace', () => {
     await wrapper.get('[data-testid="permission-bind-page-people.employee.manage"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-testid="permission-bind-page-dialog"]').text()).toContain('选择需要打开的页面')
+    expect(resource.get).toHaveBeenCalledWith('/v1/system/permissions/people.employee.manage', { include: 'page_options' })
+    expect(wrapper.get('[data-testid="permission-bind-page-select"]').text()).toContain('员工档案')
     ;(wrapper.getComponent('[data-testid="permission-bind-page-select"]') as VueWrapper)
       .vm.$emit('update:modelValue', 'hr-movements')
     await wrapper.get('[data-testid="permission-bind-page-open"]').trigger('click')
     await flushPromises()
     expect(wrapper.getComponent(PagePermissionDrawer).props('pageCode')).toBe('hr-movements')
+    expect(wrapper.getComponent(PagePermissionDrawer).props('pageName')).toBe('已改名异动页')
     expect(resource.get).toHaveBeenCalledWith('/v1/system/pages/hr-movements/permissions')
 
     await wrapper.get('[data-testid="page-permission-save"]').trigger('click')

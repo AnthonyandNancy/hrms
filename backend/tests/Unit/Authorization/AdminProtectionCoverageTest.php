@@ -74,6 +74,19 @@ final class AdminProtectionCoverageTest extends TestCase
         $method = new ReflectionMethod($guard, 'holderCoversValidity');
         $method->setAccessible(true);
 
+        $before = $from->subDay();
+        $after = $from->addDay();
+        $end = CarbonImmutable::parse('2027-01-01 00:00:00', 'UTC');
+        $this->assertFalse($method->invoke($guard, $openEnded, $before, null));
+        $this->assertTrue($method->invoke($guard, $openEnded, $after, null));
+        $this->assertFalse($method->invoke($guard, $openEnded, $before, $end));
+        $this->assertFalse($method->invoke($guard, $bounded, $before, $end));
+        $this->assertTrue($method->invoke($guard, $bounded, $from, $end));
+        $this->assertTrue($method->invoke($guard, $bounded, $after, $end));
+        $this->assertTrue($method->invoke($guard, $openEnded, null, null));
+        $this->assertTrue($method->invoke($guard, $bounded, null, null));
+        $this->assertFalse($method->invoke($guard, $openEnded, null, $end));
+
         $this->assertTrue($method->invoke($guard, $openEnded, $from, null));
         $this->assertFalse($method->invoke($guard, $bounded, $from, null));
         $this->assertTrue($method->invoke($guard, $openEnded, $from, CarbonImmutable::parse('2029-01-01 00:00:00', 'UTC')));

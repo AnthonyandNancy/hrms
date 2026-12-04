@@ -48,6 +48,28 @@ final class V27PermissionAdminApiTest extends TestCase
         $this->seedPageAdminBootstrap();
     }
 
+    public function test_permission_page_options_use_the_existing_read_gate_and_published_names(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $this->createAndPublishPage($headers, 'attendance', 0);
+        IamPage::query()->where('page_code', 'attendance')->update(['name_zh' => '自定义考勤页']);
+
+        $uri = '/v1/system/permissions/iam.permission.read';
+        [, $limitedHeaders] = $this->limitedActor(['iam.permission.read']);
+        $this->getJson($uri, $limitedHeaders)->assertOk()->assertJsonMissingPath('data.page_options');
+        /** @var list<array{page_code: string, name_zh: string}> $pageOptions */
+        $pageOptions = $this->getJson($uri.'?include=page_options', $limitedHeaders)
+            ->assertOk()->json('data.page_options');
+        $options = collect($pageOptions)->keyBy('page_code');
+        $this->assertSame(['page_code' => 'attendance', 'name_zh' => '自定义考勤页'], $options->get('attendance'));
+        $this->assertSame(['page_code' => 'workspace', 'name_zh' => '工作台'], $options->get('workspace'));
+        $this->assertSame('绩效周期详情', $options->get('performance-cycle-detail')['name_zh'] ?? null);
+        $this->assertFalse($options->has('login'));
+
+        [, $deniedHeaders] = $this->limitedActor(['iam.user.read']);
+        $this->getJson($uri.'?include=page_options', $deniedHeaders)->assertForbidden();
+    }
+
     public function test_permission_list_filters_paginates_and_detail_combines_pages_roles_users_and_registered_apis(): void
     {
         [$actor, $headers] = $this->wildcardActor();

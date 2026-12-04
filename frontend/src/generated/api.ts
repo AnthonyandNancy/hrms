@@ -8145,6 +8145,7 @@ export interface components {
         };
         UserSummary: {
             id: number;
+            display_name?: string;
             username: string;
             /** Format: email */
             email: string | null;
@@ -8153,6 +8154,21 @@ export interface components {
             is_privileged: boolean;
             mfa_enrolled: boolean;
             auth_version: number;
+            /** Format: date-time */
+            last_login_at?: string | null;
+            roles: {
+                role_code: string;
+                role_name: string;
+                /** Format: date */
+                valid_from: string | null;
+                /** Format: date */
+                valid_to: string | null;
+            }[];
+            employment_binding?: {
+                employment_id?: number;
+                employee_no?: string;
+                person_name?: string | null;
+            } | null;
         };
         UserPageData: {
             items: components["schemas"]["UserSummary"][];
@@ -8265,6 +8281,8 @@ export interface components {
             kind: string;
             parent_id: number | null;
             parent_code: string | null;
+            /** @description Parent directory name from the page catalog, included in list results even when the parent is outside the current filter. */
+            parent_name_zh?: string | null;
             route_key: string | null;
             path: string;
             component_key: string | null;
@@ -8424,6 +8442,11 @@ export interface components {
             implemented: boolean;
         };
         PermissionAdminPage: {
+            /** @description Included when the permission detail request specifies include=page_options. */
+            page_options?: {
+                page_code: string;
+                name_zh: string;
+            }[];
             code: string;
             name_zh: string;
             name?: string;
@@ -8669,6 +8692,7 @@ export interface components {
         };
         RegisteredResource: {
             page_code: string;
+            name_zh: string;
             route_key: string;
             path: string;
             component_key: string;
@@ -8769,6 +8793,8 @@ export interface components {
             field_profile: "P0_PUBLIC" | "P1_INTERNAL" | "P2_SENSITIVE" | "P3_RESTRICTED";
         };
         RoleDefinition: {
+            /** Format: date-time */
+            updated_at?: string | null;
             code: string;
             name: string;
             /** @enum {string} */
@@ -21489,7 +21515,10 @@ export interface operations {
     };
     showAdminPermission: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Include code and display name for registered non-public page options. */
+                include?: "page_options";
+            };
             header: {
                 "X-CSRF-Token": components["parameters"]["CsrfToken"];
             };

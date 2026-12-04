@@ -34,6 +34,7 @@ export type RoleChoice = {
 type DraftBinding = {
   binding_id?: string
   role_code: string
+  role_name?: string | null
   parameters: BindingParameter[]
   valid_from: string
   valid_to: string | null
@@ -160,6 +161,7 @@ function toDraft(row: UserRoleRow): DraftBinding {
   const validToInput = row.valid_to ? formatStrictDate(row.valid_to) : null
   return {
     ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
+    role_name: row.role_name,
     parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })),
     valid_from: validFromInput,
     valid_to: validToInput,
@@ -243,9 +245,9 @@ function updateAnchor(index: number, parameterIndex: number, value: number | nul
   if (parameter && value !== null) parameter.anchor_id = value
   else if (parameter) parameter.anchor_id = 0
 }
-function roleLabel(code: string): string {
-  const role = props.roleChoices.find((item) => item.code === code)
-  return role ? `${role.name}（${code}）` : code
+function roleLabel(code: string, publishedName?: string | null): string {
+  const name = publishedName?.trim() || props.roleChoices.find((item) => item.code === code)?.name
+  return name && name !== code ? `${name}（${code}）` : code
 }
 function anchorLabel(parameter: Pick<BindingParameter, 'key' | 'anchor_type'>): string {
   const typeLabel = anchorLabels[parameter.anchor_type] ?? parameter.anchor_type
@@ -326,7 +328,7 @@ async function save(): Promise<void> {
         <ul v-else-if="!loadFailed" class="role-list">
           <li v-for="(binding, index) in draft" :key="binding.binding_id ?? `new-${index}`" class="role-list__item" :data-testid="'role-binding-row'">
             <div class="binding-fields">
-              <strong>{{ roleLabel(binding.role_code) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
+              <strong>{{ roleLabel(binding.role_code, binding.role_name) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
               <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
                 <div v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><DepartmentPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
                 <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><CasePicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
@@ -342,8 +344,8 @@ async function save(): Promise<void> {
       </section>
       <section data-testid="role-diff">
         <h3 class="section-title">变更差异</h3>
-        <p>新增（{{ added.length }}）<span v-for="item in added" :key="item.role_code" class="diff-add">+ {{ roleLabel(item.role_code) }}</span></p>
-        <p>移除（{{ removed.length }}）<span v-for="item in removed" :key="item.binding_id" class="diff-remove">- {{ roleLabel(item.role_code) }}</span></p>
+        <p>新增（{{ added.length }}）<span v-for="item in added" :key="item.role_code" class="diff-add">+ {{ roleLabel(item.role_code, item.role_name) }}</span></p>
+        <p>移除（{{ removed.length }}）<span v-for="item in removed" :key="item.binding_id" class="diff-remove">- {{ roleLabel(item.role_code, item.role_name) }}</span></p>
       </section>
       <section>
         <h3 class="section-title">添加绑定实例</h3>
@@ -351,7 +353,7 @@ async function save(): Promise<void> {
         <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
         <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null || Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
       </section>
-      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
+      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code, item.role_name) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
   </FormDrawer>

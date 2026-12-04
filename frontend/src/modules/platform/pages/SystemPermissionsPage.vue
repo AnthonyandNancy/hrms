@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
@@ -33,7 +33,6 @@ type PermissionRow = PlatformRow & {
 type BindPageOption = {
   page_code: string
   label: string
-  path: string
   related: boolean
 }
 
@@ -110,6 +109,17 @@ const createSaving = ref(false)
 const bindPageOpen = ref(false)
 const bindPageCode = ref('')
 const bindPageOptions = ref<BindPageOption[]>([])
+const bindPageTarget = ref<PermissionRow | null>(null)
+const bindPageLoading = ref(false)
+const bindPageError = ref(false)
+let bindPageRequest = 0
+
+watch(bindPageOpen, (open) => {
+  if (open) return
+  bindPageRequest++
+  bindPageTarget.value = null
+  bindPageLoading.value = false
+}, { flush: 'sync' })
 
 const columns: DataTableColumn[] = [
   { key: 'name_zh', label: '名称', minWidth: 180, sortable: true },
@@ -146,6 +156,52 @@ const actionLabels: Record<string, string> = {
   export: '导出',
   publish: '发布',
   sync: '同步',
+  revoke: '撤销',
+  sort: '排序',
+  disable: '停用',
+  copy: '复制',
+  authorize: '授权',
+  assign: '分配',
+  'reset-password': '重置密码',
+  'assign-roles': '分配角色',
+  'revoke-session': '撤销会话',
+  approve: '审批',
+  end: '结束',
+  terminate: '终止',
+  restore: '恢复',
+  archive: '归档',
+  download: '下载',
+  confirm: '确认',
+  transfer: '调动',
+  version: '维护版本',
+  renew: '续签',
+  rehire: '返聘',
+  decide: '作出决定',
+  admin: '管理',
+  reassign: '改派',
+  import: '导入',
+  request: '申请',
+  correct: '更正',
+  withdraw: '撤回',
+  grant: '授予',
+  adjust: '调整',
+  cancel: '取消',
+  settle: '结算',
+  reverse: '冲销',
+  report: '生成报表',
+  prepare: '准备',
+  review: '复核',
+  close: '关闭',
+  reopen: '重开',
+  accept: '接受',
+  submit: '提交',
+  complete: '完成',
+  retract: '撤回',
+  amend: '变更',
+  convert: '办理入职',
+  retry: '重试',
+  validate: '校验',
+  commit: '提交写入',
 }
 
 function stringArray(value: unknown): string[] {
@@ -153,11 +209,13 @@ function stringArray(value: unknown): string[] {
 }
 
 function normalisePermission(row: PlatformRow): PermissionRow {
+  const code = rowText(row, 'code', '')
+  const name = rowText(row, 'name_zh', rowText(row, 'name', '')).trim()
   const related = Array.isArray(row.related_pages) ? row.related_pages.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null) : []
   return {
     ...row,
-    code: rowText(row, 'code', ''),
-    name_zh: rowText(row, 'name_zh', rowText(row, 'name', '未命名权限')),
+    code,
+    name_zh: name !== '' && name !== code ? name : '未命名权限',
     module_code: rowText(row, 'module_code', rowText(row, 'module', '—')),
     actions: stringArray(row.actions ?? row.action_types),
     state: rowText(row, 'state', rowText(row, 'status', 'DRAFT')),
@@ -181,6 +239,7 @@ function isForbidden(reason: unknown): boolean {
 function queryParams(): Record<string, unknown> {
   return {
     ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value !== null && value !== undefined)),
+    ...(filters.module === '身份与权限' ? { module: 'IAM' } : {}),
     page: page.value,
     page_size: pageSize.value,
     sort: sort.value,
@@ -380,49 +439,70 @@ async function confirmDeleteDraft(): Promise<void> {
   }
 }
 
-function bindPageOptionsFor(row: PermissionRow): BindPageOption[] {
+function bindPageOptionsFor(row: PermissionRow, payload: unknown): BindPageOption[] {
   const relatedPages = new Map(row.related_pages.map((page) => [
     rowText(page, 'page_code', ''),
     rowText(page, 'name_zh', rowText(page, 'page_code', '')),
   ]))
   const relatedCodes = new Set([...relatedPages.keys(), ...row.related_page_codes])
-  const order = new Map<string, number>()
-  let position = 0
-  for (const code of relatedCodes) {
-    if (code !== '') order.set(code, position++)
-  }
+  const registered = new Map(PAGE_REGISTRY.filter((page) => page.capability !== 'public').map((page) => [page.name, page]))
   const options = new Map<string, BindPageOption>()
 
-  for (const page of PAGE_REGISTRY) {
-    if (page.capability === 'public') continue
-    options.set(page.name, {
-      page_code: page.name,
-      label: page.menu?.label ?? page.name,
-      path: page.path,
-      related: relatedCodes.has(page.name),
-    })
-    if (!order.has(page.name)) order.set(page.name, position++)
-  }
-
-  for (const pageCode of relatedCodes) {
-    if (pageCode === '' || options.has(pageCode)) continue
-    options.set(pageCode, {
-      page_code: pageCode,
-      label: relatedPages.get(pageCode) ?? pageCode,
-      path: '',
-      related: true,
+  for (const page of rowsFrom(payload, 'page_options')) {
+    const code = rowText(page, 'page_code', '')
+    if (!registered.has(code)) continue
+    options.set(code, {
+      page_code: code,
+      label: rowText(page, 'name_zh', relatedPages.get(code) ?? code),
+      related: relatedCodes.has(code),
     })
   }
 
-  return [...options.values()].sort(
-    (left, right) => (order.get(left.page_code) ?? position) - (order.get(right.page_code) ?? position),
-  )
+  const sorted: BindPageOption[] = []
+  for (const code of relatedCodes) {
+    const option = options.get(code)
+    if (option !== undefined) {
+      sorted.push(option)
+    } else if (code !== '' && !registered.has(code)) {
+      sorted.push({ page_code: code, label: relatedPages.get(code) ?? code, related: true })
+    }
+  }
+  for (const code of registered.keys()) {
+    const option = options.get(code)
+    if (!relatedCodes.has(code) && option !== undefined) sorted.push(option)
+  }
+
+  return sorted
+}
+
+async function loadBindPageOptions(): Promise<void> {
+  const row = bindPageTarget.value
+  if (row === null) return
+  const request = ++bindPageRequest
+  bindPageOptions.value = []
+  bindPageCode.value = ''
+  bindPageLoading.value = true
+  bindPageError.value = false
+  try {
+    const payload = await resourceGet<PlatformRow>(`/v1/system/permissions/${encodeURIComponent(row.code)}`, { include: 'page_options' })
+    if (request !== bindPageRequest) return
+    if (!Array.isArray(payload.page_options)) {
+      bindPageError.value = true
+      return
+    }
+    bindPageOptions.value = bindPageOptionsFor(row, payload)
+    bindPageCode.value = bindPageOptions.value[0]?.page_code ?? ''
+  } catch {
+    if (request === bindPageRequest) bindPageError.value = true
+  } finally {
+    if (request === bindPageRequest) bindPageLoading.value = false
+  }
 }
 
 function openBindPage(row: PermissionRow): void {
-  bindPageOptions.value = bindPageOptionsFor(row)
-  bindPageCode.value = bindPageOptions.value[0]?.page_code ?? ''
+  bindPageTarget.value = row
   bindPageOpen.value = true
+  void loadBindPageOptions()
 }
 
 function confirmBindPage(): void {
@@ -477,7 +557,12 @@ function onSort(payload: { prop: string; order: 'ascending' | 'descending' | nul
 }
 
 function actionLabel(action: string): string {
-  return actionLabels[action] ?? action
+  return actionLabels[action] ?? '未知动作'
+}
+
+function moduleLabel(value: unknown): string {
+  if (typeof value !== 'string' || value === '' || value === '—') return '未分类'
+  return value.toUpperCase() === 'IAM' ? '身份与权限' : value
 }
 
 function relatedPageLabel(page: PlatformRow): string {
@@ -597,7 +682,7 @@ onMounted(load)
           </div>
         </template>
         <template #cell-module_code="{ row }">
-          <span>{{ row.module_code }}</span>
+          <span>{{ moduleLabel(row.module_code) }}</span>
         </template>
         <template #cell-actions="{ row }">
           <span>{{ (row.actions as string[]).map(actionLabel).join('、') || '—' }}</span>
@@ -703,7 +788,8 @@ onMounted(load)
           <p v-if="detailLoading" class="muted">正在加载权限详情…</p>
           <template v-else>
             <dl class="permission-detail__grid">
-              <div><dt>模块</dt><dd>{{ detail.module_code }}</dd></div>
+              <div><dt>模块</dt><dd>{{ moduleLabel(detail.module_code) }}</dd></div>
+              <div><dt>说明</dt><dd>{{ rowText(detail, 'description_zh', '暂无说明') }}</dd></div>
               <div><dt>动作</dt><dd>{{ detail.actions.map(actionLabel).join('、') }}</dd></div>
               <div><dt>状态</dt><dd>{{ stateLabels[detail.state] ?? detail.state }}</dd></div>
               <div><dt>风险</dt><dd>{{ riskLabels[detail.risk] ?? detail.risk }}</dd></div>
@@ -724,6 +810,7 @@ onMounted(load)
             </section>
             <section class="permission-detail__section">
               <h3>真实 API 与能力身份（只读）</h3>
+              <p v-if="!detail.description_zh && detail.description" class="muted small">技术说明（英文） {{ detail.description }}</p>
               <ul class="permission-detail__list">
                 <li v-for="api in detail.apis" :key="api" class="mono small">{{ api }}</li>
                 <li v-if="detail.apis.length === 0" class="muted">未登记 API。</li>
@@ -755,11 +842,14 @@ onMounted(load)
       width="min(560px, calc(100vw - 32px))"
       data-testid="permission-bind-page-dialog"
     >
-      <p class="muted">只能打开编译注册表中的真实页面；除编译注册表外，当前权限的反查页面代码会优先排列。</p>
+      <p v-if="bindPageError" role="alert" class="inline-error">加载页面目录失败。</p>
+      <el-button v-if="bindPageError" plain @click="loadBindPageOptions">重试</el-button>
       <el-select
         v-model="bindPageCode"
         filterable
-        placeholder="选择页面"
+        placeholder="按名称或编号搜索页面"
+        :loading="bindPageLoading"
+        :disabled="bindPageLoading || bindPageError"
         data-testid="permission-bind-page-select"
         style="width: 100%"
       >
