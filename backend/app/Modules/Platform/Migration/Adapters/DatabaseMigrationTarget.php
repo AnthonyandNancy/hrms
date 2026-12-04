@@ -219,22 +219,21 @@ final class DatabaseMigrationTarget implements DatabaseMigrationTargetPort
         $existing = DB::table('org_units')->where('code', $data['code'])->first();
         $parentId = $this->organizationId((string) ($data['parent_code'] ?? ''));
 
-        // A demo crosswalk may intentionally map the fixture's synthetic
-        // COMPANY root onto the installer-owned company root. Reuse that
-        // singleton instead of inserting a second root; all non-root fixture
-        // nodes still use normal migration semantics.
-        $companyRoot = (string) $data['type'] === 'COMPANY' && ($data['parent_code'] ?? null) === null
-            ? DB::table('org_units')
+        // The demo fixture's synthetic COMPANY root must reuse the installer's
+        // single company root. When Organization has already seeded that root
+        // under ORG-HQ, this row is identical and must not be inserted again.
+        if ($existing === null
+            && (string) $data['type'] === 'COMPANY'
+            && ($data['parent_code'] ?? null) === null) {
+            $companyRoot = DB::table('org_units')
                 ->where('type', 'COMPANY')
                 ->whereNull('parent_id')
                 ->orderBy('id')
-                ->first()
-            : null;
+                ->first();
 
-        if ($existing === null
-            && $companyRoot instanceof stdClass
-            && $mappedId === (int) $companyRoot->id) {
-            return new TargetWriteResult((int) $companyRoot->id, TargetWriteResult::SKIPPED, true);
+            if ($companyRoot instanceof stdClass) {
+                return new TargetWriteResult((int) $companyRoot->id, TargetWriteResult::SKIPPED, true);
+            }
         }
 
         $attributes = [
@@ -630,6 +629,16 @@ final class DatabaseMigrationTarget implements DatabaseMigrationTargetPort
         }
 
         $id = DB::table('org_units')->where('code', $code)->value('id');
+
+        if ($id === null && $code === 'ORG-HQ') {
+            // Organization's demo seeder may already have created the root
+            // under another installer code. Resolve that same single root.
+            $id = DB::table('org_units')
+                ->where('type', 'COMPANY')
+                ->whereNull('parent_id')
+                ->orderBy('id')
+                ->value('id');
+        }
 
         return $id === null ? null : (int) $id;
     }

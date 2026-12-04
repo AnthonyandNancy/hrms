@@ -5,25 +5,30 @@ declare(strict_types=1);
 namespace Tests\Feature\Install;
 
 use App\Modules\IAM\Models\Capability;
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\MfaFactor;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
+use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\People\Models\Employment;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Models\LegalEntityCalendar;
 use App\Modules\Time\Models\ShiftTemplate;
+use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\WorkflowTemplate;
 use App\Shared\Time\Clock;
+use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\AuthenticatesRequests;
 use Tests\TestCase;
 
 final class InstallCommandTest extends TestCase
 {
-    use RefreshDatabase;
+    use AuthenticatesRequests, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -54,7 +59,7 @@ final class InstallCommandTest extends TestCase
         $this->assertSame(0, MfaFactor::query()->whereNotNull('confirmed_at')->count());
         $this->assertNull(User::query()->firstOrFail()->mfa_enrolled_at);
 
-        $this->assertSame(13, Role::query()->count(), 'Installer creates SUPER_ADMIN plus twelve ordinary presets.');
+        $this->assertSame(14, Role::query()->count(), 'Installer creates SUPER_ADMIN plus thirteen ordinary presets.');
         $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
         $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
@@ -110,6 +115,103 @@ final class InstallCommandTest extends TestCase
         $this->assertSame($before['calendars'], LegalEntityCalendar::query()->count());
         $this->assertSame($before['shifts'], ShiftTemplate::query()->count());
         $this->assertSame($before['mfa'], MfaFactor::query()->count());
+    }
+
+    public function test_install_presets_allow_ordinary_accounts_to_complete_the_first_hire(): void
+    {
+        $this->app['router']->aliasMiddleware('auth.session', \App\Modules\IAM\Http\Middleware\AuthenticateSession::class);
+        $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
+        $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
+        config(['iam.mfa.enabled' => false]);
+
+        $this->artisan('hrms:install', $this->installOptions())->assertSuccessful();
+        $installer = User::query()->sole();
+        $clerk = User::factory()->create()->refresh();
+        $reviewer = User::factory()->create()->refresh();
+        $catalogVersion = (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
+
+        $this->loginAs($installer, $this->installOptions()['--admin-password']);
+        $binding = $this->putJson("/v1/users/{$clerk->id}/role-bindings", [
+            'expected_version' => $clerk->row_version,
+            'catalog_version' => $catalogVersion,
+            'bindings' => [[
+                'role_code' => 'ONBOARDING_CLERK',
+                'parameters' => [],
+                'valid_from' => '2026-11-24',
+                'valid_to' => '2026-12-15',
+            ]],
+            'reason' => '设置入职经办人',
+        ]);
+        $this->assertSame(200, $binding->status(), $binding->getContent());
+
+        $this->putJson("/v1/users/{$reviewer->id}/role-bindings", [
+            'expected_version' => $reviewer->row_version,
+            'catalog_version' => $catalogVersion,
+            'bindings' => [[
+                'role_code' => 'HR_ADMIN',
+                'parameters' => [['key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => null]],
+                'valid_from' => '2026-11-24',
+                'valid_to' => '2026-12-15',
+            ]],
+            'reason' => '设置人事审批人',
+        ])->assertOk();
+
+        $this->loginAs($clerk);
+        $this->getJson('/v1/employees')->assertOk();
+        $caseId = $this->postJson('/v1/employees/onboard', [
+            'person' => ['given_name' => '合成', 'family_name' => '员工'],
+            'employment' => ['employee_no' => 'SYNTH-FIRST-HIRE', 'hire_date' => '2026-11-24'],
+            'assignment' => ['org_unit_id' => (int) OrgUnit::query()->sole()->id],
+            'terms' => ['work_location' => '测试地点', 'work_schedule' => 'STANDARD'],
+        ], ['Idempotency-Key' => 'synthetic-first-hire'])->assertAccepted()->json('data.case_id');
+
+        $this->assertDatabaseCount('employments', 0);
+        $this->postJson("/v1/cases/{$caseId}/decisions", ['action' => 'APPROVE'], [
+            'Idempotency-Key' => 'synthetic-clerk-denied',
+        ])->assertForbidden();
+
+        $this->loginAs($reviewer);
+        $this->getJson('/v1/cases?view=my_approvals')->assertOk()->assertJsonPath('data.items.0.id', $caseId);
+        $approval = $this->postJson("/v1/cases/{$caseId}/decisions", ['action' => 'APPROVE'], [
+            'Idempotency-Key' => 'synthetic-first-hire-approval',
+        ]);
+        $this->assertSame(200, $approval->status(), $approval->getContent());
+        $approval->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $this->assertDatabaseHas('employments', ['employee_no' => 'SYNTH-FIRST-HIRE', 'source_id' => $caseId]);
+        $this->assertDatabaseCount('users', 3);
+
+        $this->loginAs($clerk);
+        $probationHire = $this->postJson('/v1/lifecycle/onboarding', [
+            'person' => ['legal_name' => '合成试用员工'],
+            'employee_no' => 'SYNTH-PROBATION-HIRE',
+            'org_unit_id' => (int) OrgUnit::query()->sole()->id,
+            'hire_date' => '2026-11-23',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => '测试地点', 'work_schedule' => 'STANDARD'],
+            'submit' => true,
+        ], ['Idempotency-Key' => 'synthetic-probation-hire'])->assertCreated()->json('data.case_id');
+
+        $this->loginAs($reviewer);
+        $this->postJson("/v1/cases/{$probationHire}/decisions", ['action' => 'APPROVE'], [
+            'Idempotency-Key' => 'synthetic-probation-hire-approval',
+        ])->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+
+        $employment = Employment::query()->where('employee_no', 'SYNTH-PROBATION-HIRE')->sole();
+        $this->assertSame('PROBATION', $employment->status);
+        $this->loginAs($installer, $this->installOptions()['--admin-password']);
+        $confirmationId = $this->postJson('/v1/lifecycle/probation-confirmations', [
+            'employment_id' => (int) $employment->id,
+            'effective_date' => '2026-11-24',
+            'submit' => true,
+        ], ['Idempotency-Key' => 'synthetic-confirm-probation'])->assertCreated()->json('data.case_id');
+
+        $this->loginAs($reviewer);
+        $this->getJson('/v1/cases?view=my_approvals')->assertOk()->assertJsonPath('data.items.0.id', $confirmationId);
+        $this->postJson("/v1/cases/{$confirmationId}/decisions", ['action' => 'APPROVE'], [
+            'Idempotency-Key' => 'synthetic-probation-confirmation-approval',
+        ])->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+        $this->assertSame('ACTIVE', $employment->fresh()?->status);
     }
 
     public function test_it_fails_loudly_when_the_password_is_too_short(): void

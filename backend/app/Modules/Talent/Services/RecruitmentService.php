@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\DB;
 
 final class RecruitmentService
 {
+    private const REQUISITION_TEMPLATE_CODE = 'talent.requisition';
+
+    private const OFFER_TEMPLATE_CODE = 'talent.offer';
+
     public function __construct(
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
@@ -55,7 +59,7 @@ final class RecruitmentService
                 'recorded_at' => $this->clock->now(),
             ]);
 
-            $this->ensureWorkflowTemplate();
+            $this->ensureRecruitmentTemplates();
             $case = $this->workflow->createCase(
                 requesterUserId: $actorUserId,
                 type: 'REQUISITION_APPROVAL',
@@ -66,7 +70,7 @@ final class RecruitmentService
                     'requisition_id' => (int) $requisition->id,
                     'headcount' => (int) $requisition->headcount,
                 ],
-                templateCode: 'talent.requisition',
+                templateCode: self::REQUISITION_TEMPLATE_CODE,
                 businessDate: $businessDate,
                 submit: true,
             );
@@ -331,7 +335,7 @@ final class RecruitmentService
                 'recorded_at' => $this->clock->now(),
             ]);
 
-            $this->ensureWorkflowTemplate();
+            $this->ensureRecruitmentTemplates();
             $case = $this->workflow->createCase(
                 requesterUserId: $actorUserId,
                 type: 'OFFER_APPROVAL',
@@ -343,7 +347,7 @@ final class RecruitmentService
                     'candidate_id' => (int) $candidate->id,
                     'base_salary_minor' => (int) $offer->base_salary_minor,
                 ],
-                templateCode: 'talent.offer',
+                templateCode: self::OFFER_TEMPLATE_CODE,
                 businessDate: $businessDate,
                 submit: true,
             );
@@ -522,13 +526,20 @@ final class RecruitmentService
         return CarbonImmutable::parse((string) $value)->toIso8601ZuluString();
     }
 
-    private function ensureWorkflowTemplate(): void
+    public function ensureRecruitmentTemplates(): void
     {
         $definition = [
             'nodes' => [
-                ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
-                ['key' => 'hr_review', 'name' => 'Talent review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'], 'required_count' => 1],
-                ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
+                [
+                    'key' => 'hr_review',
+                    'name' => '招聘审核',
+                    'type' => 'APPROVAL',
+                    'sequence' => 2,
+                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+                    'required_count' => 1,
+                ],
+                ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
             ],
             'effects' => [[
                 'type' => 'talent.requisition.approve',
@@ -538,9 +549,9 @@ final class RecruitmentService
             ]],
         ];
 
-        $this->workflow->ensureTemplate('talent.requisition', 'Talent requisition approval', $definition);
+        $this->workflow->ensureTemplate(self::REQUISITION_TEMPLATE_CODE, '招聘需求审批', $definition);
         $definition['effects'][0]['type'] = 'talent.offer.approve';
-        $this->workflow->ensureTemplate('talent.offer', 'Talent offer approval', $definition);
+        $this->workflow->ensureTemplate(self::OFFER_TEMPLATE_CODE, '录用审批', $definition);
     }
 
     /**

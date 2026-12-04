@@ -63,8 +63,7 @@ final class DemoSeeder
         }
 
         $useLive = $allowLive && $liveAvailable;
-        $companyRoot = $useLive ? $this->companyRoot() : null;
-        $mapping = $this->mappingPath($fixtureRoot, $companyRoot);
+        $mapping = $fixtureRoot.'/mapping/demo.csv';
 
         if ($useLive) {
             // leave_openings requires both leave types and an effective policy
@@ -78,10 +77,6 @@ final class DemoSeeder
         foreach (self::BUSINESS_DOMAINS as $domainValue) {
             $domain = MigrationDomain::from($domainValue);
             $file = $fixtureRoot.'/known-good/'.$domainValue.'.csv';
-
-            if ($domain === MigrationDomain::ORGANIZATIONS && $companyRoot !== null) {
-                $file = $this->organizationFixturePath($file, $companyRoot);
-            }
 
             $run = $this->runner->apply(
                 $domain,
@@ -197,100 +192,6 @@ final class DemoSeeder
 
         if (! is_dir($path)) {
             throw new RuntimeException('database/migration-fixtures is missing.');
-        }
-
-        return $path;
-    }
-
-    /**
-     * The installer already owns the one company root. Map the fixture's
-     * synthetic COMPANY node to that real root so demo seeding cannot create a
-     * second root or overwrite the company profile's display name.
-     */
-    private function companyRoot(): ?object
-    {
-        return DB::table('org_units')
-            ->where('type', 'COMPANY')
-            ->whereNull('parent_id')
-            ->orderBy('id')
-            ->first();
-    }
-
-    private function mappingPath(string $fixtureRoot, ?object $companyRoot): string
-    {
-        $default = $fixtureRoot.'/mapping/demo.csv';
-
-        if ($companyRoot === null) {
-            return $default;
-        }
-
-        $rootId = (int) $companyRoot->id;
-        $rootCode = (string) $companyRoot->code;
-        $lines = file($default, FILE_IGNORE_NEW_LINES) ?: [];
-        $header = $lines[0] ?? '';
-        $output = [$header];
-        $hasRootCode = false;
-
-        foreach (array_slice($lines, 1) as $line) {
-            if (str_starts_with($line, 'ORGANIZATION,ORG-HQ,')) {
-                $line = 'ORGANIZATION,ORG-HQ,'.$rootId;
-            }
-
-            if (str_starts_with($line, 'ORGANIZATION,'.$rootCode.',')) {
-                $hasRootCode = true;
-            }
-
-            $output[] = $line;
-        }
-
-        if (! $hasRootCode) {
-            $output[] = 'ORGANIZATION,'.$rootCode.','.$rootId;
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'factoryhr-demo-mapping-');
-
-        if ($path === false || file_put_contents($path, implode("\n", $output)."\n") === false) {
-            throw new RuntimeException('Could not write the demo mapping crosswalk.');
-        }
-
-        return $path;
-    }
-
-    /**
-     * Rewrite only the live demo organization fixture: the installer-owned
-     * company root replaces the fixture's synthetic ORG-HQ root, and child
-     * parent references follow that same code. Codes stay stable elsewhere.
-     */
-    private function organizationFixturePath(string $default, object $companyRoot): string
-    {
-        $rootCode = (string) $companyRoot->code;
-        $rootName = (string) $companyRoot->name;
-        $lines = file($default, FILE_IGNORE_NEW_LINES) ?: [];
-        $output = [];
-
-        foreach ($lines as $index => $line) {
-            if ($index === 0) {
-                $output[] = $line;
-
-                continue;
-            }
-
-            if (str_starts_with($line, 'ORG-HQ,')) {
-                $cells = str_getcsv($line);
-                $cells[0] = $rootCode;
-                $cells[1] = $rootName;
-                $line = $this->csvLine($cells);
-            } else {
-                $line = preg_replace('/,ORG-HQ(,|$)/', ','.$rootCode.'$1', $line);
-            }
-
-            $output[] = $line;
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'factoryhr-demo-organizations-');
-
-        if ($path === false || file_put_contents($path, implode("\n", $output)."\n") === false) {
-            throw new RuntimeException('Could not write the live demo organization fixture.');
         }
 
         return $path;

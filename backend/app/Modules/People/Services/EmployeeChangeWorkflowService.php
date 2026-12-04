@@ -33,6 +33,32 @@ final class EmployeeChangeWorkflowService implements EmployeeChangeApprovalPort
         private readonly WorkflowPrincipalResolver $principals,
     ) {}
 
+    public function ensureTemplate(): void
+    {
+        $this->cases->ensureTemplate(self::TEMPLATE_CODE, '员工资料变更', [
+            'nodes' => [
+                ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
+                [
+                    'key' => 'hr_review',
+                    'name' => '人事审批',
+                    'type' => 'APPROVAL',
+                    'sequence' => 2,
+                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+                    'required_count' => 1,
+                    'sla_hours' => 48,
+                ],
+                ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
+            ],
+            'effects' => [[
+                'type' => EmployeeProfileChangeEffectHandler::EFFECT_TYPE,
+                'execution' => 'LOCAL',
+                'aggregate_type' => 'employee_change_request',
+                'aggregate_id_field' => 'case_id',
+                'outbox_event_type' => 'people.employee.change.applied.v1',
+            ]],
+        ]);
+    }
+
     public function open(
         int $actorUserId,
         int $employmentId,
@@ -44,29 +70,7 @@ final class EmployeeChangeWorkflowService implements EmployeeChangeApprovalPort
         string $businessDate,
     ): array {
         $principal = $this->principalFor($actorUserId);
-
-        $this->cases->ensureTemplate(self::TEMPLATE_CODE, 'Employee profile change', [
-            'nodes' => [
-                ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
-                [
-                    'key' => 'hr_review',
-                    'name' => 'HR review',
-                    'type' => 'APPROVAL',
-                    'sequence' => 2,
-                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
-                    'required_count' => 1,
-                    'sla_hours' => 48,
-                ],
-                ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
-            ],
-            'effects' => [[
-                'type' => EmployeeProfileChangeEffectHandler::EFFECT_TYPE,
-                'execution' => 'LOCAL',
-                'aggregate_type' => 'employee_change_request',
-                'aggregate_id_field' => 'case_id',
-                'outbox_event_type' => 'people.employee.change.applied.v1',
-            ]],
-        ]);
+        $this->ensureTemplate();
 
         $case = $this->cases->createCase(
             requesterUserId: $principal->userId,

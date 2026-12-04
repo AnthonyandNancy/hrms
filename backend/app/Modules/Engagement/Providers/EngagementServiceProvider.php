@@ -6,6 +6,7 @@ namespace App\Modules\Engagement\Providers;
 
 use App\Modules\Engagement\Adapters\NoticeApprovalWorkflowAdapter;
 use App\Modules\Engagement\Adapters\PayslipPublicationNotifierAdapter;
+use App\Modules\Engagement\Console\SeedEngagementWorkflowTemplatesCommand;
 use App\Modules\Engagement\Contracts\ExternalNotificationChannel;
 use App\Modules\Engagement\Contracts\MigrationRoleReferenceReader;
 use App\Modules\Engagement\Contracts\NoticeApprovalPort;
@@ -95,5 +96,14 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
         ));
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                SeedEngagementWorkflowTemplatesCommand::class,
+            ]);
+        }
     }
 }

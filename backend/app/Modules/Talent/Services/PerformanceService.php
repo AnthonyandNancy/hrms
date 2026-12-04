@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
 
 final class PerformanceService
 {
+    private const APPEAL_TEMPLATE_CODE = 'talent.performance_appeal';
+
     public function __construct(
         private readonly Clock $clock,
         private readonly AuditRecorder $audit,
@@ -245,7 +247,7 @@ final class PerformanceService
                     'published_at' => $snapshot->published_at?->toIso8601ZuluString(),
                     'reason' => (string) $input['reason'],
                 ],
-                templateCode: 'talent.performance_appeal',
+                templateCode: self::APPEAL_TEMPLATE_CODE,
                 businessDate: $businessDate,
                 submit: true,
             );
@@ -350,13 +352,20 @@ final class PerformanceService
         ];
     }
 
-    private function ensureAppealTemplate(): void
+    public function ensureAppealTemplate(): void
     {
         $definition = [
             'nodes' => [
-                ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
-                ['key' => 'hr_review', 'name' => 'Appeal review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'], 'required_count' => 1],
-                ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
+                [
+                    'key' => 'hr_review',
+                    'name' => '申诉审核',
+                    'type' => 'APPROVAL',
+                    'sequence' => 2,
+                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+                    'required_count' => 1,
+                ],
+                ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
             ],
             'effects' => [[
                 'type' => 'workflow.noop',
@@ -366,6 +375,6 @@ final class PerformanceService
             ]],
         ];
 
-        $this->workflow->ensureTemplate('talent.performance_appeal', 'Performance appeal', $definition);
+        $this->workflow->ensureTemplate(self::APPEAL_TEMPLATE_CODE, '绩效申诉', $definition);
     }
 }

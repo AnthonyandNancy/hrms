@@ -139,6 +139,9 @@ final class RolePageAssignmentCatalog
             'recruitment-requests', 'reports', 'system-settings', 'training', 'travel',
             'workflow', 'workflow-case-detail', 'workspace',
         ];
+        $rolePages['ONBOARDING_CLERK'] = [
+            'account', 'employee-detail', 'hr-employees', 'workflow', 'workflow-case-detail', 'workspace',
+        ];
         $rolePages['HR_SPECIALIST'] = [
             'account', 'attendance', 'dashboard', 'employee-detail', 'hr-contracts',
             'hr-contracts-by-id', 'hr-departments', 'hr-employees', 'hr-movements', 'hr-movements-by-id',

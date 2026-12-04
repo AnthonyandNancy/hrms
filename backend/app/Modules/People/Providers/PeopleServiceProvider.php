@@ -10,6 +10,7 @@ use App\Modules\People\Authorization\EloquentEmploymentManagerDirectory;
 use App\Modules\People\Authorization\EloquentPersonEmploymentDirectory;
 use App\Modules\People\Commands\PeopleAsOfCheckCommand;
 use App\Modules\People\Commands\SeedPeopleDemoCommand;
+use App\Modules\People\Commands\SeedPeopleWorkflowTemplatesCommand;
 use App\Modules\People\Contracts\AssignmentDirectory;
 use App\Modules\People\Contracts\DepartmentMembershipPort;
 use App\Modules\People\Contracts\DepartmentStaffingDirectory;
@@ -110,6 +111,7 @@ final class PeopleServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 SeedPeopleDemoCommand::class,
+                SeedPeopleWorkflowTemplatesCommand::class,
                 PeopleAsOfCheckCommand::class,
             ]);
         }

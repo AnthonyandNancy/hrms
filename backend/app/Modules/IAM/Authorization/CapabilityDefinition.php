@@ -32,6 +32,7 @@ final class CapabilityDefinition
         public readonly bool $protected = false,
         public readonly int $version = 1,
         public readonly ?string $registryRef = null,
+        public readonly ?string $descriptionZh = null,
     ) {}
 
     /**
@@ -49,6 +50,7 @@ final class CapabilityDefinition
             'sod_group' => $this->sodGroup,
             'description' => $this->description,
             'name_zh' => $this->nameZh,
+            'description_zh' => $this->descriptionZh,
             'module_code' => $this->moduleCode,
             'state' => $this->state,
             'protected' => $this->protected,

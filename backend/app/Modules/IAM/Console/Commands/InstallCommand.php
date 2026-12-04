@@ -104,6 +104,9 @@ final class InstallCommand extends Command
             $this->runStep($report, 'role_presets', 'iam:seed-role-presets');
             $this->runStep($report, 'workflow_templates', 'workflow:seed-templates');
             $this->runStep($report, 'lifecycle_templates', 'lifecycle:seed-templates');
+            $this->runStep($report, 'people_workflow_templates', 'people:seed-workflow-templates');
+            $this->runStep($report, 'engagement_workflow_templates', 'engagement:seed-workflow-templates');
+            $this->runStep($report, 'talent_workflow_templates', 'talent:seed-workflow-templates');
             $this->runStep($report, 'leave_types', 'time:seed-leave-types', array_filter([
                 '--annual-days' => $this->option('annual-days'),
                 '--legal-basis' => $this->option('legal-basis'),

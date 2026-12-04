@@ -28,11 +28,19 @@ final class NoticeApprovalWorkflowAdapter implements NoticeApprovalPort
 
     public function ensureTemplate(): void
     {
-        $this->gateway->ensureTemplate('notice.approval', 'Notice approval', [
+        $this->gateway->ensureTemplate('notice.approval', '公告审批', [
             'nodes' => [
-                ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
-                ['key' => 'hr_review', 'name' => 'Notice review', 'type' => 'APPROVAL', 'sequence' => 2, 'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'], 'required_count' => 1, 'sla_hours' => 24],
-                ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
+                [
+                    'key' => 'hr_review',
+                    'name' => '公告审核',
+                    'type' => 'APPROVAL',
+                    'sequence' => 2,
+                    'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
+                    'required_count' => 1,
+                    'sla_hours' => 24,
+                ],
+                ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
             ],
             'effects' => [],
         ]);

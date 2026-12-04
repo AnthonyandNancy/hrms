@@ -6,6 +6,7 @@ namespace App\Modules\Talent\Providers;
 
 use App\Modules\Payroll\Contracts\PerformanceBonusDirectory;
 use App\Modules\Platform\Contracts\ImportHandlerRegistrar;
+use App\Modules\Talent\Console\SeedTalentWorkflowTemplatesCommand;
 use App\Modules\Talent\Contracts\OfferIntegrityReader;
 use App\Modules\Talent\Contracts\RecruitmentFunnelDirectory;
 use App\Modules\Talent\Imports\CandidateImportHandler;
@@ -49,6 +50,7 @@ final class TalentServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 \App\Modules\Talent\Console\SeedTalentProgramsCommand::class,
+                SeedTalentWorkflowTemplatesCommand::class,
             ]);
         }
 

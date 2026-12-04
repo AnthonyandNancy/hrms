@@ -254,6 +254,15 @@ final class RoleTemplateCatalog
                 $grant('HR_ADMIN', 'time.leave.import', $le, FieldProfile::P2_SENSITIVE),
                 $grant('HR_ADMIN', 'benefit.import', $le, FieldProfile::P2_SENSITIVE),
             ]),
+            new RoleTemplate('ONBOARDING_CLERK', '入职经办人', '在公司范围内登记员工入职、维护员工基本资料并查看本人发起的审批进度。', [
+                $grant('ONBOARDING_CLERK', 'people.employee.read', $le, FieldProfile::P1_INTERNAL),
+                $grant('ONBOARDING_CLERK', 'people.employee.manage', $le, FieldProfile::P2_SENSITIVE),
+                $grant('ONBOARDING_CLERK', 'lifecycle.onboarding.manage', $le, FieldProfile::P2_SENSITIVE),
+                $grant('ONBOARDING_CLERK', 'org.tree.read', $le, FieldProfile::P0_PUBLIC),
+                $grant('ONBOARDING_CLERK', 'org.unit.read', $le, FieldProfile::P1_INTERNAL),
+                $grant('ONBOARDING_CLERK', 'org.position.read', $le, FieldProfile::P1_INTERNAL),
+                $grant('ONBOARDING_CLERK', 'workflow.case.read', $le, FieldProfile::P1_INTERNAL),
+            ]),
             new RoleTemplate('HR_SPECIALIST', '人事专员', '维护员工资料、任职关系和劳动合同。', [
                 $grant('HR_SPECIALIST', 'people.employee.read', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('HR_SPECIALIST', 'people.employee.manage', $ou, FieldProfile::P2_SENSITIVE),
