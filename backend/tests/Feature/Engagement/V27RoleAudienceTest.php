@@ -685,16 +685,8 @@ final class V27RoleAudienceTest extends PeopleTestCase
 
     private function publishNoticeFixture(int $noticeId): void
     {
-        Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'Synthetic HR admin', 'purpose' => 'V27 notice fixture', 'status' => 'ACTIVE'],
-        );
         $managerId = (int) Notice::query()->whereKey($noticeId)->value('created_by');
-        $manager = User::query()->findOrFail($managerId);
-        UserRole::query()->firstOrCreate(
-            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
-            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
-        );
+        $this->assignCaseApprover($managerId);
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/submit', [], ['Idempotency-Key' => 'v27-submit-'.bin2hex(random_bytes(4))])->assertCreated();
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/decision', ['action' => 'APPROVE', 'comment' => 'Synthetic V27 approval.'], ['Idempotency-Key' => 'v27-approve-'.bin2hex(random_bytes(4))])->assertOk();
         $this->postJson('/v1/engagement/notices/'.$noticeId.'/publish', [], ['Idempotency-Key' => 'v27-publish-'.bin2hex(random_bytes(4))])->assertOk();

@@ -1,4 +1,5 @@
 import type { ApiErrorCode } from '@/api/contracts'
+import type { AxiosError } from 'axios'
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode
@@ -73,8 +74,51 @@ const ERROR_COPY: Record<ApiErrorCode, string> = {
   NETWORK_ERROR: '网络连接失败，请检查网络后重试。',
 }
 
+const STATUS_ERROR_CODE: Partial<Record<number, ApiErrorCode>> = {
+  401: 'UNAUTHENTICATED',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  405: 'METHOD_NOT_ALLOWED',
+  409: 'CONFLICT',
+  422: 'VALIDATION_FAILED',
+  429: 'RATE_LIMITED',
+  503: 'SERVICE_UNAVAILABLE',
+}
+
+export function translateHttpError(error: unknown): never {
+  if (error instanceof ApiError) throw error
+
+  const response = (error as AxiosError<{
+    code?: ApiErrorCode
+    message?: string
+    data?: Record<string, unknown> & { fields?: Record<string, string[]> }
+    request_id?: string
+  }> | null)?.response
+  if (!response) throw new ApiError('NETWORK_ERROR', '网络连接失败')
+
+  const body = response.data
+  const headerRequestId = Object.entries(response.headers ?? {}).find(
+    ([name]) => name.toLowerCase() === 'x-request-id',
+  )?.[1]
+  throw new ApiError(body?.code || STATUS_ERROR_CODE[response.status] || 'INTERNAL', body?.message || '请求未完成', {
+    status: response.status,
+    requestId: body?.request_id || (typeof headerRequestId === 'string' && headerRequestId !== '' ? headerRequestId : null),
+    fieldErrors: body?.data?.fields ?? {},
+    details: body?.data ?? {},
+  })
+}
+
+export function apiReasonCopy(error: unknown): string | null {
+  if (error instanceof ApiError && error.serverReason === 'WORKFLOW_ASSIGNEE_UNRESOLVED') {
+    return '当前审批节点没有可用审批人。请联系管理员检查审批配置后重试。'
+  }
+  return null
+}
+
 export function errorCopy(error: unknown): string {
   if (error instanceof ApiError) {
+    const reasonCopy = apiReasonCopy(error)
+    if (reasonCopy !== null) return reasonCopy
     if (error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length > 0) {
       return error.message || ERROR_COPY.VALIDATION_FAILED
     }

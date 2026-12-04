@@ -81,7 +81,7 @@ test.describe('@real recruitment workspace', () => {
     await drawer.locator('[data-testid^="department-option-"]').first().click()
     await drawer.getByTestId('requisition-title').fill(title)
     await page.getByTestId('requisition-headcount').fill('1')
-    await page.getByTestId('requisition-budget-minor').fill('2500050')
+    await page.getByTestId('requisition-budget-minor').fill('25000.50')
 
     const saveResponse = page.waitForResponse(
       (response) =>

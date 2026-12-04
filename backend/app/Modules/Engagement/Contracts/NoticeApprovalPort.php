@@ -51,4 +51,10 @@ interface NoticeApprovalPort
      * @return array{status: string, payload: array<string, mixed>}|null
      */
     public function find(int $caseId): ?array;
+
+    /**
+     * @param  list<int>  $caseIds
+     * @return array<int, string>
+     */
+    public function statuses(array $caseIds): array;
 }

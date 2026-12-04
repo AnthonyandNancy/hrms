@@ -52,6 +52,10 @@ users, authority history, audit evidence and employment links remain intact.
 
 `/me/permissions`, navigation and the administrator preview use one permission projection.
 
+### 按当前待办授权
+
+使用现有角色绑定入口为指定审批账号配置 HR_ADMIN 的「按当前待办授权」。当前启用账号、有效角色和适用默认节点的待办共同决定具体 CASE 权限。有效期按服务器 UTC 日历日计算。固定 CASE 绑定继续指定案例 ID。详见 [ADR-0045](adr/0045-first-install-assigned-case-approval.md)。
+
 ## V2.5 management actor and employee subject
 
 V2.5 restores the product to a single-company internal HR administration back office. The

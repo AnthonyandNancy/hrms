@@ -49,6 +49,9 @@ final class CapabilityAuthorizer implements Authorizer
     ];
 
     private const FIELD_SCHEMAS = [
+        'lifecycle_case' => [
+            'employee_name' => FieldProfile::P1_INTERNAL,
+        ],
         'employee' => [
             'id' => FieldProfile::P0_PUBLIC,
             'employee_no' => FieldProfile::P0_PUBLIC,
@@ -193,7 +196,13 @@ final class CapabilityAuthorizer implements Authorizer
             return true;
         }
 
-        return $this->matchingBindings($p, $capability, $businessDate) !== [];
+        foreach ($this->matchingBindings($p, $capability, $businessDate) as $grant) {
+            if (! $grant->taskScoped) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function allows(Principal $p, string $capability, AnchorRef $anchor, string $businessDate): bool
@@ -214,7 +223,7 @@ final class CapabilityAuthorizer implements Authorizer
         }
 
         foreach ($this->matchingBindings($p, $capability, $businessDate) as $grant) {
-            if (! $this->matchingAnchorType($grant, $anchor)) {
+            if (! $this->matchingAnchorType($grant, $anchor, $capability)) {
                 continue;
             }
 
@@ -438,7 +447,7 @@ final class CapabilityAuthorizer implements Authorizer
         return method_exists($model, 'authorizationOrgColumn') ? $model->authorizationOrgColumn() : 'org_unit_id';
     }
 
-    private function matchingAnchorType(BindingGrant $grant, AnchorRef $anchor): bool
+    private function matchingAnchorType(BindingGrant $grant, AnchorRef $anchor, string $capability): bool
     {
         // The installer-issued COMPANY wildcard is the explicit system
         // administrator grant. It must cover run/case-scoped collection routes
@@ -450,7 +459,12 @@ final class CapabilityAuthorizer implements Authorizer
             return true;
         }
 
-        return $grant->anchorType === $anchor->type;
+        // Manager approvals use the existing MANAGED grant. Workflow still
+        // verifies the acting grant on the current node before any write.
+        return $grant->anchorType === $anchor->type
+            || ($capability === 'workflow.case.decide'
+                && $anchor->type === Anchor::CASE
+                && $grant->anchorType === Anchor::MANAGED);
     }
 
     private function anchorAllows(BindingGrant $grant, Principal $p, string $capability, ?int $anchorId, string $businessDate): bool

@@ -29,6 +29,7 @@ export type ClusterCode = 'K1' | 'K2' | 'K3' | 'K4' | 'K5' | 'K6' | 'K7' | 'K8' 
 export type PageSpec = {
   path: string
   name: string
+  title?: string
   componentKey: string
   capability: string
   menu: PageMenu

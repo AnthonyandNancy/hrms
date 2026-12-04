@@ -22,6 +22,10 @@ function num(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
+function minorAmount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) ? value : undefined
+}
+
 function str(value: unknown, fallback = ''): string {
   return value === null || value === undefined ? fallback : String(value)
 }
@@ -93,8 +97,7 @@ export function normalisePayrollRun(raw: Raw): PayrollRunSummary {
 
 /**
  * Employee label fields are not part of the payroll projection, so rows show
- * the employment id. Amount keys disappear for readers without field access;
- * they map to 0 rather than `undefined` so the table stays numeric.
+ * the employment id. An unavailable amount stays undefined.
  */
 export function normalisePayrollLines(raw: unknown): PayrollLine[] {
   if (!Array.isArray(raw)) return []
@@ -109,10 +112,10 @@ export function normalisePayrollLines(raw: unknown): PayrollLine[] {
       employeeName: str(line.employee_name, `员工 #${employmentId}`),
       employeeNo: str(line.employee_no, '—'),
       orgName: str(line.org_name, '—'),
-      grossCents: num(line.gross_cents),
-      deductionsCents: num(line.deductions_cents),
-      netCents: num(line.net_cents),
-      varianceCents: num(line.variance_cents),
+      grossCents: minorAmount(line.gross_cents),
+      deductionsCents: minorAmount(line.deductions_cents),
+      netCents: minorAmount(line.net_cents),
+      varianceCents: minorAmount(line.variance_cents),
       // Server statuses are PENDING/CALCULATED/EXCLUDED/FAILED; the view only
       // distinguishes verified, needs-review and failed rows.
       status: status === 'CALCULATED' ? 'OK' : status === 'FAILED' ? 'FAILED' : 'REVIEW',

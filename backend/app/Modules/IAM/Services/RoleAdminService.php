@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
@@ -734,6 +735,13 @@ final class RoleAdminService
      */
     private function payload(Role $role): array
     {
+        $grants = RoleCapability::query()
+            ->where('role_code', (string) $role->code)
+            ->orderBy('capability_code')
+            ->orderBy('anchor_type')
+            ->orderBy('anchor_key')
+            ->get();
+
         return [
             'code' => (string) $role->code,
             'name' => (string) $role->name,
@@ -745,12 +753,8 @@ final class RoleAdminService
             'expires_at' => $role->getAttribute('expires_at') instanceof CarbonInterface
                 ? $role->getAttribute('expires_at')->utc()->toDateString()
                 : null,
-            'capabilities' => RoleCapability::query()
-                ->where('role_code', (string) $role->code)
-                ->orderBy('capability_code')
-                ->orderBy('anchor_type')
-                ->orderBy('anchor_key')
-                ->get()
+            ...(UserRoleBindingService::allowsAssignedCase($grants) ? ['assigned_case_parameter' => AssignedCaseAuthority::PARAMETER] : []),
+            'capabilities' => $grants
                 ->map(static fn (RoleCapability $grant): array => [
                     'capability' => (string) $grant->capability_code,
                     'anchor_type' => (string) $grant->anchor_type,

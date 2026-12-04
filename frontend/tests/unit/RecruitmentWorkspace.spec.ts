@@ -227,7 +227,7 @@ describe('requisition workspace', () => {
     emitFrom(orgPicker, 'update:modelValue', 3)
     await flushPromises()
     await wrapper.get('[data-testid="requisition-headcount"]').setValue('3')
-    await wrapper.get('[data-testid="requisition-budget-minor"]').setValue('2500050')
+    await wrapper.get('[data-testid="requisition-budget-minor"]').setValue('25000.50')
     await wrapper.get('[data-testid="requisition-save"]').trigger('click')
     await flushPromises()
 

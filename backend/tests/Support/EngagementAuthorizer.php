@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Modules\IAM\Contracts\Principal;
 use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Authorization\FieldSet;
@@ -35,6 +36,12 @@ final class EngagementAuthorizer implements Authorizer
     {
         if (in_array($capability, ['engagement.notice.manage', 'engagement.notice.publish'], true)) {
             return $principal->userId() === $this->managerUserId;
+        }
+
+        if ($capability === 'workflow.case.decide') {
+            return $principal->userId() === $this->managerUserId
+                && $anchor->type === AnchorType::CASE
+                && $anchor->id !== null;
         }
 
         return in_array($capability, ['engagement.notice.read', 'engagement.notice.export', 'notification.read'], true);

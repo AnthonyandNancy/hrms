@@ -62,6 +62,8 @@ DRAFT ──submit──> SUBMITTED ──assign──> IN_REVIEW ──decide�
 
 ## 5. 审批人解析
 
+管理端异动入职使用 `lifecycle.onboarding`，通用 Workflow 同时保留 `onboarding.request`。在按角色分派的默认入职节点，管理员可按 [ADR-0045](adr/0045-first-install-assigned-case-approval.md) 配置普通审批人。节点没有可用审批人时返回 `409 WORKFLOW_ASSIGNEE_UNRESOLVED`，提交事务回滚，配置后可用原请求键重试。
+
 `CaseService::resolveAssignees()` 支持五种规则：
 
 | 规则 | 解析方式 |

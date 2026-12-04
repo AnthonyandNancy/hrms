@@ -20,7 +20,7 @@ interface AssigneeDirectory
     /**
      * @return list<int>
      */
-    public function userIdsWithRole(string $roleCode, string $businessDate): array;
+    public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array;
 
     /**
      * Candidate users for reassignment in priority order: new manager,

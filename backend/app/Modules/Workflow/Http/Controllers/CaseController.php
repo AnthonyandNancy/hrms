@@ -9,7 +9,12 @@ use App\Modules\Workflow\Http\Middleware\WorkflowPrincipalContext;
 use App\Modules\Workflow\Services\CaseQueryService;
 use App\Modules\Workflow\Services\WorkflowCommandService;
 use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\PrincipalResolver;
 use App\Shared\Exceptions\ValidationException;
+use App\Shared\Time\Clock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,6 +28,9 @@ final class CaseController
     public function __construct(
         private readonly WorkflowCommandService $commands,
         private readonly CaseQueryService $queries,
+        private readonly PrincipalResolver $requestPrincipal,
+        private readonly Authorizer $authorizer,
+        private readonly Clock $clock,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -49,8 +57,15 @@ final class CaseController
     public function show(Request $request, int $id): JsonResponse
     {
         $principal = WorkflowPrincipalContext::from($request);
+        $detail = $this->queries->detail($principal, $id);
+        $detail['decision_context']['can_decide'] = $this->authorizer->allows(
+            $this->requestPrincipal->resolve(),
+            'workflow.case.decide',
+            new AnchorRef(AnchorType::CASE, $id),
+            $this->clock->now()->utc()->toDateString(),
+        );
 
-        return ApiResponse::ok($this->queries->detail($principal, $id));
+        return ApiResponse::ok($detail);
     }
 
     public function timeline(Request $request, int $id): JsonResponse

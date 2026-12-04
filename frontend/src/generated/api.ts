@@ -7250,7 +7250,12 @@ export interface components {
         };
         HealthData: {
             /** @enum {string} */
-            status: "ok" | "degraded" | "unavailable";
+            status: "ok" | "degraded" | "unavailable" | "ready" | "not_ready";
+            /**
+             * @description Readiness-only aggregate diagnostic. Does not determine the probe HTTP status.
+             * @enum {string}
+             */
+            workflow_assignees?: "configured" | "missing_configuration" | "unverified";
             version: string;
             checks: {
                 db: boolean;
@@ -8616,9 +8621,12 @@ export interface components {
             target?: {
                 [key: string]: unknown;
             } | null;
-            proposed?: {
+            proposed?: ({
+                /** @description Optional role parameters for a USER change preview, validated using the user role binding rules. */
+                parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
+            } & {
                 [key: string]: unknown;
-            } | null;
+            }) | null;
             page_code?: string | null;
             capability_code?: string | null;
             permission_code?: string | null;
@@ -8780,6 +8788,11 @@ export interface components {
             purpose: string | null;
             /** Format: date */
             expires_at: string | null;
+            /**
+             * @description Indicates that the HR_ADMIN case parameter accepts explicit null for approval on an assigned case.
+             * @constant
+             */
+            assigned_case_parameter?: "case";
             capabilities: components["schemas"]["RoleCapabilityGrant"][];
             capability_count?: number;
             page_count?: number;
@@ -8842,14 +8855,42 @@ export interface components {
             capabilities: components["schemas"]["CapabilityDefinition"][];
             read_only: boolean;
         };
+        UserRoleBindingParameterInput: {
+            key: string;
+            /** @enum {string} */
+            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+            /** @description Explicit null is accepted only for the eligible HR_ADMIN case parameter. */
+            anchor_id: number | null;
+        };
+        RoleMembersData: {
+            role_code: string;
+            expected_role_version: number;
+            catalog_version: number;
+            current: components["schemas"]["RoleMemberBindingRow"][];
+            history: components["schemas"]["RoleMemberBindingRow"][];
+        };
+        RoleMemberBindingRow: components["schemas"]["UserRoleBindingRow"] & {
+            user_id: number;
+            username: string;
+            display_name: string;
+            user_auth_version: number | null;
+        };
         UserRoleBindingParameter: {
             key: string;
             /** @enum {string} */
             anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
+            /** @description Null denotes an assigned-case configuration when assigned_case is true. Legacy unresolved rows may also have null. */
             anchor_id: number | null;
+            /**
+             * @description Server-authored marker for the assigned-case parameter.
+             * @constant
+             */
+            readonly assigned_case?: true;
         };
         UserRoleBindingRow: {
             binding_id: string;
+            /** @description Authorization snapshot version of this binding row */
+            auth_version: number;
             role_code: string;
             role_name: string;
             /** @enum {string} */
@@ -9027,7 +9068,15 @@ export interface components {
             application_status: string;
             effect_status: string;
         };
-        CaseDetail: components["schemas"]["CaseSummary"];
+        CaseDetail: components["schemas"]["CaseSummary"] & {
+            decision_context: {
+                is_awaiting_me: boolean;
+                can_admin_override: boolean;
+                requires_reason: boolean;
+                /** @description Current workflow.case.decide authority for this case. The decision command also checks the active assignment or override. */
+                can_decide: boolean;
+            };
+        };
         CaseTimelineItem: {
             type: string;
             /** Format: date-time */
@@ -9382,6 +9431,13 @@ export interface components {
             status: string;
             /** @description Last lifecycle status written to the notice row; diagnostic only. */
             storedStatus?: string;
+            /** @description Application status from the linked Workflow case. */
+            application_status?: string | null;
+            /**
+             * @description Current announcement visibility lifecycle.
+             * @enum {string}
+             */
+            effect_status?: "NONE" | "SCHEDULED" | "PUBLISHED" | "RETRACTED" | "EXPIRED" | "ARCHIVED";
             /** @description True when the aggregate is in recoverable trash. */
             trashed?: boolean;
             audience: string;
@@ -10501,6 +10557,15 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /** @description State or idempotency conflict, including an approval node with no eligible assignee */
+        WorkflowSubmissionConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
         /** @description Validation or non-filterable-field error */
         ValidationFailed: {
             headers: {
@@ -10981,7 +11046,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -11138,7 +11203,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12672,7 +12737,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12714,7 +12779,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -12772,7 +12837,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -13528,7 +13593,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -13831,6 +13896,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -15645,7 +15711,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -15862,7 +15928,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16544,7 +16610,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Envelope"];
+            /** @description Lifecycle case detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: {
+                            case_id: number;
+                            /** @description Employee display name, subject to field access for pending onboarding drafts. */
+                            employee_name: string | null;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -16563,7 +16645,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16580,7 +16662,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16597,7 +16679,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16614,7 +16696,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16631,7 +16713,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16648,7 +16730,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -16740,7 +16822,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -17809,7 +17891,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -18855,7 +18937,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             500: components["responses"]["InternalError"];
         };
     };
@@ -20008,7 +20090,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20100,7 +20182,7 @@ export interface operations {
             201: components["responses"]["Envelope"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -20648,7 +20730,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Envelope"];
+            /** @description Current and historical role member bindings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RoleMembersData"];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -20680,12 +20772,7 @@ export interface operations {
                         /** @enum {string} */
                         operation: "UPSERT" | "REVOKE";
                         binding_id?: string;
-                        parameters?: {
-                            key: string;
-                            /** @enum {string} */
-                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
-                            anchor_id: number;
-                        }[];
+                        parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
                         /** Format: date */
                         valid_from?: string;
                         /** Format: date */
@@ -20965,7 +21052,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Envelope"];
+            /** @description Role detail and available binding parameters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["RoleDefinition"];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -22482,7 +22579,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23092,7 +23189,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23379,7 +23476,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -23459,7 +23556,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24714,7 +24811,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -24754,7 +24851,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkflowSubmissionConflict"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
@@ -25057,12 +25154,7 @@ export interface operations {
                     bindings: {
                         binding_id?: string;
                         role_code: string;
-                        parameters?: {
-                            key: string;
-                            /** @enum {string} */
-                            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
-                            anchor_id: number;
-                        }[];
+                        parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
                         /** Format: date */
                         valid_from: string;
                         /** Format: date */

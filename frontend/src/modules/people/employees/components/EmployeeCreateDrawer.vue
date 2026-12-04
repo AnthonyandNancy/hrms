@@ -6,6 +6,7 @@ import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
 import { ApiError, errorCopy } from '@/api/errors'
+import { requestIdFromError } from '@/utils/renderErrors'
 import { nextIdempotencyKey } from '@/modules/people/peopleRead'
 import { DISPLAY_CODES, translate } from '@/shared/display/dictionary'
 import {
@@ -85,6 +86,7 @@ function blankDraft() {
 const draft = reactive(blankDraft())
 const submitting = ref(false)
 const summaryError = ref('')
+const requestId = ref<string | null>(null)
 const fieldErrors = reactive<Partial<Record<FieldKey, string>>>({})
 
 /**
@@ -145,6 +147,7 @@ function payload(): OnboardPayload {
 
 function clearErrors(): void {
   summaryError.value = ''
+  requestId.value = null
   for (const key of Object.keys(fieldErrors) as FieldKey[]) delete fieldErrors[key]
 }
 
@@ -245,6 +248,7 @@ function conflictReason(error: ApiError): string | null {
 
 function applyError(error: unknown): void {
   clearErrors()
+  requestId.value = requestIdFromError(error)
   if (error instanceof ApiError && error.code === 'VALIDATION_FAILED') {
     if (conflictReason(error) === 'EMPLOYEE_NO_DUPLICATE') {
       fieldErrors['employment.employee_no'] = `员工编号 ${draft.employee_no.trim()} 已存在，请更换后再提交。`
@@ -269,8 +273,6 @@ function applyError(error: unknown): void {
       summaryError.value = '员工编号重复，无法创建员工。'
       return
     }
-    summaryError.value = '数据状态已发生变化，请刷新列表后重试。'
-    return
   }
   summaryError.value = errorCopy(error)
 }
@@ -330,6 +332,7 @@ watch(
     >
       <p v-if="summaryError" class="employee-drawer__error" role="alert" data-testid="employee-drawer-error">
         {{ summaryError }}
+        <span v-if="requestId"> 请求编号：{{ requestId }}</span>
       </p>
 
       <fieldset class="employee-drawer__group">

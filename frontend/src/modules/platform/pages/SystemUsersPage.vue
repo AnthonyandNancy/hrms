@@ -236,6 +236,7 @@ async function loadRoles(): Promise<void> {
         is_template: role.is_template === true,
         page_count: typeof role.page_count === 'number' ? role.page_count : undefined,
         parameters: bindingParameters,
+        assigned_case_parameter: parameters.get('case') === 'CASE' && role.assigned_case_parameter === 'case' ? 'case' : undefined,
         anchor_types: [...new Set(bindingParameters.map((parameter) => parameter.anchor_type))],
         parameter_error: parameterError,
       }

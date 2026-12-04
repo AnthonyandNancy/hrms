@@ -12,10 +12,12 @@ use App\Modules\Talent\Models\CandidateConversion;
 use App\Modules\Talent\Models\Interview;
 use App\Modules\Talent\Models\Offer;
 use App\Modules\Talent\Models\Requisition;
+use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Shared\Authorization\Contracts\SensitiveAccessAuditor;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fakes\SpySensitiveAccessAuditor;
+use Tests\Support\FakeAssigneeDirectory;
 use Tests\Support\TalentTestCase;
 
 /**
@@ -86,6 +88,36 @@ final class RecruitmentWorkspaceTest extends TalentTestCase
 
         $this->assertIsString($response->json('data.items.0.opened_at'));
         $this->assertNotSame('', $response->json('data.items.0.opened_at'));
+    }
+
+    public function test_requisition_creation_can_be_retried_after_the_assignee_conflict(): void
+    {
+        $org = $this->peopleScenario->orgUnit('CONFLICT-REQ-ORG');
+        $assignees = new FakeAssigneeDirectory;
+        $this->app->instance(AssigneeDirectory::class, $assignees);
+        $payload = [
+            'org_unit_id' => (int) $org->id,
+            'requisition_no' => 'REQ-ASSIGNEE-CONFLICT',
+            'title' => '合成招聘需求',
+            'headcount' => 1,
+        ];
+        $headers = ['Idempotency-Key' => 'requisition-assignee-conflict'];
+
+        $this->postJson('/v1/recruitment/requisitions', $payload, $headers)
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'WORKFLOW_ASSIGNEE_UNRESOLVED')
+            ->assertJsonStructure(['request_id']);
+        $this->assertDatabaseCount('recruitment_requisitions', 0);
+        $this->assertDatabaseCount('cases', 0);
+        $this->assertDatabaseCount('workflow_tasks', 0);
+
+        $assignees->roleUsers['HR_ADMIN'] = [10];
+        $this->postJson('/v1/recruitment/requisitions', $payload, $headers)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'PENDING_APPROVAL');
+        $this->assertDatabaseCount('recruitment_requisitions', 1);
+        $this->assertDatabaseCount('cases', 1);
+        $this->assertDatabaseCount('workflow_tasks', 1);
     }
 
     public function test_org_scoped_requisition_and_candidate_reads_hide_other_org_rows(): void

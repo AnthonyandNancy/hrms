@@ -12,11 +12,11 @@ const resourcePut = vi.hoisted(() => vi.fn())
 vi.mock('@/api/resourceClient', () => ({ resourceGet, resourcePut }))
 
 const current = [
-  { binding_id: '01JDEPARTMENT00000000000021', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权一', source: 'USER_ROLE', row_version: 3 },
-  { binding_id: '01JDEPARTMENT00000000000035', role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 35 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权二', source: 'USER_ROLE', row_version: 3 },
+  { binding_id: '01JDEPARTMENT00000000000021', auth_version: 4, role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 21 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权一', source: 'USER_ROLE', row_version: 3 },
+  { binding_id: '01JDEPARTMENT00000000000035', auth_version: 4, role_code: 'HR', role_name: '人事专员', state: 'ACTIVE', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE', anchor_id: 35 }], valid_from: '2026-01-01', valid_to: null, granted_by: 4, reason: '合成授权二', source: 'USER_ROLE', row_version: 3 },
 ]
 const currentForOtherUser = (id: string) => ({ ...current[0]!, binding_id: id })
-const history = [{ ...current[0]!, binding_id: '01JDEPARTMENTHISTORY000000001', state: 'REVOKED', valid_from: '2025-11-01', valid_to: '2025-12-01' }]
+const history = [{ ...current[0]!, binding_id: current[0]!.binding_id, auth_version: 3, state: 'REVOKED', valid_from: '2025-11-01', valid_to: '2025-12-01' }]
 const currentForValidation = (suffix: string) => current.map((row, index) => ({ ...row, binding_id: `01JVALIDATION${suffix}${String(index + 1).padStart(16, '0')}` }))
 function makePickerStub(name: string) {
   // eslint-disable-next-line vue/one-component-per-file -- semantic picker test doubles
@@ -198,8 +198,8 @@ describe('V2.7 role binding editor', () => {
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: ['ORG_UNIT'], anchor_id: 1 }] }] },
       { ...validResponse, current: [{ ...current[0]!, parameters: [{ key: 'x', anchor_type: 'ORG_UNIT', anchor_id: 1, unexpected: true }] }] },
       { ...validResponse, current: [{ ...current[0]! }, { ...current[0]!, role_code: 'ANOTHER_ROLE' }] },
-      { ...validResponse, current: currentForValidation('DUPLICATE'), history: [{ ...history[0]!, binding_id: currentForValidation('DUPLICATE')[0]!.binding_id }] },
-      { ...validResponse, history: [{ ...history[0]!, binding_id: current[0]!.binding_id }] },
+      { ...validResponse, current: currentForValidation('DUPLICATE'), history: [{ ...history[0]!, binding_id: currentForValidation('DUPLICATE')[0]!.binding_id, auth_version: 4 }] },
+      { ...validResponse, history: [{ ...history[0]!, auth_version: 4 }] },
       { ...validResponse, current: [{ ...current[0]!, valid_from: 'not-a-date' }] },
       { ...validResponse, current: [{ ...current[0]!, valid_from: '2026-02-30' }] },
       { ...validResponse, current: [{ ...current[0]!, valid_to: '2026-02-30' }] },
@@ -334,6 +334,32 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(2)
     expect(wrapper.findAllComponents({ name: 'PayrollRunPicker' })).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(3)
+  })
+
+  it('requires explicit selection before saving an assigned-case scope', async () => {
+    resourceGet.mockResolvedValueOnce({
+      user: { id: 12, username: 'synth', display_name: '合成审批员' },
+      expected_version: 3, catalog_version: 12, current: [], history: [],
+    })
+    const wrapper = mountDrawer()
+    await wrapper.setProps({ roleChoices: [{
+      code: 'HR_ADMIN', name: '人事管理员',
+      parameters: [{ key: 'case', anchor_type: 'CASE' }], assigned_case_parameter: 'case',
+    }] })
+    await flushPromises()
+    await wrapper.get('[data-testid="role-add-HR_ADMIN"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('添加当前待办授权')
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    expect(resourcePut).not.toHaveBeenCalled()
+
+    const choice = wrapper.findComponent({ name: 'ElCheckbox' })
+    expect(choice.text()).toBe('按当前待办授权')
+    choice.vm.$emit('update:modelValue', true)
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(resourcePut.mock.calls[0]?.[1].bindings[0].parameters).toEqual([
+      { key: 'case', anchor_type: 'CASE', anchor_id: null },
+    ])
   })
 
   it('compares anchor tuples independent of parameter order and ignores parameter keys like the service', async () => {

@@ -114,7 +114,7 @@ corrects them; the rows below are the authoritative evidence for the corrected b
   fails closed with `NOTICE_PUBLICATION_EVIDENCE_EXISTS`; evidence is never deleted or rebuilt.
 - `GET /v1/engagement/notices` accepts `q` and `status` and computes the visible total before paging.
 
-### Current verification disposition
+### 公告修订整改当时的验证记录
 
 | Area | Disposition | Evidence |
 |---|---|---|
@@ -126,6 +126,10 @@ corrects them; the rows below are the authoritative evidence for the corrected b
 | Real browser lifecycle | NOT RUN in this remediation session | Requires the real backend/Vite/demo password; the existing journey was corrected but not executed here. |
 | Full `gate:all` | NOT RUN | Not claimed. |
 | MySQL84 concurrency suites | NOT RUN | Require `V27_MYSQL84_RUN_ID`; 4 environment failures were observed when running the broad `Notice` filter. |
+
+## 2026-12-04 新装环境复验
+
+隔离 MySQL、Redis 与 HTTP 模式 Chromium 上，安装员保存公告后进入管理视图和草稿详情。提交后由单独配置的普通审批人处理，随后由安装员发布。最终接口返回 application_status=APPROVED、effect_status=PUBLISHED，详情展示两条状态。原公告修订整改中的独立真实 Playwright 旅程状态见上表。当前审计编号和细项见[验收整改签核](acceptance-audit-remediation-signoff.md)。
 
 ## Final disposition
 

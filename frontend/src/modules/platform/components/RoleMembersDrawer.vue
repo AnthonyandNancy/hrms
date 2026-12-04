@@ -10,9 +10,10 @@ import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 
 type AnchorType = 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'
-type MemberParameter = { key: string; anchor_type: AnchorType; anchor_id: number }
+type MemberParameter = { key: string; anchor_type: AnchorType; anchor_id: number | null; assigned_case?: true }
 type MemberBinding = {
   binding_id: string
+  auth_version: number
   user_id: number
   username: string
   display_name: string
@@ -58,6 +59,8 @@ const selectedUserId = ref<number | null>(null)
 const addValidFrom = ref(todayUtc)
 const addValidTo = ref('')
 const addAnchors = reactive<Record<string, number | null>>({})
+const assignedCaseParameter = ref<string | null>(null)
+const addAssignedCase = ref(false)
 const validityDrafts = reactive<Record<string, { valid_from: string; valid_to: string }>>({})
 const pending = ref<MemberChange[]>([])
 const reason = ref('')
@@ -74,22 +77,29 @@ const canSave = computed(() => props.editable && pending.value.length > 0 && !sa
 
 function parseParameters(value: unknown): MemberParameter[] {
   if (!Array.isArray(value)) return []
-  return value.flatMap((entry) => {
+  return value.flatMap<MemberParameter>((entry) => {
     if (entry === null || typeof entry !== 'object') return []
     const row = entry as PlatformRow
+    const key = rowText(row, 'key', '')
     const anchorType = rowText(row, 'anchor_type', '')
     const anchorId = rowNumber(row, 'anchor_id')
+    if (row.anchor_id === null && key === 'case' && anchorType === 'CASE') {
+      const assigned = props.roleCode === 'HR_ADMIN' && row.assigned_case === true
+      return [{ key, anchor_type: 'CASE' as const, anchor_id: null, ...(assigned ? { assigned_case: true as const } : {}) }]
+    }
     if (!['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType) || anchorId === null || anchorId < 1) return []
-    return [{ key: rowText(row, 'key', ''), anchor_type: anchorType as AnchorType, anchor_id: anchorId }]
+    return [{ key, anchor_type: anchorType as AnchorType, anchor_id: anchorId }]
   })
 }
 
 function normalizeMember(row: PlatformRow): MemberBinding | null {
   const bindingId = rowText(row, 'binding_id', '')
   const userId = rowNumber(row, 'user_id')
-  if (bindingId === '' || userId === null) return null
+  const authVersion = row.auth_version
+  if (bindingId === '' || userId === null || typeof authVersion !== 'number' || !Number.isSafeInteger(authVersion) || authVersion < 1) return null
   return {
     binding_id: bindingId,
+    auth_version: authVersion,
     user_id: userId,
     username: rowText(row, 'username', ''),
     display_name: rowText(row, 'display_name', rowText(row, 'username', '')),
@@ -100,6 +110,10 @@ function normalizeMember(row: PlatformRow): MemberBinding | null {
     state: rowText(row, 'state', ''),
     user_auth_version: rowNumber(row, 'user_auth_version') ?? null,
   }
+}
+
+function memberSnapshotKey(row: MemberBinding): string {
+  return `${row.binding_id}:${row.auth_version}`
 }
 
 function refreshValidityDrafts(): void {
@@ -129,6 +143,14 @@ async function load(): Promise<void> {
     catalogVersion.value = rowNumber(members, 'catalog_version') ?? 0
     current.value = rowsFrom(membersPayload, 'current').map(normalizeMember).filter((row): row is MemberBinding => row !== null)
     history.value = rowsFrom(membersPayload, 'history').map(normalizeMember).filter((row): row is MemberBinding => row !== null)
+    if (current.value.length !== rowsFrom(membersPayload, 'current').length
+      || history.value.length !== rowsFrom(membersPayload, 'history').length
+      || new Set(current.value.map((row) => row.binding_id)).size !== current.value.length
+      || new Set([...current.value, ...history.value].map(memberSnapshotKey)).size !== current.value.length + history.value.length) {
+      current.value = []
+      history.value = []
+      throw new Error('授权数据无法验证，请刷新后重试。')
+    }
     const parameters = new Map<string, RequiredParameter>()
     for (const capability of rowsFrom(detail, 'capabilities')) {
       if (rowText(capability, 'anchor_mode', 'FIXED') !== 'BINDING') continue
@@ -139,6 +161,8 @@ async function load(): Promise<void> {
       }
     }
     roleParameters.value = [...parameters.values()]
+    assignedCaseParameter.value = detail.assigned_case_parameter === 'case' && parameters.get('case')?.anchor_type === 'CASE' ? 'case' : null
+    addAssignedCase.value = false
     for (const parameter of roleParameters.value) addAnchors[parameter.key] = null
     refreshValidityDrafts()
   } catch (cause) {
@@ -180,7 +204,7 @@ function selectedParameters(): MemberParameter[] {
   return roleParameters.value.map((parameter) => ({
     key: parameter.key,
     anchor_type: parameter.anchor_type,
-    anchor_id: addAnchors[parameter.key] ?? 0,
+    anchor_id: addAssignedCase.value && parameter.key === assignedCaseParameter.value ? null : addAnchors[parameter.key] ?? 0,
   }))
 }
 
@@ -196,7 +220,8 @@ function addMember(): void {
     error.value = '有效期必须使用 YYYY-MM-DD，且截止日期必须晚于起始日期。'
     return
   }
-  if (roleParameters.value.some((parameter) => !Number.isSafeInteger(addAnchors[parameter.key]) || (addAnchors[parameter.key] ?? 0) < 1)) {
+  const parameters = selectedParameters()
+  if (parameters.some(({ anchor_id }) => anchor_id !== null && (!Number.isSafeInteger(anchor_id) || anchor_id < 1))) {
     error.value = '请为角色要求的每个范围选择有效对象。'
     return
   }
@@ -204,13 +229,14 @@ function addMember(): void {
     user_id: user.id,
     expected_user_version: user.row_version,
     operation: 'UPSERT',
-    parameters: selectedParameters(),
+    parameters,
     valid_from: addValidFrom.value,
     valid_to: addValidTo.value === '' ? null : addValidTo.value,
   })
   selectedUserId.value = null
   addValidFrom.value = todayUtc
   addValidTo.value = ''
+  addAssignedCase.value = false
   for (const parameter of roleParameters.value) addAnchors[parameter.key] = null
 }
 
@@ -237,13 +263,17 @@ function queueValidityUpdate(binding: MemberBinding): void {
     error.value = '有效期必须使用 YYYY-MM-DD，且截止日期必须晚于起始日期。'
     return
   }
+  if (binding.parameters.some((parameter) => parameter.anchor_id === null && !parameter.assigned_case)) {
+    error.value = '此历史范围缺少授权对象，请重新分配。'
+    return
+  }
   pending.value = pending.value.filter((change) => change.binding_id !== binding.binding_id)
   pending.value.push({
     user_id: binding.user_id,
     expected_user_version: binding.user_auth_version,
     operation: 'UPSERT',
     binding_id: binding.binding_id,
-    parameters: binding.parameters,
+    parameters: binding.parameters.map(({ key, anchor_type, anchor_id }) => ({ key, anchor_type, anchor_id })),
     valid_from: draft.valid_from,
     valid_to: draft.valid_to === '' ? null : draft.valid_to,
   })
@@ -351,7 +381,10 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
           </BusinessField>
           <BusinessField v-for="parameter in roleParameters" :key="parameter.key" :label="parameter.key" :prop="`anchor_${parameter.key}`">
             <DepartmentPicker v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" :model-value="addAnchors[parameter.key] ?? null" :as-of="todayUtc" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
-            <CasePicker v-else-if="parameter.anchor_type === 'CASE'" :model-value="addAnchors[parameter.key] ?? null" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
+            <template v-else-if="parameter.anchor_type === 'CASE'">
+              <el-checkbox v-if="parameter.key === assignedCaseParameter" v-model="addAssignedCase" data-testid="member-assigned-case">按当前待办授权</el-checkbox>
+              <CasePicker v-if="parameter.key !== assignedCaseParameter || !addAssignedCase" :model-value="addAnchors[parameter.key] ?? null" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
+            </template>
             <PayrollRunPicker v-else :model-value="addAnchors[parameter.key] ?? null" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
           </BusinessField>
           <div class="role-members-drawer__add-action">
@@ -373,7 +406,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
               <template #default="{ row }">
                 <span v-if="row.parameters.length === 0" class="muted">全部 / 固定范围</span>
                 <template v-else>
-                  <span v-for="parameter in row.parameters" :key="parameter.key" class="plain-chip">{{ parameter.anchor_type }} #{{ parameter.anchor_id }}</span>
+                  <span v-for="parameter in row.parameters" :key="parameter.key" class="plain-chip">{{ parameter.assigned_case ? '按当前待办授权' : parameter.anchor_id === null ? '未选定范围' : `${parameter.anchor_type} #${parameter.anchor_id}` }}</span>
                 </template>
               </template>
             </el-table-column>
@@ -411,7 +444,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
 
       <el-collapse v-if="history.length > 0">
         <el-collapse-item :title="`历史成员（${history.length}）`">
-          <el-table :data="history" row-key="binding_id" table-layout="fixed" aria-label="历史角色成员">
+          <el-table :data="history" :row-key="memberSnapshotKey" table-layout="fixed" aria-label="历史角色成员">
             <el-table-column prop="username" label="用户账号" min-width="160" />
             <el-table-column prop="valid_from" label="起始日" width="120" />
             <el-table-column prop="valid_to" label="截止日" width="120" />

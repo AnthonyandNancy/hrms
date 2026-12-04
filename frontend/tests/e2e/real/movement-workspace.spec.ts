@@ -33,6 +33,45 @@ async function chooseMovementKind(page: Page, value: string): Promise<void> {
 
 
 test.describe('@real employee movement workspace', () => {
+  test('HR saves a pending onboarding draft and reopens it with the projected employee name', async ({ page }) => {
+    await page.goto('/hr/movements')
+    await page.getByTestId('open-movement-drawer').click()
+    await chooseMovementKind(page, '入职办理')
+
+    const suffix = Date.now().toString()
+    const employeeNo = `E2E-ONB-${suffix}`
+    const employeeName = `Synthetic Onboarding ${suffix}`
+    await page.getByTestId('movement-person-name').fill(employeeName)
+    await page.getByTestId('movement-employee-no').fill(employeeNo)
+    const effectiveDate = page.locator('input[data-testid="movement-effective-date"]')
+    await effectiveDate.fill(futureDate(30))
+    await effectiveDate.press('Tab')
+    await page.getByTestId('movement-work-location').fill('Synthetic plant')
+    await page.getByTestId('movement-target-org').getByRole('combobox').click()
+    await page.locator('[data-testid^="department-option-"]:not([aria-disabled="true"]):visible').first().click()
+
+    const saved = page.waitForResponse((response) =>
+      response.url().endsWith('/v1/lifecycle/onboarding') && response.request().method() === 'POST',
+    )
+    await page.getByTestId('movement-save-draft').click()
+    const savedResponse = await saved
+    expect(savedResponse.status()).toBe(201)
+    const body = (await savedResponse.json()) as { data: { case_id: number; case_no: string } }
+
+    const filters = page.getByTestId('movement-filters')
+    await filters.getByTestId('movement-search').fill(employeeNo)
+    await filters.getByRole('button', { name: '查询' }).click()
+    const row = page.getByTestId('movement-table').getByRole('row').filter({ hasText: body.data.case_no })
+    await expect(row).toContainText(employeeName)
+    await expect(row).toContainText(`入职办理 · ${employeeNo}`)
+    await row.getByRole('button', { name: '查看' }).click()
+
+    await expect(page).toHaveURL(new RegExp(`/hr/movements/${body.data.case_id}$`))
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(`入职办理 · ${employeeNo}`)
+    await expect(page.getByText(employeeName, { exact: false })).toBeVisible()
+    await expect(page.getByTestId('movement-submit-panel')).toBeVisible()
+  })
+
   test('HR creates a transfer draft, sees it in the real movement list, and opens its real timeline', async ({ page }) => {
     await page.goto('/hr/movements')
 

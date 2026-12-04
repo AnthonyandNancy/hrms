@@ -33,6 +33,7 @@ final class ReadinessController
             'status' => $ready ? 'ready' : 'not_ready',
             'version' => $health->version(),
             'checks' => $checks,
+            'workflow_assignees' => $ready ? ($health->workflowAssigneesConfigured() ? 'configured' : 'missing_configuration') : 'unverified',
             'time' => CarbonImmutable::now('UTC')->toIso8601ZuluString(),
         ];
 

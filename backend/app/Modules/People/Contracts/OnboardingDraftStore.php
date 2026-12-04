@@ -30,6 +30,12 @@ interface OnboardingDraftStore
     public function attachCase(int $draftId, int $caseId): void;
 
     /**
+     * @param  array<int, int>  $draftIdsByCaseId  Case/draft pairs already authorized for name access
+     * @return array<int, string> Display names keyed by case id
+     */
+    public function displayNamesForCases(array $draftIdsByCaseId): array;
+
+    /**
      * Decrypt the People-owned PII payload for the approved effect.
      *
      * @return array<string, mixed>

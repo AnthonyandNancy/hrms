@@ -21,6 +21,7 @@ final class BindingGrant
         public readonly ?string $validTo,
         public readonly int $authVersion,
         public readonly string $purposeCode,
+        public readonly bool $taskScoped = false,
     ) {}
 
     public function isEffectiveOn(string $businessDate): bool

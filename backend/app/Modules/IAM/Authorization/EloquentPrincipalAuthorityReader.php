@@ -18,7 +18,10 @@ use App\Shared\Authorization\CapabilityWildcard;
  */
 final class EloquentPrincipalAuthorityReader implements PrincipalAuthorityReader
 {
-    public function __construct(private readonly CapabilityCatalog $catalog) {}
+    public function __construct(
+        private readonly CapabilityCatalog $catalog,
+        private readonly AssignedCaseAuthority $assignedCases,
+    ) {}
 
     public function grants(Principal $principal, string $utcDate): array
     {
@@ -57,7 +60,14 @@ final class EloquentPrincipalAuthorityReader implements PrincipalAuthorityReader
             }
         }
 
-        return array_values($grants);
+        $assigned = $this->assignedCases->grants($principal->userId(), $principal->authVersion(), $utcDate);
+
+        return [...array_values($grants), ...array_map(static fn (array $grant): array => [
+            'capability' => $grant['capability_code'],
+            'anchor_type' => $grant['anchor_type'],
+            'anchor_id' => $grant['anchor_id'],
+            'field_profile' => $grant['field_profile'],
+        ], $assigned)];
     }
 
     /**

@@ -64,6 +64,11 @@ final class NoticeTrashLifecycleTest extends PeopleTestCase
                 return ['case_id' => 6001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
             }
 
+            public function statuses(array $caseIds): array
+            {
+                return array_fill_keys($caseIds, 'APPROVED');
+            }
+
             public function find(int $caseId): array
             {
                 return ['status' => 'APPROVED', 'payload' => []];

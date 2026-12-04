@@ -295,9 +295,10 @@ final class RoleAdminController
             'changes.*.operation' => ['required', 'string', Rule::in(['UPSERT', 'REVOKE'])],
             'changes.*.binding_id' => ['sometimes', 'string', 'size:26'],
             'changes.*.parameters' => ['sometimes', 'array'],
+            'changes.*.parameters.*' => ['array:key,anchor_type,anchor_id'],
             'changes.*.parameters.*.key' => ['required_with:changes.*.parameters', 'string', 'max:64'],
             'changes.*.parameters.*.anchor_type' => ['required_with:changes.*.parameters', 'string', Rule::in(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])],
-            'changes.*.parameters.*.anchor_id' => ['required_with:changes.*.parameters', 'integer', 'min:1'],
+            'changes.*.parameters.*.anchor_id' => ['present', 'nullable', 'integer', 'min:1'],
             'changes.*.valid_from' => ['required_if:changes.*.operation,UPSERT', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'changes.*.valid_to' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
         ]);
@@ -341,6 +342,8 @@ final class RoleAdminController
             if (! is_array($change)) {
                 continue;
             }
+
+            UserRoleBindingService::assertRawParameterIds($change['parameters'] ?? null, "changes.{$index}.parameters");
 
             foreach (['valid_from', 'valid_to'] as $field) {
                 $value = $change[$field] ?? null;

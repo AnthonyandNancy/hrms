@@ -25,6 +25,7 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
     public function __construct(
         private readonly PageCatalogRepository $pageCatalog,
         private readonly CapabilityAvailability $availability,
+        private readonly AssignedCaseAuthority $assignedCases,
     ) {}
 
     public function effectiveBindings(
@@ -73,6 +74,10 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
                 ->all();
         });
 
+        if ($capabilityCode === AssignedCaseAuthority::CAPABILITY) {
+            $rows = [...$rows, ...$this->assignedCases->grants($principalId, $authVersion, $utcDate)];
+        }
+
         return array_map(static fn (array $row): BindingGrant => new BindingGrant(
             id: (int) $row['id'],
             principalId: (int) $row['principal_id'],
@@ -84,6 +89,7 @@ final class EloquentAuthorityBindingRepository implements AuthorityBindingReposi
             validTo: $row['valid_to'] === null ? null : (string) $row['valid_to'],
             authVersion: (int) $row['auth_version'],
             purposeCode: (string) $row['purpose_code'],
+            taskScoped: isset($row['source_binding_key']),
         ), $rows);
     }
 }

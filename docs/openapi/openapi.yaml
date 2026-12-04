@@ -1519,6 +1519,12 @@ components:
             - ok
             - degraded
             - unavailable
+            - ready
+            - not_ready
+        workflow_assignees:
+          type: string
+          enum: [configured, missing_configuration, unverified]
+          description: Readiness-only aggregate diagnostic. Does not determine the probe HTTP status.
         version:
           type: string
         checks:
@@ -4227,7 +4233,15 @@ components:
         change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
         catalog_version: { type: integer, minimum: 0 }
         target: { type: [object, 'null'], additionalProperties: true }
-        proposed: { type: [object, 'null'], additionalProperties: true }
+        proposed:
+          type: [object, 'null']
+          additionalProperties: true
+          properties:
+            parameters:
+              type: array
+              description: Optional role parameters for a USER change preview, validated using the user role binding rules.
+              items:
+                $ref: '#/components/schemas/UserRoleBindingParameterInput'
         page_code: { type: [string, 'null'] }
         capability_code: { type: [string, 'null'] }
         permission_code: { type: [string, 'null'] }
@@ -4472,6 +4486,7 @@ components:
             - string
             - "null"
           format: date
+        assigned_case_parameter: { type: string, const: case, description: Indicates that the HR_ADMIN case parameter accepts explicit null for approval on an assigned case. }
         capabilities:
           type: array
           items:
@@ -4601,6 +4616,48 @@ components:
             $ref: "#/components/schemas/CapabilityDefinition"
         read_only:
           type: boolean
+    UserRoleBindingParameterInput:
+      type: object
+      required: [key, anchor_type, anchor_id]
+      additionalProperties: false
+      properties:
+        key: { type: string, maxLength: 64 }
+        anchor_type:
+          type: string
+          enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
+        anchor_id: { type: [integer, 'null'], minimum: 1, description: Explicit null is accepted only for the eligible HR_ADMIN case parameter. }
+      if:
+        properties:
+          anchor_id: { type: 'null' }
+      then:
+        properties:
+          key: { const: case }
+          anchor_type: { const: CASE }
+    RoleMembersData:
+      type: object
+      required: [role_code, expected_role_version, catalog_version, current, history]
+      properties:
+        role_code: { type: string }
+        expected_role_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleMemberBindingRow'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleMemberBindingRow'
+    RoleMemberBindingRow:
+      allOf:
+        - $ref: '#/components/schemas/UserRoleBindingRow'
+        - type: object
+          required: [user_id, username, display_name, user_auth_version]
+          properties:
+            user_id: { type: integer, minimum: 1 }
+            username: { type: string }
+            display_name: { type: string }
+            user_auth_version: { type: [integer, 'null'], minimum: 1 }
     UserRoleBindingParameter:
       type: object
       required: [key, anchor_type, anchor_id]
@@ -4609,12 +4666,14 @@ components:
         anchor_type:
           type: string
           enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-        anchor_id: { type: [integer, 'null'], minimum: 1 }
+        anchor_id: { type: [integer, 'null'], minimum: 1, description: Null denotes an assigned-case configuration when assigned_case is true. Legacy unresolved rows may also have null. }
+        assigned_case: { type: boolean, const: true, readOnly: true, description: Server-authored marker for the assigned-case parameter. }
     UserRoleBindingRow:
       type: object
-      required: [binding_id, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
+      required: [binding_id, auth_version, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
       properties:
         binding_id: { type: string, minLength: 26, maxLength: 26 }
+        auth_version: { type: integer, minimum: 1, description: Authorization snapshot version of this binding row }
         role_code: { type: string, maxLength: 64 }
         role_name: { type: string, maxLength: 120 }
         state: { type: string, enum: [ACTIVE, REVOKED] }
@@ -5015,7 +5074,29 @@ components:
         effect_status:
           type: string
     CaseDetail:
-      $ref: "#/components/schemas/CaseSummary"
+      allOf:
+        - $ref: "#/components/schemas/CaseSummary"
+        - type: object
+          required:
+            - decision_context
+          properties:
+            decision_context:
+              type: object
+              required:
+                - is_awaiting_me
+                - can_admin_override
+                - requires_reason
+                - can_decide
+              properties:
+                is_awaiting_me:
+                  type: boolean
+                can_admin_override:
+                  type: boolean
+                requires_reason:
+                  type: boolean
+                can_decide:
+                  type: boolean
+                  description: Current workflow.case.decide authority for this case. The decision command also checks the active assignment or override.
     CaseTimelineItem:
       type: object
       required:
@@ -6008,6 +6089,13 @@ components:
         storedStatus:
           type: string
           description: Last lifecycle status written to the notice row; diagnostic only.
+        application_status:
+          type: [string, 'null']
+          description: Application status from the linked Workflow case.
+        effect_status:
+          type: string
+          enum: [NONE, SCHEDULED, PUBLISHED, RETRACTED, EXPIRED, ARCHIVED]
+          description: Current announcement visibility lifecycle.
         trashed:
           type: boolean
           description: True when the aggregate is in recoverable trash.
@@ -8350,6 +8438,20 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    WorkflowSubmissionConflict:
+      description: State or idempotency conflict, including an approval node with no eligible assignee
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+          examples:
+            unresolvedAssignee:
+              value:
+                code: CONFLICT
+                message: Approval node has no eligible assignee.
+                data:
+                  reason: WORKFLOW_ASSIGNEE_UNRESOLVED
+                request_id: 01M83YXN5D1504BQSXJ36VQPGF
     ValidationFailed:
       description: Validation or non-filterable-field error
       content:
@@ -8895,7 +8997,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -9088,7 +9190,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -10969,7 +11071,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11027,7 +11129,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -11109,7 +11211,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "500":
           $ref: "#/components/responses/InternalError"
         "404":
@@ -12147,7 +12249,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -12580,6 +12682,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: people.employee.manage
@@ -15118,7 +15222,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -15385,7 +15489,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16264,7 +16368,24 @@ paths:
             type: integer
       responses:
         "200":
-          $ref: "#/components/responses/Envelope"
+          description: Lifecycle case detail
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Envelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [case_id, employee_name]
+                        properties:
+                          case_id:
+                            type: integer
+                          employee_name:
+                            type: [string, "null"]
+                            description: Employee display name, subject to field access for pending onboarding drafts.
+                        additionalProperties: true
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -16288,7 +16409,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16309,7 +16430,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16330,7 +16451,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16351,7 +16472,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16372,7 +16493,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16393,7 +16514,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -16537,7 +16658,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -17785,7 +17906,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -19012,7 +19133,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "500":
           $ref: "#/components/responses/InternalError"
       x-capability: performance.appeal.manage
@@ -20529,7 +20650,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -20636,7 +20757,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -21265,7 +21386,17 @@ paths:
           schema: { type: string, maxLength: 64 }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Current and historical role member bindings
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RoleMembersData'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -21310,14 +21441,7 @@ paths:
                       parameters:
                         type: array
                         items:
-                          type: object
-                          required: [key, anchor_type, anchor_id]
-                          properties:
-                            key: { type: string, maxLength: 64 }
-                            anchor_type:
-                              type: string
-                              enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-                            anchor_id: { type: integer, minimum: 1 }
+                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
       responses:
@@ -21634,7 +21758,17 @@ paths:
           schema: { type: string, maxLength: 64 }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Role detail and available binding parameters
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RoleDefinition'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -23563,7 +23697,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24529,7 +24663,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24874,7 +25008,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -24977,7 +25111,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26487,7 +26621,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26550,7 +26684,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          $ref: "#/components/responses/WorkflowSubmissionConflict"
         "422":
           $ref: "#/components/responses/ValidationFailed"
         "500":
@@ -26927,14 +27061,7 @@ paths:
                       parameters:
                         type: array
                         items:
-                          type: object
-                          required: [key, anchor_type, anchor_id]
-                          properties:
-                            key: { type: string, maxLength: 64 }
-                            anchor_type:
-                              type: string
-                              enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-                            anchor_id: { type: integer, minimum: 1 }
+                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
                 reason: { type: string, minLength: 3, maxLength: 255 }

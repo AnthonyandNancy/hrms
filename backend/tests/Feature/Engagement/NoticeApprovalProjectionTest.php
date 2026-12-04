@@ -7,15 +7,52 @@ namespace Tests\Feature\Engagement;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
+use App\Modules\IAM\Models\Role;
+use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EngagementFixture;
+use Tests\Support\FakeAssigneeDirectory;
 use Tests\Support\PeopleTestCase;
 
 final class NoticeApprovalProjectionTest extends PeopleTestCase
 {
     use EngagementFixture;
+
+    public function test_notice_assignee_conflict_preserves_the_draft_and_submission_key(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR approver role', 'purpose' => 'Notice approval fixture'],
+        );
+        $assignees = new FakeAssigneeDirectory;
+        $this->app->instance(AssigneeDirectory::class, $assignees);
+        $noticeId = $this->postJson('/v1/engagement/notices', [
+            'title' => 'Synthetic notice awaiting a configured approver',
+            'body' => 'Synthetic body for notice approval conflict coverage.',
+            'audience' => 'ALL',
+        ], ['Idempotency-Key' => 'create-approval-conflict-notice'])->assertCreated()->json('data.id');
+        $headers = ['Idempotency-Key' => 'submit-approval-conflict-notice'];
+
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], $headers)
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'WORKFLOW_ASSIGNEE_UNRESOLVED')
+            ->assertJsonStructure(['request_id']);
+        $this->assertDatabaseCount('cases', 0);
+        $this->assertDatabaseCount('workflow_tasks', 0);
+        $this->assertDatabaseHas('notices', ['id' => $noticeId, 'status' => 'DRAFT', 'approval_case_id' => null]);
+
+        $assignees->roleUsers['HR_ADMIN'] = [$fixture['user_a_id']];
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], $headers)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'PENDING_APPROVAL');
+        $this->assertDatabaseCount('notices', 1);
+        $this->assertDatabaseCount('cases', 1);
+        $this->assertDatabaseCount('workflow_tasks', 1);
+    }
 
     public function test_generic_workflow_decision_is_reflected_by_notice_effective_status(): void
     {
@@ -54,6 +91,11 @@ final class NoticeApprovalProjectionTest extends PeopleTestCase
                 return ['case_id' => 999, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
             }
 
+            public function statuses(array $caseIds): array
+            {
+                return array_fill_keys($caseIds, 'APPROVED');
+            }
+
             public function find(int $caseId): array
             {
                 return ['status' => 'APPROVED', 'payload' => ['notice_id' => 1]];
@@ -73,11 +115,15 @@ final class NoticeApprovalProjectionTest extends PeopleTestCase
         $this->getJson('/v1/engagement/notices/'.(int) $notice->id)
             ->assertOk()
             ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.application_status', 'APPROVED')
+            ->assertJsonPath('data.effect_status', 'NONE')
             ->assertJsonPath('data.storedStatus', 'PENDING_APPROVAL');
 
         $this->getJson('/v1/engagement/notices?filter=managed')
             ->assertOk()
             ->assertJsonPath('data.items.0.status', 'APPROVED')
+            ->assertJsonPath('data.items.0.application_status', 'APPROVED')
+            ->assertJsonPath('data.items.0.effect_status', 'NONE')
             ->assertJsonPath('data.items.0.storedStatus', 'PENDING_APPROVAL');
     }
 

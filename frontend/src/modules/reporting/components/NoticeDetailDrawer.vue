@@ -15,11 +15,12 @@ import {
   type NoticeReminderResult,
   type NoticeDetailTab,
   type NoticeTemplate,
+  noticeApplicationStatusText,
+  noticeEffectStatusText,
   type OrgUnitOption,
   type RoleOption,
 } from './noticeApi'
 import ActionGate from '@/components/ActionGate.vue'
-import StatusBadge from '@/components/StatusBadge.vue'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import { errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -176,34 +177,6 @@ function statusLabel(status: string | undefined): string {
     case 'ARCHIVED': return '已归档'
     default: return '其他状态'
   }
-}
-
-function statusKind(notice: Notice): 'application' | 'effect' {
-  return ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'].includes(notice.status) ? 'application' : 'effect'
-}
-
-function isApplicationNoticeStatus(status: string | undefined): boolean {
-  return status === 'PENDING_APPROVAL' || status === 'APPROVED' || status === 'REJECTED'
-}
-
-function lifecycleStatusSymbol(status: string | undefined): string {
-  switch (status) {
-    case 'DRAFT': return '·'
-    case 'PUBLISHED': return '✓'
-    case 'RETRACTED': return '↩'
-    case 'ARCHIVED': return '▣'
-    default: return '·'
-  }
-}
-
-function statusContractValue(notice: Notice): 'DRAFT' | 'SUBMITTED' | 'IN_APPROVAL' | 'APPROVED' | 'REJECTED' | 'SCHEDULED' | 'APPLIED' | 'REVERSED' {
-  if (notice.status === 'PENDING_APPROVAL') return 'IN_APPROVAL'
-  if (notice.status === 'APPROVED') return 'APPROVED'
-  if (notice.status === 'REJECTED') return 'REJECTED'
-  if (notice.status === 'DRAFT') return 'DRAFT'
-  if (notice.status === 'RETRACTED' || notice.status === 'ARCHIVED') return 'REVERSED'
-  if (notice.status === 'PUBLISHED') return 'APPLIED'
-  return 'SCHEDULED'
 }
 
 function audienceTypeLabel(type: string | undefined): string {
@@ -434,17 +407,9 @@ watch(
             ? `逻辑 #${notice.logicalId ?? notice.id} · 版本 ${notice.revisionNo} · ${statusLabel(notice.status)} · ${audienceTypeLabel(notice.audience)} · 受众快照 ${notice.audienceCount} 个可登录接收人`
             : '模板按代码追加版本，历史版本不改写。' }}
         </p>
-        <StatusBadge
-          v-if="notice && isApplicationNoticeStatus(notice.status)"
-          :kind="statusKind(notice)"
-          :status="statusContractValue(notice)"
-          size="sm"
-          data-testid="notice-detail-status"
-        />
-        <span v-else-if="notice" class="notice-lifecycle-status" data-testid="notice-detail-status">
-          <span aria-hidden="true">{{ lifecycleStatusSymbol(notice.status) }}</span>
-          {{ statusLabel(notice.status) }}
-        </span>
+        <p v-if="notice" data-testid="notice-detail-status">
+          申请状态 {{ noticeApplicationStatusText(notice.applicationStatus) }} · 生效状态 {{ noticeEffectStatusText(notice.effectStatus) }}
+        </p>
       </div>
       <el-button text data-testid="notice-detail-close" @click="emit('closed')">关闭</el-button>
     </div>

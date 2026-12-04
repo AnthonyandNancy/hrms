@@ -8,6 +8,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone, formatMoney } from '@/utils/format'
+import { requestIdFromError } from '@/utils/renderErrors'
 import {
   decideWorkflowCase,
   errorCopy,
@@ -40,7 +41,9 @@ const props = defineProps<{ caseId?: string | number }>()
 const route = useRoute()
 const session = useSessionStore()
 const canRead = computed(() => session.can('workflow.case.read'))
-const canDecide = computed(() => session.can('workflow.case.decide'))
+const canDecide = computed(() =>
+  detail.value?.decisionContext.canDecide ?? session.can('workflow.case.decide'),
+)
 const canAdmin = computed(() => session.can('workflow.case.admin'))
 
 const resolvedCaseId = computed<number | null>(() => {
@@ -66,6 +69,7 @@ const showOverrideReason = ref(false)
 
 const withdrawOpen = ref(false)
 const withdrawComment = ref('')
+const withdrawError = ref('')
 const withdrawing = ref(false)
 
 const retryingEffectId = ref<number | null>(null)
@@ -287,9 +291,6 @@ function openDecision(action: WorkflowDecisionAction): void {
   actionError.value = ''
   if (isAdminOverride.value || decisionContext.value.requiresReason) {
     showOverrideReason.value = true
-    if (adminOverrideReason.value.trim().length < 10) {
-      actionError.value = '管理员覆盖需填写至少 10 个字符的理由。'
-    }
   }
 }
 
@@ -336,8 +337,8 @@ async function submitDecision(): Promise<void> {
     adminOverrideReason.value = ''
     await loadDetail()
   } catch (error) {
-    actionError.value = errorCopy(error)
-    ElMessage.error(actionError.value)
+    const requestId = requestIdFromError(error)
+    actionError.value = requestId ? `${errorCopy(error)} 请求编号：${requestId}` : errorCopy(error)
   } finally {
     deciding.value = null
   }
@@ -345,11 +346,11 @@ async function submitDecision(): Promise<void> {
 
 async function submitWithdraw(): Promise<void> {
   if (resolvedCaseId.value === null || withdrawComment.value.trim() === '') {
-    actionError.value = '请填写撤回原因。'
+    withdrawError.value = '请填写撤回原因。'
     return
   }
   withdrawing.value = true
-  actionError.value = ''
+  withdrawError.value = ''
   try {
     await withdrawWorkflowCase(
       resolvedCaseId.value,
@@ -362,8 +363,8 @@ async function submitWithdraw(): Promise<void> {
     ElMessage.success(actionMessage.value)
     await loadDetail()
   } catch (error) {
-    actionError.value = errorCopy(error)
-    ElMessage.error(actionError.value)
+    const requestId = requestIdFromError(error)
+    withdrawError.value = requestId ? `${errorCopy(error)} 请求编号：${requestId}` : errorCopy(error)
   } finally {
     withdrawing.value = false
   }
@@ -483,7 +484,6 @@ onMounted(() => {
       </p>
 
       <p v-if="actionMessage" class="inline-success" data-testid="workflow-action-message">{{ actionMessage }}</p>
-      <p v-if="actionError" class="inline-error" role="alert" data-testid="workflow-action-error">{{ actionError }}</p>
 
       <section class="panel" data-testid="workflow-case-summary">
         <div class="panel__header">
@@ -561,7 +561,7 @@ onMounted(() => {
             <h2 class="panel__title">撤回申请</h2>
             <p class="muted small">仅申请人可撤回处理中的案例；服务端会取消待办并保留审计轨迹。</p>
           </div>
-          <el-button plain data-testid="workflow-withdraw-open" @click="withdrawOpen = true">撤回申请</el-button>
+          <el-button plain data-testid="workflow-withdraw-open" @click="withdrawError = ''; withdrawOpen = true">撤回申请</el-button>
         </div>
       </section>
 
@@ -609,6 +609,7 @@ onMounted(() => {
           <p v-if="isAdminOverride && showOverrideReason && adminOverrideReason.trim().length < 10" class="inline-warning">
             管理员覆盖需填写至少 10 个字符的理由
           </p>
+          <p v-if="actionError" class="inline-error" role="alert" data-testid="workflow-action-error">{{ actionError }}</p>
           <div class="decision-buttons">
             <el-button
               type="primary"
@@ -757,6 +758,7 @@ onMounted(() => {
         @confirm="submitWithdraw"
       >
         <BusinessForm :model="({ withdrawComment } as unknown as Record<string, unknown>)" :columns="1" @submit="submitWithdraw">
+          <p v-if="withdrawError" class="inline-error" role="alert" data-testid="workflow-withdraw-error">{{ withdrawError }}</p>
           <BusinessField label="撤回原因 *" prop="withdrawComment">
             <el-input
               v-model="withdrawComment"

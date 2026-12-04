@@ -227,6 +227,8 @@ final class InstallCommand extends Command
             $this->info('Install complete. Sign in as '.$username.' with the password you supplied (MFA disabled).');
         }
 
+        $this->info('请在用户管理中为审批人员配置人事管理员角色，并选择按当前待办授权。');
+
         return self::SUCCESS;
     }
 

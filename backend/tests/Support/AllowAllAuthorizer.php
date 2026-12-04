@@ -64,6 +64,13 @@ final class AllowAllAuthorizer implements Authorizer
         ];
 
         $profile = $this->fieldProfiles[$capability] ?? null;
+        if ($row->resourceType === 'lifecycle_case') {
+            return new FieldSet(
+                $profile !== null && $profile->rank() >= FieldProfile::P1_INTERNAL->rank()
+                    ? ['employee_name' => FieldProfile::P1_INTERNAL]
+                    : [],
+            );
+        }
         $schemas = [
             'payslip' => [
                 'gross' => FieldProfile::P3_RESTRICTED,

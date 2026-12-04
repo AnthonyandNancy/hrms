@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Lifecycle\Services;
 
+use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Lifecycle\Domain\LifecycleEffectiveDate;
 use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
@@ -33,6 +34,7 @@ final class LifecycleCaseListService
         private readonly LifecycleLedgerDirectory $directory,
         private readonly AssignmentDirectory $assignments,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly LifecycleProjectionService $projection,
     ) {}
 
     /**
@@ -43,8 +45,8 @@ final class LifecycleCaseListService
         array $filters,
         int $page,
         int $pageSize,
+        Principal $viewer,
         ?string $asOf = null,
-        ?int $viewerUserId = null,
     ): array {
         $page = max(1, $page);
         $pageSize = min(100, max(1, $pageSize));
@@ -127,7 +129,7 @@ final class LifecycleCaseListService
             $reasons = [];
 
             foreach ($intents as $intent) {
-                [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewerUserId);
+                [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer->userId());
                 $rows[] = $row;
                 $partial = $partial || $rowPartial;
 
@@ -137,7 +139,7 @@ final class LifecycleCaseListService
             }
 
             return [
-                'items' => $rows,
+                'items' => $this->withOnboardingNames($rows, $intents->keyBy('case_id')->all(), $viewer),
                 'page' => $page,
                 'page_size' => $pageSize,
                 'total' => $total,
@@ -158,8 +160,9 @@ final class LifecycleCaseListService
         // Two server projections share one ordering. Read only the prefix that
         // can contribute to this page, then sort/slice once on the server; no
         // frontend slicing and no full intent-table materialisation.
-        foreach ($query->orderByDesc('planned_effective_on')->orderByDesc('id')->limit($offset + $pageSize)->get() as $intent) {
-            [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewerUserId);
+        $intents = $query->orderByDesc('planned_effective_on')->orderByDesc('id')->limit($offset + $pageSize)->get();
+        foreach ($intents as $intent) {
+            [$row, $rowPartial, $reason] = $this->intentRow($intent, $asOf, $viewer->userId());
             $rows[] = $row;
             $partial = $partial || $rowPartial;
 
@@ -172,7 +175,7 @@ final class LifecycleCaseListService
         usort($rows, $this->compareRows(...));
 
         return [
-            'items' => array_slice($rows, $offset, $pageSize),
+            'items' => $this->withOnboardingNames(array_slice($rows, $offset, $pageSize), $intents->keyBy('case_id')->all(), $viewer),
             'page' => $page,
             'page_size' => $pageSize,
             'total' => $intentTotal + count($secondments),
@@ -180,6 +183,32 @@ final class LifecycleCaseListService
             'partial_reason' => $partial ? implode('；', array_values(array_unique($reasons))) : null,
             'as_of' => $asOf,
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<int, LifecycleIntent>  $intents
+     * @return list<array<string, mixed>>
+     */
+    private function withOnboardingNames(array $rows, array $intents, Principal $viewer): array
+    {
+        $eligible = [];
+        foreach ($rows as $row) {
+            if ($row['kind'] === 'onboarding'
+                && $row['case_no'] !== null
+                && LifecycleProjectionService::canShowOnboardingDraft($row['application_status'])) {
+                $eligible[] = $intents[$row['case_id']];
+            }
+        }
+
+        $names = $this->projection->onboardingNames($eligible, $viewer);
+        foreach ($rows as &$row) {
+            if (isset($names[$row['case_id']])) {
+                $row['employee_name'] = $names[$row['case_id']];
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -211,8 +240,7 @@ final class LifecycleCaseListService
             ->when($q !== null, function (Builder $builder) use ($q, $matchingEmployments): void {
                 $term = '%'.$q.'%';
                 $builder->where(function (Builder $inner) use ($term, $matchingEmployments): void {
-                    $inner->where('intent_json->employee_no', 'like', $term)
-                        ->orWhere('intent_json->person->legal_name', 'like', $term);
+                    $inner->where('intent_json->employee_no', 'like', $term);
 
                     if ($matchingEmployments !== []) {
                         $inner->orWhereIn('employment_id', $matchingEmployments);
@@ -262,12 +290,8 @@ final class LifecycleCaseListService
             : LifecycleEffectiveDate::forPayload((string) $intent->case_type, $payload);
         $applicationStatus = is_array($case) ? (string) ($case['application_status'] ?? $intent->status) : (string) $intent->status;
         $effectStatus = is_array($case) ? (string) ($case['effect_status'] ?? 'NONE') : 'NONE';
-        $employeeName = $employee['employee_name'];
-
-        if ($employeeName === '') {
-            $person = isset($payload['person']) && is_array($payload['person']) ? (array) $payload['person'] : [];
-            $employeeName = is_string($person['legal_name'] ?? null) ? (string) $person['legal_name'] : '';
-        }
+        $employeeNo = is_string($payload['employee_no'] ?? null) ? $payload['employee_no'] : '';
+        $title = $case['title'] ?? null;
 
         $requesterUserId = is_array($case) && is_numeric($case['requester_user_id'] ?? null)
             ? (int) $case['requester_user_id']
@@ -286,7 +310,7 @@ final class LifecycleCaseListService
             'row_id' => 'case-'.(int) $intent->case_id,
             'case_id' => (int) $intent->case_id,
             'case_no' => is_array($case) ? ($case['case_no'] ?? null) : null,
-            'title' => is_array($case) ? ($case['title'] ?? null) : null,
+            'title' => LifecycleMovementKind::displayTitle(is_string($title) ? $title : null, (string) $intent->case_type, $employeeNo),
             'case_type' => (string) $intent->case_type,
             'kind' => LifecycleMovementKind::forCaseType((string) $intent->case_type),
             'domain_status' => (string) $intent->status,
@@ -298,10 +322,8 @@ final class LifecycleCaseListService
             'employment_id' => $intent->employment_id !== null ? (int) $intent->employment_id : null,
             'employee_id' => $employmentId,
             'result_employment_id' => $intent->result_employment_id !== null ? (int) $intent->result_employment_id : null,
-            'employee_name' => $employeeName,
-            'employee_no' => $employee['employee_no'] !== ''
-                ? $employee['employee_no']
-                : (is_string($payload['employee_no'] ?? null) ? (string) $payload['employee_no'] : ''),
+            'employee_name' => $employee['employee_name'],
+            'employee_no' => $employee['employee_no'] !== '' ? $employee['employee_no'] : $employeeNo,
             'employee_status' => $employee['status'],
             'effective_date' => $effectiveDate,
             'effective_at' => $this->iso($intent->effective_at),

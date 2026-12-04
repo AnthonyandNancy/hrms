@@ -18,7 +18,9 @@ bash scripts/verify_release.sh
 
 ## 2. 测试金字塔与落点
 
-| 类型 | 本仓库落点 | 命令 | 当前规模 |
+本节及第 3、4 节的计数为 V1.0 历史验证。2026-12-04 构建的验收状态、测试和契约计数见[V2.7 验收整改签核](implementation/v27/acceptance-audit-remediation-signoff.md)。
+
+| 类型 | 本仓库落点 | 命令 | V1.0 取样规模 |
 |---|---|---|---|
 | 单元 | `backend/tests/Unit`（金额、时间、账本、工资域、权限枚举） | `php artisan test --testsuite=Unit` | 259 tests |
 | 契约 | `backend/tests/Contract` + OpenAPI lint | `php artisan test --testsuite=Contract`、`node deploy/scripts/openapi-lint.mjs`、`pnpm openapi:validate` | 18 tests |
@@ -35,7 +37,7 @@ bash scripts/verify_release.sh
 
 合计后端 **722 tests / 35,728 assertions**（Unit 259 + Feature 395 + Contract 18 + Integration 21 + Architecture 29；0 failure / 0 error / 0 skipped）。
 
-## 3. 门禁清单（当前实现）
+## 3. 门禁清单（V1.0 历史记录）
 
 | # | 门禁 | 命令 | 阻断 |
 |---|---|---|---|
@@ -59,7 +61,7 @@ bash scripts/verify_release.sh
 | 18 | 工资对账 | `php artisan payroll:reconciliation` | 是（有批次时） |
 | 19 | 工资平行 | `php artisan payroll:parallel-check` | 是（有批次时） |
 
-当前汇总：`PASS=23 FAIL=0 SKIP=0`。
+该次历史汇总为 `PASS=23 FAIL=0 SKIP=0`。
 
 ## 4. 量化标准对照（计划 §5.2）
 
@@ -90,7 +92,7 @@ bash scripts/verify_release.sh
 | Sev4 | 文案、样式 | 排期 | 不阻断 |
 
 本仓库在联合审计中记录并修复的缺陷（含 2 个 Sev2、1 个架构门禁失效、1 个合规缺陷）见
-`11-joint-audit-history.md`。**没有未关闭的 Sev1/Sev2。**
+`11-joint-audit-history.md`。2026-12-04 审计发现的阻断与后续验证结果见[V2.7 验收整改签核](implementation/v27/acceptance-audit-remediation-signoff.md)。
 
 ## 6. 测试数据策略
 

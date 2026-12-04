@@ -334,6 +334,7 @@ export function parseRegistryPages(source, { includeActions = false } = {}) {
     }
     const explicitRequiredRead = readOptionalStringField(entry, 'requiredRead', label)
     page.requiredRead = explicitRequiredRead ?? page.capability
+    page.title = readOptionalStringField(entry, 'title', label) ?? page.menu?.label ?? page.name
     const detailOf = readOptionalStringField(entry, 'detailOf', label)
     if (detailOf !== undefined) page.detailOf = detailOf
     if (includeActions) {
@@ -1165,6 +1166,7 @@ export function buildRegisteredResources({ pages, catalog, openapi, actions, dis
       route_key: page.name,
       component_key: page.componentKey,
       kind: page.kind,
+      name_zh: page.title ?? page.menu?.label ?? page.name,
       required_read_code: page.requiredRead ?? page.capability,
       menu_key: menuKey,
       menu,
@@ -1370,8 +1372,11 @@ export function validateRegisteredResources({
     if (!['base', 'workspace', 'detail', 'governance'].includes(resourcePage.kind)) {
       errors.push(`${page.name}: invalid page kind ${String(resourcePage.kind)}`)
     }
-    if (Object.keys(resourcePage).join(',') !== 'page_code,path,route_key,component_key,kind,required_read_code,menu_key,menu,required_apis,actions') {
+    if (Object.keys(resourcePage).join(',') !== 'page_code,path,route_key,component_key,kind,name_zh,required_read_code,menu_key,menu,required_apis,actions') {
       errors.push(`${page.name}: registered page shape is invalid`)
+    }
+    if (resourcePage.name_zh !== (page.title ?? page.menu?.label ?? page.name)) {
+      errors.push(`${page.name}: name_zh must match PAGE_REGISTRY`)
     }
 
     const expectedRequiredApis = [...(page.requiredApis ?? [])]

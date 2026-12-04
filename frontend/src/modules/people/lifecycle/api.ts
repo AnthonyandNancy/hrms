@@ -112,6 +112,7 @@ export type WorkflowCase = {
   businessDate: string
   isMine: boolean
   isAwaitingMe: boolean
+  canDecide?: boolean
 }
 
 export type CalendarLane = 'EFFECTIVE' | 'SCHEDULED' | 'PENDING_APPROVAL'
@@ -190,6 +191,7 @@ export type MovementCaseDetail = {
     payload: Record<string, unknown>
     employmentId: number | null
     resultEmploymentId: number | null
+    employeeName: string | null
     effectiveDate: string | null
     requesterUserId: number | null
     requesterDisplayName: string | null
@@ -447,6 +449,7 @@ export function allowedMovementKinds(capabilities: readonly string[]): MovementK
 function normaliseWorkflowCase(raw: RawRecord): WorkflowCase | null {
   const id = positiveInteger(raw.id)
   if (id === null) return null
+  const decisionContext = isRecord(raw.decision_context) ? raw.decision_context : {}
   return {
     id,
     caseNo: text(raw.case_no),
@@ -462,6 +465,7 @@ function normaliseWorkflowCase(raw: RawRecord): WorkflowCase | null {
     businessDate: text(raw.business_date),
     isMine: raw.is_mine === true,
     isAwaitingMe: raw.is_awaiting_me === true,
+    canDecide: typeof decisionContext.can_decide === 'boolean' ? decisionContext.can_decide : undefined,
   }
 }
 
@@ -669,6 +673,7 @@ function normaliseLifecycleDetail(raw: unknown): MovementCaseDetail['lifecycle']
     payload: isRecord(payload.payload) ? { ...payload.payload } : {},
     employmentId: integer(payload.employment_id),
     resultEmploymentId: integer(payload.result_employment_id),
+    employeeName: nullableText(payload.employee_name),
     effectiveDate: nullableText(payload.effective_date) ?? nullableText(payload.planned_effective_on),
     requesterUserId: positiveInteger(payload.requester_user_id),
     requesterDisplayName: nullableText(payload.requester_display_name),

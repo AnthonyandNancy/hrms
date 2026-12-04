@@ -535,6 +535,7 @@ test('parseRegistryPages reads route, component, kind, menu, detail and required
       {
         path: '/fixture/:id',
         name: 'fixture-detail',
+        title: '示例详情',
         componentKey: 'fixture/by-id',
         kind: 'detail',
         capability: 'fixture.read',
@@ -555,12 +556,14 @@ test('parseRegistryPages reads route, component, kind, menu, detail and required
     kind: 'workspace',
     capability: 'fixture.read',
     requiredRead: 'fixture.report.read',
+    title: 'Fixture page',
     menu: { group: 'Fixture', label: 'Fixture page', order: 12, icon: 'Grid' },
     requiredApis: ['GET /v1/fixture'],
   })
   assert.equal(pages[1].detailOf, 'fixture-page')
   assert.equal(pages[1].menu, null)
   assert.equal(pages[1].requiredRead, 'fixture.read')
+  assert.equal(pages[1].title, '示例详情')
 })
 
 test('buildRegisteredResources emits one page action matrix and service-only actions', () => {
@@ -579,6 +582,7 @@ test('buildRegisteredResources emits one page action matrix and service-only act
     route_key: 'fixture-page',
     component_key: 'fixture/page',
     kind: 'workspace',
+    name_zh: 'Fixture',
     required_read_code: 'fixture.read',
     menu_key: menuKey,
     menu: { key: menuKey, group: 'Fixture', label: 'Fixture', order: 1, icon: 'Grid' },

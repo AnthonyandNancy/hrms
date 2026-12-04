@@ -197,6 +197,20 @@ final class CaseCommandService implements CaseCommandPort
         });
     }
 
+    public function statusById(array $caseIds, string $subjectType): array
+    {
+        if ($caseIds === []) {
+            return [];
+        }
+
+        return CaseModel::query()
+            ->whereKey($caseIds)
+            ->where('subject_type', $subjectType)
+            ->get(['id', 'status'])
+            ->mapWithKeys(static fn (CaseModel $case): array => [(int) $case->id => $case->status->value])
+            ->all();
+    }
+
     public function find(int $caseId): ?array
     {
         $case = CaseModel::query()

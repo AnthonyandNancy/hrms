@@ -503,7 +503,17 @@ paths:
           schema: { type: string, maxLength: 64 }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Role detail and available binding parameters
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RoleDefinition'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -522,7 +532,17 @@ paths:
           schema: { type: string, maxLength: 64 }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Current and historical role member bindings
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RoleMembersData'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -567,14 +587,7 @@ paths:
                       parameters:
                         type: array
                         items:
-                          type: object
-                          required: [key, anchor_type, anchor_id]
-                          properties:
-                            key: { type: string, maxLength: 64 }
-                            anchor_type:
-                              type: string
-                              enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-                            anchor_id: { type: integer, minimum: 1 }
+                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
       responses:
@@ -595,7 +608,17 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Role catalog
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RoleCatalogData'
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
       x-capability: iam.role.read
@@ -869,14 +892,7 @@ paths:
                       parameters:
                         type: array
                         items:
-                          type: object
-                          required: [key, anchor_type, anchor_id]
-                          properties:
-                            key: { type: string, maxLength: 64 }
-                            anchor_type:
-                              type: string
-                              enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-                            anchor_id: { type: integer, minimum: 1 }
+                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
                 reason: { type: string, minLength: 3, maxLength: 255 }
@@ -2146,6 +2162,157 @@ components:
                   description: True when the caller holds the wildcard grant that was expanded.
                 mfa_required: { type: boolean }
                 mfa_verified: { type: boolean }
+    RoleCapabilityGrant:
+      type: object
+      required:
+        - capability
+        - anchor_type
+        - field_profile
+      properties:
+        capability:
+          type: string
+        anchor_type:
+          type: string
+          enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY, CASE, PAYROLL_RUN]
+        anchor_mode:
+          type: string
+          enum: [FIXED, BINDING]
+          default: FIXED
+          description: >
+            FIXED binds a concrete anchor id when the anchor type requires one.
+            BINDING stores a parameter key and resolves concrete anchors when
+            the role is assigned to a user.
+        anchor_key:
+          type: string
+          maxLength: 64
+          description: Derived from anchor_id for FIXED; required for BINDING.
+        anchor_id:
+          type: [integer, "null"]
+          minimum: 1
+          description: Concrete anchor id for FIXED grants that require identity.
+        field_profile:
+          type: string
+          enum: [P0_PUBLIC, P1_INTERNAL, P2_SENSITIVE, P3_RESTRICTED]
+    RoleDefinition:
+      type: object
+      required:
+        - code
+        - name
+        - kind
+        - status
+        - protected
+        - version
+        - purpose
+        - expires_at
+        - capabilities
+      properties:
+        code: { type: string }
+        name: { type: string }
+        kind:
+          type: string
+          enum: [PROTECTED, NORMAL, TEMPORARY]
+        status:
+          type: string
+          enum: [DRAFT, ACTIVE, DISABLED, RETIRED]
+        protected: { type: boolean }
+        version:
+          type: integer
+          minimum: 1
+        purpose:
+          type:
+            - string
+            - "null"
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date
+        assigned_case_parameter: { type: string, const: case, description: Indicates that the HR_ADMIN case parameter accepts explicit null for approval on an assigned case. }
+        capabilities:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCapabilityGrant"
+        capability_count: { type: integer, minimum: 0 }
+        page_count: { type: integer, minimum: 0 }
+        member_count: { type: integer, minimum: 0 }
+        active_member_count: { type: integer, minimum: 0 }
+        counts:
+          type: object
+          required: [capabilities, pages, members, active_members]
+          properties:
+            capabilities: { type: integer, minimum: 0 }
+            pages: { type: integer, minimum: 0 }
+            members: { type: integer, minimum: 0 }
+            active_members: { type: integer, minimum: 0 }
+        last_superadmin_safe:
+          type: object
+          required: [is_super_admin, is_last_super_admin, can_assign_users, can_edit, can_disable, can_delete]
+          properties:
+            is_super_admin: { type: boolean }
+            is_last_super_admin: { type: boolean }
+            can_assign_users: { type: boolean }
+            can_edit: { type: boolean }
+            can_disable: { type: boolean }
+            can_delete: { type: boolean }
+        actions:
+          type: object
+          additionalProperties: { type: boolean }
+        blockers:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+    RoleCatalogData:
+      type: object
+      required:
+        - roles
+      properties:
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleDefinition"
+    UserRoleBindingParameterInput:
+      type: object
+      required: [key, anchor_type, anchor_id]
+      additionalProperties: false
+      properties:
+        key: { type: string, maxLength: 64 }
+        anchor_type:
+          type: string
+          enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
+        anchor_id: { type: [integer, 'null'], minimum: 1, description: Explicit null is accepted only for the eligible HR_ADMIN case parameter. }
+      if:
+        properties:
+          anchor_id: { type: 'null' }
+      then:
+        properties:
+          key: { const: case }
+          anchor_type: { const: CASE }
+    RoleMembersData:
+      type: object
+      required: [role_code, expected_role_version, catalog_version, current, history]
+      properties:
+        role_code: { type: string }
+        expected_role_version: { type: integer, minimum: 1 }
+        catalog_version: { type: integer, minimum: 0 }
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleMemberBindingRow'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleMemberBindingRow'
+    RoleMemberBindingRow:
+      allOf:
+        - $ref: '#/components/schemas/UserRoleBindingRow'
+        - type: object
+          required: [user_id, username, display_name, user_auth_version]
+          properties:
+            user_id: { type: integer, minimum: 1 }
+            username: { type: string }
+            display_name: { type: string }
+            user_auth_version: { type: [integer, 'null'], minimum: 1 }
     UserRoleBindingParameter:
       type: object
       required: [key, anchor_type, anchor_id]
@@ -2154,12 +2321,14 @@ components:
         anchor_type:
           type: string
           enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-        anchor_id: { type: [integer, 'null'], minimum: 1 }
+        anchor_id: { type: [integer, 'null'], minimum: 1, description: Null denotes an assigned-case configuration when assigned_case is true. Legacy unresolved rows may also have null. }
+        assigned_case: { type: boolean, const: true, readOnly: true, description: Server-authored marker for the assigned-case parameter. }
     UserRoleBindingRow:
       type: object
-      required: [binding_id, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
+      required: [binding_id, auth_version, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
       properties:
         binding_id: { type: string, minLength: 26, maxLength: 26 }
+        auth_version: { type: integer, minimum: 1, description: Authorization snapshot version of this binding row }
         role_code: { type: string, maxLength: 64 }
         role_name: { type: string, maxLength: 120 }
         state: { type: string, enum: [ACTIVE, REVOKED] }
@@ -2798,7 +2967,15 @@ components:
         change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
         catalog_version: { type: integer, minimum: 0 }
         target: { type: [object, 'null'], additionalProperties: true }
-        proposed: { type: [object, 'null'], additionalProperties: true }
+        proposed:
+          type: [object, 'null']
+          additionalProperties: true
+          properties:
+            parameters:
+              type: array
+              description: Optional role parameters for a USER change preview, validated using the user role binding rules.
+              items:
+                $ref: '#/components/schemas/UserRoleBindingParameterInput'
         page_code: { type: [string, 'null'] }
         capability_code: { type: [string, 'null'] }
         permission_code: { type: [string, 'null'] }

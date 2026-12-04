@@ -22,6 +22,7 @@ use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
+use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
@@ -59,6 +60,7 @@ final class AuthorizationPreviewController
         private readonly PermissionResourceCatalog $resourcePages,
         private readonly PageActionCatalog $pageActions,
         private readonly AdminProtectionGuard $adminProtection,
+        private readonly UserRoleBindingService $roleBindings,
     ) {}
 
     public function preview(Request $request): JsonResponse
@@ -124,7 +126,7 @@ final class AuthorizationPreviewController
             'PAGE' => $this->previewPage($data, $proposed, $target),
             'PERMISSION' => $this->previewPermission($data, $proposed, $target, $rawRequest),
             'ROLE' => $this->previewRole($data, $proposed, $target),
-            'USER' => $this->previewUser($data, $proposed, $target),
+            'USER' => $this->previewUser($data, $proposed, $target, json_decode($request->getContent(), true)),
         };
 
         return ApiResponse::ok([
@@ -484,7 +486,7 @@ final class AuthorizationPreviewController
      * @param  array<string, mixed>  $target
      * @return array<string, mixed>
      */
-    private function previewUser(array $data, array $proposed, array $target): array
+    private function previewUser(array $data, array $proposed, array $target, mixed $rawRequest): array
     {
         $userId = (int) ($data['user_id'] ?? $target['user_id'] ?? $target['id'] ?? 0);
         $user = $userId > 0 ? User::query()->whereKey($userId)->first() : null;
@@ -547,17 +549,24 @@ final class AuthorizationPreviewController
 
         $bindingAnchorsValue = $this->value($data, $proposed, 'binding_anchors');
         $bindingAnchors = is_array($bindingAnchorsValue) ? $bindingAnchorsValue : [];
+        $hasParameters = array_key_exists('parameters', $proposed);
+        $rawParameters = is_array($rawRequest)
+            ? (is_array($rawRequest['proposed'] ?? null) ? $rawRequest['proposed'] : ($rawRequest['changes'] ?? []))
+            : [];
+        $parameters = is_array($rawParameters) && array_key_exists('parameters', $rawParameters)
+            ? $rawParameters['parameters']
+            : ($proposed['parameters'] ?? null);
         $fromValue = $this->value($data, $proposed, 'valid_from');
         $toValue = $this->value($data, $proposed, 'valid_to');
         $parsedFrom = $this->assignmentDate($fromValue);
         $parsedTo = $this->assignmentDate($toValue);
         $from = $parsedFrom ?? $this->clock->now()->startOfDay();
-        $to = $parsedTo ?? $from->addYear();
-        $windowValid = $to->greaterThan($from);
+        $to = $hasParameters && $toValue === null ? null : ($parsedTo ?? $from->addYear());
+        $windowValid = $to === null || $to->greaterThan($from);
         if ($this->hasPresentValue($data, $proposed, 'valid_from') && $parsedFrom === null) {
             $windowValid = false;
         }
-        if ($this->hasPresentValue($data, $proposed, 'valid_to') && $parsedTo === null) {
+        if ($this->hasPresentValue($data, $proposed, 'valid_to') && $parsedTo === null && (! $hasParameters || $toValue !== null)) {
             $windowValid = false;
         }
         if (! $windowValid) {
@@ -584,21 +593,16 @@ final class AuthorizationPreviewController
                 ->where('role_code', $code)
                 ->orderBy('id')
                 ->get();
-            [$resolvedAnchors, $anchorBlockers] = $this->resolvePreviewRoleAnchors($grants, $bindingAnchors);
-            foreach ($anchorBlockers as $blocker) {
-                $blockers[] = $blocker;
-            }
-
             $roleTo = $to;
             if ($expiresAt instanceof CarbonInterface) {
                 $roleExpiry = $expiresAt->utc()->startOfDay();
 
-                if ($roleExpiry->lessThan($roleTo)) {
+                if ($roleTo === null || $roleExpiry->lessThan($roleTo)) {
                     $roleTo = $roleExpiry;
                 }
             }
 
-            if ($roleTo->lessThanOrEqualTo($from)) {
+            if ($roleTo !== null && $roleTo->lessThanOrEqualTo($from)) {
                 $blockers[] = [
                     'reason' => 'ROLE_ASSIGNMENT_WINDOW_INVALID',
                     'message' => 'The assignment validity must intersect the active role window.',
@@ -608,21 +612,31 @@ final class AuthorizationPreviewController
                 continue;
             }
 
-            if ($windowValid && $anchorBlockers === []) {
-                try {
+            try {
+                if ($hasParameters) {
+                    $resolvedAnchors = UserRoleBindingService::resolvedAnchors(
+                        $this->roleBindings->validateParameters($code, $parameters, 0),
+                    );
+                    $anchorBlockers = [];
+                } else {
+                    [$resolvedAnchors, $anchorBlockers] = $this->resolvePreviewRoleAnchors($grants, $bindingAnchors);
+                    $blockers = [...$blockers, ...$anchorBlockers];
+                }
+
+                if ($windowValid && $anchorBlockers === []) {
                     $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
                         $actorId,
                         $code,
                         $resolvedAnchors,
                         $from->format('Y-m-d H:i:s'),
-                        $roleTo->format('Y-m-d H:i:s'),
+                        $roleTo?->format('Y-m-d H:i:s'),
                     );
-                } catch (DomainException $exception) {
-                    $blockers[] = [
-                        'message' => $exception->getMessage(),
-                        ...$exception->details(),
-                    ];
                 }
+            } catch (DomainException $exception) {
+                $blockers[] = [
+                    'message' => $exception->getMessage(),
+                    ...$exception->details(),
+                ];
             }
 
             foreach ($grants as $grant) {

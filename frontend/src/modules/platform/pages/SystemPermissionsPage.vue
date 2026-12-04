@@ -135,17 +135,63 @@ const riskLabels: Record<string, string> = {
   critical: '极高风险',
 }
 const actionLabels: Record<string, string> = {
+  accept: '接受',
+  activate: '启用',
+  adjust: '调整',
+  admin: '管理',
+  amend: '变更',
+  approve: '审批',
+  archive: '归档',
+  'assign-roles': '分配角色',
+  assign: '分配',
+  authorize: '授权',
+  bind: '绑定',
+  cancel: '取消',
+  close: '关闭',
+  commit: '提交写入',
+  complete: '完成',
+  confirm: '确认',
+  convert: '转换',
+  copy: '复制',
+  correct: '更正',
   read: '查看',
   create: '新增',
+  decide: '审批决定',
+  disable: '停用',
+  download: '下载',
+  end: '结束',
   update: '编辑',
   delete: '删除',
+  grant: '授予',
+  import: '导入',
   manage: '管理',
+  prepare: '准备',
   retire: '退役',
-  activate: '启用',
-  bind: '绑定',
   export: '导出',
   publish: '发布',
+  reassign: '改派',
+  rehire: '重新入职',
+  renew: '续签',
+  reopen: '重新打开',
+  report: '统计',
+  request: '申请',
+  'reset-password': '重置密码',
+  restore: '恢复',
+  retract: '收回',
+  retry: '重试',
+  reverse: '冲销',
+  review: '审核',
+  'revoke-session': '撤销会话',
+  revoke: '撤销',
+  settle: '结算',
+  sort: '排序',
+  submit: '提交',
   sync: '同步',
+  terminate: '终止',
+  transfer: '调动',
+  validate: '校验',
+  version: '版本管理',
+  withdraw: '撤回',
 }
 
 function stringArray(value: unknown): string[] {
@@ -477,7 +523,7 @@ function onSort(payload: { prop: string; order: 'ascending' | 'descending' | nul
 }
 
 function actionLabel(action: string): string {
-  return actionLabels[action] ?? action
+  return actionLabels[action.toLowerCase()] ?? action
 }
 
 function relatedPageLabel(page: PlatformRow): string {
@@ -570,6 +616,7 @@ onMounted(load)
 
       <DataTable
         v-else
+        class="permission-catalog__table"
         :columns="columns"
         :rows="rows as unknown as Array<Record<string, unknown>>"
         :total="total"
@@ -916,6 +963,18 @@ onMounted(load)
 @media (max-width: 900px) {
   .permission-detail__grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .permission-catalog__table :deep(.el-pagination) {
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: var(--v25-space-2);
+  }
+
+  .permission-catalog__table :deep(.el-pagination__sizes) {
+    flex-basis: 100%;
   }
 }
 </style>

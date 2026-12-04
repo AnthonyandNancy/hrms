@@ -212,14 +212,21 @@ final class NoticeService
         // Row scope is applied before pagination so an out-of-scope row cannot
         // consume a page slot or leak into the reported total.
         $visible = $query->get()
-            ->filter(fn (Notice $notice): bool => $this->policy->canRead($principal, $notice, $today))
-            ->when($status !== '' && $filter !== 'trash', fn ($rows) => $rows
-                ->filter(fn (Notice $notice): bool => $this->effectiveStatus($notice) === $status))
-            ->values();
+            ->filter(fn (Notice $notice): bool => $this->policy->canRead($principal, $notice, $today));
+        $statuses = null;
+        if ($status !== '' && $filter !== 'trash') {
+            $statuses = $this->caseStatuses($visible);
+            $visible = $visible->filter(fn (Notice $notice): bool => $this->effectiveStatus(
+                $notice,
+                $statuses[(int) $notice->approval_case_id] ?? null,
+            ) === $status);
+        }
+
         $total = $visible->count();
-        $items = $visible
-            ->slice(($page - 1) * $pageSize, $pageSize)
-            ->map(fn (Notice $notice): array => $this->payload($principal, $notice, $today))
+        $pageRows = $visible->slice(($page - 1) * $pageSize, $pageSize);
+        $statuses ??= $this->caseStatuses($pageRows);
+        $items = $pageRows
+            ->map(fn (Notice $notice): array => $this->payload($principal, $notice, $today, $statuses))
             ->values()
             ->all();
 
@@ -448,9 +455,10 @@ final class NoticeService
     }
 
     /**
+     * @param  array<int, string>|null  $caseStatuses
      * @return array<string, mixed>
      */
-    public function payload(Principal $principal, Notice $notice, string $today): array
+    public function payload(Principal $principal, Notice $notice, string $today, ?array $caseStatuses = null): array
     {
         if (! $notice->relationLoaded('aggregate')) {
             $notice->load('aggregate');
@@ -464,13 +472,17 @@ final class NoticeService
             ->where('user_id', $principal->userId())
             ->exists();
         $audience = (array) $notice->audience_json;
+        $caseStatuses ??= $this->caseStatuses([$notice]);
+        $applicationStatus = $caseStatuses[(int) $notice->approval_case_id] ?? null;
 
         return [
             'id' => (int) $notice->id,
             'title' => (string) $notice->title,
             'summary' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $notice->body) ?? ''), 0, 120),
             'body' => array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $notice->body) ?: []))),
-            'status' => $this->effectiveStatus($notice),
+            'status' => $this->effectiveStatus($notice, $applicationStatus),
+            'application_status' => $applicationStatus,
+            'effect_status' => $this->effectStatus($notice),
             'storedStatus' => (string) $notice->status,
             'trashed' => $notice->aggregate?->isTrashed() ?? false,
             'audience' => (string) ($audience['type'] ?? 'ALL'),
@@ -499,14 +511,46 @@ final class NoticeService
         ];
     }
 
-    private function effectiveStatus(Notice $notice): string
+    /**
+     * @param  iterable<Notice>  $notices
+     * @return array<int, string>
+     */
+    private function caseStatuses(iterable $notices): array
+    {
+        $ids = [];
+        foreach ($notices as $notice) {
+            if ($notice->approval_case_id !== null) {
+                $ids[] = (int) $notice->approval_case_id;
+            }
+        }
+
+        return $this->approval?->statuses(array_values(array_unique($ids))) ?? [];
+    }
+
+    private function effectStatus(Notice $notice): string
+    {
+        if ($notice->status === Notice::STATUS_ARCHIVED) {
+            return 'ARCHIVED';
+        }
+        if ($notice->status === Notice::STATUS_RETRACTED) {
+            return 'RETRACTED';
+        }
+        if ($notice->status !== Notice::STATUS_PUBLISHED) {
+            return 'NONE';
+        }
+
+        if ($this->policy->isExpired($notice)) {
+            return 'EXPIRED';
+        }
+
+        return $notice->publish_at !== null && $notice->publish_at > $this->clock->now() ? 'SCHEDULED' : 'PUBLISHED';
+    }
+
+    private function effectiveStatus(Notice $notice, ?string $caseStatus): string
     {
         if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
             return (string) $notice->status;
         }
-
-        $case = $this->approval?->find((int) $notice->approval_case_id);
-        $caseStatus = strtoupper((string) ($case['status'] ?? ''));
 
         return match ($caseStatus) {
             'APPROVED' => Notice::STATUS_APPROVED,

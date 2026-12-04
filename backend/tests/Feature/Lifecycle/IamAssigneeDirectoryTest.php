@@ -13,12 +13,10 @@ final class IamAssigneeDirectoryTest extends LifecycleTestCase
 {
     public function test_workflow_role_assignees_resolve_from_effective_iam_user_roles(): void
     {
-        Role::query()->create([
-            'code' => 'HR_ADMIN',
-            'name' => 'HR administrator',
-            'is_template' => true,
-            'purpose' => 'Test template',
-        ]);
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'HR administrator', 'is_template' => true, 'purpose' => 'Test template'],
+        );
         $user = User::factory()->create();
         UserRole::query()->create([
             'user_id' => (int) $user->id,
@@ -34,6 +32,7 @@ final class IamAssigneeDirectoryTest extends LifecycleTestCase
         $users = $directory->userIdsWithRole('HR_ADMIN', '2026-11-23');
 
         $this->assertContains((int) $user->id, $users);
+        $this->clock->set('2027-01-02T00:00:00Z');
         $this->assertSame([], $directory->userIdsWithRole('HR_ADMIN', '2027-01-02'));
     }
 }

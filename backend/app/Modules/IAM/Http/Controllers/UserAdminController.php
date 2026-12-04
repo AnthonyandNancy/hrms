@@ -494,9 +494,10 @@ final class UserAdminController
             'bindings.*.binding_id' => ['sometimes', 'string', 'size:26'],
             'bindings.*.role_code' => ['required', 'string', 'max:64'],
             'bindings.*.parameters' => ['sometimes', 'array'],
+            'bindings.*.parameters.*' => ['array:key,anchor_type,anchor_id'],
             'bindings.*.parameters.*.key' => ['required_with:bindings.*.parameters', 'string', 'max:64'],
             'bindings.*.parameters.*.anchor_type' => ['required_with:bindings.*.parameters', 'string', Rule::in(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])],
-            'bindings.*.parameters.*.anchor_id' => ['required_with:bindings.*.parameters', 'integer', 'min:1'],
+            'bindings.*.parameters.*.anchor_id' => ['present', 'nullable', 'integer', 'min:1'],
             'bindings.*.valid_from' => ['required', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'bindings.*.valid_to' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}-\d{2}$/', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
@@ -546,6 +547,8 @@ final class UserAdminController
             if (! is_array($binding)) {
                 continue;
             }
+
+            UserRoleBindingService::assertRawParameterIds($binding['parameters'] ?? null, "bindings.{$index}.parameters");
 
             foreach (['valid_from', 'valid_to'] as $field) {
                 $value = $binding[$field] ?? null;

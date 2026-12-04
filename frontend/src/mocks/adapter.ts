@@ -174,7 +174,7 @@ type SeededEmployee = DirectoryEmployee & {
   bankAccount: EmployeeDetail['bankAccount']
   address: EmployeeDetail['address']
   personalEmail: EmployeeDetail['personalEmail']
-  contract: EmployeeDetail['contract']
+  contract: NonNullable<EmployeeDetail['contract']>
   assignments: EmployeeDetail['assignments']
 }
 
@@ -2987,6 +2987,7 @@ export function createMockAdapter(options: { delay?: number } = {}): ApiAdapter 
           orgName: employee.orgName,
           roles: index === 0 ? ['HR 管理员', '审计员'] : index === 1 ? ['薪酬专员'] : ['普通员工'],
           status: (index === 6 ? 'SUSPENDED' : 'ACTIVE') as 'ACTIVE' | 'SUSPENDED' | 'LOCKED',
+          isPrivileged: index === 0,
           mfaEnabled: index < 3,
           lastLoginAt: index === 6 ? null : '2026-11-23T06:20:00Z',
         }))

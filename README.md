@@ -11,7 +11,7 @@
 - architecture, capability-coverage and contract quality gates;
 - CI, deployment and backup/restore skeletons.
 
-业务域（IAM 授权、人员/任职、Workflow、假勤、薪酬、Talent、通知、报表）均在本基线内交付；`Talent` 目前只有后端切片，尚无对应前端页面，详见下方状态表。
+管理后台覆盖 IAM、人员与任职、Workflow、假勤、薪酬、人才、通知和报表。人才模块包含招聘、培训和绩效页面。
 
 ## Prerequisites
 
@@ -53,7 +53,7 @@ cd deploy/compose
 cp .env.example .env   # optional local overrides; ignored by git
 ```
 
-Frontend commands (`typecheck`, `lint`, `test:unit`, `test:e2e`, `openapi:generate`) intentionally exit non-zero until `frontend/` is scaffolded; they never silently pass.
+Run frontend typecheck, lint, unit tests, Playwright and OpenAPI generation through the root pnpm scripts. The Vue workspace is in `frontend/`.
 
 ## Test and quality commands
 
@@ -142,11 +142,13 @@ runs or workflow cases:
 
 ```bash
 cd backend
-php artisan hrms:install   --legal-entity-code=ACME-CN --legal-entity-name="Acme China"   --country=CN --timezone=Asia/Shanghai --currency=CNY   --admin-username=installer --admin-email=installer@example.test   --admin-password="$(cat /run/secrets/admin_password)"   --annual-days=10.00 --legal-basis="Company policy appendix A"
+php artisan hrms:install   --company-code=ACME-CN --company-name="Acme China"   --country=CN --timezone=Asia/Shanghai --currency=CNY   --admin-username=installer --admin-email=installer@example.test   --admin-password="$(cat /run/secrets/admin_password)"   --annual-days=10.00 --legal-basis="Company policy appendix A"
 ```
 
+安装后，在用户管理中为指定审批账号分配人事管理员角色并选择「按当前待办授权」。就绪探针的 `data.workflow_assignees` 报告配置状态。
+
 默认配置下（`IAM_MFA_ENABLED=false`）登录只需账号与密码，安装器不创建 TOTP 因子，
-`POST /v1/auth/login` 直接签发会话（见 ADR-0018）。设置 `IAM_MFA_ENABLED=true`
+`POST /v1/auth/login` 直接签发会话（见 ADR-0038）。设置 `IAM_MFA_ENABLED=true`
 后，特权账号与持有 P2/P3 绑定的账号会被要求先完成 `POST /v1/auth/mfa/challenge`，
 安装器也会在控制台打印一次性的 TOTP 密钥与恢复码。
 
@@ -267,14 +269,14 @@ rehearsed and reconciled but not merged into live business tables, and
 | Platform envelope, request id, errors, health/meta | Implemented and tested |
 | Audit, outbox, idempotency, file metadata | Audit and outbox HTTP query surfaces implemented; file metadata read-only |
 | Module boundary and capability gates | Implemented and enforced (`arch:test`, `capability:audit`) |
-| OpenAPI contract | 127 paths / 141 operations; lint 与 Redocly 校验通过 |
+| OpenAPI contract | 当前计数由 `pnpm openapi:lint` 输出 |
 | IAM (sessions, MFA, break-glass, access review) | Implemented and tested |
 | Organization, People, terms, assignments | Implemented and tested, as-of reads |
 | Workflow Case–Decision–Effect | Implemented and tested, closed case-type → template mapping |
 | Time, attendance, leave ledger | Implemented and tested; ledger reconciled |
 | Payroll runs, corrections, payslips | Implemented and tested; bank/tax CSV adapters only |
-| Recruitment / performance / training thin slices | 后端切片已实现并有测试；**前端无页面**，不作为可用功能对外承诺 |
+| Recruitment / performance / training thin slices | 招聘、绩效和培训均有管理工作台，验收状态见当前签核 |
 | Engagement notices, reporting, exports | Implemented and tested |
-| Frontend (Vue 3 + TS strict) | 已实现；52 个单元测试，mock 与真实后端 E2E |
+| Frontend (Vue 3 + TS strict) | 已实现。单测、构建和真实后端 E2E 结果见当前签核 |
 | Payroll parallel run against a real legacy export | **Not executed** — no legacy file; command exits 2 by design |
 | Real IdP/OIDC, bank/tax filing, payslip PDF, HA, KMS, MySQL PITR, pen-test, S-01–S-08 sign-offs | Organizational/external gates, not fabricated here |

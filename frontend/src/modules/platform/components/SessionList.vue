@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { errorCopy } from '@/api/errors'
 import { formatDateTimeInTimezone } from '@/utils/format'
 import type { AccountSession } from '../api/account'
@@ -24,6 +24,9 @@ const emit = defineEmits<{
 const hasError = computed(() => props.error !== null && props.error !== undefined)
 const errorMessage = computed(() => (hasError.value ? errorCopy(props.error) : ''))
 const hasSessions = computed(() => !props.loading && !hasError.value && props.sessions.length > 0)
+const showOtherSessions = ref(false)
+const otherSessionCount = computed(() => props.sessions.filter((session) => !session.current).length)
+const visibleSessions = computed(() => showOtherSessions.value ? props.sessions : props.sessions.filter((session) => session.current))
 const isEmpty = computed(() => !props.loading && !hasError.value && props.sessions.length === 0)
 
 function seenAt(session: AccountSession): string {
@@ -80,48 +83,53 @@ function deviceIcon(session: AccountSession): string {
       <p class="session-list__muted">重新登录后可在此查看设备、IP 与最近活动时间。</p>
     </div>
 
-    <ul v-else-if="hasSessions" class="session-list__items">
-      <li
-        v-for="session in sessions"
-        :key="session.id"
-        class="session-list__item"
-        :class="{ 'session-list__item--current': session.current }"
-        :data-testid="`session-row-${session.id}`"
-      >
-        <div class="session-list__device">
-          <span class="session-list__badge" aria-hidden="true">{{ deviceIcon(session) }}</span>
-          <div>
-            <p class="session-list__device-name">
-              {{ session.device }}
-              <span v-if="session.current" class="plain-chip plain-chip--success" data-testid="current-session-marker">
-                当前会话
-              </span>
-            </p>
-            <p class="session-list__meta">
-              IP：{{ session.ip ?? '未记录' }} · 最近活动：{{ seenAt(session) }}
-            </p>
-            <p class="session-list__meta">
-              二次验证：{{ session.mfaVerified ? '本次会话已通过' : '未进行' }}
-            </p>
+    <template v-else-if="hasSessions">
+      <el-button v-if="otherSessionCount > 0" text :aria-expanded="showOtherSessions" aria-controls="account-session-items" data-testid="toggle-other-sessions" @click="showOtherSessions = !showOtherSessions">
+        {{ showOtherSessions ? '收起其他会话' : `展开其他会话（${otherSessionCount}）` }}
+      </el-button>
+      <ul id="account-session-items" class="session-list__items">
+        <li
+          v-for="session in visibleSessions"
+          :key="session.id"
+          class="session-list__item"
+          :class="{ 'session-list__item--current': session.current }"
+          :data-testid="`session-row-${session.id}`"
+        >
+          <div class="session-list__device">
+            <span class="session-list__badge" aria-hidden="true">{{ deviceIcon(session) }}</span>
+            <div>
+              <p class="session-list__device-name">
+                {{ session.device }}
+                <span v-if="session.current" class="plain-chip plain-chip--success" data-testid="current-session-marker">
+                  当前会话
+                </span>
+              </p>
+              <p class="session-list__meta">
+                IP：{{ session.ip ?? '未记录' }} · 最近活动：{{ seenAt(session) }}
+              </p>
+              <p class="session-list__meta">
+                二次验证：{{ session.mfaVerified ? '本次会话已通过' : '未进行' }}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div class="session-list__actions">
-          <el-button
-            v-if="canManage"
-            text
-            type="danger"
-            :loading="revokingId === session.id"
-            :disabled="revokingId !== null"
-            :data-testid="`revoke-session-${session.id}`"
-            @click="emit('revoke', session)"
-          >
-            {{ session.current ? '退出此会话' : '撤销会话' }}
-          </el-button>
-          <span v-else class="session-list__muted">无撤销权限</span>
-        </div>
-      </li>
-    </ul>
+          <div class="session-list__actions">
+            <el-button
+              v-if="canManage"
+              text
+              type="danger"
+              :loading="revokingId === session.id"
+              :disabled="revokingId !== null"
+              :data-testid="`revoke-session-${session.id}`"
+              @click="emit('revoke', session)"
+            >
+              {{ session.current ? '退出此会话' : '撤销会话' }}
+            </el-button>
+            <span v-else class="session-list__muted">无撤销权限</span>
+          </div>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
 

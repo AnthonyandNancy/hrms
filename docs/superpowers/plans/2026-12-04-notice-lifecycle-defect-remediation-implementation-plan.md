@@ -1763,7 +1763,7 @@ No migrations, no production authorization changes, and no relaxation of ADR-004
   ```bash
   ../.tools/php/php.exe vendor/bin/pint --test app/Modules/Engagement tests/Feature/Engagement tests/Feature/IAM/NoticePermissionProjectionTest.php
   ```
-- [ ] Frontend unit:
+- [x] Frontend unit:
   ```bash
   pnpm --dir frontend exec vitest run tests/unit/NoticeLifecycle.spec.ts tests/unit/NoticeDetailTabs.spec.ts tests/unit/NoticesAudience.spec.ts tests/unit/ReportingWorkspace.spec.ts tests/unit/NotificationFactsBoundary.spec.ts
   ```
@@ -1774,14 +1774,14 @@ No migrations, no production authorization changes, and no relaxation of ADR-004
 
 ### Build / lint / typecheck
 
-- [ ] `pnpm --dir frontend typecheck`
-- [ ] `pnpm --dir frontend lint`
-- [ ] `pnpm --dir frontend run build` with `VITE_API_MODE=http` (or `pnpm build` as configured)
-- [ ] `pnpm openapi:validate`
-- [ ] `node deploy/scripts/openapi-lint.mjs`
-- [ ] `pnpm openapi:check`
-- [ ] `pnpm actions:check`
-- [ ] `node scripts/audit_action_manifest.mjs`
+- [x] `pnpm --dir frontend typecheck`
+- [x] `pnpm --dir frontend lint`
+- [x] `pnpm --dir frontend run build` with `VITE_API_MODE=http` (or `pnpm build` as configured)
+- [x] `pnpm openapi:validate`
+- [x] `node deploy/scripts/openapi-lint.mjs`
+- [x] `pnpm openapi:check`
+- [x] `pnpm actions:check`
+- [x] `node scripts/audit_action_manifest.mjs`
 - [ ] Product audits affected by this change (`ui-primitives`, `page-model`, `copy`, `route-coverage`); record any baseline-only failure and prove it exists on untouched `main`.
 
 ### Evidence and reporting
@@ -1794,6 +1794,8 @@ No migrations, no production authorization changes, and no relaxation of ADR-004
 ---
 
 ## Execution Log
+
+本节记录公告缺陷整改的历史实施。此后的实际执行状态见 [2026-12-04 V2.7 验收整改签核](../../implementation/v27/acceptance-audit-remediation-signoff.md)。已勾选的项目有相应命令或断言，未勾选项目保留原验收条件。
 
 ### Step 1 — completed
 

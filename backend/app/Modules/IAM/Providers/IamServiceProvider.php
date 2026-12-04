@@ -91,6 +91,7 @@ final class IamServiceProvider extends ServiceProvider
         $this->app->scoped(AuthenticationContext::class);
 
         $this->app->bind(AuthorityBindingRepository::class, EloquentAuthorityBindingRepository::class);
+        $this->app->bind(\App\Shared\Health\WorkflowAssigneeConfiguration::class, \App\Modules\IAM\Authorization\AssignedCaseAuthority::class);
         $this->app->bind(AccessSubjectStateDirectory::class, EloquentAccessSubjectStateDirectory::class);
         $this->app->bind(ElevationGrantDirectory::class, EloquentElevationGrantDirectory::class);
         $this->app->bind(SensitiveAccessAuditor::class, PlatformSensitiveAccessAuditor::class);

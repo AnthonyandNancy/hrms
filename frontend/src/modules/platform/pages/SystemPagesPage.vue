@@ -57,6 +57,10 @@ const direction = ref<'asc' | 'desc'>('asc')
 const catalogVersion = ref(0)
 const directories = ref<PlatformRow[]>([])
 const pageTree = ref<PlatformRow[]>([])
+const directoryNames = computed(() => new Map(directories.value.map((directory) => [
+  rowText(directory, 'page_code', ''),
+  rowText(directory, 'name_zh', rowText(directory, 'label')),
+])))
 const registeredResources = ref<RegisteredPageResource[]>([])
 const availableResources = computed(() => {
   const present = new Set([
@@ -641,7 +645,7 @@ onMounted(async () => {
           <span>{{ typeLabels[String(row.type)] ?? row.type }}</span>
         </template>
         <template #cell-parent_code="{ row }">
-          <span :class="{ muted: !row.parent_code }">{{ row.parent_code ?? '根目录' }}</span>
+          <span :class="{ muted: !row.parent_code }">{{ row.parent_code ? directoryNames.get(String(row.parent_code)) || '目录不可用' : '根目录' }}</span>
         </template>
         <template #cell-state="{ row }">
           <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>

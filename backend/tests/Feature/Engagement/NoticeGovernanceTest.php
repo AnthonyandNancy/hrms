@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Engagement;
 
 use App\Modules\Engagement\Models\Notice;
-use App\Modules\IAM\Models\Role;
-use App\Modules\IAM\Models\User;
-use App\Modules\IAM\Models\UserRole;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\EngagementFixture;
 use Tests\Support\PeopleTestCase;
@@ -26,7 +23,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
     public function test_rejected_notice_cannot_be_published_and_approval_is_a_workflow_decision(): void
     {
         $fixture = $this->workforceFixture();
-        $this->grantRole($fixture['user_a_id'], 'HR_ADMIN');
+        $this->assignCaseApprover($fixture['user_a_id']);
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $created = $this->postJson('/v1/engagement/notices', [
@@ -54,6 +51,15 @@ final class NoticeGovernanceTest extends PeopleTestCase
         ]);
 
         $this->actAs($fixture['user_a_id'], $fixture['employment_b_id']);
+        $this->authorizer->deniedCapabilities = ['workflow.case.decide'];
+        $this->postJson("/v1/engagement/notices/{$noticeId}/decision", [
+            'action' => 'REJECT',
+            'comment' => 'Synthetic decision without current case authority.',
+        ], ['Idempotency-Key' => 'notice-decision-without-case-authority'])->assertNotFound();
+        $this->assertDatabaseCount('decisions', 0);
+        $this->assertDatabaseHas('notices', ['id' => $noticeId, 'status' => 'PENDING_APPROVAL']);
+        $this->authorizer->deniedCapabilities = [];
+
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", [
             'action' => 'REJECT',
             'comment' => 'Synthetic rejection for governance test.',
@@ -73,7 +79,7 @@ final class NoticeGovernanceTest extends PeopleTestCase
     public function test_approved_notice_requires_an_approved_case_before_publication(): void
     {
         $fixture = $this->workforceFixture();
-        $this->grantRole($fixture['user_a_id'], 'HR_ADMIN');
+        $this->assignCaseApprover($fixture['user_a_id']);
 
         $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
         $noticeId = (int) $this->postJson('/v1/engagement/notices', [
@@ -221,38 +227,10 @@ final class NoticeGovernanceTest extends PeopleTestCase
             ->assertJsonPath('data.status', 'PUBLISHED');
     }
 
-    private function grantRole(int $userId, string $role): void
-    {
-        Role::query()->firstOrCreate(
-            ['code' => $role],
-            ['name' => 'Synthetic '.$role, 'purpose' => 'Notice governance fixture'],
-        );
-        $user = User::query()->findOrFail($userId);
-
-        UserRole::query()->create([
-            'user_id' => $userId,
-            'role_code' => $role,
-            'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '9999-12-31 00:00:00',
-            'granted_by' => null,
-            'reason' => 'TEST',
-            'auth_version' => (int) $user->auth_version,
-            'created_at' => $this->clock->now(),
-        ]);
-    }
-
     private function publishNoticeForGovernance(int $noticeId): void
     {
-        Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'Synthetic HR admin', 'purpose' => 'Notice governance fixture', 'status' => 'ACTIVE'],
-        );
         $managerId = (int) Notice::query()->whereKey($noticeId)->value('created_by');
-        $manager = User::query()->findOrFail($managerId);
-        UserRole::query()->firstOrCreate(
-            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
-            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
-        );
+        $this->assignCaseApprover($managerId);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'governance-submit-'.bin2hex(random_bytes(4))])->assertCreated();
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE', 'comment' => 'Synthetic fixture approval.'], ['Idempotency-Key' => 'governance-approve-'.bin2hex(random_bytes(4))])->assertOk();
         $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], ['Idempotency-Key' => 'governance-publish-'.bin2hex(random_bytes(4))])->assertOk();

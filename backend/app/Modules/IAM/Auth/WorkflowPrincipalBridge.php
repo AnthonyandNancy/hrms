@@ -7,7 +7,6 @@ namespace App\Modules\IAM\Auth;
 use App\Modules\IAM\Contracts\PrincipalAuthorityReader;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
 use App\Modules\Workflow\Contracts\WorkflowPrincipalResolver;
-use App\Shared\Time\BusinessDate;
 use App\Shared\Time\Clock;
 
 /**
@@ -29,11 +28,7 @@ final class WorkflowPrincipalBridge implements WorkflowPrincipalResolver
             return null;
         }
 
-        $businessDate = BusinessDate::today(
-            (string) config('hrms.default_timezone', 'Asia/Shanghai'),
-            $this->clock,
-        )->value();
-        $grants = $this->authorities->grants($principal, $businessDate);
+        $grants = $this->authorities->grants($principal, $this->clock->now()->utc()->toDateString());
 
         return new WorkflowPrincipal(
             userId: $principal->userId(),

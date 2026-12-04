@@ -635,7 +635,7 @@ Route::middleware(['auth.session', WorkflowPrincipalContext::class])->prefix('ca
         ->name('workflow.cases.withdraw');
     Route::post('/{caseId}/decisions', [DecisionController::class, 'store'])
         ->whereNumber('caseId')
-        ->middleware('capability:workflow.case.decide')
+        ->middleware('capability:workflow.case.decide,CASE,caseId')
         ->name('workflow.cases.decide');
 });
 

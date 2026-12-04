@@ -7,6 +7,8 @@ namespace App\Modules\Platform\Services;
 use App\Modules\Platform\Contracts\InstallationStateStore;
 use App\Modules\Platform\Models\PlatformInstallationState;
 use App\Shared\Health\ActiveAdministratorDirectory;
+use App\Shared\Health\WorkflowAssigneeConfiguration;
+use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -95,6 +97,16 @@ class HealthService
     {
         try {
             return $this->administrators->count() > 0;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    public function workflowAssigneesConfigured(): bool
+    {
+        try {
+            return app(WorkflowAssigneeConfiguration::class)
+                ->isConfigured(app(Clock::class)->now()->utc()->toDateString());
         } catch (Throwable) {
             return false;
         }

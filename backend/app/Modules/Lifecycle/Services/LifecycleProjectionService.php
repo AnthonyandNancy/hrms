@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Lifecycle\Services;
 
+use App\Modules\IAM\Contracts\Principal;
+use App\Modules\Lifecycle\Domain\LifecycleCaseType;
 use App\Modules\Lifecycle\Domain\LifecycleEffectiveDate;
 use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Lifecycle\Models\LifecycleTask;
 use App\Modules\People\Contracts\EmploymentLifecycleDirectory;
+use App\Modules\People\Contracts\OnboardingDraftStore;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
+use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\ResourceRef;
 use App\Shared\Exceptions\NotFoundException;
+use App\Shared\Exceptions\NotFoundOrForbiddenException;
+use App\Shared\Time\CompanyBusinessDate;
 
 /**
  * Frozen read model for one lifecycle case. Workflow remains the only source of
@@ -26,12 +33,16 @@ final class LifecycleProjectionService
     public function __construct(
         private readonly WorkflowCaseGateway $workflow,
         private readonly EmploymentLifecycleDirectory $employments,
+        private readonly LifecycleLedgerDirectory $directory,
+        private readonly OnboardingDraftStore $onboardingDrafts,
+        private readonly Authorizer $authorizer,
+        private readonly CompanyBusinessDate $businessDates,
     ) {}
 
     /**
      * @return array<string, mixed>
      */
-    public function detail(int $caseId, ?int $viewerUserId = null): array
+    public function detail(int $caseId, Principal $viewer): array
     {
         $intent = LifecycleIntent::query()->where('case_id', $caseId)->first();
 
@@ -61,6 +72,16 @@ final class LifecycleProjectionService
             ->orderBy('id')
             ->get();
         $payload = (array) ($intent->intent_json ?? []);
+        $employeeNo = is_string($payload['employee_no'] ?? null) ? $payload['employee_no'] : '';
+        $employeeName = $employmentId !== null
+            ? ($this->directory->employee((int) $employmentId, $this->businessDates->today()->value())['employee_name'] ?: null)
+            : null;
+        if ($employmentId === null && self::canShowOnboardingDraft($applicationStatus)) {
+            $employeeName = $this->onboardingNames([$intent], $viewer)[$caseId] ?? null;
+        }
+        if ($intent->case_type === LifecycleCaseType::ONBOARDING->value) {
+            unset($payload['person']);
+        }
         $effectiveDate = $intent->planned_effective_on !== null
             ? (string) $intent->planned_effective_on
             : LifecycleEffectiveDate::forPayload((string) $intent->case_type, $payload);
@@ -71,11 +92,12 @@ final class LifecycleProjectionService
         $isMine = is_array($case) && ($case['is_mine'] ?? false) === true;
 
         $effectResult = (array) ($intent->effect_result_json ?? []);
+        $title = is_array($case) ? ($case['title'] ?? $summary?->title) : $summary?->title;
 
         return [
             'case_id' => (int) $intent->case_id,
             'case_no' => $caseNo,
-            'title' => is_array($case) ? ($case['title'] ?? $summary?->title) : $summary?->title,
+            'title' => LifecycleMovementKind::displayTitle(is_string($title) ? $title : null, (string) $intent->case_type, $employeeNo),
             'case_type' => (string) ($caseType ?? $intent->case_type),
             'kind' => LifecycleMovementKind::forCaseType((string) $intent->case_type),
             'application_status' => $applicationStatus,
@@ -85,6 +107,7 @@ final class LifecycleProjectionService
             'subject_id' => $intent->subject_id !== null ? (int) $intent->subject_id : null,
             'payload' => $payload,
             'employment_id' => $intent->employment_id,
+            'employee_name' => $employeeName,
             'result_employment_id' => $intent->result_employment_id,
             'effective_date' => $effectiveDate,
             'planned_effective_on' => $intent->planned_effective_on !== null ? (string) $intent->planned_effective_on : null,
@@ -94,7 +117,7 @@ final class LifecycleProjectionService
             'current_assignee_user_id' => $currentAssignee,
             'current_assignee_display_name' => is_array($case) ? ($case['current_assignee_display_name'] ?? null) : null,
             'is_mine' => $isMine,
-            'is_awaiting_me' => $isAwaitingMe || ($viewerUserId !== null && $currentAssignee === $viewerUserId),
+            'is_awaiting_me' => $isAwaitingMe || $currentAssignee === $viewer->userId(),
             'submitted_at' => is_array($case) ? ($case['submitted_at'] ?? null) : null,
             'closed_at' => is_array($case) ? ($case['closed_at'] ?? null) : null,
             'current_node_key' => is_array($case) ? ($case['current_node_key'] ?? null) : null,
@@ -145,6 +168,58 @@ final class LifecycleProjectionService
                 'completed_at' => $task->completed_at?->toIso8601ZuluString(),
             ])->all(),
         ];
+    }
+
+    /**
+     * @param  iterable<LifecycleIntent>  $intents
+     * @return array<int, string>
+     */
+    public function onboardingNames(iterable $intents, Principal $viewer): array
+    {
+        $names = [];
+        $draftIds = [];
+        foreach ($intents as $intent) {
+            if ($intent->case_type !== LifecycleCaseType::ONBOARDING->value
+                || $intent->employment_id !== null
+                || $intent->result_employment_id !== null) {
+                continue;
+            }
+
+            $caseId = (int) $intent->case_id;
+            $payload = (array) $intent->intent_json;
+            $orgId = filter_var($payload['org_unit_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            try {
+                $fields = $this->authorizer->fields($viewer, 'lifecycle.case.read', new ResourceRef(
+                    'lifecycle_case',
+                    $caseId,
+                    [],
+                    orgUnitId: $orgId !== false ? $orgId : null,
+                    caseId: $caseId,
+                ));
+            } catch (NotFoundOrForbiddenException) {
+                continue;
+            }
+            if (! $fields->isVisible('employee_name')) {
+                continue;
+            }
+
+            $draftId = filter_var($payload['onboarding_draft_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($draftId !== false) {
+                $draftIds[$caseId] = $draftId;
+            } elseif (! array_key_exists('onboarding_draft_id', $payload)) {
+                $person = $payload['person'] ?? null;
+                if (is_array($person) && is_string($person['legal_name'] ?? null)) {
+                    $names[$caseId] = trim($person['legal_name']);
+                }
+            }
+        }
+
+        return $names + $this->onboardingDrafts->displayNamesForCases($draftIds);
+    }
+
+    public static function canShowOnboardingDraft(string $applicationStatus): bool
+    {
+        return ! in_array($applicationStatus, ['CANCELLED', 'WITHDRAWN', 'REJECTED'], true);
     }
 
     /**

@@ -9,7 +9,8 @@ import {
   listNotices,
   listOrgUnits,
   listRevisions,
-  noticeStatusText,
+  noticeApplicationStatusText,
+  noticeEffectStatusText,
   publishApprovedNotice,
   restoreNotice,
   restoreTrashNotice,
@@ -22,7 +23,7 @@ import {
   type OrgUnitOption,
   type RoleOption,
 } from '../components/noticeApi'
-import { ApiError, errorCopy } from '@/api/errors'
+import { ApiError, apiReasonCopy, errorCopy } from '@/api/errors'
 import { formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
@@ -36,11 +37,9 @@ import FormDialog from '@/shared/ui/FormDialog.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
-import StatusBadge from '@/components/StatusBadge.vue'
 
 type NoticeFilter = 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash'
 type NoticeSearchState = { filter: NoticeFilter; status: NoticeLifecycleStatus | ''; query: string }
-type NoticeStatusKind = 'application' | 'effect'
 
 const DETAIL_TABS: ReadonlyArray<NoticeDetailTab> = ['content', 'approval', 'audience', 'reads', 'templates']
 
@@ -122,7 +121,8 @@ const emptyTitle = computed(() => {
   return '暂无公告'
 })
 const columns: DataTableColumn[] = [
-  { key: 'status', label: '状态', width: 130 },
+  { key: 'applicationStatus', label: '申请状态', width: 120 },
+  { key: 'effectStatus', label: '生效状态', width: 120 },
   { key: 'title', label: '标题', minWidth: 240 },
   { key: 'revision', label: '逻辑公告 / 版本', width: 150 },
   { key: 'audience', label: '受众', minWidth: 140 },
@@ -169,35 +169,6 @@ function syncQuery(patch: Record<string, string | undefined>): void {
   void router?.replace({ query })
 }
 
-function statusKind(notice: Notice): NoticeStatusKind {
-  return ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'].includes(notice.status) ? 'application' : 'effect'
-}
-
-function statusContractValue(notice: Notice): 'DRAFT' | 'SUBMITTED' | 'IN_APPROVAL' | 'APPROVED' | 'REJECTED' | 'SCHEDULED' | 'APPLIED' | 'REVERSED' {
-  if (notice.status === 'PENDING_APPROVAL') return 'IN_APPROVAL'
-  if (notice.status === 'APPROVED') return 'APPROVED'
-  if (notice.status === 'REJECTED') return 'REJECTED'
-  if (notice.status === 'DRAFT') return 'DRAFT'
-  if (notice.status === 'RETRACTED') return 'REVERSED'
-  if (notice.status === 'PUBLISHED') return 'APPLIED'
-  if (notice.status === 'ARCHIVED') return 'REVERSED'
-  return 'SCHEDULED'
-}
-
-function isApplicationNoticeStatus(status: string): boolean {
-  return status === 'PENDING_APPROVAL' || status === 'APPROVED' || status === 'REJECTED'
-}
-
-function lifecycleStatusSymbol(status: string): string {
-  switch (status) {
-    case 'DRAFT': return '·'
-    case 'PUBLISHED': return '✓'
-    case 'RETRACTED': return '↩'
-    case 'ARCHIVED': return '▣'
-    default: return '·'
-  }
-}
-
 async function loadRoleCatalog(): Promise<void> {
   if (!canManage.value) return
   if (!session.can('iam.role.read')) {
@@ -236,7 +207,8 @@ async function loadAssignedCase(caseId: number | null): Promise<void> {
     const context = row.decision_context !== null && typeof row.decision_context === 'object' && !Array.isArray(row.decision_context)
       ? row.decision_context as Record<string, unknown>
       : {}
-    assignedCaseId.value = row.is_awaiting_me === true || context.is_awaiting_me === true ? caseId : null
+    assignedCaseId.value = context.can_decide !== false
+      && (row.is_awaiting_me === true || context.is_awaiting_me === true) ? caseId : null
   } catch {
     assignedCaseId.value = null
   }
@@ -566,7 +538,12 @@ function onComposerSaved(saved: Notice): void {
   closeComposer()
   actionMessage.value = saved.status === 'DRAFT' ? '公告草稿已保存，未发布。' : '公告已保存。'
   actionError.value = ''
-  void load()
+  if (canManage.value) {
+    applySearch({ ...defaultSearch, filter: 'managed' })
+    void openDetail(saved)
+  } else {
+    void load()
+  }
 }
 
 function onComposerSubmitted(submitted: Notice): void {
@@ -605,13 +582,11 @@ function closeTemplatesView(): void {
 }
 
 function actionCopy(reason: unknown, prefix: string): string {
-  if (reason instanceof ApiError && (reason.code === 'FORBIDDEN' || reason.code === 'NOT_FOUND')) {
-    return `${prefix}：当前账号无权执行此操作，或公告已不在可操作状态。`
-  }
-  if (reason instanceof ApiError && reason.code === 'CONFLICT') {
-    return `${prefix}：公告状态已变化，请刷新后重试。`
-  }
-  return `${prefix}：${errorCopy(reason)}`
+  const message = apiReasonCopy(reason) ?? (reason instanceof ApiError && reason.code === 'CONFLICT'
+    ? `${prefix}：公告状态已变化，请刷新后重试。`
+    : `${prefix}：${errorCopy(reason)}`)
+  const requestId = requestIdFromError(reason)
+  return requestId ? `${message} 请求编号：${requestId}` : message
 }
 
 onMounted(() => {
@@ -705,7 +680,7 @@ watch(
       <p v-if="actionMessage" class="notices-page__success" role="status" data-testid="notice-list-success">
         {{ actionMessage }}
       </p>
-      <p v-if="actionError" class="notices-page__error" role="alert" data-testid="notice-action-error">
+      <p v-if="actionError && selected === null" class="notices-page__error" role="alert" data-testid="notice-action-error">
         {{ actionError }}
       </p>
       <p v-if="detailError && selected === null" class="notices-page__error" role="alert" data-testid="notice-detail-error">
@@ -730,20 +705,12 @@ watch(
         @update:page-size="changePageSize"
         @retry="load"
       >
-        <template #cell-status="{ row }">
-          <StatusBadge
-            v-if="isApplicationNoticeStatus(String(row.status))"
-            :kind="statusKind(row as unknown as Notice)"
-            :status="statusContractValue(row as unknown as Notice)"
-            size="sm"
-            data-testid="notice-status"
-          />
-          <span v-else class="notices-page__lifecycle-status" data-testid="notice-status">
-            <span class="notices-page__status-symbol" aria-hidden="true">{{ lifecycleStatusSymbol(String(row.status)) }}</span>
-            {{ noticeStatusText(String(row.status)) }}
-          </span>
+        <template #cell-applicationStatus="{ row }">
+          <span data-testid="notice-application-status">{{ noticeApplicationStatusText(row.applicationStatus) }}</span>
+        </template>
+        <template #cell-effectStatus="{ row }">
+          <span data-testid="notice-effect-status">{{ noticeEffectStatusText(row.effectStatus) }}</span>
           <span v-if="row.trashed" class="notices-page__trashed" data-testid="notice-trashed-marker">回收站</span>
-          <span class="notices-page__stored">{{ row.storedStatus || row.status }}</span>
         </template>
 
         <template #cell-title="{ row }">
@@ -936,6 +903,9 @@ watch(
         @update:model-value="(open: boolean) => { if (!open) closeDetail() }"
         @close-request="closeDetail"
       >
+        <p v-if="actionError" class="notices-page__error" role="alert" data-testid="notice-action-error">
+          {{ actionError }}
+        </p>
         <NoticeDetailDrawer
           :notice="selected"
           :active-tab="activeTab"

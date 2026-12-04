@@ -15,6 +15,7 @@ vi.mock('@/api/resourceClient', () => ({
 
 const existingBinding = {
   binding_id: '01J00000000000000000000002',
+  auth_version: 2,
   user_id: 2,
   username: 'member.two',
   display_name: '成员二',
@@ -36,7 +37,7 @@ beforeEach(() => {
         expected_role_version: 2,
         catalog_version: 12,
         current: [existingBinding],
-        history: [],
+        history: [{ ...existingBinding, auth_version: 1, state: 'REVOKED' }],
       }
     }
     if (path === '/v1/roles/MEMBER_ROLE') {
@@ -76,6 +77,35 @@ beforeEach(() => {
 })
 
 describe('role member drawer', () => {
+  it('shows and preserves assigned-case scope when updating member validity', async () => {
+    const existingAssigned = {
+      ...existingBinding,
+      parameters: [{ key: 'case', anchor_type: 'CASE', anchor_id: null, assigned_case: true }],
+    }
+    resource.get.mockResolvedValueOnce({
+      role_code: 'HR_ADMIN', expected_role_version: 2, catalog_version: 12,
+      current: [existingAssigned], history: [],
+    }).mockResolvedValueOnce({
+      code: 'HR_ADMIN', assigned_case_parameter: 'case',
+      capabilities: [{ capability: 'workflow.case.decide', anchor_type: 'CASE', anchor_mode: 'BINDING', anchor_key: 'case' }],
+    })
+    const wrapper = mount(RoleMembersDrawer, {
+      attachTo: document.body,
+      props: { roleCode: 'HR_ADMIN', roleName: '人事管理员', roleVersion: 2, open: true },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('按当前待办授权')
+    await wrapper.get('[data-testid="member-update-validity"]').trigger('click')
+    await wrapper.get('[data-testid="member-reason"]').setValue('更新待办授权有效期')
+    await wrapper.get('[data-testid="member-save"]').trigger('click')
+    await flushPromises()
+    expect(resource.post.mock.calls[0]?.[1].changes[0].parameters).toEqual([
+      { key: 'case', anchor_type: 'CASE', anchor_id: null },
+    ])
+    wrapper.unmount()
+  })
+
   it('loads current members, adds and revokes users, and saves one atomic change set', async () => {
     const wrapper = mount(RoleMembersDrawer, {
       attachTo: document.body,

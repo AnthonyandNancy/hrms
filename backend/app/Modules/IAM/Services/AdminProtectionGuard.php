@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
@@ -445,7 +446,7 @@ final class AdminProtectionGuard
     }
 
     /**
-     * @param  array<string, array{type: string|AnchorType, id: int|null}>  $resolvedAnchorsByParameterKey
+     * @param  array<string, array{type: string|AnchorType, id: int|null, assigned_case?: bool}>  $resolvedAnchorsByParameterKey
      */
     public function assertRoleAssignmentWithinActorCeiling(
         int $actorUserId,
@@ -481,10 +482,13 @@ final class AdminProtectionGuard
                     ? $selected['type']
                     : AnchorType::tryFrom(strtoupper((string) ($selected['type'] ?? '')));
                 $selectedId = isset($selected['id']) ? (int) $selected['id'] : null;
+                $assignedCase = ($selected['assigned_case'] ?? false)
+                    && $selectedId === null
+                    && AssignedCaseAuthority::allowsParameter($grant);
 
                 if ($selectedType === null
                     || $selectedType->value !== strtoupper((string) $grant->anchor_type)
-                    || ($selectedType->requiresAnchorId() && ($selectedId === null || $selectedId < 1))) {
+                    || (! $assignedCase && $selectedType->requiresAnchorId() && ($selectedId === null || $selectedId < 1))) {
                     throw new ValidationException(
                         ['binding_anchors.'.$parameterKey => ['The selected anchor does not match the role parameter.']],
                         'The given data was invalid.',
@@ -500,7 +504,7 @@ final class AdminProtectionGuard
                     $selectedId,
                     $validFrom,
                     $validTo,
-                    'FIXED',
+                    $assignedCase ? 'BINDING' : 'FIXED',
                 );
 
                 continue;
@@ -837,7 +841,7 @@ final class AdminProtectionGuard
             AnchorType::ORG_UNIT => $target === AnchorType::ORG_UNIT,
             AnchorType::MANAGED => in_array($target, [AnchorType::MANAGED, AnchorType::SELF], true),
             AnchorType::PAYROLL_RUN => $target === AnchorType::PAYROLL_RUN,
-            AnchorType::CASE => $target === AnchorType::CASE,
+            AnchorType::CASE => false,
             AnchorType::SELF => $target === AnchorType::SELF,
         };
     }

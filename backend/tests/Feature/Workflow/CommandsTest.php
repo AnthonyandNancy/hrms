@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Workflow;
 
+use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\Effect;
 use App\Modules\Workflow\Models\WorkflowTemplate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\FakeAssigneeDirectory;
 use Tests\Support\WorkflowTestHelpers;
 use Tests\TestCase;
 
@@ -15,6 +17,102 @@ class CommandsTest extends TestCase
 {
     use RefreshDatabase;
     use WorkflowTestHelpers;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'Workflow command authorization fixture'])
+            ->assertSuccessful();
+    }
+
+    public function test_missing_assignee_rolls_back_creation_and_allows_reusing_the_submission_key(): void
+    {
+        $this->bootWorkflow();
+        $template = $this->createTemplate(definition: $this->singleApprovalDefinition(assigneeRuleType: 'MANAGER_OF_SUBJECT'));
+        $payload = [
+            'type' => 'leave.request',
+            'subject_type' => 'employment',
+            'subject_id' => 100,
+            'title' => 'Synthetic leave request',
+            'payload' => ['days' => 2],
+            'template_id' => $template->id,
+            'business_date' => '2026-11-23',
+            'submit' => true,
+        ];
+        $headers = ['Idempotency-Key' => 'create-case-with-manager'];
+        $this->postJson('/v1/cases', $payload, $headers)
+            ->assertConflict()
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'WORKFLOW_ASSIGNEE_UNRESOLVED')
+            ->assertJsonStructure(['request_id'])
+            ->assertJsonMissingPath('data.fields');
+        $this->assertDatabaseCount('cases', 0);
+        $this->assertDatabaseCount('workflow_instances', 0);
+        $this->assertDatabaseCount('workflow_tasks', 0);
+
+        $this->postJson('/v1/cases', array_replace($payload, ['title' => '']), [
+            'Idempotency-Key' => 'invalid-create-case',
+        ])->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonStructure(['data' => ['fields' => ['title']]]);
+
+        $assignees = app(AssigneeDirectory::class);
+        $this->assertInstanceOf(FakeAssigneeDirectory::class, $assignees);
+        $assignees->managers['employment:100'] = 10;
+
+        $created = $this->postJson('/v1/cases', $payload, $headers)->assertCreated();
+        $this->postJson('/v1/cases', $payload, $headers)
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true')
+            ->assertJsonPath('data.id', $created->json('data.id'));
+        $this->assertDatabaseCount('cases', 1);
+        $this->assertDatabaseCount('workflow_tasks', 1);
+    }
+
+    public function test_missing_assignee_for_the_next_node_rolls_back_the_decision(): void
+    {
+        $this->bootWorkflow();
+        $definition = $this->singleApprovalDefinition();
+        $definition['nodes'][2]['sequence'] = 4;
+        $definition['nodes'][] = [
+            'key' => 'second_approval',
+            'name' => 'Second approval',
+            'type' => 'APPROVAL',
+            'sequence' => 3,
+            'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT'],
+            'required_count' => 1,
+        ];
+        $case = $this->submittedCase($this->createTemplate(definition: $definition));
+
+        $this->decideThroughApi($case->id, 'advance-case-to-next-node')
+            ->assertConflict()
+            ->assertJsonPath('code', 'CONFLICT')
+            ->assertJsonPath('data.reason', 'WORKFLOW_ASSIGNEE_UNRESOLVED')
+            ->assertJsonStructure(['request_id']);
+        $this->assertDatabaseCount('decisions', 0);
+        $this->assertDatabaseCount('workflow_tasks', 1);
+        $this->assertDatabaseHas('workflow_tasks', [
+            'case_id' => $case->id,
+            'node_key' => 'manager_approval',
+            'status' => 'PENDING',
+        ]);
+        $this->assertDatabaseHas('workflow_instances', [
+            'case_id' => $case->id,
+            'current_node_key' => 'manager_approval',
+        ]);
+
+        $assignees = app(AssigneeDirectory::class);
+        $this->assertInstanceOf(FakeAssigneeDirectory::class, $assignees);
+        $assignees->managers['employment:100'] = 10;
+        $this->decideThroughApi($case->id, 'advance-case-to-next-node')->assertSuccessful();
+        $this->assertDatabaseCount('decisions', 1);
+        $this->assertDatabaseHas('workflow_tasks', [
+            'case_id' => $case->id,
+            'node_key' => 'second_approval',
+            'status' => 'PENDING',
+        ]);
+    }
 
     public function test_seed_templates_is_idempotent_and_creates_the_document_flows(): void
     {

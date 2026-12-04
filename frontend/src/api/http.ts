@@ -1,4 +1,4 @@
-import axios, { AxiosError, type AxiosInstance } from 'axios'
+import axios, { type AxiosInstance } from 'axios'
 import {
   normalisePermissionsProjection,
   type ApiAdapter,
@@ -12,7 +12,7 @@ import {
   type SessionBootstrap,
   type AdminSnapshot,
 } from '@/api/contracts'
-import { ApiError } from '@/api/errors'
+import { ApiError, translateHttpError } from '@/api/errors'
 import {
   normaliseCasePage,
   normalisePayrollLines,
@@ -79,17 +79,6 @@ function resolveBaseUrl(): string {
   return import.meta.env.VITE_API_BASE_URL ?? '/v1'
 }
 
-function mapStatus(status: number): ApiError['code'] {
-  if (status === 401) return 'UNAUTHENTICATED'
-  if (status === 403) return 'FORBIDDEN'
-  if (status === 404) return 'NOT_FOUND'
-  if (status === 409) return 'CONFLICT'
-  if (status === 422) return 'VALIDATION_FAILED'
-  if (status === 429) return 'RATE_LIMITED'
-  if (status >= 500) return 'SERVICE_UNAVAILABLE'
-  return 'INTERNAL'
-}
-
 function actionPath(action: string): string {
   const map: Record<string, string> = {
     LOCK_INPUT: 'lock-inputs',
@@ -151,14 +140,7 @@ function normaliseEmployeeDetail(row: Record<string, unknown>): EmployeeDetail {
     address: masked('P1_INTERNAL'),
     bankAccount: masked('P2_SENSITIVE'),
     assignments: [],
-    contract: {
-      contractNo: '',
-      type: String(terms.work_schedule ?? ''),
-      startDate: String(terms.effective_from ?? ''),
-      endDate: null,
-      daysToExpiry: null,
-      status: 'ACTIVE',
-    },
+    contract: null,
     timeline: [],
     fieldAccessNote: '敏感字段按字段档位遮蔽展示。',
   }
@@ -171,6 +153,7 @@ type BackendUserRow = {
   email?: string | null
   status: string
   is_privileged?: boolean
+  roles?: Array<{ role_code?: unknown } | null>
   mfa_enrolled?: boolean
   auth_version?: number
 }
@@ -182,7 +165,8 @@ function normaliseAdminUser(row: BackendUserRow): AdminSnapshot['users']['items'
     email: String(row.email ?? ''),
     employmentNo: '',
     orgName: '',
-    roles: row.is_privileged ? ['SYSTEM_ADMIN'] : [],
+    roles: Array.isArray(row.roles) ? [...new Set(row.roles.flatMap((role) => typeof role?.role_code === 'string' && role.role_code.trim() ? [role.role_code] : []))] : [],
+    isPrivileged: row.is_privileged === true,
     status: (['ACTIVE', 'SUSPENDED', 'LOCKED'].includes(String(row.status)) ? String(row.status) : 'ACTIVE') as 'ACTIVE' | 'SUSPENDED' | 'LOCKED',
     mfaEnabled: Boolean(row.mfa_enrolled),
     lastLoginAt: null,
@@ -257,35 +241,12 @@ export function createHttpAdapter(): ApiAdapter {
     return config
   })
 
-  function translateError(error: unknown): never {
-    if (error instanceof ApiError) throw error
-    const axiosError = error as AxiosError<{
-      code?: string
-      message?: string
-      data?: { reason?: string; fields?: Record<string, string[]> }
-      request_id?: string
-    }>
-    if (!axiosError.response) {
-      throw new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-    }
-    const body = axiosError.response.data
-    throw new ApiError(
-      (body?.code as ApiError['code']) || mapStatus(axiosError.response.status),
-      body?.message || '请求未完成',
-      {
-        status: axiosError.response.status,
-        requestId: body?.request_id ?? null,
-        fieldErrors: body?.data?.fields ?? {},
-      },
-    )
-  }
-
   async function unwrap<T>(request: Promise<{ data: ApiEnvelope<T> }>): Promise<T> {
     try {
       const response = await request
       return response.data.data
     } catch (error) {
-      translateError(error)
+      translateHttpError(error)
     }
   }
 
@@ -406,7 +367,7 @@ export function createHttpAdapter(): ApiAdapter {
       try {
         await client.post('/auth/logout')
       } catch (error) {
-        translateError(error)
+        translateHttpError(error)
       } finally {
         csrfToken = null
         sessionExpiresAt = null
@@ -766,7 +727,7 @@ export function createHttpAdapter(): ApiAdapter {
           })
           return response.data as Blob
         } catch (error) {
-          translateError(error)
+          translateHttpError(error)
         }
       },
     },

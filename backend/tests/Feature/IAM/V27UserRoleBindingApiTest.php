@@ -239,6 +239,103 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('2027-01-01', $projectedRole['valid_to']);
     }
 
+    public function test_http_assigned_case_binding_requires_explicit_null_and_preserves_marker(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedRoleWithAnchor('HR_ADMIN', 'workflow.case.decide', 'case', AnchorType::CASE);
+        $this->seedRoleWithAnchor('UNREGISTERED_CASE_ROLE', 'workflow.case.decide', 'case', AnchorType::CASE);
+        $parameter = ['key' => 'case', 'anchor_type' => 'CASE'];
+        $assignment = ['valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'];
+        $path = '/v1/users/'.$target->id.'/role-bindings';
+        $base = [
+            'expected_version' => 1,
+            'catalog_version' => $this->publishedCatalogVersion(),
+            'reason' => 'Assign pending approval cases',
+        ];
+
+        foreach ([
+            ['HR_ADMIN', $parameter],
+            ['HR_ADMIN', [...$parameter, 'anchor_id' => '']],
+            ['HR_ADMIN', [...$parameter, 'anchor_id' => null, 'anchor_key' => 'assigned_case']],
+            ['UNREGISTERED_CASE_ROLE', [...$parameter, 'anchor_id' => null]],
+        ] as [$role, $selection]) {
+            $this->putJson($path, [...$base, 'bindings' => [[
+                ...$assignment, 'role_code' => $role, 'parameters' => [$selection],
+            ]]], $headers)->assertUnprocessable();
+        }
+        $this->assertDatabaseCount('user_role_anchors', 0);
+
+        $explicit = [...$parameter, 'anchor_id' => null];
+        $this->putJson($path, [...$base, 'bindings' => [[
+            ...$assignment, 'role_code' => 'HR_ADMIN', 'parameters' => [$explicit],
+        ]]], $headers)->assertOk()->assertJsonPath('data.bindings.0.parameters.0.assigned_case', true);
+
+        $this->assertDatabaseHas('user_role_anchors', [
+            'parameter_key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => null, 'anchor_key' => 'assigned_case',
+        ]);
+        $this->assertDatabaseMissing('authority_bindings', [
+            'principal_id' => $target->id, 'capability_code' => 'workflow.case.decide',
+        ]);
+        $this->getJson($path, $headers)->assertOk()->assertJsonPath('data.current.0.parameters.0.assigned_case', true);
+    }
+
+    public function test_assignment_preview_and_write_reject_single_case_ceiling_for_assigned_case_scope(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $actor = User::factory()->create(['auth_version' => 1]);
+        foreach (['iam.user.read', 'iam.user.assign-roles', 'iam.permission.read'] as $capability) {
+            AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+                ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
+                ->create(['capability_code' => $capability]);
+        }
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::CASE, 41, FieldProfile::P1_INTERNAL)
+            ->create(['capability_code' => 'workflow.case.decide']);
+        $this->cases->knownCaseIds[41] = true;
+        $this->cases->casesByUser[(int) $actor->id] = [41];
+        $this->cases->memberships[41] = ['workflow.case.decide'];
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = ['X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->seedRoleWithAnchor('HR_ADMIN', 'workflow.case.decide', 'case', AnchorType::CASE);
+
+        foreach ([null, 41] as $id) {
+            $assignment = [
+                'parameters' => [['key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => $id]],
+                'valid_from' => '2026-11-23',
+                'valid_to' => '2027-01-01',
+            ];
+            $preview = $this->postJson('/v1/system/authorization/preview-change', [
+                'change_type' => 'USER',
+                'user_id' => (int) $target->id,
+                'proposed' => ['roles' => ['HR_ADMIN'], ...$assignment],
+            ], $headers)->assertOk();
+            $write = $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
+                'expected_version' => 1,
+                'catalog_version' => $this->publishedCatalogVersion(),
+                'bindings' => [['role_code' => 'HR_ADMIN', ...$assignment]],
+                'reason' => 'Synthetic case scope ceiling test',
+            ], $headers);
+
+            if ($id === null) {
+                $preview->assertJsonPath('data.blockers.0.reason', AdminProtectionGuard::REASON_ESCALATION);
+                $write->assertForbidden();
+            } else {
+                $preview->assertJsonPath('data.blockers', []);
+                $write->assertOk();
+            }
+        }
+        $this->assertDatabaseMissing('user_role_anchors', ['anchor_key' => 'assigned_case']);
+    }
+
     public function test_role_binding_http_replace_rejects_datetime_whitespace_and_empty_windows(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
@@ -586,6 +683,9 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
 
         $this->assertCount(1, $listed['current']);
         $this->assertSame($bindingA['binding_id'], $listed['current'][0]['binding_id']);
+        $this->assertSame(3, $listed['current'][0]['auth_version']);
+        $previousVersions = collect($listed['history'])->where('binding_id', $bindingA['binding_id'])->pluck('auth_version');
+        $this->assertContains(2, $previousVersions);
         $this->assertSame(35, $listed['current'][0]['parameters'][0]['anchor_id']);
         $this->assertContains($bindingB['binding_id'], array_column($listed['history'], 'binding_id'));
         $this->assertSame(3, $updated['auth_version']);

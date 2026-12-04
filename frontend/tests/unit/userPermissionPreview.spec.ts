@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import ElementPlus from 'element-plus'
 import UserPermissionPreview from '@/modules/platform/components/UserPermissionPreview.vue'
 
 describe('UserPermissionPreview effective grant details', () => {
-  it('keeps same-capability grants distinct and shows source, validity, scope and field ceiling', () => {
+  it('keeps same-capability grants distinct and shows source, validity, scope and field ceiling', async () => {
     const wrapper = mount(UserPermissionPreview, {
       props: {
         preview: {
@@ -47,8 +48,16 @@ describe('UserPermissionPreview effective grant details', () => {
           ],
         },
       },
+      global: { plugins: [ElementPlus] },
     })
 
+    const groups = wrapper.findAll('[data-testid="permission-grant-group"]')
+    expect(groups).toHaveLength(1)
+    const header = groups[0]!.get('[role="button"]')
+    expect(header.text()).toContain('2 条授权')
+    expect(header.attributes('aria-expanded')).toBe('false')
+    await header.trigger('click')
+    expect(header.attributes('aria-expanded')).toBe('true')
     const rows = wrapper.findAll('[data-testid="permission-grant-row"]')
     expect(rows).toHaveLength(2)
     expect(wrapper.get('[data-testid="permission-preview-panel"]').text()).toContain('人事管理员（HR_ADMIN）')

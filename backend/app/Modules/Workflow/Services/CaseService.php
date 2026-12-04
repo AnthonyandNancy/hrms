@@ -6,6 +6,7 @@ namespace App\Modules\Workflow\Services;
 
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
+use App\Modules\Workflow\Domain\AssignedApprovalNode;
 use App\Modules\Workflow\Enums\CaseStatus;
 use App\Modules\Workflow\Enums\InstanceStatus;
 use App\Modules\Workflow\Enums\TaskStatus;
@@ -313,10 +314,9 @@ final class CaseService
         }
 
         if (WorkflowTask::query()->where('case_id', $case->id)->where('node_key', (string) $node['key'])->where('status', TaskStatus::PENDING->value)->count() === 0) {
-            throw new ValidationException(
-                ['assignee' => ['Approval node has no eligible assignee.']],
-                'Approval node has no eligible assignee.',
-            );
+            throw new ConflictException('Approval node has no eligible assignee.', [
+                'reason' => 'WORKFLOW_ASSIGNEE_UNRESOLVED',
+            ]);
         }
 
         $instance->forceFill(['current_node_key' => (string) $node['key']])->save();
@@ -337,7 +337,11 @@ final class CaseService
             'USER' => isset($rule['user_id']) ? [(int) $rule['user_id']] : [],
             'MANAGER_OF_SUBJECT' => array_filter([$this->assignees->managerUserIdForSubject($case->subject_type, $subjectId, $date)]),
             'ORG_HEAD' => $this->assignees->orgHeadUserIdsForSubject($case->subject_type, $subjectId, $date),
-            'ROLE' => isset($rule['role_code']) ? $this->assignees->userIdsWithRole((string) $rule['role_code'], $date) : [],
+            'ROLE' => isset($rule['role_code']) ? $this->assignees->userIdsWithRole(
+                (string) $rule['role_code'],
+                $date,
+                AssignedApprovalNode::matches($case->template_snapshot_json['code'] ?? null, $node) ? (int) $case->id : null,
+            ) : [],
             'CASE_MEMBER' => $this->caseMemberIds($case, $rule),
             default => throw new ValidationException(
                 ['assignee_rule' => ['Unsupported assignee rule type.']],

@@ -190,16 +190,8 @@ final class NoticeAudienceTest extends PeopleTestCase
 
     private function publishNotice(int $noticeId): void
     {
-        \App\Modules\IAM\Models\Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'Synthetic HR admin', 'purpose' => 'Notice lifecycle fixture', 'status' => 'ACTIVE'],
-        );
         $managerId = (int) \App\Modules\Engagement\Models\Notice::query()->whereKey($noticeId)->value('created_by');
-        $manager = \App\Modules\IAM\Models\User::query()->findOrFail($managerId);
-        \App\Modules\IAM\Models\UserRole::query()->firstOrCreate(
-            ['user_id' => $managerId, 'role_code' => 'HR_ADMIN', 'valid_from' => '2026-01-01 00:00:00'],
-            ['valid_to' => '9999-12-31 00:00:00', 'granted_by' => null, 'reason' => 'TEST', 'auth_version' => (int) $manager->auth_version, 'created_at' => $this->clock->now()],
-        );
+        $this->assignCaseApprover($managerId);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], ['Idempotency-Key' => 'publish-submit-'.bin2hex(random_bytes(4))])->assertCreated();
         $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE', 'comment' => 'Synthetic fixture approval.'], ['Idempotency-Key' => 'publish-approve-'.bin2hex(random_bytes(4))])->assertOk();
         $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [], ['Idempotency-Key' => 'publish-final-'.bin2hex(random_bytes(4))])->assertOk();

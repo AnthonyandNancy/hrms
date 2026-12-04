@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
@@ -62,6 +67,39 @@ abstract class PeopleTestCase extends TestCase
     protected function scenario(): PeopleScenario
     {
         return new PeopleScenario($this->clock);
+    }
+
+    protected function assignCaseApprover(int $userId, string $validTo = '9999-12-31 00:00:00'): void
+    {
+        Role::query()->firstOrCreate(
+            ['code' => AssignedCaseAuthority::ROLE],
+            ['name' => 'Synthetic HR approver', 'purpose' => 'Workflow approval fixture', 'status' => 'ACTIVE'],
+        );
+        RoleCapability::query()->firstOrCreate([
+            'role_code' => AssignedCaseAuthority::ROLE,
+            'capability_code' => AssignedCaseAuthority::CAPABILITY,
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'BINDING',
+            'anchor_key' => AssignedCaseAuthority::PARAMETER,
+            'anchor_id' => null,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $user = User::query()->findOrFail($userId);
+        $binding = UserRole::query()->firstOrCreate(
+            ['user_id' => $userId, 'role_code' => AssignedCaseAuthority::ROLE, 'valid_from' => '2026-01-01 00:00:00'],
+            [
+                'valid_to' => $validTo,
+                'reason' => 'Synthetic test approval assignment',
+                'auth_version' => (int) $user->auth_version,
+                'created_at' => $this->clock->now(),
+            ],
+        );
+        $binding->anchors()->firstOrCreate([
+            'parameter_key' => AssignedCaseAuthority::PARAMETER,
+            'anchor_type' => 'CASE',
+            'anchor_id' => null,
+            'anchor_key' => AssignedCaseAuthority::ANCHOR_KEY,
+        ]);
     }
 
     protected function contextWithMode(string $mode): \App\Modules\Platform\Contracts\ImportContext

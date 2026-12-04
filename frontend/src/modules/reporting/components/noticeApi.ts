@@ -17,6 +17,8 @@ export type Notice = {
   body: string[]
   status: string
   storedStatus: string
+  applicationStatus?: string | null
+  effectStatus?: string | null
   trashed: boolean
   audience: string
   audienceLabel: string
@@ -156,6 +158,33 @@ const NOTICE_STATUS_LABELS: Record<string, string> = {
   ARCHIVED: '已归档',
 }
 
+const APPLICATION_LABELS: Record<string, string> = {
+  DRAFT: '草稿',
+  SUBMITTED: '已提交',
+  IN_REVIEW: '审批中',
+  APPROVED: '已批准',
+  REJECTED: '已驳回',
+  WITHDRAWN: '已撤回',
+  CANCELLED: '已取消',
+}
+
+const EFFECT_LABELS: Record<string, string> = {
+  NONE: '未生效',
+  SCHEDULED: '待生效',
+  PUBLISHED: '已发布',
+  RETRACTED: '已撤回',
+  EXPIRED: '已到期',
+  ARCHIVED: '已归档',
+}
+
+export function noticeApplicationStatusText(status: unknown): string {
+  return typeof status === 'string' ? APPLICATION_LABELS[status] ?? '—' : '—'
+}
+
+export function noticeEffectStatusText(status: unknown): string {
+  return typeof status === 'string' ? EFFECT_LABELS[status] ?? '—' : '—'
+}
+
 function isRecord(value: unknown): value is RawRecord {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -232,6 +261,8 @@ function normaliseNotice(raw: unknown): Notice | null {
     body,
     status: text(raw.status).toUpperCase(),
     storedStatus: text(raw.storedStatus, text(raw.status)).toUpperCase(),
+    applicationStatus: nullableText(raw.application_status),
+    effectStatus: nullableText(raw.effect_status),
     trashed: raw.trashed === true,
     audience: text(raw.audience, 'ALL').toUpperCase(),
     audienceLabel: text(raw.audienceLabel),

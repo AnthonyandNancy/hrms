@@ -383,6 +383,7 @@ php artisan ledger:reconcile --as-of=2026-11-23 [--tenant=1] [--rebuild]
 
 ## Lifecycle
 
+管理端首位员工通过 `lifecycle.onboarding` 创建入职案例。安装管理员先在 IAM 指定日常审批人。审批完成后，People 通过既有入职生效流程建立员工和任职，账号配置由 IAM 另行处理。
 Status: Task 5B implementation. Lifecycle verticals are Case types whose
 approved effects are the only path that mutates People employment facts.
 

@@ -149,28 +149,7 @@ final class NoticeReadsAndReminderTest extends PeopleTestCase
             'requiresAck' => true,
         ], ['Idempotency-Key' => 'reads-reminder-create-'.bin2hex(random_bytes(4))])->json('data.id');
 
-        // Creation now persists a DRAFT; publication is explicit and requires
-        // an approved Workflow case. The fixture creates one active approver
-        // role in addition to the ordinary recipient fixture data.
-        \App\Modules\IAM\Models\Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'Synthetic HR admin', 'purpose' => 'Notice reminder fixture', 'status' => 'ACTIVE'],
-        );
-        $manager = \App\Modules\IAM\Models\User::query()->findOrFail($fixture['manager_id']);
-        \App\Modules\IAM\Models\UserRole::query()->firstOrCreate(
-            [
-                'user_id' => $fixture['manager_id'],
-                'role_code' => 'HR_ADMIN',
-                'valid_from' => '2026-01-01 00:00:00',
-            ],
-            [
-                'valid_to' => '9999-12-31 00:00:00',
-                'granted_by' => null,
-                'reason' => 'TEST',
-                'auth_version' => (int) $manager->auth_version,
-                'created_at' => $this->clock->now(),
-            ],
-        );
+        $this->assignCaseApprover($fixture['manager_id']);
         $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [], [
             'Idempotency-Key' => 'reads-reminder-submit-'.bin2hex(random_bytes(4)),
         ])->assertCreated();

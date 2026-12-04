@@ -8,6 +8,7 @@ use App\Modules\Lifecycle\Contracts\OnboardingCaseCommand;
 use App\Modules\Lifecycle\Domain\CaseTemplateCatalog;
 use App\Modules\Lifecycle\Domain\LifecycleCaseType;
 use App\Modules\Lifecycle\Domain\LifecycleEffectiveDate;
+use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Domain\LifecycleValidator;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Platform\Contracts\IdempotencyRunner;
@@ -228,7 +229,7 @@ final class LifecycleService implements OnboardingCaseCommand
     private function title(LifecycleCaseType $type, array $payload): string
     {
         return match ($type) {
-            LifecycleCaseType::ONBOARDING => 'Onboard '.((string) ($payload['employee_no'] ?? 'new employee')),
+            LifecycleCaseType::ONBOARDING => LifecycleMovementKind::onboardingTitle((string) ($payload['employee_no'] ?? '')),
             LifecycleCaseType::PROBATION_CONFIRM => 'Confirm probation for employment '.((string) ($payload['employment_id'] ?? '')),
             LifecycleCaseType::ASSIGNMENT_CHANGE => 'Assignment change for employment '.((string) ($payload['employment_id'] ?? '')),
             LifecycleCaseType::TERMS_CHANGE => 'Salary change for employment '.((string) ($payload['employment_id'] ?? '')),

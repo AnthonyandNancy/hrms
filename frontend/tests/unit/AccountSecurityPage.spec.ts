@@ -269,6 +269,8 @@ describe('account security workspace', () => {
     resource.delete.mockResolvedValue({ revoked: true, already_revoked: false, current_session: false })
 
     const { wrapper } = await mountPage()
+    expect(wrapper.find(`[data-testid="revoke-session-${OTHER_SESSION_ID}"]`).exists()).toBe(false)
+    await wrapper.get('[data-testid="toggle-other-sessions"]').trigger('click')
     await wrapper.get(`[data-testid="revoke-session-${OTHER_SESSION_ID}"]`).trigger('click')
     await flushPromises()
 
@@ -286,6 +288,8 @@ describe('account security workspace', () => {
     dialogs.confirm.mockRejectedValue(new Error('cancel'))
 
     const { wrapper } = await mountPage()
+    expect(wrapper.find(`[data-testid="revoke-session-${OTHER_SESSION_ID}"]`).exists()).toBe(false)
+    await wrapper.get('[data-testid="toggle-other-sessions"]').trigger('click')
     await wrapper.get(`[data-testid="revoke-session-${OTHER_SESSION_ID}"]`).trigger('click')
     await flushPromises()
 
@@ -328,6 +332,8 @@ describe('account security workspace', () => {
     const { wrapper } = await mountPage()
     expect(wrapper.get('[data-testid="current-session-marker"]').text()).toBe('当前会话')
     expect(wrapper.text()).toContain('Windows · Chrome')
+    expect(wrapper.text()).not.toContain('未知设备')
+    await wrapper.get('[data-testid="toggle-other-sessions"]').trigger('click')
     expect(wrapper.text()).toContain('未知设备')
     expect(wrapper.text()).toContain('IP：10.0.0.8')
     expect(wrapper.text()).not.toContain('Mozilla/5.0')

@@ -140,7 +140,7 @@ final class EmployeeChangeWorkflowAdapterTest extends PeopleTestCase
                     return [];
                 }
 
-                public function userIdsWithRole(string $roleCode, string $businessDate): array
+                public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
                 {
                     return [10];
                 }

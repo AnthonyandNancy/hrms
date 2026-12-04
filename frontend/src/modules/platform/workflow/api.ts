@@ -52,6 +52,7 @@ export type WorkflowDecisionContext = {
   isAwaitingMe: boolean
   canAdminOverride: boolean
   requiresReason: boolean
+  canDecide?: boolean
 }
 
 export type WorkflowCaseSummary = {
@@ -236,6 +237,7 @@ function decisionContextOf(value: unknown): WorkflowDecisionContext {
     isAwaitingMe: boolean(context.is_awaiting_me),
     canAdminOverride: boolean(context.can_admin_override),
     requiresReason: boolean(context.requires_reason),
+    canDecide: typeof context.can_decide === 'boolean' ? context.can_decide : undefined,
   }
 }
 

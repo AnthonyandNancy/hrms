@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
-use App\Modules\IAM\Models\UserRole;
 use App\Modules\People\Models\EmployeeChangeRequest;
 use App\Modules\People\Services\EmployeeProfileService;
 use Tests\Support\PeopleTestCase;
@@ -19,10 +17,6 @@ final class EmployeeChangeRequestWorkflowTest extends PeopleTestCase
 {
     private function seedHrApprover(): int
     {
-        Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'HR administrator', 'is_template' => true, 'purpose' => 'Synthetic test role'],
-        );
         $user = User::query()->create([
             'username' => 'synthetic.hr.approver',
             'email' => 'synthetic.hr.approver@example.test',
@@ -31,15 +25,7 @@ final class EmployeeChangeRequestWorkflowTest extends PeopleTestCase
             'auth_version' => 1,
             'is_privileged' => false,
         ]);
-        UserRole::query()->create([
-            'user_id' => (int) $user->id,
-            'role_code' => 'HR_ADMIN',
-            'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '2027-01-01 00:00:00',
-            'reason' => 'Synthetic test approval assignment',
-            'auth_version' => 1,
-            'created_at' => '2026-01-01 00:00:00',
-        ]);
+        $this->assignCaseApprover((int) $user->id, '2027-01-01 00:00:00');
 
         return (int) $user->id;
     }

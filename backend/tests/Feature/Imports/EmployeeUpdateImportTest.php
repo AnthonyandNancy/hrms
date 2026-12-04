@@ -459,6 +459,11 @@ final class EmployeeUpdateImportTest extends PeopleTestCase
 
             public function attachCase(int $draftId, int $caseId): void {}
 
+            public function displayNamesForCases(array $draftIdsByCaseId): array
+            {
+                return [];
+            }
+
             public function personFor(int $draftId): array
             {
                 return [];

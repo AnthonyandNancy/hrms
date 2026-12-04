@@ -279,7 +279,7 @@ E-13b 由 **GATE** 转为 **PASS**；GATE-09 关闭。
 
 ## 结论
 
-**`ACCEPTED_WITH_GATES`**：代码证据全绿、无 Sev1/Sev2 遗留；组织签认（S-01–S-08）、
+本节记录当时的 **`ACCEPTED_WITH_GATES`** 结论。该次代码验证全绿，当次缺陷清单没有 Sev1/Sev2 遗留。组织签认（S-01–S-08）、
 真实 IdP、银行/税务、工资条 PDF、HA/PITR、渗透测试、真实工资平行运行仍为 GATE。
 
 报告：`evidence/acceptance-report.md`；门禁日志：`evidence/logs/verify-release.txt`。
@@ -376,3 +376,5 @@ tests, typecheck, lint and http-mode build; `scripts/verify_release.sh --quick`
 `PASS=22 FAIL=0 SKIP=2`; real isolated Docker stack: install PASS, health OK,
 login `202`, counts `users=1, employments=0, payroll_runs=0, leave_types=3,
 calendars=1, shifts=1, confirmed factors=1`, MFA invariant OK.
+
+2026-12-04 的独立审计及整改结论见[V2.7 验收整改签核](implementation/v27/acceptance-audit-remediation-signoff.md)。

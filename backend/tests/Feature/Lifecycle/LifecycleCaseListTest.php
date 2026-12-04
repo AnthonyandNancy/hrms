@@ -5,10 +5,59 @@ declare(strict_types=1);
 namespace Tests\Feature\Lifecycle;
 
 use App\Modules\Lifecycle\Models\LifecycleIntent;
+use App\Modules\Workflow\Models\CaseModel;
+use App\Shared\Authorization\FieldProfile;
 use Tests\Support\LifecycleTestCase;
 
 final class LifecycleCaseListTest extends LifecycleTestCase
 {
+    public function test_onboarding_names_require_field_access_and_the_correct_case_reference(): void
+    {
+        $org = $this->peopleScenario->orgUnit('SYNTH-ONBOARDING-NAME-ORG');
+        $payload = [
+            'person' => ['legal_name' => 'Synthetic Draft Person', 'email' => 'private-draft@example.test'],
+            'employee_no' => 'SYNTH-NAME-0001',
+            'org_unit_id' => $org->id,
+            'hire_date' => '2026-12-01',
+            'employment_type' => 'FULL_TIME',
+            'terms' => ['work_location' => 'Synthetic plant', 'work_schedule' => 'STANDARD'],
+            'submit' => false,
+        ];
+        $id = (int) $this->createLifecycleCase('onboarding', $payload, 'synthetic-name-draft')
+            ->assertCreated()->json('data.case_id');
+        $fallbackId = (int) $this->createLifecycleCase('onboarding', array_replace($payload, [
+            'person' => ['legal_name' => 'Other Synthetic Draft'],
+            'employee_no' => 'SYNTH-NAME-0002',
+        ]), 'synthetic-other-name-draft')->assertCreated()->json('data.case_id');
+
+        $case = CaseModel::query()->findOrFail($id);
+        $case->forceFill(['title' => 'Onboard SYNTH-NAME-0001'])->save();
+        $intent = LifecycleIntent::query()->where('case_id', $id)->firstOrFail();
+        $other = LifecycleIntent::query()->where('case_id', $fallbackId)->firstOrFail();
+        $other->forceFill(['intent_json' => array_replace($other->intent_json, [
+            'onboarding_draft_id' => $intent->intent_json['onboarding_draft_id'],
+        ])])->save();
+
+        $this->authorizer->fieldProfiles['lifecycle.case.read'] = FieldProfile::P1_INTERNAL;
+        $this->getJson('/v1/lifecycle/cases?kind=onboarding&q=SYNTH-NAME-0001&page_size=1')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.employee_name', 'Synthetic Draft Person')
+            ->assertJsonPath('data.items.0.title', '入职办理 · SYNTH-NAME-0001');
+        $this->getJson("/v1/lifecycle/cases/{$id}")->assertOk()
+            ->assertJsonPath('data.employee_name', 'Synthetic Draft Person')
+            ->assertJsonPath('data.title', '入职办理 · SYNTH-NAME-0001')
+            ->assertJsonMissingPath('data.payload.person');
+        $this->getJson("/v1/lifecycle/cases/{$fallbackId}")->assertOk()->assertJsonPath('data.employee_name', null);
+        $this->assertSame('Onboard SYNTH-NAME-0001', $case->refresh()->title);
+        $this->assertStringNotContainsString('Synthetic Draft Person', (string) json_encode($case->payload_json));
+
+        $this->authorizer->fieldProfiles['lifecycle.case.read'] = FieldProfile::P0_PUBLIC;
+        $this->getJson('/v1/lifecycle/cases?kind=onboarding&q=SYNTH-NAME-0001')
+            ->assertOk()->assertJsonPath('data.items.0.employee_name', '');
+        $this->getJson("/v1/lifecycle/cases/{$id}")->assertOk()->assertJsonPath('data.employee_name', null);
+    }
+
     public function test_lifecycle_cases_can_be_listed_with_type_filter(): void
     {
         $this->intent(101, 'ASSIGNMENT_CHANGE', 'employment', 1);

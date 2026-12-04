@@ -177,8 +177,20 @@ const pages = computed(() => (props.preview?.pages ?? []).map((page) => ({
 const denied = computed(() => props.preview?.denied ?? [])
 const roles = computed(() => (props.preview?.roles ?? [])
   .filter((role) => typeof role === 'object' && role !== null && typeof role.code === 'string' && role.code !== ''))
-const grants = computed<PreviewGrant[]>(() => (props.preview?.grants ?? [])
-  .filter((grant): grant is PreviewGrant => typeof grant === 'object' && grant !== null && typeof grant.capability === 'string' && grant.capability !== ''))
+const grantGroups = computed(() => {
+  const groups = new Map<string, Map<string, PreviewGrant>>()
+  for (const grant of props.preview?.grants ?? []) {
+    if (!grant || typeof grant.capability !== 'string' || !grant.capability) continue
+    const sources = groups.get(grant.capability) ?? new Map<string, PreviewGrant>()
+    const sourceKey = JSON.stringify([
+      grant.anchor_type, grant.anchor_id, grant.field_profile, grant.valid_from, grant.valid_to,
+      grant.purpose_code, grant.source_role, grant.source_binding_key,
+    ])
+    sources.set(sourceKey, grant)
+    groups.set(grant.capability, sources)
+  }
+  return groups
+})
 
 function scopeLabel(grant: PreviewGrant): string {
   const anchorType = typeof grant.anchor_type === 'string' && grant.anchor_type !== '' ? grant.anchor_type : ''
@@ -247,21 +259,24 @@ function grantSourceLabel(grant: PreviewGrant): string {
       <section data-testid="permission-grant-details">
         <h3 class="section-title">有效授权明细</h3>
         <p class="muted small">以下为服务端有效授权投影。同一能力的不同范围、字段档位或来源会分别显示，不会合并。</p>
-        <p v-if="grants.length === 0" class="muted">没有有效授权明细。</p>
-        <ul v-else class="preview-grant-list">
-          <li v-for="(grant, index) in grants" :key="`${grant.capability}-${grant.anchor_type ?? ''}-${grant.anchor_id ?? ''}-${grant.source_binding_key ?? ''}-${index}`" class="preview-grant-row" data-testid="permission-grant-row">
-            <div class="preview-grant-row__heading">
-              <strong>{{ actionLabel(grant.capability) }}</strong>
-              <code>{{ grant.capability }}</code>
-            </div>
-            <div class="preview-grant-row__meta">
-              <span>{{ grantSourceLabel(grant) }}</span>
-              <span>范围：{{ scopeLabel(grant) }}</span>
-              <span>字段档位：{{ grantProfileLabel(grant) }}</span>
-              <span>有效期：{{ validityLabel(grant) }}</span>
-            </div>
-          </li>
-        </ul>
+        <p v-if="grantGroups.size === 0" class="muted">没有有效授权明细。</p>
+        <el-collapse v-else>
+          <el-collapse-item v-for="[capability, sources] in grantGroups" :key="capability" :name="capability" data-testid="permission-grant-group">
+            <template #title>
+              <span class="preview-grant-title"><strong>{{ actionLabel(capability) }}</strong> · <code>{{ capability }}</code> · {{ sources.size }} 条授权</span>
+            </template>
+            <ul class="preview-grant-list">
+              <li v-for="[source, grant] in sources" :key="source" class="preview-grant-row" data-testid="permission-grant-row">
+                <div class="preview-grant-row__meta">
+                  <span>{{ grantSourceLabel(grant) }}</span>
+                  <span>范围：{{ scopeLabel(grant) }}</span>
+                  <span>字段档位：{{ grantProfileLabel(grant) }}</span>
+                  <span>有效期：{{ validityLabel(grant) }}</span>
+                </div>
+              </li>
+            </ul>
+          </el-collapse-item>
+        </el-collapse>
       </section>
 
       <section>
@@ -352,15 +367,14 @@ function grantSourceLabel(grant: PreviewGrant): string {
   border-radius: 6px;
   padding: 10px 12px;
 }
-.preview-grant-row__heading,
+.preview-grant-title {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
 .preview-grant-row__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-}
-.preview-grant-row__heading {
-  align-items: baseline;
-  margin-bottom: 6px;
 }
 .preview-grant-row__meta {
   color: var(--el-text-color-secondary);

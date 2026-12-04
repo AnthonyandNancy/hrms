@@ -96,12 +96,14 @@ class HealthProbeTest extends TestCase
         $health->shouldReceive('migrationsHealthy')->once()->andReturnTrue();
         $health->shouldReceive('installationHealthy')->once()->andReturnTrue();
         $health->shouldReceive('administratorHealthy')->once()->andReturnTrue();
+        $health->shouldReceive('workflowAssigneesConfigured')->once()->andReturnFalse();
         $health->shouldReceive('version')->once()->andReturn('1.0.0');
         $this->app->instance(HealthService::class, $health);
 
         $this->getJson('/v1/health/ready')
             ->assertOk()
             ->assertJsonPath('data.status', 'ready')
+            ->assertJsonPath('data.workflow_assignees', 'missing_configuration')
             ->assertJsonPath('data.checks.migrations', true)
             ->assertJsonPath('data.checks.installation', true)
             ->assertJsonPath('data.checks.administrator', true);

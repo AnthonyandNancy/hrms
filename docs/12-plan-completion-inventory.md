@@ -20,6 +20,8 @@
 
 ## 1. 总览
 
+以下规模为 V1.0 历史盘点。2026-12-04 的构建验证与审计问题状态见[V2.7 验收整改签核](implementation/v27/acceptance-audit-remediation-signoff.md)。
+
 | 维度 | 状态 |
 |---|---|
 | 代码可执行门禁 | 以后端 `php artisan test` 与 `scripts/verify_release.sh` 的当次输出为准，不在此处固化计数 |
@@ -87,7 +89,7 @@
 | 文档 | 状态 | 说明 |
 |---|---|---|
 | `docs/00-product.md` | 缺失 | 产品范围见解决方案文档第 01–02 章 |
-| `docs/04-api-contracts.md` | 缺失 | 契约事实源是 `docs/openapi/openapi.yaml`（125 paths / 139 operations），本文件只是索引 |
+| `docs/04-api-contracts.md` | 缺失 | 契约事实源是 `docs/openapi/openapi.yaml`（历史盘点为 125 paths / 139 operations），本文件提供索引 |
 | `docs/08-security-compliance.md` | 缺失 | 安全实现见 `docs/02-permissions.md` 与 ADR-0004/0009/0013；合规矩阵见 ADR-0015 |
 | `docs/plans/` | 缺失 | 计划本身在 `docs/HRMS_V1.0_实施计划_30周路线图.md` |
 
@@ -130,9 +132,9 @@ ls deploy/scripts/migrate_*.php                     # 5（含共用实现）
 
 ## 8. 结论
 
-**代码层面**：计划中所有可执行的构建项与验证项已完成，23 项门禁全通过，无未关闭 Sev1/Sev2。
+V1.0 盘点当时执行了 23 项门禁，相关历史记录见本页。当前代码和审计状态按各版本的签核更新。
 
-**未完成的只有三类**：
+V1.0 盘点记录了三类后续事项。
 1. 需要人签字的组织门禁（S-01–S-08、UAT-08 签字）；
 2. 需要外部系统或环境的能力（真实 IdP、银行/税务、HA/PITR、渗透、混沌、压测、真实旧系统导出）；
 3. 3 个计划目录提及但正文未要求的索引型文档，以及 1 个 `docs/plans/` 目录。
@@ -231,11 +233,9 @@ cd deploy/compose
 cp .env.example .env          # 填入真实 APP_KEY 与口令
 cd ../..
 
-# 一条命令：构建 → 启动 → 迁移 → 灌数据 → 健康检查 → 登录验证
-DEMO_SEED_PASSWORD='<至少12位>' bash deploy/scripts/docker_up.sh
-
-# 需要清空数据库重来时
-DEMO_SEED_PASSWORD='...' bash deploy/scripts/docker_up.sh --reset
+# 新实例按 README 的安装步骤启动和初始化。
+# 隔离演示实例可显式追加合成演示数据。
+DEMO_SEED_PASSWORD='<至少12位>' bash deploy/scripts/docker_up.sh --demo
 ```
 
 验证：

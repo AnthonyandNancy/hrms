@@ -81,6 +81,11 @@ final class NoticeRevisionIntegrityTest extends PeopleTestCase
                 return ['case_id' => 7001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
             }
 
+            public function statuses(array $caseIds): array
+            {
+                return array_fill_keys($caseIds, 'APPROVED');
+            }
+
             public function find(int $caseId): array
             {
                 return ['status' => 'APPROVED', 'payload' => []];

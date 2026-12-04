@@ -51,6 +51,21 @@ final class LifecycleMovementKind
         return self::CASE_TYPE_TO_KIND[strtoupper($caseType)] ?? null;
     }
 
+    public static function onboardingTitle(string $employeeNo): string
+    {
+        return $employeeNo === '' ? '入职办理' : '入职办理 · '.$employeeNo;
+    }
+
+    public static function displayTitle(?string $title, string $caseType, string $employeeNo): ?string
+    {
+        if ($caseType === LifecycleCaseType::ONBOARDING->value
+            && $title === 'Onboard '.($employeeNo === '' ? 'new employee' : $employeeNo)) {
+            return self::onboardingTitle($employeeNo);
+        }
+
+        return $title;
+    }
+
     public static function caseTypeForFilter(?string $value): ?string
     {
         if ($value === null || trim($value) === '') {

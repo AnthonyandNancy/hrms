@@ -9,9 +9,12 @@ use App\Modules\People\Models\OnboardingDraft;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Time\Clock;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use JsonException;
 
 /**
  * Sole writer of People's encrypted onboarding PII drafts.
@@ -143,6 +146,45 @@ final class OnboardingDraftService implements OnboardingDraftStore
         }
 
         return $decoded;
+    }
+
+    public function displayNamesForCases(array $draftIdsByCaseId): array
+    {
+        if ($draftIdsByCaseId === []) {
+            return [];
+        }
+
+        $drafts = OnboardingDraft::query()
+            ->whereKey(array_values($draftIdsByCaseId))
+            ->whereIn('case_id', array_keys($draftIdsByCaseId))
+            ->where('status', OnboardingDraft::STATUS_PENDING)
+            ->get(['id', 'case_id', 'payload_ciphertext']);
+        $names = [];
+
+        foreach ($drafts as $draft) {
+            $caseId = (int) $draft->case_id;
+            if (($draftIdsByCaseId[$caseId] ?? null) !== (int) $draft->id) {
+                continue;
+            }
+
+            try {
+                $person = json_decode(Crypt::decryptString($draft->payload_ciphertext), true, 512, JSON_THROW_ON_ERROR);
+            } catch (DecryptException|JsonException) {
+                Log::warning('Onboarding draft display name could not be read.', [
+                    'case_id' => $caseId,
+                    'draft_id' => (int) $draft->id,
+                ]);
+
+                continue;
+            }
+
+            $name = is_array($person) && is_string($person['legal_name'] ?? null) ? trim($person['legal_name']) : '';
+            if ($name !== '') {
+                $names[$caseId] = $name;
+            }
+        }
+
+        return $names;
     }
 
     public function markConsumed(int $draftId): void

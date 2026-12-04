@@ -31,6 +31,7 @@ final class PermissionProjection
         private readonly PageCatalogRepository $pageCatalog,
         private readonly CapabilityAvailability $availability,
         private readonly PageActionCatalog $pageActions,
+        private readonly AssignedCaseAuthority $assignedCases,
     ) {}
 
     /**
@@ -322,6 +323,20 @@ final class PermissionProjection
             }
 
             $concrete[] = $row;
+        }
+
+        foreach ($this->assignedCases->grants((int) $user->id, $authVersion, $businessDate) as $grant) {
+            $concrete[] = [
+                'capability' => $grant['capability_code'],
+                'anchor_type' => $grant['anchor_type'],
+                'anchor_id' => $grant['anchor_id'],
+                'field_profile' => $grant['field_profile'],
+                'purpose_code' => $grant['purpose_code'],
+                'valid_from' => substr($grant['valid_from'], 0, 10),
+                'valid_to' => $grant['valid_to'] === null ? null : substr($grant['valid_to'], 0, 10),
+                'source_role' => AssignedCaseAuthority::ROLE,
+                'source_binding_key' => $grant['source_binding_key'],
+            ];
         }
 
         $rows = [];

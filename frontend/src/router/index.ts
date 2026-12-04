@@ -31,7 +31,7 @@ function registryRoute(page: PageSpec, nested = true): RouteRecordRaw {
     component: loader ?? (() => import('@/components/ResourcePage.vue')),
     props: loader ? (page.path.includes(':id') ? true : false) : { page },
     meta: {
-      title: page.menu?.label ?? page.name,
+      title: page.title ?? page.menu?.label ?? page.name,
       navKey: page.name,
       pageCode: page.name,
       capability: page.capability === 'public' ? undefined : page.capability,

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
-use App\Modules\IAM\Models\UserRole;
 use App\Modules\People\Models\EmployeeChangeRequest;
 use App\Modules\People\Models\EmployeeContact;
 use App\Modules\People\Models\EmployeeEducation;
@@ -45,10 +43,6 @@ final class EmployeeProfileApiTest extends PeopleTestCase
 
     private function seedHrApprover(): void
     {
-        Role::query()->firstOrCreate(
-            ['code' => 'HR_ADMIN'],
-            ['name' => 'HR administrator', 'is_template' => true, 'purpose' => 'Synthetic test role'],
-        );
         $suffix = bin2hex(random_bytes(4));
         $user = User::query()->create([
             'username' => 'synthetic.profile.hr.'.$suffix,
@@ -58,15 +52,7 @@ final class EmployeeProfileApiTest extends PeopleTestCase
             'auth_version' => 1,
             'is_privileged' => false,
         ]);
-        UserRole::query()->create([
-            'user_id' => (int) $user->id,
-            'role_code' => 'HR_ADMIN',
-            'valid_from' => '2026-01-01 00:00:00',
-            'valid_to' => '2027-01-01 00:00:00',
-            'reason' => 'Synthetic test approval assignment',
-            'auth_version' => 1,
-            'created_at' => '2026-01-01 00:00:00',
-        ]);
+        $this->assignCaseApprover((int) $user->id, '2027-01-01 00:00:00');
     }
 
     public function test_hr_creates_and_lists_education_for_an_employment(): void

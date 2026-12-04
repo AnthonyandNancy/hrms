@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Modules\IAM\Contracts\Principal;
+use App\Modules\IAM\Models\Role;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\People\Models\Employment;
 use App\Modules\Workflow\Domain\EffectRegistry;
@@ -41,6 +42,10 @@ abstract class LifecycleTestCase extends TestCase
         $this->app->instance(Authorizer::class, $this->authorizer);
         $this->artisan('iam:sync-catalog', ['--reason' => 'Lifecycle authorization fixture baseline'])
             ->assertExitCode(0);
+        Role::query()->firstOrCreate(
+            ['code' => 'HR_ADMIN'],
+            ['name' => 'Synthetic HR approver role', 'purpose' => 'Lifecycle approval fixture'],
+        );
         $this->app->forgetInstance(EffectRegistry::class);
         $this->bindLifecycleEffects();
 
@@ -130,7 +135,7 @@ abstract class LifecycleTestCase extends TestCase
                 return [];
             }
 
-            public function userIdsWithRole(string $roleCode, string $businessDate): array
+            public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
             {
                 return [10];
             }

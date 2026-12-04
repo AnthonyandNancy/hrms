@@ -98,7 +98,7 @@ final class V27RegisteredResourceContractTest extends TestCase
 
         foreach ($resources['pages'] as $pageCode => $page) {
             $this->assertSame(
-                ['page_code', 'path', 'route_key', 'component_key', 'kind', 'required_read_code', 'menu_key', 'menu', 'required_apis', 'actions'],
+                ['page_code', 'path', 'route_key', 'component_key', 'kind', 'name_zh', 'required_read_code', 'menu_key', 'menu', 'required_apis', 'actions'],
                 array_keys($page),
                 "{$pageCode}: page contract shape must stay fixed.",
             );
@@ -107,6 +107,8 @@ final class V27RegisteredResourceContractTest extends TestCase
             $this->assertNotSame('', trim((string) $page['path']), "{$pageCode}: path is required.");
             $this->assertNotSame('', trim((string) $page['component_key']), "{$pageCode}: component_key is required.");
             $this->assertContains($page['kind'], ['base', 'workspace', 'detail', 'governance']);
+            $this->assertIsString($page['name_zh'], "{$pageCode}: name_zh must be a string.");
+            $this->assertMatchesRegularExpression('/\p{Han}/u', $page['name_zh'], "{$pageCode}: name_zh must contain a Chinese label.");
             $requiredRead = (string) $page['required_read_code'];
             $this->assertNotSame('', $requiredRead, "{$pageCode}: required_read_code is required.");
             $this->assertNotEmpty($page['required_apis'], "{$pageCode}: canonical required APIs must not be empty.");

@@ -173,7 +173,7 @@ beforeEach(() => {
     if (path === '/v1/users/12/role-bindings') return Promise.resolve({
       user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' },
       expected_version: 3, catalog_version: 12,
-      current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
+      current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, auth_version: 3, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
       history: [],
     })
     if (path === '/v1/roles') return Promise.resolve({ roles: roles.map((role) => ({ ...role, parameters: role.code === 'HR_ADMIN' ? [] : role.code === 'PAYROLL_SPECIALIST' ? [{ key: 'department', anchor_type: 'ORG_UNIT' }, { key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] : [] })) })

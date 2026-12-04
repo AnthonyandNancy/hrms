@@ -190,7 +190,8 @@ async function removeRole(): Promise<void> {
   catch (reason) { deleteError.value = errorCopy(reason) }
   finally { deleting.value = false }
 }
-function roleDisplayKind(role: PlatformRow): string { return rowText(role, 'kind', 'NORMAL') === 'TEMPORARY' ? '临时' : rowText(role, 'kind', 'NORMAL') }
+const roleKindLabels: Record<string, string> = { NORMAL: '常设', TEMPORARY: '临时', PROTECTED: '保护角色' }
+function roleDisplayKind(role: PlatformRow): string { return roleKindLabels[rowText(role, 'kind', 'NORMAL')] ?? '未知类型' }
 function roleStatus(role: PlatformRow): string { return rowText(role, 'status', '') === 'ACTIVE' ? '启用' : rowText(role, 'status', '') }
 function markAuthorizationSaved() { message.value = '角色授权已保存。'; void load() }
 onMounted(load)

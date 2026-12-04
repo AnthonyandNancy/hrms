@@ -2,7 +2,8 @@
 import { DISPLAY_CODES } from '@/shared/display/dictionary'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ApiError, errorCode, errorCopy } from '@/api/errors'
+import { ApiError, apiReasonCopy, errorCode, errorCopy } from '@/api/errors'
+import { requestIdFromError } from '@/utils/renderErrors'
 import { ElFormItem } from 'element-plus'
 import { useSessionStore } from '@/stores/session'
 import { formatBusinessDate, formatDateTimeInTimezone } from '@/utils/format'
@@ -46,7 +47,9 @@ const router = useRouter()
 const session = useSessionStore()
 
 const canRead = computed(() => session.can('lifecycle.case.read'))
-const canDecide = computed(() => session.can('workflow.case.decide'))
+const canDecide = computed(() =>
+  workflow.value?.canDecide ?? session.can('workflow.case.decide'),
+)
 
 const loading = ref(false)
 const loaded = ref(false)
@@ -61,7 +64,7 @@ const orgUnits = ref<OrgUnitOption[]>([])
 
 const comment = ref('')
 const decisionSubmitting = ref<'APPROVE' | 'REJECT' | 'WITHDRAW' | 'SUBMIT' | null>(null)
-const decisionError = ref('')
+const actionError = ref<{ action: 'submit' | 'withdraw' | 'decide'; message: string } | null>(null)
 const decisionSuccess = ref('')
 const decisionKey = ref<StableSubmissionKey | null>(null)
 
@@ -148,10 +151,17 @@ const employeeText = computed(() => {
       : `${secondment.value.personName || '员工'}（${secondment.value.employeeNo}）`
   }
   const employmentId = lifecycle.value?.employmentId ?? lifecycle.value?.resultEmploymentId ?? null
-  if (employmentId === null) return '—'
+  if (employmentId === null) {
+    const employeeName = lifecycle.value?.employeeName ?? null
+    const employeeNo = textValue(payload.value.employee_no)
+    if (employeeName === null) return employeeNo ?? '—'
+    return employeeNo === null ? employeeName : `${employeeName}（${employeeNo}）`
+  }
   const match = employees.value.find((employee) => employee.employmentId === employmentId)
   if (match !== undefined) return employeeLabel(match)
   const employeeNo = lifecycle.value?.employment?.employeeNo ?? ''
+  const employeeName = lifecycle.value?.employeeName ?? null
+  if (employeeName !== null) return employeeNo === '' ? employeeName : `${employeeName}（${employeeNo}）`
   return employeeNo === '' ? `员工关系 #${employmentId}` : `员工关系 #${employmentId}（${employeeNo}）`
 })
 
@@ -302,7 +312,7 @@ async function load(): Promise<void> {
   errorCodeValue.value = ''
   detail.value = null
   secondment.value = null
-  decisionError.value = ''
+  actionError.value = null
   await loadLookups()
 
   try {
@@ -326,6 +336,18 @@ async function load(): Promise<void> {
   }
 }
 
+function showActionError(
+  action: 'submit' | 'withdraw' | 'decide',
+  reason: unknown,
+  conflictMessage: string,
+): void {
+  const message = apiReasonCopy(reason) ?? (
+    reason instanceof ApiError && reason.code === 'CONFLICT' ? conflictMessage : errorCopy(reason)
+  )
+  const requestId = requestIdFromError(reason)
+  actionError.value = { action, message: requestId ? `${message} 请求编号：${requestId}` : message }
+}
+
 async function decide(action: 'APPROVE' | 'REJECT'): Promise<void> {
   if (!awaitingDecision.value || !canDecide.value) return
   const caseId = lifecycle.value?.caseId ?? null
@@ -334,7 +356,7 @@ async function decide(action: 'APPROVE' | 'REJECT'): Promise<void> {
   const payloadForDecision = { action, comment: comment.value.trim() }
   decisionKey.value = stableSubmissionKey(decisionKey.value, `movement-${action.toLowerCase()}`, payloadForDecision)
   decisionSubmitting.value = action
-  decisionError.value = ''
+  actionError.value = null
   decisionSuccess.value = ''
 
   try {
@@ -343,14 +365,7 @@ async function decide(action: 'APPROVE' | 'REJECT'): Promise<void> {
     await load()
     decisionSuccess.value = action === 'APPROVE' ? '审批决定已提交：批准。' : '审批决定已提交：驳回。'
   } catch (reason) {
-    if (reason instanceof ApiError) {
-      decisionError.value =
-        reason.code === 'CONFLICT'
-          ? '案例状态已变化（可能已被他人处理），请刷新后查看最新状态。'
-          : reason.message || '审批决定未提交，请稍后重试。'
-    } else {
-      decisionError.value = reason instanceof Error ? reason.message : '审批决定未提交，请稍后重试。'
-    }
+    showActionError('decide', reason, '案例状态已变化（可能已被他人处理），请刷新后查看最新状态。')
   } finally {
     decisionSubmitting.value = null
   }
@@ -362,16 +377,14 @@ async function submitDraft(): Promise<void> {
 
   decisionKey.value = stableSubmissionKey(decisionKey.value, 'movement-submit', { caseId })
   decisionSubmitting.value = 'SUBMIT'
-  decisionError.value = ''
+  actionError.value = null
   decisionSuccess.value = ''
   try {
     await submitMovementDraft(caseId, decisionKey.value.key)
     await load()
     decisionSuccess.value = '草稿已提交审批。'
   } catch (reason) {
-    decisionError.value = reason instanceof ApiError && reason.code === 'CONFLICT'
-      ? '案例状态已变化，无法提交；请刷新后重试。'
-      : (reason instanceof Error ? reason.message : '提交未完成，请稍后重试。')
+    showActionError('submit', reason, '案例状态已变化，无法提交，请刷新后重试。')
   } finally {
     decisionSubmitting.value = null
   }
@@ -381,12 +394,12 @@ async function withdraw(): Promise<void> {
   const caseId = lifecycle.value?.caseId ?? null
   if (caseId === null || !canWithdraw.value) return
   if (comment.value.trim() === '') {
-    decisionError.value = '撤回必须填写原因。'
+    actionError.value = { action: 'withdraw', message: '撤回必须填写原因。' }
     return
   }
   decisionKey.value = stableSubmissionKey(decisionKey.value, 'movement-withdraw', { comment: comment.value.trim() })
   decisionSubmitting.value = 'WITHDRAW'
-  decisionError.value = ''
+  actionError.value = null
   decisionSuccess.value = ''
   try {
     await submitMovementWithdraw(caseId, comment.value.trim(), decisionKey.value.key)
@@ -394,9 +407,7 @@ async function withdraw(): Promise<void> {
     await load()
     decisionSuccess.value = '案例已撤回。'
   } catch (reason) {
-    decisionError.value = reason instanceof ApiError && reason.code === 'CONFLICT'
-      ? '案例状态已变化，无法撤回；请刷新后重试。'
-      : (reason instanceof Error ? reason.message : '撤回未提交，请稍后重试。')
+    showActionError('withdraw', reason, '案例状态已变化，无法撤回，请刷新后重试。')
   } finally {
     decisionSubmitting.value = null
   }
@@ -478,7 +489,7 @@ onMounted(() => {
         </el-button>
         <p class="movement-detail__breadcrumb">员工与组织 · 员工异动 · {{ typeLabel }}</p>
         <h1 class="movement-detail__title">
-          {{ typeLabel }}详情
+          {{ kind === 'onboarding' && lifecycle?.title ? lifecycle.title : `${typeLabel}详情` }}
           <span v-if="lifecycle !== null" class="movement-detail__case-no">{{ lifecycle.caseNo }}</span>
         </h1>
       </div>
@@ -614,8 +625,7 @@ onMounted(() => {
             <h2>提交审批</h2>
             <p>草稿保存后不会自动进入审批；提交后由当前审批链处理。</p>
           </header>
-          <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
-          <p v-if="decisionSuccess !== ''" class="movement-detail__success" role="status">{{ decisionSuccess }}</p>
+          <p v-if="actionError?.action === 'submit'" class="movement-detail__error" role="alert">{{ actionError.message }}</p>
           <div class="movement-detail__decision-actions">
             <el-button
               type="primary"
@@ -649,7 +659,7 @@ onMounted(() => {
               placeholder="必填：说明撤回原因"
             />
           </ElFormItem>
-          <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
+          <p v-if="actionError?.action === 'withdraw'" class="movement-detail__error" role="alert">{{ actionError.message }}</p>
           <div class="movement-detail__decision-actions">
             <el-button
               type="danger"
@@ -683,7 +693,7 @@ onMounted(() => {
               placeholder="可选：填写本次审批意见"
             />
           </ElFormItem>
-          <p v-if="decisionError !== ''" class="movement-detail__error" role="alert">{{ decisionError }}</p>
+          <p v-if="actionError?.action === 'decide'" class="movement-detail__error" role="alert">{{ actionError.message }}</p>
           <p v-if="decisionSuccess !== ''" class="movement-detail__success" role="status">{{ decisionSuccess }}</p>
           <div class="movement-detail__decision-actions">
             <el-button
@@ -714,9 +724,6 @@ onMounted(() => {
           <p>已作出审批决定的案例不能再次批准、驳回或撤回；审批记录与时间线保持不可变。</p>
         </section>
 
-        <p v-if="decisionError !== '' && !awaitingDecision" class="movement-detail__error" role="alert">
-          {{ decisionError }}
-        </p>
         <p v-if="decisionSuccess !== '' && !awaitingDecision" class="movement-detail__success" role="status">
           {{ decisionSuccess }}
         </p>

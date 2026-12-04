@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { ApiError, errorCopy } from '@/api/errors'
+import { ApiError, apiReasonCopy, errorCopy } from '@/api/errors'
+import { requestIdFromError } from '@/utils/renderErrors'
 import ActionGate from '@/components/ActionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -232,18 +233,15 @@ function applySaved(saved: Notice): void {
 }
 
 function applyError(reason: unknown, fallback: string): void {
+  const requestId = requestIdFromError(reason)
+  let message = apiReasonCopy(reason) ?? `${fallback}：${errorCopy(reason)}`
   if (reason instanceof ApiError) {
     apiFieldErrors.value = reason.fieldErrors
     if (reason.code === 'CONFLICT' && reason.serverReason === 'NOTICE_NOT_EDITABLE') {
-      formError.value = '该公告版本不可直接编辑。已发布内容需先撤回，再创建下一版草稿。'
-      return
-    }
-    if (reason.code === 'FORBIDDEN' || reason.code === 'NOT_FOUND') {
-      formError.value = '当前账号无权执行该操作，或公告状态已变化。'
-      return
+      message = '该公告版本不可直接编辑。已发布内容需先撤回，再创建下一版草稿。'
     }
   }
-  formError.value = `${fallback}：${errorCopy(reason)}`
+  formError.value = requestId ? `${message} 请求编号：${requestId}` : message
 }
 
 async function saveDraft(): Promise<void> {
@@ -380,7 +378,6 @@ function close(): void {
       :model="formModel"
       :columns="2"
       :disabled="busy"
-      :field-errors="fieldErrors"
       data-testid="notice-draft-form"
       @submit="saveDraft"
     >

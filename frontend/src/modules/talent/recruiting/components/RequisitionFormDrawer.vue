@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, reactive, ref, watch } from 'vue'
-import { ApiError } from '@/api/errors'
+import { ApiError, errorCopy } from '@/api/errors'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionPicker from '@/shared/ui/pickers/PositionPicker.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
-import { formatMoney, todayBusinessDate } from '@/utils/format'
+import { formatMoney, parseYuanToCents, todayBusinessDate } from '@/utils/format'
 import type { Requisition, RequisitionInput, RequisitionPatch } from '../api'
 
 type Mode = 'create' | 'edit'
@@ -93,7 +93,13 @@ function hydrate(): void {
     draft.requisitionNo = props.requisition.requisitionNo
     draft.title = props.requisition.title
     draft.headcount = String(props.requisition.headcount)
-    draft.budgetMinor = props.requisition.budgetMinor === null ? '' : String(props.requisition.budgetMinor)
+    const amount = props.requisition.budgetMinor
+    if (amount === null) {
+      draft.budgetMinor = ''
+    } else {
+      const cents = BigInt(amount)
+      draft.budgetMinor = `${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`
+    }
     draft.budgetCurrency = props.requisition.budgetCurrency ?? 'CNY'
     draft.targetStartDate = props.requisition.targetStartDate ?? ''
     return
@@ -132,18 +138,22 @@ watch(
       summaryError.value = ''
       return
     }
-    const first = Object.values(error.fieldErrors)[0]
-    summaryError.value =
-      first !== undefined && first.length > 0 && first[0] !== undefined
-        ? first[0]
-        : error.message || '保存未完成，请检查后重试。'
+    const message = error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length > 0
+      ? '提交内容未通过校验，请检查标记的字段。'
+      : errorCopy(error)
+    summaryError.value = error.requestId ? `${message} 请求编号：${error.requestId}` : message
   },
 )
 
-const budgetPreview = computed(() => {
+const parsedBudget = computed(() => {
   const value = draft.budgetMinor.trim()
-  if (!/^\d+$/.test(value)) return '以整数最小单位（分）保存，渲染时格式化。'
-  return `约 ${formatMoney(Number(value))}，以整数最小单位（分）保存。`
+  if (value === '') return null
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) return undefined
+  try {
+    return parseYuanToCents(value)
+  } catch {
+    return undefined
+  }
 })
 
 function generatedRequisitionNo(): string {
@@ -167,8 +177,8 @@ function validate(): boolean {
     localError.value = '编制人数必须是 1 至 1000 的整数。'
     return false
   }
-  if (draft.budgetMinor.trim() !== '' && !/^\d+$/.test(draft.budgetMinor.trim())) {
-    localError.value = '预算必须是非负整数（最小货币单位，分）。'
+  if (parsedBudget.value === undefined) {
+    localError.value = '请输入非负预算金额，最多两位小数，且不能超出可保存范围。'
     return false
   }
   if (draft.budgetCurrency.trim() !== '' && draft.budgetCurrency.trim().length !== 3) {
@@ -185,7 +195,7 @@ function validate(): boolean {
 function submit(): void {
   if (!validate()) return
 
-  const budgetMinor = draft.budgetMinor.trim() === '' ? null : Number(draft.budgetMinor.trim())
+  const budgetMinor = parsedBudget.value ?? null
   const targetStartDate = draft.targetStartDate.trim() === '' ? null : draft.targetStartDate.trim()
 
   if (draft.orgUnitId === null) {
@@ -302,14 +312,14 @@ function submit(): void {
         <small v-if="firstFieldError('headcount')" class="requisition-drawer__error">{{ firstFieldError('headcount') }}</small>
       </BusinessField>
 
-      <BusinessField label="预算（分）" prop="budgetMinor">
+      <BusinessField label="预算金额" prop="budgetMinor">
         <el-input
           v-model="draft.budgetMinor"
           data-testid="requisition-budget-minor"
-          inputmode="numeric"
-          placeholder="可选，例如 12000000"
+          inputmode="decimal"
+          placeholder="可选，例如 25000.50"
         />
-        <small class="requisition-drawer__hint">{{ budgetPreview }}</small>
+        <small v-if="parsedBudget !== null && parsedBudget !== undefined" class="requisition-drawer__hint">{{ formatMoney(parsedBudget, draft.budgetCurrency || 'CNY') }}</small>
         <small v-if="firstFieldError('budget_minor')" class="requisition-drawer__error">{{ firstFieldError('budget_minor') }}</small>
       </BusinessField>
 

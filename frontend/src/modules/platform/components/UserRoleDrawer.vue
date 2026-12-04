@@ -9,9 +9,10 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 
-type BindingParameter = { key: string; anchor_type: 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'; anchor_id: number }
+type BindingParameter = { key: string; anchor_type: 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'; anchor_id: number | null; assigned_case?: true }
 export type UserRoleRow = {
   binding_id?: string
+  auth_version?: number
   role_code: string
   role_name?: string | null
   state?: string
@@ -29,6 +30,7 @@ export type RoleChoice = {
   is_template?: boolean
   page_count?: number
   parameters: Array<{ key: string; anchor_type: string }>
+  assigned_case_parameter?: 'case'
   parameter_error?: string
 }
 type DraftBinding = {
@@ -86,9 +88,10 @@ function isStrictDate(value: unknown): value is string {
   return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth
 }
 function isBindingRow(value: unknown): value is UserRoleRow {
-  const allowed = ['binding_id', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version']
+  const allowed = ['binding_id', 'auth_version', 'role_code', 'role_name', 'state', 'parameters', 'valid_from', 'valid_to', 'granted_by', 'reason', 'source', 'row_version']
   if (!isRecord(value) || Object.keys(value).some((key) => !allowed.includes(key))
     || typeof value.binding_id !== 'string' || value.binding_id.trim() === ''
+    || typeof value.auth_version !== 'number' || !Number.isSafeInteger(value.auth_version) || value.auth_version < 1
     || typeof value.role_code !== 'string' || value.role_code.trim() === ''
     || typeof value.role_name !== 'string' || value.role_name.trim() === ''
     || !(value.granted_by === null || (typeof value.granted_by === 'number' && Number.isSafeInteger(value.granted_by) && value.granted_by > 0))
@@ -99,22 +102,20 @@ function isBindingRow(value: unknown): value is UserRoleRow {
   if (!Array.isArray(value.parameters)) return false
   const keys = new Set<string>()
   return value.parameters.every((parameter) => {
-    if (!isRecord(parameter) || Object.keys(parameter).some((key) => !['key', 'anchor_type', 'anchor_id'].includes(key))
+    if (!isRecord(parameter) || Object.keys(parameter).some((key) => !['key', 'anchor_type', 'anchor_id', 'assigned_case'].includes(key))
       || typeof parameter.key !== 'string' || parameter.key.trim() === '' || parameter.key.length > 64
       || typeof parameter.anchor_type !== 'string' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(parameter.anchor_type)
-      || typeof parameter.anchor_id !== 'number' || !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id < 1
+      || !((parameter.anchor_id === null && parameter.key === 'case' && parameter.anchor_type === 'CASE')
+        || (typeof parameter.anchor_id === 'number' && Number.isSafeInteger(parameter.anchor_id) && parameter.anchor_id > 0))
+      || ('assigned_case' in parameter && (parameter.assigned_case !== true || value.role_code !== 'HR_ADMIN'
+        || parameter.key !== 'case' || parameter.anchor_type !== 'CASE' || parameter.anchor_id !== null))
       || keys.has(parameter.key)) return false
     keys.add(parameter.key)
     return true
   })
 }
-function hasUniqueBindingIds(rows: UserRoleRow[]): boolean {
-  const ids = new Set<string>()
-  for (const row of rows) {
-    if (ids.has(row.binding_id!)) return false
-    ids.add(row.binding_id!)
-  }
-  return true
+function bindingSnapshotKey(row: UserRoleRow): string {
+  return `${row.binding_id}:${row.auth_version}`
 }
 function parseBindingResponse(value: unknown, userId: number): { displayName: string; expectedVersion: number; catalogVersion: number; current: UserRoleRow[]; history: UserRoleRow[] } {
   if (!isRecord(value) || !isRecord(value.user) || Object.keys(value).some((key) => !['user', 'expected_version', 'catalog_version', 'current', 'history'].includes(key))) throw new BindingDtoError()
@@ -126,7 +127,8 @@ function parseBindingResponse(value: unknown, userId: number): { displayName: st
   const current = value.current as UserRoleRow[]
   const history = value.history as UserRoleRow[]
   const allRows = [...current, ...history]
-  if (!hasUniqueBindingIds(allRows)) throw new BindingDtoError()
+  if (new Set(current.map((row) => row.binding_id)).size !== current.length
+    || new Set(allRows.map(bindingSnapshotKey)).size !== allRows.length) throw new BindingDtoError()
   return { displayName: user.display_name, expectedVersion: Number(value.expected_version), catalogVersion: Number(value.catalog_version), current, history }
 }
 function utcMillis(value: string): number | null {
@@ -243,6 +245,18 @@ function updateAnchor(index: number, parameterIndex: number, value: number | nul
   if (parameter && value !== null) parameter.anchor_id = value
   else if (parameter) parameter.anchor_id = 0
 }
+function allowsAssignedCase(binding: DraftBinding, parameter: BindingParameter): boolean {
+  return parameter.assigned_case === true
+    || (parameter.key === 'case' && props.roleChoices.some((role) => role.code === binding.role_code && role.assigned_case_parameter === parameter.key))
+}
+function updateAssignedCase(index: number, parameterIndex: number, assigned: boolean): void {
+  const parameter = draft.value[index]?.parameters[parameterIndex]
+  if (!parameter) return
+  if (assigned) parameter.assigned_case = true
+  else delete parameter.assigned_case
+  updateAnchor(index, parameterIndex, null)
+  if (assigned) parameter.anchor_id = null
+}
 function roleLabel(code: string): string {
   const role = props.roleChoices.find((item) => item.code === code)
   return role ? `${role.name}（${code}）` : code
@@ -280,7 +294,8 @@ async function save(): Promise<void> {
   if (!hasChanges.value) { error.value = '没有需要保存的授权变更。'; return }
   if (reason.value.trim().length < 3) { error.value = '请填写至少 3 个字符的变更原因。'; return }
   if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null || loadFailed.value || loading.value) { error.value = '授权数据尚未验证，请刷新后重试。'; return }
-  if (draft.value.some((item) => item.parameters.some((parameter) => !Number.isSafeInteger(parameter.anchor_id) || parameter.anchor_id <= 0))) { error.value = '请选择每项授权的业务范围。'; return }
+  if (draft.value.some((item) => item.parameters.some((parameter) => parameter.assigned_case !== true
+    && (!Number.isSafeInteger(parameter.anchor_id) || (parameter.anchor_id ?? 0) <= 0)))) { error.value = '请选择每项授权的业务范围。'; return }
   if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 YYYY-MM-DD 日期。'; return }
   if (draft.value.some((item) => {
     if (!item.valid_to || item.valid_to === '') return false
@@ -329,7 +344,18 @@ async function save(): Promise<void> {
               <strong>{{ roleLabel(binding.role_code) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
               <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
                 <div v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><DepartmentPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
-                <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><CasePicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
+                <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field">
+                  <label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label>
+                  <el-checkbox
+                    v-if="allowsAssignedCase(binding, parameter)"
+                    :model-value="parameter.assigned_case === true"
+                    :data-testid="`binding-assigned-case-${index}`"
+                    @update:model-value="updateAssignedCase(index, parameterIndex, $event === true)"
+                  >
+                    按当前待办授权
+                  </el-checkbox>
+                  <CasePicker v-if="!parameter.assigned_case" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
+                </div>
                 <div v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><PayrollRunPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
               </template>
               <BusinessField label="有效期起（UTC 日期）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="date" :data-testid="`binding-from-${index}`" /></BusinessField>
@@ -351,7 +377,7 @@ async function save(): Promise<void> {
         <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
         <ul v-else class="role-list"><li v-for="role in props.roleChoices" :key="role.code" class="role-list__item"><span>{{ roleLabel(role.code) }}</span><span v-if="role.parameter_error" class="inline-warning" :data-testid="`role-parameter-error-${role.code}`">{{ role.parameter_error }}</span><el-button link :disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null || Boolean(role.parameter_error)" :data-testid="`role-add-${role.code}`" @click="addBinding(role.code)">添加实例</el-button></li></ul>
       </section>
-      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="item.binding_id" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
+      <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="bindingSnapshotKey(item)" data-testid="role-binding-history-row">{{ roleLabel(item.role_code) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
   </FormDrawer>

@@ -379,7 +379,7 @@ final class SyncCatalogCommand extends Command
                     'parent_id' => $menu !== null ? ($directoryIds[(string) $menu['group']] ?? null) : null,
                     'route_key' => (string) $resource['route_key'],
                     'component_key' => (string) $resource['component_key'],
-                    'name_zh' => $menu !== null ? (string) $menu['label'] : $this->pageDisplayName((string) $pageCode),
+                    'name_zh' => (string) $resource['name_zh'],
                     'icon_key' => $menu !== null ? (string) $menu['icon'] : null,
                     'sort_order' => $menu !== null ? (int) $menu['order'] : $pageIndex,
                     'menu_visible' => $menu !== null,
@@ -409,6 +409,11 @@ final class SyncCatalogCommand extends Command
                 'component_key' => (string) $resource['component_key'],
                 'required_read_code' => (string) $resource['required_read_code'],
             ];
+            $localizedName = $this->localizedDefaultPageName($page, $resource);
+            if ($localizedName !== null) {
+                $changes['name_zh'] = $localizedName;
+                $dirty = true;
+            }
 
             if ($dirty) {
                 $changes['version'] = (int) $page->version + 1;
@@ -1446,7 +1451,7 @@ final class SyncCatalogCommand extends Command
                 continue;
             }
 
-            if ($this->pageCodeOwnedFields($current) !== [
+            if ($this->localizedDefaultPageName($current, $page) !== null || $this->pageCodeOwnedFields($current) !== [
                 'node_type' => (string) $page['kind'],
                 'route_key' => (string) $page['route_key'],
                 'component_key' => (string) $page['component_key'],
@@ -1829,6 +1834,19 @@ final class SyncCatalogCommand extends Command
     private function pageDisplayName(string $pageCode): string
     {
         return ucwords(str_replace(['-', '/'], ' ', $pageCode));
+    }
+
+    /** @param array<string, mixed> $resource */
+    private function localizedDefaultPageName(IamPage $page, array $resource): ?string
+    {
+        $name = (string) $resource['name_zh'];
+
+        return $page->origin === IamPage::ORIGIN_CATALOG
+            && $resource['menu'] === null
+            && $page->name_zh === $this->pageDisplayName((string) $page->page_code)
+            && $page->name_zh !== $name
+            ? $name
+            : null;
     }
 
     /**

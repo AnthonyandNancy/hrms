@@ -265,8 +265,8 @@ final class LifecycleController
             ],
             (int) ($data['page'] ?? 1),
             (int) ($data['page_size'] ?? 20),
+            $principal,
             $data['as_of'] ?? null,
-            $principal->userId(),
         ));
     }
 
@@ -275,7 +275,7 @@ final class LifecycleController
         $principal = $this->principals->resolve();
         $today = $this->businessDates->today();
         $this->assertAllows($principal, 'lifecycle.case.read', AnchorRef::company(), $today->value());
-        $data = $this->projection->detail($caseId, $principal->userId());
+        $data = $this->projection->detail($caseId, $principal);
 
         return ApiResponse::ok($data);
     }

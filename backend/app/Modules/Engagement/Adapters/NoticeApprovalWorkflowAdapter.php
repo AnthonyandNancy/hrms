@@ -104,6 +104,11 @@ final class NoticeApprovalWorkflowAdapter implements NoticeApprovalPort
         ];
     }
 
+    public function statuses(array $caseIds): array
+    {
+        return $this->cases->statusById($caseIds, 'notice');
+    }
+
     public function find(int $caseId): ?array
     {
         $case = $this->cases->find($caseId);

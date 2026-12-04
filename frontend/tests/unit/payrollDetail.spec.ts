@@ -52,6 +52,15 @@ describe('normalisePayrollLines', () => {
     expect(lines[1]?.status).toBe('FAILED')
   })
 
+  it('preserves explicit zero and leaves omitted or null amounts unavailable', () => {
+    const [line] = normalisePayrollLines([{ employment_id: 501, net_cents: 0, variance_cents: null }])
+
+    expect(line?.grossCents).toBeUndefined()
+    expect(line?.deductionsCents).toBeUndefined()
+    expect(line?.netCents).toBe(0)
+    expect(line?.varianceCents).toBeUndefined()
+  })
+
   it('returns an empty list for a missing projection', () => {
     expect(normalisePayrollLines(undefined)).toEqual([])
   })

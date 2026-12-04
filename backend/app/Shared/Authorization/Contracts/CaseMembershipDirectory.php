@@ -13,6 +13,9 @@ interface CaseMembershipDirectory
     /** Whether a case business object exists, independent of user membership. */
     public function caseExists(int $caseId): bool;
 
+    /** @return list<int> Cases at an eligible approval node with a current pending task. */
+    public function assignedApprovalCaseIds(int $userId): array;
+
     /**
      * Whether the capability is intended for a case (e.g. read/decide) and the
      * user is a current member of that case.

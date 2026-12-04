@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '5029a0e74e882795ec34eaf5c66b3472aba1050541444900e0f8d100a99d7f12',
+    'registry_digest' => '5b0578cce4d28fe4139015880b0519dfed3e7f0eae31d67e2d67350240143a95',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -13,6 +13,7 @@ return [
             'route_key' => 'account',
             'component_key' => 'account',
             'kind' => 'governance',
+            'name_zh' => '登录与账号安全',
             'required_read_code' => 'iam.session.manage',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -78,6 +79,7 @@ return [
             'route_key' => 'attendance',
             'component_key' => 'attendance/index',
             'kind' => 'workspace',
+            'name_zh' => '员工考勤',
             'required_read_code' => 'time.attendance.read',
             'menu_key' => 'menu-group-f4ba5f5964570996',
             'menu' => [
@@ -165,6 +167,7 @@ return [
             'route_key' => 'benefits',
             'component_key' => 'benefits',
             'kind' => 'governance',
+            'name_zh' => '社保公积金与福利',
             'required_read_code' => 'benefit.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -225,6 +228,7 @@ return [
             'route_key' => 'dashboard',
             'component_key' => 'dashboard/index',
             'kind' => 'workspace',
+            'name_zh' => '首页看板',
             'required_read_code' => 'reporting.dashboard.read',
             'menu_key' => 'menu-group-0853bf3c01440ea8',
             'menu' => [
@@ -245,6 +249,7 @@ return [
             'route_key' => 'employee-detail',
             'component_key' => 'hr/employees/by-id',
             'kind' => 'detail',
+            'name_zh' => '员工详情',
             'required_read_code' => 'people.employee.read',
             'menu_key' => null,
             'menu' => null,
@@ -401,6 +406,7 @@ return [
             'route_key' => 'forbidden',
             'component_key' => 'base/ForbiddenView',
             'kind' => 'base',
+            'name_zh' => '访问受限',
             'required_read_code' => 'public',
             'menu_key' => null,
             'menu' => null,
@@ -415,6 +421,7 @@ return [
             'route_key' => 'hr-contracts',
             'component_key' => 'hr/contracts/index',
             'kind' => 'workspace',
+            'name_zh' => '合同台账',
             'required_read_code' => 'people.contract.read',
             'menu_key' => 'menu-group-a88316fab089cc26',
             'menu' => [
@@ -459,6 +466,7 @@ return [
             'route_key' => 'hr-contracts-by-id',
             'component_key' => 'hr/contracts/by-id',
             'kind' => 'detail',
+            'name_zh' => '合同详情',
             'required_read_code' => 'people.contract.read',
             'menu_key' => null,
             'menu' => null,
@@ -496,6 +504,7 @@ return [
             'route_key' => 'hr-departments',
             'component_key' => 'hr/departments/index',
             'kind' => 'workspace',
+            'name_zh' => '组织架构树',
             'required_read_code' => 'org.unit.read',
             'menu_key' => 'menu-group-5635374f91ba9726',
             'menu' => [
@@ -546,6 +555,7 @@ return [
             'route_key' => 'hr-employees',
             'component_key' => 'hr/employees/index',
             'kind' => 'workspace',
+            'name_zh' => '员工列表',
             'required_read_code' => 'people.employee.read',
             'menu_key' => 'menu-group-f60282c6d68918d5',
             'menu' => [
@@ -596,6 +606,7 @@ return [
             'route_key' => 'hr-movements',
             'component_key' => 'hr/movements/index',
             'kind' => 'workspace',
+            'name_zh' => '异动列表',
             'required_read_code' => 'lifecycle.case.read',
             'menu_key' => 'menu-group-f60282c6d68918d5',
             'menu' => [
@@ -666,6 +677,7 @@ return [
             'route_key' => 'hr-movements-by-id',
             'component_key' => 'hr/movements/by-id',
             'kind' => 'detail',
+            'name_zh' => '异动详情',
             'required_read_code' => 'lifecycle.case.read',
             'menu_key' => null,
             'menu' => null,
@@ -681,6 +693,7 @@ return [
             'route_key' => 'hr-positions',
             'component_key' => 'hr/positions/index',
             'kind' => 'workspace',
+            'name_zh' => '岗位目录',
             'required_read_code' => 'org.position.read',
             'menu_key' => 'menu-group-71fbda0312128420',
             'menu' => [
@@ -731,6 +744,7 @@ return [
             'route_key' => 'leave',
             'component_key' => 'leave/index',
             'kind' => 'workspace',
+            'name_zh' => '请假管理',
             'required_read_code' => 'time.leave.read',
             'menu_key' => 'menu-group-0fd48c54661913df',
             'menu' => [
@@ -812,6 +826,7 @@ return [
             'route_key' => 'login',
             'component_key' => 'base/LoginView',
             'kind' => 'base',
+            'name_zh' => '登录',
             'required_read_code' => 'public',
             'menu_key' => null,
             'menu' => null,
@@ -826,6 +841,7 @@ return [
             'route_key' => 'not-found',
             'component_key' => 'base/NotFoundView',
             'kind' => 'base',
+            'name_zh' => '页面不存在',
             'required_read_code' => 'public',
             'menu_key' => null,
             'menu' => null,
@@ -840,6 +856,7 @@ return [
             'route_key' => 'notices',
             'component_key' => 'notices/index',
             'kind' => 'workspace',
+            'name_zh' => '公告列表',
             'required_read_code' => 'engagement.notice.read',
             'menu_key' => 'menu-group-f6c1ea9591de8b37',
             'menu' => [
@@ -968,6 +985,7 @@ return [
             'route_key' => 'notifications',
             'component_key' => 'notifications',
             'kind' => 'governance',
+            'name_zh' => '消息与通知中心',
             'required_read_code' => 'notification.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1004,6 +1022,7 @@ return [
             'route_key' => 'overtime',
             'component_key' => 'overtime/index',
             'kind' => 'workspace',
+            'name_zh' => '加班管理',
             'required_read_code' => 'time.overtime.read',
             'menu_key' => 'menu-group-cf89a18a21ce0b27',
             'menu' => [
@@ -1071,6 +1090,7 @@ return [
             'route_key' => 'payroll',
             'component_key' => 'payroll/workspace',
             'kind' => 'workspace',
+            'name_zh' => '薪资概览',
             'required_read_code' => 'payroll.run.read',
             'menu_key' => 'menu-group-81a6855ccf0025ef',
             'menu' => [
@@ -1178,6 +1198,7 @@ return [
             'route_key' => 'payroll-run-detail',
             'component_key' => 'payroll/runs/by-id',
             'kind' => 'detail',
+            'name_zh' => '工资批次详情',
             'required_read_code' => 'payroll.run.read',
             'menu_key' => null,
             'menu' => null,
@@ -1280,6 +1301,7 @@ return [
             'route_key' => 'performance',
             'component_key' => 'performance/index',
             'kind' => 'workspace',
+            'name_zh' => '绩效周期',
             'required_read_code' => 'performance.cycle.read',
             'menu_key' => 'menu-group-c43daa1f17a2e7af',
             'menu' => [
@@ -1337,6 +1359,7 @@ return [
             'route_key' => 'performance-cycle-detail',
             'component_key' => 'performance/cycles/by-id',
             'kind' => 'detail',
+            'name_zh' => '绩效周期详情',
             'required_read_code' => 'performance.cycle.read',
             'menu_key' => null,
             'menu' => null,
@@ -1373,6 +1396,7 @@ return [
             'route_key' => 'recruitment-candidates',
             'component_key' => 'recruitment/candidates/index',
             'kind' => 'workspace',
+            'name_zh' => '候选人列表',
             'required_read_code' => 'recruitment.candidate.read',
             'menu_key' => 'menu-group-ea62aaa5589f6e5d',
             'menu' => [
@@ -1443,6 +1467,7 @@ return [
             'route_key' => 'recruitment-candidates-by-id',
             'component_key' => 'recruitment/candidates/by-id',
             'kind' => 'detail',
+            'name_zh' => '候选人详情',
             'required_read_code' => 'recruitment.candidate.read',
             'menu_key' => null,
             'menu' => null,
@@ -1479,6 +1504,7 @@ return [
             'route_key' => 'recruitment-requests',
             'component_key' => 'recruitment/requests/index',
             'kind' => 'workspace',
+            'name_zh' => '招聘需求列表',
             'required_read_code' => 'recruitment.requisition.read',
             'menu_key' => 'menu-group-e8e3a9f93f1f3cd8',
             'menu' => [
@@ -1532,6 +1558,7 @@ return [
             'route_key' => 'reports',
             'component_key' => 'reports/index',
             'kind' => 'workspace',
+            'name_zh' => '报表目录',
             'required_read_code' => 'reporting.report.read',
             'menu_key' => 'menu-group-81921395adbe0a05',
             'menu' => [
@@ -1567,6 +1594,7 @@ return [
             'route_key' => 'system-audit',
             'component_key' => 'system/system-audit',
             'kind' => 'governance',
+            'name_zh' => '日志审计与运维',
             'required_read_code' => 'iam.audit.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1625,6 +1653,7 @@ return [
             'route_key' => 'system-pages',
             'component_key' => 'system/system-pages',
             'kind' => 'governance',
+            'name_zh' => '页面管理',
             'required_read_code' => 'iam.page.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1698,6 +1727,7 @@ return [
             'route_key' => 'system-permissions',
             'component_key' => 'system/system-permissions',
             'kind' => 'governance',
+            'name_zh' => '权限管理',
             'required_read_code' => 'iam.permission.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1763,6 +1793,7 @@ return [
             'route_key' => 'system-roles',
             'component_key' => 'system/system-roles',
             'kind' => 'governance',
+            'name_zh' => '角色管理',
             'required_read_code' => 'iam.role.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1846,6 +1877,7 @@ return [
             'route_key' => 'system-settings',
             'component_key' => 'system/system-settings',
             'kind' => 'governance',
+            'name_zh' => '公司设置',
             'required_read_code' => 'platform.settings.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1907,6 +1939,7 @@ return [
             'route_key' => 'system-users',
             'component_key' => 'system/system-users',
             'kind' => 'governance',
+            'name_zh' => '用户管理',
             'required_read_code' => 'iam.user.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -1981,6 +2014,7 @@ return [
             'route_key' => 'training',
             'component_key' => 'training/index',
             'kind' => 'workspace',
+            'name_zh' => '培训计划',
             'required_read_code' => 'training.program.read',
             'menu_key' => 'menu-group-a9a72d3eb2261a6a',
             'menu' => [
@@ -2107,6 +2141,7 @@ return [
             'route_key' => 'travel',
             'component_key' => 'travel/index',
             'kind' => 'workspace',
+            'name_zh' => '出差管理',
             'required_read_code' => 'time.travel.read',
             'menu_key' => 'menu-group-0bda9371ce1a6ec6',
             'menu' => [
@@ -2174,6 +2209,7 @@ return [
             'route_key' => 'workflow',
             'component_key' => 'workflow',
             'kind' => 'governance',
+            'name_zh' => '审批流程中心',
             'required_read_code' => 'workflow.case.read',
             'menu_key' => 'menu-group-848b1b96e1e8429b',
             'menu' => [
@@ -2226,6 +2262,7 @@ return [
             'route_key' => 'workflow-case-detail',
             'component_key' => 'workflow/cases/by-id',
             'kind' => 'detail',
+            'name_zh' => '审批案例详情',
             'required_read_code' => 'workflow.case.read',
             'menu_key' => null,
             'menu' => null,
@@ -2241,6 +2278,7 @@ return [
             'route_key' => 'workspace',
             'component_key' => 'base/WorkspaceView',
             'kind' => 'base',
+            'name_zh' => '人事工作台',
             'required_read_code' => 'iam.session.manage',
             'menu_key' => null,
             'menu' => null,

@@ -1,5 +1,5 @@
-import axios, { AxiosError, type AxiosInstance } from 'axios'
-import { ApiError } from '@/api/errors'
+import axios, { type AxiosInstance } from 'axios'
+import { translateHttpError } from '@/api/errors'
 import type { ApiEnvelope } from '@/api/contracts'
 import { useSessionStore } from '@/stores/session'
 
@@ -48,35 +48,12 @@ function apiPath(path: string): string {
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
 }
 
-function translate(error: unknown): never {
-  if (error instanceof ApiError) throw error
-  const axiosError = error as AxiosError<{
-    code?: string
-    message?: string
-    data?: { reason?: string; fields?: Record<string, string[]> }
-    request_id?: string
-  }>
-
-  if (!axiosError.response) {
-    throw new ApiError('NETWORK_ERROR', '网络连接失败', { status: 0 })
-  }
-
-  const body = axiosError.response.data
-  const code = body?.code ?? (axiosError.response.status === 403 ? 'FORBIDDEN' : 'INTERNAL')
-  throw new ApiError(code as ApiError['code'], body?.message ?? '请求未完成', {
-    status: axiosError.response.status,
-    requestId: body?.request_id ?? null,
-    fieldErrors: body?.data?.fields ?? {},
-    details: body?.data ?? {},
-  })
-}
-
 export async function resourceGet<T = unknown>(path: string, params?: Record<string, unknown>): Promise<T> {
   try {
     const response = await http().get<ApiEnvelope<T>>(apiPath(path), { params })
     return response.data.data
   } catch (error) {
-    translate(error)
+    translateHttpError(error)
   }
 }
 
@@ -99,7 +76,7 @@ export async function resourcePost<T = unknown>(
     const response = await http().post<ApiEnvelope<T>>(apiPath(path), body ?? {}, { headers })
     return response.data.data
   } catch (error) {
-    translate(error)
+    translateHttpError(error)
   }
 }
 
@@ -115,7 +92,7 @@ export async function resourcePatch<T = unknown>(
     const response = await http().patch<ApiEnvelope<T>>(apiPath(path), body ?? {}, { headers })
     return response.data.data
   } catch (error) {
-    translate(error)
+    translateHttpError(error)
   }
 }
 
@@ -131,7 +108,7 @@ export async function resourcePut<T = unknown>(
     const response = await http().put<ApiEnvelope<T>>(apiPath(path), body ?? {}, { headers })
     return response.data.data
   } catch (error) {
-    translate(error)
+    translateHttpError(error)
   }
 }
 
@@ -149,7 +126,7 @@ export async function resourceDelete<T = unknown>(
     })
     return response.data.data
   } catch (error) {
-    translate(error)
+    translateHttpError(error)
   }
 }
 

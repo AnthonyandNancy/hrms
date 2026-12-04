@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
@@ -19,6 +20,7 @@ final class IamAssigneeDirectory implements AssigneeDirectory
         private readonly EmploymentManagerDirectory $managers,
         private readonly UserAudienceDirectory $users,
         private readonly Clock $clock,
+        private readonly AssignedCaseAuthority $assignedCases,
     ) {}
 
     public function managerUserIdForSubject(string $subjectType, int $subjectId, string $businessDate): ?int
@@ -43,14 +45,15 @@ final class IamAssigneeDirectory implements AssigneeDirectory
     /**
      * @return list<int>
      */
-    public function userIdsWithRole(string $roleCode, string $businessDate): array
+    public function userIdsWithRole(string $roleCode, string $businessDate, ?int $assignedApprovalCaseId = null): array
     {
-        // Workflow persists its own business date, but IAM role membership is
-        // always qualified by the deployed server UTC authorization date.
-        return $this->users->userIdsWithRoles(
-            [$roleCode],
-            $this->clock->now()->utc()->toDateString(),
-        );
+        // IAM membership follows the UTC authorization day.
+        $date = $this->clock->now()->utc()->toDateString();
+        if ($roleCode === AssignedCaseAuthority::ROLE && $assignedApprovalCaseId !== null) {
+            return $this->assignedCases->candidateIds($assignedApprovalCaseId, $date);
+        }
+
+        return $this->users->userIdsWithRoles([$roleCode], $date);
     }
 
     /**

@@ -153,7 +153,7 @@ export type EmployeeDetail = DirectoryEmployee & {
   address: MaskedFieldValue
   bankAccount: MaskedFieldValue
   assignments: EmployeeAssignment[]
-  contract: EmployeeContractSummary
+  contract: EmployeeContractSummary | null
   timeline: TimelineEvent[]
   fieldAccessNote: string
 }
@@ -408,10 +408,10 @@ export type PayrollLine = {
   employeeName: string
   employeeNo: string
   orgName: string
-  grossCents: number
-  deductionsCents: number
-  netCents: number
-  varianceCents: number
+  grossCents?: number
+  deductionsCents?: number
+  netCents?: number
+  varianceCents?: number
   status: 'OK' | 'REVIEW' | 'FAILED'
 }
 
@@ -470,6 +470,7 @@ export type AdminUser = {
   employmentNo: string
   orgName: string
   roles: string[]
+  isPrivileged: boolean
   status: 'ACTIVE' | 'SUSPENDED' | 'LOCKED'
   mfaEnabled: boolean
   lastLoginAt: string | null

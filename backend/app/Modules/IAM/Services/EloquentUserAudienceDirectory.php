@@ -62,7 +62,7 @@ final class EloquentUserAudienceDirectory implements UserAudienceDirectory
     /**
      * @return Builder<UserRole>
      */
-    private function activeRoleBindings(string $utcDate): Builder
+    public function activeRoleBindings(string $utcDate): Builder
     {
         return UserRole::query()
             ->join('users', 'users.id', '=', 'user_roles.user_id')

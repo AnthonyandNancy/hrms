@@ -641,6 +641,31 @@ describe('MovementWorkspacePage', () => {
 })
 
 describe('MovementFormDrawer', () => {
+  it('submits a complete onboarding form and puts nested server errors beside the field', async () => {
+    const { wrapper } = await mountDrawer({ allowedKinds: ['onboarding'] })
+    await flushPromises()
+    setDomValue('movement-person-name', 'Synthetic onboarding employee')
+    setDomValue('movement-employee-no', 'SYNTH-ONBOARDING-01')
+    setDomValue('movement-effective-date', '2027-01-02')
+    setDomValue('movement-work-location', 'Synthetic plant')
+    wrapper.findComponent({ name: 'DepartmentPicker' }).vm.$emit('update:modelValue', 4)
+    await flushPromises()
+
+    resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
+      fieldErrors: { 'terms.work_location': ['请选择有效工作地点。'] },
+    }))
+    await wrapper.get('[data-testid="movement-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/lifecycle/onboarding',
+      expect.objectContaining({ employee_no: 'SYNTH-ONBOARDING-01', submit: true }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect(document.querySelector('[data-testid="movement-work-location"]')?.closest('.el-form-item')?.textContent)
+      .toContain('请选择有效工作地点。')
+    wrapper.unmount()
+  })
   it('creates a transfer draft with the real contract and keeps 422 field errors inline', async () => {
     resource.post.mockRejectedValueOnce(
       new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {

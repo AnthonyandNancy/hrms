@@ -259,6 +259,33 @@ describe('workflow center four views', () => {
 })
 
 describe('workflow case detail', () => {
+  it.each([true, false])('uses live case decision authority %s ahead of session capabilities', async (canDecide) => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/cases/71') {
+        return Promise.resolve(workflowCase({
+          decision_context: {
+            is_awaiting_me: true,
+            can_admin_override: false,
+            requires_reason: false,
+            can_decide: canDecide,
+          },
+        }))
+      }
+      if (path === '/v1/cases/71/timeline') return Promise.resolve(timeline())
+      return Promise.resolve(null)
+    })
+
+    const wrapper = await mountPage(
+      WorkflowCaseDetailPage,
+      canDecide ? ['workflow.case.read'] : ['workflow.case.read', 'workflow.case.decide'],
+      '/workflow/cases/71',
+      { props: { caseId: '71' } },
+    )
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="workflow-decision-context"]').exists()).toBe(canDecide)
+  })
+
   it('shows server display names, decision context and the Chinese current node', async () => {
     resource.get.mockImplementation((path: string) => {
       if (path === '/v1/cases/71') return Promise.resolve(workflowCase())
