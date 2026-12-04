@@ -295,9 +295,9 @@ onBeforeUnmount(() => {
 
     <aside class="sidebar" :class="{ 'sidebar--open': app.mobileNavOpen }" aria-label="主导航">
       <div class="sidebar__brand">
-        <span class="sidebar__mark" aria-hidden="true">澄</span>
+        <span class="sidebar__mark" aria-hidden="true">菁</span>
         <span class="sidebar__brand-copy">
-          <span class="sidebar__name">澄明 HR</span>
+          <span class="sidebar__name">菁禾包装 HR</span>
           <span class="sidebar__tenant">{{ companyLabel }}</span>
         </span>
         <el-button
@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
           <el-icon aria-hidden="true"><Menu /></el-icon>
         </el-button>
         <div class="topbar__context">
-          <p class="topbar__eyebrow">澄明科技 · 人力资源</p>
+          <p class="topbar__eyebrow">菁禾包装 · 人力资源</p>
           <span class="topbar__title">{{ pageTitle }}</span>
         </div>
         <div class="topbar__spacer" />
@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
       </main>
 
       <footer class="app-footer">
-        <span>澄明科技 HRMS</span>
+        <span>菁禾包装 HRMS</span>
         <span>审计与导出操作会记录操作者、目的与时间</span>
         <span data-testid="build-sha" class="mono">构建 {{ buildSha }}</span>
       </footer>
