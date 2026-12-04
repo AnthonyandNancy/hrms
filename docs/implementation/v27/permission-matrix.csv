@@ -460,7 +460,7 @@ API,POST /v1/engagement/notices/{notice}/decision,POST,POST /v1/engagement/notic
 API,POST /v1/engagement/notices/{notice}/publish,POST,POST /v1/engagement/notices/{notice}/publish,engagement.notice.publish,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 API,POST /v1/engagement/notices/{notice}/remind,POST,POST /v1/engagement/notices/{notice}/remind,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 API,POST /v1/engagement/notices/{notice}/restore,POST,POST /v1/engagement/notices/{notice}/restore,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
-API,POST /v1/engagement/notices/{notice}/retract,POST,POST /v1/engagement/notices/{notice}/retract,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
+API,POST /v1/engagement/notices/{notice}/retract,POST,POST /v1/engagement/notices/{notice}/retract,engagement.notice.publish,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 API,POST /v1/engagement/notices/{notice}/submit,POST,POST /v1/engagement/notices/{notice}/submit,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 API,POST /v1/engagement/notices/audience-preview,POST,POST /v1/engagement/notices/audience-preview,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 API,POST /v1/engagement/notifications/{notification}/read,POST,POST /v1/engagement/notifications/{notification}/read,notification.read,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
@@ -740,7 +740,7 @@ SERVICE_API,POST /v1/employments/{employment_id}/documents,POST,POST /v1/employm
 SERVICE_API,POST /v1/employments/{employment_id}/terms,POST,POST /v1/employments/{employment_id}/terms,people.contract.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P2_SENSITIVE,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_API,POST /v1/employments/{employment_id}/transfer,POST,POST /v1/employments/{employment_id}/transfer,people.employee.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P2_SENSITIVE,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_API,POST /v1/engagement/notices/{notice}/acknowledge,POST,POST /v1/engagement/notices/{notice}/acknowledge,engagement.notice.read,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
-SERVICE_API,POST /v1/engagement/notices/{notice}/retract,POST,POST /v1/engagement/notices/{notice}/retract,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
+SERVICE_API,POST /v1/engagement/notices/{notice}/retract,POST,POST /v1/engagement/notices/{notice}/retract,engagement.notice.publish,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_API,POST /v1/engagement/notifications/{notification}/read,POST,POST /v1/engagement/notifications/{notification}/read,notification.read,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_API,POST /v1/leave/requests,POST,POST /v1/leave/requests,time.leave.request,SELF,P0_PUBLIC,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_API,POST /v1/leave/requests/{caseId}/cancel,POST,POST /v1/leave/requests/{caseId}/cancel,time.leave.request.cancel,SELF,P0_PUBLIC,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
@@ -820,7 +820,7 @@ SERVICE_ACTION,deleteDocument,deleteDocument,DELETE /v1/documents/{document_id},
 SERVICE_ACTION,deleteMenuOverride,deleteMenuOverride,DELETE /v1/system/menus/{page_code},iam.menu.manage,COMPANY,P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,dispatchNotification,dispatchNotification,POST /v1/notifications/dispatch,notification.delivery.manage,COMPANY,P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,engagementNoticesAcknowledge,engagementNoticesAcknowledge,POST /v1/engagement/notices/{notice}/acknowledge,engagement.notice.read,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
-SERVICE_ACTION,engagementNoticesRetract,engagementNoticesRetract,POST /v1/engagement/notices/{notice}/retract,engagement.notice.manage,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
+SERVICE_ACTION,engagementNoticesRetract,engagementNoticesRetract,POST /v1/engagement/notices/{notice}/retract,engagement.notice.publish,"ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,engagementNotificationsRead,engagementNotificationsRead,POST /v1/engagement/notifications/{notification}/read,notification.read,"SELF,MANAGED,ORG_UNIT,ORG_SUBTREE,COMPANY",P1_INTERNAL,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,leaveRequestsCancelAlias,leaveRequestsCancelAlias,POST /v1/leave/requests/{caseId}/cancel,time.leave.request.cancel,SELF,P0_PUBLIC,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED
 SERVICE_ACTION,leaveRequestsStoreAlias,leaveRequestsStoreAlias,POST /v1/leave/requests,time.leave.request,SELF,P0_PUBLIC,,PRESERVE_COMPILED_CONTRACT,REVIEW_REQUIRED

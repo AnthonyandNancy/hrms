@@ -76,6 +76,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     body: ['合成公告摘要。', '合成公告正文。'],
     status: 'DRAFT',
     storedStatus: 'DRAFT',
+    trashed: false,
     audience: 'ALL',
     audienceLabel: '全体员工',
     orgUnitIds: [],

@@ -47,6 +47,72 @@ final class NoticeTrashLifecycleTest extends PeopleTestCase
         $this->assertSame(0, NoticeAcknowledgement::query()->count());
     }
 
+    public function test_trashed_draft_cannot_be_submitted_decided_published_retracted_archived_or_reminded(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->app->instance(\App\Modules\Engagement\Contracts\NoticeApprovalPort::class, new class implements \App\Modules\Engagement\Contracts\NoticeApprovalPort
+        {
+            public function ensureTemplate(): void {}
+
+            public function open(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, string $title, int $audienceCount, array $recipientUserIds, string $businessDate): array
+            {
+                return ['case_id' => 6001, 'case_no' => 'CASE-6001', 'status' => 'SUBMITTED'];
+            }
+
+            public function decide(\App\Modules\Workflow\Contracts\WorkflowPrincipal $principal, int $noticeId, int $caseId, string $action, string $comment, string $businessDate): array
+            {
+                return ['case_id' => 6001, 'case_status' => 'APPROVED', 'effect_status' => 'NONE'];
+            }
+
+            public function find(int $caseId): array
+            {
+                return ['status' => 'APPROVED', 'payload' => []];
+            }
+        });
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+
+        $noticeId = (int) $this->postJson('/v1/engagement/notices', [
+            'title' => 'Trashed lifecycle guard',
+            'body' => 'Trashed drafts must not escape into approval or publication.',
+            'audience' => 'ALL',
+            'requiresAck' => false,
+        ])->assertCreated()->json('data.id');
+
+        $this->deleteJson("/v1/engagement/notices/{$noticeId}", ['reason' => 'Synthetic trash guard'])
+            ->assertOk();
+
+        $aggregate = NoticeAggregate::query()->whereKey($noticeId)->firstOrFail();
+        $this->assertNotNull($aggregate->trashed_at);
+
+        $this->postJson("/v1/engagement/notices/{$noticeId}/submit", [])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/decision", ['action' => 'APPROVE'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/publish", [])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/retract", [])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/archive", ['reason' => 'Synthetic trash archive'])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+        $this->postJson("/v1/engagement/notices/{$noticeId}/remind", [])
+            ->assertStatus(409)
+            ->assertJsonPath('data.reason', 'NOTICE_TRASHED');
+
+        $this->assertSame(Notice::STATUS_DRAFT, (string) Notice::query()->whereKey($noticeId)->value('status'));
+        $this->assertSame(0, NoticeAudienceSnapshot::query()->count());
+        $this->assertSame(0, NoticeAcknowledgement::query()->count());
+
+        // Restore-trash is the only lifecycle command that succeeds on trash.
+        $this->postJson("/v1/engagement/notices/{$noticeId}/restore-trash")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'DRAFT');
+    }
+
     public function test_published_notice_cannot_be_trashed(): void
     {
         $fixture = $this->workforceFixture();

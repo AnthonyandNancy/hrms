@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { browserFetch, idempotency } from './support/sessionApi'
 
 /**
  * Real-backend notice lifecycle journey.
@@ -10,47 +11,6 @@ import { expect, test } from '@playwright/test'
  */
 const PASSWORD = process.env.HRMS_DEMO_PASSWORD ?? process.env.DEMO_SEED_PASSWORD ?? ''
 const TITLE = `notice-lifecycle-${Date.now()}`
-
-type ApiResult = { status: number; body: Record<string, unknown> }
-
-async function browserFetch(
-  page: import('@playwright/test').Page,
-  method: string,
-  path: string,
-  data?: unknown,
-  key?: string,
-): Promise<ApiResult> {
-  return page.evaluate(async ({ method, path, data, key }) => {
-    const csrfResponse = await fetch('/v1/auth/csrf', {
-      headers: { Accept: 'application/json' },
-      credentials: 'include',
-    })
-    const csrfBody = await csrfResponse.json() as { data?: { csrf_token?: string } }
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      'X-CSRF-Token': String(csrfBody.data?.csrf_token ?? ''),
-    }
-    if (key !== undefined) headers['Idempotency-Key'] = key
-    const response = await fetch(path, {
-      method,
-      credentials: 'include',
-      headers,
-      body: data === undefined ? undefined : JSON.stringify(data),
-    })
-    const text = await response.text()
-    let body: Record<string, unknown> = {}
-    try {
-      body = text === '' ? {} : JSON.parse(text) as Record<string, unknown>
-    } catch {
-      body = { raw: text }
-    }
-    return { status: response.status, body }
-  }, { method, path, data, key })
-}
-
-const idempotency = (label: string): string =>
-  `${label}-${Date.now()}-${Math.random().toString(16).slice(2)}`
 
 test.describe('@real notice lifecycle', () => {
   test.skip(PASSWORD === '', 'HRMS_DEMO_PASSWORD or DEMO_SEED_PASSWORD is required.')
@@ -116,6 +76,21 @@ test.describe('@real notice lifecycle', () => {
     const managedRow = (((managed.body.data ?? {}) as { items: Array<{ id: number; status: string }> }).items)
       .find((row) => row.id === draft.id)
     expect(managedRow?.status).toBe('DRAFT')
+
+    const keyword = await browserFetch(
+      page,
+      'GET',
+      `/v1/engagement/notices?filter=managed&q=${encodeURIComponent(editedTitle)}&page=1&page_size=1`,
+    )
+    expect(keyword.status, JSON.stringify(keyword.body)).toBe(200)
+    const keywordData = (keyword.body.data ?? {}) as { items: Array<{ id: number }>; total: number }
+    expect(keywordData.total).toBeGreaterThanOrEqual(1)
+    expect(keywordData.items.map((row) => row.id)).toContain(draft.id)
+
+    const statusFiltered = await browserFetch(page, 'GET', '/v1/engagement/notices?filter=managed&status=DRAFT')
+    expect(statusFiltered.status, JSON.stringify(statusFiltered.body)).toBe(200)
+    expect((((statusFiltered.body.data ?? {}) as { items: Array<{ id: number; status: string }> }).items)
+      .every((row) => row.status === 'DRAFT')).toBe(true)
 
     const archived = await browserFetch(page, 'POST', `/v1/engagement/notices/${draft.id}/archive`, {
       reason: 'Synthetic lifecycle archive',

@@ -9378,8 +9378,12 @@ export interface components {
             title: string;
             summary: string;
             body: string[];
+            /** @description Effective lifecycle status; Workflow approval may override the stored cache. */
             status: string;
+            /** @description Last lifecycle status written to the notice row; diagnostic only. */
             storedStatus?: string;
+            /** @description True when the aggregate is in recoverable trash. */
+            trashed?: boolean;
             audience: string;
             audienceLabel: string;
             orgUnitIds: number[];
@@ -15246,6 +15250,8 @@ export interface operations {
         parameters: {
             query?: {
                 filter?: "all" | "unread" | "acknowledged" | "managed" | "trash";
+                status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "PUBLISHED" | "RETRACTED" | "ARCHIVED";
+                q?: string;
                 page?: number;
                 page_size?: number;
             };

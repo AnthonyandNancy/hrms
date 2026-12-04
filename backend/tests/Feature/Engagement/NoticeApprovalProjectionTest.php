@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Engagement;
 
 use App\Modules\Engagement\Models\Notice;
+use App\Modules\Engagement\Models\NoticeAggregate;
 use App\Modules\Engagement\Services\NoticeGovernanceService;
 use App\Modules\Workflow\Contracts\CaseDecisionPort;
 use App\Modules\Workflow\Contracts\WorkflowPrincipal;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\EngagementFixture;
 use Tests\Support\PeopleTestCase;
 
@@ -67,5 +69,119 @@ final class NoticeApprovalProjectionTest extends PeopleTestCase
         $this->assertSame('APPROVED', $payload[0]['status']);
         $this->assertSame('PENDING_APPROVAL', $payload[0]['storedStatus']);
         $this->assertSame('PENDING_APPROVAL', (string) $notice->refresh()->status);
+
+        $this->getJson('/v1/engagement/notices/'.(int) $notice->id)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'APPROVED')
+            ->assertJsonPath('data.storedStatus', 'PENDING_APPROVAL');
+
+        $this->getJson('/v1/engagement/notices?filter=managed')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.status', 'APPROVED')
+            ->assertJsonPath('data.items.0.storedStatus', 'PENDING_APPROVAL');
+    }
+
+    public function test_keyword_and_status_filters_are_applied_before_pagination(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+
+        Notice::query()->create([
+            'title' => 'Unrelated published notice',
+            'body' => 'Synthetic unrelated body.',
+            'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
+            'publish_at' => '2026-11-22 00:00:00',
+            'created_by' => $fixture['manager_id'],
+            'status' => Notice::STATUS_PUBLISHED,
+            'requires_ack' => false,
+            'audience_count' => 1,
+        ]);
+        $target = Notice::query()->create([
+            'title' => 'Unique sentinel keyword',
+            'body' => 'Synthetic body carrying the unique sentinel keyword.',
+            'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
+            'publish_at' => '2026-11-21 00:00:00',
+            'created_by' => $fixture['manager_id'],
+            'status' => Notice::STATUS_PUBLISHED,
+            'requires_ack' => false,
+            'audience_count' => 1,
+        ]);
+
+        $this->getJson('/v1/engagement/notices?filter=managed&q=sentinel&page=1&page_size=1')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.id', (int) $target->id);
+
+        $draft = Notice::query()->create([
+            'title' => 'Synthetic draft status filter',
+            'body' => 'Synthetic draft body.',
+            'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
+            'publish_at' => '2026-11-23 00:00:00',
+            'created_by' => $fixture['manager_id'],
+            'status' => Notice::STATUS_DRAFT,
+            'requires_ack' => false,
+            'audience_count' => 1,
+        ]);
+
+        $this->getJson('/v1/engagement/notices?filter=managed&status=DRAFT')
+            ->assertOk()
+            ->assertJsonPath('data.total', 1)
+            ->assertJsonPath('data.items.0.id', (int) $draft->id);
+    }
+
+    public function test_revision_history_reports_each_revisions_own_acknowledgement_facts(): void
+    {
+        $fixture = $this->workforceFixture();
+        $this->actAs($fixture['manager_id'], $fixture['employment_a_id']);
+
+        $first = Notice::query()->create([
+            'title' => 'Revision one acknowledgement facts',
+            'body' => 'Synthetic first revision body.',
+            'audience_json' => ['type' => 'ALL', 'label' => 'All employees'],
+            'publish_at' => '2026-11-21 00:00:00',
+            'retract_at' => '2026-11-22 00:00:00',
+            'created_by' => $fixture['manager_id'],
+            'status' => Notice::STATUS_RETRACTED,
+            'requires_ack' => true,
+            'audience_count' => 2,
+        ]);
+        DB::table('notice_acknowledgements')->insert([
+            ['notice_id' => (int) $first->id, 'user_id' => $fixture['user_a_id'], 'acknowledged_at' => '2026-11-21 01:00:00'],
+            ['notice_id' => (int) $first->id, 'user_id' => $fixture['user_b_id'], 'acknowledged_at' => '2026-11-21 02:00:00'],
+        ]);
+
+        $aggregate = NoticeAggregate::query()->whereKey((int) $first->aggregate_id)->firstOrFail();
+        $second = Notice::query()->create([
+            'title' => 'Revision two acknowledgement facts',
+            'body' => 'Synthetic second revision body.',
+            'audience_json' => ['type' => 'ORG', 'label' => 'Org A', 'org_unit_ids' => [$fixture['org_a_id']]],
+            'publish_at' => '2026-11-23 00:00:00',
+            'created_by' => $fixture['manager_id'],
+            'status' => Notice::STATUS_DRAFT,
+            'requires_ack' => false,
+            'audience_count' => 1,
+            'aggregate_id' => (int) $aggregate->id,
+            'revision_no' => 2,
+            'previous_revision_id' => (int) $first->id,
+        ]);
+        $aggregate->forceFill(['current_revision_id' => (int) $second->id])->save();
+
+        $history = $this->getJson('/v1/engagement/notices/'.(int) $second->id.'/revisions')
+            ->assertOk()
+            ->json('data.items');
+
+        $this->assertCount(2, $history);
+        $this->assertSame((int) $second->id, (int) $history[0]['id']);
+        $this->assertSame(0, (int) $history[0]['acknowledgementCount']);
+        $this->assertSame((int) $first->id, (int) $history[1]['id']);
+        $this->assertSame(2, (int) $history[1]['acknowledgementCount']);
+        $this->assertSame(['Synthetic first revision body.'], $history[1]['body']);
+        $this->assertSame('ALL', $history[1]['audience']);
+        $this->assertTrue((bool) $history[1]['trashed'] === false);
+        $this->assertFalse((bool) $history[1]['is_current']);
+
+        $this->getJson('/v1/engagement/notices/'.(int) $second->id)
+            ->assertOk()
+            ->assertJsonPath('data.acknowledgementCount', 0);
     }
 }

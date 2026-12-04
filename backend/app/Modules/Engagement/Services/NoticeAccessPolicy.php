@@ -75,6 +75,58 @@ final class NoticeAccessPolicy
     }
 
     /**
+     * Object scope for publish-class actions. This answers "may this principal
+     * act on this notice?" without requiring the authoring capability. Route
+     * capability, MFA and object scope remain independent decisions.
+     */
+    public function canPublish(Principal $principal, Notice $notice, string $businessDate): bool
+    {
+        if ((int) $notice->created_by === $principal->userId()) {
+            return true;
+        }
+
+        return $this->canPublishAudience($principal, (array) $notice->audience_json, $businessDate);
+    }
+
+    /**
+     * @param  array<string, mixed>  $audience
+     */
+    public function canPublishAudience(Principal $principal, array $audience, string $businessDate): bool
+    {
+        $iamDate = $this->iamAuthorizationDate();
+        $employmentId = $principal->employmentId()
+            ?? $this->people->employmentForUser($principal->userId());
+        $snapshot = $employmentId !== null
+            ? $this->people->employmentSnapshot($employmentId, $businessDate)
+            : null;
+
+        if ($snapshot !== null
+            && $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::company(), $iamDate)) {
+            return true;
+        }
+
+        $orgIds = array_map(static fn (mixed $id): int => (int) $id, (array) ($audience['org_unit_ids'] ?? []));
+
+        foreach (array_values(array_unique($orgIds)) as $orgId) {
+            if ($orgId <= 0) {
+                continue;
+            }
+
+            if ($this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgUnit($orgId), $iamDate)
+                || $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgSubtree($orgId), $iamDate)) {
+                return true;
+            }
+        }
+
+        if ($snapshot?->orgUnitId !== null
+            && $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::orgUnit((int) $snapshot->orgUnitId), $iamDate)) {
+            return true;
+        }
+
+        return $this->authorizer->allows($principal, 'engagement.notice.publish', AnchorRef::self(), $iamDate);
+    }
+
+    /**
      * The audience snapshot is frozen at publication, but it is not a blank
      * cheque: the principal must still be a recorded recipient and still match
      * the current live target. This makes old links die after a retraction,

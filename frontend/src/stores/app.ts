@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { DashboardData, Notice } from '@/api/contracts'
 import { getApi } from '@/api'
+import { listNotices as listResourceNotices } from '@/modules/reporting/components/noticeApi'
 import { useSessionStore } from '@/stores/session'
 
 /**
@@ -35,13 +36,13 @@ export const useAppStore = defineStore('app', () => {
       const [dashboard, unread] = await Promise.all([
         api.dashboard.getDashboard(),
         session.can('engagement.notice.read')
-          ? api.notices.listNotices('unread')
-          : Promise.resolve([]),
+          ? listResourceNotices({ filter: 'unread', page: 1, pageSize: 100 })
+          : Promise.resolve({ items: [], total: 0, page: 1, pageSize: 100, partial: false, partialReason: null }),
       ])
       dashboardCache.value = dashboard
-      notices.value = unread
+      notices.value = unread.items as unknown as Notice[]
       pendingApprovalCount.value = dashboard.metrics.find((metric) => metric.code === 'pending_approvals')?.value ?? 0
-      unreadNoticeCount.value = unread.filter((notice) => !notice.acknowledged).length
+      unreadNoticeCount.value = unread.total
     } catch {
       // Shell counters are non-blocking; page-level error states own the detail.
     }

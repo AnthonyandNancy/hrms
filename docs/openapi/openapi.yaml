@@ -6004,8 +6004,13 @@ components:
             type: string
         status:
           type: string
+          description: Effective lifecycle status; Workflow approval may override the stored cache.
         storedStatus:
           type: string
+          description: Last lifecycle status written to the notice row; diagnostic only.
+        trashed:
+          type: boolean
+          description: True when the aggregate is in recoverable trash.
         audience:
           type: string
         audienceLabel:
@@ -14589,6 +14594,23 @@ paths:
               - acknowledged
               - managed
               - trash
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - DRAFT
+              - PENDING_APPROVAL
+              - APPROVED
+              - REJECTED
+              - PUBLISHED
+              - RETRACTED
+              - ARCHIVED
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 120
         - name: page
           in: query
           schema:
