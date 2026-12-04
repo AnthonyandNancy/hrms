@@ -102,7 +102,7 @@ const PRINCIPAL: Principal = {
   hasMfa: true,
   authVersion: 7,
   tenantTimezone: TENANT_TIMEZONE,
-  companyName: '澄明科技（上海）有限公司',
+  companyName: '佛山市菁禾包装科技有限公司',
 }
 
 // V2.5 account-only employee: iam.session.manage is intrinsic to a live
@@ -161,7 +161,7 @@ function masked(
 }
 
 const ORG = {
-  company: { id: 1, name: '澄明科技（上海）有限公司', code: 'DEMO-CN', manager: '周时安' },
+  company: { id: 1, name: '佛山市菁禾包装科技有限公司', code: 'DEMO-CN', manager: '周时安' },
   product: { id: 11, name: '数字产品部', code: 'DP', manager: '邵清越' },
   hr: { id: 12, name: '人力资源部', code: 'HR', manager: '林若桐' },
   finance: { id: 13, name: '财务与行政部', code: 'FA', manager: '许言川' },
@@ -1685,7 +1685,7 @@ function bindings(): AuthorityBinding[] {
       capabilityCode: 'payroll.run.prepare',
       capabilityName: '管理工资批次',
       anchorType: 'COMPANY',
-      anchorName: '澄明科技（上海）有限公司',
+      anchorName: '佛山市菁禾包装科技有限公司',
       fieldProfiles: ['P1_INTERNAL', 'P2_SENSITIVE'],
       purpose: '月度工资计算与复核',
       validFrom: '2025-06-01',
@@ -1845,7 +1845,7 @@ const reportDefinitions: ReportDefinition[] = [
     ],
     filters: [
       { key: 'period', label: '工资期间', type: 'SELECT', options: ['2026-11', '2026-10', '2026-09'] },
-      { key: 'legal_entity', label: '法人', type: 'SELECT', options: ['澄明科技（上海）有限公司'] },
+      { key: 'legal_entity', label: '法人', type: 'SELECT', options: ['佛山市菁禾包装科技有限公司'] },
     ],
   },
   {
@@ -1870,7 +1870,7 @@ function reportFor(code: string): ReportResult {
     return {
       definitionCode: code,
       title: '薪酬成本',
-      subtitle: '2026-11 · 澄明科技（上海）有限公司',
+      subtitle: '2026-11 · 佛山市菁禾包装科技有限公司',
       columns: [
         { key: 'legal_entity', label: '法人', profile: 'P0_PUBLIC' },
         { key: 'org_path', label: '组织路径', profile: 'P0_PUBLIC' },
@@ -1880,28 +1880,28 @@ function reportFor(code: string): ReportResult {
       ],
       rows: [
         {
-          legal_entity: '澄明科技（上海）有限公司',
+          legal_entity: '佛山市菁禾包装科技有限公司',
           org_path: '研发中心',
           gross: '¥1,286,320.00',
           net: '¥988,470.00',
           employer_cost: '¥1,558,214.00',
         },
         {
-          legal_entity: '澄明科技（上海）有限公司',
+          legal_entity: '佛山市菁禾包装科技有限公司',
           org_path: '数字产品部',
           gross: '¥542,860.00',
           net: '¥416,750.00',
           employer_cost: '¥656,410.00',
         },
         {
-          legal_entity: '澄明科技（上海）有限公司',
+          legal_entity: '佛山市菁禾包装科技有限公司',
           org_path: '人力资源部',
           gross: '¥188,470.00',
           net: '¥145,620.00',
           employer_cost: '¥228,090.00',
         },
         {
-          legal_entity: '澄明科技（上海）有限公司',
+          legal_entity: '佛山市菁禾包装科技有限公司',
           org_path: '财务与行政部',
           gross: '¥167,000.00',
           net: '¥127,400.00',
@@ -1947,7 +1947,7 @@ function reportFor(code: string): ReportResult {
   return {
     definitionCode: 'HEADCOUNT_BY_ORG',
     title: '组织人数与编制',
-    subtitle: 'as-of 2026-11-23 · 澄明科技（上海）有限公司',
+    subtitle: 'as-of 2026-11-23 · 佛山市菁禾包装科技有限公司',
     columns: [
       { key: 'org_path', label: '组织路径', profile: 'P0_PUBLIC' },
       { key: 'headcount', label: '在编人数', profile: 'P0_PUBLIC' },
