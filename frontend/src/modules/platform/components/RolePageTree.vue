@@ -157,6 +157,10 @@ function changeAction(action: RoleActionDefinition, pageCode: string, checked: b
   emit('toggle-action', action, checked, pageCode)
 }
 
+function handleNodeKeydown(event: KeyboardEvent): void {
+  if (event.key !== 'Escape') event.stopPropagation()
+}
+
 function actionRisk(action: RoleActionDefinition): 'privileged' | 'unknown' | 'normal' {
   const risk = action.risk?.trim().toLowerCase() ?? ''
   if (['high', 'critical', 'high_risk', 'p0', 'p1'].includes(risk)) return 'privileged'
@@ -188,7 +192,7 @@ function actionRisk(action: RoleActionDefinition): 'privileged' | 'unknown' | 'n
           />
           {{ data.label }} <span class="muted small">（仅目录）</span>
         </span>
-        <div v-else-if="data.kind === 'page'" class="role-page-tree__body" @click.stop @keydown.stop>
+        <div v-else-if="data.kind === 'page'" class="role-page-tree__body" @click.stop @keydown="handleNodeKeydown">
           <div class="role-page-tree__node">
             <el-checkbox
               :model-value="selectedPages.has(data.page.page_code)"
@@ -206,7 +210,7 @@ function actionRisk(action: RoleActionDefinition): 'privileged' | 'unknown' | 'n
           </div>
           <slot v-if="selectedPages.has(data.page.page_code)" name="grant" :node-id="data.id" :capability="data.page.required_capability" />
         </div>
-        <div v-else class="role-page-tree__body" @click.stop @keydown.stop>
+        <div v-else class="role-page-tree__body" @click.stop @keydown="handleNodeKeydown">
           <div class="role-page-tree__node">
             <el-checkbox
               :model-value="selectedPages.has(data.pageCode) && selectedCapabilities.has(data.action.capability)"

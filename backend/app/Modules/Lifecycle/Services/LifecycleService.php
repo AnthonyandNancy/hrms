@@ -12,6 +12,7 @@ use App\Modules\Lifecycle\Domain\LifecycleMovementKind;
 use App\Modules\Lifecycle\Domain\LifecycleValidator;
 use App\Modules\Lifecycle\Models\LifecycleIntent;
 use App\Modules\Platform\Contracts\IdempotencyRunner;
+use App\Modules\Platform\Contracts\IdempotentResult;
 use App\Modules\Workflow\Contracts\WorkflowCaseGateway;
 use App\Modules\Workflow\Contracts\WorkflowCaseRecord;
 use App\Shared\Exceptions\ValidationException;
@@ -44,7 +45,7 @@ final class LifecycleService implements OnboardingCaseCommand
             );
         }
 
-        $result = DB::transaction(fn (): \App\Modules\Platform\Contracts\IdempotentResult => $this->idempotency->run(
+        $result = DB::transaction(fn (): IdempotentResult => $this->idempotency->run(
             principalId: $actorUserId,
             scope: 'CMD:lifecycle.onboarding.create',
             key: $key,
@@ -235,7 +236,9 @@ final class LifecycleService implements OnboardingCaseCommand
             LifecycleCaseType::TERMS_CHANGE => '办理薪资变更 · '.((string) ($payload['employment_id'] ?? '')),
             LifecycleCaseType::OFFBOARD => '办理离职 · '.((string) ($payload['employment_id'] ?? '')),
             LifecycleCaseType::CONTRACT_RENEW => '办理合同续签 · '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::REHIRE => '办理返聘 · '.((string) ($payload['person_id'] ?? '')),
+            LifecycleCaseType::REHIRE => trim('办理返聘 · '.((string) ($payload['employee_no'] ?? ''))) === '办理返聘 ·'
+                ? '办理返聘'
+                : '办理返聘 · '.((string) ($payload['employee_no'] ?? '')),
         };
     }
 }

@@ -11,7 +11,9 @@ use App\Modules\People\Models\Person;
 use App\Modules\Talent\Models\PerformanceTemplate;
 use App\Modules\Talent\Models\TrainingProgram;
 use App\Modules\Time\Models\ShiftTemplate;
+use App\Modules\Workflow\Models\CaseModel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Tests\Support\LifecycleTestCase;
 
 final class SeedChineseReferenceDataTest extends LifecycleTestCase
@@ -76,14 +78,30 @@ final class SeedChineseReferenceDataTest extends LifecycleTestCase
 
     public function test_lifecycle_case_titles_are_chinese(): void
     {
-        $result = \Illuminate\Support\Facades\Artisan::call('lifecycle:demo', [
+        $result = Artisan::call('lifecycle:demo', [
             '--scenario' => 'transfer',
             '--user' => 10,
         ]);
 
         $this->assertSame(0, $result);
         $this->assertDatabaseHas('cases', ['type' => 'ASSIGNMENT_CHANGE']);
-        $title = (string) \App\Modules\Workflow\Models\CaseModel::query()->latest('id')->value('title');
-        $this->assertStringStartsWith('办理岗位调动 · ', $title);
+        $transfer = CaseModel::query()
+            ->where('type', 'ASSIGNMENT_CHANGE')
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertStringStartsWith('办理岗位调动 · ', $transfer->title);
+        $this->assertSame('演示异动场景', $transfer->payload_json['reason'] ?? null);
+
+        $rehireResult = Artisan::call('lifecycle:demo', [
+            '--scenario' => 'rehire',
+            '--user' => 10,
+        ]);
+
+        $this->assertSame(0, $rehireResult);
+        $rehire = CaseModel::query()
+            ->where('type', 'REHIRE')
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertSame('办理返聘 · '.$rehire->payload_json['employee_no'], $rehire->title);
     }
 }

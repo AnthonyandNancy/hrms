@@ -92,7 +92,14 @@ describe('Step 13 authorization drawer', () => {
     expect(resource.put.mock.calls[0]?.[1]).toMatchObject({ pages: ['hr-employees'], capabilities: [{ capability, anchor_id: 21 }] })
   })
 
-  it.each(['X', 'footer'])('shows one shared discard dialog for dirty authorization via %s', async (action) => {
+  it.each(['X', 'footer', 'Esc on a page', 'Esc on an action'])('shows one shared discard dialog for dirty authorization via %s', async (action) => {
+    if (action === 'Esc on an action') {
+      resource.get.mockImplementation((path: string) => path === '/v1/pages/catalog'
+        ? Promise.resolve({ pages, catalog_version: 12, action_definitions: {
+          'hr-employees': [{ key: 'employee.view', label: '查看员工', capability }],
+        } })
+        : defaultGet(path))
+    }
     const wrapper = await mountDrawer()
     onTestFinished(() => wrapper.unmount())
     const scope = await openReadScope(wrapper)
@@ -102,9 +109,14 @@ describe('Step 13 authorization drawer', () => {
     await flushPromises()
     if (action === 'X') {
       await wrapper.get('.el-drawer__close-btn').trigger('click')
-    } else {
+    } else if (action === 'footer') {
       const close = wrapper.findAll('.form-drawer__footer button').find((button) => button.text() === '关闭')
       await close!.trigger('click')
+    } else {
+      const toggle = action === 'Esc on a page' ? 'role-page-toggle-hr-employees' : 'role-action-toggle-hr-employees-employee.view'
+      const input = wrapper.get<HTMLInputElement>(`[data-testid="${toggle}"] input`)
+      input.element.focus()
+      await input.trigger('keydown', { key: 'Escape', code: 'Escape' })
     }
     await flushPromises()
     const discardDialogs = Array.from(document.querySelectorAll('[role="dialog"]'))

@@ -60,7 +60,7 @@ final class LifecycleDemoCommand extends Command
                 ], $userId),
                 'org_unit_id' => $orgId,
                 'effective_date' => $businessDate,
-                'reason' => 'Synthetic demo scenario',
+                'reason' => '演示异动场景',
                 'submit' => true,
             ],
         };
