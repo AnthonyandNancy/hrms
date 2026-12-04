@@ -1,0 +1,71 @@
+Run b3e31a1af443c347d7770161 — R07 observed two-connection role lock wait: PASS
+Record authored 2026-12-04 (Asia/Singapore) from this run's existing artifacts; no rerun.
+
+Scope: isolated synthetic MySQL 8.4 environment using the run-scoped application account.
+Result: PASS for the R07 real-connection lock-wait gate and the R11 live open-ended grant
+path. Production remains NO-GO; no production database was contacted.
+
+Environment and gate evidence (existing logs):
+- MySQL 8.4.13; session and global isolation REPEATABLE-READ; session time zone +00:00.
+- Empty, run-scoped database before migration; app account denied access to factoryhr.
+- Real Laravel write-PDO probe matched the isolated target; fresh database gate PASS.
+- Existing-database gate correctly rejected the already-migrated schema (exit 2).
+- Harness: 17 PASS / 0 FAIL / 0 BLOCKED; run-owned containers, network, volume and
+  runner image cleanup PASS (verified absent after the run).
+
+Observer boundary:
+- The run-scoped application account was granted SELECT on exactly three tables:
+  performance_schema.data_lock_waits, performance_schema.data_locks, and
+  performance_schema.threads. No PROCESS and no SUPER was granted.
+- observer-preflight.txt records the three successful SELECT counts (0 / 0 / 40) read by
+  the application account itself, so the observer permission is proven at runtime and
+  is not inferred from the grant statement.
+- THREAD_ID is not CONNECTION_ID(); the fixture maps connection ids to Performance
+  Schema threads through threads.PROCESSLIST_ID, and LOCK_DATA is compared with SQL
+  quoting trimmed. Both are required to match the exact roles row.
+
+R07 outcome:
+- 8 R07 identities passed in this run (16 identities in the two R07 classes, of which
+  MySql84RoleWriterServiceConcurrencyTest contributes the 8 real-entrypoint cases).
+- Real-entrypoint writer-first cover: HTTP role-binding replacement, Workflow template
+  writer, and Notice ROLE audience writer. Each pauses while holding the `roles` row
+  lock, and a real RoleAdminService delete then blocks on that same row.
+- Real-entrypoint delete-first cover: the same three entrypoints, where the delete
+  commits first and the writer must observe the missing role and roll back.
+- CLI cover is CLI-vs-CLI: two real `iam:bind-role` processes compete for
+  roles/SYSTEM_ADMIN in both orders. The CLI-vs-delete cell is impossible by design,
+  because catalog roles are KIND=PROTECTED and assertRoleMutable() rejects the delete
+  before any lock is taken. This is a documented dataset boundary, not a skipped test.
+- Every case asserts an observed wait from data_lock_waits matching database `roles`,
+  index PRIMARY, lock type RECORD and an X lock mode, and asserts zero orphaned
+  authority rows afterwards. The wait is read from Performance Schema, never inferred
+  from a sleep or a timing window.
+
+R11 outcome:
+- The open-ended binding path is covered in this suite through the migration that makes
+  authority_bindings.valid_to nullable and the full planner/materializer/grant/coverage
+  chain that preserves a real NULL instead of the 2038-01-19 sentinel.
+- The live HTTP open-ended grant and the permission-preview NULL are additionally
+  covered by the non-MySQL feature tests recorded outside this directory; this run
+  verifies the MySQL-specific schema, lock and transaction behaviour.
+
+PHPUnit result (verified by identity, not by exit code alone):
+- JUnit status PASS; tests 24; assertions 299; failures 0; errors 0; skipped 0;
+  incomplete 0. The verifier revalidated all 24 identities against the reviewed
+  manifest, so an empty or reduced run cannot be reported as a pass.
+
+Evidence files (this directory):
+- summary.txt — harness status, MySQL identity, PHPUnit counts and CLEANUP result.
+- test-results.txt — sanitized transport record with the 24 verified identities.
+- runner.log — fixed diagnostics and the run-id-tagged transport record only.
+- source-hashes.txt — pre-run source hashes plus the built runner image identity.
+- git-provenance.txt — HEAD, branch and tracked/untracked state at run start.
+- observer-preflight.txt, mysql-preflight.txt, database-gate-*.log,
+  factoryhr-denied.txt, preflight-resources.txt, resource-labels.txt, cleanup.log.
+
+Boundaries preserved:
+- No PROCESS permission, INNODB_TRX, observer sidecar, fixed sleep, processlist
+  substitute, SQLite substitute, direct catalog write or production writer change.
+- The Performance Schema SELECT grant is run-scoped, limited to the disposable test
+  account, and is removed with the container and volume during cleanup.
+- No production database, backfill or cutover was performed. Production is NO-GO.

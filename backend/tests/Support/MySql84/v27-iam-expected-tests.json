@@ -32,14 +32,14 @@
     {
       "class": "Tests\\Integration\\IAM\\MySql84RoleWriterServiceConcurrencyTest",
       "cases": [
-        {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "CLI bind-role"},
         {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "HTTP role binding replacement"},
         {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "Workflow template writer"},
         {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "Notice ROLE audience writer"},
-        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "CLI bind-role"},
         {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "HTTP role binding replacement"},
         {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Workflow template writer"},
-        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Notice ROLE audience writer"}
+        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Notice ROLE audience writer"},
+        {"method": "test_cli_writer_first_then_second_cli_writer_blocks_on_the_same_role_row", "dataset": null},
+        {"method": "test_cli_second_writer_first_then_first_cli_writer_blocks_on_the_same_role_row", "dataset": null}
       ]
     }
   ]
