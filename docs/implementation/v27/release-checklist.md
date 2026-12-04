@@ -1,6 +1,6 @@
 # V2.7 IAM migration release checklist
 
-**Current status (2026-12-04, Asia/Singapore): production NO-GO / BLOCKED; follow-up acceptance is PARTIAL / BLOCKED.** The [current follow-up update](#2026-12-04-current-follow-up-update) is authoritative for this follow-up's evidence. The 2026-12-02 delivery and synthetic-run updates are historical records, not current-source or production approval; their writer-lock PASS descriptions do not establish follow-up R07's actual service-writer lock waits. The production release R01–R09 and E01–E32 gates below remain separate and unfulfilled.
+**Current status (2026-12-04, Asia/Singapore): production NO-GO / BLOCKED; follow-up R07 and R11 are PASS on isolated synthetic MySQL 8.4; the rest of follow-up acceptance remains PARTIAL / BLOCKED.** The [current follow-up update](#2026-12-04-current-follow-up-update) is authoritative for this follow-up's evidence. The 2026-12-02 delivery and synthetic-run updates are historical records, not current-source or production approval. The production release R01–R09 and E01–E32 gates below remain separate and unfulfilled.
 
 ## Historical 2026-12-02 scoped V2.7 remediation delivery
 
@@ -139,10 +139,10 @@ This is an additive status update. It does not change the release decision below
 | Follow-up item | Current disposition | Scope boundary |
 |---|---|---|
 | Steps 1–3 / R01–R06 | **PASS (scoped)** | UTC preview reauthorization, runtime-equivalent DATE mapping, owned UTC/RR transaction guards and first-install gate. Fake-Docker verifies launch ordering/error closure; isolated MySQL verifies SQL gates and Laravel effective write-PDO identity. This is not an ordinary/demo full-stack deployment or staging/production equivalence. `--reset` is rejected before Docker under PA-3. |
-| Step 4 / follow-up R07 | **BLOCKED (observer denial confirmed)** | Isolation run `a1ac812fdffca248f916cc95` exercised the existing app account against the required `performance_schema` columns; MySQL denied it with SQLSTATE `42000` / native `1142`, and the probe failed closed. No exact service-writer role wait was observed. Run `7edd9dabf9f9ca645f640bbd` only proves existing serial outcomes, not observed waits. No PROCESS, INNODB_TRX, expanded privileges, observer service or sleep/processlist substitute. Evidence: [sanitized denial](../../../evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt). |
+| Step 4 / follow-up R07 | **PASS (2026-12-04)** | Run `b3e31a1af443c347d7770161` observes the exact two-connection `roles` PRIMARY RECORD X-lock wait in both orders through `data_lock_waits`, with `THREAD_ID`->`PROCESSLIST_ID` mapping and quoted `LOCK_DATA` matching. The run-scoped app account holds SELECT on only three Performance Schema tables (no PROCESS, no SUPER), proven at runtime by `observer-preflight.txt`. Eight real-entrypoint identities (HTTP/Workflow/Notice in both orders, plus CLI-vs-CLI) and zero-orphan assertions. CLI-vs-delete is impossible because catalog roles are `KIND=PROTECTED`. Historical denial: [a1ac812f](../../../evidence/v27-iam-mysql84/a1ac812fdffca248f916cc95/acceptance-evidence.txt); current: [b3e31a1a](../../../evidence/v27-iam-mysql84/b3e31a1af443c347d7770161/acceptance-evidence.txt). |
 | Step 5 / follow-up R08 | **PASS** | Exact independent JUnit manifest: 24/24 identities, no failures/errors/skips/incomplete. This does not convert the R07 concurrency tests into actual-wait proof. |
 | Step 6 / R09–R10 | **PASS (synthetic isolated MySQL)** | 2038 sentinel and active-day mismatch are distinct negative cases; each blocks backfill and verifies source and three-table shadow values unchanged. No real source mapping is approved. |
-| Step 7 / R11 | **Implemented; live grant-null case BLOCKED** | Preview DTO/OpenAPI/generated client/UI align; actual `roles[].valid_to=null` is covered. `authority_bindings.valid_to NOT NULL` blocks real `grants[].valid_to=null`. Nullable schemas or mocks are not live API evidence. Storage, payload, POST contract and `/v1/me/permissions.actions` were not changed. |
+| Step 7 / R11 | **PASS (2026-12-04)** | `authority_bindings.valid_to` is nullable via a forward-only anonymous-class migration; planner, materializer signatures, `BindingGrant`, repository, coverage and admin guard all preserve a real NULL, and the 2038 sentinel no longer means open-ended. A live HTTP open-ended role binding yields `grants[].valid_to=null` in the permission preview (negative-proven before the fix). Preview DTO/OpenAPI/generated client/UI still align; storage, payload, POST contract and `/v1/me/permissions.actions` are unchanged; an open-ended delegation may only be granted by an open-ended holder. |
 | Step 8 / R12 | **Evidence/docs updated; not all-pass** | See [current implementation result](implementation-result.md#2026-12-04-current-follow-up-update) and [inventory update](utc-iam-consumer-inventory.md#2026-12-04-current-follow-up-update). |
 
 ### Final-source evidence and scoped checks
@@ -159,8 +159,8 @@ Run **`6a4cfee0c95b4585479d4cbf` is PRE-CORRECTION / HISTORICAL**, not final-sou
 
 ### Production release gates still open
 
-- [ ] Follow-up R07 actual writer-wait evidence under existing isolation/account boundary (**BLOCKED**).
-- [ ] Live grant `valid_to=null` API case (**BLOCKED by NOT NULL storage**; do not fabricate or change storage without separate approved scope).
+- [x] Follow-up R07 actual writer-wait evidence under the run-scoped isolation/account boundary (**PASS** in `b3e31a1a…`; SELECT-only observer on three Performance Schema tables).
+- [x] Live grant `valid_to=null` API case (**PASS**; nullable storage landed by forward-only migration with null-preserving planner/materializer/preview).
 - [ ] Owner-approved source manifest/mapping and representative backup/restore rehearsal.
 - [ ] Production release R01–R09, including publication/security epoch and business reconciliation.
 - [ ] Real-source DATE backfill, NOT NULL tightening, runtime DATE switch/cutover.
