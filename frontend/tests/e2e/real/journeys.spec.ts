@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { browserFetch, idempotency } from './support/sessionApi'
 
 /**
  * Real-backend journeys. These run against the seeded synthetic demo tenant
@@ -105,29 +106,33 @@ test.describe('@real real-backend journeys', () => {
 
   test('dashboard notice panel is populated from a real published notice', async ({ page }) => {
     await page.goto('/workspace', { waitUntil: 'load' })
-    const csrfResponse = await page.request.get('/v1/auth/csrf', { headers: { Accept: 'application/json' } })
-    expect(csrfResponse.status()).toBe(200)
-    const csrfBody = await csrfResponse.json() as { data?: { csrf_token?: string } }
-    const csrf = String(csrfBody.data?.csrf_token ?? '')
-    expect(csrf).not.toBe('')
-
     const title = `Synthetic dashboard notice ${Date.now()}`
-    const publishResponse = await page.request.post('/v1/engagement/notices', {
-      data: {
-        title,
-        body: 'Synthetic notice created by the real-backend dashboard journey.',
-        audience: 'ALL',
-        audienceLabel: 'All employees',
-        requiresAck: false,
-      },
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': csrf,
-        'Idempotency-Key': `synthetic-dashboard-notice-${Date.now()}`,
-      },
-    })
-    expect(publishResponse.status(), await publishResponse.text()).toBe(201)
+
+    const created = await browserFetch(page, 'POST', '/v1/engagement/notices', {
+      title,
+      body: 'Synthetic notice created by the real-backend dashboard journey.',
+      audience: 'ALL',
+      audienceLabel: 'All employees',
+      requiresAck: false,
+    }, idempotency('synthetic-dashboard-notice'))
+    expect(created.status, JSON.stringify(created.body)).toBe(201)
+    const createdData = (created.body.data ?? {}) as Record<string, unknown>
+    expect(createdData.status).toBe('DRAFT')
+    const noticeId = Number(createdData.id)
+    expect(Number.isInteger(noticeId)).toBe(true)
+
+    const submitted = await browserFetch(page, 'POST', `/v1/engagement/notices/${noticeId}/submit`, {}, idempotency('synthetic-dashboard-submit'))
+    expect(submitted.status, JSON.stringify(submitted.body)).toBe(201)
+
+    const decided = await browserFetch(page, 'POST', `/v1/engagement/notices/${noticeId}/decision`, {
+      action: 'APPROVE',
+      comment: 'Synthetic real-stack dashboard approval.',
+    }, idempotency('synthetic-dashboard-decision'))
+    expect(decided.status, JSON.stringify(decided.body)).toBe(200)
+
+    const published = await browserFetch(page, 'POST', `/v1/engagement/notices/${noticeId}/publish`, {}, idempotency('synthetic-dashboard-publish'))
+    expect(published.status, JSON.stringify(published.body)).toBe(200)
+    expect(((published.body.data ?? {}) as Record<string, unknown>).status).toBe('PUBLISHED')
 
     await page.goto('/dashboard')
     await expect(page.locator('h1').first()).toContainText(/人力仪表盘|Welcome back/)

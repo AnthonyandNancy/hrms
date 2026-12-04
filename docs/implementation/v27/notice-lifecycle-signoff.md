@@ -88,6 +88,45 @@ The password was not written to the repository or frontend bundle. No MFA bypass
 - role without the `notices` page/action cannot execute even with the capability;
 - archive and trash remain distinct and neither deletes historical evidence.
 
+## Post-merge defect remediation (2026-12-04)
+
+The original PASS rows above were written for the first lifecycle delivery. Investigation after that
+merge found eight correctness defects that the original evidence did not cover. This remediation
+corrects them; the rows below are the authoritative evidence for the corrected behavior.
+
+| # | Defect found after merge | Root cause | Fixed in | Regression evidence |
+|---|---|---|---|---|
+| 1 | Historical/non-current revisions could be published | no shared current-revision guard; publish could delete/rebuild snapshots | Step 1 | `NoticeRevisionIntegrityTest` old-revision conflict, repeat-publish snapshot/notification identity, `NOTICE_TRASHED`/`NOTICE_PUBLICATION_EVIDENCE_EXISTS` |
+| 2 | Ordinary list/detail returned stored `PENDING_APPROVAL` after Workflow approval | `NoticeService::payload()` used stored status, not `effectiveStatus()` | Step 3 | `NoticeApprovalProjectionTest` list/detail `status=APPROVED`, `storedStatus=PENDING_APPROVAL` |
+| 3 | Trashed aggregates could still submit/decide/publish/retract/archive/remind | guards were piecemeal | Step 1 | `NoticeTrashLifecycleTest` conflict for each command; restore-trash remains the single success |
+| 4 | Composer bypassed dirty confirmation and submitted stale saved content | `close-request` wired to immediate close; submit used stored revision | Step 4 | `NoticeLifecycle.spec.ts` dirty-close and save-before-submit cases |
+| 5 | Publish-only roles were rejected by service object scope | `canManage()` required `engagement.notice.manage` | Step 2 | `NoticeLifecycleAuthorizationTest` publish-only success + out-of-scope denial |
+| 6 | History acknowledgement count was always 0 | `noticesPayload()` hard-coded `0` | Step 5 | `NoticeApprovalProjectionTest` per-revision counts 2/0 and historical body/audience facts |
+| 7 | Keyword/status filters were page-local; trash rows offered invalid actions | client-side filtering, no `trashed` payload fact | Steps 3/6 | `NoticeApprovalProjectionTest` server totals; `NoticeLifecycle.spec.ts` query params and trash-only actions |
+| 8 | Real journey asserted implicit publish on create | legacy E2E encoded pre-ADR-0044 behavior | Step 7 | `journeys.spec.ts` draft create + explicit submit/approve/publish chain; shared `sessionApi.ts` |
+
+### Corrected contract notes
+
+- `status` is effective; `storedStatus` is the stored cache. Workflow remains authoritative.
+- `trashed` is part of the normal `Notice` payload; clients must not infer trash from the active tab.
+- A revision with existing publication evidence is immutable. A normal repeat publish of a
+  `PUBLISHED` revision returns the existing projection. Any other status with existing evidence
+  fails closed with `NOTICE_PUBLICATION_EVIDENCE_EXISTS`; evidence is never deleted or rebuilt.
+- `GET /v1/engagement/notices` accepts `q` and `status` and computes the visible total before paging.
+
+### Current verification disposition
+
+| Area | Disposition | Evidence |
+|---|---|---|
+| Focused backend notice/IAM suites | PASS | `66 tests, 550 assertions` (revision integrity, trash, authorization, projection, draft, lifecycle, reads, role audience, permission projection) |
+| Frontend focused lifecycle suite | PASS | `29 tests` across `NoticeLifecycle`, `NoticeDetailTabs`, `ReportingWorkspace` |
+| Frontend typecheck | PASS | `pnpm typecheck` |
+| Frontend lint | PASS | `pnpm lint` (0 errors / 0 warnings) |
+| OpenAPI generate/check | PASS | `pnpm openapi:generate`; `pnpm openapi:check` reports current |
+| Real browser lifecycle | NOT RUN in this remediation session | Requires the real backend/Vite/demo password; the existing journey was corrected but not executed here. |
+| Full `gate:all` | NOT RUN | Not claimed. |
+| MySQL84 concurrency suites | NOT RUN | Require `V27_MYSQL84_RUN_ID`; 4 environment failures were observed when running the broad `Notice` filter. |
+
 ## Final disposition
 
 **PASS for the scoped implementation and synthetic real-stack lifecycle evidence.** The two PARTIAL items are pre-existing repository-wide baseline findings, not notice-lifecycle regressions: PHPStan has 5 unrelated Talent/Time diagnostics and the UI-primitives audit has 15 untouched platform-page findings. Production cutover, MySQL concurrency proof and full `gate:all` remain out of scope and are **NOT RUN**.

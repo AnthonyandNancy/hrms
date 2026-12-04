@@ -27,6 +27,8 @@ final class NoticeController
         $principal = $this->principals->resolve();
         $data = $request->validate([
             'filter' => ['nullable', 'string', 'in:all,unread,acknowledged,managed,trash'],
+            'status' => ['nullable', 'string', 'in:DRAFT,PENDING_APPROVAL,APPROVED,REJECTED,PUBLISHED,RETRACTED,ARCHIVED'],
+            'q' => ['nullable', 'string', 'max:120'],
             'page' => ['nullable', 'integer', 'min:1'],
             'page_size' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);

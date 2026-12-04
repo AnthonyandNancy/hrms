@@ -75,6 +75,8 @@ final class EngagementServiceProvider extends ServiceProvider
             $app->make(NoticeAccessPolicy::class),
             $app->make(\App\Shared\Time\CompanyBusinessDate::class),
             $app->make(\App\Shared\Time\Clock::class),
+            $app->make(\App\Shared\Observability\AuditRecorder::class),
+            $app->make(NoticeApprovalPort::class),
         ));
 
         $this->app->bind(NoticeApprovalPort::class, fn ($app): NoticeApprovalWorkflowAdapter => new NoticeApprovalWorkflowAdapter(

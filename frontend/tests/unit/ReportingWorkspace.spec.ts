@@ -263,6 +263,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     body: ['本月薪酬将在 11 月 28 日发放。', '如有疑问请联系人力资源部。'],
     status: 'PUBLISHED',
     storedStatus: 'PUBLISHED',
+    trashed: false,
     audience: 'ALL',
     audienceLabel: '全体员工',
     orgUnitIds: [],

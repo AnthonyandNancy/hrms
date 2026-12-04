@@ -18,6 +18,7 @@ import {
   trashNotice,
   type Notice,
   type NoticeDetailTab,
+  type NoticeLifecycleStatus,
   type OrgUnitOption,
   type RoleOption,
 } from '../components/noticeApi'
@@ -38,6 +39,7 @@ import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 
 type NoticeFilter = 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash'
+type NoticeSearchState = { filter: NoticeFilter; status: NoticeLifecycleStatus | ''; query: string }
 type NoticeStatusKind = 'application' | 'effect'
 
 const DETAIL_TABS: ReadonlyArray<NoticeDetailTab> = ['content', 'approval', 'audience', 'reads', 'templates']
@@ -45,9 +47,9 @@ const DETAIL_TABS: ReadonlyArray<NoticeDetailTab> = ['content', 'approval', 'aud
 const session = useSessionStore()
 const route = useRoute()
 const router = useRouter()
-const defaultSearch = reactive<{ filter: NoticeFilter; query: string }>({ filter: 'all', query: '' })
-const searchDraft = reactive<{ filter: NoticeFilter; query: string }>({ ...defaultSearch })
-const appliedSearch = reactive<{ filter: NoticeFilter; query: string }>({ ...defaultSearch })
+const defaultSearch = reactive<NoticeSearchState>({ filter: 'all', status: '', query: '' })
+const searchDraft = reactive<NoticeSearchState>({ ...defaultSearch })
+const appliedSearch = reactive<NoticeSearchState>({ ...defaultSearch })
 const notices = ref<Notice[]>([])
 const total = ref(0)
 const page = ref(1)
@@ -93,6 +95,15 @@ const filters = computed(() => [
     { key: 'trash' as const, label: '回收站' },
   ] : []),
 ])
+const lifecycleStatusOptions: ReadonlyArray<{ key: NoticeLifecycleStatus; label: string }> = [
+  { key: 'DRAFT', label: '草稿' },
+  { key: 'PENDING_APPROVAL', label: '审批中' },
+  { key: 'APPROVED', label: '已批准' },
+  { key: 'REJECTED', label: '已驳回' },
+  { key: 'PUBLISHED', label: '已发布' },
+  { key: 'RETRACTED', label: '已撤回' },
+  { key: 'ARCHIVED', label: '已归档' },
+]
 const pageState = computed<PageShellState>(() => {
   if (!canRead.value) return 'forbidden'
   if (loadError.value !== null) return 'error'
@@ -101,21 +112,10 @@ const pageState = computed<PageShellState>(() => {
   return 'ready'
 })
 const tableRows = computed<Array<Record<string, unknown>>>(() =>
-  notices.value
-    .filter((notice) => {
-      if (appliedSearch.query.trim() === '') return true
-      const needle = appliedSearch.query.trim().toLowerCase()
-      return [
-        notice.title,
-        notice.summary,
-        notice.audienceLabel,
-        String(notice.logicalId ?? notice.id),
-        String(notice.revisionNo),
-      ].some((value) => value.toLowerCase().includes(needle))
-    })
-    .map((notice) => ({ ...notice })),
+  notices.value.map((notice) => ({ ...notice })),
 )
 const emptyTitle = computed(() => {
+  if (appliedSearch.query !== '' || appliedSearch.status !== '') return '没有符合筛选条件的公告'
   if (appliedSearch.filter === 'unread') return '没有待确认的公告'
   if (appliedSearch.filter === 'trash') return '回收站为空'
   if (appliedSearch.filter === 'managed') return '没有可管理的公告'
@@ -301,7 +301,13 @@ async function load(): Promise<void> {
   loadError.value = null
   partialReason.value = ''
   try {
-    const result = await listNotices(appliedSearch.filter, page.value, pageSize.value)
+    const result = await listNotices({
+      filter: appliedSearch.filter,
+      status: appliedSearch.status,
+      q: appliedSearch.query,
+      page: page.value,
+      pageSize: pageSize.value,
+    })
     notices.value = result.items
     total.value = result.total
     page.value = result.page
@@ -323,9 +329,15 @@ function applySearch(value: Record<string, unknown>): void {
   const nextFilter = typeof value.filter === 'string' && filters.value.some((item) => item.key === value.filter)
     ? value.filter as NoticeFilter
     : defaultSearch.filter
+  const nextStatus = typeof value.status === 'string'
+    && lifecycleStatusOptions.some((item) => item.key === value.status)
+    ? value.status as NoticeLifecycleStatus
+    : ''
   appliedSearch.filter = nextFilter
+  appliedSearch.status = nextStatus
   appliedSearch.query = typeof value.query === 'string' ? value.query : ''
   searchDraft.filter = appliedSearch.filter
+  searchDraft.status = appliedSearch.status
   searchDraft.query = appliedSearch.query
   page.value = 1
   void load()
@@ -667,6 +679,17 @@ watch(
             />
           </el-select>
         </SearchField>
+        <SearchField v-if="canManage" label="生命周期状态" prop="status">
+          <el-select v-model="searchDraft.status" clearable data-testid="notice-status-select" placeholder="全部状态">
+            <el-option
+              v-for="item in lifecycleStatusOptions"
+              :key="item.key"
+              :value="item.key"
+              :label="item.label"
+              :data-testid="`notice-status-${item.key}`"
+            />
+          </el-select>
+        </SearchField>
         <SearchField label="关键词" prop="query">
           <el-input
             v-model="searchDraft.query"
@@ -719,6 +742,7 @@ watch(
             <span class="notices-page__status-symbol" aria-hidden="true">{{ lifecycleStatusSymbol(String(row.status)) }}</span>
             {{ noticeStatusText(String(row.status)) }}
           </span>
+          <span v-if="row.trashed" class="notices-page__trashed" data-testid="notice-trashed-marker">回收站</span>
           <span class="notices-page__stored">{{ row.storedStatus || row.status }}</span>
         </template>
 
@@ -757,7 +781,7 @@ watch(
             </el-button>
 
             <ActionGate
-              v-if="row.status === 'DRAFT'"
+              v-if="!row.trashed && row.status === 'DRAFT'"
               page-code="notices"
               action-key="engagement.notices.update"
             >
@@ -767,7 +791,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status === 'DRAFT'"
+              v-if="!row.trashed && row.status === 'DRAFT'"
               page-code="notices"
               action-key="engagement.notices.submit"
             >
@@ -777,7 +801,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status === 'APPROVED'"
+              v-if="!row.trashed && row.status === 'APPROVED'"
               page-code="notices"
               action-key="engagement.notices.publish-approved"
             >
@@ -793,7 +817,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status === 'PUBLISHED'"
+              v-if="!row.trashed && row.status === 'PUBLISHED'"
               page-code="notices"
               action-key="engagement.notices.retract"
             >
@@ -809,7 +833,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status === 'RETRACTED'"
+              v-if="!row.trashed && row.status === 'RETRACTED'"
               page-code="notices"
               action-key="engagement.notices.create-revision"
             >
@@ -825,7 +849,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status !== 'ARCHIVED' && appliedSearch.filter !== 'trash'"
+              v-if="!row.trashed && row.status !== 'ARCHIVED'"
               page-code="notices"
               action-key="engagement.notices.archive"
             >
@@ -840,7 +864,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="row.status === 'ARCHIVED'"
+              v-if="!row.trashed && row.status === 'ARCHIVED'"
               page-code="notices"
               action-key="engagement.notices.restore"
             >
@@ -855,7 +879,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-if="appliedSearch.filter === 'trash'"
+              v-if="row.trashed"
               page-code="notices"
               action-key="engagement.notices.restore-trash"
             >
@@ -870,7 +894,7 @@ watch(
             </ActionGate>
 
             <ActionGate
-              v-else-if="row.status === 'DRAFT' || row.status === 'RETRACTED'"
+              v-else-if="!row.trashed && (row.status === 'DRAFT' || row.status === 'RETRACTED')"
               page-code="notices"
               action-key="engagement.notices.trash"
             >
@@ -1137,5 +1161,13 @@ watch(
 .notices-page__dialog-copy {
   color: var(--v25-text-secondary);
   font-size: var(--v25-font-size-small);
+}
+.notices-page__trashed {
+  margin-inline-start: var(--v25-space-2);
+  padding-inline: var(--v25-space-2);
+  border: var(--v25-border-width-thin) solid var(--v25-color-warning-border);
+  border-radius: var(--v25-radius-sm);
+  color: var(--v25-color-warning-text);
+  font-size: var(--v25-font-size-xs);
 }
 </style>

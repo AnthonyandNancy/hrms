@@ -81,6 +81,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
     body: ['合成公告摘要。', '合成公告正文。'],
     status: 'DRAFT',
     storedStatus: 'DRAFT',
+    trashed: false,
     audience: 'ALL',
     audienceLabel: '全体员工',
     orgUnitIds: [],
@@ -194,11 +195,13 @@ describe('notice lifecycle transport', () => {
         page_size: 5,
       })
 
-    const legacy = await listNotices('all', 1, 20)
-    const paged = await listNotices('managed', 2, 5)
+    const legacy = await listNotices({ filter: 'all', page: 1, pageSize: 20 })
+    const paged = await listNotices({ filter: 'managed', page: 2, pageSize: 5 })
 
     expect(resource.get).toHaveBeenNthCalledWith(1, '/v1/engagement/notices', {
       filter: 'all',
+      status: undefined,
+      q: undefined,
       page: 1,
       page_size: 20,
     })
@@ -245,6 +248,77 @@ describe('notice composer draft semantics', () => {
       expect.anything(),
     )
     expect(wrapper.emitted('saved')?.[0]?.[0]).toMatchObject({ id: 88, status: 'DRAFT' })
+    wrapper.unmount()
+    await flushPromises()
+  })
+
+  it('does not bypass the drawer dirty-close confirmation', async () => {
+    const pinia = seedSession(['engagement.notice.manage'])
+    const router = makeRouter()
+    await router.push('/notices')
+    await router.isReady()
+    const wrapper = mount(NoticeComposer, {
+      props: { open: true, orgUnits: [], roles: [] },
+      global: {
+        plugins: [ElementPlus, pinia, router],
+        stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
+      },
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notice-title"]').setValue('未保存的合成公告标题')
+    await flushPromises()
+    expect(wrapper.emitted('closed')).toBeUndefined()
+
+    const drawer = wrapper.findComponent({ name: 'FormDrawer' })
+    drawer.vm.$emit('close-request')
+    await flushPromises()
+
+    expect(wrapper.emitted('closed')).toBeUndefined()
+    expect(wrapper.find('[data-testid="notice-composer"]').exists()).toBe(true)
+    wrapper.unmount()
+    await flushPromises()
+  })
+
+  it('saves the current draft before submitting it for approval', async () => {
+    const pinia = seedSession(['engagement.notice.manage'])
+    resource.patch.mockResolvedValue(notice({ id: 7, title: '已编辑的合成公告', status: 'DRAFT' }))
+    resource.post.mockResolvedValue({
+      notice: notice({ id: 7, title: '已编辑的合成公告', status: 'PENDING_APPROVAL' }),
+      noticeStatus: 'PENDING_APPROVAL',
+      applicationStatus: 'SUBMITTED',
+      caseId: 31,
+    })
+    const router = makeRouter()
+    await router.push('/notices')
+    await router.isReady()
+    const wrapper = mount(NoticeComposer, {
+      props: { open: true, notice: notice({ id: 7, status: 'DRAFT' }) },
+      global: {
+        plugins: [ElementPlus, pinia, router],
+        stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
+      },
+    })
+    await flushPromises()
+
+    await wrapper.get('[data-testid="notice-title"]').setValue('已编辑的合成公告')
+    await flushPromises()
+    await wrapper.get('[data-testid="notice-submit"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.patch).toHaveBeenCalledWith(
+      '/v1/engagement/notices/7',
+      expect.objectContaining({ title: '已编辑的合成公告' }),
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    expect(resource.post).toHaveBeenCalledWith(
+      '/v1/engagement/notices/7/submit',
+      {},
+      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+    )
+    const patchOrder = resource.patch.mock.invocationCallOrder.at(-1) ?? 0
+    const submitOrder = resource.post.mock.invocationCallOrder.at(-1) ?? 0
+    expect(patchOrder).toBeLessThan(submitOrder)
     wrapper.unmount()
     await flushPromises()
   })
@@ -324,6 +398,50 @@ describe('notice workspace lifecycle UI', () => {
     await wrapper.get('[data-testid="notice-filter-reset"]').trigger('click')
     await flushPromises()
     expect(noticeListCalls()).toBe(3)
+  })
+
+  it('sends keyword and lifecycle status to the server and keeps the server total', async () => {
+    mockListAndCatalogs([notice()])
+    const { wrapper } = await mountPage()
+    expect(noticeListCalls()).toBe(1)
+
+    await wrapper.get('[data-testid="notice-status-select"]').setValue('DRAFT')
+    await wrapper.get('[data-testid="notice-filter-query"]').setValue('合成关键词')
+    await flushPromises()
+    expect(noticeListCalls()).toBe(1)
+
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+
+    const lastCall = resource.get.mock.calls.filter(([path]) => path === '/v1/engagement/notices').at(-1)
+    expect(lastCall?.[1]).toMatchObject({
+      filter: 'all',
+      status: 'DRAFT',
+      q: '合成关键词',
+      page: 1,
+      page_size: 20,
+    })
+    expect(wrapper.text()).toContain('共 1 条')
+  })
+
+  it('shows only restore-trash for a trashed row and never ordinary authoring actions', async () => {
+    mockListAndCatalogs([
+      notice({ id: 7, status: 'RETRACTED', storedStatus: 'RETRACTED', trashed: true }),
+      notice({ id: 8, status: 'DRAFT', storedStatus: 'DRAFT', trashed: false }),
+    ])
+    const { wrapper } = await mountPage({ path: '/notices?filter=trash' })
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="notice-restore-trash-7"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="notice-edit-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-submit-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-archive-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-restore-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-trash-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-trashed-marker"]').exists()).toBe(true)
+
+    expect(wrapper.find('[data-testid="notice-restore-trash-8"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-edit-8"]').exists()).toBe(true)
   })
 
   it('keeps archive and recoverable trash actions distinct and manager-gated', async () => {

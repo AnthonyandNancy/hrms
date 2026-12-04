@@ -463,8 +463,9 @@ final class V27RoleAudienceTest extends PeopleTestCase
             'roleCodes' => [$role->code],
             'publishAt' => '2026-11-23T00:00:00Z',
         ])->assertCreated()->json('data.id');
-        $this->publishNoticeFixture($noticeId);
         Notice::query()->whereKey($noticeId)->update(['status' => Notice::STATUS_APPROVED]);
+        $this->assertSame(0, NoticeAudienceSnapshot::query()->where('notice_id', $noticeId)->count());
+        $this->assertSame(0, Notification::query()->where('type', 'NOTICE_PUBLISHED')->count());
 
         $resolutionTransactionLevels = [];
         $noticeLockQueries = [];

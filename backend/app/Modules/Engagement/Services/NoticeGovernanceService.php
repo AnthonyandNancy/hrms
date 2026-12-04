@@ -100,6 +100,8 @@ final class NoticeGovernanceService
                 throw new NotFoundOrForbiddenException;
             }
 
+            $this->currentRevisionOrFail($notice);
+
             if ($notice->status !== Notice::STATUS_DRAFT) {
                 throw new ConflictException('Only a draft notice can be submitted for approval.', [
                     'reason' => 'NOTICE_NOT_DRAFT',
@@ -225,9 +227,11 @@ final class NoticeGovernanceService
                 ->lockForUpdate()
                 ->first();
 
-            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+            if ($notice === null || ! $this->policy->canPublish($principal, $notice, $today)) {
                 throw new NotFoundOrForbiddenException;
             }
+
+            $this->currentRevisionOrFail($notice);
 
             if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
                 throw new ConflictException('This notice has no approval case awaiting a decision.', [
@@ -283,6 +287,41 @@ final class NoticeGovernanceService
     }
 
     /**
+     * A revision is mutable only while it is the aggregate's current revision
+     * and the aggregate is not trashed. Historical revisions and trashed
+     * aggregates fail closed before any lifecycle write.
+     */
+    private function currentRevisionOrFail(Notice $notice): void
+    {
+        $aggregate = NoticeAggregate::query()
+            ->whereKey((int) $notice->aggregate_id)
+            ->lockForUpdate()
+            ->first();
+
+        if ($aggregate === null) {
+            throw new ConflictException('The notice has no aggregate provenance.', [
+                'reason' => 'NOTICE_AGGREGATE_MISSING',
+                'status' => (string) $notice->status,
+            ]);
+        }
+
+        if ($aggregate->trashed_at !== null) {
+            throw new ConflictException('A trashed notice must be restored before any lifecycle action.', [
+                'reason' => 'NOTICE_TRASHED',
+                'status' => (string) $notice->status,
+            ]);
+        }
+
+        if ((int) $aggregate->current_revision_id !== (int) $notice->id) {
+            throw new ConflictException('Only the current revision can change lifecycle state.', [
+                'reason' => 'NOTICE_NOT_CURRENT_REVISION',
+                'status' => (string) $notice->status,
+            ]);
+        }
+
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function publish(Principal $principal, int $noticeId, string $businessDate): array
@@ -296,12 +335,29 @@ final class NoticeGovernanceService
                 ->lockForUpdate()
                 ->first();
 
-            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+            if ($notice === null || ! $this->policy->canPublish($principal, $notice, $today)) {
                 throw new NotFoundOrForbiddenException;
             }
 
+            $this->currentRevisionOrFail($notice);
+
             if ($notice->status === Notice::STATUS_PUBLISHED) {
                 return $this->noticesPayload($principal, $notice, $today);
+            }
+
+            // A revision that already owns publication evidence is immutable.
+            // The PUBLISHED branch above is the only normal replay path. Any
+            // other status with existing evidence is contradictory: fail closed
+            // and never delete, rebuild or silently replace that evidence.
+            $snapshotExists = NoticeAudienceSnapshot::query()
+                ->where('notice_id', (int) $notice->id)
+                ->exists();
+
+            if ($snapshotExists) {
+                throw new ConflictException('Published evidence already exists for this revision.', [
+                    'reason' => 'NOTICE_PUBLICATION_EVIDENCE_EXISTS',
+                    'status' => (string) $notice->status,
+                ]);
             }
 
             if ($notice->approval_case_id !== null) {
@@ -343,7 +399,6 @@ final class NoticeGovernanceService
 
             // Freeze the recipient IDs once. Later reads/reminders/exports use
             // this set instead of re-resolving a live audience.
-            NoticeAudienceSnapshot::query()->where('notice_id', (int) $notice->id)->delete();
             foreach (array_values(array_unique($recipients)) as $userId) {
                 NoticeAudienceSnapshot::query()->create([
                     'notice_id' => (int) $notice->id,
@@ -397,6 +452,7 @@ final class NoticeGovernanceService
 
         return Notice::query()
             ->where('aggregate_id', (int) $aggregate->id)
+            ->with('aggregate')
             ->orderByDesc('revision_no')
             ->orderByDesc('id')
             ->get()
@@ -535,6 +591,8 @@ final class NoticeGovernanceService
             if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
                 throw new NotFoundOrForbiddenException;
             }
+
+            $this->currentRevisionOrFail($notice);
 
             if ($notice->status !== Notice::STATUS_PUBLISHED) {
                 throw new ConflictException('Only a published notice can be reminded.', [
@@ -844,8 +902,10 @@ final class NoticeGovernanceService
 
             $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->lockForUpdate()->first();
 
-            if ($aggregate === null || $aggregate->trashed_at === null) {
-                throw new ConflictException('Only a trashed notice can be restored.', [
+            if ($aggregate === null
+                || $aggregate->trashed_at === null
+                || (int) $aggregate->current_revision_id !== (int) $notice->id) {
+                throw new ConflictException('Only the current trashed notice can be restored.', [
                     'reason' => 'NOTICE_NOT_TRASHED',
                     'status' => (string) $notice->status,
                 ]);
@@ -896,14 +956,7 @@ final class NoticeGovernanceService
                 throw new NotFoundOrForbiddenException;
             }
 
-            $aggregate = NoticeAggregate::query()->whereKey((int) $notice->aggregate_id)->first();
-
-            if ($aggregate?->trashed_at !== null) {
-                throw new ConflictException('A trashed notice must be restored before it can be archived.', [
-                    'reason' => 'NOTICE_TRASHED',
-                    'status' => (string) $notice->status,
-                ]);
-            }
+            $this->currentRevisionOrFail($notice);
 
             if ($notice->status === Notice::STATUS_ARCHIVED) {
                 return $this->noticesPayload($principal, $notice, $today);
@@ -1112,6 +1165,7 @@ final class NoticeGovernanceService
             'body' => array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $notice->body) ?: []))),
             'status' => $this->effectiveStatus($notice),
             'storedStatus' => (string) $notice->status,
+            'trashed' => $notice->aggregate?->isTrashed() ?? false,
             'audience' => (string) ($notice->audience_json['type'] ?? 'ALL'),
             'audienceLabel' => (string) ($notice->audience_json['label'] ?? ''),
             'orgUnitIds' => array_values(array_map('intval', (array) ($notice->audience_json['org_unit_ids'] ?? []))),
@@ -1120,8 +1174,13 @@ final class NoticeGovernanceService
             'retractedAt' => $notice->retract_at?->toIso8601ZuluString(),
             'authorName' => null,
             'requiresAck' => (bool) $notice->requires_ack,
-            'acknowledged' => false,
-            'acknowledgementCount' => 0,
+            'acknowledged' => NoticeAcknowledgement::query()
+                ->where('notice_id', (int) $notice->id)
+                ->where('user_id', $principal->userId())
+                ->exists(),
+            'acknowledgementCount' => (int) NoticeAcknowledgement::query()
+                ->where('notice_id', (int) $notice->id)
+                ->count(),
             'audienceCount' => (int) $notice->audience_count,
             'approvalCaseId' => $notice->approval_case_id !== null ? (int) $notice->approval_case_id : null,
             'approval_case_id' => $notice->approval_case_id !== null ? (int) $notice->approval_case_id : null,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Engagement\Services;
 
+use App\Modules\Engagement\Contracts\NoticeApprovalPort;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\Engagement\Models\NoticeAcknowledgement;
 use App\Modules\Engagement\Models\NoticeAggregate;
@@ -26,6 +27,7 @@ final class NoticeService
         private readonly CompanyBusinessDate $businessDates,
         private readonly Clock $clock,
         private readonly ?AuditRecorder $audit = null,
+        private readonly ?NoticeApprovalPort $approval = null,
     ) {}
 
     /**
@@ -120,7 +122,7 @@ final class NoticeService
     }
 
     /**
-     * @param  array{filter?: string|null, page?: int|null, page_size?: int|null}  $filters
+     * @param  array{filter?: string|null, status?: string|null, q?: string|null, page?: int|null, page_size?: int|null}  $filters
      * @return array{items: list<array<string, mixed>>, page: int, page_size: int, total: int}
      */
     public function list(Principal $principal, array $filters): array
@@ -129,12 +131,30 @@ final class NoticeService
         $filter = (string) ($filters['filter'] ?? 'all');
         $page = max(1, (int) ($filters['page'] ?? 1));
         $pageSize = min(100, max(1, (int) ($filters['page_size'] ?? 20)));
+        $status = trim((string) ($filters['status'] ?? ''));
+        $keyword = trim((string) ($filters['q'] ?? ''));
 
         if (! in_array($filter, ['all', 'unread', 'acknowledged', 'managed', 'trash'], true)) {
             throw new ValidationException(
                 ['filter' => ['Filter must be all, unread, acknowledged, managed or trash.']],
                 'The given data was invalid.',
                 ['reason' => 'INVALID_NOTICE_FILTER'],
+            );
+        }
+
+        if ($status !== '' && ! in_array($status, [
+            Notice::STATUS_DRAFT,
+            Notice::STATUS_PENDING_APPROVAL,
+            Notice::STATUS_APPROVED,
+            Notice::STATUS_REJECTED,
+            Notice::STATUS_PUBLISHED,
+            Notice::STATUS_RETRACTED,
+            Notice::STATUS_ARCHIVED,
+        ], true)) {
+            throw new ValidationException(
+                ['status' => ['Status must be a lifecycle status.']],
+                'The given data was invalid.',
+                ['reason' => 'INVALID_NOTICE_STATUS'],
             );
         }
 
@@ -157,6 +177,19 @@ final class NoticeService
                 Notice::STATUS_RETRACTED,
                 Notice::STATUS_ARCHIVED,
             ]))
+            ->when($keyword !== '', fn ($builder) => $builder->where(function ($inner) use ($keyword): void {
+                $inner->where('title', 'like', '%'.$keyword.'%')
+                    ->orWhere('body', 'like', '%'.$keyword.'%');
+            }))
+            ->when($status !== '' && $filter !== 'trash', function ($builder) use ($status): void {
+                if ($status === Notice::STATUS_APPROVED || $status === Notice::STATUS_REJECTED) {
+                    // Workflow may be newer than the notice status cache.
+                    $builder->whereIn('status', [$status, Notice::STATUS_PENDING_APPROVAL]);
+                } else {
+                    $builder->where('status', $status);
+                }
+            })
+            ->with('aggregate')
             ->orderByDesc('publish_at')
             ->orderByDesc('id');
 
@@ -180,6 +213,8 @@ final class NoticeService
         // consume a page slot or leak into the reported total.
         $visible = $query->get()
             ->filter(fn (Notice $notice): bool => $this->policy->canRead($principal, $notice, $today))
+            ->when($status !== '' && $filter !== 'trash', fn ($rows) => $rows
+                ->filter(fn (Notice $notice): bool => $this->effectiveStatus($notice) === $status))
             ->values();
         $total = $visible->count();
         $items = $visible
@@ -329,8 +364,34 @@ final class NoticeService
                 ->lockForUpdate()
                 ->first();
 
-            if ($notice === null || ! $this->policy->canManage($principal, $notice, $today)) {
+            if ($notice === null || ! $this->policy->canPublish($principal, $notice, $today)) {
                 throw new NotFoundOrForbiddenException;
+            }
+
+            $aggregate = NoticeAggregate::query()
+                ->whereKey((int) $notice->aggregate_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($aggregate === null) {
+                throw new ConflictException('The notice has no aggregate provenance.', [
+                    'reason' => 'NOTICE_AGGREGATE_MISSING',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
+            if ($aggregate->trashed_at !== null) {
+                throw new ConflictException('A trashed notice must be restored before any lifecycle action.', [
+                    'reason' => 'NOTICE_TRASHED',
+                    'status' => (string) $notice->status,
+                ]);
+            }
+
+            if ((int) $aggregate->current_revision_id !== (int) $notice->id) {
+                throw new ConflictException('Only the current revision can change lifecycle state.', [
+                    'reason' => 'NOTICE_NOT_CURRENT_REVISION',
+                    'status' => (string) $notice->status,
+                ]);
             }
 
             if ($notice->status === Notice::STATUS_RETRACTED) {
@@ -391,6 +452,10 @@ final class NoticeService
      */
     public function payload(Principal $principal, Notice $notice, string $today): array
     {
+        if (! $notice->relationLoaded('aggregate')) {
+            $notice->load('aggregate');
+        }
+
         $acknowledgementCount = NoticeAcknowledgement::query()
             ->where('notice_id', $notice->id)
             ->count();
@@ -405,8 +470,9 @@ final class NoticeService
             'title' => (string) $notice->title,
             'summary' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) $notice->body) ?? ''), 0, 120),
             'body' => array_values(array_filter(array_map('trim', preg_split('/\R/u', (string) $notice->body) ?: []))),
-            'status' => (string) $notice->status,
+            'status' => $this->effectiveStatus($notice),
             'storedStatus' => (string) $notice->status,
+            'trashed' => $notice->aggregate?->isTrashed() ?? false,
             'audience' => (string) ($audience['type'] ?? 'ALL'),
             'audienceLabel' => (string) ($audience['label'] ?? ''),
             'orgUnitIds' => array_values(array_map('intval', (array) ($audience['org_unit_ids'] ?? []))),
@@ -431,6 +497,22 @@ final class NoticeService
             'previous_revision_id' => $notice->previous_revision_id !== null ? (int) $notice->previous_revision_id : null,
             'is_current' => $notice->aggregate?->current_revision_id === $notice->id,
         ];
+    }
+
+    private function effectiveStatus(Notice $notice): string
+    {
+        if ($notice->status !== Notice::STATUS_PENDING_APPROVAL || $notice->approval_case_id === null) {
+            return (string) $notice->status;
+        }
+
+        $case = $this->approval?->find((int) $notice->approval_case_id);
+        $caseStatus = strtoupper((string) ($case['status'] ?? ''));
+
+        return match ($caseStatus) {
+            'APPROVED' => Notice::STATUS_APPROVED,
+            'REJECTED' => Notice::STATUS_REJECTED,
+            default => (string) $notice->status,
+        };
     }
 
     private function audit(): AuditRecorder

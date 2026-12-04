@@ -277,11 +277,15 @@ async function createRevision(): Promise<void> {
 }
 
 async function submitForApproval(): Promise<void> {
-  if (current.value === null || busy.value) return
+  if (busy.value || !validate()) return
   submitting.value = true
   formError.value = ''
   try {
-    const result = await submitNotice(current.value.id)
+    const saved = current.value === null
+      ? await createDraft(draftInput())
+      : await updateDraft(current.value.id, draftInput())
+    current.value = saved
+    const result = await submitNotice(saved.id)
     current.value = result.notice
     emit('submitted', result.notice)
   } catch (reason) {
@@ -346,7 +350,7 @@ function close(): void {
     :submit-error="submitError"
     data-testid="notice-composer"
     @update:model-value="(open: boolean) => { if (!open) close() }"
-    @close-request="close"
+    @close-request="() => undefined"
     @field-error-focus="() => undefined"
   >
     <el-alert
@@ -469,7 +473,7 @@ function close(): void {
     </div>
 
     <template #footer>
-      <el-button :disabled="busy" @click="close">取消</el-button>
+      <el-button :disabled="busy" data-testid="notice-cancel" @click="close">取消</el-button>
 
       <ActionGate
         v-if="isEditableDraft || current === null"

@@ -472,6 +472,17 @@ watch(
     </nav>
 
     <div class="panel__body">
+      <el-alert
+        v-if="notice?.trashed"
+        type="warning"
+        :closable="false"
+        show-icon
+        data-testid="notice-trashed-alert"
+      >
+        <template #title>该公告位于回收站</template>
+        恢复后回到回收站前状态；不会重新发布、提交审批或重开审批流程。
+      </el-alert>
+
       <section v-if="!standaloneTemplates && activeTab === 'content' && notice" data-testid="notice-panel-content">
         <p v-for="(line, index) in notice.body" :key="index">{{ line }}</p>
         <dl class="notice-detail-facts">
@@ -520,11 +531,23 @@ watch(
                 <span class="small muted">逻辑 #{{ revision.logicalId ?? revision.id }}</span>
               </div>
               <p class="notice-revision-list__title">{{ revision.title }}</p>
-              <p class="small muted">
+              <p class="notice-revision-list__facts">
                 受众：{{ revision.audienceLabel || audienceTypeLabel(revision.audience) }}
                 · 确认：{{ revision.acknowledgementCount }} / {{ revision.audienceCount }}
                 · 发布：{{ formatDateTimeInTimezone(revision.publishedAt) }}
               </p>
+              <el-collapse class="notice-revision-list__details">
+                <el-collapse-item title="查看该版本内容与事实" :name="String(revision.id)">
+                  <p class="small muted">正文：</p>
+                  <p class="notice-revision-list__body">{{ revision.body.join(' ') || '—' }}</p>
+                  <p class="small muted">
+                    受众类型：{{ audienceTypeLabel(revision.audience) }}
+                    · 应确认人数：{{ revision.audienceCount }}
+                    · 已确认：{{ revision.acknowledgementCount }}
+                    · 撤回：{{ formatDateTimeInTimezone(revision.retractedAt ?? null) }}
+                  </p>
+                </el-collapse-item>
+              </el-collapse>
             </li>
           </ul>
         </section>
@@ -546,7 +569,7 @@ watch(
 
         <div class="notice-detail-actions">
           <ActionGate
-            v-if="notice.status === 'DRAFT'"
+            v-if="!notice.trashed && notice.status === 'DRAFT'"
             page-code="notices"
             action-key="engagement.notices.update"
           >
@@ -555,7 +578,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'DRAFT'"
+            v-if="!notice.trashed && notice.status === 'DRAFT'"
             page-code="notices"
             action-key="engagement.notices.submit"
           >
@@ -592,7 +615,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'APPROVED'"
+            v-if="!notice.trashed && notice.status === 'APPROVED'"
             page-code="notices"
             action-key="engagement.notices.publish-approved"
           >
@@ -606,7 +629,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'PUBLISHED'"
+            v-if="!notice.trashed && notice.status === 'PUBLISHED'"
             page-code="notices"
             action-key="engagement.notices.retract"
           >
@@ -621,7 +644,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'RETRACTED'"
+            v-if="!notice.trashed && notice.status === 'RETRACTED'"
             page-code="notices"
             action-key="engagement.notices.create-revision"
           >
@@ -635,7 +658,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status !== 'ARCHIVED'"
+            v-if="!notice.trashed && notice.status !== 'ARCHIVED'"
             page-code="notices"
             action-key="engagement.notices.archive"
           >
@@ -650,7 +673,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'ARCHIVED'"
+            v-if="!notice.trashed && notice.status === 'ARCHIVED'"
             page-code="notices"
             action-key="engagement.notices.restore"
           >
@@ -665,7 +688,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
-            v-if="notice.status === 'DRAFT' || notice.status === 'RETRACTED'"
+            v-if="!notice.trashed && (notice.status === 'DRAFT' || notice.status === 'RETRACTED')"
             page-code="notices"
             action-key="engagement.notices.trash"
           >
@@ -680,6 +703,7 @@ watch(
             </el-button>
           </ActionGate>
           <ActionGate
+            v-if="notice.trashed"
             page-code="notices"
             action-key="engagement.notices.restore-trash"
           >
@@ -916,6 +940,15 @@ watch(
   margin: 0 0 var(--v25-space-2);
   color: var(--v25-text);
   font-size: var(--v25-font-size-label);
+}
+
+.notice-revision-list__details {
+  margin-block-start: var(--v25-space-2);
+}
+
+.notice-revision-list__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .notice-revision-history {

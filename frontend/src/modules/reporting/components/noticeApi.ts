@@ -17,6 +17,7 @@ export type Notice = {
   body: string[]
   status: string
   storedStatus: string
+  trashed: boolean
   audience: string
   audienceLabel: string
   orgUnitIds: number[]
@@ -231,6 +232,7 @@ function normaliseNotice(raw: unknown): Notice | null {
     body,
     status: text(raw.status).toUpperCase(),
     storedStatus: text(raw.storedStatus, text(raw.status)).toUpperCase(),
+    trashed: raw.trashed === true,
     audience: text(raw.audience, 'ALL').toUpperCase(),
     audienceLabel: text(raw.audienceLabel),
     orgUnitIds: numberList(raw.orgUnitIds ?? raw.org_unit_ids),
@@ -272,13 +274,25 @@ export function audienceText(notice: Pick<Notice, 'audience' | 'audienceLabel'>)
   return notice.audienceLabel !== '' && hasChinese(notice.audienceLabel) ? notice.audienceLabel : '指定范围'
 }
 
-export async function listNotices(
-  filter: 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash' = 'all',
-  page = 1,
-  pageSize = 20,
-): Promise<NoticeListResult> {
+export type NoticeFilter = 'all' | 'unread' | 'acknowledged' | 'managed' | 'trash'
+export type NoticeLifecycleStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'PUBLISHED' | 'RETRACTED' | 'ARCHIVED'
+
+export type NoticeListQuery = {
+  filter?: NoticeFilter
+  status?: NoticeLifecycleStatus | ''
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
+export async function listNotices(query: NoticeListQuery = {}): Promise<NoticeListResult> {
+  const filter = query.filter ?? 'all'
+  const page = query.page ?? 1
+  const pageSize = query.pageSize ?? 20
   const raw = await resourceGet<unknown>('/v1/engagement/notices', {
     filter,
+    status: query.status === undefined || query.status === '' ? undefined : query.status,
+    q: query.q?.trim() === '' ? undefined : query.q?.trim(),
     page,
     page_size: pageSize,
   })
