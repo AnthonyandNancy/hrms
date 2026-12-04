@@ -103,9 +103,9 @@ onMounted(() => {
   <div class="login-screen">
     <section class="login-brand" aria-label="产品介绍">
       <div class="login-brand__top">
-        <span class="login-brand__mark" aria-hidden="true">澄</span>
+        <span class="login-brand__mark" aria-hidden="true">菁</span>
         <div>
-          <p class="login-brand__name">澄明 HR</p>
+          <p class="login-brand__name">菁禾包装 HR</p>
           <p class="login-brand__tenant">{{ companyLabel }}</p>
         </div>
       </div>
