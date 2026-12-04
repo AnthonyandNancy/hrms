@@ -17,7 +17,7 @@
 | 首装 PHPUnit，内存 SQLite | `FAIL`。14 项中通过 13 项，共 2669 条断言。普通 `HR_ADMIN` 已在「我的审批」查到转正案例，但调用 `POST /v1/cases/{caseId}/decisions` 批准时收到 HTTP `403`，`InstallCommandTest.php:214` 预期 `200`、`effect_status=APPLIED`，随后应校验任职变为 `ACTIVE`。原核查会话记录的错误码为 `CAPABILITY_DENIED`。 |
 | IAM 目录与页面权限定向 PHPUnit，内存 SQLite | `PASS`。`V27CatalogSyncTest` 和 `V27PagePermissionApiTest` 中 5 项、147 条断言通过，覆盖首发、重复同步、增量页面、动作归属迁移和授权预览。 |
 | 合约与编译产物 | `pnpm actions:check` 和 `pnpm openapi:check` 均退出 `0`。 |
-| 本计划实施、正式 Compose 首装、真实浏览器闭环和存量升级验收 | `NOT RUN`。 |
+| 本计划实施、正式 Compose 首装、交付镜像导入后的首装和原库升级、真实浏览器闭环 | `NOT RUN`。 |
 
 ## 全局约束
 
@@ -27,6 +27,7 @@
 - 业务时间走共享时钟和公司时区。账号与角色有效期沿用 IAM UTC 半开区间。保持审批与薪资状态机、金额算法、已有凭证、已发布薪资、历史任务与快照的语义。
 - 展示名、说明、菜单组、中文错误、字典值和导入说明用中文。代码、枚举、前后端合约键保留稳定标识。部门范本仅作可选参考。企业年假标准、计薪方案、薪资参数、考勤规则按已有配置入口由企业确认。
 - 按影响范围执行 V2.7 门禁与真实闭环。执行时依照仓库提交前规则。测试结果以本次执行记录为准。
+- 正式版本由交付方构建并导出生产镜像，部署方导入镜像后安装或升级。默认目录、角色、字典、模板和 Artisan 命令随 PHP 运行镜像交付，工作台随同版本前端镜像交付。部署方使用导入的应用镜像和对应版本的部署配置，现场无需源码构建或另行导入种子 SQL。
 
 ## 首装验收清单
 
@@ -213,24 +214,28 @@ $this->assertDatabaseHas('sys_dictionaries', [
 - [ ] 用户管理使用 `system-users`（`/system/users`）和当前 `SystemUsersPage` 的建号、分配角色入口。在组件测试中分别覆盖目标页可达且有对应动作、仅可读、无目标页访问三种情形。「页面与权限」的合并菜单项只用于导航展示。
 - [ ] 增加 `workspace` 的读取依赖及生成元数据，按既有只读 API 模式编译。运行 `pnpm actions:generate`、`pnpm openapi:generate`。复核生成的 `docs/generated/registered-resources.json`、`backend/app/Modules/IAM/Authorization/registeredResources.generated.php`、`frontend/src/generated/pageActions.ts` 和 `frontend/src/generated/api.ts`。先检查受保护端点和按钮测试红灯，再复跑 `--filter FirstUseReadinessTest` 与 `pnpm --dir frontend exec vitest run tests/unit/FirstUseSetup.spec.ts tests/unit/WorkspaceHome.spec.ts`，最后执行 Task 8 合约与页面检查。
 
-## Task 7 · 正式首装与存量发布
+## Task 7 · 生产镜像安装与存量升级
 
 **文件**　`README.md`、`deploy/scripts/docker_up.sh`、`deploy/compose/.env.example`、`deploy/scripts/tests/docker_up_guard_test.sh`、`backend/app/Modules/IAM/Console/Commands/InstallCommand.php`、`backend/app/Modules/IAM/Console/Commands/SeedRolePresetsCommand.php`、`backend/app/Modules/Workflow/Services/TemplateService.php`。新增 `backend/app/Modules/Workflow/Console/PublishInstallDefaultsCommand.php`、`backend/tests/Feature/Install/FirstInstallDefaultsUpgradeTest.php` 与 `docs/runbooks/production-first-use-zh.md`。
 
 - [ ] 新增升级夹具。包含品牌中文公司资料、自定义菜单显示、有成员的普通角色、精确 CASE 绑定、正在流转的旧 `HR_ADMIN` 案例、企业自定义模板和已发布薪资。记录应用前的关键 ID、权限、快照摘要和工资金额汇总。Test 标记为升级用的合成数据。
-- [ ] 空库沿用 `docker_up.sh` → `migrate --force` → `hrms:install`，仅由安装器组合目录、岗位、字典和模板。安装仍先读取真实公司配置和约定的安装参数。给部署人员一页中文指引，列公司、时区、管理员、年假及依据等输入，给出各自页面中的后续步骤，以及等到「可以办理」后如何验证。演示组织以独立示例表格提供。
+- [ ] 核对交付方现用的镜像导出命令、部署文件和部署方现用的安装入口，在中文指引记录镜像名及同批次 `RELEASE_TAG`、导入和启动命令。仓库 `docker_up.sh` 当前会执行 `compose build`。部署方的预构建镜像入口须复用安装脚本的空库与连接身份检查、容器内 `migrate --force` → `hrms:install` 及安装成功后启动常驻服务的顺序。若现有入口走不到这条链路，为现有脚本补使用已导入镜像的入口，保留仓库构建模式。启动前验证应用镜像已导入且版本与配置匹配。
+- [ ] 空库由安装器组合目录、岗位、字典和模板，读取真实公司配置和约定的安装参数。中文指引列出公司、时区、管理员、年假及依据等输入，以及安装完成后的页面操作和「可以办理」验收。演示组织以独立示例表格提供。
+- [ ] 同代 IAM 实例升级时，导入同一发布版本的后端与前端镜像，沿用部署方原数据库和持久卷。按发布指引备份、停写，在新 PHP 运行镜像的一次性容器内执行该版本要求的前向迁移，并准备目录、角色和字典。用新版服务向管理员开放设置，完成账号开通和模板发布后再恢复业务写入。存量库使用升级入口，空库安装脚本继续拒绝存量和半装数据库。
 - [ ] 为已运行同代 IAM 的库制定显式、可重复发布顺序。先执行 `iam:sync-catalog --dry-run`，核对目录增量后以明确 reason 发布；再用既有角色预置命令创建新增缺项和 Platform 字典命令补缺。对既有专员角色需要改变授权的，输出当前与目标 diff，通过现有角色编辑、版本检查、预览和审计路径逐项确认。保留自定义和历史精确绑定。角色创建后先开通真实人事审批人，才切换新模板。
 - [ ] 在恢复副本核对实际发布的页面状态、动作归属与普通角色授权。当前目录同步在首次发布激活完整基线，后续新增页面以草稿进入且未授予角色，也会保留管理员移除的动作。增加一条已有自定义动作归属的夹具并验证两次同步后的结果。需要变更已发布动作归属时，走现有「页面与权限」预览及带版本的页面权限写入，通过有权账号确认，逐项比对受影响的页面与角色。
 - [ ] Workflow 提供 `workflow:publish-install-defaults`，默认预览，带 `--apply --reason=...` 时调用现有 `TemplateService::create()` 发不可变新版本。各域经 Workflow 合同提供 Task 2 涉及的标准定义。对已有标准模板用已发布基线的模板名与完整定义摘要比较，仅当匹配时递增版本。锁内重验版本和摘要。已是目标定义则跳过，存在企业定制则列差异供流程管理员选择。每个模板报告 `CREATE`、`UPDATE`、`UNCHANGED` 或 `CUSTOMIZED`，应用时遇到仍需配人的标准节点直接报告缺岗。先证实旧任务及其原审批账号仍能办理，再发布新版本。写入审计包含版本与原因。
 
+以下为同代 IAM 升级在新 PHP 运行镜像内执行的预置发布步骤。该镜像的当前工作目录为 `/var/www/html`。
+
 ~~~bash
-php artisan iam:sync-catalog --dry-run
-php artisan iam:sync-catalog --reason='发布正式首装资源目录'
-php artisan iam:seed-role-presets
-php artisan platform:seed-reference-dictionaries
+php backend/artisan iam:sync-catalog --dry-run
+php backend/artisan iam:sync-catalog --reason='发布正式首装资源目录'
+php backend/artisan iam:seed-role-presets
+php backend/artisan platform:seed-reference-dictionaries
 # 在用户管理中为人事审批人配置真实账号后，核对预览并发布。
-php artisan workflow:publish-install-defaults
-php artisan workflow:publish-install-defaults --apply --reason='启用新版人事审批模板'
+php backend/artisan workflow:publish-install-defaults
+php backend/artisan workflow:publish-install-defaults --apply --reason='启用新版人事审批模板'
 ~~~
 - [ ] 在恢复副本演练目录发布与模板切换。分别核对发布一次、重试后无重复、模板版本冲突回退、管理员离场后普通账号可用。按所属模块的授权、快照和薪资对账证据断言差异，旧库的 V2.7 生产回填与切换按现有放行记录执行。留意该仓库 `iam:migrate-v27 --apply` 当前禁用。
 - [ ] 回归 `--filter 'FirstInstallDefaultsUpgradeTest|InstallCommandTest'`，运行 `bash deploy/scripts/tests/docker_up_guard_test.sh`。确认空库走正式安装路径，旧库由原脚本在迁移前拒绝，发布文档写明现有库的独立入口和经备份恢复的回退方式。
@@ -240,6 +245,7 @@ php artisan workflow:publish-install-defaults --apply --reason='启用新版人�
 **文件**　新增 `frontend/playwright.first-install.config.ts`、`frontend/tests/e2e/real/production-first-install.spec.ts`、`docs/implementation/v27/production-first-install-evidence.md`。引用现有 `frontend/playwright.real.config.ts` 的 Chromium 参数、`deploy/scripts/docker_up.sh`、`deploy/scripts/mysql_backup_restore.sh` 和 `docs/implementation/v27/release-checklist.md`。
 
 - [ ] 在独立 Compose project、端口、DB 名和私有环境变量下运行仓库正式安装命令。使用 MySQL 8.4、Redis、MinIO、队列、调度器及实际 HTTP 镜像。先确认专用库无表，设置真实等价的合成公司和管理员输入，通过非 demo 入口启动。首装命令与演练环境依赖均以 README 和 `deploy/compose/.env.example` 为基线。记录提交、镜像标识、安装退出码和就绪响应。数据库验证安装时仅一个账号，预置目录/岗位/模板齐全且中文，无演示员工。
+- [ ] 用上述提交构建并按实际交付方式导出生产镜像。在与构建端隔离、无源码的部署环境中导入交付物，按 Task 7 记录的部署方入口完成空库安装。核对导入前后和实际运行的应用镜像标识，以及安装过程中是否触发应用镜像构建。浏览器首装验收连接这个实例。
 
 ~~~bash
 export COMPOSE_PROJECT_NAME=factoryhr-first-install-acceptance
@@ -259,7 +265,7 @@ bash deploy/scripts/docker_up.sh
 pnpm --dir frontend exec playwright test --config playwright.first-install.config.ts --project=first-install-chromium
 ~~~
 
-- [ ] 在同一隔离环境运行备份恢复演练，按 Task 7 在副本执行升级。保存恢复的表摘要、升级前后稳定 ID、IAM 审计、历史案例与模板快照、旧工资条及金额摘要。经办和审批人各用普通账号完成升级后的真实操作。失败或未执行的项目分别记录 `FAIL` 或 `NOT RUN`。
+- [ ] 在隔离环境运行备份恢复演练。用旧版部署实例的恢复副本，导入同批次新版镜像并按 Task 7 升级，确认数据库与持久卷沿用且首装器未运行。保存镜像标识、恢复表摘要、升级前后稳定 ID、IAM 审计、历史案例与模板快照、旧工资条及金额摘要。经办和审批人各用普通账号完成升级后的真实操作。失败或未执行的项目分别记录 `FAIL` 或 `NOT RUN`。
 - [ ] 运行下面的影响范围门禁。每条命令必须查看退出码。记录定向失败和成功、受影响模块的集成记录、来源命令及证据路径。仓库生成产物与当前 HEAD 一致才进入交接。
 
 ~~~powershell

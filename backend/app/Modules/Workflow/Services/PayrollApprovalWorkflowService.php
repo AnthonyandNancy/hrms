@@ -38,7 +38,7 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
             type: 'payroll.approval',
             subjectType: 'payroll_run',
             subjectId: $runId,
-            title: 'Payroll run approval',
+            title: '薪资审批 · '.$this->periodForRun($runId),
             payload: ['payroll_run_id' => $runId],
             templateId: (int) $template->id,
             businessDate: $businessDate,
@@ -118,7 +118,7 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
 
         return $this->templates->create(1, [
             'code' => self::TEMPLATE_CODE,
-            'name' => 'Payroll run approval',
+            'name' => '薪资审批',
             'version' => $nextVersion,
             'status' => 'PUBLISHED',
             'definition' => $this->deterministicDefinition(),
@@ -149,6 +149,16 @@ final class PayrollApprovalWorkflowService implements PayrollApprovalWorkflow
                 'execution' => 'LOCAL',
             ]],
         ];
+    }
+
+    /**
+     * Chinese display period for the payroll approval case title.
+     */
+    private function periodForRun(int $runId): string
+    {
+        $period = \App\Modules\Payroll\Models\PayrollRun::query()->whereKey($runId)->value('period');
+
+        return is_string($period) && $period !== '' ? $period : (string) $runId;
     }
 
     private function isDeterministicPayrollTemplate(WorkflowTemplate $template): bool

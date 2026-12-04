@@ -26,6 +26,9 @@ final class PayrollApprovalWorkflowAdapterTest extends PayrollTestCase
         $port = app(PayrollApprovalWorkflow::class);
         $caseId = $port->open(10, (int) $run->id, 12, '2026-01-31');
 
+        $case = \App\Modules\Workflow\Models\CaseModel::query()->findOrFail($caseId);
+        $this->assertSame('薪资审批 · 2026-01', $case->title);
+
         $result = $port->approve($caseId, 12, 'Approved in workflow test.', '2026-01-31');
 
         $this->assertSame('APPROVED', $result['application_status']);
