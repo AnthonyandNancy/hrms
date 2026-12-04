@@ -1716,7 +1716,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         return (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
     }
 
-    /** @return array{0:User,1:array<string,string>} */
     public function test_role_binding_http_open_end_produces_live_null_grant(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
@@ -1768,12 +1767,22 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('USER_HTTP_OPEN_END', $preview['roles'][0]['code']);
         $this->assertNull($preview['roles'][0]['valid_to']);
 
-        $openEnded = collect($preview['grants'])->firstWhere('capability', 'people.employee.read');
+        $grants = $preview['grants'];
+        $this->assertIsArray($grants);
+        $openEnded = null;
+        foreach ($grants as $grant) {
+            $this->assertIsArray($grant);
+            if (($grant['capability'] ?? null) === 'people.employee.read') {
+                $openEnded = $grant;
+            }
+        }
+
         $this->assertIsArray($openEnded, 'The open-ended role grant was not materialized.');
         $this->assertNull($openEnded['valid_to']);
         $this->assertSame('USER_HTTP_OPEN_END', $openEnded['source_role']);
     }
 
+    /** @return array{0:User,1:array<string,string>} */
     private function roleManager(): array
     {
         $actor = User::factory()->create(['auth_version' => 1]);
