@@ -141,6 +141,19 @@ class CommandsTest extends TestCase
                 'status' => 'PUBLISHED',
             ]);
         }
+
+        $leave = WorkflowTemplate::query()->where('code', 'leave.request')->where('version', 2)->firstOrFail();
+        $this->assertSame('请假申请', $leave->name);
+        $this->assertSame('开始', $leave->definition_json['nodes'][0]['name']);
+        $this->assertSame('主管审批', $leave->definition_json['nodes'][1]['name']);
+        $this->assertSame('结束', $leave->definition_json['nodes'][2]['name']);
+
+        $payroll = WorkflowTemplate::query()->where('code', 'payroll.approval')->where('version', 2)->firstOrFail();
+        $this->assertSame('薪资审批', $payroll->name);
+        $this->assertSame('薪资审批人', $payroll->definition_json['nodes'][1]['name']);
+
+        $this->assertSame('通用审批', WorkflowTemplate::query()->where('code', 'generic.approval')->value('name'));
+        $this->assertSame('审批人', WorkflowTemplate::query()->where('code', 'generic.approval')->firstOrFail()->definition_json['nodes'][1]['name']);
     }
 
     public function test_seed_adds_leave_template_v2_over_an_existing_v1_noop(): void

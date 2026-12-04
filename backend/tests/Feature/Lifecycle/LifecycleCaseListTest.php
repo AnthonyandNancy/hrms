@@ -49,7 +49,11 @@ final class LifecycleCaseListTest extends LifecycleTestCase
             ->assertJsonPath('data.title', '入职办理 · SYNTH-NAME-0001')
             ->assertJsonMissingPath('data.payload.person');
         $this->getJson("/v1/lifecycle/cases/{$fallbackId}")->assertOk()->assertJsonPath('data.employee_name', null);
-        $this->assertSame('Onboard SYNTH-NAME-0001', $case->refresh()->title);
+        $this->assertSame('Onboard SYNTH-NAME-0001', $case->refresh()->title, 'Stored title is legacy-compatible while the projection is Chinese.');
+        $this->assertSame(
+            '入职办理 · LEGACY-0001',
+            \App\Modules\Lifecycle\Domain\LifecycleMovementKind::displayTitle('Onboard LEGACY-0001', 'ONBOARDING', 'LEGACY-0001'),
+        );
         $this->assertStringNotContainsString('Synthetic Draft Person', (string) json_encode($case->payload_json));
 
         $this->authorizer->fieldProfiles['lifecycle.case.read'] = FieldProfile::P0_PUBLIC;

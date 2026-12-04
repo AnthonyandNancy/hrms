@@ -74,6 +74,13 @@ final class IamCommandsTest extends TestCase
         $this->assertSame(7, User::query()->count());
         $this->assertSame(0, MfaFactor::query()->count(), 'Password-only demo seeding must not fabricate a required TOTP factor.');
         $this->assertDatabaseHas('users', ['username' => 'demo.admin', 'is_privileged' => true]);
+        $this->assertDatabaseHas('users', ['username' => 'demo.admin', 'display_name' => '系统管理员']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.hr', 'display_name' => '人事管理员']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.manager', 'display_name' => '部门经理']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.employee', 'display_name' => '普通员工']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.payroll', 'display_name' => '薪资专员']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.payroll.approver', 'display_name' => '薪资审批人']);
+        $this->assertDatabaseHas('users', ['username' => 'demo.payroll.publisher', 'display_name' => '薪资发布人']);
         $this->assertGreaterThan(0, AuthorityBinding::query()->count());
 
         // ADR-0034 §10B: seeding must write user_roles as well as bindings.

@@ -25,11 +25,11 @@ final class LifecycleEffectSupport
      * @return list<array{task_code:string,title:string,required:bool,assignee_role:string|null}>
      */
     private const DEFAULT_CHECKLIST = [
-        ['task_code' => 'ACCOUNT_PROVISION', 'title' => 'Provision user account and access', 'required' => true, 'assignee_role' => 'IT'],
-        ['task_code' => 'CONTRACT_SIGNATURE', 'title' => 'Obtain signed employment contract', 'required' => true, 'assignee_role' => 'HR'],
-        ['task_code' => 'EQUIPMENT', 'title' => 'Prepare equipment and workstation', 'required' => false, 'assignee_role' => 'IT'],
-        ['task_code' => 'PAYROLL_ENROLLMENT', 'title' => 'Enrol in payroll and benefits', 'required' => true, 'assignee_role' => 'PAYROLL'],
-        ['task_code' => 'PROBATION_END_DATE', 'title' => 'Record probation end date', 'required' => true, 'assignee_role' => 'HR'],
+        ['task_code' => 'ACCOUNT_PROVISION', 'title' => '开通用户账号与访问权限', 'required' => true, 'assignee_role' => 'IT'],
+        ['task_code' => 'CONTRACT_SIGNATURE', 'title' => '取得已签署的劳动合同', 'required' => true, 'assignee_role' => 'HR'],
+        ['task_code' => 'EQUIPMENT', 'title' => '准备办公设备与工位', 'required' => false, 'assignee_role' => 'IT'],
+        ['task_code' => 'PAYROLL_ENROLLMENT', 'title' => '办理薪资与福利登记', 'required' => true, 'assignee_role' => 'PAYROLL'],
+        ['task_code' => 'PROBATION_END_DATE', 'title' => '登记试用期结束日期', 'required' => true, 'assignee_role' => 'HR'],
     ];
 
     public function __construct(

@@ -105,6 +105,11 @@ final class SeedDemoPayrollRunCommandTest extends TestCase
                 ->value('base_salary_minor'),
             (int) $run->gross_cents,
         );
+
+        $this->assertDatabaseHas('payroll_schemes', [
+            'code' => 'DEMO-MONTHLY',
+            'name' => '演示月度薪资方案',
+        ]);
     }
 
     public function test_re_running_is_idempotent(): void
@@ -179,7 +184,7 @@ final class SeedDemoPayrollRunCommandTest extends TestCase
 
         PayrollScheme::query()->create([
             'code' => 'DEMO-MONTHLY',
-            'name' => 'Synthetic demo monthly scheme',
+            'name' => '演示月度薪资方案',
             'frequency' => 'MONTHLY',
             'currency' => 'CNY',
             'version' => 1,

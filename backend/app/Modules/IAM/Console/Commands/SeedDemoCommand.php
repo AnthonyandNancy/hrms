@@ -53,18 +53,18 @@ final class SeedDemoCommand extends Command
         // demo accounts keep their explicit management role; the plain
         // employee account intentionally has no business role.
         $users = [
-            ['demo.admin', true, ['SYSTEM_ADMIN']],
-            ['demo.hr', false, ['HR_ADMIN']],
-            ['demo.manager', false, ['LINE_MANAGER']],
-            ['demo.employee', false, ['EMPLOYEE']],
-            ['demo.payroll', false, ['PAYROLL_SPECIALIST']],
+            ['demo.admin', '系统管理员', true, ['SYSTEM_ADMIN']],
+            ['demo.hr', '人事管理员', false, ['HR_ADMIN']],
+            ['demo.manager', '部门经理', false, ['LINE_MANAGER']],
+            ['demo.employee', '普通员工', false, ['EMPLOYEE']],
+            ['demo.payroll', '薪资专员', false, ['PAYROLL_SPECIALIST']],
             // Review, approval and publication are separate duties. A
             // dedicated approver keeps the demo able to exercise real SOD
             // rather than requiring one person to hold every payroll step.
-            ['demo.payroll.approver', false, ['PAYROLL_APPROVER']],
+            ['demo.payroll.approver', '薪资审批人', false, ['PAYROLL_APPROVER']],
             // Publication is a third duty; the approver cannot publish the
             // same run under the separation-of-duties state machine.
-            ['demo.payroll.publisher', false, ['PAYROLL_APPROVER']],
+            ['demo.payroll.publisher', '薪资发布人', false, ['PAYROLL_APPROVER']],
         ];
 
         $payrollRunId = app(PayrollRunDirectory::class)->latestRunId();
@@ -78,11 +78,12 @@ final class SeedDemoCommand extends Command
             'demo.admin' => 'E005',
         ];
 
-        foreach ($users as [$username, $privileged, $roles]) {
+        foreach ($users as [$username, $displayName, $privileged, $roles]) {
             $user = User::query()->firstOrCreate(
                 ['username' => $username],
                 [
                     'email' => $username.'@example.test',
+                    'display_name' => $displayName,
                     'password_hash' => $hash,
                     'status' => User::STATUS_ACTIVE,
                     'is_privileged' => $privileged,
@@ -93,6 +94,7 @@ final class SeedDemoCommand extends Command
             // A re-seed must repair credentials too. Earlier partial runs
             // could leave an existing synthetic account on a stale password.
             $user->forceFill([
+                'display_name' => $displayName,
                 'password_hash' => $hash,
                 'status' => User::STATUS_ACTIVE,
                 'is_privileged' => $privileged,

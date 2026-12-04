@@ -33,23 +33,23 @@ final class SeedPeopleDemoCommand extends Command
                 throw new \RuntimeException('Demo organization units were not seeded.');
             }
 
-            $managerPerson = $this->person('DEMO-MANAGER', 'Demo Manager');
+            $managerPerson = $this->person('DEMO-MANAGER', '张伟');
             $manager = $this->employment($managerPerson, 'DEMO-0001', $clock);
             $managerAssignment = $this->assignment($manager, $platform->id, null, 'PRIMARY', true, $clock);
             $this->terms($manager, $clock, baseSalaryMinor: 1_800_000);
 
-            $employeePerson = $this->person('DEMO-EMPLOYEE', 'Demo Employee');
+            $employeePerson = $this->person('DEMO-EMPLOYEE', '李娜');
             $employee = $this->employment($employeePerson, 'DEMO-0002', $clock);
             $this->assignment($employee, $platform->id, (int) $managerAssignment->id, 'PRIMARY', true, $clock);
             $this->terms($employee, $clock, baseSalaryMinor: 900_000);
 
-            $secondmentPerson = $this->person('DEMO-SECOND', 'Demo Secondment');
+            $secondmentPerson = $this->person('DEMO-SECOND', '王强');
             $secondment = $this->employment($secondmentPerson, 'DEMO-0003', $clock);
             $this->assignment($secondment, $platform->id, (int) $managerAssignment->id, 'PRIMARY', true, $clock);
             $this->assignment($secondment, $sales->id, null, 'SECONDMENT', false, $clock, '2026-02-01', '2026-03-01');
             $this->terms($secondment, $clock, baseSalaryMinor: 1_100_000);
 
-            $transferPerson = $this->person('DEMO-TRANSFER', 'Demo Transfer');
+            $transferPerson = $this->person('DEMO-TRANSFER', '赵敏');
             $transferEmployment = $this->employment($transferPerson, 'DEMO-0004', $clock);
             $this->assignment($transferEmployment, $platform->id, null, 'PRIMARY', true, $clock, '2026-01-01', '2026-12-01');
             $this->assignment($transferEmployment, $sales->id, null, 'PRIMARY', true, $clock, '2026-12-01', '9999-12-31');
@@ -173,7 +173,7 @@ final class SeedPeopleDemoCommand extends Command
                 'effective_from' => '2026-01-01',
                 'effective_to' => '9999-12-31',
                 'probation_end_date' => null,
-                'work_location' => 'Shanghai',
+                'work_location' => '上海',
                 'work_schedule' => 'STANDARD',
                 'salary_scheme_code' => 'DEMO-SCHEME',
                 'base_salary_minor' => $baseSalaryMinor,

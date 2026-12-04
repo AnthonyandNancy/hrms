@@ -41,7 +41,7 @@ final class SeedCalendarCommand extends Command
         if (! $existing) {
             $shifts->createTemplate([
                 'code' => 'STANDARD',
-                'name' => 'Standard day',
+                'name' => '标准工作日',
                 'start_local_time' => '09:00',
                 'end_local_time' => '18:00',
                 'break_minutes' => 60,

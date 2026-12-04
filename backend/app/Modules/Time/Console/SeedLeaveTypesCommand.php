@@ -41,7 +41,7 @@ final class SeedLeaveTypesCommand extends Command
         $catalog = [
             [
                 'code' => 'ANNUAL',
-                'name' => 'Annual leave',
+                'name' => '年假',
                 'is_statutory' => true,
                 'is_annual' => true,
                 'unit' => 'DAY',
@@ -52,7 +52,7 @@ final class SeedLeaveTypesCommand extends Command
             ],
             [
                 'code' => 'SICK',
-                'name' => 'Sick leave',
+                'name' => '病假',
                 'is_statutory' => true,
                 'is_annual' => false,
                 'unit' => 'DAY',
@@ -63,7 +63,7 @@ final class SeedLeaveTypesCommand extends Command
             ],
             [
                 'code' => 'PERSONAL',
-                'name' => 'Personal leave',
+                'name' => '事假',
                 'is_statutory' => false,
                 'is_annual' => false,
                 'unit' => 'DAY',

@@ -58,9 +58,14 @@ final class LifecycleMovementKind
 
     public static function displayTitle(?string $title, string $caseType, string $employeeNo): ?string
     {
-        if ($caseType === LifecycleCaseType::ONBOARDING->value
-            && $title === 'Onboard '.($employeeNo === '' ? 'new employee' : $employeeNo)) {
-            return self::onboardingTitle($employeeNo);
+        if ($caseType === LifecycleCaseType::ONBOARDING->value) {
+            if ($employeeNo !== '' && $title === 'Onboard '.$employeeNo) {
+                return self::onboardingTitle($employeeNo);
+            }
+
+            if ($employeeNo === '' && $title === 'Onboard new employee') {
+                return self::onboardingTitle('');
+            }
         }
 
         return $title;

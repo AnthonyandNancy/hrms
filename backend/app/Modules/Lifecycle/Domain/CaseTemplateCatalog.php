@@ -24,17 +24,17 @@ final class CaseTemplateCatalog
                 'case_type' => $type,
                 'definition' => [
                     'nodes' => [
-                        ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
+                        ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
                         [
                             'key' => 'hr_review',
-                            'name' => 'HR review',
+                            'name' => '人事审批',
                             'type' => 'APPROVAL',
                             'sequence' => 2,
                             'assignee_rule' => ['type' => 'ROLE', 'role_code' => 'HR_ADMIN'],
                             'required_count' => 1,
                             'sla_hours' => 48,
                         ],
-                        ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                        ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
                     ],
                     'effects' => [[
                         'type' => $type->effectType(),
@@ -53,13 +53,13 @@ final class CaseTemplateCatalog
     private function name(LifecycleCaseType $type): string
     {
         return match ($type) {
-            LifecycleCaseType::ONBOARDING => 'Employment onboarding',
-            LifecycleCaseType::PROBATION_CONFIRM => 'Probation confirmation',
-            LifecycleCaseType::ASSIGNMENT_CHANGE => 'Assignment change or transfer',
-            LifecycleCaseType::TERMS_CHANGE => 'Employment terms change',
-            LifecycleCaseType::OFFBOARD => 'Employment offboarding',
-            LifecycleCaseType::CONTRACT_RENEW => 'Contract renewal',
-            LifecycleCaseType::REHIRE => 'Rehire',
+            LifecycleCaseType::ONBOARDING => '员工入职',
+            LifecycleCaseType::PROBATION_CONFIRM => '试用期转正',
+            LifecycleCaseType::ASSIGNMENT_CHANGE => '岗位调动',
+            LifecycleCaseType::TERMS_CHANGE => '雇佣条款变更',
+            LifecycleCaseType::OFFBOARD => '员工离职',
+            LifecycleCaseType::CONTRACT_RENEW => '合同续签',
+            LifecycleCaseType::REHIRE => '员工返聘',
         };
     }
 }

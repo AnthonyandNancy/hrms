@@ -84,7 +84,7 @@ final class SeedDemoPayrollRunCommand extends Command
         if ($scheme === null) {
             $scheme = PayrollScheme::query()->create([
                 'code' => 'DEMO-MONTHLY',
-                'name' => 'Synthetic demo monthly scheme',
+                'name' => '演示月度薪资方案',
                 'frequency' => 'MONTHLY',
                 'currency' => 'CNY',
                 'version' => 1,

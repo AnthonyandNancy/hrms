@@ -20,13 +20,22 @@ final class DemoOrganizationSeederService implements DemoOrganizationSeeder
     public function seedDemo(): array
     {
         $ids = [];
-        $root = $this->orgUnit('ORG-HQ', null, 'Demo Headquarters', 'COMPANY');
+        $root = OrgUnit::query()
+            ->where('type', 'COMPANY')
+            ->whereNull('parent_id')
+            ->orderBy('id')
+            ->first();
+
+        if ($root === null) {
+            $root = $this->orgUnit('ORG-HQ', null, '演示总公司', 'COMPANY');
+        }
+
         $ids['root'] = (int) $root->id;
-        $engineering = $this->orgUnit('ORG-ENG', $root, 'Demo Engineering', 'DEPARTMENT');
+        $engineering = $this->orgUnit('ORG-ENG', $root, '演示研发部', 'DEPARTMENT');
         $ids['engineering'] = (int) $engineering->id;
-        $platform = $this->orgUnit('ORG-PLATFORM', $root, 'Demo Platform', 'DEPARTMENT');
+        $platform = $this->orgUnit('ORG-PLATFORM', $root, '演示平台组', 'DEPARTMENT');
         $ids['platform'] = (int) $platform->id;
-        $sales = $this->orgUnit('ORG-SALES', $root, 'Demo Sales', 'DEPARTMENT');
+        $sales = $this->orgUnit('ORG-SALES', $root, '演示销售部', 'DEPARTMENT');
         $ids['sales'] = (int) $sales->id;
 
         return ['org_unit_ids' => $ids];
@@ -47,6 +56,12 @@ final class DemoOrganizationSeederService implements DemoOrganizationSeeder
                 'source_type' => 'DEMO_SEED',
             ],
         );
+
+        if (! $unit->wasRecentlyCreated
+            && (int) $unit->parent_id === (int) ($parent?->id ?? 0)
+            && (string) $unit->name !== $name) {
+            $unit->forceFill(['name' => $name])->save();
+        }
 
         $exists = OrgUnitClosure::query()
             ->where('ancestor_id', $unit->id)

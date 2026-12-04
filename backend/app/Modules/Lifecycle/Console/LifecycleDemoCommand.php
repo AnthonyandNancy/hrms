@@ -40,17 +40,17 @@ final class LifecycleDemoCommand extends Command
 
         $payload = match ($scenario) {
             'onboarding', 'rehire' => [
-                'person' => ['legal_name' => 'Demo Lifecycle Person'],
+                'person' => ['legal_name' => '演示异动人员'],
                 'employee_no' => 'DEMO-LIFE-'.strtoupper($scenario).'-'.substr((string) $clock->now()->timestamp, -5),
                 'org_unit_id' => $orgId,
                 'hire_date' => $businessDate,
                 'employment_type' => 'FULL_TIME',
-                'terms' => ['work_location' => 'Shanghai', 'work_schedule' => 'STANDARD', 'base_salary_minor' => 1_500_000, 'salary_currency' => 'CNY', 'notice_period_days' => 30],
+                'terms' => ['work_location' => '上海', 'work_schedule' => 'STANDARD', 'base_salary_minor' => 1_500_000, 'salary_currency' => 'CNY', 'notice_period_days' => 30],
                 'submit' => true,
             ],
             default => [
                 'employment_id' => (int) $people->createEmployment([
-                    'person_id' => $people->createPerson(['legal_name' => 'Demo Scenario Person'], $userId),
+                    'person_id' => $people->createPerson(['legal_name' => '演示场景人员'], $userId),
                     'employee_no' => 'DEMO-LIFE-'.strtoupper($scenario).'-'.$clock->now()->format('His'),
                     'employment_type' => 'FULL_TIME',
                     'status' => 'ACTIVE',

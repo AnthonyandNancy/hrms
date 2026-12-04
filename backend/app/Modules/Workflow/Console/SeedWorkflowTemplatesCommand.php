@@ -74,16 +74,16 @@ final class SeedWorkflowTemplatesCommand extends Command
     {
         return [
             'nodes' => [
-                ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
+                ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
                 [
                     'key' => 'approve',
-                    'name' => 'Payroll approver',
+                    'name' => '薪资审批人',
                     'type' => 'APPROVAL',
                     'sequence' => 2,
                     'assignee_rule' => ['type' => 'CASE_MEMBER', 'role' => 'APPROVER'],
                     'required_count' => 1,
                 ],
-                ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
             ],
             'effects' => [[
                 'type' => 'workflow.payroll.publish',
@@ -102,42 +102,42 @@ final class SeedWorkflowTemplatesCommand extends Command
         // Keep this list aligned with CaseTemplateCatalog: every case type a
         // business module can open must have a published template here, and an
         // unmapped type must stay unresolvable rather than fall back.
-        $codes = [
-            'leave.request',
-            'attendance.correction',
-            'travel.request',
-            'overtime.request',
-            'transfer.request',
-            'contract.renewal',
-            'onboarding.request',
-            'offboarding.request',
-            'payroll.approval',
-            'generic.approval',
+        $templates = [
+            'leave.request' => ['请假申请', '主管审批'],
+            'attendance.correction' => ['考勤更正申请', '主管审批'],
+            'travel.request' => ['出差申请', '主管审批'],
+            'overtime.request' => ['加班申请', '主管审批'],
+            'transfer.request' => ['调动申请', '人事审批'],
+            'contract.renewal' => ['合同续签申请', '人事审批'],
+            'onboarding.request' => ['入职申请', '人事审批'],
+            'offboarding.request' => ['离职申请', '人事审批'],
+            'payroll.approval' => ['薪资审批', '薪资审批人'],
+            'generic.approval' => ['通用审批', '审批人'],
         ];
 
         $definitions = [];
 
-        foreach ($codes as $code) {
+        foreach ($templates as $code => [$name, $approvalName]) {
             $definitions[] = [
                 'code' => $code,
-                'name' => ucwords(str_replace(['.', '-'], ' ', $code)),
+                'name' => $name,
                 'version' => in_array($code, ['leave.request', 'payroll.approval'], true) ? 2 : 1,
                 'status' => 'PUBLISHED',
                 'definition' => $code === 'payroll.approval'
                     ? $this->payrollApprovalDefinition()
                     : [
                         'nodes' => [
-                            ['key' => 'start', 'name' => 'Start', 'type' => 'START', 'sequence' => 1],
+                            ['key' => 'start', 'name' => '开始', 'type' => 'START', 'sequence' => 1],
                             [
                                 'key' => 'approval',
-                                'name' => 'Manager approval',
+                                'name' => $approvalName,
                                 'type' => 'APPROVAL',
                                 'sequence' => 2,
                                 'assignee_rule' => ['type' => 'MANAGER_OF_SUBJECT'],
                                 'required_count' => 1,
                                 'sla_hours' => 24,
                             ],
-                            ['key' => 'end', 'name' => 'End', 'type' => 'END', 'sequence' => 3],
+                            ['key' => 'end', 'name' => '结束', 'type' => 'END', 'sequence' => 3],
                         ],
                         'effects' => $this->effectsFor((string) $code),
                     ],

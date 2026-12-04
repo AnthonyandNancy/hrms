@@ -45,7 +45,7 @@ final class OrganizationBootstrapService implements OrganizationBootstrap
             ['code' => $code.'-HQ'],
             [
                 'parent_id' => null,
-                'name' => $name.' Headquarters',
+                'name' => $name.'总部',
                 'type' => 'COMPANY',
                 'status' => 'ACTIVE',
                 'valid_from' => $validFrom,

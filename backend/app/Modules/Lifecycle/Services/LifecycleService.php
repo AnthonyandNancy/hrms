@@ -230,12 +230,12 @@ final class LifecycleService implements OnboardingCaseCommand
     {
         return match ($type) {
             LifecycleCaseType::ONBOARDING => LifecycleMovementKind::onboardingTitle((string) ($payload['employee_no'] ?? '')),
-            LifecycleCaseType::PROBATION_CONFIRM => 'Confirm probation for employment '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::ASSIGNMENT_CHANGE => 'Assignment change for employment '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::TERMS_CHANGE => 'Salary change for employment '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::OFFBOARD => 'Offboard employment '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::CONTRACT_RENEW => 'Renew contract for employment '.((string) ($payload['employment_id'] ?? '')),
-            LifecycleCaseType::REHIRE => 'Rehire person '.((string) ($payload['person_id'] ?? '')),
+            LifecycleCaseType::PROBATION_CONFIRM => '办理试用期转正 · '.((string) ($payload['employment_id'] ?? '')),
+            LifecycleCaseType::ASSIGNMENT_CHANGE => '办理岗位调动 · '.((string) ($payload['employment_id'] ?? '')),
+            LifecycleCaseType::TERMS_CHANGE => '办理薪资变更 · '.((string) ($payload['employment_id'] ?? '')),
+            LifecycleCaseType::OFFBOARD => '办理离职 · '.((string) ($payload['employment_id'] ?? '')),
+            LifecycleCaseType::CONTRACT_RENEW => '办理合同续签 · '.((string) ($payload['employment_id'] ?? '')),
+            LifecycleCaseType::REHIRE => '办理返聘 · '.((string) ($payload['person_id'] ?? '')),
         };
     }
 }

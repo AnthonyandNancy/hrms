@@ -29,6 +29,10 @@ final class SeedLeaveTypesCommandTest extends TestCase
             $this->assertDatabaseHas('leave_types', ['code' => $code]);
         }
 
+        $this->assertDatabaseHas('leave_types', ['code' => 'ANNUAL', 'name' => '年假']);
+        $this->assertDatabaseHas('leave_types', ['code' => 'SICK', 'name' => '病假']);
+        $this->assertDatabaseHas('leave_types', ['code' => 'PERSONAL', 'name' => '事假']);
+
         $annual = LeaveType::query()->where('code', 'ANNUAL')->firstOrFail();
         $this->assertTrue((bool) $annual->is_statutory);
         $this->assertTrue((bool) $annual->is_annual);
