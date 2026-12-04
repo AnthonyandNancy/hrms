@@ -283,7 +283,7 @@ function notice(overrides: Partial<Notice> = {}): Notice {
 }
 
 const ORG_UNITS: OrgUnitOption[] = [
-  { id: 1, parentId: null, name: '澄明科技', label: '澄明科技' },
+  { id: 1, parentId: null, name: '佛山市菁禾包装科技有限公司', label: '佛山市菁禾包装科技有限公司' },
   { id: 12, parentId: 1, name: '人力资源部', label: '　人力资源部' },
 ]
 
@@ -298,6 +298,23 @@ beforeEach(() => {
 })
 
 describe('reporting workspace', () => {
+  it('uses the Jinghe Packaging legal company name in mock-facing data', async () => {
+    const { createMockAdapter } = await import('@/mocks/adapter')
+    const adapter = createMockAdapter({ delay: 0 })
+
+    const login = await adapter.auth.login({ username: 'admin@demo.example', password: 'Demo!2026' })
+    expect(login.status).toBe('AUTHENTICATED')
+    if (login.status !== 'AUTHENTICATED') throw new Error('Expected an authenticated mock session')
+    expect(login.session.principal?.companyName).toBe('佛山市菁禾包装科技有限公司')
+
+    const organizations = await adapter.organization.getOrgTree('2026-11-23')
+    expect(organizations[0]?.name).toBe('佛山市菁禾包装科技有限公司')
+
+    const report = await adapter.reporting.runReport('PAYROLL_COST', {})
+    expect(report.subtitle).toContain('佛山市菁禾包装科技有限公司')
+    expect(report.rows[0]?.legal_entity).toBe('佛山市菁禾包装科技有限公司')
+  })
+
   it('renders a metric card with exact value, unit, as-of, freshness and partial reason', async () => {
     const wrapper = await mountWithSession(MetricCard, ['reporting.dashboard.read'], {
       props: {

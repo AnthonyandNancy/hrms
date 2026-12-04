@@ -183,6 +183,16 @@ describe('V1.1 expandable shell menu', () => {
     window.localStorage.clear()
   })
 
+  it('renders the Jinghe Packaging brand across the sidebar, topbar and footer', async () => {
+    const wrapper = await mountShell()
+
+    expect(wrapper.get('.sidebar__mark').text()).toBe('菁')
+    expect(wrapper.get('.sidebar__name').text()).toBe('菁禾包装 HR')
+    expect(wrapper.get('.topbar__eyebrow').text()).toBe('菁禾包装 · 人力资源')
+    expect(wrapper.get('footer.app-footer').text()).toContain('菁禾包装 HRMS')
+    expect(wrapper.text()).not.toContain('澄明')
+  })
+
   it('renders a chevron on every parent and flips aria-expanded/aria-controls when toggled', async () => {
     const wrapper = await mountShell()
     const system = groupButton(wrapper, '系统管理')

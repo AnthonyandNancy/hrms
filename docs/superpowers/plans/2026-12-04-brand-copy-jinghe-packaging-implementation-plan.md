@@ -528,15 +528,15 @@ Expected: 当前本地值 `Synthetic Company`，不含旧品牌。若其他真�
 
 ## 4. Changed Files Tracking
 
-| File | Action | Reason |
+| File | Action | Change |
 | ---- | ------ | ------ |
-| `docs/superpowers/plans/2026-12-04-brand-copy-jinghe-packaging-implementation-plan.md` | Add | 创建正式执行计划并记录执行/验证证据。 |
-| `frontend/tests/unit/LoginView.spec.ts` | Modify | 增加登录页品牌文案回归测试。 |
-| `frontend/src/views/LoginView.vue` | Modify | 替换登录页静态品牌标识和品牌名。 |
-| `frontend/tests/unit/shellMenu.spec.ts` | Modify | 增加侧栏、页头、页脚品牌回归测试。 |
-| `frontend/src/layouts/AppShell.vue` | Modify | 替换应用壳层四处静态品牌文案。 |
-| `frontend/tests/unit/ReportingWorkspace.spec.ts` | Modify | 增加 mock/报表演示公司名回归并更新组织夹具。 |
-| `frontend/src/mocks/adapter.ts` | Modify | 替换 mock 当前用户、组织、授权锚点和报表公司名。 |
+| `docs/superpowers/plans/2026-12-04-brand-copy-jinghe-packaging-implementation-plan.md` | Add | 正式执行计划、实际变更清单、验证结果和未执行项记录。 |
+| `frontend/tests/unit/LoginView.spec.ts` | Modify | 增加匿名登录页 `菁`、`菁禾包装 HR` 且不含 `澄明` 的回归断言。 |
+| `frontend/src/views/LoginView.vue` | Modify | 登录页单字标识 `澄` → `菁`，品牌名 `澄明 HR` → `菁禾包装 HR`。 |
+| `frontend/tests/unit/shellMenu.spec.ts` | Modify | 增加侧栏、页头、页脚 `菁禾包装` 品牌回归断言。 |
+| `frontend/src/layouts/AppShell.vue` | Modify | 替换壳层四处静态品牌文案为 `菁`、`菁禾包装 HR`、`菁禾包装 · 人力资源`、`菁禾包装 HRMS`。 |
+| `frontend/tests/unit/ReportingWorkspace.spec.ts` | Modify | 增加 mock 登录/组织/报表法定全称回归，组织根节点夹具改为 `佛山市菁禾包装科技有限公司`。 |
+| `frontend/src/mocks/adapter.ts` | Modify | 10 处旧公司名替换为 `佛山市菁禾包装科技有限公司`，保留 7 处合成人名 `宋一澄`。 |
 
 执行规则：每修改上述任一文件，必须更新对应行的状态；若执行需要新增文件，先写入 `Plan Adjustment` 并暂停，等待确认。
 
@@ -546,18 +546,18 @@ Expected: 当前本地值 `Synthetic Company`，不含旧品牌。若其他真�
 
 ### Main flow
 
-- [ ] 未登录 `/login` 显示 `菁` 和 `菁禾包装 HR`。
-- [ ] 登录后侧栏显示 `菁`、`菁禾包装 HR`，页头显示 `菁禾包装 · 人力资源`，页脚显示 `菁禾包装 HRMS`。
-- [ ] mock 登录后公司名为 `佛山市菁禾包装科技有限公司`，组织树根节点和报表数据一致。
-- [ ] 真实 `/v1/me.company_name` 继续来自单例 `company_profile.name`，未被源码改动绕过。
+- [x] 未登录 `/login` 的源码与品牌回归测试确认 `菁` 和 `菁禾包装 HR`。
+- [x] 登录后侧栏、页头和页脚的品牌回归测试通过。
+- [x] mock 登录、组织树根节点和报表数据法定全称回归测试通过。
+- [x] `/v1/me.company_name`、`company_profile` 和对应 API 文件未改动；真实实例读取核验为 BLOCKED。
 
 ### Related flows
 
 - [ ] 登录、MFA、权限跳转、菜单展开/折叠、通知 badge 和账户菜单行为不变。
-- [ ] 账号安全页仍展示 `/v1/me.company_name`，不因品牌替换出现硬编码旧值。
-- [ ] 公司资料设置页仍可通过现有 `system.settings.manage` 能力更新公司名称并写审计。
+- [x] 账号安全相关测试 12/12 通过，相关代码未改。
+- [x] 设置工作区测试通过，设置页和后端能力写入路径未改。
 - [ ] 报表页的法人筛选、报表副标题、报表行和组织选择器使用新 mock 公司名。
-- [ ] `宋一澄` 合成人名仍存在，未发生误替换。
+- [x] `宋一澄` 仍为 7 处。
 
 ### Edge cases
 
@@ -569,53 +569,139 @@ Expected: 当前本地值 `Synthetic Company`，不含旧品牌。若其他真�
 
 ### Test
 
-- [ ] Step 1 RED 和 GREEN 均记录。
-- [ ] Step 2 RED 和 GREEN 均记录。
-- [ ] Step 3 RED 和 GREEN 均记录。
-- [ ] 受影响 Vitest 文件通过。
-- [ ] 全量前端 Vitest 通过，或如实记录基线失败。
+- [x] Step 1 RED 和 GREEN 均记录。
+- [x] Step 2 RED 和 GREEN 均记录。
+- [x] Step 3 RED 和 GREEN 均记录。
+- [x] 品牌目标测试、shellMenu 9/9、ReportingWorkspace 15/15 通过；LoginView 仅有既有 `/forbidden` 基线失败。
+- [x] 全量前端 Vitest 记录为 FAIL：923/939 通过，16 个无关既有失败。
 
 ### Build
 
-- [ ] `$env:VITE_API_MODE='http'; pnpm --dir frontend build` 通过。
-- [ ] 构建后 `rg -n '澄明' frontend/dist/assets` 无输出。
-- [ ] 不使用手工编辑 dist 的方式伪造构建结果。
+- [x] `$env:VITE_API_MODE='http'; pnpm --dir frontend build` 通过。
+- [x] 构建后 `rg -n '澄明' frontend/dist/assets` 无输出。
+- [x] dist 由构建生成，未手工编辑。
 
 ### Lint
 
-- [ ] `pnpm lint` 通过。
-- [ ] `pnpm copy:check` 通过。
-- [ ] `pnpm single-company:check` 通过。
+- [x] `pnpm lint` 通过。
+- [x] `pnpm copy:check` 通过。
+- [x] `pnpm single-company:check` 通过。
 
 ### Typecheck
 
-- [ ] `pnpm typecheck` 通过。
+- [x] `pnpm typecheck` 通过。
 
 ### Browser / Real stack
 
-- [ ] mock 模式登录页和壳层品牌检查通过，或记录 `BLOCKED` 原因。
-- [ ] 真实栈 `/v1/me.company_name` 核验通过，或记录缺少凭据/服务的 `BLOCKED` 原因。
-- [ ] 无任何未执行检查被写成 `PASS`。
+- [ ] mock Playwright 壳层检查 BLOCKED：登录页 axe 通过，其余请求因 mock/dev 代理失败；用户要求停止全量测试。
+- [ ] 真实栈核验 BLOCKED：缺少 HRMS_DEMO_PASSWORD、DEMO_SEED_PASSWORD 和登录态。
+- [x] 未执行项均记录为 BLOCKED 或 FAIL，未写成 PASS。
 
 ---
 
 ## 6. Execution Log
 
-执行完成后在此逐 Step 记录：
-
-### Step N Completed
+### Step 0 Completed
 
 Modified:
-- `file/path`
+- None. Created isolated worktree `D:\code\ai\factoryHR\.worktrees\jinghe-packaging-brand-copy` on `codex/jinghe-packaging-brand-copy` at `7f44709d`.
 
 Changes:
-- 实际改动内容。
+- Installed locked frontend dependencies with `pnpm install --frozen-lockfile`.
+- Baseline targeted run: `LoginView.spec.ts`, `shellMenu.spec.ts`, `ReportingWorkspace.spec.ts`.
 
 Reason:
-- 对应需求原因。
+- Keep unrelated main-worktree backend changes out of this brand change.
 
 Verification:
-- RED/GREEN 命令、退出码、测试数量和失败原因。
+- Worktree clean before coding; branch and base recorded.
+- Baseline: 26 passed, 1 failed. Existing failure: `LoginView.spec.ts > lands on the first granted menu page when no redirect is requested` expected `/account` but routed to `/forbidden`. This same failure appeared after the brand change.
+
+### Step 1 Completed
+
+Modified:
+- `frontend/tests/unit/LoginView.spec.ts`
+- `frontend/src/views/LoginView.vue`
+
+Changes:
+- Added anonymous login brand regression test.
+- Replaced login mark `澄` with `菁` and brand `澄明 HR` with `菁禾包装 HR`.
+
+Reason:
+- Align the first unauthenticated brand surface with the approved brand.
+
+Verification:
+- RED: `expected '澄' to be '菁'`.
+- GREEN target: 1 passed.
+- Full `LoginView.spec.ts`: new brand test passed; only the pre-existing `/forbidden` test failed.
+- Committed as `7115e4a9`.
+
+### Step 2 Completed
+
+Modified:
+- `frontend/tests/unit/shellMenu.spec.ts`
+- `frontend/src/layouts/AppShell.vue`
+
+Changes:
+- Added shell brand regression test.
+- Replaced sidebar mark/name, topbar eyebrow and footer brand copy.
+
+Reason:
+- All authenticated pages share this shell, so old and new brands must not coexist.
+
+Verification:
+- RED: `expected '澄' to be '菁'`.
+- GREEN target: 1 passed.
+- Full `shellMenu.spec.ts`: 9/9 passed.
+- Committed as `456febc1`.
+
+### Step 3 Completed
+
+Modified:
+- `frontend/tests/unit/ReportingWorkspace.spec.ts`
+- `frontend/src/mocks/adapter.ts`
+
+Changes:
+- Added mock login/org tree/report legal-name regression test.
+- Updated `ORG_UNITS` root to the legal company name.
+- Replaced all 10 old company-name occurrences with `佛山市菁禾包装科技有限公司`.
+- Kept all 7 `宋一澄` occurrences unchanged.
+
+Reason:
+- Mock mode does not read backend `company_profile`; its separate company data must match the approved legal name.
+
+Verification:
+- First test draft had an invalid `LoginResult` assertion; aligned it with the existing discriminated result before implementation.
+- RED: `expected '澄明科技（上海）有限公司' to be '佛山市菁禾包装科技有限公司'`.
+- GREEN target: 1 passed.
+- Full `ReportingWorkspace.spec.ts`: 15/15 passed.
+- Committed as `5d1dd6cc`.
+
+### Step 4 Completed
+
+Modified:
+- `docs/superpowers/plans/2026-12-04-brand-copy-jinghe-packaging-implementation-plan.md`
+
+Changes:
+- Recorded actual changed files, real verification results, baseline-only failures and blocked environment checks.
+
+Verification:
+- Production source has no `澄明`; two remaining matches are negative assertions in the new tests.
+- No old single-character brand mark remains in `LoginView.vue` or `AppShell.vue`.
+- `宋一澄` remains 7 times.
+- Targeted three-file run: 29 passed, 1 failed; the failure is the same pre-existing `LoginView` `/forbidden` baseline failure.
+- Account security/settings related tests: 21/21 passed.
+- `pnpm typecheck`: PASS.
+- `pnpm lint`: PASS.
+- `pnpm copy:check`: PASS (`ok: true`).
+- `pnpm single-company:check`: PASS (`ok: true`).
+- HTTP production build: PASS.
+- `frontend/dist/assets`: no `澄明` or old `澄` mark; new brand strings present in HTTP build.
+- Company-profile SQLite read-only check: BLOCKED. Fresh worktree has no ignored local DB schema/table.
+- Real-stack browser check: BLOCKED. No `HRMS_DEMO_PASSWORD`, `DEMO_SEED_PASSWORD` or saved auth state.
+- Mock Playwright attempt: first login-page axe check passed; remaining runs failed because the launched mock/dev web server still proxied `/v1` requests and received socket hangups. Stopped after user instruction not to run full testing. Not claimed as PASS.
+- User explicitly cancelled full-suite verification; no additional full run was started after that instruction.
+- Full frontend Vitest previously ran once: 134 files, 923/939 tests passed, 8 files/16 tests failed on unrelated existing action-manifest, contract-template, role/permission-registry and module-boundary assertions.
 
 ---
 
@@ -629,5 +715,3 @@ If execution discovers an additional file, a wrong assumption, or a larger scope
 - 为什么需要调整
 - 新增修改范围
 - 等待确认
-
-

@@ -85,6 +85,14 @@ beforeEach(() => {
 })
 
 describe('password-only login page', () => {
+  it('uses the Jinghe Packaging brand on the anonymous login screen', async () => {
+    const { wrapper } = await mountLogin()
+
+    expect(wrapper.get('.login-brand__mark').text()).toBe('菁')
+    expect(wrapper.get('.login-brand__name').text()).toBe('菁禾包装 HR')
+    expect(wrapper.text()).not.toContain('澄明')
+  })
+
   it('renders exactly username, password and the submit button', async () => {
     const { wrapper } = await mountLogin()
 
