@@ -45,6 +45,7 @@ const pageTree = computed(() => {
   }))
 })
 const keys = computed(() => props.pages.map((page) => page.page_code))
+const pageNames = computed(() => new Map(props.pages.map((page) => [page.page_code, page.menu_label || page.page_code])))
 function change(node: { id?: string; children?: Array<{ id: string; page?: RolePageOption }> }, state: { checkedKeys: Array<string | number> }) {
   if (props.disabled) return
   const checkedKeys = state.checkedKeys.filter((key): key is string => typeof key === 'string' && keys.value.includes(key))
@@ -87,7 +88,7 @@ function change(node: { id?: string; children?: Array<{ id: string; page?: RoleP
           <span>{{ data.page.menu_label ?? data.page.page_code }}</span>
           <code>{{ data.page.page_code }}</code>
           <span class="muted small">{{ data.page.path }}</span>
-          <el-tag v-if="data.page.detail_of" size="small" effect="plain">依赖 {{ data.page.detail_of }}</el-tag>
+          <el-tag v-if="data.page.detail_of" size="small" effect="plain">依赖 {{ pageNames.get(data.page.detail_of) ?? data.page.detail_of }}</el-tag>
           <el-tag v-if="data.page.shared_capability" size="small" type="info" effect="plain">共享查看能力</el-tag>
           <span v-if="data.page.required_capability && data.page.required_capability !== 'public'" class="muted small">查看：{{ data.page.required_capability }}</span>
         </span>

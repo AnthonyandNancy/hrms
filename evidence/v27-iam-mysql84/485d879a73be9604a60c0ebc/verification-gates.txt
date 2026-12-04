@@ -1,0 +1,18 @@
+V2.7 IAM scoped gates — 2026-12-04 (Asia/Singapore)
+Implementation commit: 42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0
+Baseline: daf0e711c4cb63d1e4432956814b0df85f36bb7d
+
+PASS (0) PHP 8.4 PHPUnit tests/Unit/Authorization tests/Feature/Authorization/V27AdminProtectionTest.php tests/Feature/IAM — 480 tests, 13086 assertions
+PASS (0) PHP 8.4 PHPUnit tests/Contract/OpenApiSchemaContractTest.php tests/Feature/IAM/PermissionPreviewApiTest.php — 13 tests, 145 assertions, 445 operations and zero success-schema, error-set or capability violations
+PASS (0) pnpm frontend unit tests for SystemUsers, SystemRoles, SystemPages, SystemPermissions and RoleAuthorizationDrawer — 68 tests across 5 files
+PASS (0) pnpm typecheck, pnpm lint, VITE_API_MODE=http pnpm --dir frontend build (chunk-size advisory)
+PASS (0) pnpm openapi:generate, pnpm openapi:check, openapi-lint.mjs, pnpm openapi:validate (16 Redocly warnings)
+PASS (0) pnpm actions:check, pnpm copy:check
+PASS (0) php artisan capability:audit, php artisan arch:test (existing non-blocking warnings)
+PASS (0) bash scripts/v27_mysql84_evidence.sh --self-test
+PASS (0) bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration
+
+FAIL (1) repository Pint: one baseline file, tests/Unit/Authorization/CapabilityCatalogCoverageTest.php (same fixer findings).
+FAIL (1) repository PHPStan: five baseline diagnostics. Two undefined projected properties in Talent/EloquentRecruitmentFunnelDirectory.php and three untyped iterable values in Time/TravelService.php. Same count and messages on baseline and implementation.
+FAIL (1) ui-primitives:check: 15 baseline findings. Same paths and rules after normalizing shifted line numbers.
+NOT RUN: full gate:all, complete E31 / full Playwright, E01–E32, 21-module production-data matrix, legacy production rehearsal, production backfill, apply and cutover.

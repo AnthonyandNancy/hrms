@@ -160,6 +160,7 @@ final class PageAdminService
     public function create(array $data, int $actorId): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($data, $actorId): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $type = (string) ($data['type'] ?? '');
 
@@ -200,6 +201,7 @@ final class PageAdminService
     public function update(string $pageCode, array $data, int $expectedVersion, int $actorId): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
             $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
@@ -300,6 +302,7 @@ final class PageAdminService
     public function publish(string $pageCode, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null, ?string $reason = null): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion, $reason): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
@@ -404,6 +407,7 @@ final class PageAdminService
         ?int $expectedCatalogVersion = null,
     ): array {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $reason, $actorId, $expectedCatalogVersion): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
@@ -465,6 +469,7 @@ final class PageAdminService
     public function delete(string $pageCode, int $expectedVersion, int $actorId, ?int $expectedCatalogVersion = null): array
     {
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $expectedVersion, $actorId, $expectedCatalogVersion): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($expectedCatalogVersion, true);
             $page = $this->lockPage($pageCode);
             $this->assertVersion($page, $expectedVersion);
@@ -747,6 +752,7 @@ final class PageAdminService
 
             $items[] = [
                 'page_code' => $pageCode,
+                'name_zh' => $databasePage->name_zh ?? $this->registered->displayNameFor($pageCode) ?? $pageCode,
                 'route_key' => (string) $resource['route_key'],
                 'path' => (string) $resource['path'],
                 'component_key' => (string) $resource['component_key'],
@@ -893,8 +899,7 @@ final class PageAdminService
 
         $name = trim((string) ($data['name_zh'] ?? ''));
         if ($name === '') {
-            $menu = $this->registered->menuFor($pageCode);
-            $name = (string) ($menu['label'] ?? $pageCode);
+            $name = $this->registered->displayNameFor($pageCode) ?? $pageCode;
         }
 
         return IamPage::query()->create([
@@ -1397,18 +1402,18 @@ final class PageAdminService
 
     private function assertCatalogVersion(?int $expected, bool $lock): void
     {
-        if ($expected === null) {
+        if ($expected === null && ! $lock) {
             return;
         }
 
-        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED');
+        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version');
         if ($lock) {
             $query->lockForUpdate();
         }
 
-        $current = (int) ($query->pluck('version')->max() ?? 0);
+        $current = (int) ($query->value('version') ?? 0);
 
-        if ($current !== $expected) {
+        if ($expected !== null && $current !== $expected) {
             throw PageAdminException::conflict(
                 'CATALOG_VERSION_CONFLICT',
                 'The page catalog changed since it was loaded.',
@@ -1433,12 +1438,13 @@ final class PageAdminService
         $registryDigest = (string) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->latest('version')
+            ->lockForUpdate()
             ->value('registry_digest') ?? $this->registered->registryDigest());
         IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
 
-        $version = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        $version = (int) (IamCatalogRevision::query()->orderByDesc('version')->lockForUpdate()->value('version') ?? 0) + 1;
         IamCatalogRevision::query()->create([
             'version' => $version,
             'registry_digest' => $registryDigest,
@@ -1467,11 +1473,13 @@ final class PageAdminService
 
         foreach ($models as $page) {
             $parent = $page->parent_id === null ? null : $byId->get((int) $page->parent_id);
-            $rows[] = $this->pageRow(
+            $row = $this->pageRow(
                 $page,
                 $catalogVersion,
-                $parent instanceof IamPage ? (string) $parent->page_code : null,
+                $parent,
             );
+            $row['parent_name_zh'] = $parent?->name_zh;
+            $rows[] = $row;
         }
 
         return $rows;
@@ -1480,10 +1488,10 @@ final class PageAdminService
     /**
      * @return array<string, mixed>
      */
-    private function pageRow(IamPage $page, int $catalogVersion, ?string $parentCode = null): array
+    private function pageRow(IamPage $page, int $catalogVersion, ?IamPage $parent = null): array
     {
         $resource = $this->registered->find((string) $page->page_code);
-        $parent = $page->parent_id === null ? null : IamPage::query()->find((int) $page->parent_id);
+        $parent ??= $page->parent_id === null ? null : IamPage::query()->find((int) $page->parent_id);
         $path = $resource !== null
             ? (string) $resource['path']
             : '/'.ltrim((string) ($page->route_key ?: $page->page_code), '/');
@@ -1498,7 +1506,7 @@ final class PageAdminService
             'type' => $this->publicType($page),
             'kind' => (string) $page->node_type,
             'parent_id' => $page->parent_id === null ? null : (int) $page->parent_id,
-            'parent_code' => $parentCode ?? ($parent instanceof IamPage ? (string) $parent->page_code : null),
+            'parent_code' => $parent?->page_code,
             'route_key' => $page->route_key,
             'path' => $path,
             'component_key' => $page->component_key,

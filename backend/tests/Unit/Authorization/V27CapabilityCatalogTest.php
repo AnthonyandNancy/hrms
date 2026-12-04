@@ -224,4 +224,18 @@ final class V27CapabilityCatalogTest extends TestCase
     {
         $this->assertCount(14, RoleTemplateCatalog::templates());
     }
+
+    public function test_every_definition_has_a_localized_name_and_a_module(): void
+    {
+        $catalog = new CapabilityCatalog;
+
+        foreach ($catalog->all() as $definition) {
+            $this->assertMatchesRegularExpression('/\p{Han}/u', $definition->nameZh ?? '', $definition->code);
+            $this->assertNotEmpty($definition->moduleCode, $definition->code);
+        }
+
+        $this->assertSame('导入福利数据', $catalog->find('benefit.import')?->nameZh);
+        $this->assertSame('读取公告', $catalog->find('engagement.notice.read')?->nameZh);
+        $this->assertSame('发布或撤回公告', $catalog->find('engagement.notice.publish')?->nameZh);
+    }
 }

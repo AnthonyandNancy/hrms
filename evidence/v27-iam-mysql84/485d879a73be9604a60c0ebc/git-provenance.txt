@@ -1,0 +1,16 @@
+schema_version=1
+capture_status=CAPTURED
+capture_point=run start before Docker availability checks, builds, or resource creation
+repository_root=runner repository root; absolute path intentionally omitted
+HEAD=42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0
+branch_hex=636f6465782f7632372d69616d2d6365696c696e672d6c6f63616c697a6174696f6e
+branch_kind=ATTACHED
+branch_encoding=hex (UTF-8 bytes)
+staged_tracked_diff_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+unstaged_tracked_diff_sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+tracked_entries_begin
+tracked_entries_end
+staged_tracked_entry_count=0
+unstaged_tracked_entry_count=0
+untracked_nonignored_path_count=0
+worktree_state=CLEAN_COMMIT (no staged, unstaged, or untracked nonignored paths)

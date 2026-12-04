@@ -65,10 +65,10 @@ final class RoleTemplateCatalog
         $grant = static fn (string $role, string $capability, AnchorType $anchor, FieldProfile $profile): RoleGrant => new RoleGrant($role, $capability, $anchor, $profile);
 
         $templates = [
-            new RoleTemplate('SUPER_ADMIN', 'Super administrator', 'Full authority inside the legal entity, time-boxed and reviewed.', [
+            new RoleTemplate('SUPER_ADMIN', '超级管理员', '在法定实体范围内拥有完整管理权限，授权需设定时限并定期复核。', [
                 $grant('SUPER_ADMIN', CapabilityWildcard::WILDCARD, $le, FieldProfile::P3_RESTRICTED),
             ]),
-            new RoleTemplate('SYSTEM_ADMIN', 'System administrator', 'IAM, page, permission, role, user, audit and system-settings governance with explicit ordinary-role authority.', [
+            new RoleTemplate('SYSTEM_ADMIN', '系统管理员', '管理页面、权限、角色、用户、审计与系统设置，普通角色权限需明确授予。', [
                 $grant('SYSTEM_ADMIN', 'iam.page.read', $le, FieldProfile::P1_INTERNAL),
                 $grant('SYSTEM_ADMIN', 'iam.page.create', $le, FieldProfile::P1_INTERNAL),
                 $grant('SYSTEM_ADMIN', 'iam.page.update', $le, FieldProfile::P1_INTERNAL),
@@ -116,7 +116,7 @@ final class RoleTemplateCatalog
                 $grant('SYSTEM_ADMIN', 'time.calendar.manage', $le, FieldProfile::P1_INTERNAL),
                 $grant('SYSTEM_ADMIN', 'platform.import.job.manage', $le, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('HR_ADMIN', 'HR administrator', 'Own people data, organization structure and HR policy execution.', [
+            new RoleTemplate('HR_ADMIN', '人力资源管理员', '管理人事数据和组织架构，执行人力资源政策。', [
                 $grant('HR_ADMIN', 'people.employee.read', $le, FieldProfile::P2_SENSITIVE),
                 $grant('HR_ADMIN', 'people.employee.manage', $le, FieldProfile::P2_SENSITIVE),
                 $grant('HR_ADMIN', 'people.assignment.manage', $le, FieldProfile::P1_INTERNAL),
@@ -254,7 +254,7 @@ final class RoleTemplateCatalog
                 $grant('HR_ADMIN', 'time.leave.import', $le, FieldProfile::P2_SENSITIVE),
                 $grant('HR_ADMIN', 'benefit.import', $le, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('HR_SPECIALIST', 'HR specialist', 'Day-to-day employee, assignment and contract maintenance.', [
+            new RoleTemplate('HR_SPECIALIST', '人事专员', '维护员工资料、任职关系和劳动合同。', [
                 $grant('HR_SPECIALIST', 'people.employee.read', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('HR_SPECIALIST', 'people.employee.manage', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('HR_SPECIALIST', 'people.employee.archive', $ou, FieldProfile::P2_SENSITIVE),
@@ -316,7 +316,7 @@ final class RoleTemplateCatalog
                 $grant('HR_SPECIALIST', 'time.attendance.import', $ou, FieldProfile::P1_INTERNAL),
                 $grant('HR_SPECIALIST', 'time.leave.import', $ou, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('RECRUITER', 'Recruiter', 'Recruitment pipeline and candidate case work.', [
+            new RoleTemplate('RECRUITER', '招聘专员', '跟进招聘流程与候选人事项。', [
                 $grant('RECRUITER', 'talent.recruitment.manage', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('RECRUITER', 'recruitment.requisition.read', $ou, FieldProfile::P1_INTERNAL),
                 $grant('RECRUITER', 'recruitment.requisition.manage', $ou, FieldProfile::P2_SENSITIVE),
@@ -346,7 +346,7 @@ final class RoleTemplateCatalog
                 $grant('RECRUITER', 'recruitment.candidate.convert', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('RECRUITER', 'platform.import.job.manage', $ou, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('PAYROLL_SPECIALIST', 'Payroll specialist', 'Prepare payroll runs and read payroll inputs; approval and publication are separate.', [
+            new RoleTemplate('PAYROLL_SPECIALIST', '薪资专员', '准备薪资批次并读取薪资基础数据。审批与发布由薪资审批人负责。', [
                 $grant('PAYROLL_SPECIALIST', 'payroll.run.read', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_SPECIALIST', 'payroll.run.prepare', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_SPECIALIST', 'payroll.payslip.read', $run, FieldProfile::P3_RESTRICTED),
@@ -367,7 +367,7 @@ final class RoleTemplateCatalog
                 $grant('PAYROLL_SPECIALIST', 'payroll.compensation.import', $le, FieldProfile::P3_RESTRICTED),
                 $grant('PAYROLL_SPECIALIST', 'benefit.import', $le, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('PAYROLL_APPROVER', 'Payroll approver', 'Review, approve, publish and close payroll runs; preparation remains with the payroll specialist.', [
+            new RoleTemplate('PAYROLL_APPROVER', '薪资审批人', '复核、审批、发布和关闭薪资批次。准备工作由薪资专员负责。', [
                 $grant('PAYROLL_APPROVER', 'payroll.run.read', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.run.review', $run, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.run.approve', $run, FieldProfile::P2_SENSITIVE),
@@ -382,7 +382,7 @@ final class RoleTemplateCatalog
                 $grant('PAYROLL_APPROVER', 'payroll.compensation.read', $le, FieldProfile::P2_SENSITIVE),
                 $grant('PAYROLL_APPROVER', 'payroll.salary-adjustment.manage', $le, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('ATTENDANCE_SPECIALIST', 'Attendance specialist', 'Attendance correction and leave account administration.', [
+            new RoleTemplate('ATTENDANCE_SPECIALIST', '考勤专员', '处理考勤更正并管理休假账户。', [
                 $grant('ATTENDANCE_SPECIALIST', 'time.attendance.read', $ou, FieldProfile::P1_INTERNAL),
                 $grant('ATTENDANCE_SPECIALIST', 'time.attendance.manage', $ou, FieldProfile::P1_INTERNAL),
                 $grant('ATTENDANCE_SPECIALIST', 'time.leave.read', $ou, FieldProfile::P1_INTERNAL),
@@ -421,7 +421,7 @@ final class RoleTemplateCatalog
                 $grant('ATTENDANCE_SPECIALIST', 'time.attendance.import', $ou, FieldProfile::P1_INTERNAL),
                 $grant('ATTENDANCE_SPECIALIST', 'time.leave.import', $ou, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('LINE_MANAGER', 'Line manager', 'Team approvals, attendance visibility and team dashboards.', [
+            new RoleTemplate('LINE_MANAGER', '直属主管', '处理团队审批，查看团队考勤与看板。', [
                 $grant('LINE_MANAGER', 'workflow.case.read', $managed, FieldProfile::P1_INTERNAL),
                 $grant('LINE_MANAGER', 'workflow.case.decide', $managed, FieldProfile::P1_INTERNAL),
                 $grant('LINE_MANAGER', 'performance.cycle.read', $managed, FieldProfile::P1_INTERNAL),
@@ -458,13 +458,13 @@ final class RoleTemplateCatalog
                 $grant('LINE_MANAGER', 'recruitment.evaluation.manage', $managed, FieldProfile::P2_SENSITIVE),
                 $grant('LINE_MANAGER', 'training.feedback.manage', $managed, FieldProfile::P1_INTERNAL),
             ]),
-            new RoleTemplate('EMPLOYEE', 'Employee account (account security only)', 'Account security for employees who require a login. It grants no employee self-service business capability.', [
+            new RoleTemplate('EMPLOYEE', '员工账号安全角色', '用于有登录需求的员工账号，仅授予账号安全相关权限。', [
                 // Intrinsic iam.session.manage is appended below for every
                 // template. /workspace and /account are the only pages that
                 // remain assigned to this template; business pages are
                 // management surfaces requiring an explicit management role.
             ]),
-            new RoleTemplate('AUDITOR', 'Auditor', 'Read-only audit evidence and organization context; cannot manage grants.', [
+            new RoleTemplate('AUDITOR', '审计员', '只读查看审计证据与组织信息。', [
                 $grant('AUDITOR', 'iam.audit.read', $le, FieldProfile::P2_SENSITIVE),
                 $grant('AUDITOR', 'iam.user.read', $le, FieldProfile::P1_INTERNAL),
                 $grant('AUDITOR', 'org.tree.read', $le, FieldProfile::P0_PUBLIC),
@@ -473,7 +473,7 @@ final class RoleTemplateCatalog
                 $grant('AUDITOR', 'reporting.report.read', $le, FieldProfile::P2_SENSITIVE),
                 $grant('AUDITOR', 'notification.read', $le, FieldProfile::P1_INTERNAL),
             ]),
-            new RoleTemplate('TRAINING_ADMIN', 'Training administrator', 'Manage training programmes, sessions, enrollments, completion records and reports.', [
+            new RoleTemplate('TRAINING_ADMIN', '培训管理员', '管理培训项目、场次、报名、完成记录与报表。', [
                 $grant('TRAINING_ADMIN', 'training.program.read', $le, FieldProfile::P1_INTERNAL),
                 $grant('TRAINING_ADMIN', 'training.program.manage', $le, FieldProfile::P1_INTERNAL),
                 $grant('TRAINING_ADMIN', 'training.session.manage', $le, FieldProfile::P1_INTERNAL),
@@ -492,7 +492,7 @@ final class RoleTemplateCatalog
                 $grant('TRAINING_ADMIN', 'training.feedback.manage', $le, FieldProfile::P1_INTERNAL),
                 $grant('TRAINING_ADMIN', 'training.record.read', $le, FieldProfile::P1_INTERNAL),
             ]),
-            new RoleTemplate('BENEFITS_ADMIN', 'Benefits administrator', 'Maintain statutory base plans, benefit plans, monthly movements and benefit ledgers.', [
+            new RoleTemplate('BENEFITS_ADMIN', '福利管理员', '维护法定基数方案、福利方案、月度变动与福利台账。', [
                 $grant('BENEFITS_ADMIN', 'benefit.read', $le, FieldProfile::P2_SENSITIVE),
                 $grant('BENEFITS_ADMIN', 'benefit.manage', $le, FieldProfile::P2_SENSITIVE),
                 $grant('BENEFITS_ADMIN', 'payroll.parameters.read', $le, FieldProfile::P2_SENSITIVE),
@@ -503,7 +503,7 @@ final class RoleTemplateCatalog
                 $grant('BENEFITS_ADMIN', 'platform.import.job.manage', $le, FieldProfile::P2_SENSITIVE),
                 $grant('BENEFITS_ADMIN', 'benefit.import', $le, FieldProfile::P2_SENSITIVE),
             ]),
-            new RoleTemplate('REPORT_VIEWER', 'Report viewer', 'Read and export authorized reports within a department anchor and field profile.', [
+            new RoleTemplate('REPORT_VIEWER', '报表查看员', '按授权部门范围和字段档位查看并导出报表。', [
                 $grant('REPORT_VIEWER', 'reporting.dashboard.read', $ou, FieldProfile::P1_INTERNAL),
                 $grant('REPORT_VIEWER', 'reporting.export', $ou, FieldProfile::P2_SENSITIVE),
                 $grant('REPORT_VIEWER', 'reporting.export.read', $ou, FieldProfile::P1_INTERNAL),

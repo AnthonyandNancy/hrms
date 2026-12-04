@@ -298,7 +298,7 @@ final class PermissionResourceCatalog
             'required_read_code' => $required,
             'actions' => $actions,
             'menu_group' => $menuGroup,
-            'menu_label' => (string) ($page['menu_label'] ?? $page['name_zh'] ?? $menu['label'] ?? $pageCode),
+            'menu_label' => (string) ($page['menu_label'] ?? $page['name_zh'] ?? $registered->displayNameFor($pageCode) ?? $pageCode),
             'order' => (int) ($page['order'] ?? $page['sort_order'] ?? $menu['order'] ?? 0),
             'icon' => (string) ($page['icon'] ?? $page['icon_key'] ?? $menu['icon'] ?? 'Menu'),
             'component_key' => (string) ($page['component_key'] ?? $compiled['component_key'] ?? ''),

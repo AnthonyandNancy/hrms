@@ -1,0 +1,11 @@
+V2.7 IAM real Chromium verification — 2026-12-04 (Asia/Singapore)
+Implementation commit: 42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0
+Run: 497d094292be5b54
+Command: pnpm exec playwright test -c playwright.real.config.ts --project=real-chromium --no-deps tests/e2e/real/v27-iam-localization.spec.ts
+Result: PASS, 1 test, 0 skipped, 3.4 minutes. Chromium 151.0.7922.34.
+HTTP production build served by Vite preview and PHP Laravel against a separate disposable MySQL 8.4.13 database.
+Five scenes at four viewports: 1440x900, 1920x1080, 1280x720, 1024x768.
+Verified real login, TOTP challenge, CSRF, 403 for an unauthorized permission reader, and 200 for an atomic role-authorization save followed by a read of the saved selection.
+Confirmed migrated values and preserved operator display names, including the directory name when the parent falls outside a page filter.
+Verified the dialog was within viewport bounds and overflowing tables could scroll internally. Twenty screenshots and matching measurements were captured.
+Process and database cleanup verified. Git tree, asset hashes and build/runtime versions are in provenance.json.

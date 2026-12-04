@@ -487,10 +487,18 @@ if [[ "$prep_status" -ne 0 ]]; then
 else
   phase=complete
   phpunit_ran=true
-  # Only emit a fixed diagnostic, never raw test output or database identifiers.
+  # Publish only counts for the fixed test markers and the known denial.
   vendor/bin/phpunit -c phpunit.mysql.xml --testsuite V27IamIntegration --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete --log-junit /tmp/v27-iam-junit.xml 2>&1 | awk '
     /^RuntimeException: BLOCKED: R07 app-account Role lock observer unavailable \(SQLSTATE=42000; native=1142\)\.[[:space:]]*$/ { denied=1 }
-    END { if (denied) print "R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED" }
+    /^V27_R07_ROLE_PRIMARY_WAIT_OBSERVED[[:space:]]*$/ { role_waits++ }
+    /^V27_CATALOG_LOCK_OBSERVED=iam_catalog_publication_guard[[:space:]]*$/ { guard_waits++ }
+    /^V27_CATALOG_LOCK_OBSERVED=iam_catalog_revisions[[:space:]]*$/ { revision_waits++ }
+    END {
+      if (denied) print "R07_OBSERVER_DIAGNOSTIC=SELECT_DENIED"
+      if (role_waits) print "R07_ROLE_PRIMARY_WAITS=" role_waits
+      if (guard_waits) print "CATALOG_GUARD_WAITS=" guard_waits
+      if (revision_waits) print "CATALOG_REVISION_WAITS=" revision_waits
+    }
   '
   phpunit_status=${PIPESTATUS[0]}
   if [[ "$phpunit_status" -ne 0 ]]; then
@@ -530,13 +538,13 @@ foreach ($manifest['classes'] as $group) {
         $cases .= '<testcase class="'.htmlspecialchars($group['class'], ENT_XML1 | ENT_QUOTES).'" name="'.htmlspecialchars($name, ENT_XML1 | ENT_QUOTES).'" assertions="1"/>';
     }
 }
-echo '<?xml version="1.0"?><testsuites><testsuite name="V27IamIntegration" tests="24" assertions="24" failures="0" errors="0" skipped="0">'.$cases.'</testsuite></testsuites>';
+echo '<?xml version="1.0"?><testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$cases.'</testsuite></testsuites>';
 PHP
   "$PHP_BIN" "$tmp_dir/fixture.php" "$SUPPORT_DIR/v27-iam-expected-tests.json" >"$tmp_dir/good.xml"
   "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --junit "$tmp_dir/good.xml" V27IamIntegration 0 --emit "$run_id" complete 0 true >"$tmp_dir/valid-record"
   cat "$tmp_dir/valid-record" >"$transport_file"
   "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" 0 >"$result_file"
-  "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="PASS" || ($j["tests"]??null)!==24 || ($j["run_id"]??null)!==$argv[2]) exit(1);' "$result_file" "$run_id"
+  "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="PASS" || ($j["tests"]??null)!==35 || ($j["run_id"]??null)!==$argv[2]) exit(1);' "$result_file" "$run_id"
   echo "PASS: runner extracts and revalidates a unique run-id-tagged transport record"
 
   for case_name in missing duplicate wrong-id corrupt; do
@@ -1822,7 +1830,7 @@ if [[ "$SUITE" == "V27IamIntegration" ]]; then
   PHPUNIT_RAN="true"
   PHPUNIT_EXIT_CODE="0"
   RUNNER_PHASE="complete"
-  pass "PHPUnit V27IamIntegration passed exact identity and result verification (24 expected cases)"
+  pass "PHPUnit V27IamIntegration passed exact identity and result verification (35 expected cases)"
 else
   printf 'schema_version=1\nstatus=INFRA_ONLY\nsuite=MySql84\nrunner_exit_code=%s\nIAM_ACCEPTANCE=NOT RUN\n' "$RUNNER_STATUS" >"$TEST_RESULTS"
   JUNIT_STATUS="NOT APPLICABLE (infra only)"

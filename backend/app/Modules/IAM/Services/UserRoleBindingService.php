@@ -122,11 +122,8 @@ final class UserRoleBindingService
         int $actorUserId,
         Request $request,
         bool $acknowledgeSodRisk = false,
-        bool $acquireCatalogLock = true,
     ): array {
-        $roleCodes = $this->roleCodesForReplacement($userId, $bindings);
-
-        $operation = fn (): array => DB::transaction(function () use (
+        return $this->catalogLock->run(fn (): array => DB::transaction(function () use (
             $userId,
             $expectedVersion,
             $catalogVersion,
@@ -134,161 +131,153 @@ final class UserRoleBindingService
             $reason,
             $actorUserId,
             $request,
-            $roleCodes,
             $acknowledgeSodRisk,
         ): array {
+            $this->assertCatalogVersion($catalogVersion);
+            $roleCodes = $this->roleCodesForReplacement($userId, $bindings);
             $lockedRoles = $this->lockRoles($roleCodes);
-            $lockedRoleCodes = $lockedRoles->keys()->map(static fn (mixed $code): string => (string) $code)->all();
-            $currentCatalog = $this->lockedCatalogVersion();
-            if ($currentCatalog !== $catalogVersion) {
-                throw new ConflictException('The IAM catalog changed since it was loaded.', [
-                    'reason' => 'STALE_CATALOG',
-                    'expected_catalog_version' => $catalogVersion,
-                    'current_catalog_version' => $currentCatalog,
+            $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
+            $this->assertUserVersion($user, $expectedVersion);
+            $current = $this->lockCurrentBindings($user, $roleCodes, $lockedRoles);
+
+            return $this->applyReplacement($user, $expectedVersion, $catalogVersion, $bindings, $reason, $actorUserId, $request, $acknowledgeSodRisk, $current, $lockedRoles);
+        }, 3));
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $bindings
+     * @param  Collection<int, UserRole>  $allCurrentRows
+     * @param  Collection<string, Role>  $lockedRoles
+     * @return array{user_id:int,auth_version:int,row_version:int,catalog_version:int,bindings:list<array<string,mixed>>,warnings:list<array{pair:array{0:string,1:string},kind:string}>}
+     */
+    private function applyReplacement(
+        User $user,
+        int $expectedVersion,
+        int $catalogVersion,
+        array $bindings,
+        string $reason,
+        int $actorUserId,
+        Request $request,
+        bool $acknowledgeSodRisk,
+        Collection $allCurrentRows,
+        Collection $lockedRoles,
+    ): array {
+        $userId = (int) $user->id;
+        $writableCurrent = $allCurrentRows->filter(fn (UserRole $row): bool => $this->isCurrentWritableBinding($row))->values();
+        $candidates = $this->validateCandidates($user, $writableCurrent, $allCurrentRows, $bindings, $actorUserId, $lockedRoles);
+        $this->assertLastSuperAdminPreserved($user, $writableCurrent, $candidates, $actorUserId);
+        $sodRisks = $this->replacementSodRisks($user, $allCurrentRows, $writableCurrent, $candidates);
+        if ($sodRisks !== [] && ! $acknowledgeSodRisk) {
+            throw new ValidationException(
+                ['acknowledge_sod_risk' => ['This replacement creates a separation-of-duties risk. Confirm to proceed.']],
+                'The given data was invalid.',
+                ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $sodRisks],
+            );
+        }
+
+        $before = $this->bindingPayloads($allCurrentRows);
+        $now = $this->clock->now();
+        $activeByKey = $writableCurrent->keyBy(static fn (UserRole $row): string => (string) $row->binding_key);
+
+        foreach ($candidates as $candidate) {
+            $key = $candidate['binding_id'] ?? (string) Str::ulid();
+            /** @var UserRole|null $existing */
+            $existing = $activeByKey->get($key);
+
+            if ($existing !== null) {
+                $existing->forceFill([
+                    'role_code' => $candidate['role_code'],
+                    'valid_from' => $candidate['valid_from'],
+                    'valid_to' => $candidate['valid_to'],
+                    'reason' => $reason,
+                    'row_version' => (int) $existing->row_version + 1,
+                ])->save();
+                $roleBinding = $existing;
+            } else {
+                $roleBinding = UserRole::query()->create([
+                    'binding_key' => $key,
+                    'user_id' => $userId,
+                    'role_code' => $candidate['role_code'],
+                    'valid_from' => $candidate['valid_from'],
+                    'valid_to' => $candidate['valid_to'],
+                    'granted_by' => $actorUserId,
+                    'reason' => $reason,
+                    'auth_version' => (int) $user->auth_version,
+                    'state' => 'ACTIVE',
+                    'row_version' => 1,
+                    'created_at' => $now,
                 ]);
             }
-            /** @var User $user */
-            $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
-            $allCurrentRows = UserRole::query()
-                ->where('user_id', $userId)
-                ->where('auth_version', (int) $user->auth_version)
-                ->where('state', 'ACTIVE')
-                ->whereNull('revoked_at')
-                ->with(['role', 'anchors'])
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
-            $candidateRoleCodes = $this->existingRoleCodes(array_map(static fn (array $binding): string => strtoupper(trim((string) ($binding['role_code'] ?? ''))), $bindings));
-            $currentRoleCodes = $this->existingRoleCodes($allCurrentRows->pluck('role_code')->map(static fn (mixed $code): string => (string) $code)->all());
-            $expectedRoleCodes = array_values(array_unique([...$candidateRoleCodes, ...$currentRoleCodes]));
-            sort($expectedRoleCodes);
-            if ($lockedRoleCodes !== $expectedRoleCodes) {
-                throw new ConflictException('The role catalog changed while bindings were being prepared.', ['reason' => 'STALE_CATALOG']);
-            }
-            $preflightCandidateCodes = array_values(array_unique(array_map(static fn (array $binding): string => strtoupper(trim((string) ($binding['role_code'] ?? ''))), $bindings)));
-            $preflightCandidateCodes = array_values(array_filter($preflightCandidateCodes, static fn (string $code): bool => $code !== ''));
-            if (array_diff($preflightCandidateCodes, $lockedRoleCodes) !== []) {
-                throw new ValidationException(['bindings' => ['Role changed while preparing the replacement.']], 'The given data was invalid.', ['reason' => 'ROLE_INACTIVE']);
-            }
-            $this->assertUserVersion($user, $expectedVersion);
-            $writableCurrent = $allCurrentRows->filter(fn (UserRole $row): bool => $this->isCurrentWritableBinding($row))->values();
-            $candidates = $this->validateCandidates($user, $writableCurrent, $allCurrentRows, $bindings, $actorUserId, $lockedRoles);
-            $this->assertLastSuperAdminPreserved($user, $writableCurrent, $candidates, $actorUserId);
-            $sodRisks = $this->replacementSodRisks($user, $allCurrentRows, $writableCurrent, $candidates);
-            if ($sodRisks !== [] && ! $acknowledgeSodRisk) {
-                throw new ValidationException(
-                    ['acknowledge_sod_risk' => ['This replacement creates a separation-of-duties risk. Confirm to proceed.']],
-                    'The given data was invalid.',
-                    ['reason' => 'SOD_RISK_NOT_ACKNOWLEDGED', 'risks' => $sodRisks],
-                );
-            }
 
-            $before = $this->bindingPayloads($allCurrentRows);
-            $now = $this->clock->now();
-            $activeByKey = $writableCurrent->keyBy(static fn (UserRole $row): string => (string) $row->binding_key);
-
-            foreach ($candidates as $candidate) {
-                $key = $candidate['binding_id'] ?? (string) Str::ulid();
-                /** @var UserRole|null $existing */
-                $existing = $activeByKey->get($key);
-
-                if ($existing !== null) {
-                    $existing->forceFill([
-                        'role_code' => $candidate['role_code'],
-                        'valid_from' => $candidate['valid_from'],
-                        'valid_to' => $candidate['valid_to'],
-                        'reason' => $reason,
-                        'row_version' => (int) $existing->row_version + 1,
-                    ])->save();
-                    $roleBinding = $existing;
-                } else {
-                    $roleBinding = UserRole::query()->create([
-                        'binding_key' => $key,
-                        'user_id' => $userId,
-                        'role_code' => $candidate['role_code'],
-                        'valid_from' => $candidate['valid_from'],
-                        'valid_to' => $candidate['valid_to'],
-                        'granted_by' => $actorUserId,
-                        'reason' => $reason,
-                        'auth_version' => (int) $user->auth_version,
-                        'state' => 'ACTIVE',
-                        'row_version' => 1,
-                        'created_at' => $now,
-                    ]);
-                }
-
-                UserRoleAnchor::query()->where('user_role_id', (int) $roleBinding->id)->delete();
-                foreach ($candidate['parameters'] as $parameter) {
-                    UserRoleAnchor::query()->create([
-                        'user_role_id' => (int) $roleBinding->id,
-                        'parameter_key' => $parameter['key'],
-                        'anchor_type' => $parameter['anchor_type'],
-                        'anchor_id' => $parameter['anchor_id'],
-                        'anchor_key' => $parameter['anchor_id'] === null ? AssignedCaseAuthority::ANCHOR_KEY : (string) $parameter['anchor_id'],
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ]);
-                }
-                unset($activeByKey[$key]);
-            }
-
-            foreach ($activeByKey as $removed) {
-                $removed->forceFill([
-                    'state' => 'REVOKED',
-                    'revoked_at' => $now,
-                    'revoked_by' => $actorUserId,
-                    'row_version' => (int) $removed->row_version + 1,
+            UserRoleAnchor::query()->where('user_role_id', (int) $roleBinding->id)->delete();
+            foreach ($candidate['parameters'] as $parameter) {
+                UserRoleAnchor::query()->create([
+                    'user_role_id' => (int) $roleBinding->id,
+                    'parameter_key' => $parameter['key'],
+                    'anchor_type' => $parameter['anchor_type'],
+                    'anchor_id' => $parameter['anchor_id'],
+                    'anchor_key' => $parameter['anchor_id'] === null ? AssignedCaseAuthority::ANCHOR_KEY : (string) $parameter['anchor_id'],
+                    'created_at' => $now,
                     'updated_at' => $now,
-                ])->save();
+                ]);
             }
+            unset($activeByKey[$key]);
+        }
 
-            $user->forceFill(['row_version' => (int) $user->row_version + 1])->save();
-            $this->materializer->rebuildForUser($user, 'iam.user.role-bindings.replaced', true);
-            $this->sessions->revokeAllForUser($userId);
-            $user->refresh();
-            $after = $this->bindingPayloads(UserRole::query()
-                ->where('user_id', $userId)
-                ->where('auth_version', (int) $user->auth_version)
-                ->with(['role', 'anchors'])
-                ->orderBy('id')
-                ->get());
+        foreach ($activeByKey as $removed) {
+            $removed->forceFill([
+                'state' => 'REVOKED',
+                'revoked_at' => $now,
+                'revoked_by' => $actorUserId,
+                'row_version' => (int) $removed->row_version + 1,
+                'updated_at' => $now,
+            ])->save();
+        }
 
-            $this->audit->record(
-                actorUserId: $actorUserId,
-                action: 'iam.user.role-bindings.replaced',
-                aggregateType: 'user',
-                aggregateId: $userId,
-                before: ['bindings' => $before],
-                after: ['bindings' => $after],
-                metadata: [
-                    'reason' => $reason,
-                    'expected_version' => $expectedVersion,
-                    'catalog_version' => $catalogVersion,
-                ],
-            );
-            $this->events->record($actorUserId, 'role.bindings.replaced', 'SUCCESS', [
+        $user->forceFill(['row_version' => (int) $user->row_version + 1])->save();
+        $this->materializer->rebuildForUser($user, 'iam.user.role-bindings.replaced', true);
+        $this->sessions->revokeAllForUser($userId);
+        $user->refresh();
+        $after = $this->bindingPayloads(UserRole::query()
+            ->where('user_id', $userId)
+            ->where('auth_version', (int) $user->auth_version)
+            ->with(['role', 'anchors'])
+            ->orderBy('id')
+            ->get());
+
+        $this->audit->record(
+            actorUserId: $actorUserId,
+            action: 'iam.user.role-bindings.replaced',
+            aggregateType: 'user',
+            aggregateId: $userId,
+            before: ['bindings' => $before],
+            after: ['bindings' => $after],
+            metadata: [
+                'reason' => $reason,
+                'expected_version' => $expectedVersion,
+                'catalog_version' => $catalogVersion,
+            ],
+        );
+        $this->events->record($actorUserId, 'role.bindings.replaced', 'SUCCESS', [
+            'target_user_id' => $userId,
+            'reason' => $reason,
+        ], $request);
+        if ($sodRisks !== []) {
+            $this->events->record($actorUserId, 'security.sod_risk_accepted', 'SUCCESS', [
                 'target_user_id' => $userId,
                 'reason' => $reason,
+                'risks' => $sodRisks,
             ], $request);
-            if ($sodRisks !== []) {
-                $this->events->record($actorUserId, 'security.sod_risk_accepted', 'SUCCESS', [
-                    'target_user_id' => $userId,
-                    'reason' => $reason,
-                    'risks' => $sodRisks,
-                ], $request);
-            }
+        }
 
-            return [
-                'user_id' => $userId,
-                'auth_version' => (int) $user->auth_version,
-                'row_version' => (int) $user->row_version,
-                'catalog_version' => $catalogVersion,
-                'bindings' => $after,
-                'warnings' => $sodRisks,
-            ];
-        }, 3);
-
-        return $acquireCatalogLock ? $this->catalogLock->run($operation) : $operation();
+        return [
+            'user_id' => $userId,
+            'auth_version' => (int) $user->auth_version,
+            'row_version' => (int) $user->row_version,
+            'catalog_version' => $catalogVersion,
+            'bindings' => $after,
+            'warnings' => $sodRisks,
+        ];
     }
 
     /**
@@ -376,7 +365,18 @@ final class UserRoleBindingService
             $request,
             $acknowledgeSodRisk,
         ): array {
-            $role = Role::query()->whereKey($code)->lockForUpdate()->first();
+            $this->assertCatalogVersion($catalogVersion);
+            $userIds = array_values(array_unique(array_map(
+                static fn (array $change): int => (int) ($change['user_id'] ?? 0),
+                $changes,
+            )));
+            sort($userIds);
+            $roleCodes = [$code];
+            foreach ($userIds as $userId) {
+                $roleCodes = [...$roleCodes, ...$this->roleCodesForReplacement($userId, [])];
+            }
+            $lockedRoles = $this->lockRoles(array_values(array_unique($roleCodes)));
+            $role = $lockedRoles->get($code);
             if (! $role instanceof Role) {
                 throw new NotFoundOrForbiddenException;
             }
@@ -388,11 +388,6 @@ final class UserRoleBindingService
                 ]);
             }
 
-            $userIds = array_values(array_unique(array_map(
-                static fn (array $change): int => (int) ($change['user_id'] ?? 0),
-                $changes,
-            )));
-            sort($userIds);
             /** @var Collection<int,User> $users */
             $users = User::query()
                 ->whereIn('id', $userIds)
@@ -427,16 +422,13 @@ final class UserRoleBindingService
 
             $affectedUserIds = [];
             $results = [];
+            $currentByUser = [];
             foreach ($grouped as $userId => $group) {
-                $writable = UserRole::query()
-                    ->where('user_id', $userId)
-                    ->where('auth_version', (int) $group['user']->auth_version)
-                    ->where('state', 'ACTIVE')
-                    ->whereNull('revoked_at')
-                    ->with(['role', 'anchors'])
-                    ->orderBy('id')
-                    ->lockForUpdate()
-                    ->get()
+                $this->assertUserVersion($group['user'], $group['expected_version']);
+                $currentByUser[$userId] = $this->lockCurrentBindings($group['user'], $roleCodes, $lockedRoles);
+            }
+            foreach ($grouped as $userId => $group) {
+                $writable = $currentByUser[$userId]
                     ->filter(fn (UserRole $row): bool => $this->isCurrentWritableBinding($row))
                     ->values();
 
@@ -502,8 +494,8 @@ final class UserRoleBindingService
                     $bindings[] = $replacement;
                 }
 
-                $result = $this->replace(
-                    userId: $userId,
+                $result = $this->applyReplacement(
+                    user: $group['user'],
                     expectedVersion: (int) $group['expected_version'],
                     catalogVersion: $catalogVersion,
                     bindings: $bindings,
@@ -511,7 +503,8 @@ final class UserRoleBindingService
                     actorUserId: $actorUserId,
                     request: $request,
                     acknowledgeSodRisk: $acknowledgeSodRisk,
-                    acquireCatalogLock: false,
+                    allCurrentRows: $currentByUser[$userId],
+                    lockedRoles: $lockedRoles,
                 );
                 $affectedUserIds[] = $userId;
                 $results[] = $result;
@@ -819,21 +812,33 @@ final class UserRoleBindingService
     }
 
     /**
-     * @param  list<string>  $codes
-     * @return list<string>
+     * @param  list<string>  $roleCodes
+     * @param  Collection<string, Role>  $lockedRoles
+     * @return Collection<int, UserRole>
      */
-    private function existingRoleCodes(array $codes): array
+    private function lockCurrentBindings(User $user, array $roleCodes, Collection $lockedRoles): Collection
     {
-        $normalized = array_values(array_unique(array_filter($codes, static fn (string $code): bool => $code !== '')));
-        if ($normalized === []) {
-            return [];
+        $current = UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('auth_version', (int) $user->auth_version)
+            ->where('state', 'ACTIVE')
+            ->whereNull('revoked_at')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+        if (array_diff($current->pluck('role_code')->all(), $roleCodes) !== []) {
+            throw new ConflictException('The role catalog changed while bindings were being prepared.', ['reason' => 'STALE_CATALOG']);
+        }
+        $current->load(['anchors' => static fn ($query) => $query->orderBy('id')->lockForUpdate()]);
+        foreach ($current as $binding) {
+            $binding->setRelation('role', $lockedRoles->get((string) $binding->role_code));
         }
 
-        return Role::query()->whereIn('code', $normalized)->orderBy('code')->pluck('code')->map(static fn (mixed $code): string => (string) $code)->all();
+        return $current;
     }
 
     /**
-     * Lock complete role definitions before catalog revision or user rows.
+     * Lock complete role definitions after the catalog revision and before user rows.
      * The returned models are the only role definitions used during validation.
      *
      * @param  list<string>  $codes
@@ -860,7 +865,7 @@ final class UserRoleBindingService
     private function roleCodesForReplacement(int $userId, array $bindings): array
     {
         $authVersion = (int) User::query()->whereKey($userId)->value('auth_version');
-        $codes = $this->existingRoleCodes(array_map(static fn (array $binding): string => strtoupper(trim((string) ($binding['role_code'] ?? ''))), $bindings));
+        $codes = array_map(static fn (array $binding): string => strtoupper(trim((string) ($binding['role_code'] ?? ''))), $bindings);
         $codes = [...$codes, ...UserRole::query()
             ->where('user_id', $userId)
             ->where('auth_version', $authVersion)
@@ -984,9 +989,16 @@ final class UserRoleBindingService
         }
     }
 
-    private function lockedCatalogVersion(): int
+    private function assertCatalogVersion(int $expected): void
     {
-        return (int) (IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version')->lockForUpdate()->value('version') ?? 0);
+        $current = (int) (IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version')->lockForUpdate()->value('version') ?? 0);
+        if ($expected !== $current) {
+            throw new ConflictException('The IAM catalog changed since it was loaded.', [
+                'reason' => 'STALE_CATALOG',
+                'expected_catalog_version' => $expected,
+                'current_catalog_version' => $current,
+            ]);
+        }
     }
 
     private function catalogVersion(): int

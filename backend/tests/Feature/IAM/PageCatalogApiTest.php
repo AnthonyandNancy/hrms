@@ -56,13 +56,13 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
 
     public function test_catalog_sync_localizes_old_default_names_and_preserves_custom_names(): void
     {
-        $this->assertDatabaseHas('iam_pages', ['page_code' => 'employee-detail', 'name_zh' => '员工详情']);
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'employee-detail', 'name_zh' => '员工档案详情']);
         IamPage::query()->where('page_code', 'employee-detail')->update(['name_zh' => 'Employee Detail']);
         IamPage::query()->where('page_code', 'payroll-run-detail')->update(['name_zh' => '合成自定义批次名称']);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic localized catalog sync'])->assertSuccessful();
 
-        $this->assertDatabaseHas('iam_pages', ['page_code' => 'employee-detail', 'name_zh' => '员工详情']);
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'employee-detail', 'name_zh' => '员工档案详情']);
         $this->assertDatabaseHas('iam_pages', ['page_code' => 'payroll-run-detail', 'name_zh' => '合成自定义批次名称']);
     }
 

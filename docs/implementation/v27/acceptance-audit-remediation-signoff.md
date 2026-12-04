@@ -2,7 +2,7 @@
 
 - 审计日期为 2026-12-04，代码基线为 main@daf0e711。整改来源是《FactoryHR 全量后台验收审计记录》。
 - 首装验收使用隔离的 MySQL 8.4.13、Redis 7.4.12 和 Chromium，API 为 127.0.0.1:18087。使用合成账号和显式业务种子，初始有 1 个安装管理员、0 个员工和 0 个案例。
-- 授权范围见 [ADR-0045](../../adr/0045-first-install-assigned-case-approval.md)。七步变更、验证和文件清单见[执行计划](../../superpowers/plans/2026-12-04-v27-acceptance-audit-remediation-implementation-plan.md)。
+- 授权范围见 [ADR-0046](../../adr/0046-first-install-assigned-case-approval.md)。七步变更、验证和文件清单见[执行计划](../../superpowers/plans/2026-12-04-v27-acceptance-audit-remediation-implementation-plan.md)。
 - 浏览器截图、脱敏响应与查询记录保存在本地工作树的 .scratch/v27accept/evidence 和 .scratch/v27accept/production-evidence。记录以请求编号关联响应、业务记录与审计。验证日志位于 .scratch/v27accept。
 - 最终 HTTP 构建复验的公告 5 和案例 18 记录在 .scratch/v27accept/review-evidence/notice-late-assignment.json。普通审批人 6 登录时无审批授权，在同一会话收到待办后打开详情并完成审批。MySQL 核对 PUBLISHED、APPROVED、APPROVE 和决定请求 01M8ZW3F4RYYCHYRRYX5YBZK4F。
 
@@ -62,3 +62,5 @@
 | 注册 Playwright | FAIL，五个真实规格 10 项通过（含登录准备）、4 项失败，干净 main 基线在同四项断言失败。日志为 .scratch/v27accept/evidence/seeded-playwright.log 和 baseline-playwright.log。 |
 | 后端全量 PHPUnit | FAIL，2,290 通过、102 失败、28 错误。main 基线 2,225 通过、155 失败、30 错误。逐项按完整用例名比较，最终失败和错误均在基线出现。日志为 .scratch/v27accept/phpunit-final-review.log 和 phpunit-baseline.log。 |
 | 生产发布、完整 gate:all、MySQL 并发矩阵 | NOT RUN。当前验收针对 V2.7 审计变更及独立环境。 |
+
+合入本地 `main@cafc843c` 前，在隔离工作树复验了 200 项 PHPUnit / 7,580 断言、96 项 Vitest、HTTP 构建、Typecheck、Lint 及受影响门禁。后端应用了主线的四个增量迁移，并发布目录版本 2。普通审批人 7 登录后收到首个待办，完成案例 19 的审批，再由安装管理员发布公告 6。数据库核对决定请求 01M8ZWXAKZC61YCEZ3N6P5VQ8C。证据位于 .scratch/v27accept/merged-evidence/notice-late-assignment.json。全量结果对应前述 `daf0e711` 基线的验收分支。

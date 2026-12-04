@@ -1,6 +1,10 @@
 # V2.7 IAM migration release checklist
 
-**Current status (2026-12-04, Asia/Singapore): production NO-GO / BLOCKED; follow-up R07 and R11 are PASS on isolated synthetic MySQL 8.4; the rest of follow-up acceptance remains PARTIAL / BLOCKED.** The [current follow-up update](#2026-12-04-current-follow-up-update) is authoritative for this follow-up's evidence. The 2026-12-02 delivery and synthetic-run updates are historical records, not current-source or production approval. The production release R01–R09 and E01–E32 gates below remain separate and unfulfilled.
+**当前状态（2026-12-04，Asia/Singapore）** 10:50 的 IAM 专项已通过隔离验收。生产放行维持 **NO-GO / BLOCKED**。生产 R01–R09 仍按各自门禁记录。[当前实施结果](implementation-result.md#2026-12-04--1050-iam-专项实施结果)
+
+- 专项 R07 是角色真实写入口锁等待，R11 是开放结束授权边界和预览。两者在 `42039b87`、运行 `485d879a73be9604a60c0ebc` 通过。35 项、557 个断言，MySQL 8.4.13、UTC/RR、实际写 PDO、8 次角色主键锁等待、4 次目录锁等待及清理均已核验。[MySQL 实跑](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt)
+- 四种尺寸、五个场景的真实 Chromium 在同一实现提交通过。[浏览器证据](../../../evidence/v27-iam-browser/497d094292be5b54/browser-result.txt)
+- 生产 R07 为权限目录发布与会话安全版本，生产 R08 为业务对账。真实旧库恢复、批准映射、生产回填和切换仍待执行。完整 E31、E01–E32、全量 Playwright、21 模块矩阵及 `gate:all` 均为 **NOT RUN**。
 
 ## Historical 2026-12-02 scoped V2.7 remediation delivery
 
@@ -131,6 +135,8 @@ This is an additive status update. It does not change the release decision below
 **Release decision remains NO-GO / BLOCKED** for production migration and cutover.
 
 ## 2026-12-04 current follow-up update
+
+以下为前一轮执行记录。当前专项的源码、最终运行及放行状态见页首。
 
 **Production release: NO-GO / BLOCKED. Follow-up acceptance: PARTIAL / BLOCKED.** The approved [follow-up plan](../../superpowers/plans/2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md) was executed in the existing dirty `v27-iam-remediation` worktree, baseline HEAD `c6dd60e1ebdc49afc40e589c1b01c3163e75b852`. No commit, push or merge was performed. Historical records above are retained, not current-source release approval. Earlier concurrency PASS rows do not establish follow-up R07's actual service-writer lock waits.
 

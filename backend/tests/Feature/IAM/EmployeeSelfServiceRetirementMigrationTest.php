@@ -6,10 +6,8 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\User;
-use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -20,7 +18,21 @@ use Tests\TestCase;
  */
 final class EmployeeSelfServiceRetirementMigrationTest extends TestCase
 {
-    use RefreshDatabase;
+    private const MIGRATION = '2026_11_29_000200_retire_employee_self_service.php';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->assertSame('sqlite', DB::connection()->getDriverName());
+        $this->assertSame(':memory:', DB::connection()->getDatabaseName());
+        $paths = glob(database_path('migrations/*.php')) ?: [];
+        $previousMigrations = array_values(array_filter(
+            $paths,
+            static fn (string $path): bool => strcmp(basename($path), self::MIGRATION) < 0,
+        ));
+        $this->artisan('migrate', ['--path' => $previousMigrations, '--realpath' => true])->assertSuccessful();
+    }
 
     public function test_pure_employee_keeps_account_security_but_loses_self_business_grants(): void
     {
@@ -116,7 +128,7 @@ final class EmployeeSelfServiceRetirementMigrationTest extends TestCase
 
     private function migrateUp(): void
     {
-        $path = database_path('migrations/2026_11_29_000200_retire_employee_self_service.php');
+        $path = database_path('migrations/'.self::MIGRATION);
         $migration = require $path;
         $migration->up();
     }
@@ -135,7 +147,7 @@ final class EmployeeSelfServiceRetirementMigrationTest extends TestCase
 
     private function role(User $user, string $code): void
     {
-        UserRole::query()->create([
+        DB::table('user_roles')->insert([
             'user_id' => (int) $user->id,
             'role_code' => $code,
             'valid_from' => '2026-01-01 00:00:00',

@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
@@ -15,6 +16,7 @@ use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
 
@@ -103,12 +105,17 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['is_privileged' => false, 'auth_version' => 1]);
+        Role::query()->updateOrCreate(
+            ['code' => 'HR_SPECIALIST'],
+            ['name' => '人事专员', 'purpose' => '维护员工档案。', 'kind' => 'NORMAL', 'status' => 'ACTIVE'],
+        );
         $this->assign($target, 'HR_SPECIALIST', null);
 
         $response = $this->getJson('/v1/users?page=1&page_size=20', $headers)->assertOk();
         $items = $this->itemsById($response->json('data.items'));
 
         $this->assertSame('HR_SPECIALIST', $items[(int) $target->id]['roles'][0]['role_code']);
+        $this->assertSame('人事专员', $items[(int) $target->id]['roles'][0]['role_name']);
         $this->assertSame('2026-01-01', $items[(int) $target->id]['roles'][0]['valid_from']);
         $this->assertNull($items[(int) $target->id]['roles'][0]['valid_to']);
         $this->assertFalse((bool) $items[(int) $target->id]['is_privileged']);
@@ -121,7 +128,7 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
         $userRole = $this->assign($target, 'HR_SPECIALIST');
-        $beforeAudit = \Illuminate\Support\Facades\DB::table('auth_events')->count();
+        $beforeAudit = DB::table('auth_events')->count();
 
         $this->deleteJson('/v1/users/'.$target->id.'/roles/HR_SPECIALIST', [
             'reason' => 'Synthetic retired revocation',
@@ -138,7 +145,7 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
             'revoked_at' => null,
         ]);
         $this->assertSame(1, (int) $target->fresh()->auth_version);
-        $this->assertSame($beforeAudit, \Illuminate\Support\Facades\DB::table('auth_events')->count());
+        $this->assertSame($beforeAudit, DB::table('auth_events')->count());
     }
 
     public function test_overlapping_capabilities_across_two_roles_keep_both_source_bindings(): void

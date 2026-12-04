@@ -99,6 +99,7 @@ final class V27PageAdminApiTest extends TestCase
             ->assertJsonPath('data.total', 1)
             ->assertJsonCount(1, 'data.items')
             ->assertJsonPath('data.items.0.page_code', 'attendance')
+            ->assertJsonPath('data.items.0.parent_name_zh', '合成薪资目录')
             ->assertJsonPath('data.items.0.description', '仅用于页面管理测试的合成说明。')
             ->assertJsonPath('data.tree.0.page_code', 'attendance');
 
@@ -683,8 +684,9 @@ final class V27PageAdminApiTest extends TestCase
             ->json('data');
 
         $this->assertCount(38, $initial['items']);
-        $this->assertCount(50, $initial['service_actions']);
-        $this->assertContains('engagement.notice.manage', array_column($initial['service_actions'], 'capability_code'));
+        $this->assertSame('工作台', $this->findResource($initial['items'], 'workspace')['name_zh']);
+        $this->assertSame('员工档案详情', $this->findResource($initial['items'], 'employee-detail')['name_zh']);
+        $this->assertSame((new RegisteredResourceCatalog)->serviceActions(), $initial['service_actions']);
         $this->assertSame(['system-pages'], $initial['publishable_page_codes']);
         $this->assertStringNotContainsStringIgnoringCase('D:', json_encode($initial, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('__DIR__', json_encode($initial, JSON_THROW_ON_ERROR));

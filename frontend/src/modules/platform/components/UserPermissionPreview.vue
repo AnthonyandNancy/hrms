@@ -212,7 +212,9 @@ function validityLabel(grant: { valid_from?: string; valid_to?: string | null })
 }
 
 function grantSourceLabel(grant: PreviewGrant): string {
-  const role = typeof grant.source_role === 'string' && grant.source_role !== '' ? grant.source_role : '未声明'
+  const code = grant.source_role || ''
+  const name = roles.value.find((role) => role.code === code)?.name
+  const role = name && name !== code ? `${name}（${code}）` : code || '未声明'
   const binding = typeof grant.source_binding_key === 'string' && grant.source_binding_key !== '' ? grant.source_binding_key : '未声明'
   return `来源角色：${role} · 绑定：${binding}`
 }

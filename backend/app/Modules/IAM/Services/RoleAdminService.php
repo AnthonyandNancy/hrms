@@ -222,8 +222,9 @@ final class RoleAdminService
                     ->whereNull('revoked_at')
                     ->where(static fn ($query) => $query->whereNull('valid_to')->orWhere('valid_to', '>=', $nextDayStart))
                     ->orderBy('id')
-                    ->exists();
-                if ($liveAssignments) {
+                    ->lockForUpdate()
+                    ->first(['id']);
+                if ($liveAssignments !== null) {
                     throw new ConflictException(
                         'Role kind or expiry cannot change while current or scheduled assignments exist.',
                         ['reason' => 'ROLE_ASSIGNMENTS_BLOCK_EXPIRY_CHANGE'],
@@ -735,6 +736,7 @@ final class RoleAdminService
      */
     private function payload(Role $role): array
     {
+        $updatedAt = $role->getAttribute('updated_at');
         $grants = RoleCapability::query()
             ->where('role_code', (string) $role->code)
             ->orderBy('capability_code')
@@ -743,6 +745,7 @@ final class RoleAdminService
             ->get();
 
         return [
+            'updated_at' => $updatedAt instanceof CarbonInterface ? $updatedAt->utc()->toIso8601ZuluString() : null,
             'code' => (string) $role->code,
             'name' => (string) $role->name,
             'kind' => (string) $role->kind,

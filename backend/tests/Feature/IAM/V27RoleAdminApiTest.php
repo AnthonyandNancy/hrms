@@ -343,6 +343,8 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->getJson('/v1/roles/DETAIL_ROLE', $headers)
             ->assertOk()
             ->assertJsonPath('data.code', 'DETAIL_ROLE')
+            ->assertJsonPath('data.updated_at', $role->updated_at?->utc()->toIso8601ZuluString())
+            ->assertJsonStructure(['data' => ['updated_at']])
             ->assertJsonPath('data.version', 1)
             ->assertJsonPath('data.protected', false)
             ->assertJsonPath('data.page_count', 1)
@@ -831,15 +833,19 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->role('DELETE_LOCK_TARGET', (int) $actor->id);
         $sequence = 0;
         $roleSelects = [];
+        $idempotencyReads = [];
         $referenceReads = [];
         $holderReads = [];
         $roleDeletes = [];
-        DB::listen(static function (QueryExecuted $query) use (&$sequence, &$roleSelects, &$referenceReads, &$holderReads, &$roleDeletes): void {
+        DB::listen(static function (QueryExecuted $query) use (&$sequence, &$roleSelects, &$idempotencyReads, &$referenceReads, &$holderReads, &$roleDeletes): void {
             $sequence++;
             $sql = strtolower($query->sql);
             $bindings = array_map('strval', $query->bindings);
             if (str_starts_with($sql, 'select') && str_contains($sql, 'from "roles"') && in_array('DELETE_LOCK_TARGET', $bindings, true)) {
                 $roleSelects[] = ['sequence' => $sequence, 'level' => DB::transactionLevel(), 'sql' => $sql];
+            }
+            if (str_starts_with($sql, 'select') && str_contains($sql, 'from "idempotency_keys"')) {
+                $idempotencyReads[] = ['sequence' => $sequence, 'level' => DB::transactionLevel()];
             }
             if (str_contains($sql, 'from "workflow_templates"') || str_contains($sql, 'from "notices"')) {
                 $referenceReads[] = ['sequence' => $sequence, 'level' => DB::transactionLevel()];
@@ -854,14 +860,17 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
 
         $this->deleteJson('/v1/roles/DELETE_LOCK_TARGET', [], $this->writeHeaders($headers, 'delete-lock-recheck'))
             ->assertOk();
-        $this->assertCount(1, $roleSelects);
-        $this->assertGreaterThan(2, $roleSelects[0]['level'], 'Delete must acquire its explicit service transaction inside the idempotent command transaction.');
+        $this->assertCount(2, $roleSelects);
+        $this->assertNotEmpty($idempotencyReads);
+        $this->assertGreaterThan($roleSelects[0]['sequence'], $idempotencyReads[0]['sequence']);
+        $this->assertGreaterThan($idempotencyReads[0]['sequence'], $roleSelects[1]['sequence']);
+        $this->assertGreaterThan($roleSelects[0]['level'], $roleSelects[1]['level']);
         $this->assertNotEmpty($referenceReads);
         $this->assertNotEmpty($holderReads);
         $this->assertCount(1, $roleDeletes);
         foreach ([...$referenceReads, ...$holderReads, $roleDeletes[0]] as $event) {
-            $this->assertGreaterThan($roleSelects[0]['sequence'], $event['sequence'], 'All dependency checks and deletion must follow the locked role read.');
-            $this->assertSame($roleSelects[0]['level'], $event['level'], 'Dependency checks and deletion must share the explicit delete transaction.');
+            $this->assertGreaterThan($roleSelects[1]['sequence'], $event['sequence'], 'All dependency checks and deletion must follow the locked role read.');
+            $this->assertSame($roleSelects[1]['level'], $event['level'], 'Dependency checks and deletion must share the explicit delete transaction.');
         }
         if (DB::connection()->getDriverName() !== 'sqlite') {
             $this->assertMatchesRegularExpression('/for update/i', $roleSelects[0]['sql']);

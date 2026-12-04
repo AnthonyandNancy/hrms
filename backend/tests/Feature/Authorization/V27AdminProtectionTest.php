@@ -132,6 +132,32 @@ final class V27AdminProtectionTest extends AuthorizationTestSupport
         );
     }
 
+    public function test_open_ended_delegation_must_start_within_the_actor_grant(): void
+    {
+        $actor = $this->actorWithBinding('iam.role.manage', AnchorType::COMPANY, null, validTo: null);
+        $guard = app(AdminProtectionGuard::class);
+
+        $this->expectDomainFailure(
+            static fn () => $guard->assertGrantWithinActorCeiling(
+                (int) $actor->id,
+                'iam.role.manage',
+                AnchorType::COMPANY->value,
+                FieldProfile::P1_INTERNAL->value,
+                validFrom: '2025-12-31',
+            ),
+            AdminProtectionGuard::REASON_ESCALATION,
+            403,
+        );
+
+        $guard->assertGrantWithinActorCeiling(
+            (int) $actor->id,
+            'iam.role.manage',
+            AnchorType::COMPANY->value,
+            FieldProfile::P1_INTERNAL->value,
+            validFrom: '2026-01-01',
+        );
+    }
+
     public function test_case_and_payroll_binding_require_a_real_membership_identity(): void
     {
         $caseActor = $this->actorWithBinding('workflow.case.decide', AnchorType::CASE, 60);
@@ -568,7 +594,7 @@ final class V27AdminProtectionTest extends AuthorizationTestSupport
         AnchorType $anchor,
         ?int $anchorId,
         string $validFrom = '2026-01-01 00:00:00',
-        string $validTo = '2026-12-31 00:00:00',
+        ?string $validTo = '2026-12-31 00:00:00',
         FieldProfile $profile = FieldProfile::P1_INTERNAL,
     ): User {
         $user = User::factory()->create(['auth_version' => 1]);

@@ -397,7 +397,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                     'role_code' => 'USER_HTTP_ATOMIC',
                     'parameters' => [],
                     'valid_from' => '2026-11-23',
-                    'valid_to' => null,
+                    'valid_to' => '2027-01-01',
                 ],
                 [
                     'role_code' => 'MISSING_ROLE',

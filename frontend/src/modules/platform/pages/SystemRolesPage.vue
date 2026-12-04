@@ -14,7 +14,7 @@ import { useSessionStore } from '@/stores/session'
 import { nextIdempotencyKey, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import RoleAuthorizationDrawer from '../components/RoleAuthorizationDrawer.vue'
 import RoleMembersDrawer from '../components/RoleMembersDrawer.vue'
-import { todayBusinessDate } from '@/utils/format'
+import { formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 
 const PAGE = 'system-roles'
 const ROLE_READ = 'iam.role.read'
@@ -190,9 +190,8 @@ async function removeRole(): Promise<void> {
   catch (reason) { deleteError.value = errorCopy(reason) }
   finally { deleting.value = false }
 }
-const roleKindLabels: Record<string, string> = { NORMAL: '常设', TEMPORARY: '临时', PROTECTED: '保护角色' }
-function roleDisplayKind(role: PlatformRow): string { return roleKindLabels[rowText(role, 'kind', 'NORMAL')] ?? '未知类型' }
-function roleStatus(role: PlatformRow): string { return rowText(role, 'status', '') === 'ACTIVE' ? '启用' : rowText(role, 'status', '') }
+const roleKinds: Record<string, string> = { NORMAL: '常设', TEMPORARY: '临时', PROTECTED: '保护角色' }
+const roleStatuses: Record<string, string> = { ACTIVE: '启用', DISABLED: '停用', DRAFT: '草稿', RETIRED: '已退役' }
 function markAuthorizationSaved() { message.value = '角色授权已保存。'; void load() }
 onMounted(load)
 </script>
@@ -212,7 +211,7 @@ onMounted(load)
     <p v-if="message" role="status" class="inline-success">{{ message }}</p>
     <p v-if="authorizationConflict" class="inline-warning" role="alert" data-testid="role-conflict-message">{{ authorizationConflict }}</p>
     <section v-if="canRead && !forbidden" class="panel role-list-panel">
-      <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">SUPER_ADMIN 由服务端保护；普通内置预设可按其 action policy 管理。</span></div>
+      <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">超级管理员受系统保护。普通预设角色可按页面提供的操作管理。</span></div>
       <div class="panel__body">
         <SearchPanel :model-value="query" :defaults="{ keyword: '', status: '', kind: '' }" :whitelist="['keyword', 'status', 'kind']" :loading="loading" submit-test-id="role-search-submit" reset-test-id="role-search-reset" @update:model-value="Object.assign(query, $event)" @query="search" @reset="resetSearch">
           <SearchField label="角色名称 / 编号 / 用途" prop="keyword"><el-input v-model="query.keyword" clearable placeholder="搜索名称、稳定编号或用途" data-testid="role-search-keyword" /></SearchField>
@@ -224,12 +223,12 @@ onMounted(load)
         <DataTable :columns="columns" :rows="pagedRoles" :total="filteredRoles.length" :page="page" :page-size="pageSize" :loading="loading" :error="error || null" row-key="code" layout="fixed" :row-test-id="(row) => `role-row-${rowText(row, 'code', '')}`" @update:page="page = $event" @update:page-size="pageSize = $event" @retry="load">
           <template #cell-name="{ row }"><button class="role-name-link" type="button" :data-testid="`role-view-${rowText(row, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">{{ rowText(row, 'name') }}</button><p v-if="isProtected(row as PlatformRow)" class="muted small">系统保护</p></template>
           <template #cell-code="{ row }"><code>{{ rowText(row as PlatformRow, 'code') }}</code><p class="role-purpose">{{ rowText(row as PlatformRow, 'purpose') }}</p></template>
-          <template #cell-status="{ row }"><el-tag :type="rowText(row as PlatformRow, 'status') === 'ACTIVE' ? 'success' : 'info'">{{ roleStatus(row as PlatformRow) }}</el-tag></template>
-          <template #cell-kind="{ row }">{{ roleDisplayKind(row as PlatformRow) }}</template>
+          <template #cell-status="{ row }"><el-tag :type="rowText(row as PlatformRow, 'status') === 'ACTIVE' ? 'success' : 'info'">{{ roleStatuses[rowText(row, 'status', '')] ?? '未知状态' }}</el-tag></template>
+          <template #cell-kind="{ row }">{{ roleKinds[rowText(row, 'kind', '')] ?? '未知类型' }}</template>
           <template #cell-member_count="{ row }">{{ rowText(row as PlatformRow, 'member_count', '0') }}</template>
           <template #cell-page_count="{ row }">{{ rowText(row as PlatformRow, 'page_count', '0') }}</template>
           <template #cell-capability_count="{ row }">{{ rowText(row as PlatformRow, 'capability_count', rowText(row as PlatformRow, 'counts.capabilities', '0')) }}</template>
-          <template #cell-updated_at="{ row }">{{ rowText(row as PlatformRow, 'updated_at', '—') }}</template>
+          <template #cell-updated_at="{ row }">{{ formatDateTimeInTimezone(rowText(row, 'updated_at', '')) }}</template>
           <template #cell-actions="{ row }">
             <div class="role-row-actions">
               <ActionGate page-code="system-roles" action-key="system.roles.save-authorization"><el-button link data-testid="role-view-action" @click="openAuthorization(row as PlatformRow)">查看</el-button></ActionGate>

@@ -3524,9 +3524,12 @@ components:
         - is_privileged
         - mfa_enrolled
         - auth_version
+        - roles
       properties:
         id:
           type: integer
+        display_name:
+          type: string
         username:
           type: string
         email:
@@ -3546,6 +3549,23 @@ components:
           type: boolean
         auth_version:
           type: integer
+        last_login_at: { type: [string, 'null'], format: date-time }
+        roles:
+          type: array
+          items:
+            type: object
+            required: [role_code, role_name, valid_from, valid_to]
+            properties:
+              role_code: { type: string }
+              role_name: { type: string }
+              valid_from: { type: [string, 'null'], format: date }
+              valid_to: { type: [string, 'null'], format: date }
+        employment_binding:
+          type: [object, 'null']
+          properties:
+            employment_id: { type: integer }
+            employee_no: { type: string }
+            person_name: { type: [string, 'null'] }
     UserPageData:
       type: object
       required:
@@ -3754,6 +3774,9 @@ components:
         kind: { type: string }
         parent_id: { type: [integer, 'null'] }
         parent_code: { type: [string, 'null'] }
+        parent_name_zh:
+          type: [string, 'null']
+          description: Parent directory name from the page catalog, included in list results even when the parent is outside the current filter.
         route_key: { type: [string, 'null'] }
         path: { type: string }
         component_key: { type: [string, 'null'] }
@@ -3984,6 +4007,15 @@ components:
         - implementation_state
         - catalog_version
       properties:
+        page_options:
+          type: array
+          description: Included when the permission detail request specifies include=page_options.
+          items:
+            type: object
+            required: [page_code, name_zh]
+            properties:
+              page_code: { type: string }
+              name_zh: { type: string }
         code: { type: string }
         name_zh: { type: string }
         name: { type: string }
@@ -4299,6 +4331,7 @@ components:
       type: object
       required:
         - page_code
+        - name_zh
         - route_key
         - path
         - component_key
@@ -4316,6 +4349,7 @@ components:
         - compatibility
       properties:
         page_code: { type: string }
+        name_zh: { type: string }
         route_key: { type: string }
         path: { type: string }
         component_key: { type: string }
@@ -4465,6 +4499,7 @@ components:
         - expires_at
         - capabilities
       properties:
+        updated_at: { type: [string, 'null'], format: date-time }
         code: { type: string }
         name: { type: string }
         kind:
@@ -22417,6 +22452,10 @@ paths:
           required: true
           schema: { type: string, maxLength: 120 }
         - $ref: "#/components/parameters/CsrfToken"
+        - name: include
+          in: query
+          description: Include code and display name for registered non-public page options.
+          schema: { type: string, enum: [page_options] }
       responses:
         "200":
           description: Permission detail

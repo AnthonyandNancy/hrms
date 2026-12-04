@@ -1,0 +1,23 @@
+V2.7 IAM MySQL 8.4 acceptance — 2026-12-04 (Asia/Singapore)
+Command: bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration
+Implementation commit: 42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0
+Run: 485d879a73be9604a60c0ebc
+Result: FINAL PASS, exit 0, 35 exact identities, 557 assertions
+Zero failures, errors, skips, incomplete tests or blocked harness checks.
+MySQL 8.4.13, UTC +00:00, REPEATABLE-READ.
+Clean run-start Git state, staged build-source hashes and runner image ID are in the sibling artifacts.
+
+Runtime allowlisted markers:
+R07_ROLE_PRIMARY_WAITS=8
+CATALOG_GUARD_WAITS=3
+CATALOG_REVISION_WAITS=1
+
+PASS: run-scoped app account can read data_lock_waits, data_locks and threads with SELECT only (no PROCESS).
+PASS: fresh schema is empty, the app account cannot access factoryhr, and the real Laravel write PDO matched the isolated target.
+PASS: the fresh database gate accepted the exact isolated target, and the existing-schema gate subsequently rejected it.
+PASS: container, volume, network and runner image cleanup.
+
+R07: real HTTP DELETE in both orders against role-binding PUT, Workflow template and Notice audience writes. Two CLI-vs-CLI identities verify corresponding bindings and grants and idempotence. Exact wait, rejection reasons and terminal rows are asserted.
+R11: an earlier start for an open-ended replacement is denied with no writes. An equal start produces SQL and JSON null with the matching role and binding key.
+Task 7: five role mutation races and four publication cases include expiry ordering, replacement and revocation, recoverable administrator, first publication, lease handoff, stale retry and rollback.
+The two browser and database environments used separate synthetic schemas. Production release is NO-GO / BLOCKED.

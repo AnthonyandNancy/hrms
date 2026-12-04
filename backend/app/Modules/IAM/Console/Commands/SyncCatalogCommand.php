@@ -159,13 +159,15 @@ final class SyncCatalogCommand extends Command
             $reason = 'iam:sync-catalog';
         }
 
-        return app(CatalogPublicationLock::class)->run(fn (): array => DB::transaction(function () use ($expectedCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction): array {
-            $publishedRevisions = IamCatalogRevision::query()
+        $publicationLock = app(CatalogPublicationLock::class);
+
+        return $publicationLock->run(fn (): array => DB::transaction(function () use ($publicationLock, $expectedCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction): array {
+            $publicationLock->lockRevisionWriter();
+            $currentCatalogVersion = (int) (IamCatalogRevision::query()
                 ->where('status', 'PUBLISHED')
-                ->orderBy('version')
+                ->orderByDesc('version')
                 ->lockForUpdate()
-                ->get();
-            $currentCatalogVersion = (int) ($publishedRevisions->max('version') ?? 0);
+                ->value('version') ?? 0);
 
             if ($expectedCatalogVersion !== null && $currentCatalogVersion !== $expectedCatalogVersion) {
                 return [
@@ -190,7 +192,7 @@ final class SyncCatalogCommand extends Command
                 ];
             }
 
-            return $this->executePlan($plan, $reason, $actorUserId, $acceptSecurityReduction);
+            return $this->executePlan($plan, $currentCatalogVersion, $reason, $actorUserId, $acceptSecurityReduction);
         }));
     }
 
@@ -200,6 +202,7 @@ final class SyncCatalogCommand extends Command
      */
     private function executePlan(
         array $plan,
+        int $currentCatalogVersion,
         string $reason,
         ?int $actorUserId,
         bool $acceptSecurityReduction,
@@ -231,8 +234,8 @@ final class SyncCatalogCommand extends Command
             ];
         }
 
-        $firstPublication = ! IamCatalogRevision::query()->where('status', 'PUBLISHED')->exists();
-        $nextVersion = (int) (IamCatalogRevision::query()->max('version') ?? 0) + 1;
+        $firstPublication = $currentCatalogVersion === 0;
+        $nextVersion = (int) (IamCatalogRevision::query()->orderByDesc('version')->lockForUpdate()->value('version') ?? 0) + 1;
         $affects = [
             'role_codes' => $reduction['role_codes'],
             'affected_user_ids' => $reduction['affected_user_ids'],
@@ -317,6 +320,7 @@ final class SyncCatalogCommand extends Command
 
         $directoryNodes = IamPage::query()
             ->whereIn('page_code', array_column($directories, 'page_code'))
+            ->lockForUpdate()
             ->get()
             ->keyBy('page_code');
         $directoryIdsByCode = [];
@@ -1833,17 +1837,19 @@ final class SyncCatalogCommand extends Command
 
     private function pageDisplayName(string $pageCode): string
     {
-        return ucwords(str_replace(['-', '/'], ' ', $pageCode));
+        return app(RegisteredResourceCatalog::class)->displayNameFor($pageCode) ?? ucwords(str_replace(['-', '/'], ' ', $pageCode));
     }
 
     /** @param array<string, mixed> $resource */
     private function localizedDefaultPageName(IamPage $page, array $resource): ?string
     {
         $name = (string) $resource['name_zh'];
+        $pageCode = (string) $page->page_code;
+        $historicalName = ucwords(str_replace(['-', '/'], ' ', $pageCode));
 
         return $page->origin === IamPage::ORIGIN_CATALOG
             && $resource['menu'] === null
-            && $page->name_zh === $this->pageDisplayName((string) $page->page_code)
+            && in_array($page->name_zh, [$pageCode, $historicalName], true)
             && $page->name_zh !== $name
             ? $name
             : null;

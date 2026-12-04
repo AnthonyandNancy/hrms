@@ -242,6 +242,30 @@ final class RegisteredResourceCatalog
         ];
     }
 
+    public function displayNameFor(string $pageCode): ?string
+    {
+        $menu = $this->menuFor($pageCode);
+
+        if ($menu !== null && $menu['label'] !== '') {
+            return $menu['label'];
+        }
+
+        return match ($pageCode) {
+            'login' => '登录',
+            'workspace' => '工作台',
+            'forbidden' => '无权访问',
+            'not-found' => '页面不存在',
+            'employee-detail' => '员工档案详情',
+            'hr-movements-by-id' => '异动审批详情',
+            'hr-contracts-by-id' => '合同台账详情',
+            'payroll-run-detail' => '薪资批次详情',
+            'performance-cycle-detail' => '绩效周期详情',
+            'recruitment-candidates-by-id' => '候选人详情',
+            'workflow-case-detail' => '审批事项详情',
+            default => null,
+        };
+    }
+
     /**
      * Resolve exact API ownership from the compile contract.
      *

@@ -260,7 +260,27 @@ paths:
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: page_size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
       responses:
-        '200': { $ref: '#/components/responses/Envelope' }
+        '200':
+          description: Users with effective roles from the current authorization version
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: object
+                        required: [items, page, page_size, total]
+                        properties:
+                          items:
+                            type: array
+                            items:
+                              $ref: './openapi.yaml#/components/schemas/UserSummary'
+                          page: { type: integer }
+                          page_size: { type: integer }
+                          total: { type: integer }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
@@ -1148,6 +1168,10 @@ paths:
           required: true
           schema: { type: string, maxLength: 120 }
         - $ref: "#/components/parameters/CsrfToken"
+        - name: include
+          in: query
+          description: Include code and display name for registered non-public page options.
+          schema: { type: string, enum: [page_options] }
       responses:
         "200":
           description: Permission detail
@@ -2404,7 +2428,13 @@ components:
         catalog_version: { type: integer, minimum: 0 }
         items:
           type: array
-          items: { type: object, additionalProperties: true }
+          items:
+            type: object
+            additionalProperties: true
+            required: [page_code, name_zh]
+            properties:
+              page_code: { type: string }
+              name_zh: { type: string }
         service_actions:
           type: array
           items:
@@ -2718,6 +2748,15 @@ components:
         - implementation_state
         - catalog_version
       properties:
+        page_options:
+          type: array
+          description: Included when the permission detail request specifies include=page_options.
+          items:
+            type: object
+            required: [page_code, name_zh]
+            properties:
+              page_code: { type: string }
+              name_zh: { type: string }
         code: { type: string }
         name_zh: { type: string }
         name: { type: string }

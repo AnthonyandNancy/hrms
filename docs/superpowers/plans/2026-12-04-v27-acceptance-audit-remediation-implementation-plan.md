@@ -113,7 +113,7 @@
 
 #### Target
 
-- 拟新增 `docs/adr/0045-first-install-assigned-case-approval.md`，提交评审时以仓库下一个可用 ADR 编号为准。关联 ADR-0017、0038、0042、0043。
+- 拟新增 `docs/adr/0046-first-install-assigned-case-approval.md`，提交评审时以仓库下一个可用 ADR 编号为准。关联 ADR-0017、0038、0042、0043。
 - IAM 的 `RoleTemplateCatalog.php`、`UserRoleBindingService.php`、`AdminProtectionGuard.php`、`UserAdminController.php`、`RoleAdminController.php`、`AuthorizationPreviewController.php` 和 `IamAssigneeDirectory.php`。用户/角色成员抽屉和 `SystemUsersPage.vue` 消费相同参数规则。
 - IAM 的 `EloquentAuthorityBindingRepository.php`、`EloquentPrincipalAuthorityReader.php`、`PermissionProjection.php` 与拟新增的 `backend/app/Modules/IAM/Authorization/AssignedCaseAuthority.php`。该类集中生成现有三处消费者共用的 CASE 授权输入。
 - Workflow 的 `AssigneeDirectory.php`、`EloquentCaseMembershipDirectory.php`、`CaseService.php` 与 `backend/app/Shared/Authorization/Contracts/CaseMembershipDirectory.php`，以及现有 provider 和该契约的测试替身。复用实际任务、当前节点和模板快照。业务域继续通过现有端口调用。
@@ -358,7 +358,7 @@ README 示例参数与现行安装命令不符。盘点保留了已禁用重建�
 | docs/09-test-acceptance.md | Modify | 标记历史测试数量和此次签核入口 |
 | docs/11-joint-audit-history.md | Modify | 标记历史联合验收的构建范围 |
 | docs/12-plan-completion-inventory.md | Modify | 更正首装路径并标注历史测试计数 |
-| docs/adr/0045-first-install-assigned-case-approval.md | Add | 记录角色分派、对象授权边界和复审条件 |
+| docs/adr/0046-first-install-assigned-case-approval.md | Add | 记录角色分派、对象授权边界和复审条件 |
 | docs/generated/registered-resources.json | Modify | 再生注册资源中文名称与页面元数据 |
 | docs/implementation/v27/acceptance-audit-remediation-signoff.md | Add | 记录 34 项审计处置和当前验收证据 |
 | docs/implementation/v27/notice-lifecycle-signoff.md | Modify | 补录隔离真实公告的审批发布证据 |
@@ -384,7 +384,6 @@ README 示例参数与现行安装命令不符。盘点保留了已禁用重建�
 | frontend/src/modules/platform/components/UserRoleDrawer.vue | Modify | 保留同绑定历史版本并允许配置当前待办范围 |
 | frontend/src/modules/platform/pages/SystemPagesPage.vue | Modify | 用目录中文名展示父级页面 |
 | frontend/src/modules/platform/pages/SystemPermissionsPage.vue | Modify | 本地化权限动作和分类并让分页区在窄屏换行 |
-| frontend/src/modules/platform/pages/SystemRolesPage.vue | Modify | 本地化角色类型 |
 | frontend/src/modules/platform/pages/SystemUsersPage.vue | Modify | 从角色目录读取按待办参数 |
 | frontend/src/modules/platform/workflow/api.ts | Modify | 解析案例详情的实时审批权限 |
 | frontend/src/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue | Modify | 统一错误反馈，并用实时案例权限显示审批动作 |
@@ -498,6 +497,7 @@ pnpm typecheck
 | Step 4 名称仅读取 People 草稿 | 正常历史中曾存在没有草稿引用的内联输入 | 仅在案例和字段授权通过后兼容旧输入，保留原有加密草稿生命周期 | Lifecycle 读取/Workflow DTO、People 读取契约及已实现该契约的测试替身 |
 | Step 6 窄屏按测量定位 | 权限表分页器单行宽度达到 460px，当前培训、出差、福利页整页宽度正常 | 权限页仅局部调整分页换行，保留既有页签实现 | SystemPermissionsPage.vue |
 | Step 7 集中记录 | 旧文档的数字和结论属于不同构建 | 保留历史记录，并在同一签核追溯本次所有 34 个审计编号 | docs/implementation/v27/acceptance-audit-remediation-signoff.md |
+| 从 daf0e711 快速前进合并 | 本地 main 已推进至 cafc843c，IAM 目录发布锁与治理中文化在六处重叠，ADR-0045 已占用 | 在隔离工作树保留目录锁和授权上限，合并按待办写入、绑定代次、目录中文名称及移动端换行，重生 API 类型后复验 | 六处现有 IAM 文件和本次 ADR 编号改为 0046 |
 
 ## Execution Log
 
@@ -517,7 +517,7 @@ pnpm typecheck
 
 ### Step 3 Completed
 
-- Modified：IAM 现有角色绑定和 CASE 评估入口、Workflow 待办目录、readiness、ADR-0045、契约和回归测试。
+- Modified：IAM 现有角色绑定和 CASE 评估入口、Workflow 待办目录、readiness、ADR-0046、契约和回归测试。
 - Changes：显式配置后，将当前待办映射到实际 case_id。无配置时 readiness 表示缺配置，安装完成仍返回 200。
 - Reason：首个案例创建前没有可绑定的案例 ID，临时权限须跟随当前待办和当前授权代次。
 - Verification：隔离首装 MySQL/Redis 中普通审批人通过浏览器完成首位员工审批。测试覆盖跨案例、撤回、改派、角色撤销、无待办和有效期。审查后，真实 Chromium 保持同一会话从零审批授权到收到案例 18，打开详情后成功提交决定，MySQL 核对操作者 6 及请求 01M8ZW3F4RYYCHYRRYX5YBZK4F。
@@ -567,3 +567,15 @@ pnpm typecheck
 | 真实 Chromium + MySQL/Redis | PASS，真实首装、四条配置失败提示及原键重试、绑定历史、异动草稿、公告发布、移动端和 404。最终构建复验普通审批人登录后收到首个待办，并发布公告 5。 |
 | 计划列出的 Playwright 真实规格 | FAIL，10 通过（含登录准备）、4 失败。干净基线在相同四个断言复现，涉及调动和招聘部门选择器打开顺序、demo.hr 创建公告返回 403、无已接受 Offer 时打开转化表单。 |
 | 生产发布、`gate:all`、完整 MySQL 并发矩阵 | NOT RUN。 |
+
+### 合入本地 main 前复验
+
+本表上方的全量对比使用原基线 `daf0e711`。隔离工作树合入 `cafc843c` 后，按最新主线的中文页面名称统一编译目录，并保留旧默认值的精确匹配和自定义名称；已有迁移沿用主线版本。文件表以 `cafc843c` 为基线，包含本次交付的全部 132 个文件。
+
+| 检查 | 结果 |
+| --- | --- |
+| PHPUnit 关联 Feature/Contract | PASS，200 项 / 7,580 断言，覆盖目录迁移、角色和成员写入、授权上限、按待办审批及公告。 |
+| Vitest 治理和审批聚焦 | PASS，8 文件 / 96 项。 |
+| 构建与契约门禁 | HTTP build、Typecheck、Lint、OpenAPI 检查和生成、Action 检查、Capability 和架构检查通过。 |
+| 隔离 MySQL、Redis 和 Chromium | 主线的四个增量迁移通过。目录版本发布为 2，普通审批人 7 在同一会话收到首个待办并批准案例 19，最终公告 6 发布。MySQL 核对决定请求 01M8ZWXAKZC61YCEZ3N6P5VQ8C。 |
+| 合入最新主线后的仓库全量 PHPUnit、Vitest 和全套 Playwright | NOT RUN。上文记录原基线上的仓库全量及注册规格结果。 |

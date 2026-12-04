@@ -46,11 +46,12 @@ try {
         throw new RuntimeException('R07 worker role must be writer or deleter.');
     }
 
-    if (! in_array($action, ['cli_bind', 'http_replace', 'workflow_create', 'notice_create', 'delete'], true)) {
+    $httpActions = ['http_replace', 'workflow_create', 'notice_create', 'patch_expiry', 'replace_bindings', 'replace_members', 'delete_http'];
+    if (! in_array($action, [...$httpActions, 'cli_bind', 'delete'], true)) {
         throw new RuntimeException('Unknown R07 worker action.');
     }
 
-    if ($role === 'deleter' && $action !== 'delete') {
+    if ($role === 'deleter' && ! in_array($action, ['delete', 'delete_http'], true)) {
         throw new RuntimeException('R07 deleter must use the delete action.');
     }
 
@@ -123,8 +124,20 @@ try {
         'http_replace' => run_http_replace($app, $payload),
         'workflow_create' => run_workflow_create($app, $payload),
         'notice_create' => run_notice_create($app, $payload),
+        'patch_expiry', 'replace_bindings', 'replace_members' => run_iam_mutation($app, $payload),
+        'delete_http' => run_iam_mutation($app, $payload),
         'delete' => run_delete($app, $payload),
     };
+
+    if (in_array($action, $httpActions, true) && $result['status'] >= 400) {
+        RoleLockBarrier::announce($barrier, $slot.'.result', [
+            'ok' => false,
+            'status' => $result['status'],
+            'reason' => $result['body']['data']['reason'] ?? null,
+            'code' => $result['body']['code'] ?? null,
+        ]);
+        exit(1);
+    }
 
     RoleLockBarrier::announce($barrier, $slot.'.result', ['ok' => true, 'result' => $result]);
     exit(0);
@@ -149,6 +162,28 @@ try {
     }
 
     exit(1);
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ * @return array{status: int, body: array<string, mixed>}
+ */
+function run_iam_mutation(Application $app, array $payload): array
+{
+    $client = new RealEntrypointClient($app);
+    $auth = $client->login((string) $payload['username'], (string) $payload['password']);
+    $client->stepUp($auth['cookie'], $auth['csrf']);
+    $role = (string) $payload['role_code'];
+    $data = (array) ($payload['data'] ?? []);
+    $key = (string) $payload['marker'];
+
+    return match ((string) $payload['action']) {
+        'patch_expiry' => $client->patch('/v1/roles/'.$role, $data, $auth['cookie'], $auth['csrf'], $key, true),
+        'delete_http' => $client->delete('/v1/roles/'.$role, $auth['cookie'], $auth['csrf'], 'delete-'.$key, true),
+        'replace_bindings' => $client->put('/v1/users/'.(int) $payload['target_user_id'].'/role-bindings', $data, $auth['cookie'], $auth['csrf'], $key, true),
+        'replace_members' => $client->post('/v1/roles/'.$role.'/member-changes', $data, $auth['cookie'], $auth['csrf'], $key, true),
+        default => throw new RuntimeException('Unknown IAM mutation worker action.'),
+    };
 }
 
 /**
@@ -216,7 +251,7 @@ function run_http_replace(Application $app, array $payload): array
             'valid_to' => null,
         ]],
         'reason' => 'Synthetic R07 real HTTP replacement',
-    ], $auth['cookie'], $auth['csrf'], 'r07-http-'.(string) $payload['marker']);
+    ], $auth['cookie'], $auth['csrf'], 'r07-http-'.(string) $payload['marker'], allowErrorResponse: true);
 }
 
 /**
@@ -249,7 +284,7 @@ function run_workflow_create(Application $app, array $payload): array
             ],
             'effects' => [],
         ],
-    ], $auth['cookie'], $auth['csrf'], 'r07-workflow-'.(string) $payload['marker']);
+    ], $auth['cookie'], $auth['csrf'], 'r07-workflow-'.(string) $payload['marker'], allowErrorResponse: true);
 }
 
 /**
@@ -273,7 +308,7 @@ function run_notice_create(Application $app, array $payload): array
         // workflow. Submitting for approval would add an unrelated role-binding
         // preflight that rejects synthetic roles.
         'approval_required' => false,
-    ], $auth['cookie'], $auth['csrf'], 'r07-notice-'.(string) $payload['marker']);
+    ], $auth['cookie'], $auth['csrf'], 'r07-notice-'.(string) $payload['marker'], allowErrorResponse: true);
 }
 
 /**

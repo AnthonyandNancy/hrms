@@ -1,6 +1,22 @@
 # V2.7 IAM Permission Remediation — Implementation Result
 
-## Current remediation result (supersedes the historical rows for Steps 1–8)
+## 2026-12-04 · 10:50 IAM 专项实施结果
+
+本轮实施计划的七个任务已完成。实现提交 `42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0` 基于 `main@daf0e711`，由独立工作树交付。下方已有运行保留为各自源码的历史。生产状态为 **NO-GO / BLOCKED**。[实施计划](../../superpowers/plans/2026-12-04-v27-iam-authorization-ceiling-r07-evidence-localization-implementation-plan.md)
+
+| 验收范围 | 结论 |
+| --- | --- |
+| 授权期限与 R11 | 提前日 403 且零写。同日起点的真实角色绑定、有效授权和权限预览保留 null，并核对来源。 |
+| R07 与原 Task 7 | 隔离 MySQL 8.4.13 UTC/RR，35 个精确测试身份、557 个断言，0 失败、错误、跳过或 incomplete。观察到 8 次角色主键行锁、3 次目录固定行和 1 次 revision 等待。覆盖租约接手、冲突重试、回滚、撤销、到期和末位管理员。 |
+| IAM 四个入口、五个截图场景 | 同一源码的真实 Chromium 通过，覆盖四种尺寸、20 张截图、运营改名、真实 MFA、未授权 403 和角色授权保存后重读。 |
+| 受影响门禁 | PHPUnit 480 项，独立合同与预览复验 13 项，五组 Vitest 68 项通过。OpenAPI、类型检查、前端 Lint、HTTP Build、capability 和 architecture 均通过。 |
+| 仓级门禁 | Pint 1 个文件、PHPStan 5 条诊断、UI primitives 15 项在主分支对照复现，仓级状态为 **FAIL**。 |
+
+- MySQL 运行 `485d879a73be9604a60c0ebc`，账号仅持三张 Performance Schema 观察表的 SELECT。实际 write PDO、首装隔离、旧 schema 拒绝与临时资源清理通过。[运行结论](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt) · [精确测试身份](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/test-results.txt)
+- 浏览器运行 `497d094292be5b54`，使用独立的合成 MySQL、HTTP 构建产物和真实 API。 [构建与截图报告](../../../evidence/v27-iam-browser/497d094292be5b54/browser-result.txt) · [响应与布局度量](../../../evidence/v27-iam-browser/497d094292be5b54/measurements-and-http.json)
+- 生产旧库代表性恢复、已批准映射、业务对账、生产回填与切换均未执行。完整 E31、E01–E32、21 模块生产数据矩阵、全量 Playwright 和 `gate:all` 为 **NOT RUN**。[受影响门禁](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/verification-gates.txt) · [发布清单](release-checklist.md)
+
+## Historical remediation result (Steps 1–8)
 
 **Current result (2026-12-04): production migration/cutover remains NO-GO / BLOCKED. This is not a production release approval.**
 

@@ -102,12 +102,13 @@ final class AdminProtectionGuard
                 ->lockForUpdate()
                 ->get();
 
-            if (! $this->isUsableSuperAdmin($user)) {
+            if (! $this->isUsableSuperAdmin($user, currentRead: true)) {
                 return;
             }
 
             if ($operation === 'ROLE_REVOKE' || $operation === 'ROLE_REMOVAL' || $removing !== []) {
-                $liveRoleIds = $this->activeSuperAdminRoleIds($user);
+                $liveRoleIds = $this->activeSuperAdminRoles($user, currentRead: true)
+                    ->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
                 $removedLiveIds = array_values(array_intersect(
                     $liveRoleIds,
                     array_map(static fn (mixed $id): int => (int) $id, $removing),
@@ -117,11 +118,11 @@ final class AdminProtectionGuard
                     return;
                 }
 
-                if ($this->isUsableSuperAdmin($user, $removedLiveIds)) {
+                if ($this->isUsableSuperAdmin($user, $removedLiveIds, currentRead: true)) {
                     return;
                 }
 
-                if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+                if ($this->countUsableSuperAdmins((int) $user->id, currentRead: true) > 0) {
                     return;
                 }
 
@@ -134,7 +135,7 @@ final class AdminProtectionGuard
                 );
             }
 
-            if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+            if ($this->countUsableSuperAdmins((int) $user->id, currentRead: true) > 0) {
                 return;
             }
 
@@ -234,7 +235,7 @@ final class AdminProtectionGuard
                 ->lockForUpdate()
                 ->get();
 
-            if (! $this->isUsableSuperAdmin($user)
+            if (! $this->isUsableSuperAdmin($user, currentRead: true)
                 || (int) $binding->auth_version !== (int) $user->auth_version
                 || strtoupper((string) $binding->anchor_type) !== AnchorType::COMPANY->value
                 || $binding->anchor_id !== null
@@ -242,11 +243,11 @@ final class AdminProtectionGuard
                 return;
             }
 
-            if ($this->effectiveWildcard($user, [], [(int) $binding->id => true]) !== null) {
+            if ($this->effectiveWildcard($user, [], [(int) $binding->id => true], currentRead: true) !== null) {
                 return;
             }
 
-            if ($this->countUsableSuperAdmins((int) $user->id) > 0) {
+            if ($this->countUsableSuperAdmins((int) $user->id, currentRead: true) > 0) {
                 return;
             }
 
@@ -568,53 +569,19 @@ final class AdminProtectionGuard
     /**
      * @param  list<int>  $ignoringUserRoleIds
      */
-    private function isUsableSuperAdmin(User $user, array $ignoringUserRoleIds = []): bool
+    private function isUsableSuperAdmin(User $user, array $ignoringUserRoleIds = [], bool $currentRead = false): bool
     {
         if (! $user->isActive()) {
             return false;
         }
 
         $ignoring = array_fill_keys(array_map(static fn (mixed $id): int => (int) $id, $ignoringUserRoleIds), true);
-        $activeRoleIds = array_values(array_filter(
-            $this->activeSuperAdminRoleIds($user),
-            static fn (int $id): bool => ! isset($ignoring[$id]),
-        ));
-
-        if ($activeRoleIds === []) {
+        $activeRoles = $this->activeSuperAdminRoles($user, $ignoring, $currentRead);
+        if ($activeRoles->isEmpty()) {
             return false;
         }
 
-        return $this->effectiveWildcard($user, $ignoring) !== null;
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function activeSuperAdminRoleIds(User $user): array
-    {
-        $utcDate = $this->clock->now()->utc()->toDateString();
-        $nextDayStart = BindingValidity::nextDayStart($utcDate);
-
-        return UserRole::query()
-            ->where('user_id', (int) $user->id)
-            ->where('role_code', 'SUPER_ADMIN')
-            ->where('auth_version', (int) $user->auth_version)
-            ->where('state', 'ACTIVE')
-            ->whereNull('revoked_at')
-            ->where('valid_from', '<', $nextDayStart)
-            ->where(static fn ($query): mixed => $query
-                ->whereNull('valid_to')
-                ->orWhere('valid_to', '>=', $nextDayStart))
-            ->whereHas('role', static fn ($query): mixed => $query
-                ->where(static fn ($role): mixed => $role
-                    ->where('kind', 'PROTECTED')
-                    ->orWhere('code', 'SUPER_ADMIN'))
-                ->where('status', 'ACTIVE')
-                ->where(static fn ($role): mixed => BindingValidity::whereRoleActiveOn($role, $utcDate)))
-            ->orderBy('id')
-            ->pluck('id')
-            ->map(static fn (mixed $id): int => (int) $id)
-            ->all();
+        return $this->effectiveWildcard($user, $ignoring, currentRead: $currentRead) !== null;
     }
 
     /**
@@ -628,9 +595,10 @@ final class AdminProtectionGuard
         User $user,
         array $ignoringUserRoleIds = [],
         array $ignoringBindingIds = [],
+        bool $currentRead = false,
     ): ?AuthorityBinding {
         $utcDate = $this->clock->now()->utc()->toDateString();
-        $activeRoles = $this->activeSuperAdminRoles($user, $ignoringUserRoleIds);
+        $activeRoles = $this->activeSuperAdminRoles($user, $ignoringUserRoleIds, $currentRead);
         $activeRoleKeys = [];
         $activeRolePurposes = [];
 
@@ -651,7 +619,8 @@ final class AdminProtectionGuard
                 ->where('capability_code', CapabilityWildcard::WILDCARD)
                 ->where('anchor_type', AnchorType::COMPANY->value)
                 ->whereNull('anchor_id')
-                ->orderBy('id'),
+                ->orderBy('id')
+                ->when($currentRead, static fn ($query) => $query->lockForUpdate()),
             $utcDate,
         )->get();
 
@@ -685,12 +654,12 @@ final class AdminProtectionGuard
      * @param  array<int, true>  $ignoringUserRoleIds
      * @return Collection<int, UserRole>
      */
-    private function activeSuperAdminRoles(User $user, array $ignoringUserRoleIds = []): Collection
+    private function activeSuperAdminRoles(User $user, array $ignoringUserRoleIds = [], bool $currentRead = false): Collection
     {
         $utcDate = $this->clock->now()->utc()->toDateString();
         $nextDayStart = BindingValidity::nextDayStart($utcDate);
 
-        return UserRole::query()
+        $query = UserRole::query()
             ->where('user_id', (int) $user->id)
             ->where('auth_version', (int) $user->auth_version)
             ->where('state', 'ACTIVE')
@@ -706,16 +675,18 @@ final class AdminProtectionGuard
                 ->where('status', 'ACTIVE')
                 ->where(static fn ($role): mixed => BindingValidity::whereRoleActiveOn($role, $utcDate)))
             ->whereNotIn('id', array_keys($ignoringUserRoleIds))
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
+
+        return $query->when($currentRead, static fn ($query) => $query->lockForUpdate())->get();
     }
 
-    private function countUsableSuperAdmins(int $exceptUserId): int
+    private function countUsableSuperAdmins(int $exceptUserId, bool $currentRead = false): int
     {
         $candidateIds = UserRole::query()
             ->where('role_code', 'SUPER_ADMIN')
             ->distinct()
             ->orderBy('user_id')
+            ->when($currentRead, static fn ($query) => $query->lockForUpdate())
             ->pluck('user_id')
             ->map(static fn (mixed $id): int => (int) $id)
             ->filter(static fn (int $id): bool => $id !== $exceptUserId)
@@ -736,7 +707,7 @@ final class AdminProtectionGuard
         $count = 0;
 
         foreach ($users as $candidate) {
-            if ($this->isUsableSuperAdmin($candidate)) {
+            if ($this->isUsableSuperAdmin($candidate, currentRead: $currentRead)) {
                 $count++;
             }
         }
@@ -809,22 +780,10 @@ final class AdminProtectionGuard
             return true;
         }
 
-        // An open-ended target has no upper bound, so only an open-ended
-        // holder can cover it; a bounded holder would silently shorten it.
-        if ($targetTo === null) {
-            return $holder->valid_to === null;
-        }
-
-        if ($targetFrom === null) {
-            return false;
-        }
-
-        $holderTo = $holder->valid_to === null
-            ? null
-            : CarbonImmutable::parse((string) $holder->valid_to);
-
-        return $targetFrom->greaterThanOrEqualTo(CarbonImmutable::parse((string) $holder->valid_from))
-            && ($holderTo === null || $targetTo->lessThanOrEqualTo($holderTo));
+        return $targetFrom !== null
+            && $targetFrom->greaterThanOrEqualTo($holder->valid_from)
+            && ($holder->valid_to === null
+                || ($targetTo !== null && $targetTo->lessThanOrEqualTo($holder->valid_to)));
     }
 
     private function typeCovers(AuthorityBinding $holder, AnchorType $target): bool
