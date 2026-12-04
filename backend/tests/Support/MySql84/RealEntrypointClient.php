@@ -67,7 +67,9 @@ final class RealEntrypointClient
         ], $cookie, $csrf);
 
         if ($response->getStatusCode() !== 200) {
-            throw new RuntimeException('Real MFA step-up failed with status '.$response->getStatusCode().'.');
+            throw new RuntimeException(
+                'Real MFA step-up failed with status '.$response->getStatusCode().' body '.$response->getContent().'.',
+            );
         }
     }
 
@@ -75,38 +77,47 @@ final class RealEntrypointClient
      * @param  array<string, mixed>  $payload
      * @return array{status: int, body: array<string, mixed>}
      */
-    public function put(string $uri, array $payload, string $cookie, string $csrf): array
+    public function put(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null): array
     {
-        return $this->send('PUT', $uri, $payload, $cookie, $csrf);
+        return $this->send('PUT', $uri, $payload, $cookie, $csrf, $idempotencyKey);
     }
 
     /**
      * @param  array<string, mixed>  $payload
      * @return array{status: int, body: array<string, mixed>}
      */
-    public function post(string $uri, array $payload, string $cookie, string $csrf): array
+    public function post(string $uri, array $payload, string $cookie, string $csrf, ?string $idempotencyKey = null): array
     {
-        return $this->send('POST', $uri, $payload, $cookie, $csrf);
+        return $this->send('POST', $uri, $payload, $cookie, $csrf, $idempotencyKey);
     }
 
     /**
      * @param  array<string, mixed>  $payload
      * @return array{status: int, body: array<string, mixed>}
      */
-    private function send(string $method, string $uri, array $payload, string $cookie, string $csrf): array
-    {
+    private function send(
+        string $method,
+        string $uri,
+        array $payload,
+        string $cookie,
+        string $csrf,
+        ?string $idempotencyKey = null,
+    ): array {
         if ($cookie === '' || $csrf === '') {
             throw new RuntimeException('Real HTTP entrypoint requires an authenticated session and CSRF token.');
         }
 
-        $response = $this->dispatch($method, $uri, $payload, $cookie, $csrf);
+        $response = $this->dispatch($method, $uri, $payload, $cookie, $csrf, $idempotencyKey);
         $status = $response->getStatusCode();
         $body = $this->body($response);
 
         if ($status >= 400) {
             $reason = (string) ($body['reason'] ?? $body['data']['reason'] ?? '');
+            $errors = json_encode($body['errors'] ?? $body['data']['errors'] ?? null);
 
-            throw new RuntimeException('Real HTTP entrypoint failed with status '.$status.' reason '.$reason.'.');
+            throw new RuntimeException(
+                'Real HTTP entrypoint failed with status '.$status.' reason '.$reason.' errors '.$errors.'.',
+            );
         }
 
         return ['status' => $status, 'body' => $body];
@@ -115,8 +126,14 @@ final class RealEntrypointClient
     /**
      * @param  array<string, mixed>  $payload
      */
-    private function dispatch(string $method, string $uri, array $payload, string $cookie = '', string $csrf = ''): Response
-    {
+    private function dispatch(
+        string $method,
+        string $uri,
+        array $payload,
+        string $cookie = '',
+        string $csrf = '',
+        ?string $idempotencyKey = null,
+    ): Response {
         $server = ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'];
         $request = Request::create($uri, $method, [], [], [], $server, json_encode($payload, JSON_THROW_ON_ERROR));
         $request->headers->set('Accept', 'application/json');
@@ -127,6 +144,10 @@ final class RealEntrypointClient
 
         if ($csrf !== '') {
             $request->headers->set('X-CSRF-Token', $csrf);
+        }
+
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            $request->headers->set('Idempotency-Key', $idempotencyKey);
         }
 
         return $this->app->make(HttpKernel::class)->handle($request);

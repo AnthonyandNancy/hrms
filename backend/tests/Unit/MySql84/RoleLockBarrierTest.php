@@ -16,6 +16,7 @@ use Tests\Support\MySql84\RoleLockBarrier;
 final class RoleLockBarrierTest extends TestCase
 {
     private string $base;
+
     private string $barrier;
 
     protected function setUp(): void

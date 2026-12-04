@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Unit\Authorization;
 
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AnchorCoverageService;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\BindingGrant;
 use App\Shared\Authorization\FieldProfile;
-use App\Modules\IAM\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
