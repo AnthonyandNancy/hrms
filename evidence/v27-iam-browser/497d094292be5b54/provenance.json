@@ -1,0 +1,32 @@
+{
+  "commit": "42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0",
+  "gitTree": "d4d5466dc15b2a9dea81744adb8193bf8c1d9868",
+  "php": "8.4.28",
+  "laravel": "Laravel Framework 13.43.0",
+  "node": "v24.19.0",
+  "playwright": "Version 1.62.1",
+  "apiMode": "http",
+  "builtAssetSha256": {
+    "SystemUsersPage-j3RB9o0m.js": "7094d5191cc9511c0d1c90a362457abf9616960d9c81ccc4d55f9701699431ac",
+    "SystemPagesPage-Cs9Rp6pT.js": "09aaff3919ce6bc057b1671bf2f7c209c416811da6317852a549b6d2e5cebdff",
+    "index-BuMr1KrV.js": "7e65932a06782a463b18f146bb9ac8e0d64122d8504622aad153ec1f16155d3a",
+    "SystemPermissionsPage-CnDdm5GE.js": "8dc0c3e3773fe6dd800478382bb6338a5b15df8aeef0d49889b961655b51b269",
+    "SystemUsersPage-Dl5-XqFI.css": "a716571c39ff6162bab8bb30c21675a5e4ee2affb7734b7270bb3d77b96dd854",
+    "index.html": "5858e104898990372dc09194185c95bde35bba8f8e9f2187d16b185f0b57b8f2",
+    "SystemPagesPage-j0YSPW5J.css": "e5c3254252969904c261b77f871820abfeae1b84a265f81ac219b62558415ff2",
+    "index-CUJzsrwo.css": "db88caa29f98443754f98eaafa0014d6cc692860b1292e2e63121e570ade1f71",
+    "index-E1tsVHH6.js": "ce6944d600ff2b4053bcddd1b3ece0546465599dd39e226412616938e070593e",
+    "SystemPermissionsPage-7F_DBm0t.css": "77eb60087f04f6a22694828a022b806e0ee0cb78681f8d25e91b9651eb03ddb5",
+    "SystemRolesPage--jxiHvCZ.css": "2feee4334281b098ead228a597bfbc173d6f07b644dadbfa238c14fbce572bb0",
+    "SystemRolesPage-PZp1WOLP.js": "8cc7700beb0e9586bcee8b373be21326f1fd8277ab474e97326aee4cb12384d4"
+  },
+  "sourceInputSha256": {
+    "frontend/tests/e2e/real/v27-iam-localization.spec.ts": "e6c3b3af730a70b38e950cdcfcf66fe890a02ce3ec3c36317367790488b4aa5f",
+    "backend/composer.lock": "2590f0f3ecd2a7fd4f1cd78f4c576db21a5e775bf9693af88c9f91a4fc4f3404",
+    "docs/openapi/openapi.yaml": "3dc51514abb1658947dd48f1ad17224ebf8ee2fbfb728e97d52b6d2b8f0dafcb",
+    "backend/tests/Support/MySql84/iam_browser_fixture.php": "78db4ef1e8c26bbc475c04e215a8aa714d67447905aaf6d02506cab86e23e70a"
+  },
+  "checkoutVerified": true,
+  "exit": 0,
+  "cleanup": true
+}

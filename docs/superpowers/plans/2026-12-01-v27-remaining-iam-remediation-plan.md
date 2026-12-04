@@ -116,13 +116,15 @@ final readonly class BindingDateRange
 
 **Files:** `CatalogPublicationLock`, `CommandRunner`, `IdempotencyService`, `RoleAdminService/Controller`, IAM assignment/admin/page writers, Workflow/Engagement role-reference owners, true MySQL concurrency tests.
 
-- [ ] RED: DRAFT→ACTIVE, sparse PATCH/idempotency hash, date-only expiry update and refusal when active/future bindings/references make role mutation unsafe.
-- [ ] Fix current MySQL RR risk: `CommandRunner` opens transaction and idempotency does plain consistent SELECT before later role `FOR UPDATE`; post-wait assignment `exists()` may see a stale view. Establish transaction isolation/current-read/outer-lock strategy before applying mutation.
-- [ ] Define one global role/catalog/user/assignment lock order; identify every supported IAM writer including direct `/bindings`, `/users/{id}/bindings`, `/users/{id}/roles`, role page/permission mutations and CLI; wrap consistently or return 410.
-- [ ] Catalog lock currently has 60s TTL and Fiber-local reentrancy; prove supported runtime, owner propagation, no silent lease expiry/renewal. If cannot prove, lock service must fail closed and new route remains BLOCKED.
-- [ ] Cross-owner Workflow/Engagement role-reference add-vs-delete: shared owner protocol or safe non-destructive tombstone/refusal; MySQL two-connection both order test.
-- [ ] Add missing plan-required `GET /v1/roles/{code}` with capability guard/controller/negative tests; update OpenAPI sparse PATCH `name` optional and DRAFT activation description in Task9.
-- [ ] Actual MySQL 8.4 two-connection tests cover: idempotency snapshot → role lock wait → concurrent assignment commit; role expiry patch vs assignment; assign/full replace vs delete/revoke; concurrent last SUPER_ADMIN changes; reference add vs role delete; lease expiry/lock retry. No SQLite substitute; if environment lacks MySQL mark NOT RUN/BLOCKED.
+**2026-12-04 核验** 具体实现见[本轮计划](2026-12-04-v27-iam-authorization-ceiling-r07-evidence-localization-implementation-plan.md)。当前源码 `42039b87` 在 MySQL 8.4.13 通过 35 个精确身份、557 个断言。[MySQL 实跑](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt)
+
+- [x] 角色生命周期和稀疏 PATCH 合同已复核。定向 IAM 测试覆盖草稿启用、幂等、日期与引用约束。
+- [x] 通过真实命令复现 RR 下幂等查询先建立快照的问题。PATCH 持锁后重读当前绑定，DELETE 先锁角色再进入命令事务。
+- [x] 涉及目录的写入按 revision、角色码、用户 ID、绑定顺序取锁并复核版本。旧兼容端点依据当前合同复用服务或返回 410。CLI 与所属模块引用从角色锁进入。
+- [x] 四个发布场景核验首发、租约交接、冲突重试和回滚。真实 MySQL 观察到 3 次固定行等待和 1 次 revision 等待。功能测试覆盖跨 Fiber 拒绝、同一执行重入与异常清理。
+- [x] 真实 HTTP DELETE 分别与角色绑定、Workflow 及 Notice 双向竞争，均核对精确业务失败与数据库终态。两条 CLI 并发验证绑定与重试幂等。
+- [x] 当前已有 capability-guarded 角色详情、稀疏 PATCH 与独立启用路由。复验未授权访问、OpenAPI 与生成类型。
+- [x] 五个角色并发用例覆盖到期双向竞争、撤销双向竞争和保留可登录的末位超级管理员。八个 R07 用例与四个发布用例在相同源码运行。
 
 ## Task 8 — Step15 notice history and all state writers
 

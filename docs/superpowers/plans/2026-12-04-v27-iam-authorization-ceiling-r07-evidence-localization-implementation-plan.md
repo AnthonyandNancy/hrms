@@ -1,6 +1,6 @@
 # V2.7 IAM 授权边界、并发与中文界面整改实施计划
 
-> 待用户确认。确认后按任务执行，先写能识别缺陷的定向测试，再修改实现并重跑验证。
+> 已批准执行。实现提交 `42039b87f0b753e0d6aef76e8c1b96a9e7daf5e0`。本专项的结果与验证见下方 Execution Log。
 
 **目标** 关闭 2026-12-04 10:50 会话提出的授权期限、R07 与 R11 证据、12/01 Task 7 并发验收、文档状态和五个界面场景。交付结果可定位到最终源码、实际运行和验收项。
 
@@ -149,12 +149,12 @@ return $targetFrom !== null
 
 ## 4. 验证清单
 
-- [ ] **授权期限与 R11** 提前日真实 403 且业务零写，同日起始日真 null，结构校验、预览与实际入口一致。
-- [ ] **R07** 真实角色锁等待、三类写入口准确失败、owner 终态、CLI 两个用户及幂等、角色授权无孤儿。
-- [ ] **原 Task 7** 两种到期竞争，两种撤销竞争，最后管理员存活，首发、租约交接、回滚、冲突重试、Fiber 与现行兼容入口。
-- [ ] **中文元数据** 新装及升级形状，运营编辑保留，四入口五场景的真实浏览器，最小读取授权和编译白名单保留。
-- [ ] **当前源码证据** 实现提交、35 个身份、MySQL run ID、浏览器报告、状态文档一致。
-- [ ] **发布边界** 仅按实际记录完整 E31、全量矩阵、旧库演练与生产切换状态。
+- [x] **授权期限与 R11** 提前日真实 403 且业务零写，同日起始日保留 null，结构校验、预览与实际入口一致。
+- [x] **R07** 真实角色锁等待、三类写入口准确失败、owner 终态、CLI 两个用户及幂等、角色授权无孤儿。
+- [x] **原 Task 7** 两种到期竞争，两种撤销竞争，最后管理员存活，首发、租约交接、回滚、冲突重试、Fiber 与现行兼容入口。
+- [x] **中文元数据** 新装及升级形状，运营编辑保留，四入口五场景的真实浏览器，最小读取授权和编译白名单保留。
+- [x] **当前源码证据** 实现提交、35 个身份、MySQL run ID、浏览器报告和状态文档一致。
+- [x] **发布边界** 完整 E31、全量矩阵、旧库演练与生产切换的实际状态已登记。
 
 从仓库根目录执行 `pnpm openapi:generate`、`pnpm openapi:check`、`pnpm actions:check`、`node deploy/scripts/openapi-lint.mjs`、`pnpm openapi:validate`、`pnpm typecheck`、`pnpm lint`、`pnpm copy:check`、`git diff --check`。前端 build 在 `frontend/` 以 `VITE_API_MODE=http pnpm build` 执行。后端命令在 `backend/` 下使用仓库 PHP，JUnit 路径为本计划每个任务列出的测试。
 
@@ -169,15 +169,132 @@ return $targetFrom !== null
 ../.tools/php/php.exe artisan arch:test
 ```
 
-从 `frontend/` 执行 `pnpm test:unit -- tests/unit/systemUsersPage.spec.ts tests/unit/systemRolesPage.spec.ts tests/unit/systemPagesPage.spec.ts tests/unit/systemPermissionsPage.spec.ts tests/unit/v27RoleAuthorizationDrawer.spec.ts`。MySQL 和浏览器运行命令见 Tasks 6–7。完成每步后在下方贴运行结果与状态。计划评审阶段各执行项均为 `NOT RUN`。
+从 `frontend/` 执行 `pnpm run test:unit tests/unit/systemUsersPage.spec.ts tests/unit/systemRolesPage.spec.ts tests/unit/systemPagesPage.spec.ts tests/unit/systemPermissionsPage.spec.ts tests/unit/v27RoleAuthorizationDrawer.spec.ts`。MySQL 和浏览器运行命令见 Tasks 6–7。
 
 ## 5. Changed Files Tracking
 
-计划修订只更新本文件。实施时每 Task 填实际新增、修改、删除路径及理由，跨 Task 共享文件记录合并先后。其他计划或工作树的未跟踪内容由其当前 owner 处理。
+按 `main@daf0e711` 至交付树的实际 Git diff 登记，共 99 个文件。
+
+| File | Action | Change |
+| --- | --- | --- |
+| `backend/app/Modules/IAM/Authorization/CapabilityCatalog.php` | Modify | 补齐编译能力的中文名称与模块显示元数据。 |
+| `backend/app/Modules/IAM/Authorization/PermissionResourceCatalog.php` | Modify | 授权树使用已发布名称和编译默认名称。 |
+| `backend/app/Modules/IAM/Authorization/RegisteredResourceCatalog.php` | Modify | 统一菜单、系统和详情页的编译默认名称。 |
+| `backend/app/Modules/IAM/Authorization/RoleTemplateCatalog.php` | Modify | 提供 14 个角色模板的中文名和用途。 |
+| `backend/app/Modules/IAM/Console/Commands/SyncCatalogCommand.php` | Modify | 按固定行和 revision 顺序发布，使用共享的编译默认名称。 |
+| `backend/app/Modules/IAM/Http/Controllers/PermissionAdminController.php` | Modify | 按需返回权限详情的关联页面选项。 |
+| `backend/app/Modules/IAM/Http/Controllers/RoleAdminController.php` | Modify | HTTP 删除在命令快照建立前锁定角色。 |
+| `backend/app/Modules/IAM/Http/Controllers/UserAdminController.php` | Modify | 用户列表批量读取当前角色名，保持治理写锁顺序。 |
+| `backend/app/Modules/IAM/Models/IamCatalogPublicationGuard.php` | Add | 映射 IAM 发布事务的固定锁定行。 |
+| `backend/app/Modules/IAM/Services/AdminProtectionGuard.php` | Modify | 校验完整授权期限，末位管理员保护在锁内读取当前记录。 |
+| `backend/app/Modules/IAM/Services/CatalogPublicationLock.php` | Modify | 实现目录事务锁及共享连接的 Fiber 隔离。 |
+| `backend/app/Modules/IAM/Services/PageAdminService.php` | Modify | 目录编辑串行发布，列表投影补齐目录名称。 |
+| `backend/app/Modules/IAM/Services/PagePermissionService.php` | Modify | 目录关系修改按 revision 和角色顺序加锁。 |
+| `backend/app/Modules/IAM/Services/PermissionAdminService.php` | Modify | 能力目录修改串行发布，按需投影关联页中文选项。 |
+| `backend/app/Modules/IAM/Services/RoleAdminService.php` | Modify | 在锁内读取当前及未来角色绑定，阻断冲突到期。 |
+| `backend/app/Modules/IAM/Services/RoleAuthorizationService.php` | Modify | 角色授权保存先锁目录 revision。 |
+| `backend/app/Modules/IAM/Services/UserRoleBindingService.php` | Modify | 统一用户与成员批量变更的预锁定及快照校验。 |
+| `backend/app/Shared/Architecture/ModuleBoundaryScanner.php` | Modify | 声明发布锁定行归 IAM 所有。 |
+| `backend/database/migrations/2026_12_04_000200_localize_v27_role_presets.php` | Add | 升级角色的旧默认显示值，保留运营自定义。 |
+| `backend/database/migrations/2026_12_04_000300_localize_v27_detail_page_names.php` | Add | 升级详情及系统页旧占位名。 |
+| `backend/database/migrations/2026_12_04_000400_localize_v27_capability_metadata.php` | Add | 回填能力中文元数据，保留运营自定义。 |
+| `backend/database/migrations/2026_12_04_000500_create_iam_catalog_publication_guard.php` | Add | 新增 IAM 发布锁表并初始化唯一固定行。 |
+| `backend/tests/Feature/Authorization/V27AdminProtectionTest.php` | Modify | 验证有界结构授权和开放期限的实例授权边界。 |
+| `backend/tests/Feature/IAM/EmployeeSelfServiceRetirementMigrationTest.php` | Modify | 按迁移当期 SQLite schema 验证历史迁移。 |
+| `backend/tests/Feature/IAM/RolePresetLocalizationTest.php` | Add | 验证角色模板旧占位升级和运营字段保留。 |
+| `backend/tests/Feature/IAM/UserRoleAssignmentApiTest.php` | Modify | 覆盖用户列表输出的当前角色名称。 |
+| `backend/tests/Feature/IAM/V27CapabilityMetadataLocalizationTest.php` | Add | 覆盖能力显示迁移的匹配与保留规则。 |
+| `backend/tests/Feature/IAM/V27CatalogSyncTest.php` | Modify | 覆盖目录中文默认、Fiber 重入和异常后的清理。 |
+| `backend/tests/Feature/IAM/V27PageAdminApiTest.php` | Modify | 覆盖中文默认名、注册资源清单及父目录被筛除时的目录名。 |
+| `backend/tests/Feature/IAM/V27PermissionAdminApiTest.php` | Modify | 验证关联页投影、运营改名和最小读取权限。 |
+| `backend/tests/Feature/IAM/V27RoleAdminApiTest.php` | Modify | 覆盖角色更新时间及 HTTP 删除的锁序。 |
+| `backend/tests/Feature/IAM/V27UserRoleBindingApiTest.php` | Modify | 补授权期限失败的业务断言。 |
+| `backend/tests/Integration/IAM/MySql84AuthorizationCeilingTest.php` | Add | 真实授权期限拒绝零写和 MySQL/预览的开放结束 null。 |
+| `backend/tests/Integration/IAM/MySql84CatalogPublicationRaceTest.php` | Add | 真实首发、租约交接、版本重试和回滚等待，清理合成授权。 |
+| `backend/tests/Integration/IAM/MySql84IamMutationConcurrencyTest.php` | Add | 真实到期、撤销、替换及末位管理员竞争。 |
+| `backend/tests/Integration/IAM/MySql84RoleWriterServiceConcurrencyTest.php` | Modify | 强化八条 R07 的真实入口、等待、精确拒绝与终态。 |
+| `backend/tests/Support/MySql84/RealEntrypointClient.php` | Modify | 测试客户端支持真实 PUT、PATCH、DELETE 及明确错误回执。 |
+| `backend/tests/Support/MySql84/catalog_publication_worker.php` | Add | 独立目录发布、回滚和缓存进程屏障。 |
+| `backend/tests/Support/MySql84/iam_browser_fixture.php` | Add | 在隔离 MySQL 构造合成首装、旧占位与升级数据。 |
+| `backend/tests/Support/MySql84/service_writer_worker.php` | Modify | 支持角色真实入口并发场景及测试屏障。 |
+| `backend/tests/Support/MySql84/v27-iam-expected-tests.json` | Modify | 保存 35 个独立测试身份。 |
+| `backend/tests/Support/MySql84/verify_junit.php` | Modify | 严格核对完整用例身份，验证多余身份被拒绝。 |
+| `backend/tests/Unit/Authorization/AdminProtectionCoverageTest.php` | Modify | 覆盖开放结束、有界结束及无日期角色结构。 |
+| `backend/tests/Unit/Authorization/RoleTemplateCoverageTest.php` | Modify | 核对 14 个模板提供中文显示且覆盖原有授权。 |
+| `backend/tests/Unit/Authorization/V27CapabilityCatalogTest.php` | Modify | 按编译清单验证能力显示字段。 |
+| `docs/adr/0045-iam-catalog-publication-transaction-lock.md` | Add | 记录固定行、事务锁序和接手行为的 Accepted ADR。 |
+| `docs/implementation/v27/implementation-result.md` | Modify | 记录当前实现提交和同提交的 MySQL、浏览器与门禁结果。 |
+| `docs/implementation/v27/release-checklist.md` | Modify | 更新专项验收证据和生产放行状态。 |
+| `docs/openapi/iam.yaml` | Modify | 描述新增 IAM 中文显示投影。 |
+| `docs/openapi/openapi.yaml` | Modify | 同步 IAM 显示字段、关联页选项与列表父目录名。 |
+| `docs/superpowers/plans/2026-12-01-v27-remaining-iam-remediation-plan.md` | Modify | 按原 Task 7 逐项填写锁序、接口和真实库验收。 |
+| `docs/superpowers/plans/2026-12-02-v27-iam-remediation-follow-up-implementation-plan.md` | Modify | 回填 PA-5、PA-6 与 R07、R11 当前证据。 |
+| `docs/superpowers/plans/2026-12-04-v27-iam-authorization-ceiling-r07-evidence-localization-implementation-plan.md` | Add | 记录执行范围、调整、实际验证与完整变更清单。 |
+| `docs/superpowers/plans/2026-12-04-v27-r07-r11-completion-implementation-plan.md` | Modify | 逐项记录最新验证并保留旧运行对照。 |
+| `evidence/v27-iam-browser/497d094292be5b54/browser-result.txt` | Add | 记录真实浏览器命令、版本、运行结果和清理状态。 |
+| `evidence/v27-iam-browser/497d094292be5b54/fixture.json` | Add | 记录合成 MySQL 升级数据与迁移编号。 |
+| `evidence/v27-iam-browser/497d094292be5b54/measurements-and-http.json` | Add | 记录界面尺寸、滚动及实际 HTTP 状态。 |
+| `evidence/v27-iam-browser/497d094292be5b54/pages-1024x768.png` | Add | 1024×768 的页面列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/pages-1280x720.png` | Add | 1280×720 的页面列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/pages-1440x900.png` | Add | 1440×900 的页面列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/pages-1920x1080.png` | Add | 1920×1080 的页面列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/permissions-1024x768.png` | Add | 1024×768 的权限列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/permissions-1280x720.png` | Add | 1280×720 的权限列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/permissions-1440x900.png` | Add | 1440×900 的权限列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/permissions-1920x1080.png` | Add | 1920×1080 的权限列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/provenance.json` | Add | 记录浏览器代码、PHP、Vite 构建摘要和清理结果。 |
+| `evidence/v27-iam-browser/497d094292be5b54/related-page-picker-1024x768.png` | Add | 1024×768 的关联页面选择器实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/related-page-picker-1280x720.png` | Add | 1280×720 的关联页面选择器实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/related-page-picker-1440x900.png` | Add | 1440×900 的关联页面选择器实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/related-page-picker-1920x1080.png` | Add | 1920×1080 的关联页面选择器实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/roles-1024x768.png` | Add | 1024×768 的角色列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/roles-1280x720.png` | Add | 1280×720 的角色列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/roles-1440x900.png` | Add | 1440×900 的角色列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/roles-1920x1080.png` | Add | 1920×1080 的角色列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/users-1024x768.png` | Add | 1024×768 的用户列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/users-1280x720.png` | Add | 1280×720 的用户列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/users-1440x900.png` | Add | 1440×900 的用户列表实跑截图。 |
+| `evidence/v27-iam-browser/497d094292be5b54/users-1920x1080.png` | Add | 1920×1080 的用户列表实跑截图。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt` | Add | 归档白名单等待计数和写连接、隔离及清理结论。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/git-provenance.txt` | Add | 记录 MySQL 起跑提交和干净工作树状态。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/mysql-preflight.txt` | Add | 记录数据库版本、会话时区和隔离级别。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/observer-preflight.txt` | Add | 记录测试账号三张 Performance Schema 表的 SELECT 探针。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/source-hashes.txt` | Add | 记录 MySQL runner 输入和镜像摘要。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/summary.txt` | Add | 记录 MySQL 判定、环境、JUnit 计数和清理结果。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/test-results.txt` | Add | 记录 35 个完整测试身份及结果。 |
+| `evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/verification-gates.txt` | Add | 记录本轮门禁实际结果和主分支对照。 |
+| `frontend/src/generated/api.ts` | Modify | 由 OpenAPI 重新生成 TypeScript 客户端类型。 |
+| `frontend/src/modules/platform/components/RoleAuthorizationDrawer.vue` | Modify | 移除步骤编号的用户界面标签。 |
+| `frontend/src/modules/platform/components/RolePageTree.vue` | Modify | 展示发布名称和详情依赖。 |
+| `frontend/src/modules/platform/components/UserPermissionPreview.vue` | Modify | 展示授权来源角色名称及技术编码。 |
+| `frontend/src/modules/platform/components/UserRoleDrawer.vue` | Modify | 展示绑定详情和历史中的角色名称。 |
+| `frontend/src/modules/platform/pages/SystemPagesPage.vue` | Modify | 展示独立于筛选结果的中文目录名称。 |
+| `frontend/src/modules/platform/pages/SystemPermissionsPage.vue` | Modify | 翻译权限动作和模块，懒加载关联页面中文名称。 |
+| `frontend/src/modules/platform/pages/SystemRolesPage.vue` | Modify | 显示中文类别、状态、用途与更新时间。 |
+| `frontend/src/modules/platform/pages/SystemUsersPage.vue` | Modify | 显示当前角色名并保留技术编码。 |
+| `frontend/tests/e2e/real/v27-iam-localization.spec.ts` | Add | 验证四种尺寸、五个页面场景、登录 MFA 和授权保存。 |
+| `frontend/tests/unit/systemPermissionsPage.spec.ts` | Modify | 验证关联页读取、中文筛选与发布显示名。 |
+| `frontend/tests/unit/systemRolesPage.spec.ts` | Modify | 验证中文状态和角色更新时间。 |
+| `scripts/v27_mysql84_evidence.sh` | Modify | 验证 35 个身份并输出脱敏的真实等待计数。 |
 
 ## 6. Execution Log
 
-本次评审以 10:50 需求与 `daf0e711` 为准，之前审查的定向 PHPUnit 为 58 项、371 个断言。该结果为历史基线记录。计划中新的测试、数据库和浏览器验证均待执行。
+原评审基线为 `daf0e711`，定向 PHPUnit 58 项、371 个断言。以下结果对应实现提交 `42039b87`。
+
+| Step | 结果 |
+| --- | --- |
+| 1 | 授权期限完整比较。R11 真实提前日拒绝并保持零写，同日起点 SQL 及 JSON 为 null。 |
+| 2 | 八个 R07 实际角色锁等待，三类写入口两种顺序复核准确终态。CLI 两个用户和重复请求幂等通过。 |
+| 3 | 到期、替换撤销及末位管理员五个真实竞争用例通过。复核现行角色详情、稀疏 PATCH、启用及已退役写入口。 |
+| 4 | 首次发布、缓存租约后的数据库等待、冲突刷新重试和回滚共四项 MySQL 通过。SQLite 功能套件验证 Fiber 和同执行重入。 |
+| 5 | IAM 角色、页面、权限和用户界面的中文显示及三条前向迁移通过，保留数据库运营改名。OpenAPI 与生成类型一致。 |
+| 6 | 真实 Chromium 通过 1 项，四种尺寸与五个场景共 20 张截图。真实 MFA、无权请求 403、授权保存 200 后重读均通过。 |
+| 7 | 35/35 个 MySQL 身份、557 个断言通过，零错误、失败和跳过。UTC/RR、实际写 PDO、8 次角色锁与 4 次目录锁等待、清理和干净起跑提交已登记。 |
+
+- 受影响 PHPUnit 480 项、13,086 个断言，合同与预览另复验 13 项、145 个断言，Vitest 五组 68 项。OpenAPI、capability、architecture、前端 typecheck、lint 和 HTTP Build 通过。[门禁记录](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/verification-gates.txt)
+- 仓级 Pint、PHPStan 和 UI primitives 为 FAIL。主分支对照分别复现 1 个格式文件、5 条静态检查诊断和 15 项 UI 诊断。
+- [MySQL 运行 485d879a73be9604a60c0ebc](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt) · [浏览器运行 497d094292be5b54](../../../evidence/v27-iam-browser/497d094292be5b54/browser-result.txt) · [实施结果](../../implementation/v27/implementation-result.md) · [发布清单](../../implementation/v27/release-checklist.md)
+- 生产 **NO-GO / BLOCKED**。完整 E31、E01–E32、21 模块生产数据矩阵、全量 Playwright、`gate:all`、生产旧库演练与切换均 **NOT RUN**。
 
 ## 7. Plan Adjustment
 

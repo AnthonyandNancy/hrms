@@ -8,7 +8,7 @@
 
 **Tech Stack:** Laravel/PHP、PHPUnit 12、MySQL 8.4/InnoDB、Docker Compose、Bash、OpenAPI 3.1、Vue 3/TypeScript、Vitest、pnpm。
 
-**文档状态：已批准，执行结果已记录。** 用户已批准按本计划执行，并于 2026-12-03 批准 PA-3 停用 reset、授权安全范围内自主决策。Steps 1–3 完成；Step 4 / R07 BLOCKED；Step 5 完成；Step 6 / R09–R10 在最终源码隔离 run 通过；Step 7 的 DTO/type/consumer gates 完成，但真实 grant `valid_to=null` 受 NOT NULL storage 限制，覆盖 BLOCKED；Step 8 文档与证据已追加。生产 backfill/cutover NO-GO。用户随后另行批准提交与合并净化快照；不接触持久 DB。
+**文档状态（2026-12-04）** R07、R11 以 `42039b87` 的隔离 MySQL 实跑为当前结果。原 Steps 1–8 的逐步记录保留其执行时状态。生产回填与切换仍为 NO-GO。[当前实跑](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt)
 
 ## Global Constraints
 
@@ -34,12 +34,12 @@
 | R04 | backfill 在自身事务连接重新验证 UTC / `REPEATABLE-READ`，失败时不锁源表、不写 shadow。 | 2 | **PASS (scoped)**：session negatives、write-PDO identity 与零写入断言 PASS。 |
 | R05 | 首次部署在 gate 前不拉起 API、worker、scheduler、nginx，不执行 migrate/install/reset。 | 3 | **PASS (fake-Docker gate scope)**：guard suite verifies order/failure closure；ordinary/demo install 未运行。 |
 | R06 | 空库检测与 Laravel migrate 针对同一有效写目标；配置/实例/库身份无法验证时拒绝，reset 不绕过身份校验。 | 3 | **PASS (isolated)**：latest run 7edd fresh/existing gates 与 Laravel write-PDO identity PASS；reset 在 Docker 前拒绝。 |
-| R07 | CLI、HTTP role binding、Workflow、Notice 两种先后顺序都证明同一 role 锁的真实等待、正确终态和无孤儿。 | 4 | **BLOCKED（已证实拒绝）**：run `a1ac812fdffca248f916cc95` 的现有 app account 对 `performance_schema` 所需列返回 SQLSTATE `42000` / native `1142`；未扩权、未使用替代等待证据。`7edd…` 的 8 个旧 service-writer 身份只证明串行结果，不是真实等待。 |
-| R08 | 专用 MySQL runner 拒绝空、skip、incomplete、遗漏及错误测试身份；留存可核查的执行计数。 | 5 | **PASS**：latest final-source run `7edd9dabf9f9ca645f640bbd` exact24; 24 tests / 285 assertions, zero failure/error/skip/incomplete. Earlier 9d remains historical. |
+| R07 | CLI、HTTP role binding、Workflow、Notice 两种先后顺序都证明同一 role 锁的真实等待、正确终态和无孤儿。 | 4 | **PASS（隔离 MySQL）**。运行 `485d879a73be9604a60c0ebc` 观察 8 次 `roles.PRIMARY` 等待。真实 HTTP DELETE 与三个生产写入口双向竞争，两条 CLI 用例核对不同用户的绑定与授权及幂等。 |
+| R08 | 专用 MySQL runner 拒绝空、skip、incomplete、遗漏及错误测试身份；留存可核查的执行计数。 | 5 | **PASS**。独立清单匹配 35/35，557 个断言，失败、错误、跳过和 incomplete 均为 0。 |
 | R09 | 独立 MySQL 8.4 未证实 2038 sentinel 负例：预检阻断且 shadow 不变。 | 6 | **PASS (isolated synthetic)**：final identity, distinct blocker and zero-write assertions in latest run 7edd. |
 | R10 | 独立 MySQL 8.4 active-day mismatch 负例：预检阻断且 shadow 不变。 | 6 | **PASS (isolated synthetic)**：final identity, distinct blocker and zero-write assertions in latest run 7edd. |
-| R11 | GET 用户权限预览的 grants、roles、兼容字段与 OpenAPI、生成类型、前端消费者一致。 | 7 | **IMPLEMENTED; live null coverage BLOCKED**：schema/types/API/UI align; real role null covered; grant null blocked by `authority_bindings.valid_to NOT NULL`. |
-| R12 | 原计划清单逐项对证据更新，新运行 ID、source hashes、计数和报告可复核；生产迁移维持 NO-GO。 | 8 | **PASS (scoped)**：latest run 7edd records run-start HEAD/branch, staged/unstaged/untracked Git state, source hashes, exact counts and cleanup; it explicitly records DIRTY_NOT_A_CLEAN_COMMIT. Production remains NO-GO. |
+| R11 | GET 用户权限预览的 grants、roles、兼容字段与 OpenAPI、生成类型、前端消费者一致。 | 7 | **PASS（隔离 MySQL）**。开放结束绑定的提前起始日返回 403 且零写，相同起始日经真实绑定与预览返回 SQL 和 JSON null。 |
+| R12 | 原计划清单逐项对证据更新，新运行 ID、source hashes、计数和报告可复核；生产迁移维持 NO-GO。 | 8 | **PASS（专项）**。当前运行记录干净启动状态、输入和镜像摘要、精确身份及清理结果。生产状态维持 NO-GO。 |
 
 ## 2. Current Understanding
 
@@ -584,6 +584,14 @@ R11 的 GET DTO 是原 Mini Plan 已确认范围；Step 7–8 负责在历史计
 - **状态：** 用户批准推荐方案并授权后续按最优方案自主决策（2026-12-03）；Step 3 恢复执行。只读检查及现有 fake-Docker baseline 已执行（通过）；此前未修改部署脚本、Compose 或测试，未执行真实 gate 或 reset。该段为批准时历史状态；现实现已在任何 Docker 调用前拒绝 `--reset`，最终 fake suite 已验证；真实隔离 PDO 证据随后在历史 run 9c4、较早 checkpoint 9d371f2bb89ba6d9bc492eca 及最新 run 7edd9dabf9f9ca645f640bbd 完成。此批准时快照不再表示待执行。
 
 执行中若发现影响范围扩大、原计划不准确或需要额外文件，追加一条包含**原计划、新发现、调整原因、新增修改范围、待审批状态**的记录，暂停；收到明确确认后再更新 Step Target 并继续。未同意或跳过不代表允许变更。
+
+### PA-5 — 隔离测试账号的观察权限
+
+原账号对观察表拒绝访问的记录保留。后续 runner 仅为每次运行的临时测试账号授权读取 `data_lock_waits`、`data_locks`、`threads`，通过实际连接核对两侧线程、主键与等待记录。容器和卷清理后账号随临时库回收。
+
+### PA-6 — 开放结束授权和完整起止区间
+
+前向迁移已允许 `authority_bindings.valid_to` 保留 null。当前 `42039b87` 补齐起始日比较，只有同时覆盖起点且无限结束的现有可用授权可以委托开放结束授权。R07、R11 当前结果见[隔离实跑](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt)。
 
 ## Execution Log
 

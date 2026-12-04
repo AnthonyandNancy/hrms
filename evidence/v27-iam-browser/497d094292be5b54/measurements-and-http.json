@@ -1,0 +1,468 @@
+{
+  "chromium": "151.0.7922.34",
+  "authorizationDenied": 403,
+  "measurements": [
+    {
+      "label": "users-1440x900",
+      "viewport": 1440,
+      "height": 900,
+      "document": 1440,
+      "width": 1168,
+      "left": 248,
+      "right": 1416,
+      "top": 80,
+      "bottom": 641,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "roles-1440x900",
+      "viewport": 1440,
+      "height": 900,
+      "document": 1440,
+      "width": 1168,
+      "left": 248,
+      "right": 1416,
+      "top": 143,
+      "bottom": 1779,
+      "tableOverflow": 115,
+      "tableScroll": 115
+    },
+    {
+      "label": "pages-1440x900",
+      "viewport": 1440,
+      "height": 900,
+      "document": 1440,
+      "width": 1168,
+      "left": 248,
+      "right": 1416,
+      "top": 426,
+      "bottom": 604,
+      "tableOverflow": 2,
+      "tableScroll": 2
+    },
+    {
+      "label": "permissions-1440x900",
+      "viewport": 1440,
+      "height": 900,
+      "document": 1440,
+      "width": 1168,
+      "left": 248,
+      "right": 1416,
+      "top": 378,
+      "bottom": 705,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "related-page-picker-1440x900",
+      "viewport": 1440,
+      "height": 900,
+      "document": 1440,
+      "width": 560,
+      "left": 440,
+      "right": 1000,
+      "top": 135,
+      "bottom": 287,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "users-1920x1080",
+      "viewport": 1920,
+      "height": 1080,
+      "document": 1920,
+      "width": 1648,
+      "left": 248,
+      "right": 1896,
+      "top": 80,
+      "bottom": 562,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "roles-1920x1080",
+      "viewport": 1920,
+      "height": 1080,
+      "document": 1920,
+      "width": 1648,
+      "left": 248,
+      "right": 1896,
+      "top": 143,
+      "bottom": 1478,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "pages-1920x1080",
+      "viewport": 1920,
+      "height": 1080,
+      "document": 1920,
+      "width": 1648,
+      "left": 248,
+      "right": 1896,
+      "top": 378,
+      "bottom": 556,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "permissions-1920x1080",
+      "viewport": 1920,
+      "height": 1080,
+      "document": 1920,
+      "width": 1648,
+      "left": 248,
+      "right": 1896,
+      "top": 330,
+      "bottom": 657,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "related-page-picker-1920x1080",
+      "viewport": 1920,
+      "height": 1080,
+      "document": 1920,
+      "width": 560,
+      "left": 680,
+      "right": 1240,
+      "top": 162,
+      "bottom": 314,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "users-1280x720",
+      "viewport": 1280,
+      "height": 720,
+      "document": 1280,
+      "width": 1008,
+      "left": 248,
+      "right": 1256,
+      "top": 80,
+      "bottom": 641,
+      "tableOverflow": 124,
+      "tableScroll": 124
+    },
+    {
+      "label": "roles-1280x720",
+      "viewport": 1280,
+      "height": 720,
+      "document": 1280,
+      "width": 1008,
+      "left": 248,
+      "right": 1256,
+      "top": 143,
+      "bottom": 1779,
+      "tableOverflow": 275,
+      "tableScroll": 275
+    },
+    {
+      "label": "pages-1280x720",
+      "viewport": 1280,
+      "height": 720,
+      "document": 1280,
+      "width": 1008,
+      "left": 248,
+      "right": 1256,
+      "top": 446,
+      "bottom": 624,
+      "tableOverflow": 162,
+      "tableScroll": 162
+    },
+    {
+      "label": "permissions-1280x720",
+      "viewport": 1280,
+      "height": 720,
+      "document": 1280,
+      "width": 1008,
+      "left": 248,
+      "right": 1256,
+      "top": 378,
+      "bottom": 705,
+      "tableOverflow": 82,
+      "tableScroll": 82
+    },
+    {
+      "label": "related-page-picker-1280x720",
+      "viewport": 1280,
+      "height": 720,
+      "document": 1280,
+      "width": 560,
+      "left": 360,
+      "right": 920,
+      "top": 108,
+      "bottom": 260,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    },
+    {
+      "label": "users-1024x768",
+      "viewport": 1024,
+      "height": 768,
+      "document": 1024,
+      "width": 752,
+      "left": 248,
+      "right": 1000,
+      "top": 80,
+      "bottom": 641,
+      "tableOverflow": 380,
+      "tableScroll": 380
+    },
+    {
+      "label": "roles-1024x768",
+      "viewport": 1024,
+      "height": 768,
+      "document": 1024,
+      "width": 752,
+      "left": 248,
+      "right": 1000,
+      "top": 164,
+      "bottom": 1800,
+      "tableOverflow": 531,
+      "tableScroll": 531
+    },
+    {
+      "label": "pages-1024x768",
+      "viewport": 1024,
+      "height": 768,
+      "document": 1024,
+      "width": 752,
+      "left": 248,
+      "right": 1000,
+      "top": 446,
+      "bottom": 624,
+      "tableOverflow": 418,
+      "tableScroll": 418
+    },
+    {
+      "label": "permissions-1024x768",
+      "viewport": 1024,
+      "height": 768,
+      "document": 1024,
+      "width": 752,
+      "left": 248,
+      "right": 1000,
+      "top": 398,
+      "bottom": 725,
+      "tableOverflow": 338,
+      "tableScroll": 338
+    },
+    {
+      "label": "related-page-picker-1024x768",
+      "viewport": 1024,
+      "height": 768,
+      "document": 1024,
+      "width": 560,
+      "left": 232,
+      "right": 792,
+      "top": 115.1875,
+      "bottom": 267.1875,
+      "tableOverflow": 0,
+      "tableScroll": 0
+    }
+  ],
+  "requests": [
+    {
+      "path": "/v1/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles/V27_BROWSER_ROLE/authorization",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/pages/catalog",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles/V27_BROWSER_ROLE",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles/V27_BROWSER_ROLE/authorization",
+      "method": "PUT",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles/V27_BROWSER_ROLE/authorization",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/pages/catalog",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles/V27_BROWSER_ROLE",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions/engagement.notice.publish",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions/engagement.notice.publish",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions/engagement.notice.publish",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/users",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/roles",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/pages",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/v1/system/permissions/engagement.notice.publish",
+      "method": "GET",
+      "status": 200
+    }
+  ]
+}

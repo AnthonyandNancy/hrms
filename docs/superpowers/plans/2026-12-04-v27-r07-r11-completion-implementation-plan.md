@@ -1977,13 +1977,13 @@ Full `pnpm gate:all` was **not** run; V2.7 rule 22 does not require it. Frontend
 
 ## Verification Checklist
 
-- [ ] `cd backend && ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit -c phpunit.xml tests/Feature/IAM/V27UserRoleBindingApiTest.php tests/Feature/IAM/PermissionPreviewApiTest.php tests/Feature/IAM/V27IamSchemaTest.php` → PASS
-- [ ] `cd backend && ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit -c phpunit.xml tests/Unit/Authorization/RoleAuthorityPlannerTest.php tests/Unit/Authorization/AdminProtectionCoverageTest.php` → PASS
-- [ ] `bash scripts/v27_mysql84_evidence.sh --self-test` → PASS
-- [ ] `bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration` → PASS，24 identities，R07 真实等待，R11 live null grant
-- [ ] 新 run 目录含 `summary.txt`、`source-hashes.txt`、`test-results.txt`、`git-provenance.txt`、`acceptance-evidence.txt`；raw log/docker-info 不交付
-- [ ] `git diff --check` → PASS
-- [ ] 文档 R07/R11 状态与证据一致；生产保持 NO-GO
+- [x] 功能门禁覆盖 `V27UserRoleBindingApiTest`、`PermissionPreviewApiTest`、`V27IamSchemaTest`。
+- [x] 授权单元门禁覆盖 `RoleAuthorityPlannerTest`、`AdminProtectionCoverageTest`。与 IAM 功能门禁合计 480 项、13,086 个断言。[门禁记录](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/verification-gates.txt)
+- [x] `bash scripts/v27_mysql84_evidence.sh --self-test` PASS。
+- [x] `bash scripts/v27_mysql84_evidence.sh --suite V27IamIntegration` PASS。当前提交 `42039b87`，35 个精确身份、557 个断言。R07 真实等待和 R11 活授权 null 均通过。[当前实跑](../../../evidence/v27-iam-mysql84/485d879a73be9604a60c0ebc/acceptance-evidence.txt)
+- [x] 归档当前 `summary.txt`、`source-hashes.txt`、`test-results.txt`、`git-provenance.txt` 和脱敏结果。原 24 项运行保留为各自源码的历史。
+- [x] `git diff --check` PASS。
+- [x] 发布清单记录当前 R07/R11 证据。生产仍为 NO-GO。
 
 ## Execution Log
 
