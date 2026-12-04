@@ -57,3 +57,7 @@ backups/
 # Local tool scratch output (playwright-cli page dumps, backup checksums)
 /.playwright-cli/
 /*.sha256
+
+# Local audit/reconciliation output and ad-hoc runners (not source or evidence)
+/output/
+.audit-runner.mjs

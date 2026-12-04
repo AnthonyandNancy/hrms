@@ -1,6 +1,6 @@
 # V2.7 后台验收审计整改签核
 
-- 审计日期为 2026-12-04，代码基线为 main@daf0e711。整改来源是《FactoryHR 全量后台验收审计记录》。
+- 审计日期为 2026-12-04，代码基线为 main@daf0e711。整改来源是《[FactoryHR 全量后台验收审计记录](../../audit/2026-12-04-acceptance-audit.md)》。
 - 首装验收使用隔离的 MySQL 8.4.13、Redis 7.4.12 和 Chromium，API 为 127.0.0.1:18087。使用合成账号和显式业务种子，初始有 1 个安装管理员、0 个员工和 0 个案例。
 - 授权范围见 [ADR-0046](../../adr/0046-first-install-assigned-case-approval.md)。七步变更、验证和文件清单见[执行计划](../../superpowers/plans/2026-12-04-v27-acceptance-audit-remediation-implementation-plan.md)。
 - 浏览器截图、脱敏响应与查询记录保存在本地工作树的 .scratch/v27accept/evidence 和 .scratch/v27accept/production-evidence。记录以请求编号关联响应、业务记录与审计。验证日志位于 .scratch/v27accept。

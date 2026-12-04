@@ -4,7 +4,7 @@
 
 > 2026-12-04 · 已批准执行。工作树分支为 codex/v27-acceptance-remediation。
 
-**基线** `main@daf0e711`。审计环境运行 `ee5924b0`，随后合入公告整改的 `f63afc42`。现有健康探针返回 `200`。调查阶段的 OpenAPI lint 报告 347 paths / 445 operations。登录后写入、审批和当前构建浏览器验证均为 **NOT RUN**。 [审计原文](../../../output/audit-report/acceptance-audit-2026-12-04.md) · [公告整改签核](../../implementation/v27/notice-lifecycle-signoff.md)
+**基线** `main@daf0e711`。审计环境运行 `ee5924b0`，随后合入公告整改的 `f63afc42`。现有健康探针返回 `200`。调查阶段的 OpenAPI lint 报告 347 paths / 445 operations。登录后写入、审批和当前构建浏览器验证均为 **NOT RUN**。 [审计原文](../../audit/2026-12-04-acceptance-audit.md) · [公告整改签核](../../implementation/v27/notice-lifecycle-signoff.md)
 
 **技术栈** Laravel 13、PHP 8.4、MySQL、Redis、OpenAPI 3.1、Vue 3、TypeScript、Pinia、Element Plus、Vitest、Playwright。
 
