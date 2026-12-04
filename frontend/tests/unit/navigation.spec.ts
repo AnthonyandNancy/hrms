@@ -7,6 +7,7 @@ import {
   navigationFromServer,
   can,
   firstAllowedPath,
+  firstNavigationPath,
   visibleCaseActions,
   visibleNavigation,
   visibleNavigationFromProjection,
@@ -47,6 +48,25 @@ function menuPage(overrides: Pick<PageSpec, 'name' | 'path' | 'menu'> & Partial<
 }
 
 describe('capability-driven navigation', () => {
+  it.each([
+    [true, true, '/system/pages'],
+    [false, true, '/system/permissions'],
+    [true, false, '/system/pages'],
+    [false, false, '/forbidden'],
+  ])('selects the compatibility workbench menu for visibility %s/%s', (pagesVisible, permissionsVisible, path) => {
+    const capabilities = ['iam.page.read', 'iam.permission.read']
+    const projection = normalisePermissionsProjection({ accessible_pages: [
+      { page_code: 'system-pages', path: '/system/pages', state: 'ACTIVE', menu_visible: pagesVisible, menu_label: '页面管理' },
+      { page_code: 'system-permissions', path: '/system/permissions', state: 'ACTIVE', menu_visible: permissionsVisible, menu_label: '合成权限名称' },
+    ] })
+    const navigation = visibleNavigationFromProjection(capabilities, projection.accessible_pages)
+    expect(firstNavigationPath(navigation)).toBe(path)
+    const pageLabels = flattenMenuTree(navigation).filter((node) => node.kind === 'page').map((node) => node.label)
+    if (pagesVisible && permissionsVisible) expect(pageLabels).toEqual(['页面与权限'])
+    else if (!pagesVisible && permissionsVisible) expect(pageLabels).toEqual(['合成权限名称'])
+    else if (pagesVisible) expect(pageLabels).toEqual(['页面与权限'])
+    else expect(pageLabels).toEqual([])
+  })
   it('hides child pages for which the server did not grant the capability', () => {
     const navigation = visibleNavigation(['workflow.case.read'])
     const paths = navigation.flatMap((item) => item.children.map((child) => child.path))

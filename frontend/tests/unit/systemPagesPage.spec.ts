@@ -383,6 +383,32 @@ async function openPermissionDrawer(wrapper: ReturnType<typeof mountWith>): Prom
 }
 
 describe('DB-published page management workspace', () => {
+  it('restores a filtered result under its same-version directory without granting actions on the locator', async () => {
+    const [employee, directory] = pageRows
+    resource.get.mockImplementation((path: string, params?: Record<string, unknown>) => {
+      if (path !== '/v1/system/pages') return defaultGet(path, params)
+      const filtered = params?.name === '员工档案'
+      return Promise.resolve({
+        items: filtered ? [employee] : [directory, employee],
+        tree: filtered ? [employee] : [{ ...directory, children: [employee] }],
+        total: filtered ? 1 : 2,
+        page: 1,
+        page_size: 20,
+        catalog_version: 9,
+      })
+    })
+    const wrapper = mountWith(['iam.page.read'], pageActions('system.pages.update'))
+    await flushPromises()
+    await wrapper.get('[data-testid="system-pages-filter-name"]').setValue('员工档案')
+    await wrapper.get('[data-testid="system-pages-search-submit"]').trigger('click')
+    await flushPromises()
+
+    const table = wrapper.getComponent(DataTable)
+    expect(table.props('total')).toBe(1)
+    expect(table.props('rows')).toMatchObject([{ page_code: 'dir-people', locator: true, children: [{ page_code: 'hr-employees', locator: false }] }])
+    expect(wrapper.find('[data-testid="page-edit-dir-people"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-edit-hr-employees"]').exists()).toBe(true)
+  })
   it('loads the page list with server filters, pagination and server sort keys', async () => {
     const wrapper = mountWith(['iam.page.read'])
     await flushPromises()

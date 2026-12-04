@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
-import { afterEach, describe, expect, it } from 'vitest'
-import { h, nextTick, resolveComponent } from 'vue'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { h, nextTick, ref, resolveComponent } from 'vue'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import FormDialog from '@/shared/ui/FormDialog.vue'
@@ -115,13 +115,10 @@ describe('FormDrawer lifecycle', () => {
     })
     await flushPromises()
 
-    const control = wrapper.findComponent({ name: 'ElDrawer' })
-    control.vm.$emit('close')
-    await nextTick()
+    await wrapper.get('.el-drawer__close-btn').trigger('click')
     await flushPromises()
 
-    // The component emits an explicit close request; the parent decides whether
-    // to discard. It must not silently emit update:modelValue=false.
+    // A dirty user request is observable while the shared confirmation is open.
     expect(wrapper.emitted('close-request')).toHaveLength(1)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(document.body.textContent).toContain('放弃未保存的修改')
@@ -258,9 +255,7 @@ describe('FormDialog primitive', () => {
     })
     await flushPromises()
 
-    const control = wrapper.findComponent({ name: 'ElDialog' })
-    control.vm.$emit('close')
-    await nextTick()
+    await wrapper.get('.el-dialog__headerbtn').trigger('click')
     await flushPromises()
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -268,6 +263,124 @@ describe('FormDialog primitive', () => {
     const body = document.querySelector('.form-dialog__body')
     expect(body?.querySelector('.form-dialog__errors')).not.toBeNull()
     expect(body?.querySelector('.form-dialog__alert')).not.toBeNull()
+  })
+})
+
+describe.each([
+  { name: 'drawer', component: FormDrawer, selector: '.form-drawer', closeButton: '.el-drawer__close-btn', mask: '.el-overlay' },
+  { name: 'dialog', component: FormDialog, selector: '.form-dialog', closeButton: '.el-dialog__headerbtn', mask: '.el-overlay-dialog' },
+])('Form $name controlled close', ({ component, selector, closeButton, mask }) => {
+  function mountOverlay(dirty = true) {
+    const open = ref(false)
+    const loading = ref(false)
+    const closeRequest = vi.fn()
+    const modelUpdate = vi.fn((value: boolean) => { open.value = value })
+    const closed = vi.fn()
+    const wrapper = mountWithElement({
+      setup: () => () => [
+        h('button', '打开表单'),
+        h(component, {
+          modelValue: open.value,
+          title: '表单',
+          dirty,
+          confirmLoading: loading.value,
+          onCloseRequest: closeRequest,
+          'onUpdate:modelValue': modelUpdate,
+          onClosed: closed,
+        }, { default: () => h('input', { 'aria-label': '草稿' }) }),
+      ],
+    }, { global: { plugins: [ElementPlus], stubs: { transition: false } } })
+    onTestFinished(() => wrapper.unmount())
+    const trigger = wrapper.get('button').element as HTMLButtonElement
+    const reopen = async () => {
+      trigger.focus()
+      open.value = true
+      await flushPromises()
+    }
+    return { wrapper, trigger, reopen, open, loading, closeRequest, modelUpdate, closed }
+  }
+
+  function prompt() {
+    return Array.from(document.querySelectorAll<HTMLElement>('body > .el-overlay'))
+      .find((overlay) => overlay.style.display !== 'none' && overlay.textContent?.includes('放弃未保存的修改？'))
+  }
+
+  function clickButton(container: Element, label: string) {
+    const button = Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.trim() === label)
+    expect(button).toBeDefined()
+    button!.click()
+  }
+
+  it.each(['X', 'Esc', 'mask', 'cancel'])('makes one dirty close decision via %s', async (action) => {
+    const { wrapper, trigger, reopen, closeRequest, modelUpdate, closed } = mountOverlay()
+    await reopen()
+    const input = wrapper.get<HTMLInputElement>('input')
+    await input.setValue('未保存的输入')
+    const request = async () => {
+      if (action === 'X') await wrapper.get(closeButton).trigger('click')
+      if (action === 'Esc') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
+      if (action === 'mask') {
+        const surface = wrapper.get(selector).element.closest(mask)!
+        for (const event of ['mousedown', 'mouseup', 'click']) {
+          surface.dispatchEvent(new MouseEvent(event, { bubbles: true }))
+        }
+      }
+      if (action === 'cancel') clickButton(wrapper.get(selector).element, '取消')
+      await flushPromises()
+    }
+
+    await request()
+    expect(prompt()).toBeDefined()
+    expect(closeRequest).toHaveBeenCalledTimes(1)
+    expect(modelUpdate).not.toHaveBeenCalled()
+    clickButton(prompt()!, '继续编辑')
+    await vi.waitFor(() => expect(prompt()).toBeUndefined())
+    expect(input.element.value).toBe('未保存的输入')
+
+    await request()
+    expect(closeRequest).toHaveBeenCalledTimes(2)
+    clickButton(prompt()!, '放弃并关闭')
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+    expect(closeRequest).toHaveBeenCalledTimes(2)
+    expect(modelUpdate.mock.calls).toEqual([[false]])
+    expect(prompt()).toBeUndefined()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('honors a parent close during save, clears a pending prompt and reopens normally', async () => {
+    const { wrapper, trigger, reopen, loading, open, closeRequest, modelUpdate, closed } = mountOverlay()
+    await reopen()
+    await wrapper.get(closeButton).trigger('click')
+    expect(prompt()).toBeDefined()
+    loading.value = true
+    await nextTick()
+    expect(wrapper.find(closeButton).exists()).toBe(false)
+    expect(wrapper.get(selector).findAll('button').every((button) => button.element.disabled)).toBe(true)
+    expect(modelUpdate).not.toHaveBeenCalled()
+    open.value = false
+    await nextTick()
+    loading.value = false
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+    expect(prompt()).toBeUndefined()
+    expect(modelUpdate).not.toHaveBeenCalled()
+    expect(closeRequest).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(trigger)
+
+    await reopen()
+    expect(wrapper.get(selector).isVisible()).toBe(true)
+    await wrapper.get(closeButton).trigger('click')
+    expect(prompt()).toBeDefined()
+    expect(closeRequest).toHaveBeenCalledTimes(2)
+  })
+
+  it('honors a successful parent save with a dirty form and no pending prompt', async () => {
+    const { reopen, open, closeRequest, modelUpdate, closed } = mountOverlay()
+    await reopen()
+    open.value = false
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledTimes(1))
+    expect(prompt()).toBeUndefined()
+    expect(closeRequest).not.toHaveBeenCalled()
+    expect(modelUpdate).not.toHaveBeenCalled()
   })
 })
 

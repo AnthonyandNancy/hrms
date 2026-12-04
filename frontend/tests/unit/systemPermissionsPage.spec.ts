@@ -124,6 +124,7 @@ function pageActions(...keys: string[]): Record<string, string[]> {
 function mountWith(
   capabilitiesGranted: string[],
   actionGrants: Record<string, string[]> = {},
+  relatedPage?: { code: string; name: string; catalogVersion: number },
 ) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -133,6 +134,7 @@ function mountWith(
     pageActions: actionGrants,
   })
   return mount(SystemPermissionsPage, {
+    props: { relatedPage },
     global: { plugins: [pinia, ElementPlus] },
     attachTo: document.body,
   })
@@ -194,6 +196,52 @@ beforeEach(() => {
 })
 
 describe('permission administration workspace', () => {
+  it('previews a move to a matching published action and sets confirmation only on the write', async () => {
+    const code = 'people.employee.manage'
+    const api = 'POST /v1/employments'
+    resource.get.mockImplementation((path: string, params?: Record<string, unknown>) => {
+      if (path === `/v1/system/permissions/${code}` && params?.include === 'page_options') {
+        return Promise.resolve({ ...permissionRows[0], page_options: [
+          { page_code: 'hr-employees', name_zh: '员工档案', published: true, version: 5, actions: [{ action_key: 'source', api, capability_code: code, state: 'ACTIVE' }] },
+          { page_code: 'employee-detail', name_zh: '员工详情', published: true, version: 3, actions: [{ action_key: 'target', api, capability_code: code, state: 'ACTIVE' }] },
+        ] })
+      }
+      if (path === '/v1/system/pages/employee-detail/permissions') {
+        const action = { action_key: 'target', capability_code: code, state: 'ACTIVE', sort_order: 30, api }
+        return Promise.resolve({ ...pagePermissionDetail, actions: [action], available_actions: [action] })
+      }
+      return defaultGet(path, params)
+    })
+    resource.post.mockResolvedValue({ affected_roles: ['HR_ADMIN'], blockers: [] })
+    const wrapper = mountWith(['iam.permission.read'], pageActions('system.permissions.bind-page'))
+    vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue()
+    await flushPromises()
+    await wrapper.get(`[data-testid="permission-move-${code}"]`).trigger('click')
+    await flushPromises()
+    const source = wrapper.getComponent('[data-testid="permission-owner-source"]') as VueWrapper
+    source.vm.$emit('update:modelValue', JSON.stringify(['hr-employees', 'source']))
+    await flushPromises()
+    const target = wrapper.getComponent('[data-testid="permission-owner-target"]') as VueWrapper
+    target.vm.$emit('update:modelValue', JSON.stringify(['employee-detail', 'target']))
+    await wrapper.vm.$nextTick()
+    await wrapper.get('[data-testid="permission-owner-preview"]').trigger('click')
+    await flushPromises()
+    expect(resource.put).not.toHaveBeenCalled()
+    expect(resource.post).toHaveBeenCalledWith('/v1/system/authorization/preview-change', expect.objectContaining({
+      change_type: 'PAGE', page_code: 'employee-detail', expected_version: 3, catalog_version: 9,
+      move_from: { page_code: 'hr-employees', action_key: 'source', expected_version: 5, target_action_key: 'target' },
+    }))
+    expect(resource.post.mock.calls[0]?.[1]).not.toHaveProperty('confirm_move')
+    expect(wrapper.get('[data-testid="permission-owner-impact"]').text()).toContain('HR_ADMIN')
+    await wrapper.get('[data-testid="permission-owner-commit"]').trigger('click')
+    await flushPromises()
+    expect(resource.put).toHaveBeenCalledTimes(1)
+    expect(resource.put).toHaveBeenCalledWith('/v1/system/pages/employee-detail/permissions', expect.objectContaining({
+      confirm_move: true, actions: [{ action_key: 'target', capability_code: code, state: 'ACTIVE', sort_order: 30 }],
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    wrapper.unmount()
+  })
+
   it('loads the permission list with server filters, pagination and sort', async () => {
     const wrapper = mountWith(['iam.permission.read'])
     await flushPromises()
@@ -605,6 +653,25 @@ describe('permission administration workspace', () => {
     expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
+  it('limits new permission candidates to the selected page and rejects stale selections', async () => {
+    const wrapper = mountWith(
+      ['iam.permission.read'],
+      pageActions('system.permissions.create'),
+      { code: 'hr-employees', name: '员工档案', catalogVersion: 9 },
+    )
+    await flushPromises()
+    await wrapper.get('[data-testid="system-permissions-create"]').trigger('click')
+    const dialog = wrapper.getComponent(PermissionCreateDialog)
+    const candidates = dialog.props('resources').map((candidate) => candidate.code)
+    expect(candidates).toContain('people.employee.read')
+    expect(candidates).toContain('people.employee.manage')
+    expect(candidates).not.toContain('time.shift.manage')
+
+    dialog.vm.$emit('save', { code: 'time.shift.manage' })
+    await flushPromises()
+    expect(resource.post).not.toHaveBeenCalled()
+  })
+
   it('keeps the create dialog open and reports a server rejection without refreshing', async () => {
     resource.post.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'unknown capability', {
       status: 422,
@@ -649,6 +716,9 @@ describe('permission administration workspace', () => {
       'system.permissions.update',
     ])
     const { platformPageLoader } = await import('@/router/pageComponents')
-    expect(platformPageLoader('system/system-permissions')).not.toBeNull()
+    const permissionsLoader = platformPageLoader('system/system-permissions')
+    const pagesLoader = platformPageLoader('system/system-pages')
+    expect(permissionsLoader).not.toBeNull()
+    expect(pagesLoader).not.toBeNull()
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import router, { pageAccessGuard } from '@/router'
 
 const auth = vi.hoisted(() => ({
   bootstrap: vi.fn(),
@@ -63,6 +64,31 @@ function permissions(overrides: Record<string, unknown> = {}) {
 }
 
 describe('session page grant projection', () => {
+  it('uses the visible workspace for landing while keeping a hidden deep link accessible', async () => {
+    setActivePinia(createPinia())
+    auth.bootstrap.mockResolvedValue({ ...authenticated, capabilities: ['iam.page.read', 'iam.permission.read'] })
+    const projection = permissions({
+      accessible_pages: [
+        { page_code: 'system-pages', path: '/system/pages', state: 'ACTIVE', menu_visible: false, required_capability: 'iam.page.read' },
+        { page_code: 'system-permissions', path: '/system/permissions', state: 'ACTIVE', menu_visible: true, required_capability: 'iam.permission.read' },
+      ],
+    })
+    const { menus: canonicalMenus, ...legacyProjection } = projection
+    auth.permissions.mockResolvedValue(legacyProjection)
+    const session = useSessionStore()
+    await session.bootstrap()
+
+    expect(session.landingPath).toBe('/system/permissions')
+    expect(session.navigation.flatMap((node) => node.children).map((node) => node.path)).toEqual(['/system/permissions'])
+    expect(await pageAccessGuard(
+      router.resolve('/system/pages') as unknown as Parameters<typeof pageAccessGuard>[0],
+      session,
+    )).toBe(true)
+    auth.permissions.mockResolvedValue({ ...legacyProjection, menus: canonicalMenus })
+    await session.loadPermissions()
+    expect(session.landingPath).toBe('/forbidden')
+    expect(session.navigation).toEqual([])
+  })
   it('loads pages from /me/permissions and allows only granted page codes', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)

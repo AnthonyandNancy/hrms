@@ -516,17 +516,30 @@ final class PermissionProjection
             $nodesById[(int) $node['id']] = $node;
         }
 
-        $accessibleByCode = [];
-        foreach ($accessiblePages as $page) {
-            $accessibleByCode[(string) $page['page_code']] = $page;
-        }
-
-        $menuPagesByParent = [];
+        $visiblePages = [];
         foreach ($accessiblePages as $page) {
             if (($page['menu_visible'] ?? false) !== true || ! $this->menuChainVisible($page, $nodesById)) {
                 continue;
             }
 
+            $visiblePages[(string) $page['page_code']] = $page;
+        }
+
+        $workbenchTarget = isset($visiblePages['system-pages'])
+            ? 'system-pages'
+            : (isset($visiblePages['system-permissions']) ? 'system-permissions' : null);
+        if ($workbenchTarget !== null) {
+            $legacyLabel = $workbenchTarget === 'system-pages' ? '页面管理' : '权限管理';
+            if ($visiblePages[$workbenchTarget]['menu_label'] === $legacyLabel) {
+                $visiblePages[$workbenchTarget]['menu_label'] = '页面与权限';
+            }
+            if ($workbenchTarget === 'system-pages') {
+                unset($visiblePages['system-permissions']);
+            }
+        }
+
+        $menuPagesByParent = [];
+        foreach ($visiblePages as $page) {
             $menuPagesByParent[$page['parent_id'] === null ? 0 : (int) $page['parent_id']][] = $page;
         }
 
@@ -550,10 +563,6 @@ final class PermissionProjection
         }
 
         foreach ($menuPagesByParent[0] ?? [] as $page) {
-            if (! isset($accessibleByCode[(string) $page['page_code']])) {
-                continue;
-            }
-
             $child = $this->menuPage($page);
             $menus[] = [
                 'key' => (string) $page['page_code'],

@@ -129,7 +129,8 @@ const FormDrawerStub = defineComponent({
         ? h('div', { 'data-testid': 'form-drawer-stub' }, [
             h('h2', props.title),
             slots.default?.(),
-            h('button', { type: 'button', onClick: () => emit('confirm') }, '保存'),
+            slots.footer?.({ cancel: () => emit('update:modelValue', false) })
+              ?? h('button', { type: 'button', onClick: () => emit('confirm') }, '保存'),
           ])
         : null
   },
@@ -357,7 +358,10 @@ describe('system users permissions management', () => {
     expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users/12/role-bindings')).toHaveLength(1)
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    await wrapper.get('[data-testid="binding-to-0"]').setValue('2027-02-01')
+    const datePicker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((picker) => picker.vm.$attrs['data-testid'] === 'binding-to-0')
+    expect(datePicker).toBeDefined()
+    datePicker?.vm.$emit('update:modelValue', '2027-02-01')
+    await flushPromises()
     await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic atomic assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -423,6 +427,55 @@ describe('system users permissions management', () => {
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+  })
+
+  it('keeps a late response from a previous account out of the preview and only offers close', async () => {
+    const defaultGet = resourceGet.getMockImplementation()!
+    const otherUser = { ...users[0]!, id: 13, display_name: '小白（合成）', username: 'other.synthetic' }
+    let resolvePrevious: (value: unknown) => void = () => {}
+    const previous = new Promise((resolve) => { resolvePrevious = resolve })
+    resourceGet.mockImplementation((path: string, ...args: unknown[]) => {
+      if (path === '/v1/users') return Promise.resolve({ items: [...users, otherUser], total: 2 })
+      if (path === '/v1/users/12/permissions-preview') return previous
+      if (path === '/v1/users/13/permissions-preview') {
+        return Promise.resolve({ ...preview, user: otherUser, pages: [{ page_code: 'org-tree', menu_label: '组织树' }] })
+      }
+      return defaultGet(path, ...args)
+    })
+    const wrapper = await mountPage()
+    const triggers = wrapper.findAll('.el-table__body [data-testid="permission-preview"]')
+    await triggers[0]!.trigger('click')
+    await triggers[1]!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="permission-preview-panel"]').text()).toContain('组织树')
+    resolvePrevious(preview)
+    await flushPromises()
+    const drawer = wrapper.get('[data-testid="form-drawer-stub"]')
+    expect(drawer.text()).toContain('组织树')
+    expect(drawer.text()).not.toContain('员工列表')
+    expect(drawer.findAll('button').map((button) => button.text())).toEqual(['关闭'])
+    await drawer.get('button').trigger('click')
+    expect(wrapper.find('[data-testid="permission-preview-panel"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('retries a failed preview inside the open drawer', async () => {
+    const defaultGet = resourceGet.getMockImplementation()!
+    resourceGet.mockImplementation((path: string, ...args: unknown[]) =>
+      path === '/v1/users/12/permissions-preview'
+        ? Promise.reject(new Error('synthetic'))
+        : defaultGet(path, ...args))
+    const wrapper = await mountPage()
+    await wrapper.get('.el-table__body [data-testid="permission-preview"]').trigger('click')
+    await flushPromises()
+    const drawer = wrapper.get('[data-testid="form-drawer-stub"]')
+    expect(drawer.get('[role="alert"]').text()).toBeTruthy()
+    resourceGet.mockImplementation(defaultGet)
+    await drawer.get('[data-testid="permission-preview-retry"]').trigger('click')
+    await flushPromises()
+    expect(drawer.find('[role="alert"]').exists()).toBe(false)
+    expect(drawer.text()).toContain('员工列表')
+    wrapper.unmount()
   })
 
   it('revokes a role and shows immediate denial reasons in the preview', async () => {

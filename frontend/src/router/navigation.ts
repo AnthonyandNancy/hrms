@@ -377,10 +377,35 @@ export function navigationFromServer(menus: readonly MenuNode[]): NavigationNode
 export function visibleNavigationFromProjection(
   capabilities: readonly string[],
   accessiblePages: readonly PermissionPage[],
-  menus: readonly MenuNode[],
+  menus?: readonly MenuNode[],
 ): NavigationNode[] {
   const granted = new Set(capabilities)
   const pagesByCode = new Map(accessiblePages.map((page) => [page.page_code, page]))
+
+  if (menus === undefined) {
+    const visiblePages = accessiblePages.filter((page) => page.state === 'ACTIVE' && page.menu_visible)
+    const pagesEntry = visiblePages.find((page) => page.page_code === 'system-pages' && granted.has('iam.page.read'))
+    const permissionsEntry = visiblePages.find((page) => page.page_code === 'system-permissions' && granted.has('iam.permission.read'))
+    const selected = pagesEntry ?? permissionsEntry
+    const source = visibleNavigation(capabilities, visiblePages
+      .filter((page) => (page.page_code !== 'system-pages' && page.page_code !== 'system-permissions') || page === selected)
+      .map((page) => ({ pageCode: page.page_code, path: page.path })))
+    return source.map((directory) => {
+      const children = directory.children.map((page) => {
+        if (page.key !== 'system-pages' && page.key !== 'system-permissions') return page
+        const sourcePage = selected
+        return {
+          ...page,
+          label: sourcePage?.menu_label && sourcePage.menu_label !== '页面管理' && sourcePage.menu_label !== '权限管理'
+            ? sourcePage.menu_label
+            : '页面与权限',
+        }
+      })
+      const first = children[0]
+      return first === undefined ? directory : { ...directory, children, path: first.path, order: first.order }
+    })
+  }
+
   const seenPageCodes = new Set<string>()
 
   const visiblePage = (page: PermissionMenuPage): NavigationPageNode | null => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import PageShell from '@/shared/ui/PageShell.vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import ActionGate from '@/components/ActionGate.vue'
@@ -42,6 +42,16 @@ type PermissionDetail = PermissionRow & {
   api_details: PlatformRow[]
 }
 
+const props = defineProps<{
+  relatedPage?: { code: string; name: string; catalogVersion: number } | null
+  canViewAll?: boolean
+  refreshKey?: number
+}>()
+const emit = defineEmits<{
+  'clear-related-page': []
+  'catalog-changed': []
+}>()
+
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.permission.read'))
 const canCreate = computed(() => session.canAction('system-permissions', 'system.permissions.create'))
@@ -61,6 +71,7 @@ const compiledPermissionResources = computed<CompiledPermissionOption[]>(() => {
   }
 
   for (const page of PAGE_REGISTRY) {
+    if (props.relatedPage && page.name !== props.relatedPage.code) continue
     add(page.capability, `${page.menu?.label ?? page.name} · 读取`)
     for (const action of page.actions) add(action.capability, action.label)
   }
@@ -80,6 +91,7 @@ const pageSize = ref(20)
 const sort = ref('code')
 const direction = ref<'asc' | 'desc'>('asc')
 const catalogVersion = ref(0)
+let listRequest = 0
 
 const filters = reactive<Record<string, unknown>>({
   name: '',
@@ -240,6 +252,7 @@ function queryParams(): Record<string, unknown> {
   return {
     ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== '' && value !== null && value !== undefined)),
     ...(filters.module === '身份与权限' ? { module: 'IAM' } : {}),
+    ...(props.relatedPage ? { related_page: props.relatedPage.code } : {}),
     page: page.value,
     page_size: pageSize.value,
     sort: sort.value,
@@ -248,6 +261,7 @@ function queryParams(): Record<string, unknown> {
 }
 
 async function load(): Promise<void> {
+  const request = ++listRequest
   if (!canRead.value) {
     forbidden.value = true
     loading.value = false
@@ -257,26 +271,41 @@ async function load(): Promise<void> {
   loadError.value = null
   forbidden.value = false
   try {
-    const payload = await resourceGet<unknown>('/v1/system/permissions', queryParams())
-    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
-    rows.value = rowsFrom(payload).map(normalisePermission).filter((row) => row.code !== '')
+    const record = await resourceGet<PlatformRow>('/v1/system/permissions', queryParams())
+    if (request !== listRequest) return
+    const version = rowNumber(record, 'catalog_version') ?? 0
+    if (props.relatedPage && version !== props.relatedPage.catalogVersion) {
+      rows.value = []
+      total.value = 0
+      loadError.value = '页面与权限目录版本已变化，请刷新页面目录后重试。'
+      return
+    }
+    rows.value = rowsFrom(record).map(normalisePermission).filter((row) => row.code !== '')
     total.value = rowNumber(record, 'total') ?? rows.value.length
     page.value = rowNumber(record, 'page') ?? page.value
     pageSize.value = rowNumber(record, 'page_size') ?? pageSize.value
-    catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
+    catalogVersion.value = version
   } catch (reason) {
+    if (request !== listRequest) return
     if (isForbidden(reason)) {
       forbidden.value = true
     } else {
       loadError.value = errorCopy(reason)
     }
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
 async function refreshAfterMutation(): Promise<void> {
+  emit('catalog-changed')
   await load()
+  if (detail.value) await openDetail(detail.value)
+  if (roleTarget.value) {
+    const current = rows.value.find((row) => row.code === roleTarget.value?.code)
+    if (current) roleTarget.value = current
+    else roleOpen.value = false
+  }
   await session.loadPermissions()
 }
 
@@ -306,7 +335,7 @@ function openEdit(row: PlatformRow): void {
 }
 
 async function saveEdit(payload: Record<string, unknown>): Promise<void> {
-  if (editSaving.value || editTarget.value === null) return
+  if (!canUpdate.value || editSaving.value || editTarget.value === null) return
   editSaving.value = true
   actionError.value = null
   message.value = ''
@@ -329,6 +358,7 @@ async function saveEdit(payload: Record<string, unknown>): Promise<void> {
       }
     }
     await session.loadPermissions()
+    emit('catalog-changed')
     await load()
     editOpen.value = false
     message.value = '权限中文元数据已保存；能力编码、API、数据范围和字段上限未改变。'
@@ -350,7 +380,11 @@ function openCreatePermission(): void {
 }
 
 async function saveCreate(payload: Record<string, unknown>): Promise<void> {
-  if (createSaving.value) return
+  if (createSaving.value || !canCreate.value) return
+  if (!compiledPermissionResources.value.some((option) => option.code === payload.code)) {
+    actionError.value = '所选能力不在当前页面的编译合同中，请重新选择。'
+    return
+  }
   createSaving.value = true
   actionError.value = null
   message.value = ''
@@ -359,7 +393,9 @@ async function saveCreate(payload: Record<string, unknown>): Promise<void> {
       idempotencyKey: nextIdempotencyKey('permission-create'),
     })
     createOpen.value = false
-    message.value = '权限草稿已创建；真实能力身份来自编译注册合同。'
+    message.value = props.relatedPage
+      ? '权限草稿已创建。可在权限目录启用草稿，再通过页面配置发布关联。'
+      : '权限草稿已创建，能力身份来自编译注册合同。'
     await refreshAfterMutation()
   } catch (reason) {
     actionError.value = errorCopy(reason)
@@ -569,28 +605,36 @@ function relatedPageLabel(page: PlatformRow): string {
   return rowText(page, 'name_zh', rowText(page, 'page_code', '页面'))
 }
 
+watch(() => props.relatedPage?.code, () => {
+  page.value = 1
+  rows.value = []
+  detail.value = null
+  roleOpen.value = false
+})
+watch([() => props.relatedPage?.code, () => props.relatedPage?.catalogVersion, () => props.refreshKey], () => {
+  void load()
+})
+onUnmounted(() => { listRequest++ })
 onMounted(load)
 </script>
 
 <template>
-  <PageShell
-    data-testid="system-permissions-page"
-    title="权限管理"
-    description="管理数据库发布的权限元数据、生命周期和页面关系。真实能力编码、API、数据范围和字段上限由代码注册表维护。"
-    :state="loading ? 'loading' : 'ready'"
-    @retry="load"
-  >
-    <template #actions>
-      <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
-      <el-button
-        v-if="canCreate"
-        type="primary"
-        data-testid="system-permissions-create"
-        @click="openCreatePermission"
-      >
-        新增权限
-      </el-button>
-    </template>
+  <section data-testid="system-permissions-page" class="panel workbench-section" :aria-busy="loading">
+    <header class="workbench-section__header">
+      <h2 class="panel__title">{{ props.relatedPage ? `${props.relatedPage.name} · 关联权限` : '权限目录' }}</h2>
+      <div class="permission-actions">
+        <el-button v-if="props.relatedPage" plain @click="emit('clear-related-page')">{{ props.canViewAll === false ? '关闭关联权限' : '查看全部权限' }}</el-button>
+        <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
+        <el-button
+          v-if="canCreate && compiledPermissionResources.length > 0"
+          type="primary"
+          data-testid="system-permissions-create"
+          @click="openCreatePermission"
+        >
+          新增权限
+        </el-button>
+      </div>
+    </header>
 
     <section v-if="forbidden" class="panel" data-testid="system-permissions-forbidden">
       <div class="panel__body">
@@ -717,13 +761,13 @@ onMounted(load)
               详情
             </el-button>
             <el-button
-              v-if="canUpdate"
+              v-if="canUpdate || canBindPage"
               link
               size="small"
-              :data-testid="`permission-edit-${row.code}`"
+              :data-testid="`${canUpdate ? 'permission-edit' : 'permission-move'}-${row.code}`"
               @click="openEdit(row)"
             >
-              编辑
+              {{ canUpdate ? '编辑' : '调整归属' }}
             </el-button>
             <el-button
               v-if="canBindPage"
@@ -834,13 +878,16 @@ onMounted(load)
       v-model="editOpen"
       :permission="editTarget"
       :saving="editSaving"
+      :can-bind-page="canBindPage"
+      :can-edit-metadata="canUpdate"
       @save="saveEdit"
+      @relations-saved="refreshAfterMutation"
     />
 
-    <el-dialog
+    <FormDialog
       v-model="bindPageOpen"
       title="选择需要打开的页面"
-      width="min(560px, calc(100vw - 32px))"
+      size="md"
       data-testid="permission-bind-page-dialog"
     >
       <p v-if="bindPageError" role="alert" class="inline-error">加载页面目录失败。</p>
@@ -872,7 +919,7 @@ onMounted(load)
           打开页面权限
         </el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
     <PagePermissionDrawer
       v-model="permissionDrawerOpen"
@@ -882,10 +929,10 @@ onMounted(load)
       @saved="refreshAfterMutation"
     />
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingRetire !== null"
       title="停用权限资源"
-      width="min(480px, calc(100vw - 32px))"
+      size="sm"
       data-testid="permission-retire-dialog"
       @update:model-value="(open: boolean) => { if (!open) pendingRetire = null }"
     >
@@ -894,12 +941,12 @@ onMounted(load)
         <el-button @click="pendingRetire = null">取消</el-button>
         <el-button type="danger" data-testid="permission-confirm-retire" @click="confirmRetire">确认停用</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingDelete !== null"
       title="删除权限草稿"
-      width="min(480px, calc(100vw - 32px))"
+      size="sm"
       data-testid="permission-delete-dialog"
       @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
     >
@@ -910,9 +957,9 @@ onMounted(load)
           <el-button type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
         </ActionGate>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="roleOpen" title="关联角色与用户" width="min(640px, calc(100vw - 32px))" data-testid="permission-role-dialog">
+    <FormDialog v-model="roleOpen" title="关联角色与用户" size="md" data-testid="permission-role-dialog">
       <div v-if="roleTarget" class="permission-roles">
         <p>该权限影响 {{ roleTarget.role_count }} 个角色、{{ rowText(roleTarget, 'user_count', '0') }} 个用户。</p>
         <ul v-if="stringArray(roleTarget.role_codes).length > 0" data-testid="permission-role-list" class="permission-roles__list">
@@ -923,8 +970,8 @@ onMounted(load)
       <template #footer>
         <el-button @click="roleOpen = false">关闭</el-button>
       </template>
-    </el-dialog>
-  </PageShell>
+    </FormDialog>
+  </section>
 </template>
 
 <style scoped>
@@ -932,6 +979,20 @@ onMounted(load)
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--v25-space-1);
+}
+
+.workbench-section {
+  padding: var(--v25-space-4);
+  min-width: 0;
+}
+
+.workbench-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v25-space-2);
+  margin-bottom: var(--v25-space-3);
 }
 
 .relation-tags {

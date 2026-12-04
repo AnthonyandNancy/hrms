@@ -17,6 +17,7 @@ const props = withDefaults(
     fieldErrors?: Record<string, string> | null
     confirmText?: string
     cancelText?: string
+    closeOnClickModal?: boolean
   }>(),
   {
     confirmLoading: false,
@@ -26,6 +27,7 @@ const props = withDefaults(
     fieldErrors: null,
     confirmText: '保存',
     cancelText: '取消',
+    closeOnClickModal: true,
   },
 )
 
@@ -39,7 +41,6 @@ const emit = defineEmits<{
 const dirtyConfirmOpen = ref(false)
 const bodyRef = ref<HTMLElement | null>(null)
 const returnFocus = ref<HTMLElement | null>(null)
-let closeAccepted = false
 const dialogWidth = computed(() => {
   if (props.size === 'sm') return 'min(480px, calc(100vw - 32px))'
   if (props.size === 'lg') return 'min(800px, calc(100vw - 32px))'
@@ -47,33 +48,27 @@ const dialogWidth = computed(() => {
 })
 const errorEntries = computed(() => Object.entries(props.fieldErrors ?? {}).filter(([, message]) => message !== ''))
 
+// The parent owns visibility. Accept through the model so every user action takes the same path.
 function requestClose(done?: () => void): void {
-  if (props.confirmLoading) return
+  if (!props.modelValue || props.confirmLoading || dirtyConfirmOpen.value) return
   if (props.dirty) {
     dirtyConfirmOpen.value = true
     emit('close-request')
     return
   }
-  closeAccepted = true
   emit('update:modelValue', false)
   done?.()
 }
 
-function handleCloseEvent(): void {
-  if (closeAccepted) {
-    closeAccepted = false
-    return
-  }
-  requestClose()
-}
-
 function discardAndClose(): void {
-  dirtyConfirmOpen.value = false
+  if (!props.modelValue || props.confirmLoading || !dirtyConfirmOpen.value) return
+  keepEditing()
   emit('update:modelValue', false)
 }
 
-function keepEditing(): void {
+function keepEditing(done?: () => void): void {
   dirtyConfirmOpen.value = false
+  if (typeof done === 'function') done()
 }
 
 function focusBody(): void {
@@ -83,7 +78,10 @@ function focusBody(): void {
 watch(
   () => props.modelValue,
   (open) => {
-    if (!open) return
+    if (!open) {
+      keepEditing()
+      return
+    }
     const active = document.activeElement
     returnFocus.value = active instanceof HTMLElement && active !== document.body ? active : null
   },
@@ -91,6 +89,7 @@ watch(
 )
 
 function restoreFocus(): void {
+  if (props.modelValue) return
   const target = returnFocus.value
   returnFocus.value = null
   if (target?.isConnected) target.focus({ preventScroll: true })
@@ -107,13 +106,12 @@ onBeforeUnmount(() => {
     :model-value="props.modelValue"
     :title="props.title"
     :width="dialogWidth"
-    :close-on-click-modal="!props.confirmLoading"
+    :close-on-click-modal="props.closeOnClickModal && !props.confirmLoading"
     :close-on-press-escape="!props.confirmLoading"
     :show-close="!props.confirmLoading"
     :before-close="requestClose"
     class="form-dialog"
     @open="focusBody"
-    @close="handleCloseEvent"
     @closed="restoreFocus"
   >
     <div ref="bodyRef" class="form-dialog__body">
@@ -148,17 +146,17 @@ onBeforeUnmount(() => {
   </ElDialog>
 
   <el-dialog
-    v-model="dirtyConfirmOpen"
+    :model-value="dirtyConfirmOpen"
+    :before-close="keepEditing"
     title="放弃未保存的修改？"
     width="min(420px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     append-to-body
-    @closed="keepEditing"
   >
     <p>当前表单有未保存内容。关闭后这些内容会丢失。</p>
     <template #footer>
       <el-button @click="keepEditing">继续编辑</el-button>
-      <el-button type="danger" @click="discardAndClose">放弃并关闭</el-button>
+      <el-button type="danger" :disabled="props.confirmLoading" @click="discardAndClose">放弃并关闭</el-button>
     </template>
   </el-dialog>
 </template>

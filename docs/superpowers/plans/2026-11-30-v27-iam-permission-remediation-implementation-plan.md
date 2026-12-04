@@ -2,7 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 按已确认的 V2.7 专项，把代码拥有的页面/权限目录升级为“代码注册合同 + 数据库运行态发布目录”，完成页面管理、权限管理、角色管理、用户角色绑定四个独立入口，并让菜单、页面访问、动作、API、数据范围、字段和旧会话由同一授权投影即时生效。
+**Goal:** 按已确认的 V2.7 专项，把代码拥有的页面/权限目录升级为“代码注册合同 + 数据库运行态发布目录”，支持页面与权限、角色管理和用户角色绑定，并让菜单、页面访问、动作、API、数据范围、字段和旧会话由同一授权投影即时生效。
+
+**UI 决策接续（2026-12-04）** 侧栏、工作区、角色授权及用户预览的交互以[系统管理工作台实施计划](2026-12-04-v27-system-management-workbench-implementation-plan.md)为准。页面与权限的两个原路径保留各自的准入及动作身份。侧栏至多显示一个「页面与权限」入口。角色授权在单树中准备待保存的页面、必需查看能力和动作，服务端继续分别判定页面准入、菜单显示、动作、范围和字段档位。[ADR-0042](../../adr/0042-v27-iam-resource-catalog-and-role-governance.md) · [ADR-0045](../../adr/0045-iam-catalog-publication-transaction-lock.md)
 
 **Architecture:** 保留 Laravel 模块化单体、现有七种 anchor、P0-P3 字段档位、`CapabilityAuthorizer`、`RequireCapability`、`AuthorizationSnapshot` 和 Vue 3 + Element Plus。代码继续拥有可执行路由/组件/API/动作及范围/字段上限；数据库只拥有已发布的中文元数据、启停状态、合法页面动作关系和角色/用户授权。运行时只读取一份数据库发布目录和一份当前授权投影，旧 code-owned 页面目录与 `menu_overrides` 不再作为第二套授权真相。
 
@@ -35,13 +37,13 @@
 ### 1.1 本次修改目标
 
 1. **页面管理 `/system/pages`**：支持目录/页面/详情/系统节点的数据库发布、编辑展示元数据、发布/停用/归档、注册资源选择、页面动作关系和影响预览；运行时页面、菜单、路由都以发布目录为准。
-2. **权限管理 `/system/permissions`**：新增独立入口，展示数据库能力元数据、真实实现/API、关联页面、授权角色、风险及启停状态；能力代码/API/范围/字段上限仍由代码合同限制。
+2. **权限管理 `/system/permissions`**：原路径进入「页面与权限」工作区，展示数据库能力元数据、真实实现/API、关联页面、授权角色、风险及启停状态；能力代码/API/范围/字段上限仍由代码合同限制。
 3. **角色管理 `/system/roles`**：主页面改为标准角色列表；新增空角色、编辑普通预设、复制、停用、归档、授权抽屉和成员抽屉；仅 `SUPER_ADMIN` 受保护。
 4. **用户管理 `/system/users`**：保留账号 CRUD，新增独立用户角色绑定实例、逐绑定范围/有效期/参数、全量原子保存、角色侧成员维护和有效权限预览。
 5. **统一授权求值**：菜单、可访问页面、页面动作、API、查询范围、导出/下载、队列/审批角色消费者使用当前 `auth_version`、当前角色状态和同一权限投影；菜单隐藏与页面停用严格区分。
 6. **真实能力拆分**：按 `05_147动作权限与API逐项审计.csv`、OpenAPI 和真实按钮，拆分可独立授权的动作能力；同一 API/同一业务动作可共享能力，不同业务动作不再共用假独立按钮。
 7. **I2/I3 影响收口**：正确迁移旧 capability、角色、用户绑定和 menu override；保留用户、员工、业务历史、审计和稳定 role_code；旧写路径退役或委托同一服务。
-8. **UI 最小闭环**：四个 IAM 入口使用既有 V2.6 UI 原语；表格固定布局、数值列宽、固定操作列、内部横滚；角色授权使用宽抽屉；组织/案例/工资批次使用业务选择器。
+8. **UI 最小闭环**：IAM 页面使用既有 V2.6 UI 原语；表格固定布局、数值列宽、固定操作列、内部横滚；角色授权使用宽抽屉；组织/案例/工资批次使用业务选择器。
 
 ### 1.2 不包含内容
 
@@ -1435,7 +1437,7 @@ pnpm lint
 
 #### Reason
 
-V2.7 要求页面与权限两个独立入口，且页面增删不能靠手工 SQL、不能继续用菜单覆盖或前端硬编码目录。
+V2.7 保留页面与权限的独立运行时身份。两个深链共用工作区，侧栏入口按授权投影择一。页面维护使用现有版本化 API 和已发布目录。 [工作台实施计划 Step 4](2026-12-04-v27-system-management-workbench-implementation-plan.md#step-4)
 
 #### Risk
 
@@ -1511,11 +1513,10 @@ pnpm lint
 - `RoleAuthorizationDrawer`：
   - FormDrawer `xl`，固定头部/底部。
   - 顶部角色摘要 + catalog/version。
-  - 左侧页面树 `RolePageTree`（ElTree/标准复选框，业务模块默认折叠，支持搜索；父目录仅控制选择子资源，不自动授权），右侧当前页面动作表。
-  - 动作表按查看/维护/审核/导入导出分类；全选当前页默认排除高风险；高风险需显式确认。
-  - 每行范围/字段折叠编辑，组织使用 DepartmentPicker，CASE/PAYROLL_RUN 使用新对象选择器；允许同能力多 anchor 行。
+  - `RolePageTree` 使用可搜索的目录 → 页面 → 动作树。选中页面准备页面和必需查看能力，选中动作一并准备所属页面及查看能力，目录按后代派生勾选状态。高风险动作需显式确认。
+  - 在对应节点内编辑范围与字段。组织使用 DepartmentPicker，CASE/PAYROLL_RUN 使用业务对象选择器，允许同能力多 anchor 行。 [工作台实施计划 Step 3](2026-12-04-v27-system-management-workbench-implementation-plan.md#step-3)
   - 共享 capability 标注共享页面；取消页面展示依赖和受影响 actions；保存前 diff、受影响用户数、冲突 409。
-  - 保存 payload 使用 Step 9 接口字段；关闭/导航提醒；失败保持输入。
+  - 保存 payload 使用 Step 9 接口字段；脏表单每次关闭请求只确认一次；继续编辑或失败时保留输入。
 - `RoleMembersDrawer`：
   - 只展示用户账号，不展示员工档案列表。
   - 用户摘要、角色筛选、当前绑定表（用户名、范围、有效期、状态、授予人）。

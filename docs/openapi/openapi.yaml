@@ -3693,10 +3693,24 @@ components:
         message: { type: string }
         data:
           type: object
-          required: [pages, read_only, catalog_version]
+          required: [pages, directories, assignable_page_codes, read_only, catalog_version]
           properties:
             read_only: { type: boolean, const: true }
             catalog_version: { type: integer, minimum: 0 }
+            directories:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [page_code, parent_code, name_zh, sort_order]
+                properties:
+                  page_code: { type: string }
+                  parent_code: { type: [string, 'null'] }
+                  name_zh: { type: string }
+                  sort_order: { type: integer }
+            assignable_page_codes:
+              type: array
+              items: { type: string }
             pages:
               type: array
               items:
@@ -3706,13 +3720,14 @@ components:
                   page_code: { type: string }
                   path: { type: string }
                   required_capability: { type: string }
+                  parent_code: { type: [string, 'null'] }
+                  detail_of: { type: [string, 'null'] }
+                  sort_order: { type: integer }
                   menu_group: { type: string }
                   menu_label: { type: string }
                   actions:
                     type: array
-                    items:
-                      type: object
-                      additionalProperties: true
+                    items: { type: string }
             action_definitions:
               type: object
               additionalProperties:
@@ -4012,10 +4027,25 @@ components:
           description: Included when the permission detail request specifies include=page_options.
           items:
             type: object
-            required: [page_code, name_zh]
+            required: [page_code, name_zh, read_capability, version, state, published, actions]
             properties:
               page_code: { type: string }
               name_zh: { type: string }
+              read_capability: { type: string }
+              version: { type: [integer, 'null'], minimum: 1 }
+              state: { type: [string, 'null'] }
+              published: { type: boolean }
+              actions:
+                type: array
+                items:
+                  type: object
+                  required: [action_key, api, capability_code, state, label]
+                  properties:
+                    action_key: { type: string }
+                    api: { type: string }
+                    capability_code: { type: string }
+                    state: { type: [string, 'null'] }
+                    label: { type: string }
         code: { type: string }
         name_zh: { type: string }
         name: { type: string }
@@ -4234,8 +4264,47 @@ components:
                 orphan_removal:
                   type: object
                   additionalProperties: true
+                move:
+                  $ref: "#/components/schemas/PagePermissionMoveImpact"
                 catalog_version: { type: integer, minimum: 0 }
                 version: { type: integer, minimum: 1 }
+    PagePermissionMoveSource:
+      type: object
+      additionalProperties: false
+      required: [page_code, action_key, expected_version, target_action_key]
+      properties:
+        page_code: { type: string, maxLength: 160 }
+        action_key: { type: string, maxLength: 120 }
+        expected_version: { type: integer, minimum: 1 }
+        target_action_key: { type: string, maxLength: 120 }
+    PagePermissionMoveRelation:
+      type: object
+      required: [page_code, action_key, capability_code, api, page_version, from_state, to_state]
+      properties:
+        page_code: { type: string }
+        action_key: { type: string }
+        capability_code: { type: string }
+        api: { type: string }
+        page_version: { type: integer, minimum: 1 }
+        from_state: { type: [string, 'null'] }
+        to_state: { type: string, enum: [ACTIVE, RETIRED] }
+    PagePermissionMoveImpact:
+      type: object
+      required: [source, target]
+      properties:
+        source:
+          $ref: "#/components/schemas/PagePermissionMoveRelation"
+        target:
+          $ref: "#/components/schemas/PagePermissionMoveRelation"
+    PagePermissionActionInput:
+      type: object
+      required: [action_key, capability_code]
+      additionalProperties: false
+      properties:
+        action_key: { type: string, maxLength: 120 }
+        capability_code: { type: string, maxLength: 120 }
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        state: { type: string, enum: [ACTIVE, RETIRED] }
     PagePermissionReplaceRequest:
       type: object
       required: [expected_version, catalog_version, read_capability, actions, reason]
@@ -4248,22 +4317,32 @@ components:
           type: array
           maxItems: 160
           items:
-            type: object
-            required: [action_key, capability_code]
-            additionalProperties: false
-            properties:
-              action_key: { type: string, maxLength: 120 }
-              capability_code: { type: string, maxLength: 120 }
-              sort_order: { type: integer, minimum: 0, maximum: 100000 }
-              state: { type: string, enum: [ACTIVE, RETIRED] }
+            $ref: "#/components/schemas/PagePermissionActionInput"
         reason: { type: string, minLength: 3, maxLength: 255 }
         confirm_remove_orphans: { type: boolean, default: false }
+        move_from:
+          $ref: "#/components/schemas/PagePermissionMoveSource"
+        confirm_move:
+          type: boolean
+          default: false
+          description: Must be true to commit a move after reviewing its impact.
     AuthorizationPreviewRequest:
       type: object
       required: [change_type]
       properties:
         change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
         catalog_version: { type: integer, minimum: 0 }
+        expected_version: { type: integer, minimum: 1, description: Target page version required for a move preview. }
+        read_capability: { type: string, maxLength: 120, description: Compiled target read capability required for a move preview. }
+        actions:
+          type: array
+          maxItems: 160
+          description: Final target relations required for a move preview.
+          items:
+            $ref: "#/components/schemas/PagePermissionActionInput"
+        confirm_remove_orphans: { type: boolean, default: false }
+        move_from:
+          $ref: "#/components/schemas/PagePermissionMoveSource"
         target: { type: [object, 'null'], additionalProperties: true }
         proposed:
           type: [object, 'null']
@@ -4291,7 +4370,12 @@ components:
               properties:
                 change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER] }
                 target: { type: object, additionalProperties: true }
-                diff: { type: object, additionalProperties: true }
+                diff:
+                  type: object
+                  additionalProperties: true
+                  properties:
+                    move:
+                      $ref: "#/components/schemas/PagePermissionMoveImpact"
                 scope_delta:
                   type: array
                   items: { type: object, additionalProperties: true }
@@ -22692,6 +22776,9 @@ paths:
         capability_code. Adding a relation never grants any role. Removing the
         final use of a page-owned capability requires explicit confirmation
         before orphaned role grants are removed and affected users are rebuilt.
+        A move transfers the same compiled API and capability between published
+        pages atomically. Stale page or catalog versions conflict. A move that
+        would leave a role without an owning page is blocked.
       parameters:
         - name: pageCode
           in: path
@@ -22736,6 +22823,8 @@ paths:
         Returns the proposed diff, scope/field deltas, affected roles/users and
         blocker list without writing any business table, bumping auth_version
         or publishing a catalog revision.
+        A PAGE move preview additionally requires the page bind capability and
+        accepts source and target versions and the proposed target relations.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
       requestBody:

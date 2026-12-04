@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BusinessField from '@/shared/ui/BusinessField.vue'
+import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
@@ -34,6 +35,7 @@ export type RoleChoice = {
   parameter_error?: string
 }
 type DraftBinding = {
+  renderKey: string
   binding_id?: string
   role_code: string
   role_name?: string | null
@@ -67,6 +69,7 @@ const submitting = ref(false)
 const loading = ref(false)
 const loadFailed = ref(false)
 let requestGeneration = 0
+let nextDraftKey = 0
 const todayUtc = new Date().toISOString().slice(0, 10)
 function formatStrictDate(value: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : ''
@@ -162,6 +165,7 @@ function toDraft(row: UserRoleRow): DraftBinding {
   const validFromInput = row.valid_from ? formatStrictDate(row.valid_from) : todayUtc
   const validToInput = row.valid_to ? formatStrictDate(row.valid_to) : null
   return {
+    renderKey: row.binding_id ?? bindingSnapshotKey(row),
     ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
     role_name: row.role_name,
     parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })),
@@ -234,7 +238,7 @@ function addBinding(code: string): void {
   const role = props.roleChoices.find((item) => item.code === code)
   if (submitting.value || loading.value || loadFailed.value || !role || role.parameter_error) return
   const parameters = role.parameters.map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
-  draft.value.push({ role_code: code, parameters, valid_from: todayUtc, valid_to: null })
+  draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, parameters, valid_from: todayUtc, valid_to: null })
   selectedAnchors.value.push(parameters.map(() => null))
 }
 function removeBinding(index: number): void {
@@ -331,19 +335,22 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" :confirm-loading="submitting" :confirm-disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null" @update:model-value="close" @confirm="save">
+  <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" size="lg" :confirm-loading="submitting" :confirm-disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null" @update:model-value="close" @confirm="save">
     <div class="user-role-drawer" data-testid="user-role-drawer">
-      <p class="muted">账号：{{ displayName || props.username }} <span v-if="loading">· 正在读取授权…</span></p>
+      <p v-if="loading" class="muted">正在读取授权…</p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>
       <section>
         <h3 class="section-title">当前角色绑定</h3>
         <p class="muted small">有效期使用服务器 UTC 日历日期；截止日期为不包含的次日边界。</p>
         <el-button v-if="loadFailed" text size="small" data-testid="role-retry" @click="loadBindings">刷新授权</el-button>
-        <p v-if="!loadFailed && draft.length === 0" class="muted">该用户尚未分配角色。</p>
-        <ul v-else-if="!loadFailed" class="role-list">
-          <li v-for="(binding, index) in draft" :key="binding.binding_id ?? `new-${index}`" class="role-list__item" :data-testid="'role-binding-row'">
-            <div class="binding-fields">
-              <strong>{{ roleLabel(binding.role_code, binding.role_name) }}</strong><span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
+        <p v-if="!loading && !loadFailed && draft.length === 0" class="muted">该用户尚未分配角色。</p>
+        <ul v-else-if="!loading && !loadFailed" class="role-list">
+          <li v-for="(binding, index) in draft" :key="binding.renderKey" class="role-list__item binding-card" data-testid="role-binding-row">
+            <div class="binding-heading">
+              <strong>{{ roleLabel(binding.role_code, binding.role_name) }}</strong>
+              <span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
+            </div>
+            <BusinessForm :model="binding" :columns="2" label-position="top" :disabled="submitting">
               <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
                 <div v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><DepartmentPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
                 <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field">
@@ -360,17 +367,24 @@ async function save(): Promise<void> {
                 </div>
                 <div v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><PayrollRunPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
               </template>
-              <BusinessField label="有效期起（UTC 日期）" :prop="`valid_from_${index}`"><el-input v-model="binding.valid_from" type="date" :data-testid="`binding-from-${index}`" /></BusinessField>
-              <BusinessField label="有效期止（UTC 日期，不含）" :prop="`valid_to_${index}`"><el-input v-model="binding.valid_to" type="date" :data-testid="`binding-to-${index}`" /></BusinessField>
-            </div>
-            <el-button v-if="binding.binding_id" text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">撤销此绑定</el-button>
-            <el-button v-else text type="danger" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">移除此项</el-button>
+              <BusinessField label="有效期起（UTC 日期）" prop="valid_from"><BusinessDatePicker v-model="binding.valid_from" :data-testid="`binding-from-${index}`" /></BusinessField>
+              <BusinessField label="有效期止（UTC 日期，不含）" prop="valid_to">
+                <BusinessDatePicker
+                  :model-value="binding.valid_to ?? ''"
+                  :data-testid="`binding-to-${index}`"
+                  @update:model-value="binding.valid_to = $event || null"
+                />
+              </BusinessField>
+            </BusinessForm>
+            <el-button text type="danger" :disabled="submitting" :data-testid="`binding-remove-${index}`" @click="removeBinding(index)">
+              {{ binding.binding_id ? '撤销此绑定' : '移除此项' }}
+            </el-button>
           </li>
         </ul>
       </section>
       <section data-testid="role-diff">
         <h3 class="section-title">变更差异</h3>
-        <p>新增（{{ added.length }}）<span v-for="item in added" :key="item.role_code" class="diff-add">+ {{ roleLabel(item.role_code, item.role_name) }}</span></p>
+        <p>新增（{{ added.length }}）<span v-for="item in added" :key="item.renderKey" class="diff-add">+ {{ roleLabel(item.role_code, item.role_name) }}</span></p>
         <p>移除（{{ removed.length }}）<span v-for="item in removed" :key="item.binding_id" class="diff-remove">- {{ roleLabel(item.role_code, item.role_name) }}</span></p>
       </section>
       <section>
@@ -386,5 +400,47 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.user-role-drawer{display:flex;flex-direction:column;gap:18px}.role-list{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}.role-list__item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--el-border-color-lighter)}.binding-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;flex:1;min-width:0}.binding-fields strong{grid-column:1/-1}.binding-anchor-field{display:flex;flex-direction:column;gap:6px;min-width:0}.binding-anchor-field__label{font-size:13px;font-weight:600;color:var(--el-text-color-regular)}.muted.small{font-size:12px;color:var(--el-text-color-secondary)}
+.user-role-drawer,
+.role-list,
+.binding-anchor-field,
+.binding-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.user-role-drawer { gap: 20px; }
+.role-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.role-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.binding-card {
+  display: grid;
+  gap: 12px;
+  justify-content: stretch;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
+}
+.binding-card > .el-button { justify-self: start; }
+.binding-heading { gap: 4px; overflow-wrap: anywhere; }
+.binding-anchor-field__label {
+  font-size: var(--el-font-size-base);
+  font-weight: 600;
+  color: var(--el-text-color-regular);
+}
+.diff-add,
+.diff-remove { margin-inline-start: 8px; }
+.muted.small { font-size: var(--el-font-size-small); }
 </style>

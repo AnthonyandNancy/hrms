@@ -77,6 +77,8 @@ describe('UserPermissionPreview effective grant details', () => {
     expect(rows[1]?.text()).toContain('P2 敏感')
     expect(rows[1]?.text()).toContain('2026-02-01 至 2026-12-31')
     expect(wrapper.text()).toContain('有效授权明细')
+    expect(wrapper.get('[data-testid="permission-preview-counts"]').text()).toContain('1 项能力')
+    expect(wrapper.get('[data-testid="permission-preview-counts"]').text()).toContain('2 条授权')
     wrapper.unmount()
   })
 })

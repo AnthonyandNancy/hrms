@@ -1922,10 +1922,11 @@ final class V27CatalogSyncTest extends TestCase
         $this->artisan('iam:sync-catalog', ['--reason' => 'seed baseline'])->assertExitCode(0);
 
         $this->artisan('iam:seed-role-presets')
-            ->expectsOutputToContain('created=13 skipped=0')
+            ->expectsOutputToContain('created=14 skipped=0')
             ->assertExitCode(0);
 
-        $this->assertSame(13, Role::query()->count(), 'SUPER_ADMIN plus twelve ordinary presets; EMPLOYEE is not auto-created.');
+        $this->assertSame(14, Role::query()->count(), 'SUPER_ADMIN plus thirteen ordinary presets; EMPLOYEE is not auto-created.');
+        $this->assertDatabaseHas('roles', ['code' => 'ONBOARDING_CLERK']);
         $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
         $this->assertSame(1, Role::query()->where('kind', 'PROTECTED')->count());
         $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->where('kind', 'PROTECTED')->where('status', 'ACTIVE')->count());
@@ -2011,7 +2012,7 @@ final class V27CatalogSyncTest extends TestCase
             ->expectsOutputToContain('skipped')
             ->assertExitCode(0);
 
-        $this->assertSame(13, Role::query()->count());
+        $this->assertSame(14, Role::query()->count());
         $this->assertSame(1, Role::query()->where('code', 'SUPER_ADMIN')->count());
         $this->assertSame(
             IamPage::query()

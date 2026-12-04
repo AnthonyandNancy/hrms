@@ -35,7 +35,61 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $this->assertContains('hr-employees', $codes);
         $this->assertContains('system-roles', $codes);
         $this->assertContains('system-pages', $codes);
+        $this->assertSame($codes, array_keys($data['action_definitions']));
         $this->assertSame(2, $data['catalog_version']);
+    }
+
+    public function test_catalog_returns_published_directory_hierarchy(): void
+    {
+        [, $headers] = $this->viewer(true);
+        $root = $this->createDirectory('synthetic-root', '合成根目录', 31);
+        $child = $this->createDirectory('synthetic-child', '合成子目录', 47, $root);
+        $draft = $this->createDirectory('synthetic-draft', '合成草稿目录', 53, $root, 'DRAFT');
+        $this->createDirectory('synthetic-under-draft', '合成草稿下子目录', 59, $draft);
+        IamPage::query()->where('page_code', 'hr-employees')->update(['parent_id' => $child->id]);
+
+        $data = $this->getJson('/v1/pages/catalog', $headers)->assertOk()
+            ->assertJsonIsArray('data.directories')->json('data');
+
+        $directories = array_column($data['directories'], null, 'page_code');
+        $this->assertSame([
+            'page_code' => 'synthetic-root',
+            'parent_code' => null,
+            'name_zh' => '合成根目录',
+            'sort_order' => 31,
+        ], $directories['synthetic-root']);
+        $this->assertSame([
+            'page_code' => 'synthetic-child',
+            'parent_code' => 'synthetic-root',
+            'name_zh' => '合成子目录',
+            'sort_order' => 47,
+        ], $directories['synthetic-child']);
+        $this->assertArrayNotHasKey('synthetic-draft', $directories);
+        $this->assertArrayNotHasKey('synthetic-under-draft', $directories);
+
+        $pages = array_column($data['pages'], null, 'page_code');
+        $this->assertSame('synthetic-child', $pages['hr-employees']['parent_code']);
+        $this->assertArrayNotHasKey('synthetic-child', $pages);
+        $this->assertNotContains('synthetic-child', $data['assignable_page_codes']);
+    }
+
+    public function test_catalog_assignable_codes_include_hidden_and_detail_pages_and_exclude_base_pages(): void
+    {
+        [, $headers] = $this->viewer(true);
+        IamPage::query()->where('page_code', 'hr-employees')->update(['menu_visible' => false]);
+
+        $data = $this->getJson('/v1/pages/catalog', $headers)->assertOk()
+            ->assertJsonIsArray('data.assignable_page_codes')->json('data');
+
+        $pages = array_column($data['pages'], null, 'page_code');
+        $this->assertFalse($pages['hr-employees']['menu_visible']);
+        $this->assertSame('hr-employees', $pages['employee-detail']['detail_of']);
+        $this->assertContains('hr-employees', $data['assignable_page_codes']);
+        $this->assertContains('employee-detail', $data['assignable_page_codes']);
+        foreach (['login', 'forbidden', 'not-found', 'workspace', 'account'] as $pageCode) {
+            $this->assertArrayHasKey($pageCode, $pages);
+            $this->assertNotContains($pageCode, $data['assignable_page_codes']);
+        }
     }
 
     public function test_catalog_compatibility_alias_omits_draft_and_disabled_pages(): void
@@ -52,6 +106,8 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $this->assertNotContains('system-roles', $codes);
         $this->assertNotContains('system-users', $codes);
         $this->assertContains('system-pages', $codes);
+        $this->assertNotContains('system-roles', $data['assignable_page_codes']);
+        $this->assertNotContains('system-users', $data['assignable_page_codes']);
     }
 
     public function test_catalog_sync_localizes_old_default_names_and_preserves_custom_names(): void
@@ -71,6 +127,19 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         [, $headers] = $this->viewer(false);
 
         $this->getJson('/v1/pages/catalog', $headers)->assertForbidden();
+    }
+
+    private function createDirectory(string $code, string $name, int $sortOrder, ?IamPage $parent = null, string $state = 'ACTIVE'): IamPage
+    {
+        return IamPage::query()->create([
+            'page_code' => $code,
+            'node_type' => 'DIRECTORY',
+            'parent_id' => $parent?->id,
+            'name_zh' => $name,
+            'sort_order' => $sortOrder,
+            'state' => $state,
+            'origin' => IamPage::ORIGIN_MANUAL,
+        ]);
     }
 
     /**

@@ -34,6 +34,7 @@ describe('V1.1 controlled page registry', () => {
     expect(permissions?.path).toBe('/system/permissions')
     expect(permissions?.capability).toBe('iam.permission.read')
     expect(permissions?.actions.map((action) => action.key)).toEqual([
+      'deleteAdminPermissionDraft',
       'system.permissions.activate',
       'system.permissions.bind-page',
       'system.permissions.create',

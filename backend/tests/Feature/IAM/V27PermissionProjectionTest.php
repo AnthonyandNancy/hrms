@@ -108,6 +108,100 @@ final class V27PermissionProjectionTest extends TestCase
         $this->getJson('/v1/employees')->assertOk();
     }
 
+    public function test_workbench_keeps_both_page_and_action_identities_and_selects_a_single_visible_menu(): void
+    {
+        $actions = [
+            'system-pages' => [
+                'system.pages.create' => 'iam.page.create',
+                'system.pages.update' => 'iam.page.update',
+                'system.pages.publish' => 'iam.page.publish',
+                'system.pages.disable' => 'iam.page.disable',
+                'system.pages.delete' => 'iam.page.delete',
+                'system.pages.sync' => 'iam.page.sync',
+                'system.pages.configure-permissions' => 'iam.page.bind-permission',
+            ],
+            'system-permissions' => [
+                'system.permissions.create' => 'iam.permission.create',
+                'system.permissions.update' => 'iam.permission.update',
+                'system.permissions.retire' => 'iam.permission.retire',
+                'system.permissions.activate' => 'iam.permission.activate',
+                'system.permissions.bind-page' => 'iam.page.bind-permission',
+                'deleteAdminPermissionDraft' => 'iam.permission.retire',
+            ],
+        ];
+        $page = IamPage::query()->where('page_code', 'system-pages')->sole();
+        $permission = IamPage::query()->where('page_code', 'system-permissions')->sole();
+        $directory = IamPage::query()->where('node_type', 'DIRECTORY')->whereKeyNot($page->parent_id)->firstOrFail();
+        $permission->forceFill(['parent_id' => $directory->id, 'name_zh' => '合成权限工作区'])->save();
+        $projection = app(\App\Modules\IAM\Authorization\PermissionProjection::class);
+
+        foreach ([[], ['system-pages'], ['system-permissions'], array_keys($actions)] as $index => $pageCodes) {
+            $user = User::factory()->create(['auth_version' => 1]);
+            $role = $this->role('SYNTHETIC_WORKBENCH_'.$index);
+            $assignment = $this->assignRole($user, $role);
+            foreach ($pageCodes as $pageCode) {
+                $this->grantPage($role->code, $pageCode);
+            }
+            foreach (array_unique(['iam.page.read', 'iam.permission.read', ...array_values($actions['system-pages']), ...array_values($actions['system-permissions'])]) as $capability) {
+                $this->bind($user, $capability, AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL, $assignment);
+            }
+
+            $data = $projection->forUser((int) $user->id, 1);
+            $accessible = $this->rowsByPageCode($data['accessible_pages']);
+            $this->assertEqualsCanonicalizing($pageCodes, array_keys(array_intersect_key($accessible, $actions)));
+            foreach ($actions as $pageCode => $keys) {
+                $expected = in_array($pageCode, $pageCodes, true) ? array_keys($keys) : null;
+                $this->assertEqualsCanonicalizing($expected, $data['page_actions'][$pageCode] ?? null);
+            }
+
+            $selected = $pageCodes[0] ?? null;
+            $menus = $this->workbenchMenuPages($data['menus']);
+            $this->assertSame($selected === null ? [] : [$selected], array_column($menus, 'page_code'));
+            if ($selected !== null) {
+                $this->assertSame($selected === 'system-pages' ? '页面与权限' : '合成权限工作区', $menus[0]['label']);
+                $this->assertSame($accessible[$selected]['path'], $data['menus'][0]['path']);
+                $this->assertCount(1, $data['menus']);
+            }
+        }
+
+        $page->forceFill(['name_zh' => '合成页面工作区'])->save();
+        $data = $projection->forUser((int) $user->id, 1);
+        $this->assertSame('合成页面工作区', $this->workbenchMenuPages($data['menus'])[0]['label']);
+
+        $page->forceFill(['menu_visible' => false])->save();
+        $data = $projection->forUser((int) $user->id, 1);
+        $this->assertSame(['system-permissions'], array_column($this->workbenchMenuPages($data['menus']), 'page_code'));
+        $this->assertArrayHasKey('system-pages', $data['page_actions']);
+        $this->assertSame('/system/permissions', $data['menus'][0]['path']);
+
+        $directory->forceFill(['menu_visible' => false])->save();
+        $data = $projection->forUser((int) $user->id, 1);
+        $this->assertSame([], $this->workbenchMenuPages($data['menus']));
+        $this->assertArrayHasKey('system-permissions', $data['page_actions']);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $menus
+     * @return list<array<string, mixed>>
+     */
+    private function workbenchMenuPages(array $menus): array
+    {
+        $result = [];
+        foreach ($menus as $menu) {
+            $children = array_values(array_filter($menu['children'], static fn (array $child): bool => ! isset($child['page_code'])));
+            $result = [...$result, ...$this->workbenchMenuPages($children)];
+            foreach ($menu['pages'] as $page) {
+                if (in_array($page['page_code'], ['system-pages', 'system-permissions'], true)) {
+                    $entries = array_values(array_filter($menu['children'], static fn (array $child): bool => ($child['page_code'] ?? null) === $page['page_code']));
+                    $this->assertSame([$page], $entries);
+                    $result[] = $page;
+                }
+            }
+        }
+
+        return $result;
+    }
+
     public function test_draft_and_disabled_pages_deny_projection_and_resource_api(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);

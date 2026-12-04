@@ -174,7 +174,7 @@ final class PagePermissionCoverageTest extends TestCase
         $assignments = new RolePageAssignmentCatalog;
         $roleCodes = array_map(static fn ($template): string => $template->code, RoleTemplateCatalog::templates());
 
-        $this->assertSame(14, count($assignments->allAssignments()));
+        $this->assertEqualsCanonicalizing($roleCodes, array_keys($assignments->allAssignments()));
 
         foreach ($assignments->allAssignments() as $roleCode => $assignment) {
             $this->assertContains($roleCode, $roleCodes, "Unknown role template {$roleCode}.");

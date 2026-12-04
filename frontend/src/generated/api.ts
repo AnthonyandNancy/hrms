@@ -5134,7 +5134,7 @@ export interface paths {
         get: operations["showPagePermissions"];
         /**
          * Replace page read/action permission relations from the compiled contract
-         * @description Accepts only registered page action_key values and their exact compiled capability_code. Adding a relation never grants any role. Removing the final use of a page-owned capability requires explicit confirmation before orphaned role grants are removed and affected users are rebuilt.
+         * @description Accepts only registered page action_key values and their exact compiled capability_code. Adding a relation never grants any role. Removing the final use of a page-owned capability requires explicit confirmation before orphaned role grants are removed and affected users are rebuilt. A move transfers the same compiled API and capability between published pages atomically. Stale page or catalog versions conflict. A move that would leave a role without an owning page is blocked.
          */
         put: operations["replacePagePermissions"];
         post?: never;
@@ -5155,7 +5155,7 @@ export interface paths {
         put?: never;
         /**
          * Preview page, permission, role or user authorization impact
-         * @description Returns the proposed diff, scope/field deltas, affected roles/users and blocker list without writing any business table, bumping auth_version or publishing a catalog revision.
+         * @description Returns the proposed diff, scope/field deltas, affected roles/users and blocker list without writing any business table, bumping auth_version or publishing a catalog revision. A PAGE move preview additionally requires the page bind capability and accepts source and target versions and the proposed target relations.
          */
         post: operations["previewAuthorizationChange"];
         delete?: never;
@@ -8251,15 +8251,23 @@ export interface components {
                 /** @constant */
                 read_only: true;
                 catalog_version: number;
+                directories: {
+                    page_code: string;
+                    parent_code: string | null;
+                    name_zh: string;
+                    sort_order: number;
+                }[];
+                assignable_page_codes: string[];
                 pages: {
                     page_code: string;
                     path: string;
                     required_capability: string;
+                    parent_code?: string | null;
+                    detail_of?: string | null;
+                    sort_order?: number;
                     menu_group?: string;
                     menu_label?: string;
-                    actions?: {
-                        [key: string]: unknown;
-                    }[];
+                    actions?: string[];
                 }[];
                 action_definitions?: {
                     [key: string]: {
@@ -8451,6 +8459,17 @@ export interface components {
             page_options?: {
                 page_code: string;
                 name_zh: string;
+                read_capability: string;
+                version: number | null;
+                state: string | null;
+                published: boolean;
+                actions: {
+                    action_key: string;
+                    api: string;
+                    capability_code: string;
+                    state: string | null;
+                    label: string;
+                }[];
             }[];
             code: string;
             name_zh: string;
@@ -8618,29 +8637,66 @@ export interface components {
                 orphan_removal?: {
                     [key: string]: unknown;
                 };
+                move?: components["schemas"]["PagePermissionMoveImpact"];
                 catalog_version: number;
                 version: number;
             };
+        };
+        PagePermissionMoveSource: {
+            page_code: string;
+            action_key: string;
+            expected_version: number;
+            target_action_key: string;
+        };
+        PagePermissionMoveRelation: {
+            page_code: string;
+            action_key: string;
+            capability_code: string;
+            api: string;
+            page_version: number;
+            from_state: string | null;
+            /** @enum {string} */
+            to_state: "ACTIVE" | "RETIRED";
+        };
+        PagePermissionMoveImpact: {
+            source: components["schemas"]["PagePermissionMoveRelation"];
+            target: components["schemas"]["PagePermissionMoveRelation"];
+        };
+        PagePermissionActionInput: {
+            action_key: string;
+            capability_code: string;
+            sort_order?: number;
+            /** @enum {string} */
+            state?: "ACTIVE" | "RETIRED";
         };
         PagePermissionReplaceRequest: {
             expected_version: number;
             catalog_version: number;
             read_capability: string;
-            actions: {
-                action_key: string;
-                capability_code: string;
-                sort_order?: number;
-                /** @enum {string} */
-                state?: "ACTIVE" | "RETIRED";
-            }[];
+            actions: components["schemas"]["PagePermissionActionInput"][];
             reason: string;
             /** @default false */
             confirm_remove_orphans: boolean;
+            move_from?: components["schemas"]["PagePermissionMoveSource"];
+            /**
+             * @description Must be true to commit a move after reviewing its impact.
+             * @default false
+             */
+            confirm_move: boolean;
         };
         AuthorizationPreviewRequest: {
             /** @enum {string} */
             change_type: "PAGE" | "PERMISSION" | "ROLE" | "USER" | "page" | "permission" | "role" | "user";
             catalog_version?: number;
+            /** @description Target page version required for a move preview. */
+            expected_version?: number;
+            /** @description Compiled target read capability required for a move preview. */
+            read_capability?: string;
+            /** @description Final target relations required for a move preview. */
+            actions?: components["schemas"]["PagePermissionActionInput"][];
+            /** @default false */
+            confirm_remove_orphans: boolean;
+            move_from?: components["schemas"]["PagePermissionMoveSource"];
             target?: {
                 [key: string]: unknown;
             } | null;
@@ -8664,6 +8720,8 @@ export interface components {
                     [key: string]: unknown;
                 };
                 diff: {
+                    move?: components["schemas"]["PagePermissionMoveImpact"];
+                } & {
                     [key: string]: unknown;
                 };
                 scope_delta: {

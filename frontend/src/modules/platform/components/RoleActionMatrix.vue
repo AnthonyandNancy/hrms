@@ -9,9 +9,15 @@ export type RoleActionDefinition = {
   label?: string
   api?: string
   state?: string
+  risk?: string
   sort_order?: number
 }
 export type RoleActionRisk = 'privileged' | 'unknown' | 'normal'
+function roleActionRisk(risk?: string): RoleActionRisk {
+  const normalized = risk?.trim().toLowerCase() ?? ''
+  if (PRIVILEGED_RISKS.has(normalized)) return 'privileged'
+  return NORMAL_RISKS.has(normalized) ? 'normal' : 'unknown'
+}
 const props = defineProps<{ pageCode: string; actions?: RoleActionDefinition[]; selectedCapabilities?: string[]; grants: RoleActionGrant[]; capabilities: RoleActionCapability[]; disabled?: boolean }>()
 const emit = defineEmits<{ toggle: [action: RoleActionDefinition, checked: boolean, pageCode: string] }>()
 const PRIVILEGED_RISKS = new Set(['high', 'critical', 'high_risk', 'p0', 'p1'])
@@ -22,11 +28,7 @@ const rows = computed<RoleActionDefinition[]>(() => (props.actions ?? [])
 const capabilityByCode = computed(() => new Map(props.capabilities.map((row) => [row.code, row])))
 function countOf(code: string): number { return props.grants.filter((grant) => grant.capability === code).length }
 function riskStateOf(code: string): RoleActionRisk {
-  const risk = capabilityByCode.value.get(code)?.risk
-  if (typeof risk !== 'string') return 'unknown'
-  const normalized = risk.trim().toLowerCase()
-  if (PRIVILEGED_RISKS.has(normalized)) return 'privileged'
-  return NORMAL_RISKS.has(normalized) ? 'normal' : 'unknown'
+  return roleActionRisk(capabilityByCode.value.get(code)?.risk)
 }
 function riskLabelOf(code: string): string {
   const state = riskStateOf(code)

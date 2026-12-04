@@ -41,6 +41,9 @@ const membersOpen = ref(false)
 const query = reactive({ keyword: '', status: '', kind: '' })
 const filters = reactive({ keyword: '', status: '', kind: '' })
 const form = reactive({ code: '', name: '', purpose: '', kind: 'NORMAL', status: 'ACTIVE', temporary: false, expires_at: '' })
+const formSnapshot = ref({ ...form })
+const formDirty = computed(() => (Object.keys(formSnapshot.value) as Array<keyof typeof form>)
+  .some((field) => form[field] !== formSnapshot.value[field]))
 const page = ref(1)
 const pageSize = ref(20)
 
@@ -88,9 +91,42 @@ async function load(): Promise<void> {
 }
 function search(value: Record<string, unknown>) { filters.keyword = String(value.keyword ?? ''); filters.status = String(value.status ?? ''); filters.kind = String(value.kind ?? ''); page.value = 1 }
 function resetSearch() { query.keyword = ''; query.status = ''; query.kind = ''; search({}) }
-function openCreate() { formMode.value = 'create'; formError.value = ''; Object.assign(form, { code: '', name: '', purpose: '', kind: 'NORMAL', status: 'ACTIVE', temporary: false, expires_at: '' }); formOpen.value = true }
-function openEdit(role: PlatformRow) { if (!allowed('system.roles.rename') || isProtected(role) || role.actions && (role.actions as PlatformRow).edit === false) return; selectedRole.value = role; formMode.value = 'edit'; formError.value = ''; Object.assign(form, { code: rowText(role, 'code', ''), name: rowText(role, 'name', ''), purpose: rowText(role, 'purpose', ''), kind: rowText(role, 'kind', 'NORMAL'), status: rowText(role, 'status', 'ACTIVE'), temporary: rowText(role, 'kind') === 'TEMPORARY', expires_at: rowText(role, 'expires_at', '').slice(0, 10) }); formOpen.value = true }
-function openCopy(role: PlatformRow) { if (!allowed('system.roles.copy')) return; selectedRole.value = role; formMode.value = 'copy'; formError.value = ''; Object.assign(form, { code: '', name: `${rowText(role, 'name', rowText(role, 'code'))}（副本）`, purpose: rowText(role, 'purpose', ''), kind: 'NORMAL', status: 'ACTIVE', temporary: false, expires_at: '' }); formOpen.value = true }
+function openForm(mode: typeof formMode.value, initial: typeof form): void {
+  formMode.value = mode
+  formError.value = ''
+  Object.assign(form, initial)
+  formSnapshot.value = { ...form }
+  formOpen.value = true
+}
+function openCreate() {
+  openForm('create', { code: '', name: '', purpose: '', kind: 'NORMAL', status: 'ACTIVE', temporary: false, expires_at: '' })
+}
+function openEdit(role: PlatformRow) {
+  if (!allowed('system.roles.rename') || isProtected(role) || role.actions && (role.actions as PlatformRow).edit === false) return
+  selectedRole.value = role
+  openForm('edit', {
+    code: rowText(role, 'code', ''),
+    name: rowText(role, 'name', ''),
+    purpose: rowText(role, 'purpose', ''),
+    kind: rowText(role, 'kind', 'NORMAL'),
+    status: rowText(role, 'status', 'ACTIVE'),
+    temporary: rowText(role, 'kind') === 'TEMPORARY',
+    expires_at: rowText(role, 'expires_at', '').slice(0, 10),
+  })
+}
+function openCopy(role: PlatformRow) {
+  if (!allowed('system.roles.copy')) return
+  selectedRole.value = role
+  openForm('copy', {
+    code: '',
+    name: `${rowText(role, 'name', rowText(role, 'code'))}（副本）`,
+    purpose: rowText(role, 'purpose', ''),
+    kind: 'NORMAL',
+    status: 'ACTIVE',
+    temporary: false,
+    expires_at: '',
+  })
+}
 function openAuthorization(role: PlatformRow) { selectedRole.value = role; authorizationConflict.value = ''; authOpen.value = true }
 function onAuthorizationConflict(reason: string) { authorizationConflict.value = reason }
 function openMembers(role: PlatformRow) {
@@ -221,7 +257,7 @@ onMounted(load)
       </div>
       <div class="panel__body system-role-page__table">
         <DataTable :columns="columns" :rows="pagedRoles" :total="filteredRoles.length" :page="page" :page-size="pageSize" :loading="loading" :error="error || null" row-key="code" layout="fixed" :row-test-id="(row) => `role-row-${rowText(row, 'code', '')}`" @update:page="page = $event" @update:page-size="pageSize = $event" @retry="load">
-          <template #cell-name="{ row }"><button class="role-name-link" type="button" :data-testid="`role-view-${rowText(row, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">{{ rowText(row, 'name') }}</button><p v-if="isProtected(row as PlatformRow)" class="muted small">系统保护</p></template>
+          <template #cell-name="{ row }"><el-button link class="role-name-link" :data-testid="`role-view-${rowText(row, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">{{ rowText(row, 'name') }}</el-button><p v-if="isProtected(row as PlatformRow)" class="muted small">系统保护</p></template>
           <template #cell-code="{ row }"><code>{{ rowText(row as PlatformRow, 'code') }}</code><p class="role-purpose">{{ rowText(row as PlatformRow, 'purpose') }}</p></template>
           <template #cell-status="{ row }"><el-tag :type="rowText(row as PlatformRow, 'status') === 'ACTIVE' ? 'success' : 'info'">{{ roleStatuses[rowText(row, 'status', '')] ?? '未知状态' }}</el-tag></template>
           <template #cell-kind="{ row }">{{ roleKinds[rowText(row, 'kind', '')] ?? '未知类型' }}</template>
@@ -252,7 +288,7 @@ onMounted(load)
       </div>
     </section>
 
-    <FormDialog v-model="formOpen" :title="formTitle" :dirty="true" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" data-testid="role-form-dialog" @confirm="submitForm">
+    <FormDialog v-model="formOpen" :title="formTitle" :dirty="formDirty" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" data-testid="role-form-dialog" @confirm="submitForm">
       <p class="muted">{{ formTitleHelp }}</p>
       <BusinessForm :model="form" :columns="2" @submit="submitForm">
         <BusinessField v-if="formMode !== 'edit'" label="稳定编号" prop="code"><el-input v-model="form.code" maxlength="64" data-testid="role-code" placeholder="例如 HR_SPECIALIST" /></BusinessField>
@@ -273,7 +309,7 @@ onMounted(load)
       </div>
     </FormDialog>
 
-    <el-dialog v-model="confirmDelete" title="删除角色" width="min(520px, calc(100vw - 32px))" :close-on-click-modal="false" data-testid="role-delete-dialog"><p v-if="deleteTarget">确定删除 <strong>{{ rowText(deleteTarget, 'name') }}</strong>（<code>{{ rowText(deleteTarget, 'code') }}</code>）？</p><p class="inline-warning">{{ expectedReferenceText }}</p><p v-if="deleteError" role="alert" class="inline-error">{{ deleteError }}</p><template #footer><el-button :disabled="deleting" @click="confirmDelete = false">取消</el-button><el-button type="danger" :loading="deleting" @click="removeRole">确认删除</el-button></template></el-dialog>
+    <FormDialog v-model="confirmDelete" title="删除角色" :confirm-loading="deleting" size="md" :close-on-click-modal="false" data-testid="role-delete-dialog"><p v-if="deleteTarget">确定删除 <strong>{{ rowText(deleteTarget, 'name') }}</strong>（<code>{{ rowText(deleteTarget, 'code') }}</code>）？</p><p class="inline-warning">{{ expectedReferenceText }}</p><p v-if="deleteError" role="alert" class="inline-error">{{ deleteError }}</p><template #footer><el-button :disabled="deleting" @click="confirmDelete = false">取消</el-button><el-button type="danger" :loading="deleting" @click="removeRole">确认删除</el-button></template></FormDialog>
     <RoleAuthorizationDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-version="currentRoleVersion" :open="authOpen" :editable="allowed('system.roles.save-authorization') && (selectedRole.actions as PlatformRow | undefined)?.edit !== false && !isProtected(selectedRole)" @update:open="authOpen = $event" @saved="markAuthorizationSaved" @conflict="onAuthorizationConflict" />
     <RoleMembersDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-name="rowText(selectedRole, 'name', '')" :role-version="currentRoleVersion" :open="membersOpen" :editable="allowed('system.roles.members') && !isProtected(selectedRole)" @update:open="membersOpen = $event" @saved="markAuthorizationSaved" />
   </main>

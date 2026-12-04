@@ -57,17 +57,42 @@ final class V27PermissionAdminApiTest extends TestCase
         $uri = '/v1/system/permissions/iam.permission.read';
         [, $limitedHeaders] = $this->limitedActor(['iam.permission.read']);
         $this->getJson($uri, $limitedHeaders)->assertOk()->assertJsonMissingPath('data.page_options');
-        /** @var list<array{page_code: string, name_zh: string}> $pageOptions */
+        /** @var list<array<string, mixed>> $pageOptions */
         $pageOptions = $this->getJson($uri.'?include=page_options', $limitedHeaders)
             ->assertOk()->json('data.page_options');
         $options = collect($pageOptions)->keyBy('page_code');
-        $this->assertSame(['page_code' => 'attendance', 'name_zh' => '自定义考勤页'], $options->get('attendance'));
-        $this->assertSame(['page_code' => 'workspace', 'name_zh' => '工作台'], $options->get('workspace'));
+        $this->assertSame('自定义考勤页', $options->get('attendance')['name_zh']);
+        $this->assertArrayHasKey('read_capability', $options->get('attendance'));
+        $this->assertSame('time.attendance.read', $options->get('attendance')['read_capability']);
+        $this->assertTrue($options->get('attendance')['published']);
+        $this->assertSame([], $options->get('attendance')['actions']);
+        $this->assertSame('工作台', $options->get('workspace')['name_zh']);
         $this->assertSame('绩效周期详情', $options->get('performance-cycle-detail')['name_zh'] ?? null);
         $this->assertFalse($options->has('login'));
 
         [, $deniedHeaders] = $this->limitedActor(['iam.user.read']);
         $this->getJson($uri.'?include=page_options', $deniedHeaders)->assertForbidden();
+    }
+
+    public function test_permission_page_options_expose_compiled_action_identity_for_both_owners(): void
+    {
+        [, $headers] = $this->limitedActor(['iam.permission.read']);
+        /** @var list<array<string, mixed>> $pageOptionRows */
+        $pageOptionRows = $this->getJson('/v1/system/permissions/iam.page.bind-permission?include=page_options', $headers)
+            ->assertOk()->json('data.page_options');
+        $options = [];
+        foreach ($pageOptionRows as $pageOption) {
+            $options[(string) $pageOption['page_code']] = $pageOption;
+        }
+        $this->assertArrayHasKey('read_capability', $options['system-pages']);
+        $this->assertSame('iam.page.read', $options['system-pages']['read_capability']);
+        $this->assertSame('iam.permission.read', $options['system-permissions']['read_capability']);
+        $this->assertSame('system.pages.configure-permissions', $options['system-pages']['actions'][0]['action_key']);
+        $this->assertSame('system.permissions.bind-page', $options['system-permissions']['actions'][0]['action_key']);
+        $this->assertSame('iam.page.bind-permission', $options['system-pages']['actions'][0]['capability_code']);
+        $this->assertSame('PUT /v1/system/pages/{pageCode}/permissions', $options['system-pages']['actions'][0]['api']);
+        $this->assertSame($options['system-pages']['actions'][0]['api'], $options['system-permissions']['actions'][0]['api']);
+        $this->assertSame([], $options['attendance']['actions']);
     }
 
     public function test_permission_list_filters_paginates_and_detail_combines_pages_roles_users_and_registered_apis(): void

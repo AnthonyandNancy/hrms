@@ -343,12 +343,26 @@ final class PageAdminController
     {
         $this->context->requirePrincipal();
         $pageCodes = $this->catalog->pageCodes();
+        $directories = [];
+
+        foreach ($this->publishedPages->publishedPages() as $page) {
+            if ($page['node_type'] === PageAdminService::TYPE_DIRECTORY) {
+                $directories[] = [
+                    'page_code' => $page['page_code'],
+                    'parent_code' => $page['parent_code'],
+                    'name_zh' => $page['name_zh'],
+                    'sort_order' => $page['sort_order'],
+                ];
+            }
+        }
 
         return ApiResponse::ok([
             'pages' => $this->catalog->pages(),
             'action_definitions' => $this->actions->forPageCodes($pageCodes),
             'read_only' => true,
             'catalog_version' => $this->publishedPages->catalogVersion(),
+            'directories' => $directories,
+            'assignable_page_codes' => $this->catalog->assignablePageCodes(),
         ]);
     }
 

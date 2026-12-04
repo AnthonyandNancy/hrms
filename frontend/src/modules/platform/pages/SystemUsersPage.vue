@@ -74,6 +74,9 @@ const selectedEditableUser = computed(() => {
 
 const previewOpen = ref(false)
 const previewLoading = ref(false)
+const previewUser = ref<UserRow | null>(null)
+const previewError = ref('')
+let previewRequest = 0
 type PermissionPreviewEnvelope = components['schemas']['PermissionPreviewEnvelope']
 type PermissionPreviewData = PermissionPreviewEnvelope['data']
 
@@ -275,20 +278,41 @@ function openRoleDrawer(user: PlatformRow): void {
   if (roleChoices.value.length === 0 && !rolePermissionDenied.value) void loadRoles()
 }
 
-async function openPreview(user: PlatformRow): Promise<void> {
-  actionError.value = ''
-  actionMessage.value = ''
-  selectedUser.value = user as UserRow
-  preview.value = null
+function openPreview(user: PlatformRow): void {
+  previewUser.value = normalizedUser(user)
   previewOpen.value = true
+  void loadPreview()
+}
+
+function closePreview(): void {
+  previewRequest++
+  previewOpen.value = false
+  previewUser.value = null
+  preview.value = null
+  previewError.value = ''
+  previewLoading.value = false
+}
+
+async function loadPreview(): Promise<void> {
+  const user = previewUser.value
+  if (!previewOpen.value || user === null) return
+  const request = ++previewRequest
+  const isCurrent = () => request === previewRequest && previewOpen.value && previewUser.value?.id === user.id
+  preview.value = null
+  previewError.value = ''
   previewLoading.value = true
   try {
     const payload = await resourceGet<PermissionPreviewData>(`/v1/users/${user.id}/permissions-preview`)
-    preview.value = typeof payload === 'object' && payload !== null ? payload : null
+    if (!isCurrent()) return
+    if (typeof payload !== 'object' || payload === null || payload.user?.id !== user.id) {
+      previewError.value = '无法确认权限预览对应的账号，请重试。'
+      return
+    }
+    preview.value = payload
   } catch (reason) {
-    actionError.value = friendlyError(reason)
+    if (isCurrent()) previewError.value = friendlyError(reason)
   } finally {
-    previewLoading.value = false
+    if (isCurrent()) previewLoading.value = false
   }
 }
 
@@ -636,13 +660,15 @@ onMounted(async () => {
     />
 
     <FormDrawer
-      v-model="previewOpen"
-      title="权限预览"
+      :model-value="previewOpen"
+      :title="previewUser === null ? '权限预览' : '权限预览 · ' + displayNameOf(previewUser)"
       size="lg"
-      cancel-text="关闭"
-      @confirm="previewOpen = false"
+      @update:model-value="closePreview"
     >
-      <UserPermissionPreview :preview="preview" :loading="previewLoading" />
+      <UserPermissionPreview :preview="preview" :loading="previewLoading" :error="previewError" @retry="loadPreview" />
+      <template #footer="{ cancel }">
+        <el-button @click="cancel">关闭</el-button>
+      </template>
     </FormDrawer>
 
     <FormDialog

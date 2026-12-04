@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
+use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Contracts\Principal;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
@@ -17,12 +20,17 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
+use App\Shared\Authorization\AnchorRef;
+use App\Shared\Authorization\AnchorType;
+use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\BindingValidity;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
 use App\Shared\Time\Clock;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +55,9 @@ final class PagePermissionService
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
         private readonly CatalogPublicationLock $publicationLock,
+        private readonly PageCatalogRepository $pageCatalog,
+        private readonly AuthenticationContext $authentication,
+        private readonly Authorizer $authorizer,
     ) {}
 
     /**
@@ -61,6 +72,95 @@ final class PagePermissionService
         }
 
         return $this->detail($page);
+    }
+
+    public function canBindPagePermissions(Principal $principal): bool
+    {
+        $businessDate = $this->clock->now()->utc()->toDateString();
+
+        return $this->authorizer->permits($principal, 'iam.permission.read', $businessDate)
+            && $this->authorizer->allows(
+                $principal,
+                'iam.page.bind-permission',
+                new AnchorRef(AnchorType::COMPANY, null),
+                $businessDate,
+            ) && $this->pageCatalog->exactRouteState(
+                'iam.page.bind-permission',
+                'PUT',
+                '/v1/system/pages/{pageCode}/permissions',
+            )['active'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public function previewMove(array $data): array
+    {
+        $pageCode = (string) $data['page_code'];
+        $page = IamPage::query()->where('page_code', $pageCode)->first();
+
+        if (! $page instanceof IamPage) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        $diff = [];
+        $blockers = [];
+        $roles = [];
+        $users = [];
+        try {
+            $this->assertCatalogVersion($this->expectedCatalogVersion($data), false);
+            $this->assertPageVersion($page, (int) $data['expected_version']);
+            $resource = $this->relationResource($page, (string) $data['read_capability']);
+            $requested = $this->validateActions($data['actions'], $resource);
+            $relationImpact = $this->previewRelationChange(
+                $page,
+                (string) $data['read_capability'],
+                $data['actions'],
+                (bool) ($data['confirm_remove_orphans'] ?? false),
+            );
+            $sourceCode = (string) $data['move_from']['page_code'];
+            $source = IamPage::query()->where('page_code', $sourceCode)->first();
+            $existing = $this->moveRows([$pageCode, $sourceCode], false);
+            $move = $this->prepareMove($page, $source, $existing, $requested, $data['move_from']);
+            $diff = [
+                'actions_added' => $relationImpact['actions_added'] ?? [],
+                'actions_removed' => $relationImpact['actions_removed'] ?? [],
+                'actions_changed' => $relationImpact['actions_changed'] ?? [],
+                'orphaned_capabilities' => $relationImpact['orphaned_capabilities'] ?? [],
+                'move' => $move['relations'],
+            ];
+            $roles = array_values(array_unique([
+                ...$move['affected_roles'],
+                ...($relationImpact['affected_roles'] ?? []),
+            ]));
+            $users = array_values(array_unique([
+                ...$move['affected_users'],
+                ...($relationImpact['affected_users'] ?? []),
+            ]));
+            sort($roles);
+            sort($users);
+            foreach ($relationImpact['blockers'] ?? [] as $blocker) {
+                $blockers[] = $blocker;
+            }
+            if ($move['blocker'] !== null) {
+                $blockers[] = $move['blocker'];
+            }
+        } catch (ValidationException|ConflictException $exception) {
+            $blockers[] = ['message' => $exception->getMessage(), ...$exception->details()];
+        }
+
+        return [
+            'target' => ['page_code' => $pageCode, 'version' => (int) $page->version],
+            'diff' => $diff === [] ? (object) [] : $diff,
+            'scope_delta' => [],
+            'field_delta' => [],
+            'affected_role_count' => count($roles),
+            'affected_user_count' => count($users),
+            'affected_roles' => $roles,
+            'affected_users' => $users,
+            'blockers' => $blockers,
+        ];
     }
 
     /**
@@ -90,22 +190,6 @@ final class PagePermissionService
             $requested,
             $read,
         );
-        $added = [];
-        $removed = [];
-        $changed = [];
-        foreach ($existing as $key => $action) {
-            if (! isset($requested[$key])) {
-                $removed[] = (string) $key;
-            } elseif ($this->relationChanged($action, $requested[$key])) {
-                $changed[] = (string) $key;
-            }
-        }
-        foreach (array_keys($requested) as $key) {
-            if (! $existing->has($key)) {
-                $added[] = (string) $key;
-            }
-        }
-
         $blockers = [];
         if ($orphanCapabilities !== [] && $affectedRoles !== [] && ! $confirmed) {
             $blockers[] = [
@@ -123,9 +207,7 @@ final class PagePermissionService
             'orphaned_capabilities' => $orphanCapabilities,
             'affected_roles' => $affectedRoles,
             'affected_users' => $affectedUsers,
-            'actions_added' => $added,
-            'actions_removed' => $removed,
-            'actions_changed' => $changed,
+            ...$this->actionDiff($existing, $requested, array_column($resource['actions'], 'action_key')),
         ];
     }
 
@@ -138,7 +220,11 @@ final class PagePermissionService
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
             $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($this->expectedCatalogVersion($data), true);
-            $page = IamPage::query()->where('page_code', $pageCode)->lockForUpdate()->first();
+            $moveFrom = $data['move_from'] ?? null;
+            $pageCodes = $moveFrom === null ? [$pageCode] : [$pageCode, (string) $moveFrom['page_code']];
+            $pages = IamPage::query()->whereIn('page_code', $pageCodes)
+                ->orderBy('page_code')->lockForUpdate()->get()->keyBy('page_code');
+            $page = $pages->get($pageCode);
 
             if (! $page instanceof IamPage) {
                 throw new NotFoundOrForbiddenException;
@@ -149,11 +235,27 @@ final class PagePermissionService
             $readCapability = trim((string) ($data['read_capability'] ?? ''));
             $resource = $this->relationResource($page, $readCapability);
             $requested = $this->validateActions((array) ($data['actions'] ?? []), $resource);
-            $existing = IamPageAction::query()
-                ->where('page_code', $pageCode)
-                ->orderBy('id')
-                ->get()
-                ->keyBy('action_key');
+            $rows = $this->moveRows($pageCodes, true);
+            $existing = $rows->where('page_code', $pageCode)->keyBy('action_key');
+            $move = null;
+            $source = null;
+            $sourceBefore = null;
+            if ($moveFrom !== null) {
+                if (! $this->canBindPagePermissions($this->authentication->requirePrincipal())) {
+                    throw new AuthorizationException;
+                }
+                if (! (bool) ($data['confirm_move'] ?? false)) {
+                    throw $this->invalidMove('PAGE_ACTION_MOVE_CONFIRMATION_REQUIRED', 'Confirm the ownership move before publishing it.');
+                }
+                $move = $this->prepareMove($page, $pages->get($moveFrom['page_code']), $rows, $requested, $moveFrom, lockImpact: true);
+                if ($move['blocker'] !== null) {
+                    throw new ConflictException($move['blocker']['message'], [
+                        ...$move['blocker'],
+                        'move' => $move['relations'],
+                    ]);
+                }
+                $sourceBefore = $this->detail($move['source']);
+            }
             $before = $this->detail($page);
             [$orphanCapabilities, $sharedImpact, $affectedRoleCodes, $affectedUsers] = $this->removalImpact(
                 $page,
@@ -190,10 +292,9 @@ final class PagePermissionService
             $removed = [];
             $changed = [];
             $compiledActionKeys = array_fill_keys(array_column($resource['actions'], 'action_key'), true);
-
             foreach ($existing as $actionKey => $row) {
                 if (! isset($requested[$actionKey])) {
-                    if (! isset($compiledActionKeys[(string) $actionKey]) && (string) $row->state === 'RETIRED') {
+                    if ($row->state === 'RETIRED' && ! isset($compiledActionKeys[$actionKey])) {
                         continue;
                     }
 
@@ -242,6 +343,17 @@ final class PagePermissionService
                 'updated_by' => $actorId,
             ])->save();
 
+            $moveRelations = [];
+            if ($move !== null) {
+                $source = $move['source'];
+                $sourceRow = $move['source_row'];
+                $sourceRow->forceFill(['state' => 'RETIRED', 'version' => (int) $sourceRow->version + 1])->save();
+                $source->forceFill(['version' => (int) $source->version + 1, 'updated_by' => $actorId])->save();
+                $moveRelations = $move['relations'];
+                $moveRelations['source']['page_version'] = (int) $source->version;
+                $moveRelations['target']['page_version'] = (int) $page->version;
+            }
+
             $catalogVersion = $this->appendRevision(
                 actorId: $actorId,
                 reason: (string) ($data['reason'] ?? 'Replace page permissions '.$pageCode),
@@ -254,6 +366,7 @@ final class PagePermissionService
                     'changed_action_keys' => $changed,
                     'shared_impact' => $sharedImpact,
                     'orphan_removal' => $orphanRemoval,
+                    ...($moveRelations === [] ? [] : ['move' => $moveRelations]),
                 ],
             );
 
@@ -261,6 +374,18 @@ final class PagePermissionService
             $after['orphan_removal'] = $orphanRemoval;
             $after['shared_capabilities'] = $sharedImpact;
             $after['catalog_version'] = $catalogVersion;
+            if ($moveRelations !== []) {
+                $after['move'] = $moveRelations;
+                $this->audit->record(
+                    actorUserId: $actorId,
+                    action: 'iam.page.permissions.changed',
+                    aggregateType: 'iam_page',
+                    aggregateId: (string) $source->page_code,
+                    before: $sourceBefore,
+                    after: $this->detail($source),
+                    metadata: ['reason' => $data['reason'], 'catalog_version' => $catalogVersion, 'move' => $moveRelations],
+                );
+            }
 
             $this->audit->record(
                 actorUserId: $actorId,
@@ -276,11 +401,234 @@ final class PagePermissionService
                     'removed_action_keys' => $removed,
                     'changed_action_keys' => $changed,
                     'orphan_removal' => $orphanRemoval,
+                    ...($moveRelations === [] ? [] : ['move' => $moveRelations]),
                 ],
             );
 
             return $after;
         }));
+    }
+
+    /**
+     * @param  list<string>  $pageCodes
+     * @return Collection<int, IamPageAction>
+     */
+    private function moveRows(array $pageCodes, bool $lock): Collection
+    {
+        $query = IamPageAction::query()->whereIn('page_code', $pageCodes)
+            ->orderBy('page_code')->orderBy('id');
+
+        return ($lock ? $query->lockForUpdate() : $query)->get();
+    }
+
+    /**
+     * @param  Collection<int, IamPageAction>  $rows
+     * @param  array<string, array{capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}>  $requested
+     * @param  array<string, mixed>  $move
+     * @return array{source: IamPage, source_row: IamPageAction, relations: array<string, array<string, mixed>>, affected_roles: list<string>, affected_users: list<int>, blocker: array<string, mixed>|null}
+     */
+    private function prepareMove(IamPage $target, ?IamPage $source, Collection $rows, array $requested, array $move, bool $lockImpact = false): array
+    {
+        $sourceCode = (string) $move['page_code'];
+        $targetCode = (string) $target->page_code;
+        $sourceKey = (string) $move['action_key'];
+        $targetKey = (string) $move['target_action_key'];
+        if ($sourceCode === $targetCode) {
+            throw $this->invalidMove('PAGE_ACTION_MOVE_SAME_PAGE', 'Choose a different target page.');
+        }
+        if ($source === null) {
+            throw new ConflictException('The source page is unavailable.', [
+                'reason' => 'PAGE_ACTION_MOVE_PAGE_NOT_PUBLISHED', 'page_code' => $sourceCode,
+            ]);
+        }
+        $this->assertPageVersion($source, (int) $move['expected_version']);
+        $this->relationResource($source, (string) $source->required_read_code);
+
+        $published = array_fill_keys(array_column($this->pageCatalog->publishedPages(), 'page_code'), true);
+        foreach ([$sourceCode, $targetCode] as $pageCode) {
+            if (! isset($published[$pageCode])) {
+                throw new ConflictException('Both pages must have active publication chains.', [
+                    'reason' => 'PAGE_ACTION_MOVE_PAGE_NOT_PUBLISHED', 'page_code' => $pageCode,
+                ]);
+            }
+        }
+
+        $sourceRow = $rows->where('page_code', $sourceCode)->firstWhere('action_key', $sourceKey);
+        $targetRow = $rows->where('page_code', $targetCode)->firstWhere('action_key', $targetKey);
+        if ($sourceRow === null || $sourceRow->state !== 'ACTIVE') {
+            throw new ConflictException('The source action relation is no longer active.', [
+                'reason' => 'PAGE_ACTION_MOVE_SOURCE_NOT_ACTIVE', 'page_code' => $sourceCode, 'action_key' => $sourceKey,
+            ]);
+        }
+
+        $sourceCompiled = collect($this->registered->actionsFor($sourceCode))->firstWhere('action_key', $sourceKey);
+        $targetCompiled = collect($this->registered->actionsFor($targetCode))->firstWhere('action_key', $targetKey);
+        $capability = (string) $sourceRow->capability_code;
+        $api = (string) ($sourceCompiled['api'] ?? '');
+        if ($api === ''
+            || $api !== ($targetCompiled['api'] ?? null)
+            || $capability !== ($sourceCompiled['capability_code'] ?? null)
+            || $capability !== ($targetCompiled['capability_code'] ?? null)) {
+            throw $this->invalidMove('PAGE_ACTION_MOVE_IDENTITY_MISMATCH', 'Both actions must be registered for the same API and capability.');
+        }
+        if (($requested[$targetKey]['state'] ?? null) !== 'ACTIVE') {
+            throw $this->invalidMove('PAGE_ACTION_MOVE_TARGET_REQUIRED', 'Include the target action as active in the proposed actions.');
+        }
+
+        $relations = [
+            'source' => [
+                'page_code' => $sourceCode,
+                'action_key' => $sourceKey,
+                'capability_code' => $capability,
+                'api' => $api,
+                'page_version' => (int) $source->version,
+                'from_state' => 'ACTIVE',
+                'to_state' => 'RETIRED',
+            ],
+            'target' => [
+                'page_code' => $targetCode,
+                'action_key' => $targetKey,
+                'capability_code' => $capability,
+                'api' => $api,
+                'page_version' => (int) $target->version,
+                'from_state' => $targetRow?->state,
+                'to_state' => 'ACTIVE',
+            ],
+        ];
+
+        return [
+            'source' => $source,
+            'source_row' => $sourceRow,
+            'relations' => $relations,
+            ...$this->moveRoleImpact($relations['source'], $targetCode, $requested, $published, $lockImpact),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $source
+     * @param  array<string, array{capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}>  $requested
+     * @param  array<string, true>  $published
+     * @return array{affected_roles: list<string>, affected_users: list<int>, blocker: array<string, mixed>|null}
+     */
+    private function moveRoleImpact(array $source, string $targetCode, array $requested, array $published, bool $lockImpact): array
+    {
+        $activeRows = IamPageAction::query()->whereIn('page_code', array_keys($published))
+            ->where('state', 'ACTIVE')->get()->groupBy('page_code');
+        $before = [];
+        $after = [];
+        foreach ($this->registered->pages() as $page) {
+            $pageCode = $page['page_code'];
+            if (! isset($published[$pageCode])) {
+                continue;
+            }
+            $rows = $activeRows->get($pageCode)?->keyBy('action_key');
+            foreach ($page['actions'] as $action) {
+                $key = $action['action_key'];
+                $capability = $action['capability_code'];
+                $api = $action['api'];
+                $active = $rows?->get($key)?->capability_code === $capability;
+                if ($active) {
+                    $before[$capability][$api][$pageCode] = true;
+                }
+
+                $activeAfter = match ($pageCode) {
+                    $targetCode => ($requested[$key]['state'] ?? null) === 'ACTIVE',
+                    $source['page_code'] => $active && $key !== $source['action_key'],
+                    default => $active,
+                };
+                if ($activeAfter) {
+                    $after[$capability][$api][$pageCode] = true;
+                }
+            }
+        }
+
+        $affectedRoles = [];
+        $orphanedRoles = [];
+        $orphanedCapabilities = [];
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $capability) {
+            $beforeApis = $before[$capability] ?? [];
+            $afterApis = $after[$capability] ?? [];
+            $changedApis = array_filter(array_unique([...array_keys($beforeApis), ...array_keys($afterApis)]),
+                static fn (string $api): bool => ($beforeApis[$api] ?? []) !== ($afterApis[$api] ?? []));
+            if ($changedApis === []) {
+                continue;
+            }
+
+            $roleGrants = RoleCapability::query()->where('capability_code', $capability)->orderBy('role_code');
+            // The idempotency lookup can establish a snapshot before acquisition of the publication lock.
+            $roleCodes = ($lockImpact ? $roleGrants->lockForUpdate() : $roleGrants)->pluck('role_code')->unique();
+            $pagesByRole = RolePage::query()->whereIn('role_code', $roleCodes)->orderBy('role_code')->orderBy('page_code');
+            $rolePages = ($lockImpact ? $pagesByRole->lockForUpdate() : $pagesByRole)->get()->groupBy('role_code');
+
+            foreach ($changedApis as $api) {
+                $apiParts = preg_split('/\s+/', $api, 2);
+                $serviceOwnsApi = is_array($apiParts) && count($apiParts) === 2
+                    && $this->registered->ownershipFor($apiParts[0], $apiParts[1], $capability)['service_only'];
+                foreach ($rolePages as $roleCode => $pages) {
+                    $granted = array_fill_keys($pages->pluck('page_code')->all(), true);
+                    $oldOwners = array_intersect_key($beforeApis[$api] ?? [], $granted);
+                    $newOwners = array_intersect_key($afterApis[$api] ?? [], $granted);
+                    if ($oldOwners !== $newOwners) {
+                        $affectedRoles[$roleCode] = true;
+                    }
+                    if ($oldOwners !== [] && $newOwners === [] && ! $serviceOwnsApi) {
+                        $orphanedRoles[$roleCode] = true;
+                        $orphanedCapabilities[$capability] = true;
+                    }
+                }
+            }
+        }
+
+        $affected = array_keys($affectedRoles);
+        $orphaned = array_keys($orphanedRoles);
+        $capabilities = array_keys($orphanedCapabilities);
+        sort($affected);
+        sort($orphaned);
+        sort($capabilities);
+
+        return [
+            'affected_roles' => $affected,
+            'affected_users' => $this->activeUserIdsForRoles($affected),
+            'blocker' => $orphaned === [] ? null : [
+                'reason' => 'PAGE_ACTION_MOVE_ORPHANS_ROLE',
+                'message' => 'Update the affected role grants before moving these relations.',
+                'orphaned_capabilities' => $capabilities,
+                'affected_roles' => $orphaned,
+                'affected_users' => $this->activeUserIdsForRoles($orphaned),
+            ],
+        ];
+    }
+
+    private function invalidMove(string $reason, string $message): ValidationException
+    {
+        return new ValidationException(['move_from' => [$message]], $message, ['reason' => $reason]);
+    }
+
+    /**
+     * @param  Collection<string, IamPageAction>  $existing
+     * @param  array<string, array{capability_code: string, label_zh: string, sort_order: int, state: string, registry_ref: string}>  $requested
+     * @param  list<string>  $compiledActionKeys
+     * @return array{actions_added: list<string>, actions_removed: list<string>, actions_changed: list<string>}
+     */
+    private function actionDiff(Collection $existing, array $requested, array $compiledActionKeys): array
+    {
+        $removed = [];
+        $changed = [];
+        foreach ($existing as $key => $action) {
+            if (! isset($requested[$key])) {
+                if ($action->state !== 'RETIRED' || in_array($key, $compiledActionKeys, true)) {
+                    $removed[] = (string) $key;
+                }
+            } elseif ($this->relationChanged($action, $requested[$key])) {
+                $changed[] = (string) $key;
+            }
+        }
+
+        return [
+            'actions_added' => array_values(array_diff(array_keys($requested), $existing->keys()->all())),
+            'actions_removed' => $removed,
+            'actions_changed' => $changed,
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -559,8 +907,18 @@ final class PagePermissionService
                 ->pluck('role_code')
                 ->map(static fn (mixed $value): string => (string) $value)
                 ->all();
+
+        return [$orphanCapabilities, $sharedImpact, $roleCodes, $this->activeUserIdsForRoles($roleCodes)];
+    }
+
+    /** @param list<string> $roleCodes
+     * @return list<int>
+     */
+    private function activeUserIdsForRoles(array $roleCodes): array
+    {
         $utcDate = $this->clock->now()->utc()->toDateString();
-        $userIds = $roleCodes === []
+
+        return $roleCodes === []
             ? []
             : BindingValidity::whereActiveOn(
                 UserRole::query()
@@ -579,7 +937,6 @@ final class PagePermissionService
                 ->map(static fn (mixed $value): int => (int) $value)
                 ->all();
 
-        return [$orphanCapabilities, $sharedImpact, $roleCodes, $userIds];
     }
 
     /**
@@ -924,6 +1281,7 @@ final class PagePermissionService
                 'The page changed since it was loaded.',
                 [
                     'reason' => 'PAGE_VERSION_CONFLICT',
+                    'page_code' => (string) $page->page_code,
                     'expected_version' => $expectedVersion,
                     'current_version' => (int) $page->version,
                 ],

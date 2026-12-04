@@ -133,7 +133,7 @@ final class V27IamGovernanceTest extends TestCase
             'fixed governance tables',
             'wide authorization drawer',
             'object picker',
-            'four separate entries',
+            '目录 → 页面 → 动作树',
             '`menu_visible`',
             'Page access',
             'action execution',

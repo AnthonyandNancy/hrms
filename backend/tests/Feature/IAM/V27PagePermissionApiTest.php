@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
@@ -49,6 +50,188 @@ final class V27PagePermissionApiTest extends TestCase
         $this->app->instance(Clock::class, $this->clock);
         $this->seedActiveCapabilityStates();
         $this->seedPageAdminBootstrap();
+    }
+
+    public function test_move_preview_and_write_publish_one_versioned_change_without_granting_roles(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $payload = $this->permissionMoveFixture($headers);
+        $target = '/v1/system/pages/system-permissions/permissions';
+        $sourceAction = IamPageAction::query()->where('page_code', 'system-pages')
+            ->where('action_key', $payload['move_from']['action_key'])->firstOrFail();
+        $auditCount = $this->pagePermissionAuditCount();
+        [, $bindHeaders] = $this->limitedActor(['iam.permission.read', 'iam.page.bind-permission']);
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PAGE',
+            'page_code' => 'system-permissions',
+            ...$payload,
+            'state' => 'DISABLED',
+        ], $bindHeaders)->assertOk()
+            ->assertJsonPath('data.diff.move.source.page_code', 'system-pages')
+            ->assertJsonPath('data.diff.move.source.to_state', 'RETIRED')
+            ->assertJsonPath('data.diff.move.target.from_state', null)
+            ->assertJsonPath('data.diff.move.target.to_state', 'ACTIVE')
+            ->assertJsonPath('data.writes_performed', false)
+            ->assertJsonMissingPath('data.diff.state')
+            ->assertJsonMissingPath('data.target.name_zh')
+            ->json('data');
+        $this->assertSame([], $preview['blockers']);
+        $this->assertSame($auditCount, $this->pagePermissionAuditCount());
+        $this->assertSame('ACTIVE', $sourceAction->refresh()->state);
+        $this->assertSame($payload['catalog_version'], $this->catalogVersion());
+
+        $headers = $this->authHeaders($this->loginAs($actor)['csrf']);
+        $this->putJson($target, $payload, $this->writeHeaders($headers, 'move-without-confirmation'))
+            ->assertUnprocessable()->assertJsonPath('data.reason', 'PAGE_ACTION_MOVE_CONFIRMATION_REQUIRED');
+        $this->assertSame($auditCount, $this->pagePermissionAuditCount());
+        $this->assertSame($payload['catalog_version'], $this->catalogVersion());
+
+        $payload['confirm_move'] = true;
+        $writeHeaders = $this->writeHeaders($headers, 'move-confirmed');
+        $written = $this->putJson($target, $payload, $writeHeaders)->assertOk()
+            ->assertJsonPath('data.page.version', $payload['expected_version'] + 1)
+            ->assertJsonPath('data.catalog_version', $payload['catalog_version'] + 1)
+            ->assertJsonPath('data.move.source.page_version', $payload['move_from']['expected_version'] + 1)
+            ->assertJsonPath('data.move.target.page_version', $payload['expected_version'] + 1)
+            ->json('data');
+        $this->putJson($target, $payload, $writeHeaders)->assertOk()->assertJsonPath('data.move', $written['move']);
+        $this->putJson($target, $payload, $this->writeHeaders($headers, 'move-stale-retry'))
+            ->assertConflict()->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT');
+        $this->assertSame($auditCount + 2, $this->pagePermissionAuditCount());
+        $this->assertSame('RETIRED', $sourceAction->refresh()->state);
+        $this->assertSame(2, (int) $sourceAction->version);
+        $this->assertDatabaseHas('iam_page_actions', [
+            'page_code' => 'system-permissions',
+            'action_key' => 'system.permissions.bind-page',
+            'state' => 'ACTIVE',
+        ]);
+        $this->assertSame(0, RoleCapability::query()->count());
+        $this->assertTrue(app(PageCatalogRepository::class)
+            ->exactRouteState('iam.page.bind-permission', 'PUT', '/v1/system/pages/{pageCode}/permissions')['active']);
+
+        $source = $this->getJson('/v1/system/pages/system-pages/permissions', $headers)->assertOk()->json('data');
+        /** @var list<array<string, mixed>> $sourceActionRows */
+        $sourceActionRows = $source['actions'];
+        $sourceActions = array_values(array_map(
+            static fn (array $action): array => array_intersect_key($action, array_flip(['action_key', 'capability_code', 'state', 'sort_order'])),
+            array_values(array_filter($sourceActionRows, static fn (array $action): bool => $action['state'] === 'ACTIVE')),
+        ));
+        $this->putJson('/v1/system/pages/system-pages/permissions', [
+            'expected_version' => $source['version'],
+            'catalog_version' => $source['catalog_version'],
+            'read_capability' => 'iam.page.read',
+            'actions' => $sourceActions,
+            'reason' => 'Replace active actions after moving ownership.',
+        ], $this->writeHeaders($headers, 'replace-after-move'))->assertOk();
+        $this->assertModelMissing($sourceAction);
+    }
+
+    public function test_move_replay_rechecks_permission_read_after_authority_changes(): void
+    {
+        [, $setupHeaders] = $this->wildcardActor();
+        $payload = $this->permissionMoveFixture($setupHeaders);
+        $payload['confirm_move'] = true;
+        [$actor, $headers] = $this->limitedActor(['iam.permission.read', 'iam.page.bind-permission']);
+        $target = '/v1/system/pages/system-permissions/permissions';
+        $this->putJson($target, $payload, $this->writeHeaders($headers, 'move-replay-after-revocation'))
+            ->assertOk();
+
+        AuthorityBinding::query()
+            ->where('principal_id', $actor->id)
+            ->where('capability_code', 'iam.permission.read')->delete();
+        $headers = $this->authHeaders($this->loginAs($actor)['csrf']);
+        $this->putJson($target, $payload, $this->writeHeaders($headers, 'move-replay-after-revocation'))
+            ->assertForbidden();
+    }
+
+    public function test_move_preview_requires_bind_and_stale_or_invalid_moves_make_no_catalog_writes(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        $payload = $this->permissionMoveFixture($headers);
+        $auditCount = $this->pagePermissionAuditCount();
+        $preview = ['change_type' => 'PAGE', 'page_code' => 'system-permissions', ...$payload];
+        [, $readerHeaders] = $this->limitedActor(['iam.permission.read', 'iam.page.read']);
+        $this->postJson('/v1/system/authorization/preview-change', $preview, $readerHeaders)->assertForbidden();
+        $this->putJson('/v1/system/pages/system-permissions/permissions', [
+            ...$payload, 'confirm_move' => true,
+        ], $this->writeHeaders($readerHeaders, 'denied-move'))->assertForbidden();
+
+        $headers = $this->authHeaders($this->loginAs($actor)['csrf']);
+        $payload['confirm_move'] = true;
+        $changes = [
+            'target-stale' => ['expected_version' => $payload['expected_version'] + 1],
+            'source-stale' => ['move_from' => [
+                ...$payload['move_from'], 'expected_version' => $payload['move_from']['expected_version'] + 1,
+            ]],
+            'catalog-stale' => ['catalog_version' => $payload['catalog_version'] - 1],
+        ];
+        foreach ($changes as $key => $change) {
+            $this->putJson('/v1/system/pages/system-permissions/permissions', [...$payload, ...$change],
+                $this->writeHeaders($headers, $key))->assertConflict()
+                ->assertJsonPath('data.reason', $key === 'catalog-stale' ? 'CATALOG_VERSION_CONFLICT' : 'PAGE_VERSION_CONFLICT');
+        }
+
+        $employees = $this->createAndPublishPage($headers, 'hr-employees', $payload['catalog_version']);
+        $detail = $this->createAndPublishPage($headers, 'employee-detail', $employees['catalog_version']);
+        $this->putJson('/v1/system/pages/employee-detail/permissions', [
+            'expected_version' => $detail['version'],
+            'catalog_version' => $detail['catalog_version'],
+            'read_capability' => 'people.employee.read',
+            'actions' => [['action_key' => 'employee.change.submit', 'capability_code' => 'people.employee.manage']],
+            'reason' => 'Try to move a different API with the same capability.',
+            'confirm_move' => true,
+            'move_from' => [
+                'page_code' => 'hr-employees',
+                'action_key' => 'hr.employees.create.employment',
+                'expected_version' => $employees['version'],
+                'target_action_key' => 'employee.change.submit',
+            ],
+        ], $this->writeHeaders($headers, 'different-api'))->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'PAGE_ACTION_MOVE_IDENTITY_MISMATCH');
+        $this->assertSame($auditCount, $this->pagePermissionAuditCount());
+        $this->assertSame($detail['catalog_version'], $this->catalogVersion());
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'system-pages', 'version' => $payload['move_from']['expected_version']]);
+        $this->assertDatabaseHas('iam_pages', ['page_code' => 'system-permissions', 'version' => $payload['expected_version']]);
+        $this->assertDatabaseHas('iam_page_actions', ['page_code' => 'system-pages', 'action_key' => $payload['move_from']['action_key'], 'state' => 'ACTIVE']);
+    }
+
+    public function test_move_blocks_roles_that_lose_their_last_owning_page_until_the_role_is_remediated(): void
+    {
+        [, $headers] = $this->wildcardActor();
+        $payload = $this->permissionMoveFixture($headers);
+        $payload['confirm_move'] = true;
+        $payload['confirm_remove_orphans'] = true;
+        $role = $this->role('SYNTHETIC_RELATION_MOVER');
+        $grant = RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'iam.page.bind-permission',
+            'anchor_type' => AnchorType::COMPANY->value,
+            'field_profile' => FieldProfile::P1_INTERNAL->value,
+        ]);
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'system-pages', 'created_at' => $this->clock->now()]);
+        $auditCount = $this->pagePermissionAuditCount();
+        $authorityCount = AuthorityBinding::query()->count();
+
+        $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'PAGE', 'page_code' => 'system-permissions', ...$payload,
+        ], $headers)->assertOk()
+            ->assertJsonPath('data.blockers.0.reason', 'PAGE_ACTION_MOVE_ORPHANS_ROLE')
+            ->assertJsonPath('data.affected_roles', [$role->code]);
+        $this->putJson('/v1/system/pages/system-permissions/permissions', $payload,
+            $this->writeHeaders($headers, 'orphaning-move'))->assertConflict()
+            ->assertJsonPath('data.reason', 'PAGE_ACTION_MOVE_ORPHANS_ROLE')
+            ->assertJsonPath('data.affected_roles', [$role->code]);
+        $this->assertSame($auditCount, $this->pagePermissionAuditCount());
+        $this->assertSame($payload['catalog_version'], $this->catalogVersion());
+        $this->assertSame($authorityCount, AuthorityBinding::query()->count());
+        $this->assertModelExists($grant);
+
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'system-permissions', 'created_at' => $this->clock->now()]);
+        $this->putJson('/v1/system/pages/system-permissions/permissions', $payload,
+            $this->writeHeaders($headers, 'remediated-move'))->assertOk();
+        $this->assertSame($authorityCount, AuthorityBinding::query()->count());
+        $this->assertModelExists($grant);
     }
 
     public function test_show_and_replace_use_the_compiled_action_contract_without_granting_any_role(): void
@@ -1530,6 +1713,40 @@ final class V27PagePermissionApiTest extends TestCase
                 ]);
             }
         }
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, mixed>
+     */
+    private function permissionMoveFixture(array $headers): array
+    {
+        $target = $this->createAndPublishPage($headers, 'system-permissions', 0);
+        IamPageAction::query()->where('page_code', 'system-permissions')
+            ->where('action_key', 'system.permissions.bind-page')->delete();
+        $actions = IamPageAction::query()->where('page_code', 'system-permissions')->orderBy('sort_order')->get()
+            ->map(static fn (IamPageAction $row): array => $row->only(['action_key', 'capability_code', 'state', 'sort_order']))
+            ->all();
+        $actions[] = ['action_key' => 'system.permissions.bind-page', 'capability_code' => 'iam.page.bind-permission'];
+
+        return [
+            'expected_version' => $target['version'],
+            'catalog_version' => $target['catalog_version'],
+            'read_capability' => 'iam.permission.read',
+            'actions' => $actions,
+            'reason' => 'Move the synthetic page binding relation.',
+            'move_from' => [
+                'page_code' => 'system-pages',
+                'action_key' => 'system.pages.configure-permissions',
+                'expected_version' => 1,
+                'target_action_key' => 'system.permissions.bind-page',
+            ],
+        ];
+    }
+
+    private function pagePermissionAuditCount(): int
+    {
+        return $this->app['db']->table('audit_events')->where('action', 'iam.page.permissions.changed')->count();
     }
 
     private function role(string $code): Role

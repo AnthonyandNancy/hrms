@@ -109,6 +109,34 @@ final class AuthorizationPreviewController
             : (is_array($data['changes'] ?? null) ? $data['changes'] : []);
         $target = is_array($data['target'] ?? null) ? $data['target'] : [];
 
+        if ($request->has('move_from')) {
+            if ($type !== 'PAGE') {
+                throw new ValidationException(['move_from' => ['Moves require a PAGE preview.']]);
+            }
+
+            $data = $request->validate([
+                'page_code' => ['required', 'string', 'max:160'],
+                'expected_version' => ['required', 'integer', 'min:1'],
+                'catalog_version' => ['required', 'integer', 'min:0'],
+                'read_capability' => ['required', 'string', 'max:120'],
+                'actions' => ['present', 'array', 'max:160'],
+                'actions.*' => ['array:action_key,capability_code,sort_order,state'],
+                'actions.*.action_key' => ['required', 'string', 'max:120'],
+                'actions.*.capability_code' => ['required', 'string', 'max:120'],
+                'actions.*.sort_order' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+                'actions.*.state' => ['sometimes', 'string', Rule::in(['ACTIVE', 'RETIRED'])],
+                'confirm_remove_orphans' => ['sometimes', 'boolean'],
+                ...PermissionAdminController::MOVE_RULES,
+            ]);
+            if (! $this->pagePermissions->canBindPagePermissions($principal)) {
+                throw new AuthorizationException;
+            }
+            $catalogVersion = $this->catalogVersion();
+            $result = $this->pagePermissions->previewMove($data);
+
+            return $this->respond('PAGE', $result, [], $catalogVersion);
+        }
+
         $this->assertPreviewAuthorized($principal, $type, $data, $proposed);
 
         $catalogVersion = $this->catalogVersion();
@@ -129,6 +157,15 @@ final class AuthorizationPreviewController
             'USER' => $this->previewUser($data, $proposed, $target, json_decode($request->getContent(), true)),
         };
 
+        return $this->respond($type, $result, $blockers, $catalogVersion);
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     * @param  list<array<string, mixed>>  $blockers
+     */
+    private function respond(string $type, array $result, array $blockers, int $catalogVersion): JsonResponse
+    {
         return ApiResponse::ok([
             'change_type' => $type,
             'target' => $result['target'],

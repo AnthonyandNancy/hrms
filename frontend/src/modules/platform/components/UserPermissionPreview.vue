@@ -14,9 +14,11 @@ const props = withDefaults(
   defineProps<{
     preview?: PermissionPreviewContract | null
     loading?: boolean
+    error?: string
   }>(),
-  { preview: null, loading: false },
+  { preview: null, loading: false, error: '' },
 )
+const emit = defineEmits<{ retry: [] }>()
 
 const MODULES: Array<{ key: string; label: string; description: string }> = [
   { key: 'iam', label: '账号与权限', description: '账号、角色、会话与审计' },
@@ -56,10 +58,6 @@ function moduleOf(capability: string): string {
 
 function moduleLabel(key: string): string {
   return MODULES.find((module) => module.key === key)?.label ?? '其他'
-}
-
-function moduleDescription(key: string): string {
-  return MODULES.find((module) => module.key === key)?.description ?? '其他系统能力'
 }
 
 function actionLabel(capability: string): string {
@@ -115,19 +113,11 @@ function actionLabel(capability: string): string {
 
 const groups = computed(() => {
   if (props.preview === null) return []
-  const grouped = new Map<string, Array<{ capability: string; label: string; anchor: string; profile: string }>>()
-  for (const action of props.preview.grants ?? []) {
-    if (typeof action.capability !== 'string' || action.capability === '') continue
-    const module = moduleOf(action.capability)
+  const grouped = new Map<string, Array<{ capability: string; label: string }>>()
+  for (const capability of grantGroups.value.keys()) {
+    const module = moduleOf(capability)
     const rows = grouped.get(module) ?? []
-    rows.push({
-      capability: action.capability,
-      label: actionLabel(action.capability),
-      anchor: ANCHOR_LABELS[action.anchor_type ?? ''] ?? '未声明范围',
-      profile: action.field_profile === undefined || action.field_profile === ''
-        ? '未声明字段档位'
-        : translate('platform', 'fieldProfile', action.field_profile, '未声明字段档位').label,
-    })
+    rows.push({ capability, label: actionLabel(capability) })
     grouped.set(module, rows)
   }
 
@@ -139,7 +129,6 @@ const groups = computed(() => {
   return orderedModules.map((key) => ({
     key,
     label: moduleLabel(key),
-    description: moduleDescription(key),
     rows: (grouped.get(key) ?? []).sort((a, b) => a.capability.localeCompare(b.capability)),
   }))
 })
@@ -191,6 +180,7 @@ const grantGroups = computed(() => {
   }
   return groups
 })
+const grantCount = computed(() => [...grantGroups.value.values()].reduce((count, grants) => count + grants.size, 0))
 
 function scopeLabel(grant: PreviewGrant): string {
   const anchorType = typeof grant.anchor_type === 'string' && grant.anchor_type !== '' ? grant.anchor_type : ''
@@ -223,15 +213,17 @@ function grantSourceLabel(grant: PreviewGrant): string {
 <template>
   <section class="permission-preview" data-testid="permission-preview-panel">
     <p v-if="props.loading" class="muted">正在计算有效权限…</p>
+    <div v-else-if="props.error" class="preview-error">
+      <el-alert :title="props.error" type="error" :closable="false" show-icon />
+      <el-button data-testid="permission-preview-retry" @click="emit('retry')">重试</el-button>
+    </div>
     <p v-else-if="props.preview === null" class="muted">尚未加载权限预览。</p>
     <template v-else>
-      <p class="muted small">只读预览。有效权限由服务端依据角色、数据范围与字段档位实时计算；此处修改不会影响授权。</p>
-
       <div class="preview-summary">
         <div>
           <strong>角色</strong>
           <p v-if="roles.length === 0" class="muted">未分配角色</p>
-          <p v-for="role in roles" :key="role.code" data-testid="permission-preview-role">
+          <p v-for="(role, index) in roles" :key="role.code + '-' + index" data-testid="permission-preview-role">
             {{ typeof role.name === 'string' && role.name !== '' ? `${role.name}（${role.code}）` : role.code }}
             <span class="muted small"> · {{ validityLabel(role) }}</span>
           </p>
@@ -241,8 +233,8 @@ function grantSourceLabel(grant: PreviewGrant): string {
           <p>{{ pages.length }} 个</p>
         </div>
         <div>
-          <strong>有效动作</strong>
-          <p>{{ groups.reduce((total, group) => total + group.rows.length, 0) }} 项</p>
+          <strong>有效权限</strong>
+          <p data-testid="permission-preview-counts">{{ grantGroups.size }} 项能力 · {{ grantCount }} 条授权</p>
         </div>
         <div>
           <strong>数据范围</strong>
@@ -260,7 +252,6 @@ function grantSourceLabel(grant: PreviewGrant): string {
 
       <section data-testid="permission-grant-details">
         <h3 class="section-title">有效授权明细</h3>
-        <p class="muted small">以下为服务端有效授权投影。同一能力的不同范围、字段档位或来源会分别显示，不会合并。</p>
         <p v-if="grantGroups.size === 0" class="muted">没有有效授权明细。</p>
         <el-collapse v-else>
           <el-collapse-item v-for="[capability, sources] in grantGroups" :key="capability" :name="capability" data-testid="permission-grant-group">
@@ -287,12 +278,11 @@ function grantSourceLabel(grant: PreviewGrant): string {
         <div v-for="group in groups" :key="group.key" class="preview-group" :data-testid="`preview-group-${group.key}`">
           <header class="preview-group__header">
             <strong>{{ group.label }}</strong>
-            <span class="muted small">{{ group.description }} · {{ group.rows.length }} 项</span>
+            <span class="muted small">{{ group.rows.length }} 项</span>
           </header>
           <ul class="preview-group__list">
-            <li v-for="row in group.rows" :key="`${row.capability}-${row.anchor}`" class="preview-group__row">
+            <li v-for="row in group.rows" :key="row.capability" class="preview-group__row">
               <span>{{ row.label }}</span>
-              <span class="preview-group__meta">{{ row.anchor }} · {{ row.profile }}</span>
             </li>
           </ul>
         </div>
@@ -334,6 +324,21 @@ function grantSourceLabel(grant: PreviewGrant): string {
 .preview-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.preview-summary > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: var(--el-border-radius-base);
+  background: var(--el-fill-color-light);
+}
+.preview-summary p {
+  margin: 4px 0 0;
+}
+.preview-error {
+  display: grid;
+  justify-items: start;
   gap: 12px;
 }
 .preview-summary strong {

@@ -135,7 +135,6 @@ describe('password-only login page', () => {
     auth.login.mockResolvedValue({ status: 'AUTHENTICATED', session: authenticatedSession })
     auth.permissions.mockResolvedValue({
       pages: [{ page_code: 'account', path: '/account' }],
-      menus: [],
       actions: [],
       field_capabilities: [],
       scope_labels: [],

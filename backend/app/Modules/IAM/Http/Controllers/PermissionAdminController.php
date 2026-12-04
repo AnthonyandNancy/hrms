@@ -15,6 +15,7 @@ use App\Shared\Commands\CommandRunner;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\CompanyBusinessDate;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,14 @@ use Illuminate\Validation\Rule;
  */
 final class PermissionAdminController
 {
+    public const MOVE_RULES = [
+        'move_from' => ['sometimes', 'required', 'array:page_code,action_key,expected_version,target_action_key'],
+        'move_from.page_code' => ['required_with:move_from', 'string', 'max:160'],
+        'move_from.action_key' => ['required_with:move_from', 'string', 'max:120'],
+        'move_from.expected_version' => ['required_with:move_from', 'integer', 'min:1'],
+        'move_from.target_action_key' => ['required_with:move_from', 'string', 'max:120'],
+    ];
+
     public function __construct(
         private readonly AuthenticationContext $context,
         private readonly PermissionAdminService $permissions,
@@ -293,11 +302,17 @@ final class PermissionAdminController
             'actions.*.state' => ['sometimes', 'string', Rule::in(['ACTIVE', 'RETIRED'])],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
             'confirm_remove_orphans' => ['sometimes', 'boolean'],
+            'confirm_move' => ['sometimes', 'boolean'],
+            ...self::MOVE_RULES,
             ...$this->singleCompanyRules([
                 'expected_version', 'catalog_version', 'read_capability', 'actions',
-                'reason', 'confirm_remove_orphans',
+                'reason', 'confirm_remove_orphans', 'move_from', 'confirm_move',
             ]),
         ]);
+
+        if (isset($data['move_from']) && ! $this->pagePermissions->canBindPagePermissions($principal)) {
+            throw new AuthorizationException;
+        }
 
         $result = $this->commands->run(
             definition: $this->definition(

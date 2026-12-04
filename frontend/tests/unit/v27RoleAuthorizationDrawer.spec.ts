@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
@@ -8,7 +8,6 @@ import SystemRolesPage from '@/modules/platform/pages/SystemRolesPage.vue'
 import RoleScopeEditor from '@/modules/platform/components/RoleScopeEditor.vue'
 import RolePageTree from '@/modules/platform/components/RolePageTree.vue'
 import RoleAuthorizationDrawer from '@/modules/platform/components/RoleAuthorizationDrawer.vue'
-import RoleActionMatrix from '@/modules/platform/components/RoleActionMatrix.vue'
 
 const resource = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock('@/api/resourceClient', () => ({ resourceGet: resource.get, resourcePut: resource.put, resourcePost: vi.fn(), resourcePatch: vi.fn(), resourceDelete: vi.fn() }))
@@ -51,7 +50,74 @@ async function clickTeleported(selector: string): Promise<void> {
   target.click()
   await flushPromises()
 }
+async function showEmployeeTree(wrapper: Awaited<ReturnType<typeof mountDrawer>>): Promise<void> {
+  await wrapper.get('[data-testid="page-tree-search"]').setValue('hr-employees')
+  await flushPromises()
+}
+async function openReadScope(wrapper: Awaited<ReturnType<typeof mountDrawer>>) {
+  await showEmployeeTree(wrapper)
+  await wrapper.get('[data-testid="role-grant-settings-page:hr-employees"]').trigger('click')
+  return wrapper.findComponent(RoleScopeEditor)
+}
+async function selectAction(wrapper: Awaited<ReturnType<typeof mountDrawer>>, key: string): Promise<void> {
+  await wrapper.get(`[data-testid="role-action-toggle-hr-employees-${key}"] input`).setValue(true)
+  await flushPromises()
+}
 describe('Step 13 authorization drawer', () => {
+  it('selects a directory page and its read grant together and retains both while filtering', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/roles/CUSTOM_HR/authorization') return { version: 7, page_codes: [], grants: [] }
+      if (path === '/v1/pages/catalog') return {
+        pages: [{ ...pages[0], parent_code: 'hr' }],
+        directories: [{ page_code: 'hr', name_zh: '人事', sort_order: 1 }],
+        assignable_page_codes: ['hr-employees'],
+        catalog_version: 12,
+        action_definitions: { 'hr-employees': [] },
+      }
+      return defaultGet(path)
+    })
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.get('[data-key="directory:hr"] .el-tree-node__expand-icon').trigger('click')
+    await wrapper.get('[data-testid="role-page-toggle-hr-employees"] input').setValue(true)
+    expect(wrapper.get('[data-testid="role-directory-hr"]').attributes('aria-checked')).toBe('true')
+    await wrapper.get('[data-testid="role-grant-settings-page:hr-employees"]').trigger('click')
+    const scope = wrapper.findComponent(RoleScopeEditor)
+    expect(scope.props('grants')).toEqual([expect.objectContaining({ capability, field_profile: 'P0_PUBLIC' })])
+    scope.vm.$emit('update-anchor', { capability, anchor_type: 'ORG_UNIT', anchor_id: 21 })
+    await wrapper.get('[data-testid="page-tree-search"]').setValue('无匹配结果')
+    await wrapper.get('[data-testid="save-role"]').trigger('click')
+    expect(document.body.textContent).toContain('新增页面 hr-employees')
+    await clickTeleported('[data-testid="confirm-save-role"]')
+    expect(resource.put.mock.calls[0]?.[1]).toMatchObject({ pages: ['hr-employees'], capabilities: [{ capability, anchor_id: 21 }] })
+  })
+
+  it.each(['X', 'footer'])('shows one shared discard dialog for dirty authorization via %s', async (action) => {
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+    const scope = await openReadScope(wrapper)
+    scope.vm.$emit('update-anchor', {
+      grant_key: `${capability}|FIXED|35|ORG_UNIT`, capability, anchor_type: 'ORG_UNIT', anchor_id: 36,
+    })
+    await flushPromises()
+    if (action === 'X') {
+      await wrapper.get('.el-drawer__close-btn').trigger('click')
+    } else {
+      const close = wrapper.findAll('.form-drawer__footer button').find((button) => button.text() === '关闭')
+      await close!.trigger('click')
+    }
+    await flushPromises()
+    const discardDialogs = Array.from(document.querySelectorAll('[role="dialog"]'))
+      .filter((dialog) => dialog.querySelector('.el-dialog__title')?.textContent?.includes('放弃未保存'))
+    expect(discardDialogs).toHaveLength(1)
+    expect(discardDialogs[0]?.textContent).toContain('放弃未保存的修改？')
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    const discard = Array.from(discardDialogs[0]!.querySelectorAll('button')).find((button) => button.textContent?.trim() === '放弃并关闭')
+    discard!.click()
+    await flushPromises()
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+  })
+
   it('opens from the role list and loads role and catalog versions', async () => {
     const wrapper = await mountPage()
     expect(wrapper.findComponent(RoleAuthorizationDrawer).exists()).toBe(true)
@@ -62,11 +128,8 @@ describe('Step 13 authorization drawer', () => {
   })
   it('sends Step 9A expected_version, catalog_version and an idempotency key', async () => {
     const wrapper = await mountDrawer()
-    const scope = wrapper.findComponent(RoleScopeEditor)
-    expect(scope.exists()).toBe(false)
-    const tab = wrapper.findAll('[role="tab"]')[2]
-    await tab?.trigger('click')
-    const scopeEditor = wrapper.findComponent(RoleScopeEditor)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+    const scopeEditor = await openReadScope(wrapper)
     expect(scopeEditor.exists()).toBe(true)
     scopeEditor.vm.$emit('update-anchor', { grant_key: `${capability}|FIXED|35|ORG_UNIT`, capability, anchor_type: 'ORG_UNIT', anchor_id: 36 })
     await flushPromises()
@@ -76,12 +139,14 @@ describe('Step 13 authorization drawer', () => {
     await clickTeleported('[data-testid="confirm-save-role"]')
     await flushPromises()
     expect(resource.put).toHaveBeenCalledWith('/v1/roles/CUSTOM_HR/authorization', expect.objectContaining({ expected_version: 7, catalog_version: 12, pages: ['hr-employees'], capabilities: [grants[0], { ...grants[1], anchor_id: 36, anchor_key: '36' }] }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    expect(wrapper.emitted('saved')).toEqual([[]])
+    expect(resource.get.mock.calls.filter(([path]) => path === '/v1/roles/CUSTOM_HR/authorization')).toHaveLength(2)
+    expect(wrapper.text()).toContain('角色授权已保存。')
     wrapper.unmount()
   })
   it('preserves current edits after a 409 conflict', async () => {
     const wrapper = await mountDrawer()
-    await wrapper.findAll('[role="tab"]')[2]?.trigger('click')
-    const scope = wrapper.findComponent(RoleScopeEditor)
+    const scope = await openReadScope(wrapper)
     scope.vm.$emit('update-anchor', { grant_key: `${capability}|FIXED|35|ORG_UNIT`, capability, anchor_type: 'ORG_UNIT', anchor_id: 36 })
     await flushPromises()
     resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'Conflict', { status: 409 }))
@@ -95,7 +160,7 @@ describe('Step 13 authorization drawer', () => {
     wrapper.unmount()
   })
 
-  it('renders only server-published actions with server risk metadata and excludes privileged risks from bulk select', async () => {
+  it('renders only server-published actions with server risk metadata and scopes the selected action in place', async () => {
     resource.get.mockImplementation(async (path: string) => {
       if (path === '/v1/pages/catalog') {
         return {
@@ -122,20 +187,16 @@ describe('Step 13 authorization drawer', () => {
       return defaultGet(path)
     })
     const wrapper = await mountDrawer()
-    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    await flushPromises()
-
-    const safe = wrapper.get('[data-testid="action-row-server.safe.export"]')
-    const risky = wrapper.get('[data-testid="action-row-server.high.archive"]')
+    await showEmployeeTree(wrapper)
+    const safe = wrapper.get('[data-key="action:hr-employees:server.safe.export"]')
+    const risky = wrapper.get('[data-key="action:hr-employees:server.high.archive"]')
     expect(safe.text()).toContain('服务端安全导出')
     expect(risky.text()).toContain('服务端高风险归档')
     expect(risky.text()).toContain('高风险')
-    expect(wrapper.find('[data-action-key="hr.employees.contract.create"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="role-action-toggle-hr-employees-hr.employees.contract.create"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="select-safe-page-actions"]').trigger('click')
-    await flushPromises()
-    await wrapper.get('[data-testid="role-tab-scopes"]').trigger('click')
-    await flushPromises()
+    await selectAction(wrapper, 'server.safe.export')
+    await wrapper.get('[data-testid="role-grant-settings-action:hr-employees:server.safe.export"]').trigger('click')
     const scopedGrants = wrapper.findComponent(RoleScopeEditor).props('grants') as Array<Record<string, unknown>>
     expect(scopedGrants.some((grant) => grant.capability === 'people.employee.export')).toBe(true)
     expect(scopedGrants.some((grant) => grant.capability === 'people.employee.archive')).toBe(false)
@@ -169,16 +230,15 @@ describe('Step 13 authorization drawer', () => {
       return defaultGet(path)
     })
     const wrapper = await mountDrawer()
-    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    await flushPromises()
-    const matrix = wrapper.findComponent(RoleActionMatrix)
-
-    matrix.vm.$emit('toggle', { key: 'server.high.archive', capability: 'people.employee.archive' }, true, 'hr-employees')
-    await flushPromises()
+    await showEmployeeTree(wrapper)
+    await selectAction(wrapper, 'server.high.archive')
+    await clickTeleported('[data-testid="cancel-high-risk-action"]')
+    expect(wrapper.get<HTMLInputElement>('[data-testid="role-action-toggle-hr-employees-server.high.archive"] input').element.checked).toBe(false)
+    expect(wrapper.find('[data-testid="role-grant-settings-action:hr-employees:server.high.archive"]').exists()).toBe(false)
+    await selectAction(wrapper, 'server.high.archive')
     await clickTeleported('[data-testid="confirm-high-risk-action"]')
 
-    await wrapper.get('[data-testid="role-tab-scopes"]').trigger('click')
-    await flushPromises()
+    await wrapper.get('[data-testid="role-grant-settings-action:hr-employees:server.high.archive"]').trigger('click')
     const scope = wrapper.findComponent(RoleScopeEditor)
     const archiveRows = () => (scope.props('grants') as Array<Record<string, unknown>>).filter((grant) => grant.capability === 'people.employee.archive')
     expect(archiveRows()).toHaveLength(1)
@@ -189,14 +249,10 @@ describe('Step 13 authorization drawer', () => {
     await clickTeleported('[data-testid="confirm-high-risk-action"]')
     expect(archiveRows()).toHaveLength(2)
 
-    await wrapper.get('[data-testid="role-tab-actions"]').trigger('click')
-    await flushPromises()
-    wrapper.findComponent(RoleActionMatrix).vm.$emit('toggle', { key: 'server.high.terminate', capability: 'people.employee.terminate' }, true, 'hr-employees')
-    await flushPromises()
+    await selectAction(wrapper, 'server.high.terminate')
     expect(document.body.querySelector('[data-testid="confirm-high-risk-action"]')).not.toBeNull()
     await clickTeleported('[data-testid="confirm-high-risk-action"]')
-    await wrapper.get('[data-testid="role-tab-scopes"]').trigger('click')
-    await flushPromises()
+    await wrapper.get('[data-testid="role-grant-settings-action:hr-employees:server.high.terminate"]').trigger('click')
     expect((wrapper.findComponent(RoleScopeEditor).props('grants') as Array<Record<string, unknown>>).some((grant) => grant.capability === 'people.employee.terminate')).toBe(true)
     expect(wrapper.text()).not.toContain('高风险动作尚未显式确认')
     wrapper.unmount()
@@ -204,9 +260,7 @@ describe('Step 13 authorization drawer', () => {
 
   it('saves a BINDING grant with an exact parameter key and no concrete anchor id', async () => {
     const wrapper = await mountDrawer()
-    await wrapper.findAll('[role="tab"]')[2]?.trigger('click')
-    await flushPromises()
-    const scope = wrapper.findComponent(RoleScopeEditor)
+    const scope = await openReadScope(wrapper)
     scope.vm.$emit('update-anchor', {
       grant_key: `${capability}|FIXED|21|ORG_UNIT`,
       capability,
@@ -240,9 +294,7 @@ describe('Step 13 authorization drawer', () => {
 
   it('blocks saving a BINDING grant without a nonempty parameter key', async () => {
     const wrapper = await mountDrawer()
-    await wrapper.findAll('[role="tab"]')[2]?.trigger('click')
-    await flushPromises()
-    const scope = wrapper.findComponent(RoleScopeEditor)
+    const scope = await openReadScope(wrapper)
     scope.vm.$emit('update-anchor', {
       grant_key: `${capability}|FIXED|21|ORG_UNIT`,
       capability,
@@ -307,7 +359,7 @@ describe('Step 13 authorization drawer', () => {
         }
       }
       if (path === '/v1/system/registered-resources') {
-        return { items: [], service_actions: [{ capability_code: serviceSharedCapability }] }
+        return { items: [], service_actions: [{ capability_code: `reporting.dashboard.read, ${serviceSharedCapability}` }] }
       }
       return defaultGet(path)
     })
@@ -324,9 +376,10 @@ describe('Step 13 authorization drawer', () => {
     confirm?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     await flushPromises()
 
-    await wrapper.get('[data-testid="role-tab-scopes"]').trigger('click')
+    await wrapper.get('[data-testid="page-tree-search"]').setValue('reports')
+    await wrapper.get('[data-testid="role-grant-settings-action:reports:shared.report"]').trigger('click')
     await flushPromises()
-    const scopedGrants = wrapper.findComponent(RoleScopeEditor).props('grants') as Array<Record<string, unknown>>
+    const scopedGrants = wrapper.findAllComponents(RoleScopeEditor).flatMap((editor) => editor.props('grants'))
     expect(scopedGrants.some((grant) => grant.capability === sharedCapability)).toBe(true)
     expect(scopedGrants.some((grant) => grant.capability === serviceSharedCapability)).toBe(true)
     expect(scopedGrants.some((grant) => grant.capability === exclusiveCapability)).toBe(false)

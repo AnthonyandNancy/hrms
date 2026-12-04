@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
-import PageShell from '@/shared/ui/PageShell.vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -33,6 +33,19 @@ type SyncPreview = {
   [key: string]: unknown
 }
 
+type TreePage = PageRow & { children: TreePage[]; locator: boolean }
+type RelatedPage = { code: string; name: string; catalogVersion: number }
+
+const props = defineProps<{
+  showRelatedPermissions?: boolean
+  expandedPageCode?: string
+  refreshKey?: number
+}>()
+const emit = defineEmits<{
+  'show-related-permissions': [page: RelatedPage | null]
+  'catalog-changed': []
+}>()
+
 const session = useSessionStore()
 const canRead = computed(() => session.can('iam.page.read'))
 const canCreate = computed(() => session.canAction('system-pages', 'system.pages.create'))
@@ -57,7 +70,10 @@ const sort = ref('sort_order')
 const direction = ref<'asc' | 'desc'>('asc')
 const catalogVersion = ref(0)
 const directories = ref<PlatformRow[]>([])
-const pageTree = ref<PlatformRow[]>([])
+const treeRows = ref<TreePage[]>([])
+const fullPageTree = ref<PlatformRow[]>([])
+let fullTreeVersion: number | null = null
+let listRequest = 0
 const directoryNames = computed(() => new Map(directories.value.map((directory) => [
   rowText(directory, 'page_code', ''),
   rowText(directory, 'name_zh', rowText(directory, 'label')),
@@ -66,7 +82,7 @@ const registeredResources = ref<RegisteredPageResource[]>([])
 const availableResources = computed(() => {
   const present = new Set([
     ...pages.value.map((entry) => entry.page_code),
-    ...flattenPageTree(pageTree.value).map((entry) => rowText(entry, 'page_code', '')),
+    ...flattenPageTree(fullPageTree.value).map((entry) => rowText(entry, 'page_code', '')),
   ])
   return registeredResources.value.filter((resource) =>
     resource.publication_state === 'UNPUBLISHED' && !present.has(resource.page_code),
@@ -210,6 +226,42 @@ function flattenPageTree(rows: PlatformRow[]): PlatformRow[] {
   })
 }
 
+function treeFrom(payload: PlatformRow): PlatformRow[] {
+  return Array.isArray(payload.tree)
+    ? payload.tree.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
+    : []
+}
+
+function buildTableTree(matches: PageRow[], catalog: PlatformRow[]): TreePage[] {
+  const fullByCode = new Map(flattenPageTree(catalog).map((entry) => [
+    rowText(entry, 'page_code', ''),
+    normalisePage(entry),
+  ]))
+  const matchesByCode = new Map(matches.map((entry) => [entry.page_code, entry]))
+  const nodes = new Map<string, TreePage>()
+  const roots: TreePage[] = []
+
+  function attach(code: string, ancestors: Set<string>): TreePage | undefined {
+    if (ancestors.has(code)) return undefined
+    const existing = nodes.get(code)
+    if (existing) return existing
+    const match = matchesByCode.get(code)
+    const source = match ?? fullByCode.get(code)
+    if (!source) return undefined
+
+    const node: TreePage = { ...source, locator: match === undefined, children: [] }
+    const parentCode = rowText(source, 'detail_of', '') || source.parent_code
+    const parent = parentCode ? attach(parentCode, new Set([...ancestors, code])) : undefined
+    nodes.set(code, node)
+    if (parent) parent.children.push(node)
+    else roots.push(node)
+    return node
+  }
+
+  for (const match of matches) attach(match.page_code, new Set())
+  return roots
+}
+
 function normalisePage(row: PlatformRow): PageRow {
   return {
     ...row,
@@ -239,6 +291,7 @@ function queryParams(): Record<string, unknown> {
 }
 
 async function load(): Promise<void> {
+  const request = ++listRequest
   if (!canRead.value) {
     forbidden.value = true
     loading.value = false
@@ -248,26 +301,47 @@ async function load(): Promise<void> {
   loadError.value = null
   forbidden.value = false
   try {
-    const payload = await resourceGet<unknown>('/v1/system/pages', queryParams())
-    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
-    pages.value = rowsFrom(payload).map(normalisePage).filter((entry) => entry.page_code !== '')
-    pageTree.value = Array.isArray(record.tree)
-      ? record.tree.filter((entry): entry is PlatformRow => typeof entry === 'object' && entry !== null)
-      : []
-    directories.value = flattenPageTree(pageTree.value)
+    const query = queryParams()
+    const record = await resourceGet<PlatformRow>('/v1/system/pages', query)
+    if (request !== listRequest) return
+    const version = rowNumber(record, 'catalog_version') ?? 0
+    const filtered = Object.keys(filters).some((key) => key in query)
+    if (!filtered) {
+      fullPageTree.value = treeFrom(record)
+      fullTreeVersion = version
+    } else if (fullTreeVersion !== version) {
+      const full = await resourceGet<PlatformRow>('/v1/system/pages', { page: 1, page_size: 1 })
+      if (request !== listRequest) return
+      if (rowNumber(full, 'catalog_version') !== version) {
+        loadError.value = '页面目录在查询期间已更新，请重试。'
+        return
+      }
+      fullPageTree.value = treeFrom(full)
+      fullTreeVersion = version
+    }
+    pages.value = rowsFrom(record).map(normalisePage).filter((entry) => entry.page_code !== '')
+    treeRows.value = buildTableTree(pages.value, fullPageTree.value)
+    directories.value = flattenPageTree(fullPageTree.value)
       .filter((entry) => rowText(entry, 'type', '') === 'DIRECTORY')
     total.value = rowNumber(record, 'total') ?? pages.value.length
     page.value = rowNumber(record, 'page') ?? page.value
     pageSize.value = rowNumber(record, 'page_size') ?? pageSize.value
-    catalogVersion.value = rowNumber(record, 'catalog_version') ?? 0
+    catalogVersion.value = version
+    if (props.expandedPageCode) {
+      const expanded = pages.value.find((entry) => entry.page_code === props.expandedPageCode)
+      emit('show-related-permissions', expanded
+        ? { code: expanded.page_code, name: expanded.name_zh, catalogVersion: version }
+        : null)
+    }
   } catch (reason) {
+    if (request !== listRequest) return
     if (isForbidden(reason)) {
       forbidden.value = true
     } else {
       loadError.value = errorCopy(reason)
     }
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
 
@@ -275,7 +349,6 @@ async function loadResources(): Promise<void> {
   if (!canRead.value) return
   try {
     const payload = await resourceGet<unknown>('/v1/system/registered-resources')
-    const record = payload !== null && typeof payload === 'object' ? payload as PlatformRow : {}
     const items = rowsFrom(payload, 'items')
     registeredResources.value = items.map((row) => ({
       page_code: rowText(row, 'page_code', ''),
@@ -286,7 +359,6 @@ async function loadResources(): Promise<void> {
       required_read_code: rowText(row, 'required_read_code', ''),
       publication_state: rowText(row, 'publication_state', ''),
     })).filter((entry) => entry.page_code !== '')
-    catalogVersion.value = rowNumber(record, 'catalog_version') ?? catalogVersion.value
   } catch {
     registeredResources.value = []
   }
@@ -297,9 +369,16 @@ function isForbidden(reason: unknown): boolean {
 }
 
 async function refreshAfterMutation(): Promise<void> {
+  emit('catalog-changed')
   await load()
   await loadResources()
   await session.loadPermissions()
+}
+
+function toggleRelatedPermissions(row: PageRow): void {
+  emit('show-related-permissions', props.expandedPageCode === row.page_code
+    ? null
+    : { code: row.page_code, name: row.name_zh, catalogVersion: row.catalog_version })
 }
 
 function openCreateDirectory(): void {
@@ -467,29 +546,31 @@ async function applySync(): Promise<void> {
 }
 
 function onSearch(value: Record<string, unknown>): void {
+  emit('show-related-permissions', null)
   for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
   page.value = 1
   void load()
 }
 
 function onReset(value: Record<string, unknown>): void {
-  for (const key of Object.keys(filters)) filters[key] = value[key] ?? ''
-  page.value = 1
-  void load()
+  onSearch(value)
 }
 
 function changePage(value: number): void {
+  emit('show-related-permissions', null)
   page.value = value
   void load()
 }
 
 function changePageSize(value: number): void {
+  emit('show-related-permissions', null)
   pageSize.value = value
   page.value = 1
   void load()
 }
 
 function onSort(payload: { prop: string; order: 'ascending' | 'descending' | null }): void {
+  emit('show-related-permissions', null)
   const allowed = new Set([
     'page_code', 'name_zh', 'type', 'state', 'menu_visible', 'sort_order', 'updated_at', 'version',
   ])
@@ -503,6 +584,12 @@ function onSort(payload: { prop: string; order: 'ascending' | 'descending' | nul
   void load()
 }
 
+watch(() => props.refreshKey, () => {
+  void load()
+  void loadResources()
+})
+onUnmounted(() => { listRequest++ })
+
 onMounted(async () => {
   await load()
   await loadResources()
@@ -510,42 +597,38 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageShell
-    data-testid="system-pages-page"
-    title="页面管理"
-    description="管理数据库发布的页面与目录。页面身份来自已编译注册表；菜单隐藏不等于停用，发布/停用由服务端页面投影即时生效。"
-    :state="loading ? 'loading' : 'ready'"
-    :partial-reason="loadError ?? undefined"
-    @retry="load"
-  >
-    <template #actions>
-      <el-button plain :disabled="loading" data-testid="system-pages-refresh" @click="refreshAfterMutation">刷新</el-button>
-      <el-button
-        v-if="canCreate"
-        plain
-        data-testid="system-pages-create-directory"
-        @click="openCreateDirectory"
-      >
-        新增目录
-      </el-button>
-      <el-button
-        v-if="canCreate"
-        type="primary"
-        data-testid="system-pages-create-page"
-        @click="openCreatePage"
-      >
-        新增页面
-      </el-button>
-      <el-button
-        v-if="canSync"
-        plain
-        :loading="syncLoading"
-        data-testid="system-pages-sync"
-        @click="previewSync"
-      >
-        同步资源
-      </el-button>
-    </template>
+  <section data-testid="system-pages-page" class="panel workbench-section" :aria-busy="loading">
+    <header class="workbench-section__header">
+      <h2 class="panel__title">页面目录</h2>
+      <div class="page-actions">
+        <el-button plain :disabled="loading" data-testid="system-pages-refresh" @click="refreshAfterMutation">刷新</el-button>
+        <el-button
+          v-if="canCreate"
+          plain
+          data-testid="system-pages-create-directory"
+          @click="openCreateDirectory"
+        >
+          新增目录
+        </el-button>
+        <el-button
+          v-if="canCreate"
+          type="primary"
+          data-testid="system-pages-create-page"
+          @click="openCreatePage"
+        >
+          新增页面
+        </el-button>
+        <el-button
+          v-if="canSync"
+          plain
+          :loading="syncLoading"
+          data-testid="system-pages-sync"
+          @click="previewSync"
+        >
+          同步资源
+        </el-button>
+      </div>
+    </header>
 
     <section v-if="forbidden" class="panel" data-testid="system-pages-forbidden">
       <div class="panel__body">
@@ -617,7 +700,7 @@ onMounted(async () => {
       <DataTable
         v-else
         :columns="columns"
-        :rows="pages as unknown as Array<Record<string, unknown>>"
+        :rows="treeRows"
         :total="total"
         :page="page"
         :page-size="pageSize"
@@ -635,6 +718,7 @@ onMounted(async () => {
         <template #cell-name_zh="{ row }">
           <div>
             <strong>{{ row.name_zh }}</strong>
+            <span v-if="row.locator" class="muted small"> · 定位</span>
             <el-collapse v-if="technicalOpen" class="small muted">
               <el-collapse-item title="管理员技术详情">
                 <p class="mono">{{ row.page_code }}</p>
@@ -662,7 +746,17 @@ onMounted(async () => {
           <span>{{ row.action_count }}</span>
         </template>
         <template #cell-actions="{ row }">
-          <div class="page-actions">
+          <div v-if="!row.locator && !loadError" class="page-actions">
+            <el-button
+              v-if="props.showRelatedPermissions && row.type !== 'DIRECTORY'"
+              link
+              size="small"
+              :aria-expanded="props.expandedPageCode === row.page_code"
+              :data-testid="`page-relations-${row.page_code}`"
+              @click="toggleRelatedPermissions(row)"
+            >
+              {{ props.expandedPageCode === row.page_code ? '收起权限' : '查看权限' }}
+            </el-button>
             <el-button
               v-if="canUpdate"
               link
@@ -740,10 +834,10 @@ onMounted(async () => {
       @saved="refreshAfterMutation"
     />
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingDisable !== null"
       title="停用页面"
-      width="min(480px, calc(100vw - 32px))"
+      size="sm"
       data-testid="page-disable-dialog"
       @update:model-value="(open: boolean) => { if (!open) pendingDisable = null }"
     >
@@ -752,12 +846,12 @@ onMounted(async () => {
         <el-button @click="pendingDisable = null">取消</el-button>
         <el-button type="danger" data-testid="page-disable-confirm" @click="confirmDisable">确认停用</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog
+    <FormDialog
       :model-value="pendingDelete !== null"
       title="删除页面草稿"
-      width="min(480px, calc(100vw - 32px))"
+      size="sm"
       data-testid="page-delete-dialog"
       @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
     >
@@ -766,9 +860,9 @@ onMounted(async () => {
         <el-button @click="pendingDelete = null">取消</el-button>
         <el-button type="danger" data-testid="page-delete-confirm" @click="confirmDelete">确认</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
 
-    <el-dialog v-model="syncOpen" title="同步注册页面资源" width="min(720px, calc(100vw - 32px))" data-testid="sync-preview-dialog">
+    <FormDialog v-model="syncOpen" title="同步注册页面资源" size="lg" data-testid="sync-preview-dialog">
       <div v-if="syncPreview" class="sync-preview">
         <p>当前目录版本：<span class="mono">{{ syncPreview.catalog_version }}</span>；预览不会写入任何页面或动作。</p>
         <p v-if="!syncChanges" class="muted">编译资源与已发布页面一致，无差异。</p>
@@ -794,8 +888,8 @@ onMounted(async () => {
           应用同步
         </el-button>
       </template>
-    </el-dialog>
-  </PageShell>
+    </FormDialog>
+  </section>
 </template>
 
 <style scoped>
@@ -803,6 +897,20 @@ onMounted(async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--v25-space-2);
+}
+
+.workbench-section {
+  padding: var(--v25-space-4);
+  min-width: 0;
+}
+
+.workbench-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v25-space-2);
+  margin-bottom: var(--v25-space-3);
 }
 
 .page-catalog__technical {

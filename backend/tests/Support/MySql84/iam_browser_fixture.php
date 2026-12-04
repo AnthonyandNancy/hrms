@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\MfaFactor;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\PasswordHasher;
 use App\Modules\IAM\Services\RoleAdminService;
+use App\Modules\IAM\Services\RoleAuthorizationService;
+use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\Time\Clock;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +114,55 @@ DB::table('capabilities')->where('code', 'engagement.notice.publish')->update(['
 DB::table('capabilities')->where('code', 'engagement.notice.read')->update(['name_zh' => '运营定制公告读取']);
 
 runBrowserFixtureCommand('migrate', ['--path' => $localizationMigrations, '--force' => true]);
+
+$catalogVersion = (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
+$actorId = (int) $admin->id;
+$fixtureDate = app(Clock::class)->now()->utc()->startOfDay();
+foreach ([
+    'pages' => ['system-pages', ['iam.page.read', 'iam.permission.read', 'iam.page.bind-permission']],
+    'permissions' => ['system-permissions', ['iam.permission.read', 'iam.permission.update']],
+] as $entry => [$pageCode, $capabilities]) {
+    $roleCode = 'V27_BROWSER_'.strtoupper($entry);
+    $role = app(RoleAdminService::class)->create([
+        'code' => $roleCode,
+        'name' => 'Synthetic browser '.$entry,
+        'purpose' => 'Verify access to one IAM workspace entry.',
+        'owner' => $actorId,
+    ]);
+    app(RoleAuthorizationService::class)->replace(
+        $roleCode,
+        (int) $role['version'],
+        $catalogVersion,
+        [$pageCode],
+        array_map(static fn (string $code): array => [
+            'capability' => $code,
+            'anchor_type' => 'COMPANY',
+            'field_profile' => 'P0_PUBLIC',
+        ], $capabilities),
+        $actorId,
+    );
+    $operator = User::factory()->create([
+        'username' => 'v27-browser-'.$entry,
+        'email' => null,
+        'display_name' => 'Synthetic browser '.$entry,
+        'password_hash' => app(PasswordHasher::class)->hash($readerPassword),
+        'is_privileged' => false,
+    ]);
+    app(UserRoleBindingService::class)->replace(
+        (int) $operator->id,
+        (int) $operator->refresh()->row_version,
+        $catalogVersion,
+        [[
+            'role_code' => $roleCode,
+            'parameters' => [],
+            'valid_from' => $fixtureDate->toDateString(),
+            'valid_to' => $fixtureDate->addDay()->toDateString(),
+        ]],
+        'Bind a synthetic IAM workspace operator.',
+        $actorId,
+        Request::create('/v1/users/'.$operator->id.'/role-bindings', 'PUT'),
+    );
+}
 
 echo json_encode([
     'database' => $database->name,

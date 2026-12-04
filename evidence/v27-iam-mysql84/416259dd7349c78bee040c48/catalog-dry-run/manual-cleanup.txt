@@ -1,0 +1,9 @@
+STATUS=PARTIAL
+RUN_ID=416259dd7349c78bee040c48
+The runner declined automatic cleanup when a separate container with different ownership labels was attached.
+Manual removal checked exact names, ownership labels and current network and volume consumers.
+MYSQL_CONTAINER=REMOVED v27-iam-mysql84-416259dd7349c78bee040c48-mysql-1
+DATA_VOLUME=REMOVED v27-iam-mysql84-416259dd7349c78bee040c48-data
+NETWORK=REMOVED v27-iam-mysql84-416259dd7349c78bee040c48-net
+RUNNER_IMAGE=IN_USE factoryhr/v27-mysql84-runner:416259dd7349c78bee040c48 by factoryhr-step6-php-c649944bb01e4fe4
+POSTCHECK=No matching database containers, volumes or networks

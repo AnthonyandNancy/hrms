@@ -33,14 +33,29 @@ const payrollPickerStub = makePickerStub('PayrollRunPicker')
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
   name: 'FormDrawer',
-  props: { modelValue: Boolean, confirmLoading: Boolean, confirmDisabled: Boolean }, emits: ['confirm', 'update:modelValue'],
-  setup(props, { slots, emit }) { return () => props.modelValue ? h('div', [slots.default?.({}), h('button', { 'data-testid': 'drawer-close', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '关闭'), h('button', { 'data-testid': 'drawer-cancel', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '取消'), h('button', { 'data-testid': 'save', disabled: props.confirmLoading || props.confirmDisabled, onClick: () => emit('confirm') }, '保存')]) : null },
+  props: { modelValue: Boolean, title: String, confirmLoading: Boolean, confirmDisabled: Boolean },
+  emits: ['confirm', 'update:modelValue'],
+  setup(props, { slots, emit }) {
+    return () => props.modelValue ? h('div', [
+      h('h2', props.title),
+      slots.default?.({}),
+      h('button', { 'data-testid': 'drawer-close', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '关闭'),
+      h('button', { 'data-testid': 'drawer-cancel', disabled: props.confirmLoading, onClick: () => emit('update:modelValue', false) }, '取消'),
+      h('button', { 'data-testid': 'save', disabled: props.confirmLoading || props.confirmDisabled, onClick: () => emit('confirm') }, '保存'),
+    ]) : null
+  },
 })
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
     modelValue: true, userId, username: '合成员工',
     roleChoices: [{ code: 'HR', name: '人事专员', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE' }] }],
   }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: true, PayrollRunPicker: true } } })
+}
+async function changeBindingDate(wrapper: ReturnType<typeof mountDrawer>, id: string, value: string) {
+  const picker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((entry) => entry.vm.$attrs['data-testid'] === id)
+  expect(picker).toBeDefined()
+  picker?.vm.$emit('update:modelValue', value)
+  await flushPromises()
 }
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -97,7 +112,7 @@ describe('V2.7 role binding editor', () => {
   it('rejects impossible UTC calendar dates instead of rolling them forward', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-02-30')
+    await changeBindingDate(wrapper, 'binding-from-0', '2026-02-30')
     await wrapper.get('[data-testid="role-reason"]').setValue('拒绝无效日期')
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效的 YYYY-MM-DD 日期')
@@ -114,8 +129,8 @@ describe('V2.7 role binding editor', () => {
     })
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-1"]').setValue('2026-01-01')
-    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-03')
+    await changeBindingDate(wrapper, 'binding-from-1', '2026-01-01')
+    await changeBindingDate(wrapper, 'binding-to-1', '2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('检测UTC时间重叠')
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
@@ -376,7 +391,7 @@ describe('V2.7 role binding editor', () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: 'anchor语义合成' }, expected_version: 3, catalog_version: 12, current: [first, second, third], history: [] })
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-to-1"]').setValue('2026-01-03')
+    await changeBindingDate(wrapper, 'binding-to-1', '2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('只修改别名键但anchor相同')
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
@@ -403,7 +418,7 @@ describe('V2.7 role binding editor', () => {
     resourceGet.mockResolvedValueOnce({ user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12, current: [{ ...current[0]!, valid_to: '2026-12-31' }], history: [] })
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-to-0"]').setValue('')
+    await changeBindingDate(wrapper, 'binding-to-0', '')
     await wrapper.get('[data-testid="role-reason"]').setValue('移除授权截止日期')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
@@ -426,7 +441,7 @@ describe('V2.7 role binding editor', () => {
   it('serializes a changed strict UTC date', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
-    await wrapper.get('[data-testid="binding-from-0"]').setValue('2026-01-02')
+    await changeBindingDate(wrapper, 'binding-from-0', '2026-01-02')
     await wrapper.get('[data-testid="role-reason"]').setValue('调整授权起始时间')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()

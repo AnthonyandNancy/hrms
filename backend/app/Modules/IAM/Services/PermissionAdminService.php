@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
@@ -164,11 +165,11 @@ final class PermissionAdminService
             throw new NotFoundOrForbiddenException;
         }
 
-        $context = $this->context($includePageOptions);
+        $context = $this->context();
         $payload = $this->row($capability, $context, $this->catalogVersion());
 
         if ($includePageOptions) {
-            $payload['page_options'] = $context['page_options'];
+            $payload['page_options'] = $this->pageOptions($code);
         }
 
         return $payload;
@@ -773,7 +774,7 @@ final class PermissionAdminService
     /**
      * @return array<string, mixed>
      */
-    private function context(bool $includePageOptions = false): array
+    private function context(): array
     {
         $utcDate = $this->clock->now()->utc()->toDateString();
         $roleGrants = RoleCapability::query()->orderBy('role_code')->get();
@@ -846,18 +847,20 @@ final class PermissionAdminService
             'role_codes' => $roleCodesByCapability,
             'user_ids' => $normalisedUserIds,
             'related_pages' => $this->relatedPagesByCapability($databasePages),
-            'page_options' => $includePageOptions ? $this->pageOptions($databasePages) : [],
             'apis' => $this->apisByCapability(),
             'references' => $this->referenceCountsByCapability(),
         ];
     }
 
     /**
-     * @param  Collection<string, IamPage>  $databasePages
-     * @return list<array{page_code: string, name_zh: string}>
+     * @return list<array<string, mixed>>
      */
-    private function pageOptions(Collection $databasePages): array
+    private function pageOptions(string $capability): array
     {
+        $databasePages = IamPage::query()->get()->keyBy('page_code');
+        $published = array_fill_keys(array_column(app(PageCatalogRepository::class)->publishedPages(), 'page_code'), true);
+        $relations = IamPageAction::query()->where('capability_code', $capability)
+            ->get()->groupBy('page_code');
         $options = [];
         foreach ($this->registered->pages() as $resource) {
             if ($resource['required_read_code'] === 'public') {
@@ -865,7 +868,33 @@ final class PermissionAdminService
             }
 
             $code = (string) $resource['page_code'];
-            $options[] = ['page_code' => $code, 'name_zh' => $this->pageName($code, $databasePages->get($code))];
+            $page = $databasePages->get($code);
+            $states = $relations->get($code)?->pluck('state', 'action_key');
+            $actions = [];
+
+            foreach ($resource['actions'] as $action) {
+                if ($action['capability_code'] !== $capability) {
+                    continue;
+                }
+
+                $actions[] = [
+                    'action_key' => $action['action_key'],
+                    'api' => $action['api'],
+                    'capability_code' => $capability,
+                    'state' => $states?->get($action['action_key']),
+                    'label' => $action['label'],
+                ];
+            }
+
+            $options[] = [
+                'page_code' => $code,
+                'name_zh' => $this->pageName($code, $page),
+                'read_capability' => $resource['required_read_code'],
+                'version' => $page === null ? null : (int) $page->version,
+                'state' => $page === null ? null : (string) $page->state,
+                'published' => isset($published[$code]),
+                'actions' => $actions,
+            ];
         }
 
         return $options;
