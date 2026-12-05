@@ -517,28 +517,36 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
               <p class="muted small">技术授权仅保留给管理员核对既有能力范围与字段档位；日常业务授权请使用上方页面业务权限。</p>
               <el-collapse-item title="管理员技术授权（兼容）" name="technical">
                 <div v-show="technicalOpen === 'technical'">
-                <RolePageTree
-                  :pages="pageRows"
-                  :directories="directories"
-                  :assignable-page-codes="assignablePageCodes"
-                  :actions="pageActions"
-                  :selected-capabilities="selectedCapabilities"
-                  :model-value="displayPageCodes"
-                  :disabled="props.editable === false"
-                  @update:model-value="onPages"
-                  @toggle-action="actionToggle"
-                >
-                  <template #grant="{ nodeId, capability }">
-                    <template v-if="capability">
-                      <el-button text size="small" :data-testid="`role-grant-settings-${nodeId}`" :aria-expanded="editingNode === nodeId" @click="editingNode = editingNode === nodeId ? '' : nodeId">范围与字段</el-button>
-                      <div v-if="editingNode === nodeId" class="role-auth-drawer__grant-settings">
-                        <RoleScopeEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />
-                        <RoleFieldPolicyEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="fieldCapabilities" :disabled="props.editable === false" @update-field-profile="updateProfile" />
-                      </div>
+                  <RolePageTree
+                    :pages="pageRows"
+                    :directories="directories"
+                    :assignable-page-codes="assignablePageCodes"
+                    :actions="pageActions"
+                    :selected-capabilities="selectedCapabilities"
+                    :model-value="displayPageCodes"
+                    :disabled="props.editable === false"
+                    @update:model-value="onPages"
+                    @toggle-action="actionToggle"
+                  >
+                    <template #grant="{ nodeId, capability }">
+                      <template v-if="capability">
+                        <el-button
+                          text
+                          size="small"
+                          :data-testid="`role-grant-settings-${nodeId}`"
+                          :aria-expanded="editingNode === nodeId"
+                          @click="editingNode = editingNode === nodeId ? '' : nodeId"
+                        >
+                          范围与字段
+                        </el-button>
+                        <div v-if="editingNode === nodeId" class="role-auth-drawer__grant-settings">
+                          <RoleScopeEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />
+                          <RoleFieldPolicyEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="fieldCapabilities" :disabled="props.editable === false" @update-field-profile="updateProfile" />
+                        </div>
+                      </template>
                     </template>
-                  </template>
-                </RolePageTree>
-                <p v-if="unconfirmedHighRisk.length" class="inline-warning">已请求新增 {{ unconfirmedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
+                  </RolePageTree>
+                  <p v-if="unconfirmedHighRisk.length" class="inline-warning">已请求新增 {{ unconfirmedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
                 </div>
               </el-collapse-item>
             </el-collapse>

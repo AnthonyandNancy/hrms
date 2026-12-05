@@ -67,7 +67,8 @@ must use the real browser and must not mock IAM projection or assignment writes.
 | Frontend UI permission/role binding/day feedback group: 6 Vitest specs | **PASS — 80/80** | Fresh `vitest run`; includes `roleUiPermissionSelection`, `v27UserRoleBindings`, `systemUsersPage`, `systemRolesPage`, `uiPermissionGate`, `sessionUiPermission`. |
 | UI catalog generator/auditor fixtures | **PASS — 19/19** | `node --test` generator and audit tests. |
 | Contract/product checks | **PASS** | `ui-permissions:check` (120 rows), `actions:check` (38 pages / 207 actions / 0 owned capability gaps), `page-components:check`, `page-model:check`, `openapi:lint` (348 paths / 447 operations), `openapi:validate` (valid; 16 existing warnings), `openapi:check`, `ui-primitives:check`. |
-| Frontend typecheck / changed-file lint | **PASS** | `pnpm typecheck`; targeted ESLint for `UserRoleDrawer.vue` and `v27UserRoleBindings.spec.ts`. |
+| Frontend typecheck / changed-file lint | **PASS** | `pnpm typecheck`; targeted ESLint with 0 warnings across the changed IAM pages/drawers and six focused specs; `RoleAuthorizationDrawer.vue` was fixed after full lint dated its 22 template warnings to `3df48466`. |
+| Repository-wide frontend lint | **FAIL (baseline elsewhere)** | Fresh `pnpm lint`: 0 errors, 556 warnings before the IAM template fix; 534 remain in unrelated legacy pages, all auto-fixable `vue/html-indent`. The changed IAM lint target is now clean. |
 | Scoped PHP Pint | **PASS** | `pint --test` on every changed PHP file (15 files). |
 | JUnit verifier self-test | **PASS** | Exact 36 identities, XML rejection and 13 strict transport cases. |
 | Changed PHP syntax | **PASS** | `php -l` on changed fixture/test paths. |
@@ -78,7 +79,8 @@ must use the real browser and must not mock IAM projection or assignment writes.
   unrelated Organization/Platform/Talent/Time files. The scoped run over every changed V2.7
   test/fixture/domain path is **PASS — 0 errors**. This also corrected the earlier handoff's
   incomplete "7 total" claim, which had not accounted for 13 new test/fixture diagnostics.
-- **Architecture audit: FAIL (baseline)** — one pre-existing violation:
+- **Architecture audit: FAIL (baseline)** — fresh `arch:test` scanned 896 module files; zero new
+  violations, with the same single pre-existing violation:
   `Workflow/Services/PayrollApprovalWorkflowService.php:159` imports
   `App\Modules\Payroll\Models\PayrollRun` instead of a Contracts boundary. It was not
   changed to manufacture a green result. Seven dynamic-table warnings are non-blocking.
