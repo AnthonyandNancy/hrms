@@ -25,12 +25,34 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sync_materializes_a_directory_entry_candidate_for_each_published_directory(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic directory entry candidate'])->assertExitCode(0);
+
+        $directories = IamPage::query()->where('node_type', 'DIRECTORY')->where('state', 'ACTIVE')->orderBy('page_code')->get();
+        $this->assertNotEmpty($directories);
+
+        foreach ($directories as $directory) {
+            $permissionKey = 'nav.directory.entry.'.hash('sha256', (string) $directory->page_code);
+            $this->assertDatabaseHas('iam_ui_permissions', [
+                'page_code' => $directory->page_code,
+                'permission_key' => $permissionKey,
+                'operation_key' => 'read',
+                'label_zh' => '显示目录入口',
+                'state' => 'ACTIVE',
+                'configured' => true,
+                'source_present' => true,
+            ]);
+        }
+    }
+
     public function test_sync_publishes_the_compiled_ui_whitelist_and_retires_removed_entries(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic ui catalog publish'])->assertExitCode(0);
 
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
-        $this->assertSame(count($compiled['rows']), IamUiPermission::query()->where('state', 'ACTIVE')->count());
+        $directoryTemplateCount = IamPage::query()->where('node_type', 'DIRECTORY')->where('state', 'ACTIVE')->count();
+        $this->assertSame(count($compiled['rows']) + $directoryTemplateCount, IamUiPermission::query()->where('state', 'ACTIVE')->count());
         $version = (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->value('version');
         $this->assertSame($version, (int) IamUiPermission::query()->value('catalog_version'));
         $this->assertSame($compiled['source_hash'], (string) IamUiPermission::query()->value('source_hash'));

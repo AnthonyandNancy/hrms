@@ -633,7 +633,10 @@ final class SyncCatalogCommand extends Command
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
         $ownerCodes = IamPage::query()->pluck('page_code')->map(static fn (mixed $code): string => (string) $code)->all();
         $knownOwners = array_fill_keys($ownerCodes, true);
-        foreach (app(PageCatalogRepository::class)->uiPermissionDefinitions() as $row) {
+        $definitions = app(PageCatalogRepository::class)->uiPermissionDefinitionsForDirectories(
+            IamPage::query()->where('node_type', 'DIRECTORY')->pluck('page_code')->map(static fn (mixed $code): string => (string) $code)->all(),
+        );
+        foreach ($definitions as $row) {
             if (! isset($knownOwners[(string) $row['page_code']])) {
                 continue;
             }
@@ -785,7 +788,7 @@ final class SyncCatalogCommand extends Command
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions, $existingPages);
         $menuEvidence = $this->menuEvidence($publicationPages, $directories);
         $reduction = $this->currentSecurityReduction($definitions, $now, $lockPlan);
-        $uiSourcePlan = $this->uiPermissionPlan($existingUiPermissions, $lockPlan);
+        $uiSourcePlan = $this->uiPermissionPlan($existingUiPermissions, $lockPlan, array_column($directories, 'page_code'));
 
         return [
             'resources' => $resources,
@@ -846,14 +849,14 @@ final class SyncCatalogCommand extends Command
      * @param  Collection<string, IamUiPermission>  $existing
      * @return array<string, mixed>
      */
-    private function uiPermissionPlan(Collection $existing, bool $lock): array
+    private function uiPermissionPlan(Collection $existing, bool $lock, array $directoryCodes = []): array
     {
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
         $compiledPairs = [];
         $added = [];
         $changed = [];
         $restored = [];
-        foreach (app(PageCatalogRepository::class)->uiPermissionDefinitions() as $row) {
+        foreach (app(PageCatalogRepository::class)->uiPermissionDefinitionsForDirectories($directoryCodes) as $row) {
             $key = $this->uiPermissionPairKey((string) $row['permission_key'], (string) $row['operation_key']);
             $pair = ['permission_key' => (string) $row['permission_key'], 'operation_key' => (string) $row['operation_key']];
             $compiledPairs[$key] = true;

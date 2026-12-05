@@ -179,10 +179,80 @@ final class PageCatalogRepository
     {
         if ($this->uiDefinitions === null) {
             $compiled = require __DIR__.'/uiBusinessPermissions.generated.php';
-            $this->uiDefinitions = array_values($compiled['rows']);
+            $directoryCodes = IamPage::query()
+                ->where('node_type', 'DIRECTORY')
+                ->orderBy('page_code')
+                ->pluck('page_code')
+                ->map(static fn (mixed $pageCode): string => (string) $pageCode)
+                ->all();
+            $this->uiDefinitions = $this->withDirectoryEntryTemplates(array_values($compiled['rows']), $directoryCodes);
         }
 
         return $this->uiDefinitions;
+    }
+
+    /**
+     * Include templates for compiled directories that will be materialized by
+     * the current catalog publication, as well as existing directory nodes.
+     *
+     * @param  list<string>  $directoryCodes
+     * @return list<array<string, mixed>>
+     */
+    public function uiPermissionDefinitionsForDirectories(array $directoryCodes): array
+    {
+        return $this->withDirectoryEntryTemplates($this->uiPermissionDefinitions(), $directoryCodes);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $definitions
+     * @param  list<string>  $directoryCodes
+     * @return list<array<string, mixed>>
+     */
+    private function withDirectoryEntryTemplates(array $definitions, array $directoryCodes): array
+    {
+        $knownPairs = [];
+        foreach ($definitions as $definition) {
+            $knownPairs[$this->permissionPair((string) $definition['permission_key'], (string) $definition['operation_key'])] = true;
+        }
+
+        foreach (array_unique($directoryCodes) as $pageCode) {
+            $permissionKey = 'nav.directory.entry.'.hash('sha256', (string) $pageCode);
+            $pair = $this->permissionPair($permissionKey, 'read');
+            if (isset($knownPairs[$pair])) {
+                continue;
+            }
+
+            $directory = IamPage::query()
+                ->where('page_code', (string) $pageCode)
+                ->where('node_type', 'DIRECTORY')
+                ->first();
+            $sortOrder = $directory instanceof IamPage ? (int) $directory->sort_order : 0;
+            $definitions[] = [
+                'permission_key' => $permissionKey,
+                'operation_key' => 'read',
+                'page_code' => (string) $pageCode,
+                'kind' => 'DIRECTORY',
+                'label_zh' => '显示目录入口',
+                'operation_label_zh' => '显示目录入口',
+                'responsibility_zh' => '控制目录入口的显示',
+                'sort_order' => $sortOrder,
+            ];
+            $knownPairs[$pair] = true;
+        }
+
+        usort($definitions, static fn (array $left, array $right): int => [
+            (string) $left['page_code'],
+            (int) $left['sort_order'],
+            (string) $left['permission_key'],
+            (string) $left['operation_key'],
+        ] <=> [
+            (string) $right['page_code'],
+            (int) $right['sort_order'],
+            (string) $right['permission_key'],
+            (string) $right['operation_key'],
+        ]);
+
+        return $definitions;
     }
 
     /**
