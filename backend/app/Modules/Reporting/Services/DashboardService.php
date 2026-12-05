@@ -339,7 +339,7 @@ final class DashboardService
         DashboardSnapshot::query()
             ->where($attributes)
             ->where('source_hash', '!=', $sourceHash)
-            ->update($values);
+            ->update([...$values, 'updated_at' => $now]);
 
         return DashboardSnapshot::query()->where($attributes)->firstOrFail();
     }
