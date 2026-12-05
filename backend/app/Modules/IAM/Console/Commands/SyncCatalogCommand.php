@@ -17,6 +17,7 @@ use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Services\PageAdminService;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
@@ -583,9 +584,23 @@ final class SyncCatalogCommand extends Command
     {
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
         $rows = (array) ($compiled['rows'] ?? []);
+        $activePageCodes = array_fill_keys(
+            IamPage::query()
+                ->where('state', 'ACTIVE')
+                ->where('node_type', '!=', PageAdminService::TYPE_DIRECTORY)
+                ->pluck('page_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->all(),
+            true,
+        );
         $keys = [];
 
         foreach ($rows as $row) {
+            // The UI whitelist is published only with its owning business page.
+            // DRAFT/new catalog pages are not bindable until an operator publishes them.
+            if (! isset($activePageCodes[(string) $row['page_code']])) {
+                continue;
+            }
             $key = [(string) $row['permission_key'], (string) $row['operation_key']];
             $keys[] = $key;
             IamUiPermission::query()->updateOrCreate(

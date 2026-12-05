@@ -173,6 +173,67 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame($expectedRisks, $metadata['risks']);
     }
 
+    public function test_role_binding_http_classifies_sod_and_complete_valid_submission(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$actor, $baseHeaders] = $this->roleManager();
+        $this->enableMfa($actor);
+        $auth = $this->loginAs($actor);
+        $this->stepUp();
+        $headers = [...$baseHeaders, 'X-CSRF-Token' => $auth['csrf']];
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        // The actor's wildcard ceiling ends in 2030, so keep the synthetic successful binding inside that window.
+        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => null]);
+        $this->seedFixedBindingRole('USER_HTTP_SUCCESS', 'people.employee.read');
+        $this->seedFixedBindingRole('USER_HTTP_SOD_WRITER', 'iam.binding.manage');
+        $this->seedFixedBindingRole('USER_HTTP_SOD_AUDITOR', 'iam.audit.read');
+        $catalogVersion = $this->publishedCatalogVersion();
+        $payload = [
+            'expected_version' => 1,
+            'catalog_version' => $catalogVersion,
+            'bindings' => [[
+                'role_code' => 'USER_HTTP_SUCCESS',
+                'parameters' => [],
+                'valid_from' => '2026-11-23',
+                'valid_to' => null,
+            ]],
+            'reason' => 'Synthetic complete assignment',
+            'acknowledge_sod_risk' => false,
+        ];
+
+        $success = $this->putJson('/v1/users/'.$target->id.'/role-bindings', $payload, $headers)
+            ->assertOk();
+        $this->assertSame([], $success->json('data.warnings'));
+        $this->assertDatabaseHas('user_roles', ['user_id' => (int) $target->id, 'role_code' => 'USER_HTTP_SUCCESS']);
+
+        $sodTarget = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        AuthorityBinding::factory()->forPrincipal((int) $sodTarget->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create(['capability_code' => 'iam.audit.read', 'valid_from' => '2025-01-01 00:00:00', 'valid_to' => '2030-01-01 00:00:00']);
+        $sodPayload = [
+            'expected_version' => 1,
+            'catalog_version' => $catalogVersion,
+            'bindings' => [[
+                'role_code' => 'USER_HTTP_SOD_WRITER',
+                'parameters' => [],
+                'valid_from' => '2026-11-23',
+                'valid_to' => null,
+            ]],
+            'reason' => 'Synthetic SoD assignment HTTP classification',
+            'acknowledge_sod_risk' => false,
+        ];
+        $this->putJson('/v1/users/'.$sodTarget->id.'/role-bindings', $sodPayload, $headers)
+            ->assertStatus(422)
+            ->assertJsonPath('data.reason', 'SOD_RISK_NOT_ACKNOWLEDGED')
+            ->assertJsonPath('data.fields.acknowledge_sod_risk.0', 'This replacement creates a separation-of-duties risk. Confirm to proceed.');
+
+        $this->putJson('/v1/users/'.$sodTarget->id.'/role-bindings', [...$sodPayload, 'acknowledge_sod_risk' => true], [...$headers, 'Idempotency-Key' => 'sod-confirm-http'])
+            ->assertOk()
+            ->assertJsonPath('data.warnings.0.pair.0', 'iam.audit.read')
+            ->assertJsonPath('data.warnings.0.pair.1', 'iam.binding.manage');
+        $this->assertDatabaseHas('auth_events', ['event_type' => 'security.sod_risk_accepted']);
+    }
+
     public function test_role_binding_http_routes_return_current_axis_with_strict_date_and_null_end(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();

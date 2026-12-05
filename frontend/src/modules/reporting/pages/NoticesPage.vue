@@ -28,7 +28,6 @@ import { formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
 import { requestIdFromError } from '@/utils/renderErrors'
 import { useSessionStore } from '@/stores/session'
 import { resourceGet } from '@/api/resourceClient'
-import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import NoticeComposer from '../components/NoticeComposer.vue'
 import NoticeDetailDrawer from '../components/NoticeDetailDrawer.vue'
@@ -621,16 +620,16 @@ watch(
       <span v-if="notices.some((notice) => notice.requiresAck && !notice.acknowledged)" class="notices-page__pending">
         {{ notices.filter((notice) => notice.requiresAck && !notice.acknowledged).length }} 条待确认
       </span>
-      <ActionGate page-code="notices" action-key="engagement.notices.create">
+      <UiPermissionGate permission-key="platform.notice" operation="create">
         <el-button type="primary" data-testid="notice-create" @click="openComposer(null)">新建公告草稿</el-button>
-      </ActionGate>
+      </UiPermissionGate>
       <el-button plain data-testid="notice-templates-entry" @click="openTemplatesView">模板设置</el-button>
     </template>
 
     <template #empty-action>
-      <ActionGate page-code="notices" action-key="engagement.notices.create">
+      <UiPermissionGate permission-key="platform.notice" operation="create">
         <el-button type="primary" data-testid="notice-create-empty" @click="openComposer(null)">新建公告草稿</el-button>
-      </ActionGate>
+      </UiPermissionGate>
     </template>
 
     <section v-if="!templatesView" class="notices-page__filters">
@@ -747,31 +746,19 @@ watch(
               详情
             </el-button>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'DRAFT'"
-              page-code="notices"
-              action-key="engagement.notices.update"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'DRAFT'" permission-key="platform.notice" operation="update">
               <el-button text size="small" :data-testid="`notice-edit-${String(row.id)}`" @click="editNotice(row as unknown as Notice)">
                 编辑草稿
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'DRAFT'"
-              page-code="notices"
-              action-key="engagement.notices.submit"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'DRAFT'" permission-key="platform.notice" operation="update">
               <el-button text size="small" :data-testid="`notice-submit-${String(row.id)}`" @click="submitApproval(row as unknown as Notice)">
                 提交审批
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'APPROVED'"
-              page-code="notices"
-              action-key="engagement.notices.publish-approved"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'APPROVED'" permission-key="platform.notice" operation="publish">
               <el-button
                 type="primary"
                 text
@@ -781,13 +768,9 @@ watch(
               >
                 发布
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'PUBLISHED'"
-              page-code="notices"
-              action-key="engagement.notices.retract"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'PUBLISHED'" permission-key="platform.notice" operation="publish">
               <el-button
                 type="warning"
                 text
@@ -797,13 +780,9 @@ watch(
               >
                 撤回
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'RETRACTED'"
-              page-code="notices"
-              action-key="engagement.notices.create-revision"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'RETRACTED'" permission-key="platform.notice" operation="create">
               <el-button
                 type="primary"
                 text
@@ -813,13 +792,9 @@ watch(
               >
                 创建下一版
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status !== 'ARCHIVED'"
-              page-code="notices"
-              action-key="engagement.notices.archive"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status !== 'ARCHIVED'" permission-key="platform.notice" operation="archive">
               <el-button
                 text
                 size="small"
@@ -828,13 +803,9 @@ watch(
               >
                 归档
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="!row.trashed && row.status === 'ARCHIVED'"
-              page-code="notices"
-              action-key="engagement.notices.restore"
-            >
+            <UiPermissionGate v-if="!row.trashed && row.status === 'ARCHIVED'" permission-key="platform.notice" operation="archive">
               <el-button
                 text
                 size="small"
@@ -843,13 +814,9 @@ watch(
               >
                 恢复归档
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="row.trashed"
-              page-code="notices"
-              action-key="engagement.notices.restore-trash"
-            >
+            <UiPermissionGate v-if="row.trashed" permission-key="platform.notice" operation="archive">
               <el-button
                 text
                 size="small"
@@ -858,13 +825,9 @@ watch(
               >
                 从回收站恢复
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-else-if="!row.trashed && (row.status === 'DRAFT' || row.status === 'RETRACTED')"
-              page-code="notices"
-              action-key="engagement.notices.trash"
-            >
+            <UiPermissionGate v-else-if="!row.trashed && (row.status === 'DRAFT' || row.status === 'RETRACTED')" permission-key="platform.notice" operation="delete">
               <el-button
                 type="danger"
                 text
@@ -874,13 +837,9 @@ watch(
               >
                 移入回收站
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
 
-            <ActionGate
-              v-if="row.requiresAck && !row.acknowledged"
-              page-code="notices"
-              action-key="engagementNoticesAcknowledge"
-            >
+            <UiPermissionGate v-if="row.requiresAck && !row.acknowledged" permission-key="platform.notice" operation="update">
               <el-button
                 text
                 size="small"
@@ -889,7 +848,7 @@ watch(
               >
                 确认已读
               </el-button>
-            </ActionGate>
+            </UiPermissionGate>
           </div>
         </template>
       </DataTable>

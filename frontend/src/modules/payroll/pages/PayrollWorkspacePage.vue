@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
@@ -97,46 +98,48 @@ onMounted(() => {
 
 <template>
   <div class="payroll-workspace" data-page="payroll-workspace">
-    <header class="payroll-workspace__header">
-      <div>
-        <p class="payroll-workspace__breadcrumb">薪酬 · 工资核算</p>
-        <h1 class="payroll-workspace__title">薪资工作台</h1>
-        <p class="payroll-workspace__description">
-          在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回，
-          费率保持十进制字符串；准备、复核、批准与发布各自独立授权。
-        </p>
-      </div>
-    </header>
+      <header class="payroll-workspace__header">
+        <div>
+          <p class="payroll-workspace__breadcrumb">薪酬 · 工资核算</p>
+          <h1 class="payroll-workspace__title">薪资工作台</h1>
+          <p class="payroll-workspace__description">
+            在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回，
+            费率保持十进制字符串；准备、复核、批准与发布各自独立授权。
+          </p>
+        </div>
+      </header>
 
-    <section v-if="!canRead" class="payroll-workspace__state" role="alert" data-testid="payroll-forbidden">
-      <h2>无权访问薪资工作台</h2>
-      <p>当前账号缺少 payroll.run.read 能力，页面不会发起任何工资批次读取请求。</p>
-    </section>
+      <section v-if="!canRead" class="payroll-workspace__state" role="alert" data-testid="payroll-forbidden">
+        <h2>无权访问薪资工作台</h2>
+        <p>当前账号缺少 payroll.run.read 能力，页面不会发起任何工资批次读取请求。</p>
+      </section>
 
-    <template v-else>
-      <nav class="payroll-workspace__tabs" aria-label="薪资工作台分类" role="tablist">
-        <el-button
-          v-for="tab in visibleTabs"
-          :key="tab.key"
-          role="tab"
-          :aria-selected="currentTab === tab.key"
-          class="payroll-workspace__tab"
-          :data-testid="`payroll-tab-${tab.key}`"
-          @click="selectTab(tab.key)"
-        >
-          {{ tab.label }}
-        </el-button>
-      </nav>
+      <template v-else>
+        <nav class="payroll-workspace__tabs" aria-label="薪资工作台分类" role="tablist">
+          <el-button
+            v-for="tab in visibleTabs"
+            :key="tab.key"
+            role="tab"
+            :aria-selected="currentTab === tab.key"
+            class="payroll-workspace__tab"
+            :data-testid="`payroll-tab-${tab.key}`"
+            @click="selectTab(tab.key)"
+          >
+            {{ tab.label }}
+          </el-button>
+        </nav>
 
-      <PayrollBatchesPanel v-if="currentTab === 'batches'" />
-      <PayrollConfigPanel
-        v-else-if="currentTab === 'components'"
-        :initial-tab="activeConfigSection"
-        @open-statutory="openStatutory"
-      />
-      <PayrollPayslipsPanel v-else-if="currentTab === 'payslips'" />
-      <PayrollReportsPanel v-else-if="currentTab === 'reports'" />
-    </template>
+        <UiPermissionGate permission-key="payroll.run" operation="read">
+          <PayrollBatchesPanel v-if="currentTab === 'batches'" />
+          <PayrollConfigPanel
+            v-else-if="currentTab === 'components'"
+            :initial-tab="activeConfigSection"
+            @open-statutory="openStatutory"
+          />
+          <PayrollPayslipsPanel v-else-if="currentTab === 'payslips'" />
+          <PayrollReportsPanel v-else-if="currentTab === 'reports'" />
+        </UiPermissionGate>
+      </template>
   </div>
 </template>
 

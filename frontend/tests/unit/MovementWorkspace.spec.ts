@@ -6,10 +6,15 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import MovementWorkspacePage from '@/modules/people/lifecycle/pages/MovementWorkspacePage.vue'
 import MovementDetailPage from '@/modules/people/lifecycle/pages/MovementDetailPage.vue'
 import MovementFormDrawer from '@/modules/people/lifecycle/components/MovementFormDrawer.vue'
 import MovementTimeline from '@/modules/people/lifecycle/components/MovementTimeline.vue'
+
+function withUiPermission(operations = ['read','create','update','approve'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.movement', page_code: 'hr-movements', operations }]
+}
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -294,9 +299,12 @@ async function mountWorkspace(
   await router.push('/hr/movements')
   await router.isReady()
 
+  withUiPermission()
+
+
   const wrapper = mount(MovementWorkspacePage, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         'el-button': { template: '<button type="button"><slot /></button>' },
         'el-alert': { template: '<div role="alert"><slot name="title" /><slot /></div>' },
@@ -378,7 +386,7 @@ async function mountDrawer(
       ]) as never,
     },
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         ElDatePicker: NativeInputStub,
         ElSelect: NativeSelectStub,
@@ -432,7 +440,7 @@ async function mountDetail(
 
   const wrapper = mount(MovementDetailPage, {
     global: {
-      plugins: [pinia, router],
+      components: { UiPermissionGate }, plugins: [pinia, router],
       stubs: {
         'el-button': { template: '<button type="button"><slot /></button>' },
         'el-input': NativeInputStub,
@@ -490,6 +498,22 @@ beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
 })
+
+  it('hides movement creation when only the entry is granted', async () => {
+    const { wrapper } = await mountWorkspace()
+    withUiPermission(['read'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-movement-drawer"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows movement creation only when the exact create operation is granted', async () => {
+    const { wrapper } = await mountWorkspace()
+    withUiPermission(['read', 'create'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-movement-drawer"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 
 describe('MovementWorkspacePage', () => {
   it('lists real movement cases with type, status, employee, effective date, initiator and filters', async () => {

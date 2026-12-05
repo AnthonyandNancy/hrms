@@ -5,6 +5,8 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import RolePageTree, { type RoleDirectoryOption, type RolePageOption } from './RolePageTree.vue'
+import RoleUiPermissionTree, { type RoleUiSelection } from './RoleUiPermissionTree.vue'
+import { UI_BUSINESS_PERMISSIONS } from '@/authorization/uiBusinessPermissionCatalog'
 import type { RoleActionCapability, RoleActionDefinition, RoleActionGrant } from './RoleActionMatrix.vue'
 import RoleScopeEditor, { type OrgUnitOption, type ScopeCapability, type ScopeUpdatePayload } from './RoleScopeEditor.vue'
 import RoleFieldPolicyEditor, { type FieldPolicyCapability } from './RoleFieldPolicyEditor.vue'
@@ -20,6 +22,7 @@ const saving = ref(false)
 const loadError = ref('')
 const error = ref('')
 const message = ref('')
+const technicalOpen = ref('')
 const pageRemovalPrompt = ref(false)
 const pendingRemoval = ref<{ pages: string[]; capabilities: string[] } | null>(null)
 const diffOpen = ref(false)
@@ -28,7 +31,10 @@ const directories = ref<RoleDirectoryOption[]>()
 const assignablePageCodes = ref<string[]>()
 const pageReadByCode = ref<Record<string, string>>({})
 const pageActions = ref<Record<string, RoleActionDefinition[]>>({})
-const pageCodes = ref<string[]>([])
+const explicitlyGrantedPageCodes = ref<string[]>([])
+const displayPageCodes = ref<string[]>([])
+const uiPermissions = ref<RoleUiSelection[]>([])
+const originalUiPermissions = ref<RoleUiSelection[]>([])
 const originalPageCodes = ref<string[]>([])
 const grants = ref<RoleAuthorizationDraftGrant[]>([])
 const originalGrants = ref<RoleAuthorizationDraftGrant[]>([])
@@ -50,14 +56,12 @@ const before = ref('')
 
 const capabilities = computed<RoleActionCapability[]>(() => capabilityRows.value.map((row) => ({ code: rowText(row, 'code', ''), anchor_types: strArray(row.anchor_types), field_profile_max: rowText(row, 'field_profile_max', DISPLAY_CODES.fieldProfile.p0Public), risk: rowText(row, 'risk', '') })))
 const scopeCapabilities = computed<ScopeCapability[]>(() => capabilities.value.map((row) => ({ code: row.code, anchor_types: row.anchor_types })))
+const uiDirectories = computed(() => (directories.value ?? []).map((directory) => ({ code: directory.page_code, label: directory.name_zh })))
+const uiPageLabels = computed(() => Object.fromEntries(pageRows.value.map((page) => [page.page_code, page.menu_label])) as Record<string, string>)
+const uiPageGroups = computed(() => Object.fromEntries(pageRows.value.map((page) => [page.page_code, page.menu_group])) as Record<string, string>)
 const fieldCapabilities = computed<FieldPolicyCapability[]>(() => capabilities.value.map((row) => ({ code: row.code, field_profile_max: row.field_profile_max })))
 const selectedCapabilities = computed(() => [...new Set(grants.value.map((grant) => grant.capability))])
-const selectedReadMissing = computed(() => pageCodes.value.flatMap((code) => {
-  const required = pageReadByCode.value[code]
-  if (!required || required === 'public' || grants.value.some((grant) => grant.capability === required)) return []
-  return [`${code}（${required}）`]
-}))
-const changed = computed(() => JSON.stringify({ pages: sorted(pageCodes.value), grants: canonicalRows() }) !== before.value)
+const changed = computed(() => JSON.stringify({ pages: sorted(explicitlyGrantedPageCodes.value), ui_permissions: sortedUiPermissions(), grants: canonicalRows() }) !== before.value)
 const addedHighRisk = computed(() => grants.value.filter((grant) => !originalGrants.value.some((prior) => prior.grant_key === grant.grant_key) && isHighRisk(grant.capability)))
 const unconfirmedHighRisk = computed(() => addedHighRisk.value.filter((grant) => !confirmedHighRiskKeys.value.has(riskFingerprint(grant))))
 const affectedUsers = ref(0)
@@ -73,7 +77,7 @@ const grantsByCapability = computed(() => {
 const standaloneGrants = computed(() => {
   const represented = new Set<string>()
   const assignable = new Set(assignablePageCodes.value ?? pageRows.value.map((page) => page.page_code))
-  for (const code of pageCodes.value) {
+  for (const code of explicitlyGrantedPageCodes.value) {
     if (!assignable.has(code)) continue
     represented.add(pageReadByCode.value[code] ?? '')
     for (const action of pageActions.value[code] ?? []) represented.add(action.capability)
@@ -84,8 +88,9 @@ const changes = computed(() => {
   const previous = new Map(originalGrants.value.map((grant) => [grantKey(grant), grant]))
   const current = new Map(grants.value.map((grant) => [grantKey(grant), grant]))
   return [
-    ...pageCodes.value.filter((code) => !originalPageCodes.value.includes(code)).map((code) => `新增页面 ${code}`),
-    ...originalPageCodes.value.filter((code) => !pageCodes.value.includes(code)).map((code) => `撤销页面 ${code}`),
+    ...explicitlyGrantedPageCodes.value.filter((code) => !originalPageCodes.value.includes(code)).map((code) => `新增页面 ${code}`),
+    ...originalPageCodes.value.filter((code) => !explicitlyGrantedPageCodes.value.includes(code)).map((code) => `撤销页面 ${code}`),
+    ...sortedUiPermissions().filter((entry) => !originalUiPermissions.value.some((prior) => prior.permission_key === entry.permission_key && JSON.stringify(prior.operations) === JSON.stringify(entry.operations))).map((entry) => `更新业务操作 ${entry.permission_key}：${entry.operations.join('、')}`),
     ...grants.value.flatMap((grant) => {
       const prior = previous.get(grantKey(grant))
       if (!prior) return [`新增授权 ${grantDescription(grant)}`]
@@ -152,10 +157,29 @@ function canonicalRows(): Array<Record<string, unknown>> {
     return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: grant.field_profile }
   })
 }
+function operationPageCodes(entries: RoleUiSelection[]): string[] {
+  return sorted(entries.flatMap((entry) => UI_BUSINESS_PERMISSIONS
+    .filter((definition) => definition.key === entry.permission_key && entry.operations.length > 0)
+    .map((definition) => definition.pageCode)))
+}
+function updateDisplayPageCodes(): void {
+  displayPageCodes.value = sorted([...explicitlyGrantedPageCodes.value, ...operationPageCodes(uiPermissions.value)])
+}
+function setExplicitPageCodes(value: string[]): void {
+  explicitlyGrantedPageCodes.value = sorted(value)
+  updateDisplayPageCodes()
+}
+function sortedUiPermissions(): RoleUiSelection[] {
+  return [...uiPermissions.value]
+    .map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations].sort() }))
+    .filter((entry) => entry.operations.length > 0)
+    .sort((left, right) => left.permission_key.localeCompare(right.permission_key))
+}
 function setBaseline(): void {
-  originalPageCodes.value = sorted(pageCodes.value)
+  originalPageCodes.value = sorted(explicitlyGrantedPageCodes.value)
+  originalUiPermissions.value = uiPermissions.value.map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations] }))
   originalGrants.value = grants.value.map((grant) => ({ ...grant }))
-  before.value = JSON.stringify({ pages: sorted(pageCodes.value), grants: canonicalRows() })
+  before.value = JSON.stringify({ pages: sorted(explicitlyGrantedPageCodes.value), ui_permissions: sortedUiPermissions(), grants: canonicalRows() })
   draftRevision.value += 1
 }
 
@@ -234,7 +258,10 @@ async function load(): Promise<void> {
     roleVersion.value = Number(detailPayload.version ?? props.roleVersion)
     const sourceGrants = rowsFrom(detail, 'grants').map(normaliseGrant).filter((row): row is RoleAuthorizationDraftGrant => row !== null)
     grants.value = sourceGrants
-    pageCodes.value = sorted(strArray(detailPayload.page_codes))
+    setExplicitPageCodes(strArray(detailPayload.page_codes))
+    const loadedUi = Array.isArray(detailPayload.ui_permissions) ? detailPayload.ui_permissions : []
+    uiPermissions.value = loadedUi.map((entry) => ({ permission_key: String((entry as Record<string, unknown>).permission_key ?? ''), operations: strArray((entry as Record<string, unknown>).operations) })).filter((entry) => entry.permission_key !== '' && entry.operations.length > 0)
+    updateDisplayPageCodes()
     affectedUsers.value = Number((rolePayload.counts as PlatformRow | undefined)?.members ?? rolePayload.member_count ?? 0)
     try {
       const org = await resourceGet<unknown>('/v1/org-units/tree')
@@ -266,7 +293,10 @@ function capabilityOwners(): Map<string, Set<string>> {
 function onPages(codes: string[]) {
   if (props.editable === false) return
   const next = sorted(codes)
-  const removed = pageCodes.value.filter((code) => !next.includes(code))
+  const operationPages = new Set(operationPageCodes(uiPermissions.value))
+  const requestedExplicit = next.filter((code) => !operationPages.has(code))
+  const addedExplicit = requestedExplicit.filter((code) => !explicitlyGrantedPageCodes.value.includes(code))
+  const removed = displayPageCodes.value.filter((code) => !next.includes(code))
   const owners = capabilityOwners()
   const actionCatalogComplete = pageRows.value.every((page) => Object.prototype.hasOwnProperty.call(pageActions.value, page.page_code))
   const affected = [...new Set(grants.value
@@ -284,18 +314,36 @@ function onPages(codes: string[]) {
     pageRemovalPrompt.value = true
     return
   }
-  applyPages(next)
+  applyTechnicalPages(requestedExplicit, addedExplicit, next)
 }
-function applyPages(next: string[]) {
-  const previous = new Set(pageCodes.value)
-  const readCodes = next.filter((code) => !previous.has(code)).map((code) => pageReadByCode.value[code] ?? '')
-  addGrants(readCodes, () => { pageCodes.value = next })
+function setUiPermissions(value: RoleUiSelection[]): void {
+  if (props.editable === false) return
+  uiPermissions.value = value
+  updateDisplayPageCodes()
+}
+function onUiPageCodes(value: string[]): void {
+  if (props.editable === false) return
+  const operationPages = new Set(operationPageCodes(uiPermissions.value))
+  setExplicitPageCodes(value.filter((code) => !operationPages.has(code)))
+}
+function selectTechnicalPages(next: string[]): void {
+  const operationPages = new Set(operationPageCodes(uiPermissions.value))
+  const requestedExplicit = next.filter((code) => !operationPages.has(code))
+  const addedExplicit = requestedExplicit.filter((code) => !explicitlyGrantedPageCodes.value.includes(code))
+  applyTechnicalPages(requestedExplicit, addedExplicit, next)
+}
+function applyTechnicalPages(requestedExplicit: string[], addedExplicit: string[], displayNext: string[]): void {
+  const readCodes = addedExplicit.map((code) => pageReadByCode.value[code] ?? '')
+  addGrants(readCodes, () => {
+    setExplicitPageCodes(requestedExplicit)
+    displayPageCodes.value = sorted(displayNext)
+  })
 }
 function confirmPageRemoval() {
   if (!pendingRemoval.value) return
   const removal = pendingRemoval.value
   grants.value = grants.value.filter((grant) => !removal.capabilities.includes(grant.capability))
-  applyPages(removal.pages)
+  selectTechnicalPages(removal.pages)
   pageRemovalPrompt.value = false
   pendingRemoval.value = null
 }
@@ -327,16 +375,16 @@ function addGrants(codes: string[], update: () => void): void {
 function actionToggle(action: RoleActionDefinition, checked: boolean, pageCode: string) {
   if (props.editable === false) return
   if (checked) {
-    addGrants([action.capability, pageReadByCode.value[pageCode] ?? ''], () => { pageCodes.value = sorted([...pageCodes.value, pageCode]) })
+    addGrants([action.capability, pageReadByCode.value[pageCode] ?? ''], () => setExplicitPageCodes([...explicitlyGrantedPageCodes.value, pageCode]))
     return
   }
-  const required = pageCodes.value.filter((code) => pageReadByCode.value[code] === action.capability)
+  const required = displayPageCodes.value.filter((code) => pageReadByCode.value[code] === action.capability)
   if (required.length) {
     error.value = `此权限仍是页面 ${required.join('、')} 的查看能力，请先撤销对应页面。`
     draftRevision.value += 1
     return
   }
-  const pages = [...(capabilityOwners().get(action.capability) ?? [])].filter((code) => pageCodes.value.includes(code))
+  const pages = [...(capabilityOwners().get(action.capability) ?? [])].filter((code) => displayPageCodes.value.includes(code))
   if (pages.length > 1 || !serviceOwnerDataAvailable.value || serviceActionCapabilities.value.has(action.capability)) {
     actionRemoval.value = { capability: action.capability, pages, grants: grantsByCapability.value.get(action.capability) ?? [] }
     return
@@ -401,7 +449,6 @@ function updateProfile(payload: { grant_key?: string; capability: string; field_
 function requestSave(): void {
   error.value = ''
   if (!changed.value) { message.value = '没有需要保存的授权差异。'; return }
-  if (selectedReadMissing.value.length) { error.value = `请先授予页面的查看能力：${selectedReadMissing.value.join('、')}`; return }
   if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && !anchorsRequiringId.has(grant.anchor_type))) { error.value = 'BINDING 模式只适用于支持参数绑定的锚点。'; return }
   if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && grant.anchor_id !== null)) { error.value = 'BINDING 模式不能携带具体锚点 ID。'; return }
   if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && (grant.anchor_key.trim() === '' || grant.anchor_key.trim() === '0'))) { error.value = 'BINDING 参数键不能为空。'; return }
@@ -415,9 +462,14 @@ async function confirmSave(): Promise<void> {
   const request = requestGeneration.value
   saving.value = true; error.value = ''; message.value = ''
   try {
-    await resourcePut<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/authorization`, {
-      expected_version: roleVersion.value, catalog_version: catalogVersion.value, pages: sorted(pageCodes.value), capabilities: canonicalRows(),
-    }, { idempotencyKey: nextIdempotencyKey(`role-authorization-${props.roleCode}`) })
+    const payload: Record<string, unknown> = {
+      expected_version: roleVersion.value,
+      catalog_version: catalogVersion.value,
+      pages: sorted(explicitlyGrantedPageCodes.value),
+      ui_permissions: sortedUiPermissions(),
+    }
+    if (grants.value.length > 0 || originalGrants.value.length > 0) payload.capabilities = canonicalRows()
+    await resourcePut<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/authorization`, payload, { idempotencyKey: nextIdempotencyKey(`role-authorization-${props.roleCode}`) })
     if (request !== requestGeneration.value || submittedRevision !== draftRevision.value) return
     setBaseline()
     diffOpen.value = false
@@ -455,36 +507,47 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
           <header class="role-auth-drawer__summary">
             <div><h2>{{ props.roleCode }}</h2><p class="muted">角色版本 {{ roleVersion }} · 目录版本 {{ catalogVersion }} · 影响 {{ affectedUsers }} 个用户</p></div>
           </header>
-          <section class="role-auth-drawer__panel" aria-label="页面和动作授权">
-            <RolePageTree
-              :pages="pageRows"
-              :directories="directories"
-              :assignable-page-codes="assignablePageCodes"
-              :actions="pageActions"
-              :selected-capabilities="selectedCapabilities"
-              :model-value="pageCodes"
-              :disabled="props.editable === false"
-              @update:model-value="onPages"
-              @toggle-action="actionToggle"
-            >
-              <template #grant="{ nodeId, capability }">
-                <template v-if="capability && grantsByCapability.has(capability)">
-                  <el-button text size="small" :data-testid="`role-grant-settings-${nodeId}`" :aria-expanded="editingNode === nodeId" @click="editingNode = editingNode === nodeId ? '' : nodeId">范围与字段</el-button>
-                  <div v-if="editingNode === nodeId" class="role-auth-drawer__grant-settings">
-                    <RoleScopeEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />
-                    <RoleFieldPolicyEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="fieldCapabilities" :disabled="props.editable === false" @update-field-profile="updateProfile" />
-                  </div>
-                </template>
-              </template>
-            </RolePageTree>
-            <p v-if="unconfirmedHighRisk.length" class="inline-warning">已请求新增 {{ unconfirmedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
+          <section class="role-auth-drawer__panel" aria-label="页面业务权限">
+            <h3>页面业务权限</h3>
+            <p class="muted small">页面入口与页面内业务操作分别授权。目录只展示，不写为授权。</p>
+            <RoleUiPermissionTree :model-value="uiPermissions" :page-codes="displayPageCodes" :directories="uiDirectories" :page-labels="uiPageLabels" :page-groups="uiPageGroups" :disabled="props.editable === false" @update:model-value="setUiPermissions" @update:page-codes="onUiPageCodes" />
+          </section>
+          <section class="role-auth-drawer__panel" aria-label="页面范围与字段技术授权">
+            <el-collapse v-model="technicalOpen">
+              <p class="muted small">技术授权仅保留给管理员核对既有能力范围与字段档位；日常业务授权请使用上方页面业务权限。</p>
+              <el-collapse-item title="管理员技术授权（兼容）" name="technical">
+                <div v-show="technicalOpen === 'technical'">
+                <RolePageTree
+                  :pages="pageRows"
+                  :directories="directories"
+                  :assignable-page-codes="assignablePageCodes"
+                  :actions="pageActions"
+                  :selected-capabilities="selectedCapabilities"
+                  :model-value="displayPageCodes"
+                  :disabled="props.editable === false"
+                  @update:model-value="onPages"
+                  @toggle-action="actionToggle"
+                >
+                  <template #grant="{ nodeId, capability }">
+                    <template v-if="capability">
+                      <el-button text size="small" :data-testid="`role-grant-settings-${nodeId}`" :aria-expanded="editingNode === nodeId" @click="editingNode = editingNode === nodeId ? '' : nodeId">范围与字段</el-button>
+                      <div v-if="editingNode === nodeId" class="role-auth-drawer__grant-settings">
+                        <RoleScopeEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />
+                        <RoleFieldPolicyEditor :grants="grantsByCapability.get(capability) ?? []" :capabilities="fieldCapabilities" :disabled="props.editable === false" @update-field-profile="updateProfile" />
+                      </div>
+                    </template>
+                  </template>
+                </RolePageTree>
+                <p v-if="unconfirmedHighRisk.length" class="inline-warning">已请求新增 {{ unconfirmedHighRisk.map((grant) => grant.capability).join('、') }}，请确认高风险授权。</p>
+                </div>
+              </el-collapse-item>
+            </el-collapse>
           </section>
           <section v-if="standaloneGrants.length" class="role-auth-drawer__panel" aria-label="服务及其他既有授权">
             <h3>服务及其他既有授权</h3>
             <RoleScopeEditor :grants="standaloneGrants" :capabilities="scopeCapabilities" :org-units="units" :disabled="props.editable === false" @update-anchor="updateGrant" @add-anchor="addAnchor" />
             <RoleFieldPolicyEditor :grants="standaloneGrants" :capabilities="fieldCapabilities" :disabled="props.editable === false" @update-field-profile="updateProfile" />
           </section>
-          <el-alert v-if="selectedReadMissing.length" type="warning" :closable="false" title="页面所需查看能力未授予，授权保存将被阻止。"><p>{{ selectedReadMissing.join('、') }}</p></el-alert>
         </template>
         <FormDialog v-model="pageRemovalPrompt" title="移除页面及依赖动作？" size="sm" append-to-body><p data-testid="page-action-removal-prompt">移除页面会清除不再属于已授权页面的动作：{{ pendingRemoval?.capabilities.join('、') }}。</p><template #footer><el-button @click="pageRemovalPrompt = false; pendingRemoval = null">保留页面</el-button><el-button type="danger" data-testid="confirm-clear-page-actions" @click="confirmPageRemoval">移除页面并清除动作</el-button></template></FormDialog>
         <FormDialog v-model="highRiskDialogOpen" title="确认高风险授权" size="md" append-to-body>
@@ -501,7 +564,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
         <FormDialog v-model="diffOpen" title="确认保存授权差异" size="md" append-to-body data-testid="role-authorization-save-preview">
           <p>当前角色成员 {{ affectedUsers }} 人。</p>
           <ul class="role-auth-drawer__changes"><li v-for="(change, index) in changes" :key="index">{{ change }}</li></ul>
-          <template #footer><el-button :disabled="saving" @click="diffOpen = false">继续编辑</el-button><el-button type="primary" data-testid="confirm-save-role" :loading="saving" :disabled="saving || selectedReadMissing.length > 0" @click="confirmSave">确认原子保存</el-button></template>
+          <template #footer><el-button :disabled="saving" @click="diffOpen = false">继续编辑</el-button><el-button type="primary" data-testid="confirm-save-role" :loading="saving" :disabled="saving" @click="confirmSave">确认原子保存</el-button></template>
         </FormDialog>
       </section>
     </template>

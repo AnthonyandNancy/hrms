@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => 'a4a5bf300705d6e1deaafeaa1be3df31d5ee7e97c5c2df79ffb32b89a3c4c4dc',
+    'registry_digest' => '2fe5f8f9d4682b4871136afb702244494f90832372d480649ee9913fa9f2402e',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -587,16 +587,16 @@ return [
                     'label' => '新建任职',
                 ],
                 [
-                    'action_key' => 'onboardEmployee',
-                    'capability_code' => 'people.employee.manage',
-                    'api' => 'POST /v1/employees/onboard',
-                    'label' => '发起员工入职',
-                ],
-                [
                     'action_key' => 'people.employee.import.upload',
                     'capability_code' => 'platform.import.job.manage',
                     'api' => 'POST /v1/imports/jobs',
                     'label' => '导入员工主数据',
+                ],
+                [
+                    'action_key' => 'people.employee.onboard',
+                    'capability_code' => 'people.employee.manage',
+                    'api' => 'POST /v1/employees/onboard',
+                    'label' => '发起员工入职',
                 ],
             ],
         ],
@@ -1675,6 +1675,8 @@ return [
                 'POST /v1/system/pages/sync',
                 'GET /v1/system/pages/{pageCode}/permissions',
                 'PUT /v1/system/pages/{pageCode}/permissions',
+                'GET /v1/system/pages/{pageCode}/ui-permissions',
+                'PUT /v1/system/pages/{pageCode}/ui-permissions',
             ],
             'actions' => [
                 [
@@ -1712,6 +1714,12 @@ return [
                     'capability_code' => 'iam.page.sync',
                     'api' => 'POST /v1/system/pages/sync',
                     'label' => '同步页面资源',
+                ],
+                [
+                    'action_key' => 'system.pages.ui-permissions.manage',
+                    'capability_code' => 'iam.page.bind-permission',
+                    'api' => 'PUT /v1/system/pages/{pageCode}/ui-permissions',
+                    'label' => '维护页面业务权限',
                 ],
                 [
                     'action_key' => 'system.pages.update',
@@ -3334,6 +3342,12 @@ return [
             'api' => 'GET /v1/system/pages/{pageCode}/permissions',
             'capability_codes' => [
                 'iam.permission.read',
+            ],
+        ],
+        [
+            'api' => 'GET /v1/system/pages/{pageCode}/ui-permissions',
+            'capability_codes' => [
+                'iam.page.read',
             ],
         ],
         [
@@ -5012,6 +5026,12 @@ return [
         ],
         [
             'api' => 'PUT /v1/system/pages/{pageCode}/permissions',
+            'capability_codes' => [
+                'iam.page.bind-permission',
+            ],
+        ],
+        [
+            'api' => 'PUT /v1/system/pages/{pageCode}/ui-permissions',
             'capability_codes' => [
                 'iam.page.bind-permission',
             ],

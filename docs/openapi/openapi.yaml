@@ -22765,6 +22765,99 @@ paths:
           $ref: "#/components/responses/InternalError"
       x-capability: iam.permission.activate
       x-action-label: 启用权限资源
+  /v1/system/pages/{pageCode}/ui-permissions:
+    get:
+      operationId: showPageUiPermissions
+      tags:
+        - IAM Administration
+      summary: Read the code-owned UI business permissions for one page
+      description: >
+        Returns business labels, registered operations and responsibility text
+        only. API, capability, scope and field-profile values are never exposed
+        on this ordinary administration surface.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+      responses:
+        "200":
+          description: Page UI permission catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.read
+      x-action-label: 查看页面业务权限
+    put:
+      operationId: replacePageUiPermissions
+      tags:
+        - IAM Administration
+      summary: Replace the selected UI operations for a page
+      description: >
+        Accepts only exact permission_key and operation_key pairs published in
+        the code-owned UI catalog for this page. A selection never grants a
+        backend capability, scope or field ceiling. Catalog version mismatches
+        return 409.
+      parameters:
+        - name: pageCode
+          in: path
+          required: true
+          schema: { type: string, maxLength: 160 }
+        - $ref: "#/components/parameters/CsrfToken"
+        - $ref: "#/components/parameters/IdempotencyKeyRequired"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expected_version, catalog_version, operations, reason]
+              properties:
+                expected_version: { type: integer, minimum: 0 }
+                catalog_version: { type: integer, minimum: 0 }
+                operations:
+                  type: array
+                  maxItems: 256
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [permission_key, operation_key]
+                    properties:
+                      permission_key: { type: string, maxLength: 120 }
+                      operation_key: { type: string, maxLength: 64 }
+                reason: { type: string, minLength: 3, maxLength: 255 }
+      responses:
+        "200":
+          description: Page UI permissions replaced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Envelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "500":
+          $ref: "#/components/responses/InternalError"
+      x-capability: iam.page.bind-permission
+      x-action-label: 维护页面业务权限
   /v1/system/pages/{pageCode}/permissions:
     get:
       operationId: showPagePermissions

@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import type { ReportDefinition, ReportResult } from '@/modules/reporting/api'
 import { reportCellText } from '@/modules/reporting/api'
 import ReportsPage from '@/modules/reporting/pages/ReportsPage.vue'
@@ -68,6 +69,8 @@ async function mountPage(capabilities = ['reporting.report.read']) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'reporting.report', page_code: 'reports', operations: ['read', 'export'] }]
+  useSessionStore().pageActions = { reports: ['reportingRun', 'reportingExportsStore'] }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -78,7 +81,7 @@ async function mountPage(capabilities = ['reporting.report.read']) {
   await router.push('/reports?report=PAYROLL_COST')
   await router.isReady()
   return mount(ReportsPage, {
-    global: { plugins: [ElementPlus, router] },
+    global: { components: { UiPermissionGate }, plugins: [ElementPlus, router] },
   })
 }
 

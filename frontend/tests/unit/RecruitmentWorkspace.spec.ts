@@ -128,6 +128,7 @@ function piniaWith(capabilities: string[]) {
     ],
     'recruitment-requests': ['publishRequisitionOpening'],
   }
+  session.uiBusinessPermissions = [{ permission_key: 'talent.recruitment', page_code: 'recruitment-candidates', operations: ['read', 'create', 'update', 'approve'] }]
   session.status = 'authenticated'
   return pinia
 }
@@ -369,6 +370,26 @@ describe('candidate pipeline', () => {
       return Promise.reject(new Error(`Unexpected GET ${path}`))
     })
   }
+
+  it('hides candidate stage movement when only the entry is granted', async () => {
+    mockCandidateLoads(() => [], () => [candidate()])
+    const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.recruitment', page_code: 'recruitment-candidates', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="candidate-import-open"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="candidate-move-21"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows candidate stage movement only with the exact update operation', async () => {
+    mockCandidateLoads(() => [], () => [candidate()])
+    const wrapper = await mountAt(CandidateWorkspacePage, '/recruitment/candidates')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.recruitment', page_code: 'recruitment-candidates', operations: ['read', 'update'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="candidate-move-21"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="candidate-import-open"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
   it('renders the six real stages, filters by requisition and never invents empty rows', async () => {
     mockCandidateLoads(

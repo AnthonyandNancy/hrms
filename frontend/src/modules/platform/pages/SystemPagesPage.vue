@@ -375,12 +375,6 @@ async function refreshAfterMutation(): Promise<void> {
   await session.loadPermissions()
 }
 
-function toggleRelatedPermissions(row: PageRow): void {
-  emit('show-related-permissions', props.expandedPageCode === row.page_code
-    ? null
-    : { code: row.page_code, name: row.name_zh, catalogVersion: row.catalog_version })
-}
-
 function openCreateDirectory(): void {
   editMode.value = 'create-directory'
   editPage.value = null
@@ -652,12 +646,6 @@ onMounted(async () => {
         <SearchField label="页面名称" prop="name">
           <el-input v-model="filters.name as string" clearable data-testid="system-pages-filter-name" />
         </SearchField>
-        <SearchField label="模块/权限编码" prop="module">
-          <el-input v-model="filters.module as string" clearable data-testid="system-pages-filter-module" />
-        </SearchField>
-        <SearchField label="读取能力" prop="read_code">
-          <el-input v-model="filters.read_code as string" clearable data-testid="system-pages-filter-read-code" />
-        </SearchField>
         <SearchField label="类型" prop="type">
           <el-select v-model="filters.type as string" clearable data-testid="system-pages-filter-type">
             <el-option label="目录" value="DIRECTORY" />
@@ -682,6 +670,9 @@ onMounted(async () => {
         </SearchField>
         <SearchField label="所属目录" prop="parent">
           <el-input v-model="filters.parent as string" clearable data-testid="system-pages-filter-parent" />
+        </SearchField>
+        <SearchField v-if="technicalOpen" label="模块/权限编码" prop="module">
+          <el-input v-model="filters.module as string" clearable data-testid="system-pages-filter-module" />
         </SearchField>
       </SearchPanel>
 
@@ -748,16 +739,6 @@ onMounted(async () => {
         <template #cell-actions="{ row }">
           <div v-if="!row.locator && !loadError" class="page-actions">
             <el-button
-              v-if="props.showRelatedPermissions && row.type !== 'DIRECTORY'"
-              link
-              size="small"
-              :aria-expanded="props.expandedPageCode === row.page_code"
-              :data-testid="`page-relations-${row.page_code}`"
-              @click="toggleRelatedPermissions(row)"
-            >
-              {{ props.expandedPageCode === row.page_code ? '收起权限' : '查看权限' }}
-            </el-button>
-            <el-button
               v-if="canUpdate"
               link
               size="small"
@@ -773,7 +754,7 @@ onMounted(async () => {
               :data-testid="`page-permissions-${String(row.page_code ?? '')}`"
               @click="openPermissions(row)"
             >
-              配置权限
+              业务权限
             </el-button>
             <el-button
               v-if="canPublish && (row.state === 'DRAFT' || row.state === 'DISABLED')"

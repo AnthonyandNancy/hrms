@@ -7,6 +7,7 @@ import { defineComponent } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import TravelWorkspacePage from '@/modules/time/travel/pages/TravelWorkspacePage.vue'
 import {
   formatMoney,
@@ -24,6 +25,10 @@ vi.mock('@/api/resourceClient', () => ({
   resourceGet: (...args: unknown[]) => resource.get(...args),
   resourcePost: (...args: unknown[]) => resource.post(...args),
 }))
+
+function withUiPermission(operations = ['read','create','update','approve','publish'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.travel', page_code: 'travel', operations }]
+}
 
 // Element Plus wrappers retain the caller-provided data-testid on their outer
 // element. These test-only stubs keep native-control interaction semantics
@@ -220,9 +225,12 @@ async function mountTravel(
   await router.push(path)
   await router.isReady()
 
+  withUiPermission()
+
+
   const wrapper = mount(TravelWorkspacePage, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         ElButton: defineComponent({
           inheritAttrs: false,
@@ -256,6 +264,24 @@ beforeEach(() => {
   resource.get.mockReset()
   resource.post.mockReset()
 })
+
+  it('hides travel policy and approval tabs when only the entry is granted', async () => {
+    const { wrapper } = await mountTravel('/travel')
+    withUiPermission(['read'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="travel-tab-policies"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="travel-tab-approval"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows travel approval only with the exact approve operation', async () => {
+    const { wrapper } = await mountTravel('/travel')
+    withUiPermission(['read', 'approve'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="travel-tab-approval"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="travel-tab-policies"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('Travel workspace tabs and capability guards', () => {
   it('renders the four authorized tabs and hides approval without capability', async () => {

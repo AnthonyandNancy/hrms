@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LoadingState from '@/components/LoadingState.vue'
@@ -17,12 +16,14 @@ const props = withDefaults(
     total: number
     showPunches?: boolean
     exporting?: boolean
-    canCorrect?: boolean
+      canCorrect?: boolean
+      canExport?: boolean
   }>(),
   {
     showPunches: false,
     exporting: false,
     canCorrect: false,
+      canExport: false,
   },
 )
 
@@ -109,7 +110,7 @@ function sourceLabel(source: string | null): string {
         </p>
       </div>
       <div class="attendance-records__actions">
-        <ActionGate capability="time.attendance.export">
+        <template v-if="canExport">
           <el-button
             class="attendance-records__secondary"
             data-testid="attendance-export"
@@ -118,7 +119,7 @@ function sourceLabel(source: string | null): string {
           >
             {{ exporting ? '导出中…' : '导出 CSV' }}
           </el-button>
-        </ActionGate>
+        </template>
         <span class="attendance-records__count">共 {{ total }} 条</span>
       </div>
     </header>

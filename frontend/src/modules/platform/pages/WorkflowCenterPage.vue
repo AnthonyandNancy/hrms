@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -287,198 +288,200 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageShell
-    data-testid="workflow-center-page"
-    title="审批流程中心"
-    description="我的待办、我发起的、我审批的与抄送我的四个业务视图；时限来自当前审批任务，申请状态与生效状态分别展示。"
-  >
-    <section v-if="!canRead" class="panel" data-testid="workflow-forbidden">
-      <div class="panel__body">
-        <h2 class="panel__title">无权查看审批流程</h2>
-        <p class="muted">当前账号没有审批流程查看权限。如需处理审批，请联系系统管理员授予流程查看能力。</p>
-      </div>
-    </section>
-
-    <template v-else>
-      <section class="panel" data-testid="workflow-filters">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">审批工作台</h2>
-            <p class="panel__subtitle">“我的待办”只返回服务端指派给我的待办；查看申请人/处理人显示名由服务端投影返回。</p>
-          </div>
-          <el-button v-if="!templatesView" plain :loading="loading" @click="retry">刷新</el-button>
-        </div>
-        <div class="workspace-filters">
-          <div class="workspace-filter-tabs" role="group" aria-label="案例范围">
-            <el-button
-              v-for="view in VIEWS"
-              :key="view.key"
-              native-type="button"
-              text
-              class="workspace-filter-tab"
-              :class="{ 'workspace-filter-tab--active': filters.view === view.key }"
-              :aria-pressed="filters.view === view.key"
-              :data-testid="`workflow-view-${view.key}`"
-              @click="changeView(view.key)"
-            >
-              {{ view.label }}
-            </el-button>
-          </div>
-          <SearchPanel
-            v-if="!templatesView"
-            :model-value="searchDraft"
-            :defaults="defaultSearch"
-            :loading="loading"
-            submit-test-id="workflow-filter-apply"
-            reset-test-id="workflow-filter-reset"
-            class="workspace-filter-search"
-            @query="querySearch"
-            @reset="resetSearch"
-          >
-            <SearchField label="状态" prop="status">
-              <el-select v-model="searchDraft.status" data-testid="workflow-status-filter" placeholder="全部状态">
-                <el-option
-                  v-for="option in STATUS_FILTERS"
-                  :key="option.value"
-                  :value="option.value"
-                  :label="option.label"
-                  :data-testid="`workflow-status-${option.value || 'all'}`"
-                />
-              </el-select>
-            </SearchField>
-            <SearchField label="类型" prop="type">
-              <el-select v-model="searchDraft.type" data-testid="workflow-type-filter" placeholder="全部类型">
-                <el-option value="" label="全部" data-testid="workflow-type-all" />
-                <el-option
-                  v-for="type in CASE_TYPES"
-                  :key="type.value"
-                  :value="type.value"
-                  :label="type.label"
-                  :data-testid="`workflow-type-${type.value}`"
-                />
-              </el-select>
-            </SearchField>
-            <SearchField label="业务日期" prop="businessDate">
-              <BusinessDatePicker
-                v-model="searchDraft.businessDate"
-                data-testid="workflow-business-date"
-                aria-label="业务日期"
-                placeholder="按业务日期筛选"
-              />
-            </SearchField>
-          </SearchPanel>
+  <UiPermissionGate permission-key="platform.workflow" operation="read">
+    <PageShell
+      data-testid="workflow-center-page"
+      title="审批流程中心"
+      description="我的待办、我发起的、我审批的与抄送我的四个业务视图；时限来自当前审批任务，申请状态与生效状态分别展示。"
+    >
+      <section v-if="!canRead" class="panel" data-testid="workflow-forbidden">
+        <div class="panel__body">
+          <h2 class="panel__title">无权查看审批流程</h2>
+          <p class="muted">当前账号没有审批流程查看权限。如需处理审批，请联系系统管理员授予流程查看能力。</p>
         </div>
       </section>
 
-      <WorkflowTemplatePanel v-if="templatesView" />
-
       <template v-else>
-        <p v-if="partial" class="inline-warning" data-testid="workflow-partial">
-          {{ partialReason }}
-        </p>
-
-        <section v-if="loading" class="panel" data-testid="workflow-loading">
-          <div class="panel__body">
-            <el-skeleton :rows="5" animated />
-            <span class="visually-hidden">正在加载审批案例</span>
-          </div>
-        </section>
-
-        <section
-          v-else-if="loadError !== null && isForbidden(loadError)"
-          class="panel"
-          data-testid="workflow-forbidden"
-        >
-          <div class="panel__body">
-            <h2 class="panel__title">无权查看这些审批案例</h2>
-            <p class="muted">案例可能不在你的数据范围内，或流程查看权限已被收回。请联系系统管理员确认授权范围。</p>
-          </div>
-        </section>
-
-        <section v-else-if="loadError !== null" class="panel" data-testid="workflow-error">
-          <div class="panel__body">
-            <h2 class="panel__title">审批案例加载失败</h2>
-            <p class="muted">{{ errorCopy(loadError) }}</p>
-            <el-button type="primary" plain @click="retry">重试</el-button>
-          </div>
-        </section>
-
-        <section v-else-if="isEmpty" class="panel" data-testid="workflow-empty">
-          <div class="panel__body">
-            <h2 class="panel__title">{{ emptyCopy }}</h2>
-            <p class="muted">可以切换视图或调整状态与事项类型后重试。</p>
-          </div>
-        </section>
-
-        <section v-else class="panel">
+        <section class="panel" data-testid="workflow-filters">
           <div class="panel__header">
             <div>
-              <h2 class="panel__title">审批案例</h2>
-              <p class="panel__subtitle">共 {{ total }} 条可见案例；业务日期 {{ filters.businessDate === '' ? '不限' : formatBusinessDate(filters.businessDate) }}。</p>
+              <h2 class="panel__title">审批工作台</h2>
+              <p class="panel__subtitle">“我的待办”只返回服务端指派给我的待办；查看申请人/处理人显示名由服务端投影返回。</p>
             </div>
+            <el-button v-if="!templatesView" plain :loading="loading" @click="retry">刷新</el-button>
           </div>
-          <DataTable
-            :columns="columns"
-            :rows="rows as unknown as Array<Record<string, unknown>>"
-            :total="total"
-            :page="page"
-            :page-size="pageSize"
-            :row-test-id="(row) => `workflow-case-row-${row.id}`"
-            data-testid="workflow-case-table"
-            empty-title="当前条件下没有审批案例"
-            @update:page="changePage"
-            @update:page-size="changePageSize"
-          >
-            <template #cell-caseNo="{ row }">
-              <span class="mono">{{ row.caseNo }}</span>
-            </template>
-            <template #cell-type="{ row }">
-              {{ caseTypeLabel(String(row.type)) }}
-            </template>
-            <template #cell-title="{ row }">
-              <span>{{ row.title }}</span>
-            </template>
-            <template #cell-requester="{ row }">
-              <span>{{ row.requester }}</span>
-            </template>
-            <template #cell-status="{ row }">
-              <span class="plain-chip" :class="statusTone(String(row.applicationStatus))">
-                {{ workflowStatusLabel(String(row.applicationStatus)) }}
-              </span>
-            </template>
-            <template #cell-effect="{ row }">
-              <span class="plain-chip" :class="effectTone(String(row.effectStatus))">
-                {{ effectStatusLabel(String(row.effectStatus)) }}
-              </span>
-            </template>
-            <template #cell-currentNode="{ row }">
-              {{ currentNode(row as unknown as Record<string, unknown>) }}
-            </template>
-            <template #cell-assignee="{ row }">
-              {{ row.assignee }}
-            </template>
-            <template #cell-sla="{ row }">
-              <span class="plain-chip" :class="slaFor(row as unknown as Record<string, unknown>).tone">
-                {{ slaFor(row as unknown as Record<string, unknown>).label }}
-              </span>
-            </template>
-            <template #cell-dueAt="{ row }">
-              {{ dueFor(row as unknown as Record<string, unknown>) }}
-            </template>
-            <template #cell-actions="{ row }">
-              <RouterLink
-                :to="`/workflow/cases/${row.id}`"
-                class="workspace-link"
-                :data-testid="`workflow-case-link-${row.id}`"
+          <div class="workspace-filters">
+            <div class="workspace-filter-tabs" role="group" aria-label="案例范围">
+              <el-button
+                v-for="view in VIEWS"
+                :key="view.key"
+                native-type="button"
+                text
+                class="workspace-filter-tab"
+                :class="{ 'workspace-filter-tab--active': filters.view === view.key }"
+                :aria-pressed="filters.view === view.key"
+                :data-testid="`workflow-view-${view.key}`"
+                @click="changeView(view.key)"
               >
-                查看详情
-              </RouterLink>
-            </template>
-          </DataTable>
+                {{ view.label }}
+              </el-button>
+            </div>
+            <SearchPanel
+              v-if="!templatesView"
+              :model-value="searchDraft"
+              :defaults="defaultSearch"
+              :loading="loading"
+              submit-test-id="workflow-filter-apply"
+              reset-test-id="workflow-filter-reset"
+              class="workspace-filter-search"
+              @query="querySearch"
+              @reset="resetSearch"
+            >
+              <SearchField label="状态" prop="status">
+                <el-select v-model="searchDraft.status" data-testid="workflow-status-filter" placeholder="全部状态">
+                  <el-option
+                    v-for="option in STATUS_FILTERS"
+                    :key="option.value"
+                    :value="option.value"
+                    :label="option.label"
+                    :data-testid="`workflow-status-${option.value || 'all'}`"
+                  />
+                </el-select>
+              </SearchField>
+              <SearchField label="类型" prop="type">
+                <el-select v-model="searchDraft.type" data-testid="workflow-type-filter" placeholder="全部类型">
+                  <el-option value="" label="全部" data-testid="workflow-type-all" />
+                  <el-option
+                    v-for="type in CASE_TYPES"
+                    :key="type.value"
+                    :value="type.value"
+                    :label="type.label"
+                    :data-testid="`workflow-type-${type.value}`"
+                  />
+                </el-select>
+              </SearchField>
+              <SearchField label="业务日期" prop="businessDate">
+                <BusinessDatePicker
+                  v-model="searchDraft.businessDate"
+                  data-testid="workflow-business-date"
+                  aria-label="业务日期"
+                  placeholder="按业务日期筛选"
+                />
+              </SearchField>
+            </SearchPanel>
+          </div>
         </section>
+
+        <WorkflowTemplatePanel v-if="templatesView" />
+
+        <template v-else>
+          <p v-if="partial" class="inline-warning" data-testid="workflow-partial">
+            {{ partialReason }}
+          </p>
+
+          <section v-if="loading" class="panel" data-testid="workflow-loading">
+            <div class="panel__body">
+              <el-skeleton :rows="5" animated />
+              <span class="visually-hidden">正在加载审批案例</span>
+            </div>
+          </section>
+
+          <section
+            v-else-if="loadError !== null && isForbidden(loadError)"
+            class="panel"
+            data-testid="workflow-forbidden"
+          >
+            <div class="panel__body">
+              <h2 class="panel__title">无权查看这些审批案例</h2>
+              <p class="muted">案例可能不在你的数据范围内，或流程查看权限已被收回。请联系系统管理员确认授权范围。</p>
+            </div>
+          </section>
+
+          <section v-else-if="loadError !== null" class="panel" data-testid="workflow-error">
+            <div class="panel__body">
+              <h2 class="panel__title">审批案例加载失败</h2>
+              <p class="muted">{{ errorCopy(loadError) }}</p>
+              <el-button type="primary" plain @click="retry">重试</el-button>
+            </div>
+          </section>
+
+          <section v-else-if="isEmpty" class="panel" data-testid="workflow-empty">
+            <div class="panel__body">
+              <h2 class="panel__title">{{ emptyCopy }}</h2>
+              <p class="muted">可以切换视图或调整状态与事项类型后重试。</p>
+            </div>
+          </section>
+
+          <section v-else class="panel">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">审批案例</h2>
+                <p class="panel__subtitle">共 {{ total }} 条可见案例；业务日期 {{ filters.businessDate === '' ? '不限' : formatBusinessDate(filters.businessDate) }}。</p>
+              </div>
+            </div>
+            <DataTable
+              :columns="columns"
+              :rows="rows as unknown as Array<Record<string, unknown>>"
+              :total="total"
+              :page="page"
+              :page-size="pageSize"
+              :row-test-id="(row) => `workflow-case-row-${row.id}`"
+              data-testid="workflow-case-table"
+              empty-title="当前条件下没有审批案例"
+              @update:page="changePage"
+              @update:page-size="changePageSize"
+            >
+              <template #cell-caseNo="{ row }">
+                <span class="mono">{{ row.caseNo }}</span>
+              </template>
+              <template #cell-type="{ row }">
+                {{ caseTypeLabel(String(row.type)) }}
+              </template>
+              <template #cell-title="{ row }">
+                <span>{{ row.title }}</span>
+              </template>
+              <template #cell-requester="{ row }">
+                <span>{{ row.requester }}</span>
+              </template>
+              <template #cell-status="{ row }">
+                <span class="plain-chip" :class="statusTone(String(row.applicationStatus))">
+                  {{ workflowStatusLabel(String(row.applicationStatus)) }}
+                </span>
+              </template>
+              <template #cell-effect="{ row }">
+                <span class="plain-chip" :class="effectTone(String(row.effectStatus))">
+                  {{ effectStatusLabel(String(row.effectStatus)) }}
+                </span>
+              </template>
+              <template #cell-currentNode="{ row }">
+                {{ currentNode(row as unknown as Record<string, unknown>) }}
+              </template>
+              <template #cell-assignee="{ row }">
+                {{ row.assignee }}
+              </template>
+              <template #cell-sla="{ row }">
+                <span class="plain-chip" :class="slaFor(row as unknown as Record<string, unknown>).tone">
+                  {{ slaFor(row as unknown as Record<string, unknown>).label }}
+                </span>
+              </template>
+              <template #cell-dueAt="{ row }">
+                {{ dueFor(row as unknown as Record<string, unknown>) }}
+              </template>
+              <template #cell-actions="{ row }">
+                <RouterLink
+                  :to="`/workflow/cases/${row.id}`"
+                  class="workspace-link"
+                  :data-testid="`workflow-case-link-${row.id}`"
+                >
+                  查看详情
+                </RouterLink>
+              </template>
+            </DataTable>
+          </section>
+        </template>
       </template>
-    </template>
-  </PageShell>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

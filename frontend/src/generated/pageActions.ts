@@ -845,10 +845,10 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "hr-employees",
-      "key": "onboardEmployee",
-      "label": "发起员工入职",
-      "capability": "people.employee.manage",
-      "api": "POST /v1/employees/onboard",
+      "key": "people.employee.import.upload",
+      "label": "导入员工主数据",
+      "capability": "platform.import.job.manage",
+      "api": "POST /v1/imports/jobs",
       "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
@@ -861,10 +861,10 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
     },
     {
       "pageCode": "hr-employees",
-      "key": "people.employee.import.upload",
-      "label": "导入员工主数据",
-      "capability": "platform.import.job.manage",
-      "api": "POST /v1/imports/jobs",
+      "key": "people.employee.onboard",
+      "label": "发起员工入职",
+      "capability": "people.employee.manage",
+      "api": "POST /v1/employees/onboard",
       "ui": "secondary",
       "confirm": "none",
       "disposition": "PAGE_ACTION",
@@ -2478,6 +2478,23 @@ export const PAGE_ACTIONS: Record<string, GeneratedPageAction[]> = {
       "confirm": "danger",
       "services": [
         "PageAdminService::sync"
+      ],
+      "disposition": "PAGE_ACTION",
+      "anchorTypes": [
+        "COMPANY"
+      ],
+      "fieldProfileMax": "P1_INTERNAL"
+    },
+    {
+      "pageCode": "system-pages",
+      "key": "system.pages.ui-permissions.manage",
+      "label": "维护页面业务权限",
+      "capability": "iam.page.bind-permission",
+      "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+      "ui": "primary",
+      "confirm": "none",
+      "services": [
+        "PageUiPermissionService::replace"
       ],
       "disposition": "PAGE_ACTION",
       "anchorTypes": [

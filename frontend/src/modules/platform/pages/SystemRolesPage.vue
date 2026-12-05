@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -233,86 +234,88 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="page-stack system-role-page" data-testid="system-roles-page">
-    <header class="page-header">
-      <div><h1>角色工作台</h1><p class="muted">角色基础信息与授权分别维护；页面访问、动作、数据范围和字段档位保持独立。</p></div>
-      <div class="platform-inline-actions">
-        <span class="plain-chip">{{ filteredRoles.length }} 个角色</span>
-        <el-button text :disabled="loading" @click="load">刷新</el-button>
-        <ActionGate v-if="canRead && !forbidden" page-code="system-roles" action-key="system.roles.create"><el-button data-testid="role-create" @click="openCreate">新增角色</el-button></ActionGate>
-      </div>
-    </header>
-    <p v-if="forbidden || !canRead" class="inline-error" role="alert" data-testid="roles-forbidden">无权读取角色目录；需要 iam.role.read 能力。</p>
-    <p v-if="error" role="alert" class="inline-error">{{ error }}</p>
-    <p v-if="message" role="status" class="inline-success">{{ message }}</p>
-    <p v-if="authorizationConflict" class="inline-warning" role="alert" data-testid="role-conflict-message">{{ authorizationConflict }}</p>
-    <section v-if="canRead && !forbidden" class="panel role-list-panel">
-      <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">超级管理员受系统保护。普通预设角色可按页面提供的操作管理。</span></div>
-      <div class="panel__body">
-        <SearchPanel :model-value="query" :defaults="{ keyword: '', status: '', kind: '' }" :whitelist="['keyword', 'status', 'kind']" :loading="loading" submit-test-id="role-search-submit" reset-test-id="role-search-reset" @update:model-value="Object.assign(query, $event)" @query="search" @reset="resetSearch">
-          <SearchField label="角色名称 / 编号 / 用途" prop="keyword"><el-input v-model="query.keyword" clearable placeholder="搜索名称、稳定编号或用途" data-testid="role-search-keyword" /></SearchField>
-          <SearchField label="状态" prop="status"><el-select v-model="query.status" clearable placeholder="全部状态" data-testid="role-search-status"><el-option label="启用" value="ACTIVE" /><el-option label="停用" value="DISABLED" /><el-option label="草稿" value="DRAFT" /></el-select></SearchField>
-          <SearchField label="类型" prop="kind"><el-select v-model="query.kind" clearable placeholder="全部类型" data-testid="role-search-kind"><el-option label="常设" value="NORMAL" /><el-option label="临时" value="TEMPORARY" /><el-option label="保护角色" value="PROTECTED" /></el-select></SearchField>
-        </SearchPanel>
-      </div>
-      <div class="panel__body system-role-page__table">
-        <DataTable :columns="columns" :rows="pagedRoles" :total="filteredRoles.length" :page="page" :page-size="pageSize" :loading="loading" :error="error || null" row-key="code" layout="fixed" :row-test-id="(row) => `role-row-${rowText(row, 'code', '')}`" @update:page="page = $event" @update:page-size="pageSize = $event" @retry="load">
-          <template #cell-name="{ row }"><el-button link class="role-name-link" :data-testid="`role-view-${rowText(row, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">{{ rowText(row, 'name') }}</el-button><p v-if="isProtected(row as PlatformRow)" class="muted small">系统保护</p></template>
-          <template #cell-code="{ row }"><code>{{ rowText(row as PlatformRow, 'code') }}</code><p class="role-purpose">{{ rowText(row as PlatformRow, 'purpose') }}</p></template>
-          <template #cell-status="{ row }"><el-tag :type="rowText(row as PlatformRow, 'status') === 'ACTIVE' ? 'success' : 'info'">{{ roleStatuses[rowText(row, 'status', '')] ?? '未知状态' }}</el-tag></template>
-          <template #cell-kind="{ row }">{{ roleKinds[rowText(row, 'kind', '')] ?? '未知类型' }}</template>
-          <template #cell-member_count="{ row }">{{ rowText(row as PlatformRow, 'member_count', '0') }}</template>
-          <template #cell-page_count="{ row }">{{ rowText(row as PlatformRow, 'page_count', '0') }}</template>
-          <template #cell-capability_count="{ row }">{{ rowText(row as PlatformRow, 'capability_count', rowText(row as PlatformRow, 'counts.capabilities', '0')) }}</template>
-          <template #cell-updated_at="{ row }">{{ formatDateTimeInTimezone(rowText(row, 'updated_at', '')) }}</template>
-          <template #cell-actions="{ row }">
-            <div class="role-row-actions">
-              <ActionGate page-code="system-roles" action-key="system.roles.save-authorization"><el-button link data-testid="role-view-action" @click="openAuthorization(row as PlatformRow)">查看</el-button></ActionGate>
-              <ActionGate page-code="system-roles" action-key="system.roles.rename"><el-button v-if="!isProtected(row as PlatformRow) && (row.actions as PlatformRow | undefined)?.edit !== false" link :data-testid="`role-edit-${rowText(row as PlatformRow, 'code', '')}`" @click="openEdit(row as PlatformRow)">编辑</el-button></ActionGate>
-              <ActionGate page-code="system-roles" action-key="system.roles.save-authorization"><el-button link :data-testid="`role-authorize-${rowText(row as PlatformRow, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">授权</el-button></ActionGate>
-              <el-dropdown trigger="click">
-                <el-button link>更多<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button><template #dropdown>
-                  <el-dropdown-menu>
-                    <ActionGate page-code="system-roles" action-key="system.roles.members"><el-dropdown-item :disabled="isProtected(row as PlatformRow) || (row.actions as PlatformRow | undefined)?.assign_users === false" :data-testid="`role-members-${rowText(row as PlatformRow, 'code', '')}`" @click="openMembers(row as PlatformRow)">分配用户</el-dropdown-item></ActionGate>
-                    <ActionGate page-code="system-roles" action-key="system.roles.copy"><el-dropdown-item :data-testid="`role-copy-${rowText(row as PlatformRow, 'code', '')}`" @click="openCopy(row as PlatformRow)">复制</el-dropdown-item></ActionGate>
-                    <ActionGate page-code="system-roles" action-key="system.roles.disable"><el-dropdown-item v-if="rowText(row as PlatformRow, 'status') === 'ACTIVE' && !isProtected(row as PlatformRow)" :data-testid="`role-disable-${rowText(row as PlatformRow, 'code', '')}`" @click="askDisable(row as PlatformRow)">停用</el-dropdown-item></ActionGate>
-                    <ActionGate page-code="system-roles" action-key="system.roles.activate"><el-dropdown-item v-if="['DRAFT', 'DISABLED'].includes(rowText(row as PlatformRow, 'status')) && !isProtected(row as PlatformRow)" :data-testid="`role-activate-${rowText(row as PlatformRow, 'code', '')}`" @click="askActivate(row as PlatformRow)">恢复</el-dropdown-item></ActionGate>
-                    <ActionGate page-code="system-roles" action-key="system.roles.delete"><el-dropdown-item v-if="!isProtected(row as PlatformRow) && (row.actions as PlatformRow | undefined)?.delete !== false" class="danger-item" :data-testid="`role-delete-${rowText(row as PlatformRow, 'code', '')}`" @click="openDelete(row as PlatformRow)">删除</el-dropdown-item></ActionGate>
-                  </el-dropdown-menu>
-                </template>
-              </el-dropdown>
-            </div>
-          </template>
-          <template #empty-action><p v-if="filteredRoles.length === 0 && !loading" class="muted">可调整筛选条件或刷新角色目录。</p></template>
-        </DataTable>
-      </div>
-    </section>
+  <UiPermissionGate permission-key="platform.system-roles" operation="read">
+    <main class="page-stack system-role-page" data-testid="system-roles-page">
+      <header class="page-header">
+        <div><h1>角色工作台</h1><p class="muted">角色基础信息与授权分别维护；页面访问、动作、数据范围和字段档位保持独立。</p></div>
+        <div class="platform-inline-actions">
+          <span class="plain-chip">{{ filteredRoles.length }} 个角色</span>
+          <el-button text :disabled="loading" @click="load">刷新</el-button>
+          <ActionGate v-if="canRead && !forbidden" page-code="system-roles" action-key="system.roles.create"><el-button data-testid="role-create" @click="openCreate">新增角色</el-button></ActionGate>
+        </div>
+      </header>
+      <p v-if="forbidden || !canRead" class="inline-error" role="alert" data-testid="roles-forbidden">无权读取角色目录；需要 iam.role.read 能力。</p>
+      <p v-if="error" role="alert" class="inline-error">{{ error }}</p>
+      <p v-if="message" role="status" class="inline-success">{{ message }}</p>
+      <p v-if="authorizationConflict" class="inline-warning" role="alert" data-testid="role-conflict-message">{{ authorizationConflict }}</p>
+      <section v-if="canRead && !forbidden" class="panel role-list-panel">
+        <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">超级管理员受系统保护。普通预设角色可按页面提供的操作管理。</span></div>
+        <div class="panel__body">
+          <SearchPanel :model-value="query" :defaults="{ keyword: '', status: '', kind: '' }" :whitelist="['keyword', 'status', 'kind']" :loading="loading" submit-test-id="role-search-submit" reset-test-id="role-search-reset" @update:model-value="Object.assign(query, $event)" @query="search" @reset="resetSearch">
+            <SearchField label="角色名称 / 编号 / 用途" prop="keyword"><el-input v-model="query.keyword" clearable placeholder="搜索名称、稳定编号或用途" data-testid="role-search-keyword" /></SearchField>
+            <SearchField label="状态" prop="status"><el-select v-model="query.status" clearable placeholder="全部状态" data-testid="role-search-status"><el-option label="启用" value="ACTIVE" /><el-option label="停用" value="DISABLED" /><el-option label="草稿" value="DRAFT" /></el-select></SearchField>
+            <SearchField label="类型" prop="kind"><el-select v-model="query.kind" clearable placeholder="全部类型" data-testid="role-search-kind"><el-option label="常设" value="NORMAL" /><el-option label="临时" value="TEMPORARY" /><el-option label="保护角色" value="PROTECTED" /></el-select></SearchField>
+          </SearchPanel>
+        </div>
+        <div class="panel__body system-role-page__table">
+          <DataTable :columns="columns" :rows="pagedRoles" :total="filteredRoles.length" :page="page" :page-size="pageSize" :loading="loading" :error="error || null" row-key="code" layout="fixed" :row-test-id="(row) => `role-row-${rowText(row, 'code', '')}`" @update:page="page = $event" @update:page-size="pageSize = $event" @retry="load">
+            <template #cell-name="{ row }"><el-button link class="role-name-link" :data-testid="`role-view-${rowText(row, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">{{ rowText(row, 'name') }}</el-button><p v-if="isProtected(row as PlatformRow)" class="muted small">系统保护</p></template>
+            <template #cell-code="{ row }"><code>{{ rowText(row as PlatformRow, 'code') }}</code><p class="role-purpose">{{ rowText(row as PlatformRow, 'purpose') }}</p></template>
+            <template #cell-status="{ row }"><el-tag :type="rowText(row as PlatformRow, 'status') === 'ACTIVE' ? 'success' : 'info'">{{ roleStatuses[rowText(row, 'status', '')] ?? '未知状态' }}</el-tag></template>
+            <template #cell-kind="{ row }">{{ roleKinds[rowText(row, 'kind', '')] ?? '未知类型' }}</template>
+            <template #cell-member_count="{ row }">{{ rowText(row as PlatformRow, 'member_count', '0') }}</template>
+            <template #cell-page_count="{ row }">{{ rowText(row as PlatformRow, 'page_count', '0') }}</template>
+            <template #cell-capability_count="{ row }">{{ rowText(row as PlatformRow, 'capability_count', rowText(row as PlatformRow, 'counts.capabilities', '0')) }}</template>
+            <template #cell-updated_at="{ row }">{{ formatDateTimeInTimezone(rowText(row, 'updated_at', '')) }}</template>
+            <template #cell-actions="{ row }">
+              <div class="role-row-actions">
+                <ActionGate page-code="system-roles" action-key="system.roles.save-authorization"><el-button link data-testid="role-view-action" @click="openAuthorization(row as PlatformRow)">查看</el-button></ActionGate>
+                <ActionGate page-code="system-roles" action-key="system.roles.rename"><el-button v-if="!isProtected(row as PlatformRow) && (row.actions as PlatformRow | undefined)?.edit !== false" link :data-testid="`role-edit-${rowText(row as PlatformRow, 'code', '')}`" @click="openEdit(row as PlatformRow)">编辑</el-button></ActionGate>
+                <ActionGate page-code="system-roles" action-key="system.roles.save-authorization"><el-button link :data-testid="`role-authorize-${rowText(row as PlatformRow, 'code', '')}`" @click="openAuthorization(row as PlatformRow)">授权</el-button></ActionGate>
+                <el-dropdown trigger="click">
+                  <el-button link>更多<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button><template #dropdown>
+                    <el-dropdown-menu>
+                      <ActionGate page-code="system-roles" action-key="system.roles.members"><el-dropdown-item :disabled="isProtected(row as PlatformRow) || (row.actions as PlatformRow | undefined)?.assign_users === false" :data-testid="`role-members-${rowText(row as PlatformRow, 'code', '')}`" @click="openMembers(row as PlatformRow)">分配用户</el-dropdown-item></ActionGate>
+                      <ActionGate page-code="system-roles" action-key="system.roles.copy"><el-dropdown-item :data-testid="`role-copy-${rowText(row as PlatformRow, 'code', '')}`" @click="openCopy(row as PlatformRow)">复制</el-dropdown-item></ActionGate>
+                      <ActionGate page-code="system-roles" action-key="system.roles.disable"><el-dropdown-item v-if="rowText(row as PlatformRow, 'status') === 'ACTIVE' && !isProtected(row as PlatformRow)" :data-testid="`role-disable-${rowText(row as PlatformRow, 'code', '')}`" @click="askDisable(row as PlatformRow)">停用</el-dropdown-item></ActionGate>
+                      <ActionGate page-code="system-roles" action-key="system.roles.activate"><el-dropdown-item v-if="['DRAFT', 'DISABLED'].includes(rowText(row as PlatformRow, 'status')) && !isProtected(row as PlatformRow)" :data-testid="`role-activate-${rowText(row as PlatformRow, 'code', '')}`" @click="askActivate(row as PlatformRow)">恢复</el-dropdown-item></ActionGate>
+                      <ActionGate page-code="system-roles" action-key="system.roles.delete"><el-dropdown-item v-if="!isProtected(row as PlatformRow) && (row.actions as PlatformRow | undefined)?.delete !== false" class="danger-item" :data-testid="`role-delete-${rowText(row as PlatformRow, 'code', '')}`" @click="openDelete(row as PlatformRow)">删除</el-dropdown-item></ActionGate>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+            </template>
+            <template #empty-action><p v-if="filteredRoles.length === 0 && !loading" class="muted">可调整筛选条件或刷新角色目录。</p></template>
+          </DataTable>
+        </div>
+      </section>
 
-    <FormDialog v-model="formOpen" :title="formTitle" :dirty="formDirty" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" data-testid="role-form-dialog" @confirm="submitForm">
-      <p class="muted">{{ formTitleHelp }}</p>
-      <BusinessForm :model="form" :columns="2" @submit="submitForm">
-        <BusinessField v-if="formMode !== 'edit'" label="稳定编号" prop="code"><el-input v-model="form.code" maxlength="64" data-testid="role-code" placeholder="例如 HR_SPECIALIST" /></BusinessField>
-        <BusinessField label="角色名称" prop="name"><el-input v-model="form.name" maxlength="120" data-testid="role-name" /></BusinessField>
-        <BusinessField label="用途说明" prop="purpose" :span="2"><el-input v-model="form.purpose" type="textarea" maxlength="255" data-testid="role-purpose" /></BusinessField>
-        <template v-if="formMode !== 'edit'"><BusinessField label="是否临时" prop="temporary"><el-switch v-model="form.temporary" data-testid="role-temporary" /></BusinessField><BusinessField v-if="form.temporary" label="有效期至" prop="expires_at"><el-date-picker v-model="form.expires_at" type="date" value-format="YYYY-MM-DD" :disabled-date="(date: Date) => date.toISOString().slice(0, 10) < todayBusinessDate()" data-testid="role-expires-at" /></BusinessField><BusinessField label="状态" prop="status"><el-select v-model="form.status" data-testid="role-status"><el-option label="启用" value="ACTIVE" /><el-option label="草稿" value="DRAFT" /></el-select></BusinessField></template>
-      </BusinessForm>
-      <template #footer="{ confirm, cancel, loading: isLoading }"><div class="form-dialog__footer"><el-button :disabled="isLoading" @click="cancel">取消</el-button><el-button type="primary" :loading="isLoading" :disabled="formMode === 'copy' ? !allowed('system.roles.copy') : formMode === 'edit' ? !allowed('system.roles.rename') : !allowed('system.roles.create')" :data-testid="formMode === 'edit' ? 'role-form-confirm' : 'role-create-submit'" @click="confirm">{{ formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色' }}</el-button></div></template>
-    </FormDialog>
-
-    <FormDialog v-model="lifecycleOpen" :title="lifecycleTitle" :confirm-loading="lifecycleLoading" :submit-error="lifecycleError" :confirm-text="lifecycleTarget?.kind === 'disable' ? '确认停用' : '确认启用'" data-testid="role-lifecycle-dialog" @confirm="submitLifecycle">
-      <div v-if="lifecycleTarget">
-        <p v-if="lifecycleTarget.kind === 'disable'">停用后，当前 {{ lifecyclePreviewCount }} 个成员的关系将失效且不会自动恢复；历史记录保留。</p>
-        <p v-else>启用只恢复角色定义，不会恢复已撤销的历史成员。</p>
-        <BusinessForm v-if="lifecycleTarget.kind === 'disable'" :model="{ reason: lifecycleReason }" :columns="1">
-          <BusinessField label="停用原因" prop="reason"><el-input v-model="lifecycleReason" maxlength="255" data-testid="role-lifecycle-reason" /></BusinessField>
+      <FormDialog v-model="formOpen" :title="formTitle" :dirty="formDirty" :confirm-loading="formSaving" :submit-error="formError" :confirm-text="formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色'" data-testid="role-form-dialog" @confirm="submitForm">
+        <p class="muted">{{ formTitleHelp }}</p>
+        <BusinessForm :model="form" :columns="2" @submit="submitForm">
+          <BusinessField v-if="formMode !== 'edit'" label="稳定编号" prop="code"><el-input v-model="form.code" maxlength="64" data-testid="role-code" placeholder="例如 HR_SPECIALIST" /></BusinessField>
+          <BusinessField label="角色名称" prop="name"><el-input v-model="form.name" maxlength="120" data-testid="role-name" /></BusinessField>
+          <BusinessField label="用途说明" prop="purpose" :span="2"><el-input v-model="form.purpose" type="textarea" maxlength="255" data-testid="role-purpose" /></BusinessField>
+          <template v-if="formMode !== 'edit'"><BusinessField label="是否临时" prop="temporary"><el-switch v-model="form.temporary" data-testid="role-temporary" /></BusinessField><BusinessField v-if="form.temporary" label="有效期至" prop="expires_at"><el-date-picker v-model="form.expires_at" type="date" value-format="YYYY-MM-DD" :disabled-date="(date: Date) => date.toISOString().slice(0, 10) < todayBusinessDate()" data-testid="role-expires-at" /></BusinessField><BusinessField label="状态" prop="status"><el-select v-model="form.status" data-testid="role-status"><el-option label="启用" value="ACTIVE" /><el-option label="草稿" value="DRAFT" /></el-select></BusinessField></template>
         </BusinessForm>
-      </div>
-    </FormDialog>
+        <template #footer="{ confirm, cancel, loading: isLoading }"><div class="form-dialog__footer"><el-button :disabled="isLoading" @click="cancel">取消</el-button><el-button type="primary" :loading="isLoading" :disabled="formMode === 'copy' ? !allowed('system.roles.copy') : formMode === 'edit' ? !allowed('system.roles.rename') : !allowed('system.roles.create')" :data-testid="formMode === 'edit' ? 'role-form-confirm' : 'role-create-submit'" @click="confirm">{{ formMode === 'copy' ? '复制角色' : formMode === 'edit' ? '保存' : '创建角色' }}</el-button></div></template>
+      </FormDialog>
 
-    <FormDialog v-model="confirmDelete" title="删除角色" :confirm-loading="deleting" size="md" :close-on-click-modal="false" data-testid="role-delete-dialog"><p v-if="deleteTarget">确定删除 <strong>{{ rowText(deleteTarget, 'name') }}</strong>（<code>{{ rowText(deleteTarget, 'code') }}</code>）？</p><p class="inline-warning">{{ expectedReferenceText }}</p><p v-if="deleteError" role="alert" class="inline-error">{{ deleteError }}</p><template #footer><el-button :disabled="deleting" @click="confirmDelete = false">取消</el-button><el-button type="danger" :loading="deleting" @click="removeRole">确认删除</el-button></template></FormDialog>
-    <RoleAuthorizationDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-version="currentRoleVersion" :open="authOpen" :editable="allowed('system.roles.save-authorization') && (selectedRole.actions as PlatformRow | undefined)?.edit !== false && !isProtected(selectedRole)" @update:open="authOpen = $event" @saved="markAuthorizationSaved" @conflict="onAuthorizationConflict" />
-    <RoleMembersDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-name="rowText(selectedRole, 'name', '')" :role-version="currentRoleVersion" :open="membersOpen" :editable="allowed('system.roles.members') && !isProtected(selectedRole)" @update:open="membersOpen = $event" @saved="markAuthorizationSaved" />
-  </main>
+      <FormDialog v-model="lifecycleOpen" :title="lifecycleTitle" :confirm-loading="lifecycleLoading" :submit-error="lifecycleError" :confirm-text="lifecycleTarget?.kind === 'disable' ? '确认停用' : '确认启用'" data-testid="role-lifecycle-dialog" @confirm="submitLifecycle">
+        <div v-if="lifecycleTarget">
+          <p v-if="lifecycleTarget.kind === 'disable'">停用后，当前 {{ lifecyclePreviewCount }} 个成员的关系将失效且不会自动恢复；历史记录保留。</p>
+          <p v-else>启用只恢复角色定义，不会恢复已撤销的历史成员。</p>
+          <BusinessForm v-if="lifecycleTarget.kind === 'disable'" :model="{ reason: lifecycleReason }" :columns="1">
+            <BusinessField label="停用原因" prop="reason"><el-input v-model="lifecycleReason" maxlength="255" data-testid="role-lifecycle-reason" /></BusinessField>
+          </BusinessForm>
+        </div>
+      </FormDialog>
+
+      <FormDialog v-model="confirmDelete" title="删除角色" :confirm-loading="deleting" size="md" :close-on-click-modal="false" data-testid="role-delete-dialog"><p v-if="deleteTarget">确定删除 <strong>{{ rowText(deleteTarget, 'name') }}</strong>（<code>{{ rowText(deleteTarget, 'code') }}</code>）？</p><p class="inline-warning">{{ expectedReferenceText }}</p><p v-if="deleteError" role="alert" class="inline-error">{{ deleteError }}</p><template #footer><el-button :disabled="deleting" @click="confirmDelete = false">取消</el-button><el-button type="danger" :loading="deleting" @click="removeRole">确认删除</el-button></template></FormDialog>
+      <RoleAuthorizationDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-version="currentRoleVersion" :open="authOpen" :editable="allowed('system.roles.save-authorization') && (selectedRole.actions as PlatformRow | undefined)?.edit !== false && !isProtected(selectedRole)" @update:open="authOpen = $event" @saved="markAuthorizationSaved" @conflict="onAuthorizationConflict" />
+      <RoleMembersDrawer v-if="selectedRole" :role-code="rowText(selectedRole, 'code', '')" :role-name="rowText(selectedRole, 'name', '')" :role-version="currentRoleVersion" :open="membersOpen" :editable="allowed('system.roles.members') && !isProtected(selectedRole)" @update:open="membersOpen = $event" @saved="markAuthorizationSaved" />
+    </main>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -340,123 +341,125 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageShell
-    title="培训工作台"
-    description="计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。"
-  >
-    <template #actions>
-      <el-button class="training-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
-      <el-button
-        v-if="canManageProgram"
-        type="primary"
-        class="training-workspace__primary"
-        data-testid="training-program-create"
-        @click="openCreate"
-      >
-        新建培训项目
-      </el-button>
-    </template>
+  <UiPermissionGate permission-key="talent.training" operation="read">
+    <PageShell
+      title="培训工作台"
+      description="计划、课程、场次、报名、签到、考试、反馈、档案与报表的唯一入口；场次详情在工作区内以查询参数打开的抽屉呈现。"
+    >
+      <template #actions>
+        <el-button class="training-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+        <el-button
+          v-if="session.uiCan('talent.training', 'create') && canManageProgram"
+          type="primary"
+          class="training-workspace__primary"
+          data-testid="training-program-create"
+          @click="openCreate"
+        >
+          新建培训项目
+        </el-button>
+      </template>
 
-    <section v-if="!canRead" class="training-workspace__state" role="alert" data-testid="training-forbidden">
-      <h2>无权访问培训工作台</h2>
-      <p>当前账号缺少 training.program.read 能力，页面不会发起任何培训读取请求。</p>
-    </section>
-
-    <template v-else>
-      <p v-if="successMessage !== ''" class="training-workspace__success" role="status">{{ successMessage }}</p>
-
-      <ErrorState
-        v-if="errorMessage !== ''"
-        title="培训工作台暂时无法加载"
-        :description="errorMessage"
-        :code="errorCodeValue"
-        :request-id="errorRequestId"
-        @retry="load"
-      />
-      <LoadingState v-else-if="loading" :rows="6" label="正在加载培训工作台" />
+      <section v-if="!canRead" class="training-workspace__state" role="alert" data-testid="training-forbidden">
+        <h2>无权访问培训工作台</h2>
+        <p>当前账号缺少 training.program.read 能力，页面不会发起任何培训读取请求。</p>
+      </section>
 
       <template v-else>
-        <SearchPanel
-          :model-value="{ programFilter }"
-          :defaults="{ programFilter: null }"
-          :whitelist="['programFilter']"
-          :loading="loading"
-          class="training-workspace__filters"
-          aria-label="培训筛选"
-          @query="applyProgramFilter"
-          @reset="resetProgramFilter"
-        >
-          <SearchField label="培训项目" prop="programFilter">
-            <el-select
-              v-model="programFilter"
-              data-testid="training-program-filter"
-            >
-              <el-option :value="null" label="全部项目" />
-              <el-option v-for="program in programs" :key="program.id" :value="program.id" :label="`${program.code} · ${program.title}`" />
-            </el-select>
-          </SearchField>
-          <SearchField label="培训计划" prop="plan">
-            <el-select :model-value="selectedProgram?.code ?? ''" disabled placeholder="项目关联的计划由课程与场次事实派生">
-              <el-option :value="selectedProgram?.code ?? ''" :label="selectedProgram === null ? '未选择项目' : `${selectedProgram.code} · ${programStatusLabel(selectedProgram.status)}`" />
-            </el-select>
-          </SearchField>
-        </SearchPanel>
+        <p v-if="successMessage !== ''" class="training-workspace__success" role="status">{{ successMessage }}</p>
 
-        <el-tabs :model-value="activeTab" data-testid="training-workspace-tabs" @tab-change="changeTab">
-          <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name" />
-        </el-tabs>
+        <ErrorState
+          v-if="errorMessage !== ''"
+          title="培训工作台暂时无法加载"
+          :description="errorMessage"
+          :code="errorCodeValue"
+          :request-id="errorRequestId"
+          @retry="load"
+        />
+        <LoadingState v-else-if="loading" :rows="6" label="正在加载培训工作台" />
 
-        <EmptyState
-          v-if="programs.length === 0 && activeTab !== 'plans' && activeTab !== 'courses' && activeTab !== 'records' && activeTab !== 'reports'"
-          title="还没有培训项目"
-          description="课程和场次需要先有培训项目；具备 training.program.manage 的账号可以在右上角新建第一个项目。"
-        />
-        <TrainingPlansPanel v-if="activeTab === 'plans'" />
-        <TrainingCoursesPanel v-else-if="activeTab === 'courses'" />
-        <TrainingSessionsPanel
-          v-else-if="activeTab === 'sessions'"
-          :program-id="selectedProgramId"
-          :selected-session-id="selectedSessionId"
-          @open-session="openSession"
-        />
-        <EmptyState
-          v-else-if="needsSession && selectedSessionId === null"
-          title="请选择培训场次"
-          description="报名、签到、考试与反馈都按场次加载；请先在场次 Tab 选择或新建场次。"
-        />
-        <TrainingEnrollmentPanel
-          v-else-if="activeTab === 'enrollments' && selectedSessionId !== null"
-          :session-id="selectedSessionId"
-          :selected-program-id="selectedProgramId"
-        />
-        <TrainingCheckinPanel v-else-if="activeTab === 'checkins' && selectedSessionId !== null" :session-id="selectedSessionId" />
-        <TrainingExamPanel
-          v-else-if="activeTab === 'exams' && selectedSessionId !== null"
-          :session-id="selectedSessionId"
-          :course-id="selectedSession?.courseId ?? null"
-        />
-        <TrainingFeedbackPanel v-else-if="activeTab === 'feedback' && selectedSessionId !== null" :session-id="selectedSessionId" />
-        <TrainingRecordsPanel v-else-if="activeTab === 'records'" />
-        <TrainingReportsPanel v-else-if="activeTab === 'reports'" />
+        <template v-else>
+          <SearchPanel
+            :model-value="{ programFilter }"
+            :defaults="{ programFilter: null }"
+            :whitelist="['programFilter']"
+            :loading="loading"
+            class="training-workspace__filters"
+            aria-label="培训筛选"
+            @query="applyProgramFilter"
+            @reset="resetProgramFilter"
+          >
+            <SearchField label="培训项目" prop="programFilter">
+              <el-select
+                v-model="programFilter"
+                data-testid="training-program-filter"
+              >
+                <el-option :value="null" label="全部项目" />
+                <el-option v-for="program in programs" :key="program.id" :value="program.id" :label="`${program.code} · ${program.title}`" />
+              </el-select>
+            </SearchField>
+            <SearchField label="培训计划" prop="plan">
+              <el-select :model-value="selectedProgram?.code ?? ''" disabled placeholder="项目关联的计划由课程与场次事实派生">
+                <el-option :value="selectedProgram?.code ?? ''" :label="selectedProgram === null ? '未选择项目' : `${selectedProgram.code} · ${programStatusLabel(selectedProgram.status)}`" />
+              </el-select>
+            </SearchField>
+          </SearchPanel>
 
-        <SessionOperationDrawer
-          :open="drawerOpen"
-          :program-id="selectedProgramId"
-          :session-id="selectedSessionId"
-          :session-row="selectedSession"
-          @update:open="(value) => { if (!value) closeDrawer() }"
-        />
+          <el-tabs :model-value="activeTab" data-testid="training-workspace-tabs" @tab-change="changeTab">
+            <el-tab-pane v-for="tab in visibleTabs" :key="tab.name" :label="tab.label" :name="tab.name" />
+          </el-tabs>
+
+          <EmptyState
+            v-if="programs.length === 0 && activeTab !== 'plans' && activeTab !== 'courses' && activeTab !== 'records' && activeTab !== 'reports'"
+            title="还没有培训项目"
+            description="课程和场次需要先有培训项目；具备 training.program.manage 的账号可以在右上角新建第一个项目。"
+          />
+          <TrainingPlansPanel v-if="activeTab === 'plans'" />
+          <TrainingCoursesPanel v-else-if="activeTab === 'courses'" />
+          <TrainingSessionsPanel
+            v-else-if="activeTab === 'sessions'"
+            :program-id="selectedProgramId"
+            :selected-session-id="selectedSessionId"
+            @open-session="openSession"
+          />
+          <EmptyState
+            v-else-if="needsSession && selectedSessionId === null"
+            title="请选择培训场次"
+            description="报名、签到、考试与反馈都按场次加载；请先在场次 Tab 选择或新建场次。"
+          />
+          <TrainingEnrollmentPanel
+            v-else-if="activeTab === 'enrollments' && selectedSessionId !== null"
+            :session-id="selectedSessionId"
+            :selected-program-id="selectedProgramId"
+          />
+          <TrainingCheckinPanel v-else-if="activeTab === 'checkins' && selectedSessionId !== null" :session-id="selectedSessionId" />
+          <TrainingExamPanel
+            v-else-if="activeTab === 'exams' && selectedSessionId !== null"
+            :session-id="selectedSessionId"
+            :course-id="selectedSession?.courseId ?? null"
+          />
+          <TrainingFeedbackPanel v-else-if="activeTab === 'feedback' && selectedSessionId !== null" :session-id="selectedSessionId" />
+          <TrainingRecordsPanel v-else-if="activeTab === 'records'" />
+          <TrainingReportsPanel v-else-if="activeTab === 'reports'" />
+
+          <SessionOperationDrawer
+            :open="drawerOpen"
+            :program-id="selectedProgramId"
+            :session-id="selectedSessionId"
+            :session-row="selectedSession"
+            @update:open="(value) => { if (!value) closeDrawer() }"
+          />
+        </template>
       </template>
-    </template>
 
-    <TrainingProgramDrawer
-      v-model="createOpen"
-      :mode="drawerMode"
-      :submitting="drawerSubmitting"
-      :server-error="drawerError"
-      @save="saveProgram"
-    />
-  </PageShell>
+      <TrainingProgramDrawer
+        v-model="createOpen"
+        :mode="drawerMode"
+        :submitting="drawerSubmitting"
+        :server-error="drawerError"
+        @save="saveProgram"
+      />
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

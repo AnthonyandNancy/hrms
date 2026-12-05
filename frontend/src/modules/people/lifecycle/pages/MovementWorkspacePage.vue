@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
@@ -340,235 +341,241 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="movement-workspace" data-page="movement-workspace">
-    <header class="movement-workspace__header">
-      <div>
-        <p class="movement-workspace__breadcrumb">员工与组织 · 员工异动</p>
-        <h1 class="movement-workspace__title">员工异动工作台</h1>
-        <p class="movement-workspace__description">
-          统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。
-        </p>
-      </div>
-      <div class="movement-workspace__header-actions">
-        <el-button class="movement-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
-        <el-button
-          v-if="canCreate"
-          type="primary"
-          class="movement-workspace__primary"
-          data-testid="open-movement-drawer"
-          @click="drawerOpen = true"
-        >
-          发起异动
-        </el-button>
-      </div>
-    </header>
-
-    <section v-if="readOnly" class="movement-state" role="alert">
-      <h2>无权访问员工异动</h2>
-      <p>当前账号缺少 lifecycle.case.read 能力，页面不会发起任何读取请求。</p>
-    </section>
-
-    <template v-else>
-      <ErrorState
-        v-if="errorMessage !== ''"
-        title="员工异动工作台暂时无法加载"
-        :description="errorMessage"
-        :code="errorCodeValue"
-        :request-id="errorRequestId"
-        @retry="load"
-      />
-      <LoadingState v-else-if="loading" :rows="6" label="正在加载员工异动" />
-      <template v-else>
-        <p v-if="partialNote !== ''" class="movement-workspace__warning" role="status" data-testid="movement-partial">
-          部分数据：{{ partialNote }}
-        </p>
-        <p v-if="employeeLookupError !== ''" class="movement-workspace__warning" role="status">
-          {{ employeeLookupError }}；表格中保留员工关系编号，不伪造姓名。
-        </p>
-
-        <nav class="movement-tabs" aria-label="异动类型">
-          <el-button
-            v-for="tab in typeTabs"
-            :key="tab.value"
-            class="movement-tabs__button"
-            :class="{ 'is-active': typeFilter === tab.value }"
-            :data-testid="`movement-tab-${tab.value}`"
-            @click="setTypeFilter(tab.value)"
-          >
-            {{ tab.label }}
-          </el-button>
-        </nav>
-
-        <div class="movement-view-toggle" role="group" aria-label="台账视图">
-          <el-button
-            class="movement-view-toggle__button"
-            :class="{ 'is-active': view === 'ledger' }"
-            data-testid="movement-view-ledger"
-            @click="setView('ledger')"
-          >
-            台账
-          </el-button>
-          <el-button
-            class="movement-view-toggle__button"
-            :class="{ 'is-active': view === 'calendar' }"
-            data-testid="movement-view-calendar"
-            @click="setView('calendar')"
-          >
-            日历
-          </el-button>
+  <UiPermissionGate permission-key="people.movement" operation="read">
+    <div class="movement-workspace" data-page="movement-workspace">
+      <header class="movement-workspace__header">
+        <div>
+          <p class="movement-workspace__breadcrumb">员工与组织 · 员工异动</p>
+          <h1 class="movement-workspace__title">员工异动工作台</h1>
+          <p class="movement-workspace__description">
+            统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。
+          </p>
         </div>
-
-        <SearchPanel
-          :model-value="{ typeFilter, statusFilter, employeeFilter, search, effectiveFrom, effectiveTo }"
-          :defaults="{ typeFilter: 'all', statusFilter: '', employeeFilter: '', search: '', effectiveFrom: '', effectiveTo: '' }"
-          :whitelist="['typeFilter', 'statusFilter', 'employeeFilter', 'search', 'effectiveFrom', 'effectiveTo']"
-          :loading="loading"
-          aria-label="异动筛选"
-          data-testid="movement-filters"
-          @query="resetPageAndLoad"
-          @reset="resetFiltersAndLoad"
-        >
-          <SearchField label="异动类型" prop="typeFilter">
-            <el-select v-model="typeFilter" data-testid="movement-type-filter">
-              <el-option value="all" label="全部类型" />
-              <el-option v-for="type in MOVEMENT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
-            </el-select>
-          </SearchField>
-          <SearchField label="案例状态" prop="statusFilter">
-            <el-select v-model="statusFilter" data-testid="movement-status-filter">
-              <el-option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
-            </el-select>
-          </SearchField>
-          <SearchField label="员工" prop="employeeFilter">
-            <el-select v-model="employeeFilter" data-testid="movement-employee-filter" clearable>
-              <el-option value="" label="全部员工" />
-              <el-option v-for="employee in employees" :key="employee.employmentId" :value="String(employee.employmentId)" :label="`${employee.name}（${employee.employeeNo}）`" />
-            </el-select>
-          </SearchField>
-          <SearchField label="生效日期从" prop="effectiveFrom">
-            <BusinessDatePicker v-model="effectiveFrom" data-testid="movement-effective-from" />
-          </SearchField>
-          <SearchField label="生效日期至" prop="effectiveTo">
-            <BusinessDatePicker v-model="effectiveTo" data-testid="movement-effective-to" />
-          </SearchField>
-          <SearchField label="搜索" prop="search">
-            <el-input v-model="search" data-testid="movement-search" placeholder="案例编号、员工姓名或工号" />
-          </SearchField>
-        </SearchPanel>
-
-        <EmptyState
-          v-if="total === 0"
-          title="暂无员工异动"
-          description="当前筛选条件下没有异动案例。可以通过发起异动创建真实案例，或清除筛选条件。"
-        />
-
-        <section v-else-if="view === 'ledger'" class="movement-panel">
-          <div class="movement-panel__meta">
-            <span>共 {{ total }} 条</span>
-            <span>第 {{ page }} / {{ pageCount }} 页</span>
-          </div>
-          <div class="movement-table-scroll">
-            <el-table
-              :data="rows"
-              row-key="rowId"
-              class="movement-table"
-              data-testid="movement-table"
-              @row-click="openCase"
+        <div class="movement-workspace__header-actions">
+          <el-button class="movement-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+          <UiPermissionGate permission-key="people.movement" operation="create">
+            <el-button
+              v-if="canCreate"
+              type="primary"
+              class="movement-workspace__primary"
+              data-testid="open-movement-drawer"
+              @click="drawerOpen = true"
             >
-              <el-table-column label="异动类型" min-width="110">
-                <template #default="{ row }">{{ movementKindLabel(row.kind) }}</template>
-              </el-table-column>
-              <el-table-column label="案例" min-width="180">
-                <template #default="{ row }">
-                  <span class="movement-table__case-no">{{ row.caseNo || row.title }}</span>
-                  <small v-if="row.secondmentAssignmentId !== null" class="movement-table__muted">
-                    并行任职（主任职历史保持不变）
-                  </small>
-                  <small v-else-if="row.title !== ''" class="movement-table__muted">{{ row.title }}</small>
-                </template>
-              </el-table-column>
-              <el-table-column label="员工" min-width="140">
-                <template #default="{ row }">
-                  <span>{{ employeeName(row) }}</span>
-                  <small v-if="employeeNo(row) !== ''" class="movement-table__muted">{{ employeeNo(row) }}</small>
-                </template>
-              </el-table-column>
-              <el-table-column label="生效日期" min-width="120">
-                <template #default="{ row }">
-                  <strong class="movement-table__effective">{{ formatBusinessDate(row.effectiveDate) }}</strong>
-                </template>
-              </el-table-column>
-              <el-table-column label="发起人" min-width="110">
-                <template #default="{ row }">{{ initiatorName(row) }}</template>
-              </el-table-column>
-              <el-table-column label="申请状态" min-width="150">
-                <template #default="{ row }">
-                  <span class="movement-chip" :class="statusChipClass(row)">{{ statusLabel(row.applicationStatus) }}</span>
-                  <span v-if="row.isAwaitingMe" class="movement-chip is-awaiting">待我审批</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="生效状态" min-width="110">
-                <template #default="{ row }">
-                  <span>{{ effectStatusLabel(row.effectStatus) }}</span>
-                  <small class="movement-table__muted" :class="laneClass(row)">{{ laneLabel(row) }}</small>
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" min-width="130">
-                <template #default="{ row }">
-                  <el-button
-                    v-if="row.caseId !== null || row.secondmentAssignmentId !== null"
-                    link
-                    class="movement-table__link"
-                    :data-testid="`movement-open-${row.rowId}`"
-                    @click.stop="openCase(row)"
-                  >
-                    {{ row.caseId === null ? '查看借调任职' : '查看详情' }}
-                  </el-button>
-                </template>
-              </el-table-column>
-            </el-table>
+              发起异动
+            </el-button>
+          </UiPermissionGate>
+        </div>
+      </header>
+
+      <section v-if="readOnly" class="movement-state" role="alert">
+        <h2>无权访问员工异动</h2>
+        <p>当前账号缺少 lifecycle.case.read 能力，页面不会发起任何读取请求。</p>
+      </section>
+
+      <template v-else>
+        <ErrorState
+          v-if="errorMessage !== ''"
+          title="员工异动工作台暂时无法加载"
+          :description="errorMessage"
+          :code="errorCodeValue"
+          :request-id="errorRequestId"
+          @retry="load"
+        />
+        <LoadingState v-else-if="loading" :rows="6" label="正在加载员工异动" />
+        <template v-else>
+          <p v-if="partialNote !== ''" class="movement-workspace__warning" role="status" data-testid="movement-partial">
+            部分数据：{{ partialNote }}
+          </p>
+          <p v-if="employeeLookupError !== ''" class="movement-workspace__warning" role="status">
+            {{ employeeLookupError }}；表格中保留员工关系编号，不伪造姓名。
+          </p>
+
+          <nav class="movement-tabs" aria-label="异动类型">
+            <el-button
+              v-for="tab in typeTabs"
+              :key="tab.value"
+              class="movement-tabs__button"
+              :class="{ 'is-active': typeFilter === tab.value }"
+              :data-testid="`movement-tab-${tab.value}`"
+              @click="setTypeFilter(tab.value)"
+            >
+              {{ tab.label }}
+            </el-button>
+          </nav>
+
+          <div class="movement-view-toggle" role="group" aria-label="台账视图">
+            <el-button
+              class="movement-view-toggle__button"
+              :class="{ 'is-active': view === 'ledger' }"
+              data-testid="movement-view-ledger"
+              @click="setView('ledger')"
+            >
+              台账
+            </el-button>
+            <el-button
+              class="movement-view-toggle__button"
+              :class="{ 'is-active': view === 'calendar' }"
+              data-testid="movement-view-calendar"
+              @click="setView('calendar')"
+            >
+              日历
+            </el-button>
           </div>
-          <footer class="movement-pagination">
-            <el-button :disabled="page <= 1" data-testid="movement-prev-page" @click="previousPage">上一页</el-button>
-            <el-button :disabled="page >= pageCount" data-testid="movement-next-page" @click="nextPage">下一页</el-button>
-          </footer>
-        </section>
 
-        <section v-else class="movement-calendar" data-testid="movement-calendar">
-          <article v-for="group in calendarGroups" :key="group.month" class="movement-calendar__month">
-            <header>
-              <h2>{{ group.label }}</h2>
-              <span>{{ group.items.length }} 条</span>
-            </header>
-            <ul>
-              <li
-                v-for="row in group.items"
-                :key="row.rowId"
-                class="movement-calendar__item"
-                :class="laneClass(row)"
-                :data-testid="`movement-calendar-${row.rowId}`"
-                @click="openCase(row)"
+          <SearchPanel
+            :model-value="{ typeFilter, statusFilter, employeeFilter, search, effectiveFrom, effectiveTo }"
+            :defaults="{ typeFilter: 'all', statusFilter: '', employeeFilter: '', search: '', effectiveFrom: '', effectiveTo: '' }"
+            :whitelist="['typeFilter', 'statusFilter', 'employeeFilter', 'search', 'effectiveFrom', 'effectiveTo']"
+            :loading="loading"
+            aria-label="异动筛选"
+            data-testid="movement-filters"
+            @query="resetPageAndLoad"
+            @reset="resetFiltersAndLoad"
+          >
+            <SearchField label="异动类型" prop="typeFilter">
+              <el-select v-model="typeFilter" data-testid="movement-type-filter">
+                <el-option value="all" label="全部类型" />
+                <el-option v-for="type in MOVEMENT_TYPES" :key="type.value" :value="type.value" :label="type.label" />
+              </el-select>
+            </SearchField>
+            <SearchField label="案例状态" prop="statusFilter">
+              <el-select v-model="statusFilter" data-testid="movement-status-filter">
+                <el-option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value" :label="option.label" />
+              </el-select>
+            </SearchField>
+            <SearchField label="员工" prop="employeeFilter">
+              <el-select v-model="employeeFilter" data-testid="movement-employee-filter" clearable>
+                <el-option value="" label="全部员工" />
+                <el-option v-for="employee in employees" :key="employee.employmentId" :value="String(employee.employmentId)" :label="`${employee.name}（${employee.employeeNo}）`" />
+              </el-select>
+            </SearchField>
+            <SearchField label="生效日期从" prop="effectiveFrom">
+              <BusinessDatePicker v-model="effectiveFrom" data-testid="movement-effective-from" />
+            </SearchField>
+            <SearchField label="生效日期至" prop="effectiveTo">
+              <BusinessDatePicker v-model="effectiveTo" data-testid="movement-effective-to" />
+            </SearchField>
+            <SearchField label="搜索" prop="search">
+              <el-input v-model="search" data-testid="movement-search" placeholder="案例编号、员工姓名或工号" />
+            </SearchField>
+          </SearchPanel>
+
+          <EmptyState
+            v-if="total === 0"
+            title="暂无员工异动"
+            description="当前筛选条件下没有异动案例。可以通过发起异动创建真实案例，或清除筛选条件。"
+          />
+
+          <section v-else-if="view === 'ledger'" class="movement-panel">
+            <div class="movement-panel__meta">
+              <span>共 {{ total }} 条</span>
+              <span>第 {{ page }} / {{ pageCount }} 页</span>
+            </div>
+            <div class="movement-table-scroll">
+              <el-table
+                :data="rows"
+                row-key="rowId"
+                class="movement-table"
+                data-testid="movement-table"
+                @row-click="openCase"
               >
-                <time :datetime="row.effectiveDate ?? undefined">{{ formatBusinessDate(row.effectiveDate) }}</time>
-                <strong>{{ movementKindLabel(row.kind) }} · {{ employeeName(row) }}</strong>
-                <span class="movement-calendar__lane">{{ laneLabel(row) }} · {{ statusLabel(row.applicationStatus) }}</span>
-              </li>
-            </ul>
-          </article>
-        </section>
-      </template>
-    </template>
+                <el-table-column label="异动类型" min-width="110">
+                  <template #default="{ row }">{{ movementKindLabel(row.kind) }}</template>
+                </el-table-column>
+                <el-table-column label="案例" min-width="180">
+                  <template #default="{ row }">
+                    <span class="movement-table__case-no">{{ row.caseNo || row.title }}</span>
+                    <small v-if="row.secondmentAssignmentId !== null" class="movement-table__muted">
+                      并行任职（主任职历史保持不变）
+                    </small>
+                    <small v-else-if="row.title !== ''" class="movement-table__muted">{{ row.title }}</small>
+                  </template>
+                </el-table-column>
+                <el-table-column label="员工" min-width="140">
+                  <template #default="{ row }">
+                    <span>{{ employeeName(row) }}</span>
+                    <small v-if="employeeNo(row) !== ''" class="movement-table__muted">{{ employeeNo(row) }}</small>
+                  </template>
+                </el-table-column>
+                <el-table-column label="生效日期" min-width="120">
+                  <template #default="{ row }">
+                    <strong class="movement-table__effective">{{ formatBusinessDate(row.effectiveDate) }}</strong>
+                  </template>
+                </el-table-column>
+                <el-table-column label="发起人" min-width="110">
+                  <template #default="{ row }">{{ initiatorName(row) }}</template>
+                </el-table-column>
+                <el-table-column label="申请状态" min-width="150">
+                  <template #default="{ row }">
+                    <span class="movement-chip" :class="statusChipClass(row)">{{ statusLabel(row.applicationStatus) }}</span>
+                    <span v-if="row.isAwaitingMe" class="movement-chip is-awaiting">待我审批</span>
+                  </template>
+                </el-table-column>
+                <el-table-column label="生效状态" min-width="110">
+                  <template #default="{ row }">
+                    <span>{{ effectStatusLabel(row.effectStatus) }}</span>
+                    <small class="movement-table__muted" :class="laneClass(row)">{{ laneLabel(row) }}</small>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" min-width="130">
+                  <template #default="{ row }">
+                    <el-button
+                      v-if="row.caseId !== null || row.secondmentAssignmentId !== null"
+                      link
+                      class="movement-table__link"
+                      :data-testid="`movement-open-${row.rowId}`"
+                      @click.stop="openCase(row)"
+                    >
+                      {{ row.caseId === null ? '查看借调任职' : '查看详情' }}
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+            <footer class="movement-pagination">
+              <el-button :disabled="page <= 1" data-testid="movement-prev-page" @click="previousPage">上一页</el-button>
+              <el-button :disabled="page >= pageCount" data-testid="movement-next-page" @click="nextPage">下一页</el-button>
+            </footer>
+          </section>
 
-    <MovementFormDrawer
-      v-if="canCreate"
-      v-model="drawerOpen"
-      :allowed-kinds="createKinds"
-      :employees="employees"
-      :org-units="orgUnits"
-      :can-read-users="canReadUsers"
-      @created="onDrawerCreated"
-    />
-  </div>
+          <section v-else class="movement-calendar" data-testid="movement-calendar">
+            <article v-for="group in calendarGroups" :key="group.month" class="movement-calendar__month">
+              <header>
+                <h2>{{ group.label }}</h2>
+                <span>{{ group.items.length }} 条</span>
+              </header>
+              <ul>
+                <li
+                  v-for="row in group.items"
+                  :key="row.rowId"
+                  class="movement-calendar__item"
+                  :class="laneClass(row)"
+                  :data-testid="`movement-calendar-${row.rowId}`"
+                  @click="openCase(row)"
+                >
+                  <time :datetime="row.effectiveDate ?? undefined">{{ formatBusinessDate(row.effectiveDate) }}</time>
+                  <strong>{{ movementKindLabel(row.kind) }} · {{ employeeName(row) }}</strong>
+                  <span class="movement-calendar__lane">{{ laneLabel(row) }} · {{ statusLabel(row.applicationStatus) }}</span>
+                </li>
+              </ul>
+            </article>
+          </section>
+        </template>
+      </template>
+
+      <UiPermissionGate permission-key="people.movement" operation="create">
+        <MovementFormDrawer
+          v-if="canCreate"
+          v-model="drawerOpen"
+          :allowed-kinds="createKinds"
+          :employees="employees"
+          :org-units="orgUnits"
+          :can-read-users="canReadUsers"
+          @created="onDrawerCreated"
+        />
+      </UiPermissionGate>
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, errorCode, errorCopy } from '@/api/errors'
@@ -217,187 +218,189 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="performance-workspace" data-page="performance-workspace">
-    <header class="performance-workspace__header">
-      <div>
-        <p class="performance-workspace__breadcrumb">人才 · 绩效考核</p>
-        <h1 class="performance-workspace__title">绩效考核工作台</h1>
-        <p class="performance-workspace__description">
-          按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。
-        </p>
-      </div>
-      <div class="performance-workspace__header-actions">
-        <el-button
-          v-if="canMapBonus"
-          data-testid="performance-bonus-mapping-open"
-          @click="bonusDialogOpen = true"
-        >
-          绩效奖金映射
-        </el-button>
-        <el-button
-          v-if="canManage"
-          type="primary"
-          data-testid="performance-cycle-create"
-          @click="openCreateCycle"
-        >
-          创建周期
-        </el-button>
-        <el-button :disabled="loading" @click="load">
-          刷新
-        </el-button>
-      </div>
-    </header>
+  <UiPermissionGate permission-key="talent.performance" operation="read">
+    <div class="performance-workspace" data-page="performance-workspace">
+      <header class="performance-workspace__header">
+        <div>
+          <p class="performance-workspace__breadcrumb">人才 · 绩效考核</p>
+          <h1 class="performance-workspace__title">绩效考核工作台</h1>
+          <p class="performance-workspace__description">
+            按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。
+          </p>
+        </div>
+        <div class="performance-workspace__header-actions">
+          <el-button
+            v-if="session.uiCan('talent.performance', 'publish') && canMapBonus"
+            data-testid="performance-bonus-mapping-open"
+            @click="bonusDialogOpen = true"
+          >
+            绩效奖金映射
+          </el-button>
+          <el-button
+            v-if="session.uiCan('talent.performance', 'create') && canManage"
+            type="primary"
+            data-testid="performance-cycle-create"
+            @click="openCreateCycle"
+          >
+            创建周期
+          </el-button>
+          <el-button :disabled="loading" @click="load">
+            刷新
+          </el-button>
+        </div>
+      </header>
 
-    <section v-if="!canRead" class="performance-workspace__state" role="alert" data-testid="performance-forbidden">
-      <h2>无权访问绩效考核</h2>
-      <p>当前账号缺少 performance.cycle.read 能力，页面不会发起任何绩效周期读取请求。</p>
-    </section>
-
-    <template v-else>
-      <SearchPanel
-        v-model="searchModel"
-        :defaults="{ name: '', status: '' }"
-        :whitelist="['name', 'status']"
-        :loading="loading"
-        aria-label="绩效周期筛选"
-        data-testid="performance-filters"
-        @query="applyFilters"
-        @reset="resetFilters"
-      >
-        <SearchField label="周期名称" prop="name">
-          <el-input
-            v-model="searchModel.name as string"
-            type="text"
-            maxlength="120"
-            placeholder="例如 2026"
-            data-testid="performance-name-filter"
-          />
-        </SearchField>
-        <SearchField label="状态" prop="status">
-          <el-select v-model="searchModel.status as string" data-testid="performance-status-filter">
-            <el-option
-              v-for="option in STATUS_OPTIONS"
-              :key="option.value"
-              :value="option.value"
-              :label="option.label"
-            />
-          </el-select>
-        </SearchField>
-      </SearchPanel>
-
-      <ErrorState
-        v-if="errorMessage !== ''"
-        title="绩效考核工作台暂时无法加载"
-        :description="errorMessage"
-        :code="errorCodeValue"
-        :request-id="errorRequestId"
-        @retry="load"
-      />
-      <LoadingState v-else-if="loading" :rows="6" label="正在加载绩效周期" />
+      <section v-if="!canRead" class="performance-workspace__state" role="alert" data-testid="performance-forbidden">
+        <h2>无权访问绩效考核</h2>
+        <p>当前账号缺少 performance.cycle.read 能力，页面不会发起任何绩效周期读取请求。</p>
+      </section>
 
       <template v-else>
-        <p v-if="partial" class="performance-workspace__partial" role="status" data-testid="performance-partial">
-          部分数据：服务端标记本次绩效周期投影不完整，页面只展示已返回的周期，不会补造行或人数。
-        </p>
+        <SearchPanel
+          v-model="searchModel"
+          :defaults="{ name: '', status: '' }"
+          :whitelist="['name', 'status']"
+          :loading="loading"
+          aria-label="绩效周期筛选"
+          data-testid="performance-filters"
+          @query="applyFilters"
+          @reset="resetFilters"
+        >
+          <SearchField label="周期名称" prop="name">
+            <el-input
+              v-model="searchModel.name as string"
+              type="text"
+              maxlength="120"
+              placeholder="例如 2026"
+              data-testid="performance-name-filter"
+            />
+          </SearchField>
+          <SearchField label="状态" prop="status">
+            <el-select v-model="searchModel.status as string" data-testid="performance-status-filter">
+              <el-option
+                v-for="option in STATUS_OPTIONS"
+                :key="option.value"
+                :value="option.value"
+                :label="option.label"
+              />
+            </el-select>
+          </SearchField>
+        </SearchPanel>
 
-        <EmptyState
-          v-if="showEmpty"
-          :title="filtersActive ? '当前筛选没有绩效周期' : '还没有绩效周期'"
-          :description="
-            filtersActive
-              ? '没有匹配该名称或状态的周期。清除筛选后可查看当前账号范围内的全部周期。'
-              : '人力资源创建绩效周期后，这里会展示参与人数、提交进度与周期状态。'
-          "
-          :action-label="filtersActive ? '清除筛选' : undefined"
-          @action="clearFilters"
+        <ErrorState
+          v-if="errorMessage !== ''"
+          title="绩效考核工作台暂时无法加载"
+          :description="errorMessage"
+          :code="errorCodeValue"
+          :request-id="errorRequestId"
+          @retry="load"
         />
+        <LoadingState v-else-if="loading" :rows="6" label="正在加载绩效周期" />
 
-        <section v-else class="panel performance-table-panel" aria-label="绩效周期列表">
-          <header class="panel__header">
-            <div>
-              <h2 class="panel__title">绩效周期</h2>
-              <p class="panel__subtitle">共 {{ total }} 个周期 · 进度 = 已提交评估 / 参与人数（服务端聚合）</p>
-            </div>
-          </header>
-          <div class="panel__body panel__body--flush">
-            <DataTable
-              :columns="cycleColumns"
-              :rows="cycles as unknown as Array<Record<string, unknown>>"
-              :total="total"
-              :page="page"
-              :page-size="pageSize"
-              row-key="id"
-              :row-test-id="(row) => `performance-cycle-${String(row.id)}`"
-              data-testid="performance-cycle-table"
-              empty-title="还没有绩效周期"
-              @update:page="changePage"
-              @update:page-size="changePageSize"
-            >
-              <template #cell-name="{ row }">{{ row.name }}</template>
-              <template #cell-period="{ row }">
-                <span data-testid="performance-cycle-period">{{ periodLabel(row as unknown as PerformanceCycleSummary) }}</span>
-              </template>
-              <template #cell-stage="{ row }">
-                <span class="performance-stage" :data-tone="stageTone(row as unknown as PerformanceCycleSummary)">
-                  {{ performanceCycleStage(row as unknown as PerformanceCycleSummary) }}
-                </span>
-              </template>
-              <template #cell-participants="{ row }">{{ row.participantCount }} 人</template>
-              <template #cell-submitted="{ row }">{{ row.submittedCount }} 人</template>
-              <template #cell-progress="{ row }">
-                <div class="performance-progress" :aria-label="`完成进度 ${String(row.progress)}%`">
-                  <span class="performance-progress__bar" :style="{ width: `${Math.min(100, Math.max(0, Number(row.progress)))}%` }" />
-                  <span class="performance-progress__text">{{ row.progress }}%</span>
-                </div>
-              </template>
-              <template #cell-actions="{ row }">
-                <router-link
-                  class="performance-table__link"
-                  :to="`/performance/cycles/${(row as unknown as PerformanceCycleSummary).id}`"
-                  data-testid="performance-open-cycle"
-                >
-                  查看详情
-                </router-link>
-              </template>
-            </DataTable>
-          </div>
-          <footer class="panel__footer performance-pagination">
-            <span>第 {{ page }} / {{ totalPages }} 页 · 每页 {{ pageSize }} 条</span>
-            <div class="performance-pagination__actions">
-              <el-button size="small" :disabled="page <= 1 || loading" @click="changePage(page - 1)">上一页</el-button>
-              <el-button size="small" :disabled="page >= totalPages || loading" @click="changePage(page + 1)">下一页</el-button>
-            </div>
-          </footer>
-        </section>
-      </template>
-    </template>
+        <template v-else>
+          <p v-if="partial" class="performance-workspace__partial" role="status" data-testid="performance-partial">
+            部分数据：服务端标记本次绩效周期投影不完整，页面只展示已返回的周期，不会补造行或人数。
+          </p>
 
-    <FormDialog
-      v-model="createOpen"
-      title="创建绩效周期"
-      size="sm"
-      :confirm-loading="createSaving"
-      data-testid="performance-cycle-create-dialog"
-    >
-      <BusinessForm :model="createFormModel" :columns="1" @submit="submitCreateCycle">
-        <BusinessField label="周期名称 *" prop="name">
-          <el-input v-model="cycleForm.name" data-testid="performance-cycle-name" maxlength="120" placeholder="例如 2026 年度绩效" />
-        </BusinessField>
-        <BusinessField label="开始日期" prop="periodFrom">
-          <BusinessDatePicker v-model="cycleForm.periodFrom" data-testid="performance-cycle-from" aria-label="周期开始日期" placeholder="选择周期开始日期" />
-        </BusinessField>
-        <BusinessField label="结束日期" prop="periodTo">
-          <BusinessDatePicker v-model="cycleForm.periodTo" data-testid="performance-cycle-to" aria-label="周期结束日期" placeholder="选择周期结束日期" />
-        </BusinessField>
-        <p v-if="createError" class="performance-create-form__error" role="alert" data-testid="performance-cycle-create-error">{{ createError }}</p>
-      </BusinessForm>
-      <template #footer>
-        <el-button @click="createOpen = false">取消</el-button>
-        <el-button type="primary" :loading="createSaving" data-testid="performance-cycle-create-submit" @click="submitCreateCycle">创建</el-button>
+          <EmptyState
+            v-if="showEmpty"
+            :title="filtersActive ? '当前筛选没有绩效周期' : '还没有绩效周期'"
+            :description="
+              filtersActive
+                ? '没有匹配该名称或状态的周期。清除筛选后可查看当前账号范围内的全部周期。'
+                : '人力资源创建绩效周期后，这里会展示参与人数、提交进度与周期状态。'
+            "
+            :action-label="filtersActive ? '清除筛选' : undefined"
+            @action="clearFilters"
+          />
+
+          <section v-else class="panel performance-table-panel" aria-label="绩效周期列表">
+            <header class="panel__header">
+              <div>
+                <h2 class="panel__title">绩效周期</h2>
+                <p class="panel__subtitle">共 {{ total }} 个周期 · 进度 = 已提交评估 / 参与人数（服务端聚合）</p>
+              </div>
+            </header>
+            <div class="panel__body panel__body--flush">
+              <DataTable
+                :columns="cycleColumns"
+                :rows="cycles as unknown as Array<Record<string, unknown>>"
+                :total="total"
+                :page="page"
+                :page-size="pageSize"
+                row-key="id"
+                :row-test-id="(row) => `performance-cycle-${String(row.id)}`"
+                data-testid="performance-cycle-table"
+                empty-title="还没有绩效周期"
+                @update:page="changePage"
+                @update:page-size="changePageSize"
+              >
+                <template #cell-name="{ row }">{{ row.name }}</template>
+                <template #cell-period="{ row }">
+                  <span data-testid="performance-cycle-period">{{ periodLabel(row as unknown as PerformanceCycleSummary) }}</span>
+                </template>
+                <template #cell-stage="{ row }">
+                  <span class="performance-stage" :data-tone="stageTone(row as unknown as PerformanceCycleSummary)">
+                    {{ performanceCycleStage(row as unknown as PerformanceCycleSummary) }}
+                  </span>
+                </template>
+                <template #cell-participants="{ row }">{{ row.participantCount }} 人</template>
+                <template #cell-submitted="{ row }">{{ row.submittedCount }} 人</template>
+                <template #cell-progress="{ row }">
+                  <div class="performance-progress" :aria-label="`完成进度 ${String(row.progress)}%`">
+                    <span class="performance-progress__bar" :style="{ width: `${Math.min(100, Math.max(0, Number(row.progress)))}%` }" />
+                    <span class="performance-progress__text">{{ row.progress }}%</span>
+                  </div>
+                </template>
+                <template #cell-actions="{ row }">
+                  <router-link
+                    class="performance-table__link"
+                    :to="`/performance/cycles/${(row as unknown as PerformanceCycleSummary).id}`"
+                    data-testid="performance-open-cycle"
+                  >
+                    查看详情
+                  </router-link>
+                </template>
+              </DataTable>
+            </div>
+            <footer class="panel__footer performance-pagination">
+              <span>第 {{ page }} / {{ totalPages }} 页 · 每页 {{ pageSize }} 条</span>
+              <div class="performance-pagination__actions">
+                <el-button size="small" :disabled="page <= 1 || loading" @click="changePage(page - 1)">上一页</el-button>
+                <el-button size="small" :disabled="page >= totalPages || loading" @click="changePage(page + 1)">下一页</el-button>
+              </div>
+            </footer>
+          </section>
+        </template>
       </template>
-    </FormDialog>
-    <PerformanceBonusMappingDialog v-if="canMapBonus" v-model="bonusDialogOpen" />
-  </div>
+
+      <FormDialog
+        v-model="createOpen"
+        title="创建绩效周期"
+        size="sm"
+        :confirm-loading="createSaving"
+        data-testid="performance-cycle-create-dialog"
+      >
+        <BusinessForm :model="createFormModel" :columns="1" @submit="submitCreateCycle">
+          <BusinessField label="周期名称 *" prop="name">
+            <el-input v-model="cycleForm.name" data-testid="performance-cycle-name" maxlength="120" placeholder="例如 2026 年度绩效" />
+          </BusinessField>
+          <BusinessField label="开始日期" prop="periodFrom">
+            <BusinessDatePicker v-model="cycleForm.periodFrom" data-testid="performance-cycle-from" aria-label="周期开始日期" placeholder="选择周期开始日期" />
+          </BusinessField>
+          <BusinessField label="结束日期" prop="periodTo">
+            <BusinessDatePicker v-model="cycleForm.periodTo" data-testid="performance-cycle-to" aria-label="周期结束日期" placeholder="选择周期结束日期" />
+          </BusinessField>
+          <p v-if="createError" class="performance-create-form__error" role="alert" data-testid="performance-cycle-create-error">{{ createError }}</p>
+        </BusinessForm>
+        <template #footer>
+          <el-button @click="createOpen = false">取消</el-button>
+          <el-button type="primary" :loading="createSaving" data-testid="performance-cycle-create-submit" @click="submitCreateCycle">创建</el-button>
+        </template>
+      </FormDialog>
+      <PerformanceBonusMappingDialog v-if="canMapBonus" v-model="bonusDialogOpen" />
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

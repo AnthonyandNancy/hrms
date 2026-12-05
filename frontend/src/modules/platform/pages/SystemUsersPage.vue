@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -469,233 +470,235 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageShell
-    data-testid="system-users-page"
-    title="用户与角色"
-    description="维护登录账号、角色与员工任职；所有变更均按能力校验并记录审计。"
-  >
-    <template #actions>
-      <ActionGate page-code="system-users" action-key="system.users.create">
-        <el-button
-          type="primary"
-          data-testid="user-create"
-          @click="openCreate"
+  <UiPermissionGate permission-key="platform.system-users" operation="read">
+    <PageShell
+      data-testid="system-users-page"
+      title="用户与角色"
+      description="维护登录账号、角色与员工任职；所有变更均按能力校验并记录审计。"
+    >
+      <template #actions>
+        <UiPermissionGate permission-key="platform.system-users" operation="create">
+          <el-button
+            type="primary"
+            data-testid="user-create"
+            @click="openCreate"
+          >
+            新增用户
+          </el-button>
+        </UiPermissionGate>
+      </template>
+
+      <p v-if="actionMessage" class="inline-success" data-testid="users-action-message">{{ actionMessage }}</p>
+      <p v-if="actionError" class="inline-error" role="alert" data-testid="users-action-error">{{ actionError }}</p>
+
+      <section v-if="loadError !== null && errorCode(loadError) === 'FORBIDDEN'" class="panel" data-testid="users-forbidden">
+        <div class="panel__body">
+          <h2 class="panel__title">无权访问用户管理</h2>
+          <p class="muted">当前账号没有查看用户列表的权限。请联系系统管理员授予“用户查看”能力。</p>
+        </div>
+      </section>
+
+      <section v-else class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">账号列表</h2>
+          <span class="muted small">共 {{ total }} 个账号</span>
+        </div>
+
+        <SearchPanel
+          :model-value="{ q: search, status: filters.status, roleCode: filters.roleCode }"
+          :defaults="{ q: '', status: '', roleCode: '' }"
+          :whitelist="['q', 'status', 'roleCode']"
+          :loading="loading"
+          submit-test-id="user-filter-submit"
+          reset-test-id="user-filter-reset"
+          data-testid="user-filters"
+          @query="applyUserFilters"
+          @reset="resetUserFilters"
         >
-          新增用户
-        </el-button>
-      </ActionGate>
-    </template>
+          <SearchField label="搜索" prop="q">
+            <el-input v-model="search" clearable placeholder="用户名、显示名称或邮箱" data-testid="user-search" />
+          </SearchField>
+          <SearchField label="状态" prop="status">
+            <el-select v-model="filters.status" data-testid="filter-status">
+              <el-option value="" label="全部状态" />
+              <el-option :value="DISPLAY_CODES.userStatus.active" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.active).label" />
+              <el-option :value="DISPLAY_CODES.userStatus.locked" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.locked).label" />
+              <el-option :value="DISPLAY_CODES.userStatus.disabled" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.disabled).label" />
+            </el-select>
+          </SearchField>
+          <SearchField label="角色" prop="roleCode">
+            <el-select v-model="filters.roleCode" data-testid="filter-role">
+              <el-option value="" label="全部角色" />
+              <el-option v-for="role in roleChoices" :key="role.code" :value="role.code" :label="role.name" />
+            </el-select>
+          </SearchField>
+        </SearchPanel>
 
-    <p v-if="actionMessage" class="inline-success" data-testid="users-action-message">{{ actionMessage }}</p>
-    <p v-if="actionError" class="inline-error" role="alert" data-testid="users-action-error">{{ actionError }}</p>
+        <DataTable
+          v-model:page="page"
+          v-model:page-size="pageSize"
+          :columns="columns"
+          :rows="users as unknown as Array<Record<string, unknown>>"
+          :total="total"
+          :loading="loading"
+          :error="loadError !== null ? friendlyError(loadError) : null"
+          empty-title="当前筛选下没有用户"
+          @retry="loadUsers"
+        >
+          <template #cell-display_name="{ row }">
+            <span data-testid="user-display-name">{{ displayNameOf(row as PlatformRow) }}</span>
+          </template>
 
-    <section v-if="loadError !== null && errorCode(loadError) === 'FORBIDDEN'" class="panel" data-testid="users-forbidden">
-      <div class="panel__body">
-        <h2 class="panel__title">无权访问用户管理</h2>
-        <p class="muted">当前账号没有查看用户列表的权限。请联系系统管理员授予“用户查看”能力。</p>
-      </div>
-    </section>
+          <template #cell-status="{ row }">
+            <span class="plain-chip" :class="`plain-chip--${statusEntry((row as PlatformRow).status).tone}`">
+              {{ statusEntry((row as PlatformRow).status).label }}
+            </span>
+          </template>
 
-    <section v-else class="panel">
-      <div class="panel__header">
-        <h2 class="panel__title">账号列表</h2>
-        <span class="muted small">共 {{ total }} 个账号</span>
-      </div>
+          <template #cell-roles="{ row }">
+            <span data-testid="user-roles" :title="rolesFor(row as PlatformRow).map((role) => role.role_code).join('、')">{{ roleLabels(row as PlatformRow) }}</span>
+          </template>
 
-      <SearchPanel
-        :model-value="{ q: search, status: filters.status, roleCode: filters.roleCode }"
-        :defaults="{ q: '', status: '', roleCode: '' }"
-        :whitelist="['q', 'status', 'roleCode']"
-        :loading="loading"
-        submit-test-id="user-filter-submit"
-        reset-test-id="user-filter-reset"
-        data-testid="user-filters"
-        @query="applyUserFilters"
-        @reset="resetUserFilters"
+          <template #cell-employment="{ row }">
+            <span data-testid="user-employment">{{ employmentText(row as PlatformRow) }}</span>
+          </template>
+
+          <template #cell-last_login_at="{ row }">
+            <span data-testid="user-last-login">{{ lastLoginText(row as PlatformRow) }}</span>
+          </template>
+
+          <template #cell-actions="{ row }">
+            <div class="user-actions">
+              <UiPermissionGate permission-key="platform.system-users" operation="assign">
+                <el-button
+                  text
+                  size="small"
+                  data-testid="assign-roles"
+                  @click="openRoleDrawer(row as PlatformRow)"
+                >
+                  分配角色
+                </el-button>
+              </UiPermissionGate>
+              <el-button
+                v-if="canRead"
+                text
+                size="small"
+                data-testid="permission-preview"
+                @click="openPreview(row as PlatformRow)"
+              >
+                权限预览
+              </el-button>
+              <ActionGate page-code="system-users" action-key="system.users.edit">
+                <el-button
+                  text
+                  size="small"
+                  data-testid="user-edit"
+                  @click="openEdit(row as PlatformRow)"
+                >
+                  编辑
+                </el-button>
+              </ActionGate>
+              <ActionGate page-code="system-users" action-key="system.users.disable">
+                <el-button
+                  v-if="rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
+                  text
+                  size="small"
+                  type="danger"
+                  data-testid="user-disable"
+                  @click="askDisable(row as PlatformRow)"
+                >
+                  停用
+                </el-button>
+              </ActionGate>
+              <ActionGate page-code="system-users" action-key="system.users.enable">
+                <el-button
+                  v-if="([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
+                  text
+                  size="small"
+                  data-testid="user-enable"
+                  @click="askEnable(row as PlatformRow)"
+                >
+                  启用
+                </el-button>
+              </ActionGate>
+              <ActionGate page-code="system-users" action-key="system.users.reset-password">
+                <el-button
+                  text
+                  size="small"
+                  type="danger"
+                  data-testid="user-reset-password-action"
+                  @click="openResetPassword(row as PlatformRow)"
+                >
+                  重置密码
+                </el-button>
+              </ActionGate>
+              <ActionGate page-code="system-users" action-key="system.users.revoke-sessions">
+                <el-button
+                  text
+                  size="small"
+                  data-testid="user-revoke-sessions"
+                  @click="askRevokeSessions(row as PlatformRow)"
+                >
+                  撤销全部会话
+                </el-button>
+              </ActionGate>
+            </div>
+          </template>
+        </DataTable>
+      </section>
+
+      <UserCreateDialog v-model="createOpen" @created="refreshAfterCreate" />
+      <UserEditDialog v-model="editOpen" :user="selectedEditableUser" @updated="refreshAfterProfileSave" />
+      <UserResetPasswordDialog v-model="resetPasswordOpen" :user="selectedEditableUser" @reset="refreshAfterPasswordReset" />
+
+      <UserRoleDrawer
+        v-model="roleDrawerOpen"
+        :user-id="selectedUser?.id ?? null"
+        :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
+        :role-choices="roleChoices"
+        :role-choices-loading="roleLoading"
+        :role-choices-permission-denied="rolePermissionDenied"
+        @saved="refreshAfterRoleSave"
+      />
+
+      <FormDrawer
+        :model-value="previewOpen"
+        :title="previewUser === null ? '权限预览' : '权限预览 · ' + displayNameOf(previewUser)"
+        size="lg"
+        @update:model-value="closePreview"
       >
-        <SearchField label="搜索" prop="q">
-          <el-input v-model="search" clearable placeholder="用户名、显示名称或邮箱" data-testid="user-search" />
-        </SearchField>
-        <SearchField label="状态" prop="status">
-          <el-select v-model="filters.status" data-testid="filter-status">
-            <el-option value="" label="全部状态" />
-            <el-option :value="DISPLAY_CODES.userStatus.active" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.active).label" />
-            <el-option :value="DISPLAY_CODES.userStatus.locked" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.locked).label" />
-            <el-option :value="DISPLAY_CODES.userStatus.disabled" :label="translate('platform', 'userStatus', DISPLAY_CODES.userStatus.disabled).label" />
-          </el-select>
-        </SearchField>
-        <SearchField label="角色" prop="roleCode">
-          <el-select v-model="filters.roleCode" data-testid="filter-role">
-            <el-option value="" label="全部角色" />
-            <el-option v-for="role in roleChoices" :key="role.code" :value="role.code" :label="role.name" />
-          </el-select>
-        </SearchField>
-      </SearchPanel>
+        <UserPermissionPreview :preview="preview" :loading="previewLoading" :error="previewError" @retry="loadPreview" />
+        <template #footer="{ cancel }">
+          <el-button @click="cancel">关闭</el-button>
+        </template>
+      </FormDrawer>
 
-      <DataTable
-        v-model:page="page"
-        v-model:page-size="pageSize"
-        :columns="columns"
-        :rows="users as unknown as Array<Record<string, unknown>>"
-        :total="total"
-        :loading="loading"
-        :error="loadError !== null ? friendlyError(loadError) : null"
-        empty-title="当前筛选下没有用户"
-        @retry="loadUsers"
+      <FormDialog
+        :model-value="pendingAction !== null"
+        :title="confirmTitle"
+        size="sm"
+        confirm-text="确认"
+        :confirm-loading="actionLoading"
+        :dirty="statusReason !== ''"
+        @update:model-value="(open: boolean) => { if (!open) closeConfirm() }"
+        @confirm="confirmPending"
       >
-        <template #cell-display_name="{ row }">
-          <span data-testid="user-display-name">{{ displayNameOf(row as PlatformRow) }}</span>
+        <div data-testid="confirm-message">
+          <p>{{ confirmMessage }}</p>
+          <BusinessForm :model="({ statusReason } as unknown as Record<string, unknown>)" :columns="1">
+            <BusinessField label="操作原因" prop="statusReason">
+              <el-input v-model="statusReason" data-testid="confirm-reason" maxlength="255" placeholder="至少 3 个字符" />
+            </BusinessField>
+          </BusinessForm>
+          <p v-if="actionError" class="inline-error" role="alert" data-testid="role-error">{{ actionError }}</p>
+        </div>
+        <template #footer="{ confirm, cancel, loading: confirmBusy }">
+          <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
+          <el-button type="danger" :loading="confirmBusy" data-testid="confirm-ok" @click="confirm">确认</el-button>
         </template>
-
-        <template #cell-status="{ row }">
-          <span class="plain-chip" :class="`plain-chip--${statusEntry((row as PlatformRow).status).tone}`">
-            {{ statusEntry((row as PlatformRow).status).label }}
-          </span>
-        </template>
-
-        <template #cell-roles="{ row }">
-          <span data-testid="user-roles" :title="rolesFor(row as PlatformRow).map((role) => role.role_code).join('、')">{{ roleLabels(row as PlatformRow) }}</span>
-        </template>
-
-        <template #cell-employment="{ row }">
-          <span data-testid="user-employment">{{ employmentText(row as PlatformRow) }}</span>
-        </template>
-
-        <template #cell-last_login_at="{ row }">
-          <span data-testid="user-last-login">{{ lastLoginText(row as PlatformRow) }}</span>
-        </template>
-
-        <template #cell-actions="{ row }">
-          <div class="user-actions">
-            <ActionGate page-code="system-users" action-key="system.users.assign.roles">
-              <el-button
-                text
-                size="small"
-                data-testid="assign-roles"
-                @click="openRoleDrawer(row as PlatformRow)"
-              >
-                分配角色
-              </el-button>
-            </ActionGate>
-            <el-button
-              v-if="canRead"
-              text
-              size="small"
-              data-testid="permission-preview"
-              @click="openPreview(row as PlatformRow)"
-            >
-              权限预览
-            </el-button>
-            <ActionGate page-code="system-users" action-key="system.users.edit">
-              <el-button
-                text
-                size="small"
-                data-testid="user-edit"
-                @click="openEdit(row as PlatformRow)"
-              >
-                编辑
-              </el-button>
-            </ActionGate>
-            <ActionGate page-code="system-users" action-key="system.users.disable">
-              <el-button
-                v-if="rowText(row as PlatformRow, 'status', '') === DISPLAY_CODES.userStatus.active"
-                text
-                size="small"
-                type="danger"
-                data-testid="user-disable"
-                @click="askDisable(row as PlatformRow)"
-              >
-                停用
-              </el-button>
-            </ActionGate>
-            <ActionGate page-code="system-users" action-key="system.users.enable">
-              <el-button
-                v-if="([DISPLAY_CODES.userStatus.locked, DISPLAY_CODES.userStatus.disabled] as string[]).includes(rowText(row as PlatformRow, 'status', ''))"
-                text
-                size="small"
-                data-testid="user-enable"
-                @click="askEnable(row as PlatformRow)"
-              >
-                启用
-              </el-button>
-            </ActionGate>
-            <ActionGate page-code="system-users" action-key="system.users.reset-password">
-              <el-button
-                text
-                size="small"
-                type="danger"
-                data-testid="user-reset-password-action"
-                @click="openResetPassword(row as PlatformRow)"
-              >
-                重置密码
-              </el-button>
-            </ActionGate>
-            <ActionGate page-code="system-users" action-key="system.users.revoke-sessions">
-              <el-button
-                text
-                size="small"
-                data-testid="user-revoke-sessions"
-                @click="askRevokeSessions(row as PlatformRow)"
-              >
-                撤销全部会话
-              </el-button>
-            </ActionGate>
-          </div>
-        </template>
-      </DataTable>
-    </section>
-
-    <UserCreateDialog v-model="createOpen" @created="refreshAfterCreate" />
-    <UserEditDialog v-model="editOpen" :user="selectedEditableUser" @updated="refreshAfterProfileSave" />
-    <UserResetPasswordDialog v-model="resetPasswordOpen" :user="selectedEditableUser" @reset="refreshAfterPasswordReset" />
-
-    <UserRoleDrawer
-      v-model="roleDrawerOpen"
-      :user-id="selectedUser?.id ?? null"
-      :username="selectedUser === null ? '' : displayNameOf(selectedUser)"
-      :role-choices="roleChoices"
-      :role-choices-loading="roleLoading"
-      :role-choices-permission-denied="rolePermissionDenied"
-      @saved="refreshAfterRoleSave"
-    />
-
-    <FormDrawer
-      :model-value="previewOpen"
-      :title="previewUser === null ? '权限预览' : '权限预览 · ' + displayNameOf(previewUser)"
-      size="lg"
-      @update:model-value="closePreview"
-    >
-      <UserPermissionPreview :preview="preview" :loading="previewLoading" :error="previewError" @retry="loadPreview" />
-      <template #footer="{ cancel }">
-        <el-button @click="cancel">关闭</el-button>
-      </template>
-    </FormDrawer>
-
-    <FormDialog
-      :model-value="pendingAction !== null"
-      :title="confirmTitle"
-      size="sm"
-      confirm-text="确认"
-      :confirm-loading="actionLoading"
-      :dirty="statusReason !== ''"
-      @update:model-value="(open: boolean) => { if (!open) closeConfirm() }"
-      @confirm="confirmPending"
-    >
-      <div data-testid="confirm-message">
-        <p>{{ confirmMessage }}</p>
-        <BusinessForm :model="({ statusReason } as unknown as Record<string, unknown>)" :columns="1">
-          <BusinessField label="操作原因" prop="statusReason">
-            <el-input v-model="statusReason" data-testid="confirm-reason" maxlength="255" placeholder="至少 3 个字符" />
-          </BusinessField>
-        </BusinessForm>
-        <p v-if="actionError" class="inline-error" role="alert" data-testid="role-error">{{ actionError }}</p>
-      </div>
-      <template #footer="{ confirm, cancel, loading: confirmBusy }">
-        <el-button :disabled="confirmBusy" @click="cancel">取消</el-button>
-        <el-button type="danger" :loading="confirmBusy" data-testid="confirm-ok" @click="confirm">确认</el-button>
-      </template>
-    </FormDialog>
-  </PageShell>
+      </FormDialog>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -32,6 +32,7 @@ const session = useSessionStore()
 
 const canRead = computed(() => session.can('payroll.run.read'))
 const canPrepare = computed(() => session.can('payroll.run.prepare'))
+const canCreate = computed(() => session.uiCan('payroll.run', 'create') && canPrepare.value)
 
 const loading = ref(false)
 const loaded = ref(false)
@@ -251,7 +252,7 @@ onMounted(() => {
       <div class="payroll-batches__actions">
         <el-button :disabled="loading" @click="load">刷新</el-button>
         <el-button
-          v-if="canPrepare"
+          v-if="canCreate"
           type="primary"
           :disabled="loading"
           data-testid="payroll-run-create"
@@ -289,7 +290,7 @@ onMounted(() => {
       </SearchPanel>
       <p v-if="periodError !== ''" class="payroll-filters__error" role="alert">{{ periodError }}</p>
 
-      <p v-if="canPrepare" class="payroll-batches__hint" role="note">
+      <p v-if="canCreate" class="payroll-batches__hint" role="note">
         当前账号可准备批次；试算、复核、批准与发布仍由服务端按批次成员与职责分离校验。
       </p>
 

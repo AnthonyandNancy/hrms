@@ -5120,6 +5120,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system/pages/{pageCode}/ui-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the code-owned UI business permissions for one page
+         * @description Returns business labels, registered operations and responsibility text only. API, capability, scope and field-profile values are never exposed on this ordinary administration surface.
+         */
+        get: operations["showPageUiPermissions"];
+        /**
+         * Replace the selected UI operations for a page
+         * @description Accepts only exact permission_key and operation_key pairs published in the code-owned UI catalog for this page. A selection never grants a backend capability, scope or field ceiling. Catalog version mismatches return 409.
+         */
+        put: operations["replacePageUiPermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/system/pages/{pageCode}/permissions": {
         parameters: {
             query?: never;
@@ -21842,6 +21866,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showPageUiPermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page UI permission catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replacePageUiPermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    catalog_version: number;
+                    operations: {
+                        permission_key: string;
+                        operation_key: string;
+                    }[];
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Page UI permissions replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

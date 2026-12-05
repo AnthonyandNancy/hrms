@@ -34,6 +34,7 @@ function authorizedPinia() {
   const session = useSessionStore()
   session.$patch({ status: 'authenticated', capabilities: ['iam.role.read', 'iam.page.read', 'iam.permission.read'] })
   session.pageActions['system-roles'] = ['system.roles.save-authorization']
+  session.uiBusinessPermissions = [{ permission_key: 'platform.system-roles', page_code: 'system-roles', operations: ['read'] }]
   return pinia
 }
 async function mountDrawer() {
@@ -78,6 +79,8 @@ describe('Step 13 authorization drawer', () => {
     })
     const wrapper = await mountDrawer()
     onTestFinished(() => wrapper.unmount())
+    await wrapper.get('.el-collapse-item__header').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-key="directory:hr"] .el-tree-node__expand-icon').trigger('click')
     await wrapper.get('[data-testid="role-page-toggle-hr-employees"] input').setValue(true)
     expect(wrapper.get('[data-testid="role-directory-hr"]').attributes('aria-checked')).toBe('true')

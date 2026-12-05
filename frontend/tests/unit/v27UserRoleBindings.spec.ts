@@ -3,6 +3,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent, h } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSessionStore } from '@/stores/session'
+import { ElMessage } from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import UserRoleDrawer from '@/modules/platform/components/UserRoleDrawer.vue'
@@ -70,6 +71,21 @@ beforeEach(() => {
   resourcePut.mockReset().mockResolvedValue({})
 })
 describe('V2.7 role binding editor', () => {
+  it('shows an Element Plus Toast for non-field failures while keeping the draft', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic toast classification')
+    resourcePut.mockRejectedValueOnce(new ApiError('CONFLICT', 'Conflict.', { status: 409, requestId: 'req-toast-409', details: { reason: 'STALE_VERSION' } }))
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(toast).toHaveBeenCalledOnce()
+    expect(String(toast.mock.calls[0]?.[0])).toContain('req-toast-409')
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    toast.mockRestore()
+  })
+
   it('loads current/history DTO and renders duplicate role instances, scope and validity separately', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
@@ -460,9 +476,83 @@ describe('V2.7 role binding editor', () => {
       expected_version: 3, catalog_version: 12, bindings: [{
         binding_id: current[1]!.binding_id, role_code: 'HR', parameters: current[1]!.parameters,
         valid_from: '2026-01-01', valid_to: null,
-      }], reason: '撤销合成部门一',
+      }], reason: '撤销合成部门一', acknowledge_sod_risk: false,
     }, expect.objectContaining({ idempotencyKey: expect.any(String) })])
   })
+  it('opens the SoD confirmation only for SOD_RISK_NOT_ACKNOWLEDGED and retries the same request with acknowledgement', async () => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic SoD assignment')
+    resourcePut
+      .mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
+        status: 422,
+        requestId: 'req-sod-1',
+        fieldErrors: { acknowledge_sod_risk: ['This replacement creates a separation-of-duties risk. Confirm to proceed.'] },
+        details: {
+          reason: 'SOD_RISK_NOT_ACKNOWLEDGED',
+          risks: [{ pair: ['iam.audit.read', 'iam.binding.manage'], kind: 'CUMULATIVE' }],
+        },
+      }))
+      .mockResolvedValueOnce({})
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+
+    const sosDialog = document.body.querySelector<HTMLElement>('[data-testid="user-role-sod-confirmation"]')
+    expect(sosDialog).not.toBeNull()
+    expect(sosDialog?.textContent).toContain('职责分离')
+    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(false)
+
+    sosDialog?.querySelector<HTMLElement>('[data-testid="confirm-user-role-sod"]')?.click()
+    await flushPromises()
+    expect(resourcePut).toHaveBeenCalledTimes(2)
+    const first = resourcePut.mock.calls[0]
+    const second = resourcePut.mock.calls[1]
+    expect(first?.[1].acknowledge_sod_risk).toBe(false)
+    expect(second?.[1]).toMatchObject({ acknowledge_sod_risk: true })
+    expect(second?.[1].bindings).toEqual(first?.[1].bindings)
+    expect(second?.[1].expected_version).toBe(first?.[1].expected_version)
+    expect(second?.[2]?.idempotencyKey).toBe(first?.[2]?.idempotencyKey)
+    expect(wrapper.emitted('saved')).toEqual([[]])
+  })
+
+  it('does not open SoD confirmation for an unrelated 422 and shows the field feedback', async () => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic unrelated validation')
+    resourcePut.mockRejectedValueOnce(new ApiError('VALIDATION_FAILED', 'The given data was invalid.', {
+      status: 422,
+      requestId: 'req-fields-1',
+      fieldErrors: { bindings: ['Two bindings for the same role, anchors and validity window overlap.'] },
+      details: { reason: 'BINDING_OVERLAP' },
+    }))
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="user-role-sod-confirmation"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('范围')
+    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('req-fields-1')
+  })
+
+  it.each([
+    ['forbidden', new ApiError('FORBIDDEN', 'Forbidden.', { status: 403, requestId: 'req-role-403' })],
+    ['conflict', new ApiError('CONFLICT', 'Conflict.', { status: 409, requestId: 'req-role-409', details: { reason: 'STALE_VERSION' } })],
+    ['network', new ApiError('NETWORK_ERROR', 'network', { status: 0 })],
+    ['server', new ApiError('INTERNAL', 'boom', { status: 500, requestId: 'req-role-500' })],
+  ])('shows actionable Chinese feedback for %s failures without closing the draft', async (_kind, failure) => {
+    const wrapper = mountDrawer()
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic failure classification')
+    resourcePut.mockRejectedValueOnce(failure)
+    await wrapper.get('[data-testid="save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="role-error"]').text()).not.toBe('')
+    expect(wrapper.get('[data-testid="role-error"]').text()).not.toContain('The given data was invalid.')
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(wrapper.find('[data-testid="role-reason"]').element).toHaveProperty('value', 'Synthetic failure classification')
+  })
+
   it('preserves draft and does not emit saved when the atomic replacement fails', async () => {
     const pendingPut = deferred<void>()
     resourcePut.mockImplementationOnce(() => pendingPut.promise)

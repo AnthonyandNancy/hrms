@@ -7,6 +7,7 @@ import ElementPlus, { ElMessageBox } from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BenefitsPage from '@/modules/platform/pages/BenefitsPage.vue'
 import StatutoryParametersPanel from '@/modules/platform/components/StatutoryParametersPanel.vue'
 
@@ -60,6 +61,7 @@ function useCapabilities(capabilities: string[]): void {
       tenantTimezone: 'Asia/Shanghai',
     },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'benefits.plan', page_code: 'benefits.plan', operations: ["read","create","update","delete"] }]
 }
 
 
@@ -86,7 +88,7 @@ async function mountBenefits(path: string, capabilities: string[], component: ob
   await router.isReady()
   return mount(component, {
     global: {
-      plugins: [ElementPlus, router],
+      components: { UiPermissionGate }, plugins: [ElementPlus, router],
       stubs: {
         'el-drawer': DrawerStub,
         'el-select': SelectStub,
@@ -228,6 +230,14 @@ beforeEach(() => {
   resource.get.mockResolvedValue(listResponse([]))
   resource.post.mockResolvedValue({})
 })
+
+  it('hides benefit plan creation when only the entry is granted', async () => {
+    const wrapper = await mountBenefits('/benefits?tab=plans', ['benefit.read', 'benefit.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'benefits.plan', page_code: 'benefits', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="benefit-plan-create"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('benefits workspace', () => {
   it('renders four tabs and hides statutory write without parameters manage', async () => {

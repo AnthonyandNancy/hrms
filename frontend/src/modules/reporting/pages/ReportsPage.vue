@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -14,7 +15,6 @@ import {
   type ReportResult,
 } from '../api'
 import { formatBusinessDate, formatDateTimeInTimezone, todayBusinessDate } from '@/utils/format'
-import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -179,139 +179,140 @@ void load()
 </script>
 
 <template>
-  <div class="page reports-page" data-testid="reports-page">
-    <header class="page-header">
-      <div class="page-header__copy">
-        <p class="page-header__breadcrumb">报表中心</p>
-        <h1 class="page-header__title">报表与导出</h1>
-        <p class="page-header__description">
-          选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。
-        </p>
-      </div>
-      <div class="page-header__actions">
-        <el-button :disabled="loading" @click="load">刷新目录</el-button>
-      </div>
-    </header>
+  <UiPermissionGate permission-key="reporting.report" operation="read">
+    <div class="page reports-page" data-testid="reports-page">
+      <header class="page-header">
+        <div class="page-header__copy">
+          <p class="page-header__breadcrumb">报表中心</p>
+          <h1 class="page-header__title">报表与导出</h1>
+          <p class="page-header__description">
+            选择报表定义、设置业务日期与筛选条件后运行。结果、截至日期、数据版本与总数均由服务端投影返回。
+          </p>
+        </div>
+        <div class="page-header__actions">
+          <el-button :disabled="loading" @click="load">刷新目录</el-button>
+        </div>
+      </header>
 
-    <section v-if="!canRead" class="panel reports-forbidden" data-testid="reports-forbidden">
-      <h2 class="panel__title">无权查看报表</h2>
-      <p class="panel__subtitle">当前账号缺少报表读取能力。如确需访问，请提交授权申请。</p>
-    </section>
+      <section v-if="!canRead" class="panel reports-forbidden" data-testid="reports-forbidden">
+        <h2 class="panel__title">无权查看报表</h2>
+        <p class="panel__subtitle">当前账号缺少报表读取能力。如确需访问，请提交授权申请。</p>
+      </section>
 
-    <section v-else-if="loading" data-testid="reports-loading">
-      <LoadingState :rows="7" label="正在加载报表目录" />
-    </section>
+      <section v-else-if="loading" data-testid="reports-loading">
+        <LoadingState :rows="7" label="正在加载报表目录" />
+      </section>
 
-    <ErrorState
-      v-else-if="loadError"
-      description="报表目录暂时无法加载。"
-      :code="loadErrorMessage"
-      :request-id="loadRequestId"
-      data-testid="reports-error"
-      @retry="load"
-    />
+      <ErrorState
+        v-else-if="loadError"
+        description="报表目录暂时无法加载。"
+        :code="loadErrorMessage"
+        :request-id="loadRequestId"
+        data-testid="reports-error"
+        @retry="load"
+      />
 
-    <section v-else-if="definitions.length === 0" class="panel" data-testid="reports-empty">
-      <EmptyState title="当前没有可用报表" description="报表定义接口没有返回任何记录。请由管理员发布报表定义后再试。" />
-    </section>
+      <section v-else-if="definitions.length === 0" class="panel" data-testid="reports-empty">
+        <EmptyState title="当前没有可用报表" description="报表定义接口没有返回任何记录。请由管理员发布报表定义后再试。" />
+      </section>
 
-    <template v-else>
-      <el-alert v-if="definitionsPartial" type="warning" :closable="false" show-icon data-testid="reports-partial">
-        <template #title>部分报表定义：{{ definitionsPartial }}</template>
-      </el-alert>
+      <template v-else>
+        <el-alert v-if="definitionsPartial" type="warning" :closable="false" show-icon data-testid="reports-partial">
+          <template #title>部分报表定义：{{ definitionsPartial }}</template>
+        </el-alert>
 
-      <div class="report-layout">
-        <ReportCatalog
-          :definitions="definitions"
-          :selected="selectedCode"
-          @select="selectedCode = $event"
-        />
+        <div class="report-layout">
+          <ReportCatalog
+            :definitions="definitions"
+            :selected="selectedCode"
+            @select="selectedCode = $event"
+          />
 
-        <div class="stack report-main">
-          <ActionGate v-if="selectedDefinition" page-code="reports" action-key="reportingRun">
-            <ReportRunner
+          <div class="stack report-main">
+            <template v-if="selectedDefinition && session.uiCan('reporting.report', 'read')">
+              <ReportRunner
+                :definition="selectedDefinition"
+                :as-of="asOf"
+                :filters="filters"
+                :org-units="orgUnits"
+                :running="running"
+                @update:as-of="asOf = $event"
+                @update:filters="Object.assign(filters, $event)"
+                @run="execute($event)"
+              />
+            </template>
+
+            <ErrorState
+              v-if="runError"
+              title="报表查询失败"
+              :description="runError"
+              data-testid="report-error"
+              @retry="execute"
+            />
+
+            <template v-else-if="result">
+              <el-alert
+                v-if="result.partial"
+                type="warning"
+                :closable="false"
+                show-icon
+                data-testid="report-partial"
+              >
+                <template #title>部分结果：{{ result.partialReason ?? '服务端投影仍在物化，当前结果可能不完整。' }}</template>
+              </el-alert>
+
+              <section class="panel" data-testid="report-result">
+                <div class="panel__header">
+                  <div>
+                    <h2 class="panel__title">{{ result.title }}</h2>
+                    <p class="panel__subtitle">
+                      截至 {{ formatBusinessDate(result.asOf) }} · 共 {{ result.total }} 行 · 生成于
+                      {{ formatDateTimeInTimezone(result.generatedAt) }}
+                    </p>
+                  </div>
+                  <span class="plain-chip">{{ reportDomainLabel(selectedDefinition?.domain ?? '') }}</span>
+                </div>
+
+                <div v-if="result.rows.length === 0" class="panel__body" data-testid="report-empty">
+                  <EmptyState title="当前报表没有数据" description="服务端已成功返回结果，当前筛选条件下没有匹配记录。" />
+                </div>
+
+                <DataTable
+                  v-else
+                  :columns="reportColumns"
+                  :rows="reportRows"
+                  :total="reportRows.length"
+                  :page="1"
+                  :page-size="Math.max(1, reportRows.length)"
+                  row-key="id"
+                  data-testid="report-run-table"
+                  empty-title="当前报表没有数据"
+                />
+
+                <div class="panel__body report-meta">
+                  <span><strong>数据版本</strong><span class="mono">{{ result.sourceHash }}</span></span>
+                  <span><strong>统计范围</strong>{{ formatBusinessDate(result.asOf) }}</span>
+                  <span><strong>结果行数</strong>{{ result.total }}</span>
+                </div>
+              </section>
+            </template>
+
+            <section v-else-if="!running && selectedDefinition" class="panel" data-testid="report-idle">
+              <div class="panel__body">
+                <EmptyState title="尚未运行报表" description="设置业务日期与筛选条件后点击“运行报表”。未运行不等于 0 行。" />
+              </div>
+            </section>
+            <ExportPanel
+              v-if="selectedDefinition && session.uiCan('reporting.report', 'export') && canExport"
               :definition="selectedDefinition"
               :as-of="asOf"
               :filters="filters"
-              :org-units="orgUnits"
-              :running="running"
-              @update:as-of="asOf = $event"
-              @update:filters="Object.assign(filters, $event)"
-              @run="execute($event)"
             />
-          </ActionGate>
-
-          <ErrorState
-            v-if="runError"
-            title="报表查询失败"
-            :description="runError"
-            data-testid="report-error"
-            @retry="execute"
-          />
-
-          <template v-else-if="result">
-            <el-alert
-              v-if="result.partial"
-              type="warning"
-              :closable="false"
-              show-icon
-              data-testid="report-partial"
-            >
-              <template #title>部分结果：{{ result.partialReason ?? '服务端投影仍在物化，当前结果可能不完整。' }}</template>
-            </el-alert>
-
-            <section class="panel" data-testid="report-result">
-              <div class="panel__header">
-                <div>
-                  <h2 class="panel__title">{{ result.title }}</h2>
-                  <p class="panel__subtitle">
-                    截至 {{ formatBusinessDate(result.asOf) }} · 共 {{ result.total }} 行 · 生成于
-                    {{ formatDateTimeInTimezone(result.generatedAt) }}
-                  </p>
-                </div>
-                <span class="plain-chip">{{ reportDomainLabel(selectedDefinition?.domain ?? '') }}</span>
-              </div>
-
-              <div v-if="result.rows.length === 0" class="panel__body" data-testid="report-empty">
-                <EmptyState title="当前报表没有数据" description="服务端已成功返回结果，当前筛选条件下没有匹配记录。" />
-              </div>
-
-              <DataTable
-                v-else
-                :columns="reportColumns"
-                :rows="reportRows"
-                :total="reportRows.length"
-                :page="1"
-                :page-size="Math.max(1, reportRows.length)"
-                row-key="id"
-                data-testid="report-run-table"
-                empty-title="当前报表没有数据"
-              />
-
-              <div class="panel__body report-meta">
-                <span><strong>数据版本</strong><span class="mono">{{ result.sourceHash }}</span></span>
-                <span><strong>统计范围</strong>{{ formatBusinessDate(result.asOf) }}</span>
-                <span><strong>结果行数</strong>{{ result.total }}</span>
-              </div>
-            </section>
-          </template>
-
-          <section v-else-if="!running && selectedDefinition" class="panel" data-testid="report-idle">
-            <div class="panel__body">
-              <EmptyState title="尚未运行报表" description="设置业务日期与筛选条件后点击“运行报表”。未运行不等于 0 行。" />
-            </div>
-          </section>
-
-          <ExportPanel
-            v-if="selectedDefinition && canExport"
-            :definition="selectedDefinition"
-            :as-of="asOf"
-            :filters="filters"
-          />
+          </div>
         </div>
-      </div>
-    </template>
-  </div>
+      </template>
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

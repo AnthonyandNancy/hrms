@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import SystemRolesPage from '@/modules/platform/pages/SystemRolesPage.vue'
 import RolePageTree from '@/modules/platform/components/RolePageTree.vue'
 import RoleScopeEditor from '@/modules/platform/components/RoleScopeEditor.vue'
@@ -200,7 +202,8 @@ function piniaWithCapabilities(capabilities: string[]) {
 
 async function mountPage(capabilities = ['iam.role.read']) {
   const pinia = piniaWithCapabilities(capabilities)
-  const wrapper = mount(SystemRolesPage, { global: { plugins: [pinia, ElementPlus] } })
+  grantUi('platform.system-roles', ["read","create","update","assign","delete","activate","deactivate"])
+  const wrapper = mount(SystemRolesPage, { global: { components: { UiPermissionGate }, plugins: [pinia, ElementPlus] } })
   await flushPromises()
   return wrapper
 }
@@ -249,7 +252,7 @@ describe('role authorization workbench', () => {
       { page_code: 'hr-employees', path: '/hr/employees', menu_group: '员工档案', menu_label: '员工列表', order: 16 },
       { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', detail_of: 'hr-employees', order: 18 },
     ]
-    const wrapper = mount(RolePageTree, { props: { pages, modelValue: ['hr-employees'] }, global: { plugins: [ElementPlus] } })
+    const wrapper = mount(RolePageTree, { props: { pages, modelValue: ['hr-employees'] }, global: { components: { UiPermissionGate }, plugins: [ElementPlus] } })
     expect(wrapper.get('[data-testid="page-action-separation-note"]').text()).toContain('目录显示下级授权状态')
     expect(wrapper.get('[data-testid="role-page-tree-control"]').classes()).toContain('role-page-tree__tree')
     expect(wrapper.text()).toContain('员工档案')
@@ -280,7 +283,7 @@ describe('role authorization workbench', () => {
       field_profile_max: 'P2_SENSITIVE',
     }
     const existing = { capability: 'people.employee.archive', anchor_type: 'ORG_UNIT', anchor_id: 2, anchor_mode: 'FIXED', anchor_key: '2', grant_key: 'archive-org', field_profile: 'P0_PUBLIC' }
-    const wrapper = mount(RoleScopeEditor, { global: { plugins: [ElementPlus] }, props: { grants: [existing], capabilities: [capability], orgUnits } })
+    const wrapper = mount(RoleScopeEditor, { global: { components: { UiPermissionGate }, plugins: [ElementPlus] }, props: { grants: [existing], capabilities: [capability], orgUnits } })
     expect(wrapper.props('grants')).toEqual([existing])
     expect(wrapper.props('capabilities')).toEqual([capability])
     expect(capability.anchor_types).toEqual(['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'COMPANY', 'CASE', 'PAYROLL_RUN', 'LEGAL_ENTITY'])
@@ -291,7 +294,7 @@ describe('role authorization workbench', () => {
 
   it('warns when a field profile exceeds the capability ceiling and emits only the changed row', async () => {
     const wrapper = mount(RoleFieldPolicyEditor, {
-      global: { plugins: [ElementPlus] },
+      global: { components: { UiPermissionGate }, plugins: [ElementPlus] },
       props: {
         grants: [
           { capability: 'people.employee.read', field_profile: 'P1_INTERNAL' },
@@ -326,6 +329,8 @@ describe('role authorization workbench', () => {
     await flushPromises()
     const drawer = wrapper.findComponent(RoleAuthorizationDrawer)
     expect(drawer.props('roleVersion')).toBe(7)
+    await wrapper.get('.el-collapse-item__header').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="page-tree-search"]').setValue('employee-detail')
     await flushPromises()
     const pageCheckbox = wrapper.get<HTMLInputElement>('[data-testid="role-page-toggle-employee-detail"] input')

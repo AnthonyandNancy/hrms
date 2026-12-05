@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   routeLocationKey,
@@ -468,347 +469,360 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="position-workspace-page">
-    <header class="position-page-header">
-      <div>
-        <p class="position-page-header__breadcrumb">员工与组织 · 岗位管理</p>
-        <h1 class="position-page-header__title">岗位工作台</h1>
-        <p class="position-page-header__description">
-          一个入口维护岗位、编制、职级与任职资格；在岗人员按有效任职只读投影。
-        </p>
-      </div>
-      <div class="position-page-header__actions">
-        <el-button
-          data-testid="position-refresh"
-          :disabled="loading"
-          @click="loadWorkspace"
-        >
-          刷新
-        </el-button>
-        <el-button
-          v-if="canManage && state !== 'forbidden'"
-          data-testid="position-import"
-          @click="importOpen = true"
-        >
-          导入岗位
-        </el-button>
-        <el-button
-          v-if="canManage && state !== 'forbidden'"
-          type="primary"
-          data-testid="position-create"
-          @click="openCreate"
-        >
-          新增岗位
-        </el-button>
-      </div>
-    </header>
-
-    <section v-if="forbidden" class="state-panel error-state" role="alert" data-testid="position-forbidden">
-      <div class="state-panel__mark" aria-hidden="true">!</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">无权限查看岗位工作台</h2>
-        <p class="state-panel__body">
-          当前账号没有岗位目录查看能力，或数据范围不覆盖岗位目录。联系权限管理员授权后再试。
-        </p>
-      </div>
-    </section>
-
-    <section v-else-if="state === 'error'" class="state-panel error-state" role="alert" data-testid="position-error">
-      <div class="state-panel__mark" aria-hidden="true">!</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">岗位目录暂时无法加载</h2>
-        <p class="state-panel__body">{{ errorMessage }}</p>
-        <p v-if="errorRequestId" class="state-panel__request">
-          请求编号：<span class="mono">{{ errorRequestId }}</span>
-        </p>
-      </div>
-      <el-button type="primary" @click="loadWorkspace">重试</el-button>
-    </section>
-
-    <template v-else>
-      <nav class="position-workspace-tabs" aria-label="岗位工作区视图">
-        <el-button
-          v-for="tab in WORKSPACE_TABS"
-          :key="tab.name"
-          text
-          class="position-workspace-tabs__button"
-          :class="{ 'position-workspace-tabs__button--active': activeTab === tab.name }"
-          :data-testid="`position-tab-${tab.name}`"
-          :aria-selected="activeTab === tab.name"
-          role="tab"
-          @click="selectTab(tab.name)"
-        >
-          {{ tab.label }}
-        </el-button>
-      </nav>
-
-      <template v-if="activeTab !== 'grades'">
-        <SearchPanel
-          :model-value="{ qInput, asOfInput, statusFilter, orgUnitFilter, sort }"
-          :defaults="{ qInput: '', asOfInput: todayBusinessDate(), statusFilter: 'ALL', orgUnitFilter: '', sort: 'code' }"
-          :whitelist="['qInput', 'asOfInput', 'statusFilter', 'orgUnitFilter', 'sort']"
-          :loading="state === 'loading'"
-          aria-label="岗位筛选"
-          data-testid="position-filter"
-          @query="applyServerFilters"
-          @reset="resetFilters"
-        >
-          <SearchField label="搜索" prop="qInput">
-            <el-input v-model="qInput" type="search" data-testid="position-filter-q" aria-label="搜索岗位" placeholder="岗位编码或名称" />
-          </SearchField>
-          <SearchField label="业务日期" prop="asOfInput">
-            <el-date-picker v-model="asOfInput" type="date" value-format="YYYY-MM-DD" aria-label="业务日期" data-testid="position-filter-as-of" />
-          </SearchField>
-          <SearchField label="状态" prop="statusFilter">
-            <el-select v-model="statusFilter" data-testid="position-filter-status" aria-label="按状态筛选">
-              <el-option value="ALL" label="全部状态" />
-              <el-option :value="DISPLAY_CODES.positionStatus.active" label="启用" />
-              <el-option :value="DISPLAY_CODES.positionStatus.disabled" label="停用" />
-            </el-select>
-          </SearchField>
-          <SearchField label="部门" prop="orgUnitFilter">
-            <el-select v-model="orgUnitFilter" data-testid="position-filter-org-unit" aria-label="按部门筛选">
-              <el-option value="" label="全部部门" />
-              <el-option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)" :label="`${unit.name}（${unit.code}）`" />
-            </el-select>
-          </SearchField>
-          <SearchField label="排序" prop="sort">
-            <el-select v-model="sort" data-testid="position-filter-sort" aria-label="排序">
-              <el-option v-for="item in SORTS" :key="item.value" :value="item.value" :label="item.label" />
-            </el-select>
-          </SearchField>
-        </SearchPanel>
-
-        <p
-          v-if="orgUnitsUnavailable"
-          class="position-inline-warning"
-          data-testid="position-org-gap"
-        >
-          当前账号无权查看部门目录，部门列仅显示组织编号，不影响岗位查询。
-        </p>
-        <p
-          v-if="gradeCatalogueUnavailable"
-          class="position-inline-warning"
-          data-testid="position-grade-gap"
-        >
-          当前账号无权查看职级目录，职级列保留岗位已保存的职级代码。
-        </p>
-
-        <p v-if="activeTab === 'headcount'" class="position-headcount-note" data-testid="position-headcount-note">
-          核定编制由岗位编辑动作维护；在岗人数与空缺来自有效任职，不可在本页人工覆盖。
-        </p>
-
-        <el-alert
-          v-if="isPartial"
-          type="warning"
-          :closable="false"
-          show-icon
-          data-testid="position-partial"
-        >
-          <template #title>
-            部分数据：{{ result.partial_reason || '服务端只返回了部分岗位，请缩小筛选范围后重试。' }}
-          </template>
-        </el-alert>
-
-        <div v-if="loading" class="position-loading" data-testid="position-loading" role="status">
-          <span class="position-loading__line" />
-          <span class="position-loading__line" />
-          <span class="position-loading__line" />
-          <span class="visually-hidden">正在加载岗位目录</span>
+  <UiPermissionGate permission-key="people.position" operation="read">
+    <div class="position-workspace-page">
+      <header class="position-page-header">
+        <div>
+          <p class="position-page-header__breadcrumb">员工与组织 · 岗位管理</p>
+          <h1 class="position-page-header__title">岗位工作台</h1>
+          <p class="position-page-header__description">
+            一个入口维护岗位、编制、职级与任职资格；在岗人员按有效任职只读投影。
+          </p>
         </div>
-
-        <section v-if="isEmpty" class="state-panel" data-testid="position-empty">
-          <div class="state-panel__mark" aria-hidden="true">—</div>
-          <div class="state-panel__content">
-            <h2 class="state-panel__title">暂无岗位</h2>
-            <p class="state-panel__body">当前查询条件下没有岗位。可以调整业务日期、关键词、部门或状态。</p>
-          </div>
+        <div class="position-page-header__actions">
           <el-button
-            v-if="canManage"
-            type="primary"
-            @click="openCreate"
+            data-testid="position-refresh"
+            :disabled="loading"
+            @click="loadWorkspace"
           >
-            新增岗位
+            刷新
           </el-button>
-        </section>
-
-        <PositionTable
-          v-if="!loading && !isEmpty && state === 'ready'"
-          :rows="result.items"
-          :total="result.total"
-          :page="result.page"
-          :page-size="PAGE_SIZE"
-          :org-units="orgUnits"
-          :grades="grades"
-          @update:page="onPageChange"
-          @view="viewPosition"
-        />
-      </template>
-
-      <PositionGradesPanel
-        v-else
-        :as-of="asOf"
-        :can-manage="canManageGrades"
-      />
-
-      <section
-        v-if="detailOpen && selected !== null && activeTab !== 'grades'"
-        class="position-detail"
-        data-testid="position-detail"
-      >
-        <header class="position-detail__header">
-          <div>
-            <p class="position-page-header__breadcrumb">岗位详情</p>
-            <h2 class="position-detail__title">{{ selected.title }}</h2>
-            <p class="position-detail__subtitle">{{ selected.code }}</p>
-          </div>
-          <div class="position-detail__actions">
+          <UiPermissionGate permission-key="people.position" operation="import">
             <el-button
-              v-if="canManage"
+              v-if="canManage && state !== 'forbidden'"
+              data-testid="position-import"
+              @click="importOpen = true"
+            >
+              导入岗位
+            </el-button>
+          </UiPermissionGate>
+          <UiPermissionGate permission-key="people.position" operation="create">
+            <el-button
+              v-if="canManage && state !== 'forbidden'"
               type="primary"
-              data-testid="position-edit"
-              @click="openEdit(selected)"
+              data-testid="position-create"
+              @click="openCreate"
             >
-              编辑岗位
+              新增岗位
             </el-button>
-            <el-button
-              v-if="canManage"
-              data-testid="position-toggle-status"
-              :disabled="statusSaving"
-              @click="toggleSelectedStatus"
-            >
-              {{ selected.status === DISPLAY_CODES.positionStatus.active ? '停用岗位' : '启用岗位' }}
-            </el-button>
-            <el-button data-testid="position-detail-close" @click="closeDetail">
-              关闭
-            </el-button>
-          </div>
-        </header>
+          </UiPermissionGate>
+        </div>
+      </header>
 
-        <nav class="position-detail-tabs" aria-label="岗位详情分区">
+      <section v-if="forbidden" class="state-panel error-state" role="alert" data-testid="position-forbidden">
+        <div class="state-panel__mark" aria-hidden="true">!</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">无权限查看岗位工作台</h2>
+          <p class="state-panel__body">
+            当前账号没有岗位目录查看能力，或数据范围不覆盖岗位目录。联系权限管理员授权后再试。
+          </p>
+        </div>
+      </section>
+
+      <section v-else-if="state === 'error'" class="state-panel error-state" role="alert" data-testid="position-error">
+        <div class="state-panel__mark" aria-hidden="true">!</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">岗位目录暂时无法加载</h2>
+          <p class="state-panel__body">{{ errorMessage }}</p>
+          <p v-if="errorRequestId" class="state-panel__request">
+            请求编号：<span class="mono">{{ errorRequestId }}</span>
+          </p>
+        </div>
+        <el-button type="primary" @click="loadWorkspace">重试</el-button>
+      </section>
+
+      <template v-else>
+        <nav class="position-workspace-tabs" aria-label="岗位工作区视图">
           <el-button
-            v-for="tab in DETAIL_TABS"
+            v-for="tab in WORKSPACE_TABS"
             :key="tab.name"
             text
-            class="position-detail-tabs__button"
-            :class="{ 'position-detail-tabs__button--active': detailTab === tab.name }"
-            :data-testid="`position-detail-tab-${tab.name}`"
-            :aria-selected="detailTab === tab.name"
+            class="position-workspace-tabs__button"
+            :class="{ 'position-workspace-tabs__button--active': activeTab === tab.name }"
+            :data-testid="`position-tab-${tab.name}`"
+            :aria-selected="activeTab === tab.name"
             role="tab"
-            @click="selectDetailTab(tab.name)"
+            @click="selectTab(tab.name)"
           >
             {{ tab.label }}
           </el-button>
         </nav>
 
-        <template v-if="detailTab === 'overview'">
-          <dl class="position-detail__facts">
-            <div>
-              <dt>部门</dt>
-              <dd>{{ orgUnitName(selected.org_unit_id, orgUnits) }}</dd>
-            </div>
-            <div>
-              <dt>职级</dt>
-              <dd>{{ positionGradeLabel(selected.grade, grades) }}</dd>
-            </div>
-            <div>
-              <dt>状态</dt>
-              <dd>{{ positionStatusLabel(selected.status) }}</dd>
-            </div>
-            <div>
-              <dt>核定编制</dt>
-              <dd>{{ selected.headcount_limit === null ? '未设置' : `${selected.headcount_limit} 人` }}</dd>
-            </div>
-            <div>
-              <dt>在岗人数</dt>
-              <dd>{{ selected.occupancy === null ? '—' : `${selected.occupancy} 人` }}</dd>
-            </div>
-            <div>
-              <dt>空缺</dt>
-              <dd>{{ selected.vacancies === null ? '—' : `${selected.vacancies} 人` }}</dd>
-            </div>
-            <div>
-              <dt>生效日期</dt>
-              <dd>{{ selected.valid_from }}</dd>
-            </div>
-            <div>
-              <dt>失效日期</dt>
-              <dd>{{ selected.valid_to === '9999-12-31' ? '长期' : selected.valid_to }}</dd>
-            </div>
-          </dl>
-          <p v-if="selectedOverLimit" class="position-detail__variance" data-testid="position-detail-variance">
-            {{ selectedVarianceText }}
-          </p>
-        </template>
+        <template v-if="activeTab !== 'grades'">
+          <SearchPanel
+            :model-value="{ qInput, asOfInput, statusFilter, orgUnitFilter, sort }"
+            :defaults="{ qInput: '', asOfInput: todayBusinessDate(), statusFilter: 'ALL', orgUnitFilter: '', sort: 'code' }"
+            :whitelist="['qInput', 'asOfInput', 'statusFilter', 'orgUnitFilter', 'sort']"
+            :loading="state === 'loading'"
+            aria-label="岗位筛选"
+            data-testid="position-filter"
+            @query="applyServerFilters"
+            @reset="resetFilters"
+          >
+            <SearchField label="搜索" prop="qInput">
+              <el-input v-model="qInput" type="search" data-testid="position-filter-q" aria-label="搜索岗位" placeholder="岗位编码或名称" />
+            </SearchField>
+            <SearchField label="业务日期" prop="asOfInput">
+              <el-date-picker v-model="asOfInput" type="date" value-format="YYYY-MM-DD" aria-label="业务日期" data-testid="position-filter-as-of" />
+            </SearchField>
+            <SearchField label="状态" prop="statusFilter">
+              <el-select v-model="statusFilter" data-testid="position-filter-status" aria-label="按状态筛选">
+                <el-option value="ALL" label="全部状态" />
+                <el-option :value="DISPLAY_CODES.positionStatus.active" label="启用" />
+                <el-option :value="DISPLAY_CODES.positionStatus.disabled" label="停用" />
+              </el-select>
+            </SearchField>
+            <SearchField label="部门" prop="orgUnitFilter">
+              <el-select v-model="orgUnitFilter" data-testid="position-filter-org-unit" aria-label="按部门筛选">
+                <el-option value="" label="全部部门" />
+                <el-option v-for="unit in orgUnits" :key="unit.id" :value="String(unit.id)" :label="`${unit.name}（${unit.code}）`" />
+              </el-select>
+            </SearchField>
+            <SearchField label="排序" prop="sort">
+              <el-select v-model="sort" data-testid="position-filter-sort" aria-label="排序">
+                <el-option v-for="item in SORTS" :key="item.value" :value="item.value" :label="item.label" />
+              </el-select>
+            </SearchField>
+          </SearchPanel>
 
-        <PositionStaffPanel
-          v-else-if="detailTab === 'staff'"
-          :position-id="selected.id"
-          :as-of="asOf"
-          :can-read="canReadStaff"
-        />
-
-        <PositionRequirementsPanel
-          v-else-if="detailTab === 'requirements'"
-          :position-id="selected.id"
-          :as-of="asOf"
-          :can-manage="canManageQualifications"
-        />
-
-        <template v-else>
-          <dl class="position-detail__facts">
-            <div>
-              <dt>核定编制</dt>
-              <dd>{{ selected.headcount_limit === null ? '未设置' : `${selected.headcount_limit} 人` }}</dd>
-            </div>
-            <div>
-              <dt>在岗人数</dt>
-              <dd>{{ selected.occupancy === null ? '—' : `${selected.occupancy} 人` }}</dd>
-            </div>
-            <div>
-              <dt>空缺</dt>
-              <dd>{{ selected.vacancies === null ? '—' : `${selected.vacancies} 人` }}</dd>
-            </div>
-          </dl>
-          <p v-if="selectedOverLimit" class="position-detail__variance" data-testid="position-detail-headcount-variance">
-            {{ selectedVarianceText }}
+          <p
+            v-if="orgUnitsUnavailable"
+            class="position-inline-warning"
+            data-testid="position-org-gap"
+          >
+            当前账号无权查看部门目录，部门列仅显示组织编号，不影响岗位查询。
           </p>
-          <p class="position-headcount-note">
-            调整核定编制不会改变在岗人员；如实际在岗超过编制，请走员工异动流程。
+          <p
+            v-if="gradeCatalogueUnavailable"
+            class="position-inline-warning"
+            data-testid="position-grade-gap"
+          >
+            当前账号无权查看职级目录，职级列保留岗位已保存的职级代码。
           </p>
-          <div>
+
+          <p v-if="activeTab === 'headcount'" class="position-headcount-note" data-testid="position-headcount-note">
+            核定编制由岗位编辑动作维护；在岗人数与空缺来自有效任职，不可在本页人工覆盖。
+          </p>
+
+          <el-alert
+            v-if="isPartial"
+            type="warning"
+            :closable="false"
+            show-icon
+            data-testid="position-partial"
+          >
+            <template #title>
+              部分数据：{{ result.partial_reason || '服务端只返回了部分岗位，请缩小筛选范围后重试。' }}
+            </template>
+          </el-alert>
+
+          <div v-if="loading" class="position-loading" data-testid="position-loading" role="status">
+            <span class="position-loading__line" />
+            <span class="position-loading__line" />
+            <span class="position-loading__line" />
+            <span class="visually-hidden">正在加载岗位目录</span>
+          </div>
+
+          <section v-if="isEmpty" class="state-panel" data-testid="position-empty">
+            <div class="state-panel__mark" aria-hidden="true">—</div>
+            <div class="state-panel__content">
+              <h2 class="state-panel__title">暂无岗位</h2>
+              <p class="state-panel__body">当前查询条件下没有岗位。可以调整业务日期、关键词、部门或状态。</p>
+            </div>
             <el-button
               v-if="canManage"
               type="primary"
-              data-testid="position-headcount-edit"
-              @click="openEdit(selected)"
+              @click="openCreate"
             >
-              调整编制
+              新增岗位
             </el-button>
-          </div>
+          </section>
+
+          <PositionTable
+            v-if="!loading && !isEmpty && state === 'ready'"
+            :rows="result.items"
+            :total="result.total"
+            :page="result.page"
+            :page-size="PAGE_SIZE"
+            :org-units="orgUnits"
+            :grades="grades"
+            @update:page="onPageChange"
+            @view="viewPosition"
+          />
         </template>
-      </section>
-    </template>
 
-    <PositionFormDrawer
-      v-model="drawerOpen"
-      :mode="drawerMode"
-      :position="formPosition"
-      :org-units="orgUnits"
-      :grades="grades"
-      :positions="result.items"
-      :saving="saving"
-      :server-error="saveError"
-      @save="savePosition"
+        <PositionGradesPanel
+          v-else
+          :as-of="asOf"
+          :can-manage="canManageGrades"
+        />
+
+        <section
+          v-if="detailOpen && selected !== null && activeTab !== 'grades'"
+          class="position-detail"
+          data-testid="position-detail"
+        >
+          <header class="position-detail__header">
+            <div>
+              <p class="position-page-header__breadcrumb">岗位详情</p>
+              <h2 class="position-detail__title">{{ selected.title }}</h2>
+              <p class="position-detail__subtitle">{{ selected.code }}</p>
+            </div>
+            <div class="position-detail__actions">
+              <UiPermissionGate permission-key="people.position" operation="update">
+                <el-button
+                  v-if="canManage"
+                  type="primary"
+                  data-testid="position-edit"
+                  @click="openEdit(selected)"
+                >
+                  编辑岗位
+                </el-button>
+              </UiPermissionGate>
+              <UiPermissionGate permission-key="people.position" operation="update">
+                <el-button
+                  v-if="canManage"
+                  data-testid="position-toggle-status"
+                  :disabled="statusSaving"
+                  @click="toggleSelectedStatus"
+                >
+                  {{ selected.status === DISPLAY_CODES.positionStatus.active ? '停用岗位' : '启用岗位' }}
+                </el-button>
+              </UiPermissionGate>
+              <el-button data-testid="position-detail-close" @click="closeDetail">
+                关闭
+              </el-button>
+            </div>
+          </header>
+
+          <nav class="position-detail-tabs" aria-label="岗位详情分区">
+            <el-button
+              v-for="tab in DETAIL_TABS"
+              :key="tab.name"
+              text
+              class="position-detail-tabs__button"
+              :class="{ 'position-detail-tabs__button--active': detailTab === tab.name }"
+              :data-testid="`position-detail-tab-${tab.name}`"
+              :aria-selected="detailTab === tab.name"
+              role="tab"
+              @click="selectDetailTab(tab.name)"
+            >
+              {{ tab.label }}
+            </el-button>
+          </nav>
+
+          <template v-if="detailTab === 'overview'">
+            <dl class="position-detail__facts">
+              <div>
+                <dt>部门</dt>
+                <dd>{{ orgUnitName(selected.org_unit_id, orgUnits) }}</dd>
+              </div>
+              <div>
+                <dt>职级</dt>
+                <dd>{{ positionGradeLabel(selected.grade, grades) }}</dd>
+              </div>
+              <div>
+                <dt>状态</dt>
+                <dd>{{ positionStatusLabel(selected.status) }}</dd>
+              </div>
+              <div>
+                <dt>核定编制</dt>
+                <dd>{{ selected.headcount_limit === null ? '未设置' : `${selected.headcount_limit} 人` }}</dd>
+              </div>
+              <div>
+                <dt>在岗人数</dt>
+                <dd>{{ selected.occupancy === null ? '—' : `${selected.occupancy} 人` }}</dd>
+              </div>
+              <div>
+                <dt>空缺</dt>
+                <dd>{{ selected.vacancies === null ? '—' : `${selected.vacancies} 人` }}</dd>
+              </div>
+              <div>
+                <dt>生效日期</dt>
+                <dd>{{ selected.valid_from }}</dd>
+              </div>
+              <div>
+                <dt>失效日期</dt>
+                <dd>{{ selected.valid_to === '9999-12-31' ? '长期' : selected.valid_to }}</dd>
+              </div>
+            </dl>
+            <p v-if="selectedOverLimit" class="position-detail__variance" data-testid="position-detail-variance">
+              {{ selectedVarianceText }}
+            </p>
+          </template>
+
+          <PositionStaffPanel
+            v-else-if="detailTab === 'staff'"
+            :position-id="selected.id"
+            :as-of="asOf"
+            :can-read="canReadStaff"
+          />
+
+          <PositionRequirementsPanel
+            v-else-if="detailTab === 'requirements'"
+            :position-id="selected.id"
+            :as-of="asOf"
+            :can-manage="canManageQualifications"
+          />
+
+          <template v-else>
+            <dl class="position-detail__facts">
+              <div>
+                <dt>核定编制</dt>
+                <dd>{{ selected.headcount_limit === null ? '未设置' : `${selected.headcount_limit} 人` }}</dd>
+              </div>
+              <div>
+                <dt>在岗人数</dt>
+                <dd>{{ selected.occupancy === null ? '—' : `${selected.occupancy} 人` }}</dd>
+              </div>
+              <div>
+                <dt>空缺</dt>
+                <dd>{{ selected.vacancies === null ? '—' : `${selected.vacancies} 人` }}</dd>
+              </div>
+            </dl>
+            <p v-if="selectedOverLimit" class="position-detail__variance" data-testid="position-detail-headcount-variance">
+              {{ selectedVarianceText }}
+            </p>
+            <p class="position-headcount-note">
+              调整核定编制不会改变在岗人员；如实际在岗超过编制，请走员工异动流程。
+            </p>
+            <div>
+              <UiPermissionGate permission-key="people.position" operation="update">
+                <el-button
+                  v-if="canManage"
+                  type="primary"
+                  data-testid="position-headcount-edit"
+                  @click="openEdit(selected)"
+                >
+                  调整编制
+                </el-button>
+              </UiPermissionGate>
+            </div>
+          </template>
+        </section>
+      </template>
+
+      <PositionFormDrawer
+        v-model="drawerOpen"
+        :mode="drawerMode"
+        :position="formPosition"
+        :org-units="orgUnits"
+        :grades="grades"
+        :positions="result.items"
+        :saving="saving"
+        :server-error="saveError"
+        @save="savePosition"
+      />
+    </div>
+  </UiPermissionGate>
+  <UiPermissionGate permission-key="people.position" operation="import">
+    <ImportWizard
+      v-model="importOpen"
+      default-type="positions"
+      title="导入岗位目录"
+      @completed="loadWorkspace"
     />
-  </div>
-
-  <ImportWizard
-    v-model="importOpen"
-    default-type="positions"
-    title="导入岗位目录"
-    @completed="loadWorkspace"
-  />
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -1638,6 +1638,19 @@
       ],
       "disposition": "PAGE_ACTION"
     },
+{
+  "pageCode": "system-pages",
+  "key": "system.pages.ui-permissions.manage",
+  "label": "维护页面业务权限",
+  "capability": "iam.page.bind-permission",
+  "api": "PUT /v1/system/pages/{pageCode}/ui-permissions",
+  "ui": "primary",
+  "confirm": "none",
+  "services": [
+    "PageUiPermissionService::replace"
+  ],
+  "disposition": "PAGE_ACTION"
+},
     {
       "pageCode": "system-pages",
       "key": "system.pages.configure-permissions",
@@ -2038,7 +2051,7 @@
     },
     {
       "pageCode": "hr-employees",
-      "key": "onboardEmployee",
+      "key": "people.employee.onboard",
       "label": "发起员工入职",
       "capability": "people.employee.manage",
       "api": "POST /v1/employees/onboard",

@@ -6,6 +6,7 @@ import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import type {
   DashboardSnapshot,
   ExportJob,
@@ -91,6 +92,7 @@ function useCapabilities(capabilities: string[]): void {
       reports: ['reportingExportsStore', 'reportingRun'],
     },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notice', page_code: 'notices', operations: ['read', 'create', 'update', 'publish', 'archive'] }, { permission_key: 'reporting.report', page_code: 'reports', operations: ['read', 'export'] }]
 }
 
 async function mountWithSession(component: object, capabilities: string[], options: Record<string, unknown> = {}) {
@@ -113,7 +115,7 @@ async function mountWithSession(component: object, capabilities: string[], optio
   await router.push('/dashboard')
   await router.isReady()
   const wrapper = mount(component, {
-    global: { plugins: [ElementPlus, router] },
+    global: { components: { UiPermissionGate }, plugins: [ElementPlus, router] },
     ...options,
   })
   await flushPromises()
@@ -297,6 +299,20 @@ beforeEach(() => {
   resource.delete.mockReset()
 })
 
+
+  it('keeps report execution read-only available while hiding export without its operation', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/reporting/definitions') return Promise.resolve(definitionProjection([definition()]))
+      if (path === '/v1/org-units/tree') return Promise.resolve({ items: ORG_UNITS })
+      return Promise.reject(new Error(`Unexpected path ${path}`))
+    })
+    const wrapper = await mountWithSession(ReportsPage, ['reporting.report.read', 'reporting.export'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'reporting.report', page_code: 'reports', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="export-panel"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="report-runner"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 describe('reporting workspace', () => {
   it('uses the Jinghe Packaging legal company name in mock-facing data', async () => {
     const { createMockAdapter } = await import('@/mocks/adapter')
@@ -636,7 +652,7 @@ describe('reporting workspace', () => {
     const wrapper = await mountWithSession(NoticeComposer, ['engagement.notice.manage'], {
       props: { open: true, orgUnits: ORG_UNITS },
       global: {
-        plugins: [ElementPlus],
+        components: { UiPermissionGate }, plugins: [ElementPlus],
         stubs: {
           teleport: true,
           ElSelect: NativeSelectStub,

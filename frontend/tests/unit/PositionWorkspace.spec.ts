@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -24,6 +25,10 @@ vi.mock('@/api/resourceClient', () => ({
 
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import PositionWorkspacePage from '@/modules/people/positions/pages/PositionWorkspacePage.vue'
+
+function withUiPermission(operations = ['read','create','update','export'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.position', page_code: 'hr-positions', operations }]
+}
 
 const FULL_CAPABILITIES = [
   'org.position.read',
@@ -184,9 +189,11 @@ function useCapabilities(capabilities: string[]): void {
 
 async function mountWorkspace(capabilities: string[] = FULL_CAPABILITIES) {
   useCapabilities(capabilities)
+  withUiPermission()
+
   const wrapper = mount(PositionWorkspacePage, {
     global: {
-      plugins: [ElementPlus],
+      components: { UiPermissionGate }, plugins: [ElementPlus],
       stubs: { ElDrawer: DrawerStub },
     },
   })
@@ -256,6 +263,33 @@ beforeEach(() => {
   resource.patch.mockResolvedValue({})
   installWorkspaceGet()
 })
+
+function setPositionUi(operations: string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.position', page_code: 'hr-positions', operations }]
+}
+
+async function expectPositionMutationsHiddenForOperations(operations: string[], visible: string[]): Promise<void> {
+  const wrapper = await mountWorkspace()
+  setPositionUi(operations)
+  await flushPromises()
+  expect(wrapper.find('[data-testid="position-create"]').exists()).toBe(visible.includes('position-create'))
+  expect(wrapper.find('[data-testid="position-import"]').exists()).toBe(visible.includes('position-import'))
+  await selectPosition(wrapper, 1)
+  expect(wrapper.find('[data-testid="position-edit"]').exists()).toBe(visible.includes('position-edit'))
+  await wrapper.get('[data-testid="position-detail-tab-headcount"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[data-testid="position-headcount-edit"]').exists()).toBe(visible.includes('position-headcount-edit'))
+  wrapper.unmount()
+}
+  it('hides every position mutation when only the entry is granted', async () => {
+    await expectPositionMutationsHiddenForOperations(['read'], [])
+  })
+
+  it('shows only the exact granted position operation', async () => {
+    await expectPositionMutationsHiddenForOperations(['read', 'create'], ['position-create'])
+    await expectPositionMutationsHiddenForOperations(['read', 'update'], ['position-edit', 'position-headcount-edit'])
+    await expectPositionMutationsHiddenForOperations(['read', 'import'], ['position-import'])
+  })
 
 describe('PositionWorkspacePage', () => {
   it('renders Chinese status and grade labels, org unit and approved/filled/vacancy headcount with a variance warning', async () => {

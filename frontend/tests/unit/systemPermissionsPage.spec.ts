@@ -8,6 +8,7 @@ import SystemPermissionsPage from '@/modules/platform/pages/SystemPermissionsPag
 import PagePermissionDrawer from '@/modules/platform/components/PagePermissionDrawer.vue'
 import PermissionCreateDialog from '@/modules/platform/components/PermissionCreateDialog.vue'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { PAGE_REGISTRY } from '@/router/registry'
 
 const resource = vi.hoisted(() => ({
@@ -133,9 +134,10 @@ function mountWith(
     capabilities: capabilitiesGranted,
     pageActions: actionGrants,
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.system-permissions', page_code: 'system-permissions', operations: ['read', 'create', 'update', 'delete', 'activate', 'deactivate'] }]
   return mount(SystemPermissionsPage, {
     props: { relatedPage },
-    global: { plugins: [pinia, ElementPlus] },
+    global: { components: { UiPermissionGate }, plugins: [pinia, ElementPlus] },
     attachTo: document.body,
   })
 }

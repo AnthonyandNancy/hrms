@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
-import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/resourceClient'
@@ -59,6 +59,7 @@ const canUpdate = computed(() => session.canAction('system-permissions', 'system
 const canRetire = computed(() => session.canAction('system-permissions', 'system.permissions.retire'))
 const canActivate = computed(() => session.canAction('system-permissions', 'system.permissions.activate'))
 const canBindPage = computed(() => session.canAction('system-permissions', 'system.permissions.bind-page'))
+const canDelete = computed(() => session.canAction('system-permissions', 'deleteAdminPermissionDraft'))
 const compiledPermissionResources = computed<CompiledPermissionOption[]>(() => {
   const options = new Map<string, CompiledPermissionOption>()
   const add = (code: string, label: string): void => {
@@ -619,359 +620,364 @@ onMounted(load)
 </script>
 
 <template>
-  <section data-testid="system-permissions-page" class="panel workbench-section" :aria-busy="loading">
-    <header class="workbench-section__header">
-      <h2 class="panel__title">{{ props.relatedPage ? `${props.relatedPage.name} · 关联权限` : '权限目录' }}</h2>
-      <div class="permission-actions">
-        <el-button v-if="props.relatedPage" plain @click="emit('clear-related-page')">{{ props.canViewAll === false ? '关闭关联权限' : '查看全部权限' }}</el-button>
-        <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
-        <el-button
-          v-if="canCreate && compiledPermissionResources.length > 0"
-          type="primary"
-          data-testid="system-permissions-create"
-          @click="openCreatePermission"
-        >
-          新增权限
-        </el-button>
-      </div>
-    </header>
+  <UiPermissionGate permission-key="platform.system-permissions" operation="read">
+    <section data-testid="system-permissions-page" class="panel workbench-section" :aria-busy="loading">
+      <header class="workbench-section__header">
+        <h2 class="panel__title">{{ props.relatedPage ? `${props.relatedPage.name} · 关联权限` : '权限目录' }}</h2>
+        <div class="permission-actions">
+          <el-button v-if="props.relatedPage" plain @click="emit('clear-related-page')">{{ props.canViewAll === false ? '关闭关联权限' : '查看全部权限' }}</el-button>
+          <el-button plain :disabled="loading" data-testid="system-permissions-refresh" @click="load">刷新</el-button>
+          <el-button
+            v-if="session.uiCan('platform.system-permissions', 'create') && canCreate && compiledPermissionResources.length > 0"
+            type="primary"
+            data-testid="system-permissions-create"
+            @click="openCreatePermission"
+          >
+            新增权限
+          </el-button>
+        </div>
+      </header>
 
-    <section v-if="forbidden" class="panel" data-testid="system-permissions-forbidden">
-      <div class="panel__body">
-        <h2 class="panel__title">无权访问权限管理</h2>
-        <p class="muted">当前账号缺少“读取权限目录”能力，请联系系统管理员。</p>
-      </div>
-    </section>
-
-    <template v-else>
-      <SearchPanel
-        :model-value="filters"
-        :defaults="filterDefaults"
-        :whitelist="['name', 'code', 'module', 'action', 'state', 'risk']"
-        :loading="loading"
-        submit-test-id="system-permissions-search-submit"
-        reset-test-id="system-permissions-search-reset"
-        @update:model-value="(value: Record<string, unknown>) => Object.assign(filters, value)"
-        @query="onSearch"
-        @reset="onReset"
-      >
-        <SearchField label="中文名称" prop="name">
-          <el-input v-model="filters.name as string" clearable data-testid="system-permissions-filter-name" />
-        </SearchField>
-        <SearchField label="权限编码" prop="code">
-          <el-input v-model="filters.code as string" clearable data-testid="system-permissions-filter-code" />
-        </SearchField>
-        <SearchField label="模块" prop="module">
-          <el-input v-model="filters.module as string" clearable data-testid="system-permissions-filter-module" />
-        </SearchField>
-        <SearchField label="动作类型" prop="action">
-          <el-input v-model="filters.action as string" clearable data-testid="system-permissions-filter-action" />
-        </SearchField>
-        <SearchField label="状态" prop="state">
-          <el-select v-model="filters.state as string" clearable data-testid="system-permissions-filter-state">
-            <el-option label="启用" value="ACTIVE" />
-            <el-option label="草稿" value="DRAFT" />
-            <el-option label="停用" value="DISABLED" />
-            <el-option label="已退役" value="RETIRED" />
-          </el-select>
-        </SearchField>
-        <SearchField label="风险" prop="risk">
-          <el-select v-model="filters.risk as string" clearable data-testid="system-permissions-filter-risk">
-            <el-option label="低风险" value="low" />
-            <el-option label="中风险" value="medium" />
-            <el-option label="高风险" value="high" />
-            <el-option label="极高风险" value="critical" />
-          </el-select>
-        </SearchField>
-      </SearchPanel>
-
-      <p v-if="loadError" class="inline-error" role="alert" data-testid="system-permissions-error">{{ loadError }}</p>
-      <el-button v-if="loadError" plain data-testid="system-permissions-retry" @click="load">重试</el-button>
-      <p v-if="actionError" class="inline-error" role="alert" data-testid="system-permissions-action-error">{{ actionError }}</p>
-      <p v-if="message" class="inline-success" data-testid="system-permissions-message">{{ message }}</p>
-
-      <section v-if="!loading && loadError === null && rows.length === 0" class="panel" data-testid="system-permissions-empty">
+      <section v-if="forbidden" class="panel" data-testid="system-permissions-forbidden">
         <div class="panel__body">
-          <h2 class="panel__title">暂无权限资源</h2>
-          <p class="muted">当前筛选条件下没有权限资源。</p>
+          <h2 class="panel__title">无权访问权限管理</h2>
+          <p class="muted">当前账号缺少“读取权限目录”能力，请联系系统管理员。</p>
         </div>
       </section>
 
-      <DataTable
-        v-else
-        class="permission-catalog__table"
-        :columns="columns"
-        :rows="rows as unknown as Array<Record<string, unknown>>"
-        :total="total"
-        :page="page"
-        :page-size="pageSize"
-        :loading="loading"
-        :error="loadError"
-        layout="fixed"
-        row-key="code"
-        data-testid="system-permissions-table"
-        empty-title="暂无权限资源"
-        @update:page="(value: number) => changePage(value)"
-        @update:page-size="(value: number) => changePageSize(value)"
-        @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
-        @retry="load"
-      >
-        <template #cell-name_zh="{ row }">
-          <div>
-            <strong>{{ row.name_zh }}</strong>
-            <el-collapse v-if="technicalOpen" class="small muted">
-              <el-collapse-item title="管理员技术详情">
-                <p class="mono">{{ row.code }}</p>
-              </el-collapse-item>
-            </el-collapse>
+      <template v-else>
+        <SearchPanel
+          :model-value="filters"
+          :defaults="filterDefaults"
+          :whitelist="['name', 'code', 'module', 'action', 'state', 'risk']"
+          :loading="loading"
+          submit-test-id="system-permissions-search-submit"
+          reset-test-id="system-permissions-search-reset"
+          @update:model-value="(value: Record<string, unknown>) => Object.assign(filters, value)"
+          @query="onSearch"
+          @reset="onReset"
+        >
+          <SearchField label="中文名称" prop="name">
+            <el-input v-model="filters.name as string" clearable data-testid="system-permissions-filter-name" />
+          </SearchField>
+          <SearchField label="权限编码" prop="code">
+            <el-input v-model="filters.code as string" clearable data-testid="system-permissions-filter-code" />
+          </SearchField>
+          <SearchField label="模块" prop="module">
+            <el-input v-model="filters.module as string" clearable data-testid="system-permissions-filter-module" />
+          </SearchField>
+          <SearchField label="动作类型" prop="action">
+            <el-input v-model="filters.action as string" clearable data-testid="system-permissions-filter-action" />
+          </SearchField>
+          <SearchField label="状态" prop="state">
+            <el-select v-model="filters.state as string" clearable data-testid="system-permissions-filter-state">
+              <el-option label="启用" value="ACTIVE" />
+              <el-option label="草稿" value="DRAFT" />
+              <el-option label="停用" value="DISABLED" />
+              <el-option label="已退役" value="RETIRED" />
+            </el-select>
+          </SearchField>
+          <SearchField label="风险" prop="risk">
+            <el-select v-model="filters.risk as string" clearable data-testid="system-permissions-filter-risk">
+              <el-option label="低风险" value="low" />
+              <el-option label="中风险" value="medium" />
+              <el-option label="高风险" value="high" />
+              <el-option label="极高风险" value="critical" />
+            </el-select>
+          </SearchField>
+        </SearchPanel>
+
+        <p v-if="loadError" class="inline-error" role="alert" data-testid="system-permissions-error">{{ loadError }}</p>
+        <el-button v-if="loadError" plain data-testid="system-permissions-retry" @click="load">重试</el-button>
+        <p v-if="actionError" class="inline-error" role="alert" data-testid="system-permissions-action-error">{{ actionError }}</p>
+        <p v-if="message" class="inline-success" data-testid="system-permissions-message">{{ message }}</p>
+
+        <section v-if="!loading && loadError === null && rows.length === 0" class="panel" data-testid="system-permissions-empty">
+          <div class="panel__body">
+            <h2 class="panel__title">暂无权限资源</h2>
+            <p class="muted">当前筛选条件下没有权限资源。</p>
           </div>
-        </template>
-        <template #cell-module_code="{ row }">
-          <span>{{ moduleLabel(row.module_code) }}</span>
-        </template>
-        <template #cell-actions="{ row }">
-          <span>{{ (row.actions as string[]).map(actionLabel).join('、') || '—' }}</span>
-        </template>
-        <template #cell-related_pages="{ row }">
-          <span v-if="(row.related_pages as PlatformRow[]).length === 0" class="muted">未关联页面</span>
-          <span v-else class="relation-tags">
-            <el-tag
-              v-for="entry in (row.related_pages as PlatformRow[]).slice(0, 2)"
-              :key="String(entry.page_code)"
-              size="small"
-              effect="plain"
-            >
-              {{ relatedPageLabel(entry) }}
-            </el-tag>
-            <span v-if="row.additional_page_count > 0" class="muted">+{{ row.additional_page_count }}</span>
-          </span>
-        </template>
-        <template #cell-state="{ row }">
-          <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>
-        </template>
-        <template #cell-risk="{ row }">
-          <span>{{ riskLabels[String(row.risk)] ?? (row.risk || '未标注') }}</span>
-        </template>
-        <template #cell-role_count="{ row }">
-          <span>{{ row.role_count }}</span>
-        </template>
-        <template #cell-operations="{ row }">
-          <div class="permission-actions">
-            <el-button link size="small" :data-testid="`permission-detail-${row.code}`" @click="openDetail(row)">
-              详情
-            </el-button>
-            <el-button
-              v-if="canUpdate || canBindPage"
-              link
-              size="small"
-              :data-testid="`${canUpdate ? 'permission-edit' : 'permission-move'}-${row.code}`"
-              @click="openEdit(row)"
-            >
-              {{ canUpdate ? '编辑' : '调整归属' }}
-            </el-button>
-            <el-button
-              v-if="canBindPage"
-              link
-              size="small"
-              :data-testid="`permission-bind-page-${row.code}`"
-              @click="openBindPage(row)"
-            >
-              关联页面
-            </el-button>
-            <el-button link size="small" :data-testid="`permission-roles-${row.code}`" @click="openRoles(row)">
-              角色
-            </el-button>
-            <el-button
-              v-if="canRetire && row.state !== 'RETIRED'"
-              link
-              size="small"
-              :data-testid="`permission-retire-${row.code}`"
-              @click="askRetire(row)"
-            >
-              停用
-            </el-button>
-            <el-button
-              v-if="canActivate && (row.state === 'DRAFT' || row.state === 'DISABLED' || row.state === 'RETIRED')"
-              link
-              size="small"
-              :data-testid="`permission-activate-${row.code}`"
-              @click="activate(row)"
-            >
-              恢复
-            </el-button>
-            <ActionGate page-code="system-permissions" action-key="deleteAdminPermissionDraft">
+        </section>
+
+        <DataTable
+          v-else
+          class="permission-catalog__table"
+          :columns="columns"
+          :rows="rows as unknown as Array<Record<string, unknown>>"
+          :total="total"
+          :page="page"
+          :page-size="pageSize"
+          :loading="loading"
+          :error="loadError"
+          layout="fixed"
+          row-key="code"
+          data-testid="system-permissions-table"
+          empty-title="暂无权限资源"
+          @update:page="(value: number) => changePage(value)"
+          @update:page-size="(value: number) => changePageSize(value)"
+          @sort-change="(payload: { prop: string; order: 'ascending' | 'descending' | null }) => onSort(payload)"
+          @retry="load"
+        >
+          <template #cell-name_zh="{ row }">
+            <div>
+              <strong>{{ row.name_zh }}</strong>
+              <el-collapse v-if="technicalOpen" class="small muted">
+                <el-collapse-item title="管理员技术详情">
+                  <p class="mono">{{ row.code }}</p>
+                </el-collapse-item>
+              </el-collapse>
+            </div>
+          </template>
+          <template #cell-module_code="{ row }">
+            <span>{{ moduleLabel(row.module_code) }}</span>
+          </template>
+          <template #cell-actions="{ row }">
+            <span>{{ (row.actions as string[]).map(actionLabel).join('、') || '—' }}</span>
+          </template>
+          <template #cell-related_pages="{ row }">
+            <span v-if="(row.related_pages as PlatformRow[]).length === 0" class="muted">未关联页面</span>
+            <span v-else class="relation-tags">
+              <el-tag
+                v-for="entry in (row.related_pages as PlatformRow[]).slice(0, 2)"
+                :key="String(entry.page_code)"
+                size="small"
+                effect="plain"
+              >
+                {{ relatedPageLabel(entry) }}
+              </el-tag>
+              <span v-if="row.additional_page_count > 0" class="muted">+{{ row.additional_page_count }}</span>
+            </span>
+          </template>
+          <template #cell-state="{ row }">
+            <span class="plain-chip">{{ stateLabels[String(row.state)] ?? row.state }}</span>
+          </template>
+          <template #cell-risk="{ row }">
+            <span>{{ riskLabels[String(row.risk)] ?? (row.risk || '未标注') }}</span>
+          </template>
+          <template #cell-role_count="{ row }">
+            <span>{{ row.role_count }}</span>
+          </template>
+          <template #cell-operations="{ row }">
+            <div class="permission-actions">
+              <el-button link size="small" :data-testid="`permission-detail-${row.code}`" @click="openDetail(row)">
+                详情
+              </el-button>
+              <UiPermissionGate permission-key="platform.system-permissions" operation="update">
+                <el-button
+                  v-if="canUpdate || canBindPage"
+                  link
+                  size="small"
+                  :data-testid="`${canUpdate ? 'permission-edit' : 'permission-move'}-${row.code}`"
+                  @click="openEdit(row)"
+                >
+                  {{ canUpdate ? '编辑' : '调整归属' }}
+                </el-button>
+              </UiPermissionGate>
               <el-button
-                v-if="canRetire && row.state === 'DRAFT'"
+                v-if="session.uiCan('platform.system-permissions', 'update') && canBindPage"
                 link
                 size="small"
-                danger
-                :data-testid="`permission-delete-${row.code}`"
-                @click="askDeleteDraft(row)"
+                :data-testid="`permission-bind-page-${row.code}`"
+                @click="openBindPage(row)"
               >
-                删除草稿
+                关联页面
               </el-button>
-            </ActionGate>
-          </div>
-        </template>
-      </DataTable>
-
-      <div class="permission-catalog__technical">
-        <el-checkbox v-model="technicalOpen" data-testid="system-permissions-technical-toggle">
-          显示管理员技术详情
-        </el-checkbox>
-      </div>
-
-      <section v-if="detail !== null" class="panel" data-testid="permission-detail-panel">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">{{ detail.name_zh }}</h2>
-            <p class="panel__subtitle mono">{{ detail.code }}</p>
-          </div>
-          <el-button plain size="small" :disabled="detailLoading" @click="detail = null">收起详情</el-button>
-        </div>
-        <div class="panel__body permission-detail">
-          <p v-if="detailLoading" class="muted">正在加载权限详情…</p>
-          <template v-else>
-            <dl class="permission-detail__grid">
-              <div><dt>模块</dt><dd>{{ moduleLabel(detail.module_code) }}</dd></div>
-              <div><dt>说明</dt><dd>{{ rowText(detail, 'description_zh', '暂无说明') }}</dd></div>
-              <div><dt>动作</dt><dd>{{ detail.actions.map(actionLabel).join('、') }}</dd></div>
-              <div><dt>状态</dt><dd>{{ stateLabels[detail.state] ?? detail.state }}</dd></div>
-              <div><dt>风险</dt><dd>{{ riskLabels[detail.risk] ?? detail.risk }}</dd></div>
-              <div><dt>数据范围</dt><dd class="mono">{{ detail.anchors.join('、') || '—' }}</dd></div>
-              <div><dt>字段上限</dt><dd class="mono">{{ rowText(detail, 'field_profile_max', '—') }}</dd></div>
-              <div><dt>角色/用户</dt><dd>{{ detail.role_count }} 个角色 · {{ rowText(detail, 'user_count', '0') }} 个用户</dd></div>
-              <div><dt>关联页面</dt><dd>{{ detail.related_page_count }} 个</dd></div>
-            </dl>
-            <section v-if="detail.related_pages.length > 0" class="permission-detail__section">
-              <h3>关联页面</h3>
-              <ul class="permission-detail__list">
-                <li v-for="entry in detail.related_pages" :key="String(entry.page_code)">
-                  <strong>{{ relatedPageLabel(entry) }}</strong>
-                  <span class="mono muted small">{{ entry.page_code }}</span>
-                  <span class="small">{{ stringArray(entry.relations).join('、') }}</span>
-                </li>
-              </ul>
-            </section>
-            <section class="permission-detail__section">
-              <h3>真实 API 与能力身份（只读）</h3>
-              <p v-if="!detail.description_zh && detail.description" class="muted small">技术说明（英文） {{ detail.description }}</p>
-              <ul class="permission-detail__list">
-                <li v-for="api in detail.apis" :key="api" class="mono small">{{ api }}</li>
-                <li v-if="detail.apis.length === 0" class="muted">未登记 API。</li>
-              </ul>
-            </section>
+              <el-button link size="small" :data-testid="`permission-roles-${row.code}`" @click="openRoles(row)">
+                角色
+              </el-button>
+              <el-button
+                v-if="session.uiCan('platform.system-permissions', 'deactivate') && canRetire && row.state !== 'RETIRED'"
+                link
+                size="small"
+                :data-testid="`permission-retire-${row.code}`"
+                @click="askRetire(row)"
+              >
+                停用
+              </el-button>
+              <el-button
+                v-if="session.uiCan('platform.system-permissions', 'activate') && canActivate && (row.state === 'DRAFT' || row.state === 'DISABLED' || row.state === 'RETIRED')"
+                link
+                size="small"
+                :data-testid="`permission-activate-${row.code}`"
+                @click="activate(row)"
+              >
+                恢复
+              </el-button>
+              <UiPermissionGate permission-key="platform.system-permissions" operation="delete">
+                <el-button
+                  v-if="canDelete && row.state === 'DRAFT'"
+                  link
+                  size="small"
+                  danger
+                  :data-testid="`permission-delete-${row.code}`"
+                  @click="askDeleteDraft(row)"
+                >
+                  删除草稿
+                </el-button>
+              </UiPermissionGate>
+            </div>
           </template>
+        </DataTable>
+
+        <div class="permission-catalog__technical">
+          <el-checkbox v-model="technicalOpen" data-testid="system-permissions-technical-toggle">
+            显示管理员技术详情
+          </el-checkbox>
         </div>
-      </section>
-    </template>
 
-    <PermissionCreateDialog
-      v-model="createOpen"
-      :resources="compiledPermissionResources"
-      :catalog-version="catalogVersion"
-      :saving="createSaving"
-      @save="saveCreate"
-    />
+        <section v-if="detail !== null" class="panel" data-testid="permission-detail-panel">
+          <div class="panel__header">
+            <div>
+              <h2 class="panel__title">{{ detail.name_zh }}</h2>
+              <p class="panel__subtitle mono">{{ detail.code }}</p>
+            </div>
+            <el-button plain size="small" :disabled="detailLoading" @click="detail = null">收起详情</el-button>
+          </div>
+          <div class="panel__body permission-detail">
+            <p v-if="detailLoading" class="muted">正在加载权限详情…</p>
+            <template v-else>
+              <dl class="permission-detail__grid">
+                <div><dt>模块</dt><dd>{{ moduleLabel(detail.module_code) }}</dd></div>
+                <div><dt>说明</dt><dd>{{ rowText(detail, 'description_zh', '暂无说明') }}</dd></div>
+                <div><dt>动作</dt><dd>{{ detail.actions.map(actionLabel).join('、') }}</dd></div>
+                <div><dt>状态</dt><dd>{{ stateLabels[detail.state] ?? detail.state }}</dd></div>
+                <div><dt>风险</dt><dd>{{ riskLabels[detail.risk] ?? detail.risk }}</dd></div>
+                <div><dt>数据范围</dt><dd class="mono">{{ detail.anchors.join('、') || '—' }}</dd></div>
+                <div><dt>字段上限</dt><dd class="mono">{{ rowText(detail, 'field_profile_max', '—') }}</dd></div>
+                <div><dt>角色/用户</dt><dd>{{ detail.role_count }} 个角色 · {{ rowText(detail, 'user_count', '0') }} 个用户</dd></div>
+                <div><dt>关联页面</dt><dd>{{ detail.related_page_count }} 个</dd></div>
+              </dl>
+              <section v-if="detail.related_pages.length > 0" class="permission-detail__section">
+                <h3>关联页面</h3>
+                <ul class="permission-detail__list">
+                  <li v-for="entry in detail.related_pages" :key="String(entry.page_code)">
+                    <strong>{{ relatedPageLabel(entry) }}</strong>
+                    <span class="mono muted small">{{ entry.page_code }}</span>
+                    <span class="small">{{ stringArray(entry.relations).join('、') }}</span>
+                  </li>
+                </ul>
+              </section>
+              <section class="permission-detail__section">
+                <h3>真实 API 与能力身份（只读）</h3>
+                <p v-if="!detail.description_zh && detail.description" class="muted small">技术说明（英文） {{ detail.description }}</p>
+                <ul class="permission-detail__list">
+                  <li v-for="api in detail.apis" :key="api" class="mono small">{{ api }}</li>
+                  <li v-if="detail.apis.length === 0" class="muted">未登记 API。</li>
+                </ul>
+              </section>
+            </template>
+          </div>
+        </section>
+      </template>
 
-    <PermissionEditDialog
-      v-model="editOpen"
-      :permission="editTarget"
-      :saving="editSaving"
-      :can-bind-page="canBindPage"
-      :can-edit-metadata="canUpdate"
-      @save="saveEdit"
-      @relations-saved="refreshAfterMutation"
-    />
+      <PermissionCreateDialog
+        v-model="createOpen"
+        :resources="compiledPermissionResources"
+        :catalog-version="catalogVersion"
+        :saving="createSaving"
+        @save="saveCreate"
+      />
 
-    <FormDialog
-      v-model="bindPageOpen"
-      title="选择需要打开的页面"
-      size="md"
-      data-testid="permission-bind-page-dialog"
-    >
-      <p v-if="bindPageError" role="alert" class="inline-error">加载页面目录失败。</p>
-      <el-button v-if="bindPageError" plain @click="loadBindPageOptions">重试</el-button>
-      <el-select
-        v-model="bindPageCode"
-        filterable
-        placeholder="按名称或编号搜索页面"
-        :loading="bindPageLoading"
-        :disabled="bindPageLoading || bindPageError"
-        data-testid="permission-bind-page-select"
-        style="width: 100%"
+      <PermissionEditDialog
+        v-model="editOpen"
+        :permission="editTarget"
+        :saving="editSaving"
+        :can-bind-page="canBindPage"
+        :can-edit-metadata="canUpdate"
+        @save="saveEdit"
+        @relations-saved="refreshAfterMutation"
+      />
+
+      <FormDialog
+        v-model="bindPageOpen"
+        title="选择需要打开的页面"
+        size="md"
+        data-testid="permission-bind-page-dialog"
       >
-        <el-option
-          v-for="option in bindPageOptions"
-          :key="option.page_code"
-          :label="`${option.label} · ${option.page_code}${option.related ? ' · 当前关联' : ''}`"
-          :value="option.page_code"
-        />
-      </el-select>
-      <template #footer>
-        <el-button @click="bindPageOpen = false">取消</el-button>
-        <el-button
-          type="primary"
-          :disabled="bindPageCode === ''"
-          data-testid="permission-bind-page-open"
-          @click="confirmBindPage"
+        <p v-if="bindPageError" role="alert" class="inline-error">加载页面目录失败。</p>
+        <el-button v-if="bindPageError" plain @click="loadBindPageOptions">重试</el-button>
+        <el-select
+          v-model="bindPageCode"
+          filterable
+          placeholder="按名称或编号搜索页面"
+          :loading="bindPageLoading"
+          :disabled="bindPageLoading || bindPageError"
+          data-testid="permission-bind-page-select"
+          style="width: 100%"
         >
-          打开页面权限
-        </el-button>
-      </template>
-    </FormDialog>
+          <el-option
+            v-for="option in bindPageOptions"
+            :key="option.page_code"
+            :label="`${option.label} · ${option.page_code}${option.related ? ' · 当前关联' : ''}`"
+            :value="option.page_code"
+          />
+        </el-select>
+        <template #footer>
+          <el-button @click="bindPageOpen = false">取消</el-button>
+          <el-button
+            v-if="session.uiCan('platform.system-permissions', 'create')"
+            type="primary"
+            :disabled="bindPageCode === ''"
+            data-testid="permission-bind-page-open"
+            @click="confirmBindPage"
+          >
+            打开页面权限
+          </el-button>
+        </template>
+      </FormDialog>
 
-    <PagePermissionDrawer
-      v-model="permissionDrawerOpen"
-      :page-code="permissionDrawerPage"
-      :page-name="permissionDrawerName"
-      :can-write="canBindPage"
-      @saved="refreshAfterMutation"
-    />
+      <PagePermissionDrawer
+        v-model="permissionDrawerOpen"
+        :page-code="permissionDrawerPage"
+        :page-name="permissionDrawerName"
+        :can-write="canBindPage"
+        @saved="refreshAfterMutation"
+      />
 
-    <FormDialog
-      :model-value="pendingRetire !== null"
-      title="停用权限资源"
-      size="sm"
-      data-testid="permission-retire-dialog"
-      @update:model-value="(open: boolean) => { if (!open) pendingRetire = null }"
-    >
-      <p>停用后已有角色授权关系保留但不再生效。确认停用“{{ pendingRetire?.name_zh }}”？</p>
-      <template #footer>
-        <el-button @click="pendingRetire = null">取消</el-button>
-        <el-button type="danger" data-testid="permission-confirm-retire" @click="confirmRetire">确认停用</el-button>
-      </template>
-    </FormDialog>
+      <FormDialog
+        :model-value="pendingRetire !== null"
+        title="停用权限资源"
+        size="sm"
+        data-testid="permission-retire-dialog"
+        @update:model-value="(open: boolean) => { if (!open) pendingRetire = null }"
+      >
+        <p>停用后已有角色授权关系保留但不再生效。确认停用“{{ pendingRetire?.name_zh }}”？</p>
+        <template #footer>
+          <el-button @click="pendingRetire = null">取消</el-button>
+          <el-button v-if="session.uiCan('platform.system-permissions', 'deactivate')" type="danger" data-testid="permission-confirm-retire" @click="confirmRetire">确认停用</el-button>
+        </template>
+      </FormDialog>
 
-    <FormDialog
-      :model-value="pendingDelete !== null"
-      title="删除权限草稿"
-      size="sm"
-      data-testid="permission-delete-dialog"
-      @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
-    >
-      <p>仅未引用的草稿可以物理删除。确认删除“{{ pendingDelete?.name_zh }}”？</p>
-      <template #footer>
-        <el-button @click="pendingDelete = null">取消</el-button>
-        <ActionGate page-code="system-permissions" action-key="deleteAdminPermissionDraft">
-          <el-button type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
-        </ActionGate>
-      </template>
-    </FormDialog>
+      <FormDialog
+        :model-value="pendingDelete !== null"
+        title="删除权限草稿"
+        size="sm"
+        data-testid="permission-delete-dialog"
+        @update:model-value="(open: boolean) => { if (!open) pendingDelete = null }"
+      >
+        <p>仅未引用的草稿可以物理删除。确认删除“{{ pendingDelete?.name_zh }}”？</p>
+        <template #footer>
+          <el-button @click="pendingDelete = null">取消</el-button>
+          <UiPermissionGate permission-key="platform.system-permissions" operation="delete">
+            <el-button v-if="session.uiCan('platform.system-permissions', 'delete')" type="danger" data-testid="permission-confirm-delete" @click="confirmDeleteDraft">确认删除</el-button>
+          </UiPermissionGate>
+        </template>
+      </FormDialog>
 
-    <FormDialog v-model="roleOpen" title="关联角色与用户" size="md" data-testid="permission-role-dialog">
-      <div v-if="roleTarget" class="permission-roles">
-        <p>该权限影响 {{ roleTarget.role_count }} 个角色、{{ rowText(roleTarget, 'user_count', '0') }} 个用户。</p>
-        <ul v-if="stringArray(roleTarget.role_codes).length > 0" data-testid="permission-role-list" class="permission-roles__list">
-          <li v-for="role in stringArray(roleTarget.role_codes)" :key="role" class="mono">{{ role }}</li>
-        </ul>
-        <p v-else class="muted">当前没有角色持有该权限。</p>
-      </div>
-      <template #footer>
-        <el-button @click="roleOpen = false">关闭</el-button>
-      </template>
-    </FormDialog>
-  </section>
+      <FormDialog v-model="roleOpen" title="关联角色与用户" size="md" data-testid="permission-role-dialog">
+        <div v-if="roleTarget" class="permission-roles">
+          <p>该权限影响 {{ roleTarget.role_count }} 个角色、{{ rowText(roleTarget, 'user_count', '0') }} 个用户。</p>
+          <ul v-if="stringArray(roleTarget.role_codes).length > 0" data-testid="permission-role-list" class="permission-roles__list">
+            <li v-for="role in stringArray(roleTarget.role_codes)" :key="role" class="mono">{{ role }}</li>
+          </ul>
+          <p v-else class="muted">当前没有角色持有该权限。</p>
+        </div>
+        <template #footer>
+          <el-button @click="roleOpen = false">关闭</el-button>
+        </template>
+      </FormDialog>
+    </section>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

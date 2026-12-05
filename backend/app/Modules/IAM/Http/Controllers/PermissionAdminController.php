@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Http\Controllers;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
 use App\Modules\IAM\Services\PagePermissionService;
+use App\Modules\IAM\Services\PageUiPermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorType;
@@ -40,6 +41,7 @@ final class PermissionAdminController
         private readonly AuthenticationContext $context,
         private readonly PermissionAdminService $permissions,
         private readonly PagePermissionService $pagePermissions,
+        private readonly PageUiPermissionService $pageUiPermissions,
         private readonly CommandRunner $commands,
         private readonly ProjectionResponder $projections,
         private readonly CompanyBusinessDate $businessDates,
@@ -272,6 +274,54 @@ final class PermissionAdminController
                     'body' => $deleted,
                     'resource_type' => 'capability',
                     'resource_id' => $code,
+                ];
+            },
+            idempotencyKey: (string) $request->header('Idempotency-Key', ''),
+        );
+
+        return $this->respond($result, created: false);
+    }
+
+    public function pageUiPermissions(string $pageCode): JsonResponse
+    {
+        $this->context->requirePrincipal();
+
+        return ApiResponse::ok($this->pageUiPermissions->show($pageCode));
+    }
+
+    public function replacePageUiPermissions(Request $request, string $pageCode): JsonResponse
+    {
+        $principal = $this->context->requirePrincipal();
+        $data = $request->validate([
+            'expected_version' => ['required', 'integer', 'min:0'],
+            'catalog_version' => ['required', 'integer', 'min:0'],
+            'operations' => ['present', 'array', 'max:256'],
+            'operations.*.permission_key' => ['required', 'string', 'max:120'],
+            'operations.*.operation_key' => ['required', 'string', 'max:64'],
+            'reason' => ['required', 'string', 'min:3', 'max:255'],
+            ...$this->singleCompanyRules(['expected_version', 'catalog_version', 'operations', 'reason']),
+        ]);
+
+        $result = $this->commands->run(
+            definition: $this->definition(
+                'iam.page.ui_permissions.replace',
+                'iam.page.ui_permissions.changed',
+                'iam.page.bind-permission',
+            ),
+            payload: ['page_code' => $pageCode, ...$data],
+            operation: function () use ($pageCode, $data, $principal): array {
+                $detail = $this->pageUiPermissions->replace(
+                    $pageCode,
+                    $data,
+                    (int) $data['expected_version'],
+                    (int) $principal->userId(),
+                );
+
+                return [
+                    'http_status' => 200,
+                    'body' => $detail,
+                    'resource_type' => 'iam_page',
+                    'resource_id' => $pageCode,
                 ];
             },
             idempotencyKey: (string) $request->header('Idempotency-Key', ''),

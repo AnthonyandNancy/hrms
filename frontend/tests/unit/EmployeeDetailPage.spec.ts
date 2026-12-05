@@ -195,7 +195,9 @@ async function mountPage(
 ): Promise<{ wrapper: VueWrapper; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({ status: 'authenticated', capabilities })
+  const session = useSessionStore()
+  session.$patch({ status: 'authenticated', capabilities })
+  session.uiBusinessPermissions = [{ permission_key: 'people.employee.detail', page_code: 'employee-detail', operations: ['read', 'create', 'update', 'delete'] }]
 
   const router = createRouter({
     history: createMemoryHistory(),

@@ -105,11 +105,27 @@ const emit = defineEmits<{
   saved: [detail: PagePermissionDetail]
 }>()
 
+type PageUiPermission = {
+  permission_key: string
+  label: string
+  kind: string
+  responsibility: string
+  operations: Array<{ operation_key: string; label: string; publication_state?: 'ACTIVE' | 'RETIRED'; role_usage_count?: number }>
+}
+type PageUiDetail = { page_code: string; catalog_version: number; permissions: PageUiPermission[] }
+
 const loading = ref(false)
 const saving = ref(false)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 const conflict = ref('')
+const uiLoading = ref(false)
+const uiSaving = ref(false)
+const uiError = ref('')
+const uiDetail = ref<PageUiDetail | null>(null)
+const uiSelected = ref<string[]>([])
+const uiDirty = ref(false)
+const uiCollapsed = ref(false)
 const detail = ref<PagePermissionDetail | null>(null)
 const selectedKeys = ref<string[]>([])
 const search = ref('')
@@ -159,6 +175,67 @@ function applyDetail(next: PagePermissionDetail): void {
   selectedKeys.value = next.actions.map((action) => action.action_key)
   orphanConfirmation.value = null
   pendingOrphanPayload.value = null
+}
+
+async function loadUi(): Promise<void> {
+  uiLoading.value = true
+  uiError.value = ''
+  try {
+    const detail = await resourceGet<PageUiDetail>(`/v1/system/pages/${encodeURIComponent(props.pageCode)}/ui-permissions`)
+    uiDetail.value = detail
+    uiSelected.value = selectedUiKeys(detail)
+    uiDirty.value = false
+  } catch (reason) {
+    uiError.value = errorCopy(reason)
+  } finally {
+    uiLoading.value = false
+  }
+}
+
+function selectedUiKeys(detail: PageUiDetail): string[] {
+  return detail.permissions.flatMap((permission) => permission.operations
+    .filter((operation) => operation.publication_state !== 'RETIRED')
+    .map((operation) => permission.permission_key + '|' + operation.operation_key))
+    .sort()
+}
+
+function uiSelectedSet(): Set<string> { return new Set(uiSelected.value) }
+function toggleUiOperation(permissionKey: string, operationKey: string): void {
+  if (!props.canWrite) return
+  const key = permissionKey + '|' + operationKey
+  const next = new Set(uiSelected.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  uiSelected.value = [...next].sort()
+  uiDirty.value = true
+}
+
+async function saveUi(): Promise<void> {
+  if (!props.canWrite || uiSaving.value || uiDetail.value === null || !uiDirty.value) return
+  uiSaving.value = true
+  uiError.value = ''
+  try {
+    const detail = await resourcePut<PageUiDetail>(
+      `/v1/system/pages/${encodeURIComponent(props.pageCode)}/ui-permissions`,
+      {
+        expected_version: uiDetail.value.catalog_version,
+        catalog_version: uiDetail.value.catalog_version,
+        operations: uiSelected.value.map((entry) => {
+          const [permission_key, operation_key] = entry.split('|')
+          return { permission_key, operation_key }
+        }),
+        reason: '页面业务权限维护',
+      },
+      { idempotencyKey: nextIdempotencyKey('page-ui-permissions-' + props.pageCode) },
+    )
+    uiDetail.value = detail
+    uiDirty.value = false
+    emit('saved', detail as unknown as PagePermissionDetail)
+  } catch (reason) {
+    uiError.value = errorCopy(reason)
+  } finally {
+    uiSaving.value = false
+  }
 }
 
 async function load(): Promise<void> {
@@ -366,6 +443,7 @@ watch(
   ([open]) => {
     if (open) {
       void load()
+      void loadUi()
     } else {
       detail.value = null
       selectedKeys.value = []
@@ -375,6 +453,9 @@ watch(
       conflict.value = ''
       orphanConfirmation.value = null
       pendingOrphanPayload.value = null
+      uiDetail.value = null
+      uiSelected.value = []
+      uiDirty.value = false
     }
   },
   { immediate: true },
@@ -382,6 +463,7 @@ watch(
 
 onMounted(() => {
   if (props.modelValue && detail.value === null) void load()
+  if (props.modelValue && uiDetail.value === null) void loadUi()
 })
 </script>
 
@@ -409,6 +491,45 @@ onMounted(() => {
         </div>
         <p v-if="affectedRoles.length > 0" class="muted small">角色：{{ affectedRoles.join('、') }}</p>
       </section>
+
+      <section class="page-permission__business" data-testid="page-ui-business-permissions">
+        <header class="page-permission__business-head">
+          <div>
+            <h3>页面业务权限</h3>
+            <p class="muted small">这里只控制页面内业务按钮、页签和区块的显示；接口能力、范围与字段权限仍由服务端独立校验。</p>
+          </div>
+          <el-button v-if="props.canWrite" plain size="small" :loading="uiSaving" :disabled="!uiDirty || uiLoading" data-testid="page-ui-permissions-save" @click="saveUi">保存业务权限</el-button>
+        </header>
+        <p v-if="uiLoading" class="muted">正在加载业务权限…</p>
+        <p v-else-if="uiError !== ''" class="inline-error" role="alert">{{ uiError }}</p>
+        <div v-else-if="uiDetail !== null" class="page-permission__business-list">
+          <article v-for="permission in uiDetail.permissions" :key="permission.permission_key" class="page-permission__business-item">
+            <div class="page-permission__business-title">
+              <strong>{{ permission.label }}</strong>
+              <span class="plain-chip">{{ permission.kind === 'TAB' ? '页签' : permission.kind === 'SECTION' ? '区块' : '资源' }}</span>
+            </div>
+            <p class="muted small">{{ permission.responsibility }}</p>
+            <div class="page-permission__operations">
+              <el-checkbox
+                v-for="operation in permission.operations"
+                :key="permission.permission_key + '|' + operation.operation_key"
+                :model-value="uiSelectedSet().has(permission.permission_key + '|' + operation.operation_key)"
+                :disabled="!props.canWrite"
+                :data-testid="'page-ui-operation-' + permission.permission_key + '.' + operation.operation_key"
+                @update:model-value="toggleUiOperation(permission.permission_key, operation.operation_key)"
+              >
+                {{ operation.label }}
+                <span v-if="operation.publication_state === 'RETIRED'" class="plain-chip">已退役</span>
+                <span v-if="(operation.role_usage_count ?? 0) > 0" class="muted small">{{ operation.role_usage_count }} 个角色正在使用</span>
+              </el-checkbox>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="page-permission__compat">
+        <el-button text size="small" data-testid="page-permission-compat-toggle" @click="uiCollapsed = !uiCollapsed">{{ uiCollapsed ? '显示兼容能力关系（管理员）' : '收起兼容能力关系' }}</el-button>
+      </div>
 
       <p v-if="loading" class="muted" data-testid="page-permission-loading">正在加载页面权限关系…</p>
       <p v-else-if="loadError" class="inline-error" role="alert" data-testid="page-permission-error">{{ loadError }}</p>
@@ -451,7 +572,7 @@ onMounted(() => {
         </el-button>
       </section>
 
-      <div v-if="detail !== null && !loading && loadError === null" class="page-permission__columns">
+      <div v-if="!uiCollapsed && detail !== null && !loading && loadError === null" class="page-permission__columns">
         <section class="page-permission__column" aria-labelledby="page-permission-selected-title">
           <h3 id="page-permission-selected-title">该页面已关联权限</h3>
           <p v-if="selectedActions.length === 0" class="muted">尚未关联动作权限。</p>
@@ -516,7 +637,7 @@ onMounted(() => {
         </section>
       </div>
 
-      <section v-if="detail !== null && (detail.shared_capabilities ?? []).length > 0" class="page-permission__dependencies">
+      <section v-if="!uiCollapsed && detail !== null && (detail.shared_capabilities ?? []).length > 0" class="page-permission__dependencies">
         <h3>依赖提示</h3>
         <p
           v-for="entry in detail.shared_capabilities"

@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { PAGE_REGISTRY, pagesInCluster, type ClusterCode } from '@/router/registry'
 
 const CLUSTERS = {
-  K5: 1, K8: 1, K10: 1, K11: 6,
+  K5: 1, K8: 1, K10: 1, K11: 7,
 } as const satisfies Partial<Record<ClusterCode, number>>
 
 describe('cluster coverage', () => {
   it('retains only the V2.3 detail-page cluster markers', () => {
     const clustered = PAGE_REGISTRY.filter((page) => page.cluster !== undefined)
 
-    // M19 deletes four IAM entries and adds /system/pages, so K11 drops to 10.
-    expect(clustered).toHaveLength(9)
+    // V2.7 adds the UI business-permission management action to K11.
+    expect(clustered).toHaveLength(10)
   })
 
   it('matches the documented page count for every cluster', () => {

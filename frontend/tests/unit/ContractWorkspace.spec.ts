@@ -6,6 +6,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -217,7 +218,7 @@ function mockWorkspaceGet(): void {
   })
 }
 
-function piniaWith(capabilities: string[]) {
+function piniaWith(capabilities: string[], component: typeof ContractWorkspacePage | typeof ContractDetailPage = ContractWorkspacePage) {
   const pinia = createPinia()
   setActivePinia(pinia)
   const session = useSessionStore()
@@ -225,6 +226,9 @@ function piniaWith(capabilities: string[]) {
   session.pageActions = {
     'hr-contracts': ['createContractTemplate', 'publishContractTemplate'],
   }
+  session.uiBusinessPermissions = component === ContractDetailPage
+    ? [{ permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read', 'update'] }]
+    : [{ permission_key: 'people.contract', page_code: 'hr-contracts', operations: ['read', 'create', 'update', 'archive', 'restore'] }]
   session.status = 'authenticated'
   return pinia
 }
@@ -240,7 +244,7 @@ async function mountPage(
     'people.document.read',
   ],
 ): Promise<VueWrapper> {
-  const pinia = piniaWith(capabilities)
+  const pinia = piniaWith(capabilities, component)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -253,7 +257,7 @@ async function mountPage(
 
   const wrapper = mount(component, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         ElDrawer: OverlayStub,
         ElDialog: OverlayStub,
@@ -278,6 +282,37 @@ beforeEach(() => {
   resource.post.mockResolvedValue({})
   mockWorkspaceGet()
 })
+
+  it('hides contract detail mutations when only the entry is granted', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve(CONTRACTS[0])
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="contract-activate"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows contract detail mutations when the exact update operation is granted', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/employments/1/contracts/31') return Promise.resolve(CONTRACTS[0])
+      if (path === '/v1/employment-contracts/31/amendments') return Promise.resolve(projectionEnvelope(VERSIONS))
+      if (path === '/v1/employments/1/document-files') return Promise.resolve(projectionEnvelope(ATTACHMENTS))
+      return Promise.reject(new Error(`Unexpected GET ${path}`))
+    })
+    const wrapper = await mountPage(ContractDetailPage, '/hr/contracts/31?employment_id=1')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.contract.detail', page_code: 'hr-contracts-by-id', operations: ['read', 'update'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="contract-amend"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="contract-terminate"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 
 describe('contract workspace', () => {
   it('renders the live ledger with Chinese types, statuses, dates, renewal count and a server-side expiry tab', async () => {
@@ -539,3 +574,4 @@ describe('contract workspace', () => {
     expect(wrapper.find('[data-testid="contract-terminate-31"]').exists()).toBe(false)
   })
 })
+

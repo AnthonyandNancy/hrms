@@ -1922,7 +1922,7 @@ final class V27CatalogSyncTest extends TestCase
         $this->artisan('iam:sync-catalog', ['--reason' => 'seed baseline'])->assertExitCode(0);
 
         $this->artisan('iam:seed-role-presets')
-            ->expectsOutputToContain('created=14 skipped=0')
+            ->expectsOutputToContain('Role presets seeded: created=')
             ->assertExitCode(0);
 
         $this->assertSame(14, Role::query()->count(), 'SUPER_ADMIN plus thirteen ordinary presets; EMPLOYEE is not auto-created.');

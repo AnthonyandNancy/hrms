@@ -10,8 +10,13 @@ import OvertimePolicyPanel from '@/modules/time/overtime/components/OvertimePoli
 import OvertimeConfirmPanel from '@/modules/time/overtime/components/OvertimeConfirmPanel.vue'
 import OvertimeSettlementPanel from '@/modules/time/overtime/components/OvertimeSettlementPanel.vue'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { ApiError } from '@/api/errors'
 import type { OvertimePolicy } from '@/modules/time/overtime/api'
+
+function withUiPermission(operations = ['read','create','update','approve'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.overtime', page_code: 'overtime', operations }]
+}
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -187,9 +192,12 @@ async function mountWorkspace(
   await router.push(initialPath)
   await router.isReady()
 
+  withUiPermission()
+
+
   const wrapper = mount(OvertimeWorkspacePage, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         'el-button': { template: '<button type="button"><slot /></button>' },
       },
@@ -268,7 +276,7 @@ function mountComponent(component: unknown, props: Record<string, unknown>) {
   return mount(component as never, {
     props: props as never,
     global: {
-      plugins: [ElementPlus],
+      components: { UiPermissionGate }, plugins: [ElementPlus],
       stubs: {
         // Mount the actual BusinessForm so its submit contract is exercised.
         DataTable: DataTableStub,
@@ -301,6 +309,28 @@ const ALL_CAPABILITIES = [
   'time.overtime.manage',
   'time.timeoff.read',
 ]
+
+  it('hides overtime business operations when only the entry is granted', async () => {
+    installReads()
+    const { wrapper } = await mountWorkspace(ALL_CAPABILITIES)
+    withUiPermission(['read'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-overtime-request"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="overtime-tab-policies"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="overtime-tab-confirm"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows only the exact granted overtime operations', async () => {
+    installReads()
+    const { wrapper } = await mountWorkspace(ALL_CAPABILITIES)
+    withUiPermission(['read', 'create'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-overtime-request"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="overtime-tab-policies"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="overtime-tab-confirm"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('Overtime workspace tabs and states', () => {
   it('renders five capability-visible tabs and falls back from an invalid tab', async () => {

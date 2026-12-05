@@ -6,6 +6,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -20,6 +21,10 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 import TrainingWorkspacePage from '@/modules/talent/training/pages/TrainingWorkspacePage.vue'
+
+function withUiPermission(operations = ['read','create','update','delete','publish'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.training', page_code: 'training', operations }]
+}
 
 const OverlayStub = defineComponent({
   inheritAttrs: false,
@@ -49,14 +54,15 @@ function mountAt(path: string, capabilities: string[] = CAPABILITIES) {
     history: createMemoryHistory(),
     routes: [{ path: '/training', component: { template: '<div />' } }],
   })
-  return router.push(path).then(() => router.isReady()).then(() =>
-    mount(TrainingWorkspacePage, {
+  return router.push(path).then(() => router.isReady()).then(() => {
+    withUiPermission()
+    return mount(TrainingWorkspacePage, {
       global: {
-        plugins: [pinia, router, ElementPlus],
+        components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
         stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
       },
-    }),
-  )
+    })
+  })
 }
 
 beforeEach(() => {

@@ -67,6 +67,7 @@ function useCapabilities(capabilities: string[]): void {
       tenantTimezone: 'Asia/Shanghai',
     },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'benefits.plan', page_code: 'benefits', operations: ['read','create','update','delete'] }]
 }
 
 async function mountPage(component: object, capabilities: string[], path = '/benefits') {

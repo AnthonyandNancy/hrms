@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import PayrollWorkspacePage from '@/modules/payroll/pages/PayrollWorkspacePage.vue'
 
 const resource = vi.hoisted(() => ({
@@ -71,8 +73,9 @@ async function mountPanel(capabilities: string[]) {
   const { pinia, router } = mountWith(capabilities)
   await router.push('/payroll?tab=payslips')
   await router.isReady()
+  grantUi('payroll.run', ["read","create","update","approve","publish"])
   const wrapper = mount(PayrollWorkspacePage, {
-    global: { plugins: [pinia, router, ElementPlus] },
+    global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] },
   })
   await flushPromises()
   return wrapper
@@ -166,8 +169,9 @@ describe('management payslip panel', () => {
     const { pinia, router } = mountWith(['payroll.run.read'])
     await router.push('/payroll?tab=payslips')
     await router.isReady()
+    grantUi('payroll.run', ["read","create","update","approve","publish"])
     const wrapper = mount(PayrollWorkspacePage, {
-      global: { plugins: [pinia, router, ElementPlus] },
+      global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] },
     })
     await flushPromises()
 

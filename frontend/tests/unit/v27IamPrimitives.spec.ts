@@ -264,6 +264,7 @@ describe('V2.7 permission projection', () => {
       'catalogVersion',
       'menus',
       'pageActions',
+      'uiBusinessPermissions',
     ])
     expect(session.canPage('hr-employees')).toBe(true)
     expect(session.canPage('/hr/employees')).toBe(true)

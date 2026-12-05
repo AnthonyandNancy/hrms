@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -20,6 +21,10 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 import ContractWorkspacePage from '@/modules/people/contracts/pages/ContractWorkspacePage.vue'
+
+function withUiPermission(operations = ['read','create','update','archive'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.contract', page_code: 'hr-contracts', operations }]
+}
 
 const CONTRACTS = [
   {
@@ -90,9 +95,11 @@ function mountAt(path: string, capabilities: string[] = ['people.contract.read',
 
   return router.push(path).then(async () => {
     await router.isReady()
+    withUiPermission(['read', 'create', 'update', 'archive', 'create_template', 'publish_template'])
+
     const wrapper = mount(ContractWorkspacePage, {
       global: {
-        plugins: [pinia, router, ElementPlus],
+        components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
         stubs: { ElPagination: true, teleport: true },
       },
     })

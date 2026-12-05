@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -23,6 +24,10 @@ vi.mock('@/api/resourceClient', () => ({
 }))
 
 import PositionWorkspacePage from '@/modules/people/positions/pages/PositionWorkspacePage.vue'
+
+function withUiPermission(operations = ['read','create','update','export'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.position', page_code: 'hr-positions', operations }]
+}
 
 const PAGE_SOURCE = readFileSync(
   'src/modules/people/positions/pages/PositionWorkspacePage.vue',
@@ -124,8 +129,11 @@ async function mountAt(query: Record<string, string> = {}, capabilities = CAPABI
   await router.push({ path: '/hr/positions', query })
   await router.isReady()
 
+  withUiPermission()
+
+
   const wrapper = mount(PositionWorkspacePage, {
-    global: { plugins: [pinia, router, ElementPlus] },
+    global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] },
   })
   await flushPromises()
   return { wrapper, router }

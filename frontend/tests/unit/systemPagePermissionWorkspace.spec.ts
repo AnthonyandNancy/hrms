@@ -4,6 +4,8 @@ import ElementPlus from 'element-plus'
 import { describe, expect, it } from 'vitest'
 import router from '@/router'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import SystemPagesPage from '@/modules/platform/pages/SystemPagesPage.vue'
 import SystemPermissionsPage from '@/modules/platform/pages/SystemPermissionsPage.vue'
 import SystemPagePermissionWorkspace from '@/modules/platform/pages/SystemPagePermissionWorkspace.vue'
@@ -18,7 +20,7 @@ describe('shared page and permission workspace', () => {
 
     expect(pageRoute.default).toBe(SystemPagePermissionWorkspace)
     const wrapper = mount(permissionRoute.default, {
-      global: { stubs: { SystemPagePermissionWorkspace: true } },
+      global: { components: { UiPermissionGate }, stubs: { SystemPagePermissionWorkspace: true } },
     })
     expect(wrapper.findComponent(SystemPagePermissionWorkspace).exists()).toBe(true)
     wrapper.unmount()
@@ -57,9 +59,11 @@ describe('shared page and permission workspace', () => {
     })
     await router.replace('/system/pages')
 
+    grantUi('platform.system-pages', ["read","create","update","publish","deactivate"])
+
     const wrapper = mount(SystemPagePermissionWorkspace, {
       global: {
-        plugins: [pinia, ElementPlus, router],
+        components: { UiPermissionGate }, plugins: [pinia, ElementPlus, router],
         stubs: { SystemPagesPage: true, SystemPermissionsPage: true },
       },
     })
@@ -100,9 +104,16 @@ describe('shared page and permission workspace', () => {
     })
     await router.replace('/system/permissions')
 
+    useSessionStore().$patch({
+      uiBusinessPermissions: [
+        { permission_key: 'platform.system-pages', page_code: 'system-pages', operations: ['read', 'create', 'update', 'publish', 'deactivate'] },
+        { permission_key: 'platform.system-permissions', page_code: 'system-permissions', operations: ['read', 'create'] },
+      ],
+    })
+
     const wrapper = mount(SystemPagePermissionWorkspace, {
       global: {
-        plugins: [pinia, ElementPlus, router],
+        components: { UiPermissionGate }, plugins: [pinia, ElementPlus, router],
         stubs: { SystemPagesPage: true, SystemPermissionsPage: true },
       },
     })

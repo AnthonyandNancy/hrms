@@ -362,3 +362,21 @@
 4. The default ordinary role workspace currently exposes permission technical values and scope/field editors; Task 7/8 must hide those by default while retaining a separately authorized audit surface.
 5. No real MySQL/Playwright evidence exists in this Task 0 snapshot; it is NOT RUN until Task 11/12.
 
+
+
+## Implementation mapping correction (2026-12-05)
+
+Thin registry entry files are re-exports; business gates must be scanned on the
+real workspace components named below, not on the compatibility shell.
+
+| Registry entry | Real component consumed |
+| --- | --- |
+| people/pages/EmployeeListPage.vue | people/employees/pages/EmployeeListPage.vue |
+| people/pages/EmployeeDetailPage.vue | people/employees/pages/EmployeeDetailPage.vue |
+| people/pages/DepartmentTreePage.vue | people/departments/pages/DepartmentWorkspacePage.vue |
+| people/pages/PositionCatalogPage.vue | people/positions/pages/PositionWorkspacePage.vue |
+| people/pages/MovementListPage.vue | people/lifecycle/pages/MovementWorkspacePage.vue |
+| people/pages/ContractLedgerPage.vue | people/contracts/pages/ContractWorkspacePage.vue |
+| people/pages/ContractDetailPage.vue | people/contracts/pages/ContractDetailPage.vue |
+| talent/pages/CandidateListPage.vue | talent/recruiting/pages/CandidateWorkspacePage.vue |
+| platform/pages/SystemPagesPage.vue | platform/pages/SystemPagePermissionWorkspace.vue |

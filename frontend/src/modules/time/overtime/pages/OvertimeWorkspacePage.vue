@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
@@ -107,9 +108,9 @@ const hasPolicy = computed(() => currentPolicy.value !== null)
 const unconfigured = computed(() => policies.value !== null && policies.value.items.length === 0 && policies.value.current === null && !loading.value)
 const visibleTabs = computed(() =>
   TABS.filter((candidate) => {
-    if (candidate.name === 'policies') return canRead.value && canManagePolicy.value
-    if (candidate.name === 'confirm') return canConfirm.value
-    if (candidate.name === 'settlement') return canSettle.value
+    if (candidate.name === 'policies') return session.uiCan('time.overtime', 'update') && canRead.value && canManagePolicy.value
+    if (candidate.name === 'confirm') return session.uiCan('time.overtime', 'approve') && canConfirm.value
+    if (candidate.name === 'settlement') return session.uiCan('time.overtime', 'update') && canSettle.value
     if (candidate.name === 'timeoff') return canReadTimeoff.value
     if (candidate.name === 'requests') return canRead.value
     return canRead.value
@@ -322,233 +323,235 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="overtime-workspace" data-page="overtime">
-    <header class="overtime-workspace__header">
-      <div>
-        <p class="overtime-workspace__breadcrumb">假勤与薪酬 · 加班管理</p>
-        <h1 class="overtime-workspace__title">加班工作台</h1>
-        <p class="overtime-workspace__description">
-          申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。
-        </p>
-      </div>
-      <div class="overtime-workspace__actions">
-        <el-button
-          v-if="canRequest && hasPolicy"
-          type="primary"
-          data-testid="open-overtime-request"
-          @click="openDrawer"
-        >
-          为员工登记加班
-        </el-button>
-        <el-button :disabled="loading || !canRead" @click="load">刷新</el-button>
-      </div>
-    </header>
+  <UiPermissionGate permission-key="time.overtime" operation="read">
+    <div class="overtime-workspace" data-page="overtime">
+      <header class="overtime-workspace__header">
+        <div>
+          <p class="overtime-workspace__breadcrumb">假勤与薪酬 · 加班管理</p>
+          <h1 class="overtime-workspace__title">加班工作台</h1>
+          <p class="overtime-workspace__description">
+            申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。
+          </p>
+        </div>
+        <div class="overtime-workspace__actions">
+          <el-button
+            v-if="session.uiCan('time.overtime', 'create') && canRequest && hasPolicy"
+            type="primary"
+            data-testid="open-overtime-request"
+            @click="openDrawer"
+          >
+            为员工登记加班
+          </el-button>
+          <el-button :disabled="loading || !canRead" @click="load">刷新</el-button>
+        </div>
+      </header>
 
-    <p v-if="actionMessage" class="overtime-workspace__success" role="status" data-testid="overtime-success">
-      {{ actionMessage }}
-    </p>
-    <p v-if="actionError" class="overtime-workspace__error" role="alert" data-testid="overtime-action-error">
-      {{ actionError }}
-    </p>
+      <p v-if="actionMessage" class="overtime-workspace__success" role="status" data-testid="overtime-success">
+        {{ actionMessage }}
+      </p>
+      <p v-if="actionError" class="overtime-workspace__error" role="alert" data-testid="overtime-action-error">
+        {{ actionError }}
+      </p>
 
-    <section v-if="!canRead" class="state-panel overtime-workspace__forbidden" data-testid="overtime-forbidden" role="status">
-      <h2 class="state-panel__title">无权查看加班</h2>
-      <p class="state-panel__body">当前账号没有 <code>time.overtime.read</code> 权限。请通过角色授权申请后重试。</p>
-    </section>
-
-    <template v-else>
-      <nav class="overtime-workspace__tabs" aria-label="加班工作区" data-testid="overtime-tabs">
-        <el-button
-          v-for="candidate in visibleTabs"
-          :key="candidate.name"
-          :type="tab === candidate.name ? 'primary' : 'default'"
-          :aria-current="tab === candidate.name ? 'page' : undefined"
-          :data-testid="`overtime-tab-${candidate.name}`"
-          @click="tab = candidate.name"
-        >
-          {{ candidate.label }}
-        </el-button>
-      </nav>
-
-      <div v-if="loading" data-testid="overtime-loading">
-        <LoadingState :rows="6" label="正在加载加班工作台" />
-      </div>
-
-      <div v-else-if="error !== ''" data-testid="overtime-error">
-        <ErrorState
-          title="加班工作台暂时无法加载"
-          :description="error"
-          :code="errorCode"
-          :request-id="errorRequestId"
-          @retry="load"
-        />
-      </div>
+      <section v-if="!canRead" class="state-panel overtime-workspace__forbidden" data-testid="overtime-forbidden" role="status">
+        <h2 class="state-panel__title">无权查看加班</h2>
+        <p class="state-panel__body">当前账号没有 <code>time.overtime.read</code> 权限。请通过角色授权申请后重试。</p>
+      </section>
 
       <template v-else>
-        <p v-if="partial !== ''" class="overtime-workspace__partial" role="status" data-testid="overtime-partial">
-          部分数据暂不可用：{{ partial }}。其余区域仍展示服务端返回的真实数据。
-        </p>
-
-        <section
-          v-if="unconfigured"
-          class="state-panel overtime-workspace__unconfigured"
-          data-testid="overtime-unconfigured"
-          role="status"
-        >
-          <h2 class="state-panel__title">尚未配置公司加班规则</h2>
-          <p class="state-panel__body">
-            服务端没有返回任何公司加班规则版本，页面不会套用内置默认值。
-            <template v-if="canManagePolicy">请由有管理权限的账号在“加班规则”页签新建版本。</template>
-            <template v-else>请联系人力资源配置公司加班规则后再申请或确认。</template>
-          </p>
-        </section>
-
-        <NoActiveEmploymentState
-          v-if="tab === 'requests' && selectedEmploymentId === null && !teamView && !hasEmployment"
-          title="当前账号未绑定员工"
-          description="本人加班需要员工任职绑定；管理账号仍可按授权范围查看团队台账与规则。"
-        />
-
-        <section v-if="tab === 'requests'" class="overtime-workspace__panel" data-testid="overtime-panel-requests">
-          <header class="overtime-workspace__panel-header">
-            <div>
-              <h2>加班台账</h2>
-              <p>按授权范围读取；选择员工可缩小范围。本人范围仅含当前员工，直属范围仅含直接下属，公司范围覆盖全部授权员工。</p>
-            </div>
-            <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
-          </header>
-
-          <SearchPanel
-            :model-value="subjectSearchDraft"
-            :defaults="defaultSubjectSearch"
-            :loading="loading"
-            submit-test-id="overtime-subject-submit"
-            reset-test-id="overtime-subject-reset"
-            data-testid="overtime-subject-search"
-            @query="applySubjectSearch"
-            @reset="applySubjectSearch"
+        <nav class="overtime-workspace__tabs" aria-label="加班工作区" data-testid="overtime-tabs">
+          <el-button
+            v-for="candidate in visibleTabs"
+            :key="candidate.name"
+            :type="tab === candidate.name ? 'primary' : 'default'"
+            :aria-current="tab === candidate.name ? 'page' : undefined"
+            :data-testid="`overtime-tab-${candidate.name}`"
+            @click="tab = candidate.name"
           >
-            <SearchField label="员工" prop="employmentId">
-              <EmployeePicker
-                v-model="subjectSearchDraft.employmentId"
-                :as-of="subjectDate"
-                data-testid="overtime-subject"
-                label="筛选加班员工"
-              />
-            </SearchField>
-            <span class="overtime-workspace__hint">
-              留空查看授权范围台账；登记、调休与结算仍要求明确员工。
-            </span>
-          </SearchPanel>
+            {{ candidate.label }}
+          </el-button>
+        </nav>
 
-          <dl class="overtime-workspace__policy-summary">
-            <div>
-              <dt>当前规则版本</dt>
-              <dd>{{ currentPolicy !== null && currentPolicy.version !== null ? `v${currentPolicy.version}` : '未配置' }}</dd>
-            </div>
-            <div>
-              <dt>工作日倍率</dt>
-              <dd class="mono">{{ currentPolicy?.multiplier || '—' }}</dd>
-            </div>
-            <div>
-              <dt>法定节假日倍率</dt>
-              <dd class="mono">{{ currentPolicy?.statutoryHolidayMultiplier || '—' }}</dd>
-            </div>
-            <div>
-              <dt>补偿方式</dt>
-              <dd>
-                {{ currentPolicy === null ? '—' : currentPolicy.allowPay ? '允许加班费' : '' }}
-                {{ currentPolicy === null ? '' : currentPolicy.allowTimeoff ? '允许调休' : '' }}
-              </dd>
-            </div>
-          </dl>
+        <div v-if="loading" data-testid="overtime-loading">
+          <LoadingState :rows="6" label="正在加载加班工作台" />
+        </div>
 
-          <p v-if="ledgerRequests.length === 0" class="overtime-workspace__empty" role="status">
-            当前授权范围内暂无可显示的加班申请。
-          </p>
-          <DataTable
-            v-else
-            :columns="LEDGER_REQUEST_COLUMNS"
-            :rows="ledgerRequestRows"
-            :total="ledgerRequestRows.length"
-            :page="1"
-            :page-size="Math.max(1, ledgerRequestRows.length)"
-            row-key="id"
-            data-testid="overtime-ledger-table"
-            empty-title="当前授权范围内暂无可显示的加班申请"
+        <div v-else-if="error !== ''" data-testid="overtime-error">
+          <ErrorState
+            title="加班工作台暂时无法加载"
+            :description="error"
+            :code="errorCode"
+            :request-id="errorRequestId"
+            @retry="load"
           />
-        </section>
+        </div>
 
-        <OvertimePolicyPanel
-          v-if="tab === 'policies' && canManagePolicy"
-          :policies="policies"
-          :can-manage="canManagePolicy"
-          @changed="onPolicyChanged"
-          @error="onActionError"
-        />
-
-        <OvertimeConfirmPanel
-          v-if="tab === 'confirm'"
-          :requests="pendingConfirm"
-          :can-confirm="canConfirm"
-          :policy-configured="hasPolicy"
-          @confirmed="onPolicyChanged"
-          @error="onActionError"
-        />
-
-        <OvertimeTimeoffPanel
-          v-if="tab === 'timeoff'"
-          :timeoff="timeoff"
-          :can-read="canReadTimeoff"
-        />
-
-        <section v-if="tab === 'settlement'" class="overtime-workspace__panel" data-testid="overtime-panel-settlement">
-          <header class="overtime-workspace__panel-header">
-            <div>
-              <h2>结算记录</h2>
-              <p>每条加班只能结算一次：折算加班费或调休。冻结工资期间仅可选择调休。</p>
-            </div>
-            <span class="overtime-workspace__badge">{{ settlements?.total ?? 0 }} 条</span>
-          </header>
-
-          <p v-if="!canSettle" class="overtime-workspace__empty" role="status">当前账号没有加班结算权限。</p>
-          <p v-else-if="frozenRows.length > 0" class="overtime-workspace__freeze" data-testid="overtime-frozen-notice" role="status">
-            该工资期间已冻结：仅可调休，不再计薪。折算加班费动作由服务端返回 409。
+        <template v-else>
+          <p v-if="partial !== ''" class="overtime-workspace__partial" role="status" data-testid="overtime-partial">
+            部分数据暂不可用：{{ partial }}。其余区域仍展示服务端返回的真实数据。
           </p>
 
-          <p v-if="canSettle && (settlements?.items.length ?? 0) === 0" class="overtime-workspace__empty" role="status">
-            暂无已结算记录。
-          </p>
-          <DataTable
-            v-else-if="canSettle"
-            :columns="SETTLEMENT_COLUMNS"
-            :rows="settlementRows"
-            :total="settlementRows.length"
-            :page="1"
-            :page-size="Math.max(1, settlementRows.length)"
-            row-key="settlementId"
-            data-testid="overtime-settlement-table"
-            empty-title="暂无已结算记录"
+          <section
+            v-if="unconfigured"
+            class="state-panel overtime-workspace__unconfigured"
+            data-testid="overtime-unconfigured"
+            role="status"
+          >
+            <h2 class="state-panel__title">尚未配置公司加班规则</h2>
+            <p class="state-panel__body">
+              服务端没有返回任何公司加班规则版本，页面不会套用内置默认值。
+              <template v-if="canManagePolicy">请由有管理权限的账号在“加班规则”页签新建版本。</template>
+              <template v-else>请联系人力资源配置公司加班规则后再申请或确认。</template>
+            </p>
+          </section>
+
+          <NoActiveEmploymentState
+            v-if="tab === 'requests' && selectedEmploymentId === null && !teamView && !hasEmployment"
+            title="当前账号未绑定员工"
+            description="本人加班需要员工任职绑定；管理账号仍可按授权范围查看团队台账与规则。"
           />
 
-          <OvertimeSettlementPanel
-            v-if="canSettle"
-            :requests="confirmedRows"
-            :can-settle="canSettle"
-            @settled="onSettled"
+          <section v-if="tab === 'requests'" class="overtime-workspace__panel" data-testid="overtime-panel-requests">
+            <header class="overtime-workspace__panel-header">
+              <div>
+                <h2>加班台账</h2>
+                <p>按授权范围读取；选择员工可缩小范围。本人范围仅含当前员工，直属范围仅含直接下属，公司范围覆盖全部授权员工。</p>
+              </div>
+              <span class="overtime-workspace__badge">{{ ledgerRequests.length }} 条</span>
+            </header>
+
+            <SearchPanel
+              :model-value="subjectSearchDraft"
+              :defaults="defaultSubjectSearch"
+              :loading="loading"
+              submit-test-id="overtime-subject-submit"
+              reset-test-id="overtime-subject-reset"
+              data-testid="overtime-subject-search"
+              @query="applySubjectSearch"
+              @reset="applySubjectSearch"
+            >
+              <SearchField label="员工" prop="employmentId">
+                <EmployeePicker
+                  v-model="subjectSearchDraft.employmentId"
+                  :as-of="subjectDate"
+                  data-testid="overtime-subject"
+                  label="筛选加班员工"
+                />
+              </SearchField>
+              <span class="overtime-workspace__hint">
+                留空查看授权范围台账；登记、调休与结算仍要求明确员工。
+              </span>
+            </SearchPanel>
+
+            <dl class="overtime-workspace__policy-summary">
+              <div>
+                <dt>当前规则版本</dt>
+                <dd>{{ currentPolicy !== null && currentPolicy.version !== null ? `v${currentPolicy.version}` : '未配置' }}</dd>
+              </div>
+              <div>
+                <dt>工作日倍率</dt>
+                <dd class="mono">{{ currentPolicy?.multiplier || '—' }}</dd>
+              </div>
+              <div>
+                <dt>法定节假日倍率</dt>
+                <dd class="mono">{{ currentPolicy?.statutoryHolidayMultiplier || '—' }}</dd>
+              </div>
+              <div>
+                <dt>补偿方式</dt>
+                <dd>
+                  {{ currentPolicy === null ? '—' : currentPolicy.allowPay ? '允许加班费' : '' }}
+                  {{ currentPolicy === null ? '' : currentPolicy.allowTimeoff ? '允许调休' : '' }}
+                </dd>
+              </div>
+            </dl>
+
+            <p v-if="ledgerRequests.length === 0" class="overtime-workspace__empty" role="status">
+              当前授权范围内暂无可显示的加班申请。
+            </p>
+            <DataTable
+              v-else
+              :columns="LEDGER_REQUEST_COLUMNS"
+              :rows="ledgerRequestRows"
+              :total="ledgerRequestRows.length"
+              :page="1"
+              :page-size="Math.max(1, ledgerRequestRows.length)"
+              row-key="id"
+              data-testid="overtime-ledger-table"
+              empty-title="当前授权范围内暂无可显示的加班申请"
+            />
+          </section>
+
+          <OvertimePolicyPanel
+            v-if="tab === 'policies' && canManagePolicy"
+            :policies="policies"
+            :can-manage="canManagePolicy"
+            @changed="onPolicyChanged"
             @error="onActionError"
           />
-        </section>
-      </template>
-    </template>
 
-    <OvertimeRequestDrawer
-      v-model="drawerOpen"
-      :policy="currentPolicy"
-      :subject-employment-id="selectedEmploymentId"
-      @submitted="onSubmitted"
-    />
-  </div>
+          <OvertimeConfirmPanel
+            v-if="tab === 'confirm'"
+            :requests="pendingConfirm"
+            :can-confirm="session.uiCan('time.overtime', 'approve') && canConfirm"
+            :policy-configured="hasPolicy"
+            @confirmed="onPolicyChanged"
+            @error="onActionError"
+          />
+
+          <OvertimeTimeoffPanel
+            v-if="tab === 'timeoff'"
+            :timeoff="timeoff"
+            :can-read="canReadTimeoff"
+          />
+
+          <section v-if="tab === 'settlement'" class="overtime-workspace__panel" data-testid="overtime-panel-settlement">
+            <header class="overtime-workspace__panel-header">
+              <div>
+                <h2>结算记录</h2>
+                <p>每条加班只能结算一次：折算加班费或调休。冻结工资期间仅可选择调休。</p>
+              </div>
+              <span class="overtime-workspace__badge">{{ settlements?.total ?? 0 }} 条</span>
+            </header>
+
+            <p v-if="!canSettle" class="overtime-workspace__empty" role="status">当前账号没有加班结算权限。</p>
+            <p v-else-if="frozenRows.length > 0" class="overtime-workspace__freeze" data-testid="overtime-frozen-notice" role="status">
+              该工资期间已冻结：仅可调休，不再计薪。折算加班费动作由服务端返回 409。
+            </p>
+
+            <p v-if="canSettle && (settlements?.items.length ?? 0) === 0" class="overtime-workspace__empty" role="status">
+              暂无已结算记录。
+            </p>
+            <DataTable
+              v-else-if="canSettle"
+              :columns="SETTLEMENT_COLUMNS"
+              :rows="settlementRows"
+              :total="settlementRows.length"
+              :page="1"
+              :page-size="Math.max(1, settlementRows.length)"
+              row-key="settlementId"
+              data-testid="overtime-settlement-table"
+              empty-title="暂无已结算记录"
+            />
+
+            <OvertimeSettlementPanel
+              v-if="canSettle"
+              :requests="confirmedRows"
+              :can-settle="session.uiCan('time.overtime', 'update') && canSettle"
+              @settled="onSettled"
+              @error="onActionError"
+            />
+          </section>
+        </template>
+      </template>
+
+      <OvertimeRequestDrawer
+        v-model="drawerOpen"
+        :policy="currentPolicy"
+        :subject-employment-id="selectedEmploymentId"
+        @submitted="onSubmitted"
+      />
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

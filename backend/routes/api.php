@@ -218,6 +218,13 @@ Route::middleware(['auth.session', 'csrf.header'])->group(function (): void {
     Route::delete('/system/pages/{pageCode}', [PageAdminController::class, 'destroy'])->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.page.delete,COMPANY'])->name('system.pages.destroy');
     Route::get('/system/registered-resources', [RegisteredResourceController::class, 'index'])->middleware(['mfa.enrolled', 'capability:iam.page.read,COMPANY'])->name('system.registered-resources.index');
 
+    Route::get('/system/pages/{pageCode}/ui-permissions', [PermissionAdminController::class, 'pageUiPermissions'])
+        ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
+        ->name('system.pages.ui_permissions.show');
+    Route::put('/system/pages/{pageCode}/ui-permissions', [PermissionAdminController::class, 'replacePageUiPermissions'])
+        ->middleware(['mfa.enrolled', 'mfa.step-up', 'capability:iam.permission.read,COMPANY', 'capability:iam.page.bind-permission,COMPANY'])
+        ->name('system.pages.ui_permissions.replace');
+
     Route::get('/system/pages/{pageCode}/permissions', [PermissionAdminController::class, 'pagePermissions'])
         ->middleware(['mfa.enrolled', 'capability:iam.permission.read,COMPANY'])
         ->name('system.pages.permissions.show');

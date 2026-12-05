@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_hash": "d0aaacef1124d28e18ff3273ab3d40ec50d65ba2892e43e4a32c7ab227e680d9",
+  "source_hash": "7d68c2b71b334db0462d19abe098120d98e68ef232f325ca0d9f76ed4f0fbfb0",
   "rows": [
     {
       "permission_key": "time.attendance",
@@ -164,6 +164,26 @@
     },
     {
       "permission_key": "people.contract",
+      "operation_key": "create_template",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "新建合同模板",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "publish_template",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "发布合同模板",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
       "operation_key": "read",
       "page_code": "hr-contracts",
       "kind": "RESOURCE",
@@ -274,6 +294,26 @@
     },
     {
       "permission_key": "people.employee",
+      "operation_key": "export",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "导出员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "import",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "导入员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
       "operation_key": "read",
       "page_code": "hr-employees",
       "kind": "RESOURCE",
@@ -364,6 +404,16 @@
     },
     {
       "permission_key": "people.position",
+      "operation_key": "import",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "导入岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "people.position",
       "operation_key": "read",
       "page_code": "hr-positions",
       "kind": "RESOURCE",
@@ -404,6 +454,16 @@
     },
     {
       "permission_key": "time.leave",
+      "operation_key": "delete",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "撤回或销假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "time.leave",
       "operation_key": "read",
       "page_code": "leave",
       "kind": "TAB",
@@ -439,6 +499,16 @@
       "kind": "RESOURCE",
       "label_zh": "公告管理",
       "operation_label_zh": "新建公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "delete",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "移入回收站",
       "responsibility_zh": "管理公告的发布和归档",
       "sort_order": 180
     },
@@ -774,6 +844,16 @@
     },
     {
       "permission_key": "platform.system-permissions",
+      "operation_key": "activate",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "恢复权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
       "operation_key": "create",
       "page_code": "system-permissions",
       "kind": "TAB",
@@ -789,6 +869,16 @@
       "kind": "TAB",
       "label_zh": "权限管理",
       "operation_label_zh": "停用权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "delete",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "删除权限草稿",
       "responsibility_zh": "维护后端权限目录",
       "sort_order": 210
     },

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Authorization;
 
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
 
@@ -68,6 +70,189 @@ final class RolePageAssignmentCatalog
         return $pages;
     }
 
+    /**
+     * Code-owned UI operation preset for each role. An empty list means the
+     * role receives no UI business-operation grant beyond explicit page entry.
+     *
+     * Presets are selected from the active, database-published catalog. This
+     * method never manufactures a definition that the current publication has
+     * not activated, so a newly DRAFT page cannot produce a foreign-key error.
+     *
+     * @return array<string, list<array{permission_key: string, operations: list<string>}>>
+     */
+    public function uiPermissionsForRole(string $code): array
+    {
+        $code = strtoupper($code);
+
+        if ($code === 'SUPER_ADMIN') {
+            return $this->groupedUiRows($this->activeUiDefinitions());
+        }
+
+        $presets = [
+            'SYSTEM_ADMIN' => [
+                'platform.system-pages' => ['read'],
+                'platform.system-permissions' => ['read'],
+                'platform.system-roles' => ['read'],
+                'platform.system-users' => ['read'],
+                'platform.audit' => ['read'],
+            ],
+            'HR_ADMIN' => [
+                'people.employee' => ['read'],
+                'people.employee.detail' => ['read'],
+                'people.department' => ['read'],
+                'people.position' => ['read'],
+                'people.movement' => ['read'],
+                'people.contract' => ['read'],
+                'people.contract.detail' => ['read'],
+                'time.attendance' => ['read'],
+                'time.leave' => ['read'],
+                'time.overtime' => ['read'],
+                'time.travel' => ['read'],
+                'talent.performance' => ['read'],
+                'talent.recruitment' => ['read'],
+                'talent.training' => ['read'],
+                'payroll.run' => ['read'],
+                'payroll.run.detail' => ['read'],
+                'benefits.plan' => ['read'],
+                'platform.notice' => ['read'],
+                'platform.workflow' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'HR_SPECIALIST' => [
+                'people.employee' => ['read'],
+                'people.employee.detail' => ['read'],
+                'people.department' => ['read'],
+                'time.attendance' => ['read'],
+                'time.leave' => ['read'],
+                'time.overtime' => ['read'],
+                'time.travel' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'ONBOARDING_CLERK' => [
+                'people.employee' => ['read'],
+                'people.employee.detail' => ['read'],
+                'platform.workflow' => ['read'],
+            ],
+            'RECRUITER' => [
+                'talent.recruitment' => ['read'],
+                'reporting.report' => ['read'],
+                'platform.workflow' => ['read'],
+            ],
+            'PAYROLL_SPECIALIST' => [
+                'payroll.run' => ['read'],
+                'payroll.run.detail' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'ATTENDANCE_SPECIALIST' => [
+                'time.attendance' => ['read'],
+                'time.leave' => ['read'],
+                'time.overtime' => ['read'],
+                'time.travel' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'LINE_MANAGER' => [
+                'people.employee' => ['read'],
+                'people.employee.detail' => ['read'],
+                'time.attendance' => ['read'],
+                'time.leave' => ['read'],
+                'time.overtime' => ['read'],
+                'time.travel' => ['read'],
+                'talent.performance' => ['read'],
+                'platform.workflow' => ['read'],
+            ],
+            'AUDITOR' => [
+                'platform.audit' => ['read'],
+                'platform.system-pages' => ['read'],
+                'platform.workflow' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'TRAINING_ADMIN' => [
+                'talent.training' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'BENEFITS_ADMIN' => [
+                'benefits.plan' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'REPORT_VIEWER' => [
+                'reporting.report' => ['read'],
+            ],
+        ];
+
+        $chosen = $presets[$code] ?? [];
+        $available = [];
+
+        foreach ($this->activeUiDefinitions() as $definition) {
+            $available[(string) $definition->permission_key][(string) $definition->operation_key] = true;
+        }
+
+        $rows = [];
+        foreach ($chosen as $permissionKey => $operations) {
+            if (! isset($available[$permissionKey])) {
+                continue;
+            }
+
+            $selected = array_values(array_filter(
+                $operations,
+                static fn (string $operation): bool => isset($available[$permissionKey][$operation]),
+            ));
+            sort($selected);
+
+            if ($selected !== []) {
+                $rows[] = ['permission_key' => $permissionKey, 'operations' => $selected];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return list<IamUiPermission>
+     */
+    private function activeUiDefinitions(): array
+    {
+        $activePageCodes = array_fill_keys(
+            IamPage::query()
+                ->where('state', 'ACTIVE')
+                ->where('node_type', '!=', 'DIRECTORY')
+                ->pluck('page_code')
+                ->map(static fn (mixed $pageCode): string => (string) $pageCode)
+                ->all(),
+            true,
+        );
+
+        return IamUiPermission::query()
+            ->where('state', 'ACTIVE')
+            ->whereIn('page_code', array_keys($activePageCodes))
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * @param  list<IamUiPermission>  $definitions
+     * @return array<string, list<array{permission_key: string, operations: list<string>}>>
+     */
+    private function groupedUiRows(array $definitions): array
+    {
+        $grouped = [];
+
+        foreach ($definitions as $definition) {
+            $grouped[(string) $definition->permission_key][] = (string) $definition->operation_key;
+        }
+
+        $rows = [];
+        foreach ($grouped as $permissionKey => $operations) {
+            $operations = array_values(array_unique($operations));
+            sort($operations);
+            $rows[] = ['permission_key' => (string) $permissionKey, 'operations' => $operations];
+        }
+
+        usort($rows, static fn (array $left, array $right): int => $left['permission_key'] <=> $right['permission_key']);
+
+        return $rows;
+    }
     /**
      * @return list<string>
      */

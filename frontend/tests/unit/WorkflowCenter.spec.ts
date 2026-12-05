@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import WorkflowCenterPage from '@/modules/platform/pages/WorkflowCenterPage.vue'
 import WorkflowCaseDetailPage from '@/modules/platform/workflow/pages/WorkflowCaseDetailPage.vue'
 import {
@@ -33,6 +34,7 @@ function useCapabilities(capabilities: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.workflow', page_code: 'platform.workflow', operations: ["read","create","update","approve","review"] }]
 }
 
 function testRouter() {
@@ -57,7 +59,7 @@ async function mountPage(
   await router.isReady()
   return mount(component, {
     global: {
-      plugins: [ElementPlus, router],
+      components: { UiPermissionGate }, plugins: [ElementPlus, router],
       stubs: {
         teleport: true,
         'el-select': true,

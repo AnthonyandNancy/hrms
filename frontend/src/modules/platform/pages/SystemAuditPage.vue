@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
@@ -237,230 +238,232 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageShell
-    data-testid="system-audit-page"
-    title="日志审计与运维"
-    description="查阅登录与授权安全事件，按操作人、动作、结果与日期在服务端筛选；导出只包含白名单字段，并记录敏感访问。"
-  >
-    <template #actions>
-      <el-button plain :disabled="loading" @click="loadEvents">刷新</el-button>
-      <el-button
-        v-if="canRead"
-        type="primary"
-        plain
-        :loading="exporting"
-        data-testid="audit-export"
-        @click="exportEvents"
-      >
-        导出安全审计
-      </el-button>
-    </template>
-
-    <section v-if="!canRead" class="panel" data-testid="audit-forbidden">
-      <div class="panel__body">
-        <h2 class="panel__title">无权查看审计日志</h2>
-        <p class="muted">审计日志包含敏感安全证据，仅授权审计人员可查看。如需访问，请提交授权申请。</p>
-      </div>
-    </section>
-
-    <template v-else>
-      <AuditHealthPanel />
-
-      <section class="panel" data-testid="audit-filters">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">事件筛选</h2>
-            <p class="panel__subtitle">筛选在服务端执行，作用于全部审计记录，而不是当前页。</p>
-          </div>
-          <el-button text @click="resetFilters">清除筛选</el-button>
-        </div>
-        <SearchPanel
-          :model-value="filters"
-          :defaults="{ actor: '', action: '', result: '', from: '', to: '' }"
-          :whitelist="['actor', 'action', 'result', 'from', 'to']"
-          :loading="loading"
-          class="audit-filters"
-          aria-label="审计事件筛选"
-          submit-test-id="audit-filter-apply"
-          @query="applyFilters"
-          @reset="resetFilters"
+  <UiPermissionGate permission-key="platform.audit" operation="read">
+    <PageShell
+      data-testid="system-audit-page"
+      title="日志审计与运维"
+      description="查阅登录与授权安全事件，按操作人、动作、结果与日期在服务端筛选；导出只包含白名单字段，并记录敏感访问。"
+    >
+      <template #actions>
+        <el-button plain :disabled="loading" @click="loadEvents">刷新</el-button>
+        <el-button
+          v-if="session.uiCan('platform.audit', 'export') && canRead"
+          type="primary"
+          plain
+          :loading="exporting"
+          data-testid="audit-export"
+          @click="exportEvents"
         >
-          <SearchField label="操作人编号" prop="actor">
-            <el-input v-model="filters.actor" data-testid="audit-filter-actor" placeholder="例如 15" clearable />
-          </SearchField>
-          <SearchField label="动作代码" prop="action">
-            <el-input v-model="filters.action" data-testid="audit-filter-action" placeholder="例如 login" clearable />
-          </SearchField>
-          <SearchField label="结果" prop="result">
-            <div class="audit-result-chips" role="group" aria-label="按结果筛选">
-              <el-button
-                v-for="option in RESULT_FILTERS"
-                :key="option.value"
-                size="small"
-                class="audit-result-chip"
-                :class="{ 'audit-result-chip--active': filters.result === option.value }"
-                :type="filters.result === option.value ? 'primary' : 'default'"
-                :aria-pressed="filters.result === option.value"
-                :data-testid="`audit-filter-result-${option.value || 'all'}`"
-                @click="filters.result = option.value"
-              >
-                {{ option.label }}
+          导出安全审计
+        </el-button>
+      </template>
+
+      <section v-if="!canRead" class="panel" data-testid="audit-forbidden">
+        <div class="panel__body">
+          <h2 class="panel__title">无权查看审计日志</h2>
+          <p class="muted">审计日志包含敏感安全证据，仅授权审计人员可查看。如需访问，请提交授权申请。</p>
+        </div>
+      </section>
+
+      <template v-else>
+        <AuditHealthPanel />
+
+        <section class="panel" data-testid="audit-filters">
+          <div class="panel__header">
+            <div>
+              <h2 class="panel__title">事件筛选</h2>
+              <p class="panel__subtitle">筛选在服务端执行，作用于全部审计记录，而不是当前页。</p>
+            </div>
+            <el-button text @click="resetFilters">清除筛选</el-button>
+          </div>
+          <SearchPanel
+            :model-value="filters"
+            :defaults="{ actor: '', action: '', result: '', from: '', to: '' }"
+            :whitelist="['actor', 'action', 'result', 'from', 'to']"
+            :loading="loading"
+            class="audit-filters"
+            aria-label="审计事件筛选"
+            submit-test-id="audit-filter-apply"
+            @query="applyFilters"
+            @reset="resetFilters"
+          >
+            <SearchField label="操作人编号" prop="actor">
+              <el-input v-model="filters.actor" data-testid="audit-filter-actor" placeholder="例如 15" clearable />
+            </SearchField>
+            <SearchField label="动作代码" prop="action">
+              <el-input v-model="filters.action" data-testid="audit-filter-action" placeholder="例如 login" clearable />
+            </SearchField>
+            <SearchField label="结果" prop="result">
+              <div class="audit-result-chips" role="group" aria-label="按结果筛选">
+                <el-button
+                  v-for="option in RESULT_FILTERS"
+                  :key="option.value"
+                  size="small"
+                  class="audit-result-chip"
+                  :class="{ 'audit-result-chip--active': filters.result === option.value }"
+                  :type="filters.result === option.value ? 'primary' : 'default'"
+                  :aria-pressed="filters.result === option.value"
+                  :data-testid="`audit-filter-result-${option.value || 'all'}`"
+                  @click="filters.result = option.value"
+                >
+                  {{ option.label }}
+                </el-button>
+              </div>
+            </SearchField>
+            <SearchField label="开始日期" prop="from">
+              <BusinessDatePicker v-model="filters.from" data-testid="audit-filter-from" placeholder="开始日期" />
+            </SearchField>
+            <SearchField label="结束日期" prop="to">
+              <BusinessDatePicker v-model="filters.to" data-testid="audit-filter-to" placeholder="结束日期" />
+            </SearchField>
+          </SearchPanel>
+        </section>
+
+        <p v-if="exportMessage" class="inline-success" data-testid="audit-export-message">{{ exportMessage }}</p>
+        <p v-if="exportError" class="inline-error" role="alert" data-testid="audit-export-error">{{ exportError }}</p>
+
+        <section v-if="loading" class="panel" data-testid="audit-loading">
+          <div class="panel__body">
+            <el-skeleton :rows="5" animated />
+            <span class="visually-hidden">正在加载审计日志</span>
+          </div>
+        </section>
+
+        <section v-else-if="loadError !== null && isForbidden(loadError)" class="panel" data-testid="audit-forbidden">
+          <div class="panel__body">
+            <h2 class="panel__title">审计日志不可查看</h2>
+            <p class="muted">当前账号没有审计读取权限。审计权限与普通系统管理权限分离，请联系安全管理员。</p>
+          </div>
+        </section>
+
+        <section v-else-if="loadError !== null" class="panel" data-testid="audit-error">
+          <div class="panel__body">
+            <h2 class="panel__title">审计日志加载失败</h2>
+            <p class="muted">{{ platformErrorCopy(loadError) }}</p>
+            <p v-if="errorRequestId" class="muted small">问题反馈编号：<span class="mono">{{ errorRequestId }}</span></p>
+            <el-button type="primary" plain @click="loadEvents">重试</el-button>
+          </div>
+        </section>
+
+        <section v-else-if="isEmpty" class="panel" data-testid="audit-empty">
+          <div class="panel__body">
+            <h2 class="panel__title">{{ emptyTitle }}</h2>
+            <p class="muted">调整操作人、动作、结果或日期后重新筛选。</p>
+          </div>
+        </section>
+
+        <section v-else class="panel">
+          <div class="panel__header">
+            <div>
+              <h2 class="panel__title">安全审计事件</h2>
+              <p class="panel__subtitle">服务端匹配 {{ total }} 条记录；当前页 {{ events.length }} 条。</p>
+            </div>
+          </div>
+          <DataTable
+            :columns="columns"
+            :rows="rows as unknown as Array<Record<string, unknown>>"
+            :total="total"
+            :page="page"
+            :page-size="pageSize"
+            :loading="loading"
+            row-key="id"
+            :row-test-id="(row) => `audit-row-${row.id}`"
+            data-testid="audit-table"
+            empty-title="当前筛选下没有审计事件"
+            @update:page="changePage"
+            @update:page-size="changePageSize"
+          >
+            <template #cell-timeLabel="{ row }">
+              <span class="mono">{{ row.timeLabel }}</span>
+            </template>
+            <template #cell-resultLabel="{ row }">
+              <span class="plain-chip" :class="row.resultTone as string">{{ row.resultLabel }}</span>
+            </template>
+            <template #cell-requestLabel="{ row }">
+              <span class="mono">{{ row.requestLabel }}</span>
+            </template>
+            <template #cell-actions="{ row }">
+              <el-button text size="small" @click="inspect(events.find((entry) => entry.id === row.id) ?? (row as unknown as AuthEvent))">
+                查看明细
               </el-button>
+            </template>
+          </DataTable>
+        </section>
+
+        <section v-if="canImport" class="panel" data-testid="import-history">
+          <div class="panel__header">
+            <div>
+              <h2 class="panel__title">导入批次历史</h2>
+              <p class="panel__subtitle">来自版本化导入平台的真实任务及逐行结果汇总；预览阶段不写业务数据。</p>
             </div>
-          </SearchField>
-          <SearchField label="开始日期" prop="from">
-            <BusinessDatePicker v-model="filters.from" data-testid="audit-filter-from" placeholder="开始日期" />
-          </SearchField>
-          <SearchField label="结束日期" prop="to">
-            <BusinessDatePicker v-model="filters.to" data-testid="audit-filter-to" placeholder="结束日期" />
-          </SearchField>
-        </SearchPanel>
-      </section>
-
-      <p v-if="exportMessage" class="inline-success" data-testid="audit-export-message">{{ exportMessage }}</p>
-      <p v-if="exportError" class="inline-error" role="alert" data-testid="audit-export-error">{{ exportError }}</p>
-
-      <section v-if="loading" class="panel" data-testid="audit-loading">
-        <div class="panel__body">
-          <el-skeleton :rows="5" animated />
-          <span class="visually-hidden">正在加载审计日志</span>
-        </div>
-      </section>
-
-      <section v-else-if="loadError !== null && isForbidden(loadError)" class="panel" data-testid="audit-forbidden">
-        <div class="panel__body">
-          <h2 class="panel__title">审计日志不可查看</h2>
-          <p class="muted">当前账号没有审计读取权限。审计权限与普通系统管理权限分离，请联系安全管理员。</p>
-        </div>
-      </section>
-
-      <section v-else-if="loadError !== null" class="panel" data-testid="audit-error">
-        <div class="panel__body">
-          <h2 class="panel__title">审计日志加载失败</h2>
-          <p class="muted">{{ platformErrorCopy(loadError) }}</p>
-          <p v-if="errorRequestId" class="muted small">问题反馈编号：<span class="mono">{{ errorRequestId }}</span></p>
-          <el-button type="primary" plain @click="loadEvents">重试</el-button>
-        </div>
-      </section>
-
-      <section v-else-if="isEmpty" class="panel" data-testid="audit-empty">
-        <div class="panel__body">
-          <h2 class="panel__title">{{ emptyTitle }}</h2>
-          <p class="muted">调整操作人、动作、结果或日期后重新筛选。</p>
-        </div>
-      </section>
-
-      <section v-else class="panel">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">安全审计事件</h2>
-            <p class="panel__subtitle">服务端匹配 {{ total }} 条记录；当前页 {{ events.length }} 条。</p>
+            <el-button plain :disabled="importLoading" @click="loadImportHistory">刷新导入历史</el-button>
           </div>
-        </div>
-        <DataTable
-          :columns="columns"
-          :rows="rows as unknown as Array<Record<string, unknown>>"
-          :total="total"
-          :page="page"
-          :page-size="pageSize"
-          :loading="loading"
-          row-key="id"
-          :row-test-id="(row) => `audit-row-${row.id}`"
-          data-testid="audit-table"
-          empty-title="当前筛选下没有审计事件"
-          @update:page="changePage"
-          @update:page-size="changePageSize"
-        >
-          <template #cell-timeLabel="{ row }">
-            <span class="mono">{{ row.timeLabel }}</span>
-          </template>
-          <template #cell-resultLabel="{ row }">
-            <span class="plain-chip" :class="row.resultTone as string">{{ row.resultLabel }}</span>
-          </template>
-          <template #cell-requestLabel="{ row }">
-            <span class="mono">{{ row.requestLabel }}</span>
-          </template>
-          <template #cell-actions="{ row }">
-            <el-button text size="small" @click="inspect(events.find((entry) => entry.id === row.id) ?? (row as unknown as AuthEvent))">
-              查看明细
-            </el-button>
-          </template>
-        </DataTable>
-      </section>
 
-      <section v-if="canImport" class="panel" data-testid="import-history">
-        <div class="panel__header">
-          <div>
-            <h2 class="panel__title">导入批次历史</h2>
-            <p class="panel__subtitle">来自版本化导入平台的真实任务及逐行结果汇总；预览阶段不写业务数据。</p>
+          <p v-if="importError" class="muted" role="alert">{{ platformErrorCopy(importError) }}</p>
+          <DataTable
+            v-if="!importError"
+            :columns="importColumns"
+            :rows="importDisplayRows"
+            :total="importTotal"
+            :page="importPage"
+            :page-size="importPageSize"
+            :loading="importLoading"
+            row-key="id"
+            :row-test-id="(row) => `import-history-${row.id}`"
+            data-testid="import-history-table"
+            empty-title="暂无导入批次"
+            @update:page="changeImportPage"
+            @update:page-size="changeImportPageSize"
+          >
+            <template #cell-statusLabel="{ row }">
+              <el-tag size="small" :type="importStatusTone(String(row.status))">
+                {{ row.statusLabel }}
+              </el-tag>
+            </template>
+            <template #cell-id="{ row }">
+              <RouterLink :to="`/system/audit?import=${row.id}`" class="mono">#{{ row.id }}</RouterLink>
+            </template>
+          </DataTable>
+        </section>
+
+        <FormDialog
+          :model-value="selected !== null"
+          title="审计事件明细"
+          size="md"
+          data-testid="audit-detail-dialog"
+          confirm-text="关闭"
+          @update:model-value="selected = null"
+          @confirm="selected = null"
+        >
+          <div v-if="selected !== null" class="audit-detail">
+            <el-descriptions :column="1" border>
+              <el-descriptions-item label="发生时间">{{ formatDateTimeInTimezone(selected.occurredAt) }}</el-descriptions-item>
+              <el-descriptions-item label="操作人">
+                {{ selected.actorUserId === null ? '系统' : `用户 ${selected.actorUserId}` }}
+              </el-descriptions-item>
+              <el-descriptions-item label="动作">{{ authEventLabel(selected.eventType) }}</el-descriptions-item>
+              <el-descriptions-item label="资源">{{ authEventResource(selected.eventType) }}</el-descriptions-item>
+              <el-descriptions-item label="结果">{{ authResultLabel(selected.result) }}</el-descriptions-item>
+              <el-descriptions-item label="请求编号">
+                <span class="mono" data-testid="audit-detail-request-id">{{ selected.requestId ?? '—' }}</span>
+              </el-descriptions-item>
+              <el-descriptions-item label="事件代码">
+                <span class="mono" data-testid="audit-detail-event-code">{{ selected.eventType }}</span>
+              </el-descriptions-item>
+            </el-descriptions>
+            <h3 class="panel__title">上下文</h3>
+            <dl v-if="selectedMetadata.length > 0" class="audit-metadata">
+              <div v-for="entry in selectedMetadata" :key="entry.label">
+                <dt>{{ entry.label }}</dt>
+                <dd>{{ entry.value }}</dd>
+              </div>
+            </dl>
+            <p v-else class="muted">该事件没有可展示的上下文字段。</p>
           </div>
-          <el-button plain :disabled="importLoading" @click="loadImportHistory">刷新导入历史</el-button>
-        </div>
-
-        <p v-if="importError" class="muted" role="alert">{{ platformErrorCopy(importError) }}</p>
-        <DataTable
-          v-if="!importError"
-          :columns="importColumns"
-          :rows="importDisplayRows"
-          :total="importTotal"
-          :page="importPage"
-          :page-size="importPageSize"
-          :loading="importLoading"
-          row-key="id"
-          :row-test-id="(row) => `import-history-${row.id}`"
-          data-testid="import-history-table"
-          empty-title="暂无导入批次"
-          @update:page="changeImportPage"
-          @update:page-size="changeImportPageSize"
-        >
-          <template #cell-statusLabel="{ row }">
-            <el-tag size="small" :type="importStatusTone(String(row.status))">
-              {{ row.statusLabel }}
-            </el-tag>
-          </template>
-          <template #cell-id="{ row }">
-            <RouterLink :to="`/system/audit?import=${row.id}`" class="mono">#{{ row.id }}</RouterLink>
-          </template>
-        </DataTable>
-      </section>
-
-      <FormDialog
-        :model-value="selected !== null"
-        title="审计事件明细"
-        size="md"
-        data-testid="audit-detail-dialog"
-        confirm-text="关闭"
-        @update:model-value="selected = null"
-        @confirm="selected = null"
-      >
-        <div v-if="selected !== null" class="audit-detail">
-          <el-descriptions :column="1" border>
-            <el-descriptions-item label="发生时间">{{ formatDateTimeInTimezone(selected.occurredAt) }}</el-descriptions-item>
-            <el-descriptions-item label="操作人">
-              {{ selected.actorUserId === null ? '系统' : `用户 ${selected.actorUserId}` }}
-            </el-descriptions-item>
-            <el-descriptions-item label="动作">{{ authEventLabel(selected.eventType) }}</el-descriptions-item>
-            <el-descriptions-item label="资源">{{ authEventResource(selected.eventType) }}</el-descriptions-item>
-            <el-descriptions-item label="结果">{{ authResultLabel(selected.result) }}</el-descriptions-item>
-            <el-descriptions-item label="请求编号">
-              <span class="mono" data-testid="audit-detail-request-id">{{ selected.requestId ?? '—' }}</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="事件代码">
-              <span class="mono" data-testid="audit-detail-event-code">{{ selected.eventType }}</span>
-            </el-descriptions-item>
-          </el-descriptions>
-          <h3 class="panel__title">上下文</h3>
-          <dl v-if="selectedMetadata.length > 0" class="audit-metadata">
-            <div v-for="entry in selectedMetadata" :key="entry.label">
-              <dt>{{ entry.label }}</dt>
-              <dd>{{ entry.value }}</dd>
-            </div>
-          </dl>
-          <p v-else class="muted">该事件没有可展示的上下文字段。</p>
-        </div>
-      </FormDialog>
-    </template>
-  </PageShell>
+        </FormDialog>
+      </template>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

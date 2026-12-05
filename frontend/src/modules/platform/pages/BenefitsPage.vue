@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -789,408 +790,410 @@ onMounted(() => {
 </script>
 
 <template>
-  <PageShell
-    data-testid="benefits-page"
-    title="社保公积金与福利"
-    description="法定参数、福利方案、员工参保与月度缴费台账在同一工作区维护；参数只有一个事实源，金额以整数分展示，费率以服务端定点小数列展示。"
-  >
-    <template #actions>
-      <el-button plain :disabled="loading" @click="refreshCurrentTab">刷新</el-button>
-    </template>
+  <UiPermissionGate permission-key="benefits.plan" operation="read">
+    <PageShell
+      data-testid="benefits-page"
+      title="社保公积金与福利"
+      description="法定参数、福利方案、员工参保与月度缴费台账在同一工作区维护；参数只有一个事实源，金额以整数分展示，费率以服务端定点小数列展示。"
+    >
+      <template #actions>
+        <el-button plain :disabled="loading" @click="refreshCurrentTab">刷新</el-button>
+      </template>
 
-    <section v-if="!canRead" class="panel" data-testid="benefit-forbidden">
-      <div class="panel__body">
-        <h2 class="panel__title">无权查看社保公积金与福利</h2>
-        <p class="muted">当前账号没有福利查看权限。请联系系统管理员授予福利查看能力。</p>
-      </div>
-    </section>
-
-    <template v-else>
-      <el-tabs
-        :model-value="currentTab"
-        data-testid="benefits-tabs"
-        class="benefits-tabs"
-        @tab-change="selectTab"
-        @tab-click="selectTab"
-      >
-        <el-tab-pane
-          v-for="tab in visibleTabs"
-          :key="tab.name"
-          :name="tab.name"
-        >
-          <template #label>
-            <span :data-testid="`benefits-tab-${tab.name}`">{{ tab.label }}</span>
-          </template>
-        </el-tab-pane>
-      </el-tabs>
-
-      <p v-if="partial && currentTab === 'plans'" class="inline-warning" data-testid="benefit-partial">
-        {{ partialReason }}
-      </p>
-
-      <StatutoryParametersPanel v-if="currentTab === 'statutory'" />
+      <section v-if="!canRead" class="panel" data-testid="benefit-forbidden">
+        <div class="panel__body">
+          <h2 class="panel__title">无权查看社保公积金与福利</h2>
+          <p class="muted">当前账号没有福利查看权限。请联系系统管理员授予福利查看能力。</p>
+        </div>
+      </section>
 
       <template v-else>
-        <p v-if="!canManage" class="inline-info" data-testid="benefit-readonly">
-          当前为只读视图。福利方案与参保维护需要福利管理权限；法定参数维护需要薪资参数管理权限。
+        <el-tabs
+          :model-value="currentTab"
+          data-testid="benefits-tabs"
+          class="benefits-tabs"
+          @tab-change="selectTab"
+          @tab-click="selectTab"
+        >
+          <el-tab-pane
+            v-for="tab in visibleTabs"
+            :key="tab.name"
+            :name="tab.name"
+          >
+            <template #label>
+              <span :data-testid="`benefits-tab-${tab.name}`">{{ tab.label }}</span>
+            </template>
+          </el-tab-pane>
+        </el-tabs>
+
+        <p v-if="partial && currentTab === 'plans'" class="inline-warning" data-testid="benefit-partial">
+          {{ partialReason }}
         </p>
 
-        <template v-if="currentTab === 'plans'">
-          <section v-if="tabLoading('plans')" class="panel" data-testid="benefit-loading">
-            <div class="panel__body">
-              <el-skeleton :rows="6" animated />
-              <span class="visually-hidden">正在加载福利方案</span>
-            </div>
-          </section>
-
-          <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
-            <div class="panel__body">
-              <h2 class="panel__title">福利方案不可查看</h2>
-              <p class="muted">服务端拒绝了本次读取。可能尚未配置方案，或账号的数据范围不包含这些记录。</p>
-            </div>
-          </section>
-
-          <section v-else-if="tabError" class="panel" data-testid="benefit-error">
-            <div class="panel__body">
-              <h2 class="panel__title">福利方案加载失败</h2>
-              <p class="muted">{{ platformErrorCopy(tabError) }}</p>
-              <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
-              <el-button type="primary" plain @click="retry">重试</el-button>
-            </div>
-          </section>
-
-          <template v-else>
-            <section v-if="tabEmpty" class="panel" data-testid="benefit-empty">
-              <div class="panel__body">
-                <h2 class="panel__title">尚未配置福利方案</h2>
-                <p class="muted">
-                  服务端当前没有可展示的福利方案。
-                  <template v-if="canManage">可在下方创建第一个方案版本。</template>
-                </p>
-              </div>
-            </section>
-
-            <section v-else class="panel" data-testid="benefit-plans-panel">
-              <div class="panel__header">
-                <div>
-                  <h2 class="panel__title">福利方案版本</h2>
-                  <p class="panel__subtitle">按生效日追加版本，历史版本保留；比例显示为服务端定点小数的百分比等值，不复制法定参数。</p>
-                </div>
-                <span class="muted small">{{ plans.length }} 个方案版本</span>
-              </div>
-              <DataTable
-                :columns="planColumns"
-                :rows="planRows as unknown as Array<Record<string, unknown>>"
-                :total="planRows.length"
-                :page="1"
-                :page-size="100"
-                row-key="id"
-                data-testid="benefit-plan-table"
-                empty-title="当前没有福利方案"
-                :row-test-id="(row) => `benefit-plan-row-${String(row.id)}`"
-              >
-                <template #cell-employerPercent="{ row }">
-                  <span class="mono">{{ row.employerPercent }}</span>
-                </template>
-                <template #cell-employeePercent="{ row }">
-                  <span class="mono">{{ row.employeePercent }}</span>
-                </template>
-                <template #cell-enrollmentCount="{ row }">
-                  <span v-if="row.enrollmentCount !== undefined" data-testid="benefit-enrollment-count">{{ row.enrollmentCount }} 人</span>
-                  <span v-else class="muted">—</span>
-                </template>
-              </DataTable>
-              <p v-if="enrollmentCountsTruncated" class="muted small statutory-hint" data-testid="benefit-enrollment-count-truncated">
-                参保人数按前 {{ enrollments.length }} 条记录聚合，超出分页范围的记录未计入。
-              </p>
-            </section>
-
-            <div v-if="canManage" class="benefit-editor-entry">
-              <el-button type="primary" data-testid="benefit-plan-create" @click="planEditorOpen = true">新增方案版本</el-button>
-            </div>
-          </template>
-        </template>
-
-        <template v-else-if="currentTab === 'enrollments'">
-          <section v-if="tabLoading('enrollments')" class="panel" data-testid="benefit-enrollment-loading">
-            <div class="panel__body">
-              <el-skeleton :rows="6" animated />
-              <span class="visually-hidden">正在加载参保登记</span>
-            </div>
-          </section>
-
-          <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
-            <div class="panel__body">
-              <h2 class="panel__title">参保登记不可查看</h2>
-              <p class="muted">服务端拒绝了本次读取。参保记录按公司范围授权。</p>
-            </div>
-          </section>
-
-          <section v-else-if="tabError" class="panel" data-testid="benefit-error">
-            <div class="panel__body">
-              <h2 class="panel__title">参保登记加载失败</h2>
-              <p class="muted">{{ platformErrorCopy(tabError) }}</p>
-              <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
-              <el-button type="primary" plain @click="retry">重试</el-button>
-            </div>
-          </section>
-
-          <template v-else>
-            <section v-if="tabEmpty" class="panel" data-testid="benefit-enrollment-empty">
-              <div class="panel__body">
-                <h2 class="panel__title">尚无员工参保登记</h2>
-                <p class="muted">员工参保记录来自真实福利方案与在职任职；当前服务端没有返回参保版本。</p>
-              </div>
-            </section>
-
-            <section v-else class="panel" data-testid="benefit-enrollments-panel">
-              <div class="panel__header">
-                <div>
-                  <h2 class="panel__title">参保登记</h2>
-                  <p class="panel__subtitle">基数变更按生效日追加版本；员工来自真实任职，缴费金额由服务端按方案比例计算。</p>
-                </div>
-                <span class="muted small">{{ enrollmentTotal }} 条参保记录</span>
-              </div>
-              <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
-              <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
-              <SearchPanel
-                :model-value="enrollmentSearchDraft"
-                :defaults="defaultEnrollmentSearch"
-                submit-test-id="benefit-enrollment-search-submit"
-                reset-test-id="benefit-enrollment-search-reset"
-                class="benefit-filter"
-                @query="queryEnrollmentSearch"
-                @reset="resetEnrollmentSearch"
-              >
-                <SearchField label="按员工筛选" prop="enrollmentFilter">
-                  <el-input
-                    v-model="enrollmentSearchDraft.enrollmentFilter"
-                    data-testid="benefit-enrollment-filter"
-                    clearable
-                    placeholder="输入任职编号、方案编号或名称"
-                  />
-                </SearchField>
-              </SearchPanel>
-              <DataTable
-                :columns="enrollmentColumns"
-                :rows="enrollmentRows as unknown as Array<Record<string, unknown>>"
-                :total="enrollmentRows.length"
-                :page="1"
-                :page-size="100"
-                row-key="id"
-                data-testid="benefit-enrollment-table"
-                empty-title="当前没有参保版本"
-              />
-            </section>
-            <div v-if="canManage" class="benefit-editor-entry">
-              <el-button type="primary" data-testid="benefit-enrollment-create" @click="enrollmentEditorOpen = true">登记参保版本</el-button>
-            </div>
-          </template>
-        </template>
+        <StatutoryParametersPanel v-if="currentTab === 'statutory'" />
 
         <template v-else>
-          <section v-if="tabLoading('transactions')" class="panel" data-testid="benefit-transaction-loading">
-            <div class="panel__body">
-              <el-skeleton :rows="6" animated />
-              <span class="visually-hidden">正在加载缴费台账</span>
-            </div>
-          </section>
+          <p v-if="!canManage" class="inline-info" data-testid="benefit-readonly">
+            当前为只读视图。福利方案与参保维护需要福利管理权限；法定参数维护需要薪资参数管理权限。
+          </p>
 
-          <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
-            <div class="panel__body">
-              <h2 class="panel__title">缴费台账不可查看</h2>
-              <p class="muted">服务端拒绝了本次读取。台账按公司范围授权。</p>
-            </div>
-          </section>
+          <template v-if="currentTab === 'plans'">
+            <section v-if="tabLoading('plans')" class="panel" data-testid="benefit-loading">
+              <div class="panel__body">
+                <el-skeleton :rows="6" animated />
+                <span class="visually-hidden">正在加载福利方案</span>
+              </div>
+            </section>
 
-          <section v-else-if="tabError" class="panel" data-testid="benefit-error">
-            <div class="panel__body">
-              <h2 class="panel__title">缴费台账加载失败</h2>
-              <p class="muted">{{ platformErrorCopy(tabError) }}</p>
-              <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
-              <el-button type="primary" plain @click="retry">重试</el-button>
-            </div>
-          </section>
+            <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
+              <div class="panel__body">
+                <h2 class="panel__title">福利方案不可查看</h2>
+                <p class="muted">服务端拒绝了本次读取。可能尚未配置方案，或账号的数据范围不包含这些记录。</p>
+              </div>
+            </section>
+
+            <section v-else-if="tabError" class="panel" data-testid="benefit-error">
+              <div class="panel__body">
+                <h2 class="panel__title">福利方案加载失败</h2>
+                <p class="muted">{{ platformErrorCopy(tabError) }}</p>
+                <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
+                <el-button type="primary" plain @click="retry">重试</el-button>
+              </div>
+            </section>
+
+            <template v-else>
+              <section v-if="tabEmpty" class="panel" data-testid="benefit-empty">
+                <div class="panel__body">
+                  <h2 class="panel__title">尚未配置福利方案</h2>
+                  <p class="muted">
+                    服务端当前没有可展示的福利方案。
+                    <template v-if="canManage">可在下方创建第一个方案版本。</template>
+                  </p>
+                </div>
+              </section>
+
+              <section v-else class="panel" data-testid="benefit-plans-panel">
+                <div class="panel__header">
+                  <div>
+                    <h2 class="panel__title">福利方案版本</h2>
+                    <p class="panel__subtitle">按生效日追加版本，历史版本保留；比例显示为服务端定点小数的百分比等值，不复制法定参数。</p>
+                  </div>
+                  <span class="muted small">{{ plans.length }} 个方案版本</span>
+                </div>
+                <DataTable
+                  :columns="planColumns"
+                  :rows="planRows as unknown as Array<Record<string, unknown>>"
+                  :total="planRows.length"
+                  :page="1"
+                  :page-size="100"
+                  row-key="id"
+                  data-testid="benefit-plan-table"
+                  empty-title="当前没有福利方案"
+                  :row-test-id="(row) => `benefit-plan-row-${String(row.id)}`"
+                >
+                  <template #cell-employerPercent="{ row }">
+                    <span class="mono">{{ row.employerPercent }}</span>
+                  </template>
+                  <template #cell-employeePercent="{ row }">
+                    <span class="mono">{{ row.employeePercent }}</span>
+                  </template>
+                  <template #cell-enrollmentCount="{ row }">
+                    <span v-if="row.enrollmentCount !== undefined" data-testid="benefit-enrollment-count">{{ row.enrollmentCount }} 人</span>
+                    <span v-else class="muted">—</span>
+                  </template>
+                </DataTable>
+                <p v-if="enrollmentCountsTruncated" class="muted small statutory-hint" data-testid="benefit-enrollment-count-truncated">
+                  参保人数按前 {{ enrollments.length }} 条记录聚合，超出分页范围的记录未计入。
+                </p>
+              </section>
+
+              <div v-if="session.uiCan('benefits.plan', 'create') && canManage" class="benefit-editor-entry">
+                <el-button type="primary" data-testid="benefit-plan-create" @click="planEditorOpen = true">新增方案版本</el-button>
+              </div>
+            </template>
+          </template>
+
+          <template v-else-if="currentTab === 'enrollments'">
+            <section v-if="tabLoading('enrollments')" class="panel" data-testid="benefit-enrollment-loading">
+              <div class="panel__body">
+                <el-skeleton :rows="6" animated />
+                <span class="visually-hidden">正在加载参保登记</span>
+              </div>
+            </section>
+
+            <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
+              <div class="panel__body">
+                <h2 class="panel__title">参保登记不可查看</h2>
+                <p class="muted">服务端拒绝了本次读取。参保记录按公司范围授权。</p>
+              </div>
+            </section>
+
+            <section v-else-if="tabError" class="panel" data-testid="benefit-error">
+              <div class="panel__body">
+                <h2 class="panel__title">参保登记加载失败</h2>
+                <p class="muted">{{ platformErrorCopy(tabError) }}</p>
+                <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
+                <el-button type="primary" plain @click="retry">重试</el-button>
+              </div>
+            </section>
+
+            <template v-else>
+              <section v-if="tabEmpty" class="panel" data-testid="benefit-enrollment-empty">
+                <div class="panel__body">
+                  <h2 class="panel__title">尚无员工参保登记</h2>
+                  <p class="muted">员工参保记录来自真实福利方案与在职任职；当前服务端没有返回参保版本。</p>
+                </div>
+              </section>
+
+              <section v-else class="panel" data-testid="benefit-enrollments-panel">
+                <div class="panel__header">
+                  <div>
+                    <h2 class="panel__title">参保登记</h2>
+                    <p class="panel__subtitle">基数变更按生效日追加版本；员工来自真实任职，缴费金额由服务端按方案比例计算。</p>
+                  </div>
+                  <span class="muted small">{{ enrollmentTotal }} 条参保记录</span>
+                </div>
+                <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
+                <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
+                <SearchPanel
+                  :model-value="enrollmentSearchDraft"
+                  :defaults="defaultEnrollmentSearch"
+                  submit-test-id="benefit-enrollment-search-submit"
+                  reset-test-id="benefit-enrollment-search-reset"
+                  class="benefit-filter"
+                  @query="queryEnrollmentSearch"
+                  @reset="resetEnrollmentSearch"
+                >
+                  <SearchField label="按员工筛选" prop="enrollmentFilter">
+                    <el-input
+                      v-model="enrollmentSearchDraft.enrollmentFilter"
+                      data-testid="benefit-enrollment-filter"
+                      clearable
+                      placeholder="输入任职编号、方案编号或名称"
+                    />
+                  </SearchField>
+                </SearchPanel>
+                <DataTable
+                  :columns="enrollmentColumns"
+                  :rows="enrollmentRows as unknown as Array<Record<string, unknown>>"
+                  :total="enrollmentRows.length"
+                  :page="1"
+                  :page-size="100"
+                  row-key="id"
+                  data-testid="benefit-enrollment-table"
+                  empty-title="当前没有参保版本"
+                />
+              </section>
+              <div v-if="canManage" class="benefit-editor-entry">
+                <el-button type="primary" data-testid="benefit-enrollment-create" @click="enrollmentEditorOpen = true">登记参保版本</el-button>
+              </div>
+            </template>
+          </template>
 
           <template v-else>
-            <section v-if="tabEmpty" class="panel" data-testid="benefit-transaction-empty">
+            <section v-if="tabLoading('transactions')" class="panel" data-testid="benefit-transaction-loading">
               <div class="panel__body">
-                <h2 class="panel__title">尚无缴费台账</h2>
-                <p class="muted">月度缴费是只读登记事实；当前服务端没有返回缴费记录。</p>
+                <el-skeleton :rows="6" animated />
+                <span class="visually-hidden">正在加载缴费台账</span>
               </div>
             </section>
 
-            <section v-else class="panel" data-testid="benefit-transactions-panel">
-              <div class="panel__header">
-                <div>
-                  <h2 class="panel__title">缴费台账</h2>
-                  <p class="panel__subtitle">金额为整数分；工资批次只显示关联编号与期间，台账状态登记后只读。</p>
+            <section v-else-if="tabForbidden" class="panel" data-testid="benefit-forbidden">
+              <div class="panel__body">
+                <h2 class="panel__title">缴费台账不可查看</h2>
+                <p class="muted">服务端拒绝了本次读取。台账按公司范围授权。</p>
+              </div>
+            </section>
+
+            <section v-else-if="tabError" class="panel" data-testid="benefit-error">
+              <div class="panel__body">
+                <h2 class="panel__title">缴费台账加载失败</h2>
+                <p class="muted">{{ platformErrorCopy(tabError) }}</p>
+                <p v-if="tabRequestId" class="muted small">请求编号：<span class="mono">{{ tabRequestId }}</span></p>
+                <el-button type="primary" plain @click="retry">重试</el-button>
+              </div>
+            </section>
+
+            <template v-else>
+              <section v-if="tabEmpty" class="panel" data-testid="benefit-transaction-empty">
+                <div class="panel__body">
+                  <h2 class="panel__title">尚无缴费台账</h2>
+                  <p class="muted">月度缴费是只读登记事实；当前服务端没有返回缴费记录。</p>
                 </div>
-                <span class="muted small">{{ transactionTotal }} 条台账</span>
-              </div>
-              <DataTable
-                :columns="transactionColumns"
-                :rows="transactionRows as unknown as Array<Record<string, unknown>>"
-                :total="transactionRows.length"
-                :page="1"
-                :page-size="100"
-                row-key="id"
-                data-testid="benefit-transaction-table"
-                empty-title="当前没有月度缴费台账"
-              >
-                <template #cell-actions="{ row }">
-                  <el-button
-                    v-if="canManage && row.reverseAvailable"
-                    type="danger"
-                    link
-                    :loading="transactionSavingId === Number(row.id)"
-                    :data-testid="`benefit-transaction-reverse-${row.id}`"
-                    @click="reverseTransactionRow(asBenefitTransactionRow(row))"
-                  >
-                    冲销
-                  </el-button>
-                  <span v-else-if="row.entryType === 'REVERSAL'" class="muted small">冲销记录</span>
-                </template>
-              </DataTable>
-              <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
-              <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
+              </section>
 
-              <p class="muted small statutory-hint">
-                已发布、已发放或已关闭的工资批次处于冻结状态；登记新台账时会由服务端拒绝并提示联系工资管理员通过更正批次处理。
-              </p>
-            </section>
-            <div v-if="canManage" class="benefit-editor-entry">
-              <el-button type="primary" data-testid="benefit-transaction-create" @click="transactionEditorOpen = true">登记缴费台账</el-button>
-            </div>
+              <section v-else class="panel" data-testid="benefit-transactions-panel">
+                <div class="panel__header">
+                  <div>
+                    <h2 class="panel__title">缴费台账</h2>
+                    <p class="panel__subtitle">金额为整数分；工资批次只显示关联编号与期间，台账状态登记后只读。</p>
+                  </div>
+                  <span class="muted small">{{ transactionTotal }} 条台账</span>
+                </div>
+                <DataTable
+                  :columns="transactionColumns"
+                  :rows="transactionRows as unknown as Array<Record<string, unknown>>"
+                  :total="transactionRows.length"
+                  :page="1"
+                  :page-size="100"
+                  row-key="id"
+                  data-testid="benefit-transaction-table"
+                  empty-title="当前没有月度缴费台账"
+                >
+                  <template #cell-actions="{ row }">
+                    <el-button
+                      v-if="canManage && row.reverseAvailable"
+                      type="danger"
+                      link
+                      :loading="transactionSavingId === Number(row.id)"
+                      :data-testid="`benefit-transaction-reverse-${row.id}`"
+                      @click="reverseTransactionRow(asBenefitTransactionRow(row))"
+                    >
+                      冲销
+                    </el-button>
+                    <span v-else-if="row.entryType === 'REVERSAL'" class="muted small">冲销记录</span>
+                  </template>
+                </DataTable>
+                <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
+                <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
+
+                <p class="muted small statutory-hint">
+                  已发布、已发放或已关闭的工资批次处于冻结状态；登记新台账时会由服务端拒绝并提示联系工资管理员通过更正批次处理。
+                </p>
+              </section>
+              <div v-if="canManage" class="benefit-editor-entry">
+                <el-button type="primary" data-testid="benefit-transaction-create" @click="transactionEditorOpen = true">登记缴费台账</el-button>
+              </div>
+            </template>
           </template>
         </template>
       </template>
-    </template>
 
-    <FormDrawer v-model="planEditorOpen" title="新增方案版本" size="md" data-testid="benefit-plan-editor">
-      <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
-      <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
-      <BusinessForm :model="form" :columns="2" @submit="submitPlan">
-        <BusinessField label="方案代码" prop="code">
-          <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
-        </BusinessField>
-        <BusinessField label="方案名称" prop="name">
-          <el-input v-model="form.name" data-testid="benefit-plan-name" maxlength="160" />
-        </BusinessField>
-        <BusinessField label="公司比例（%）" prop="employerRate">
-          <el-input v-model="form.employerRate" data-testid="benefit-plan-employer-rate" inputmode="decimal" placeholder="例如 16" />
-        </BusinessField>
-        <BusinessField label="个人比例（%）" prop="employeeRate">
-          <el-input v-model="form.employeeRate" data-testid="benefit-plan-employee-rate" inputmode="decimal" placeholder="例如 8" />
-        </BusinessField>
-        <BusinessField label="生效日" prop="effectiveFrom">
-          <BusinessDatePicker v-model="form.effectiveFrom" data-testid="benefit-plan-effective-from" aria-label="生效日" />
-        </BusinessField>
-        <BusinessField label="失效日（可选）" prop="effectiveTo">
-          <BusinessDatePicker v-model="form.effectiveTo" data-testid="benefit-plan-effective-to" aria-label="失效日" />
-        </BusinessField>
-        <template #actions>
-          <el-button :disabled="saving" @click="planEditorOpen = false">取消</el-button>
-          <el-button type="primary" :loading="saving" data-testid="benefit-plan-submit" @click="submitPlan">创建方案版本</el-button>
-        </template>
-      </BusinessForm>
-    </FormDrawer>
+      <FormDrawer v-model="planEditorOpen" title="新增方案版本" size="md" data-testid="benefit-plan-editor">
+        <p v-if="actionMessage" class="inline-success" data-testid="benefit-action-message">{{ actionMessage }}</p>
+        <p v-if="actionError" class="inline-error" role="alert" data-testid="benefit-action-error">{{ actionError }}</p>
+        <BusinessForm :model="form" :columns="2" @submit="submitPlan">
+          <BusinessField label="方案代码" prop="code">
+            <el-input v-model="form.code" data-testid="benefit-plan-code" placeholder="例如 SUPPLEMENTARY_MEDICAL" maxlength="64" />
+          </BusinessField>
+          <BusinessField label="方案名称" prop="name">
+            <el-input v-model="form.name" data-testid="benefit-plan-name" maxlength="160" />
+          </BusinessField>
+          <BusinessField label="公司比例（%）" prop="employerRate">
+            <el-input v-model="form.employerRate" data-testid="benefit-plan-employer-rate" inputmode="decimal" placeholder="例如 16" />
+          </BusinessField>
+          <BusinessField label="个人比例（%）" prop="employeeRate">
+            <el-input v-model="form.employeeRate" data-testid="benefit-plan-employee-rate" inputmode="decimal" placeholder="例如 8" />
+          </BusinessField>
+          <BusinessField label="生效日" prop="effectiveFrom">
+            <BusinessDatePicker v-model="form.effectiveFrom" data-testid="benefit-plan-effective-from" aria-label="生效日" />
+          </BusinessField>
+          <BusinessField label="失效日（可选）" prop="effectiveTo">
+            <BusinessDatePicker v-model="form.effectiveTo" data-testid="benefit-plan-effective-to" aria-label="失效日" />
+          </BusinessField>
+          <template #actions>
+            <el-button :disabled="saving" @click="planEditorOpen = false">取消</el-button>
+            <el-button type="primary" :loading="saving" data-testid="benefit-plan-submit" @click="submitPlan">创建方案版本</el-button>
+          </template>
+        </BusinessForm>
+      </FormDrawer>
 
-    <FormDrawer v-model="enrollmentEditorOpen" title="登记参保版本" size="md" data-testid="benefit-enrollment-editor-panel">
-      <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
-      <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
-      <BusinessForm
-        :model="enrollmentForm"
-        :columns="2"
-        data-testid="benefit-enrollment-editor"
-        @submit="submitEnrollment"
-      >
-        <BusinessField label="员工" prop="employmentId">
-          <EmployeePicker
-            v-model="enrollmentForm.employmentId"
-            :as-of="enrollmentForm.effectiveFrom"
-            data-testid="benefit-enrollment-employment"
-            label="选择参保员工"
-          />
-        </BusinessField>
-        <BusinessField label="福利方案" prop="planId">
-          <el-select
-            v-model="enrollmentForm.planId"
-            data-testid="benefit-enrollment-plan"
-            aria-label="福利方案"
-            :loading="enrollmentOptionsLoading"
-            placeholder="请选择适用于该员工的方案"
-          >
-            <el-option
-              v-for="option in planOptionsForEmployee"
-              :key="option.id"
-              :label="`${option.code} · ${option.name} · V${option.version}`"
-              :value="option.id"
+      <FormDrawer v-model="enrollmentEditorOpen" title="登记参保版本" size="md" data-testid="benefit-enrollment-editor-panel">
+        <p v-if="enrollmentMessage" class="inline-success" data-testid="benefit-enrollment-message">{{ enrollmentMessage }}</p>
+        <p v-if="enrollmentError" class="inline-error" role="alert" data-testid="benefit-enrollment-error">{{ enrollmentError }}</p>
+        <BusinessForm
+          :model="enrollmentForm"
+          :columns="2"
+          data-testid="benefit-enrollment-editor"
+          @submit="submitEnrollment"
+        >
+          <BusinessField label="员工" prop="employmentId">
+            <EmployeePicker
+              v-model="enrollmentForm.employmentId"
+              :as-of="enrollmentForm.effectiveFrom"
+              data-testid="benefit-enrollment-employment"
+              label="选择参保员工"
             />
-          </el-select>
-        </BusinessField>
-        <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
-        <BusinessField label="参保基数（元）" prop="baseYuan">
-          <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
-        </BusinessField>
-        <BusinessField label="生效日" prop="effectiveFrom">
-          <BusinessDatePicker v-model="enrollmentForm.effectiveFrom" data-testid="benefit-enrollment-effective-from" aria-label="参保生效日" />
-        </BusinessField>
-        <BusinessField label="失效日（可选）" prop="effectiveTo">
-          <BusinessDatePicker v-model="enrollmentForm.effectiveTo" data-testid="benefit-enrollment-effective-to" aria-label="参保失效日" />
-        </BusinessField>
-        <template #actions>
-          <el-button :disabled="enrollmentSaving" @click="enrollmentEditorOpen = false">取消</el-button>
-          <el-button type="primary" :loading="enrollmentSaving" data-testid="benefit-enrollment-submit" @click="submitEnrollment">登记参保版本</el-button>
-        </template>
-      </BusinessForm>
-    </FormDrawer>
+          </BusinessField>
+          <BusinessField label="福利方案" prop="planId">
+            <el-select
+              v-model="enrollmentForm.planId"
+              data-testid="benefit-enrollment-plan"
+              aria-label="福利方案"
+              :loading="enrollmentOptionsLoading"
+              placeholder="请选择适用于该员工的方案"
+            >
+              <el-option
+                v-for="option in planOptionsForEmployee"
+                :key="option.id"
+                :label="`${option.code} · ${option.name} · V${option.version}`"
+                :value="option.id"
+              />
+            </el-select>
+          </BusinessField>
+          <p v-if="enrollmentOptionsError" class="inline-error" role="alert">{{ enrollmentOptionsError }}</p>
+          <BusinessField label="参保基数（元）" prop="baseYuan">
+            <el-input v-model="enrollmentForm.baseYuan" data-testid="benefit-enrollment-base" inputmode="decimal" placeholder="0.00" />
+          </BusinessField>
+          <BusinessField label="生效日" prop="effectiveFrom">
+            <BusinessDatePicker v-model="enrollmentForm.effectiveFrom" data-testid="benefit-enrollment-effective-from" aria-label="参保生效日" />
+          </BusinessField>
+          <BusinessField label="失效日（可选）" prop="effectiveTo">
+            <BusinessDatePicker v-model="enrollmentForm.effectiveTo" data-testid="benefit-enrollment-effective-to" aria-label="参保失效日" />
+          </BusinessField>
+          <template #actions>
+            <el-button :disabled="enrollmentSaving" @click="enrollmentEditorOpen = false">取消</el-button>
+            <el-button type="primary" :loading="enrollmentSaving" data-testid="benefit-enrollment-submit" @click="submitEnrollment">登记参保版本</el-button>
+          </template>
+        </BusinessForm>
+      </FormDrawer>
 
-    <FormDialog v-model="transactionEditorOpen" title="登记缴费台账" size="md" data-testid="benefit-transaction-editor-panel" :confirm-loading="transactionSaving">
-      <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
-      <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
-      <BusinessForm
-        :model="transactionForm"
-        :columns="2"
-        data-testid="benefit-transaction-editor"
-        @submit="submitTransaction"
-      >
-        <BusinessField label="员工" prop="employmentId">
-          <EmployeePicker
-            v-model="transactionEmployeeId"
-            :as-of="todayBusinessDate()"
-            data-testid="benefit-transaction-employment"
-            label="选择台账员工"
-          />
-        </BusinessField>
-        <BusinessField label="参保版本" prop="enrollmentId">
-          <el-select
-            v-model="transactionForm.enrollmentId"
-            data-testid="benefit-transaction-enrollment"
-            aria-label="参保版本"
-            placeholder="请选择参保版本"
-          >
-            <el-option
-              v-for="option in enrollmentOptions"
-              :key="option.id"
-              :label="`${option.planName} · 员工 #${option.employmentId} · ${option.effectiveFrom}`"
-              :value="option.id"
+      <FormDialog v-model="transactionEditorOpen" title="登记缴费台账" size="md" data-testid="benefit-transaction-editor-panel" :confirm-loading="transactionSaving">
+        <p v-if="transactionMessage" class="inline-success" data-testid="benefit-transaction-message">{{ transactionMessage }}</p>
+        <p v-if="transactionError" class="inline-error" role="alert" data-testid="benefit-transaction-error">{{ transactionError }}</p>
+        <BusinessForm
+          :model="transactionForm"
+          :columns="2"
+          data-testid="benefit-transaction-editor"
+          @submit="submitTransaction"
+        >
+          <BusinessField label="员工" prop="employmentId">
+            <EmployeePicker
+              v-model="transactionEmployeeId"
+              :as-of="todayBusinessDate()"
+              data-testid="benefit-transaction-employment"
+              label="选择台账员工"
             />
-          </el-select>
-        </BusinessField>
-        <BusinessField label="计费期间" prop="period">
-          <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
-        </BusinessField>
-        <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
-          <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
-        </BusinessField>
-      </BusinessForm>
-      <template #footer="{ cancel, loading: confirmLoading }">
-        <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
-        <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="benefit-transaction-submit" @click="submitTransaction">登记缴费台账</el-button>
-      </template>
-    </FormDialog>
-  </PageShell>
+          </BusinessField>
+          <BusinessField label="参保版本" prop="enrollmentId">
+            <el-select
+              v-model="transactionForm.enrollmentId"
+              data-testid="benefit-transaction-enrollment"
+              aria-label="参保版本"
+              placeholder="请选择参保版本"
+            >
+              <el-option
+                v-for="option in enrollmentOptions"
+                :key="option.id"
+                :label="`${option.planName} · 员工 #${option.employmentId} · ${option.effectiveFrom}`"
+                :value="option.id"
+              />
+            </el-select>
+          </BusinessField>
+          <BusinessField label="计费期间" prop="period">
+            <el-input v-model="transactionForm.period" data-testid="benefit-transaction-period" placeholder="YYYY-MM" maxlength="7" />
+          </BusinessField>
+          <BusinessField label="工资批次编号（可选）" prop="payrollRunId">
+            <el-input v-model="transactionForm.payrollRunId" data-testid="benefit-transaction-payroll-run" inputmode="numeric" />
+          </BusinessField>
+        </BusinessForm>
+        <template #footer="{ cancel, loading: confirmLoading }">
+          <el-button :disabled="confirmLoading" @click="cancel">取消</el-button>
+          <el-button type="primary" :loading="confirmLoading" :disabled="confirmLoading" data-testid="benefit-transaction-submit" @click="submitTransaction">登记缴费台账</el-button>
+        </template>
+      </FormDialog>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>
