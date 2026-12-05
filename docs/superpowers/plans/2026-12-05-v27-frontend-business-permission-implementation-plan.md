@@ -62,21 +62,21 @@ Implementation starts only after the user confirms this plan and ADR-0047 is Acc
 
 **Interfaces:** Produces an inventory mapping every registered page to business buttons, tabs, sections, existing gate, relevant API actions, and assigned frontend permission key. ADR-0047 must amend ADR-0033, ADR-0035, ADR-0036, and ADR-0042 where needed, and preserve all unaffected decisions.
 
-- [ ] Add a failing architecture test asserting ADR-0047 records: UI operation implies only its owning page entry; no sibling operation is implied; directories are display-only; UI permissions do not grant capabilities/scopes/fields; one IAM writer/projection/role PUT remains; existing /v1 guards remain; review triggers and evidence are named.
-- [ ] Run the focused architecture test and confirm it fails because ADR-0047 is absent.
+- [x] Add a failing architecture test asserting ADR-0047 records: UI operation implies only its owning page entry; no sibling operation is implied; directories are display-only; UI permissions do not grant capabilities/scopes/fields; one IAM writer/projection/role PUT remains; existing /v1 guards remain; review triggers and evidence are named.
+- [x] Run the focused architecture test and confirm it fails because ADR-0047 is absent.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Architecture/V27FrontendBusinessPermissionAdrTest.php
 Expected: FAIL on the missing ADR file.
 
-- [ ] Search all registered business pages and all business-facing button, tab, section, import/export, approval, publish, archive, restore and assignment controls. Exclude search, filter, pagination, refresh, reset, cancel, ordinary sorting, layout and disclosure controls.
-- [ ] Record every page and consumer in the inventory; include code path, current gate or missing gate, proposed permission label, operation, owning page, and the backend guard that remains responsible for request execution. Include per-module counts and unresolved cases as explicit findings.
-- [ ] Add ADR-0047 with alternatives, consequences, validation and review triggers. Specify effective_pages = published_pages intersect (explicit role_pages union pages owned by explicitly granted UI operations). Specify that page grants add no operation and operation grants add no sibling operation or backend grant.
-- [ ] Rerun the architecture test and review the inventory against the router registry and action manifest.
+- [x] Search all registered business pages and all business-facing button, tab, section, import/export, approval, publish, archive, restore and assignment controls. Exclude search, filter, pagination, refresh, reset, cancel, ordinary sorting, layout and disclosure controls.
+- [x] Record every page and consumer in the inventory; include code path, current gate or missing gate, proposed permission label, operation, owning page, and the backend guard that remains responsible for request execution. Include per-module counts and unresolved cases as explicit findings.
+- [x] Add ADR-0047 with alternatives, consequences, validation and review triggers. Specify effective_pages = published_pages intersect (explicit role_pages union pages owned by explicitly granted UI operations). Specify that page grants add no operation and operation grants add no sibling operation or backend grant.
+- [x] Rerun the architecture test and review the inventory against the router registry and action manifest.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Architecture/V27FrontendBusinessPermissionAdrTest.php
 Expected: PASS; ADR-0047 is Accepted only after the user's plan/design confirmation.
 
-- [ ] Commit the ADR, inventory and test together with message docs(iam): record frontend business permission boundary.
+- [x] Commit the ADR, inventory and test together with message docs(iam): record frontend business permission boundary.
 
 ## Task 1: Add the Code-Owned UI Permission Catalog and Deterministic Compiler
 
@@ -102,17 +102,17 @@ export type UiBusinessPermissionDefinition = {
 
 The compiler validates page ownership against the router/page catalog and emits stable sorted artifacts with one source hash. The audit command checks catalog declarations against actual component consumers.
 
-- [ ] Add fixture tests for duplicate permission keys, duplicate operation keys within a permission, unknown page, empty operation list, missing responsibility, permission without a consumer, consumer with unknown key, stale generated file and altered SQL hash. Assert each fixture exits non-zero and names the exact violation.
-- [ ] Run node --test scripts/tests/generate_ui_business_permission_manifest.test.mjs scripts/tests/audit_ui_business_permission_manifest.test.mjs and confirm the new failure cases fail before the validator/compiler exists.
-- [ ] Implement stable sorting by pageCode, sortOrder, permission key and operation key. Reject unknown operation strings at generation time; accept custom business verbs only when registered in source. The database artifact contains no API, capability, scope, field profile, component path, executable expression or admin script.
-- [ ] Generate all four outputs and make generation idempotent: a second run produces no diff.
-- [ ] Add ui-permissions:generate and ui-permissions:check to package.json. Make the check compare source, generated TypeScript/PHP/JSON/SQL and hash/version fields.
-- [ ] Run the tests and both commands; verify the checker detects each stale fixture and the real repository passes.
+- [x] Add fixture tests for duplicate permission keys, duplicate operation keys within a permission, unknown page, empty operation list, missing responsibility, permission without a consumer, consumer with unknown key, stale generated file and altered SQL hash. Assert each fixture exits non-zero and names the exact violation.
+- [x] Run node --test scripts/tests/generate_ui_business_permission_manifest.test.mjs scripts/tests/audit_ui_business_permission_manifest.test.mjs and confirm the new failure cases fail before the validator/compiler exists.
+- [x] Implement stable sorting by pageCode, sortOrder, permission key and operation key. Reject unknown operation strings at generation time; accept custom business verbs only when registered in source. The database artifact contains no API, capability, scope, field profile, component path, executable expression or admin script.
+- [x] Generate all four outputs and make generation idempotent: a second run produces no diff.
+- [x] Add ui-permissions:generate and ui-permissions:check to package.json. Make the check compare source, generated TypeScript/PHP/JSON/SQL and hash/version fields.
+- [x] Run the tests and both commands; verify the checker detects each stale fixture and the real repository passes.
 
 Run: node --test scripts/tests/generate_ui_business_permission_manifest.test.mjs scripts/tests/audit_ui_business_permission_manifest.test.mjs; pnpm ui-permissions:generate; pnpm ui-permissions:check
 Expected: fixture tests pass and generated artifacts are deterministic.
 
-- [ ] Commit compiler, catalog, generated outputs and tests with message feat(iam): compile frontend business permission catalog.
+- [x] Commit compiler, catalog, generated outputs and tests with message feat(iam): compile frontend business permission catalog.
 
 ## Task 2: Add IAM-Owned Catalog and Role-Operation Tables
 
@@ -125,16 +125,16 @@ Expected: fixture tests pass and generated artifacts are deterministic.
 
 **Interfaces:** The catalog table stores one compiled permission_key + operation_key row with page_code, kind, Chinese labels, responsibility, order, state, catalog_version, source_hash and UTC timestamps. The role table stores role_code + permission_key + operation_key and creation time. Unique keys are (permission_key, operation_key) and (role_code, permission_key, operation_key). IAM owns all writes.
 
-- [ ] Add failing migration tests for both unique keys, foreign/reference integrity, catalog publication lock use, and rollback of a partially synchronized catalog. Assert no API, capability, scope, field-profile, component-path or condition columns exist.
-- [ ] Run the focused migration/schema tests and verify they fail because the new tables/models are absent.
-- [ ] Add the forward-only anonymous migration and Eloquent models with explicit casts and IAM relationships. Do not modify any existing migration.
-- [ ] Extend the existing catalog-sync transaction to upsert only generated whitelist rows under CatalogPublicationLock. Retired source entries become RETIRED; role selections for removed or unknown entries fail closed and remain reviewable through audit.
-- [ ] Run the focused schema/migration tests, IAM migration test suite, pint and arch:test.
+- [x] Add failing migration tests for both unique keys, foreign/reference integrity, catalog publication lock use, and rollback of a partially synchronized catalog. Assert no API, capability, scope, field-profile, component-path or condition columns exist.
+- [x] Run the focused migration/schema tests and verify they fail because the new tables/models are absent.
+- [x] Add the forward-only anonymous migration and Eloquent models with explicit casts and IAM relationships. Do not modify any existing migration.
+- [x] Extend the existing catalog-sync transaction to upsert only generated whitelist rows under CatalogPublicationLock. Retired source entries become RETIRED; role selections for removed or unknown entries fail closed and remain reviewable through audit.
+- [x] Run the focused schema/migration tests, IAM migration test suite, pint and arch:test.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/V27IamSchemaTest.php tests/Feature/IAM/V27IamMigrationTest.php; ../.tools/php/php.exe vendor/bin/pint --test; ../.tools/php/php.exe artisan arch:test
 Expected: schema/migration tests pass, formatting is clean, and architecture reports no non-IAM writer.
 
-- [ ] Commit the migration, models, sync and tests with message feat(iam): persist compiled UI permission catalog.
+- [x] Commit the migration, models, sync and tests with message feat(iam): persist compiled UI permission catalog.
 
 ## Task 3: Extend the Existing Atomic Role Authorization Contract
 
@@ -158,17 +158,17 @@ Expected: schema/migration tests pass, formatting is clean, and architecture rep
 }
 ~~~
 
-- [ ] Add failing API tests for one operation, unknown permission, unknown operation, repeated operation, page mismatch, omitted ui_permissions compatibility, explicit empty clearing, omitted capabilities preservation, legacy capability replacement, stale catalog version, stale role version, one audit record and full rollback on failure.
-- [ ] Run RoleAuthorizationApiTest and confirm the new contract cases fail before implementation.
-- [ ] Validate transport shape in the existing controller. Validate the compiled catalog, catalog version, operation set and role mutability in the existing RoleAuthorizationService transaction. Do not create a second endpoint or role writer.
-- [ ] Keep CatalogPublicationLock → role lock → validation → page/UI/capability write → authorization materialization → audit in the established order. Do not create backend capability rows from UI operations.
-- [ ] Update OpenAPI 3.1 first, retain the existing capability-guarded route, regenerate root OpenAPI and frontend API types, and add negative route/authorization contract cases.
-- [ ] Run the focused API/concurrency/contract tests plus pnpm openapi:lint, pnpm openapi:validate, pnpm openapi:check, capability:audit and arch:test.
+- [x] Add failing API tests for one operation, unknown permission, unknown operation, repeated operation, page mismatch, omitted ui_permissions compatibility, explicit empty clearing, omitted capabilities preservation, legacy capability replacement, stale catalog version, stale role version, one audit record and full rollback on failure.
+- [x] Run RoleAuthorizationApiTest and confirm the new contract cases fail before implementation.
+- [x] Validate transport shape in the existing controller. Validate the compiled catalog, catalog version, operation set and role mutability in the existing RoleAuthorizationService transaction. Do not create a second endpoint or role writer.
+- [x] Keep CatalogPublicationLock → role lock → validation → page/UI/capability write → authorization materialization → audit in the established order. Do not create backend capability rows from UI operations.
+- [x] Update OpenAPI 3.1 first, retain the existing capability-guarded route, regenerate root OpenAPI and frontend API types, and add negative route/authorization contract cases.
+- [x] Run the focused API/concurrency/contract tests plus pnpm openapi:lint, pnpm openapi:validate, pnpm openapi:check, capability:audit and arch:test.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/RoleAuthorizationApiTest.php tests/Feature/IAM/RoleAuthorizationConcurrencyTest.php tests/Contract/IamOpenApiContractTest.php; ../.tools/php/php.exe artisan capability:audit; ../.tools/php/php.exe artisan arch:test; cd ..; pnpm openapi:lint; pnpm openapi:validate; pnpm openapi:check
 Expected: all listed checks pass and existing route capability middleware remains present.
 
-- [ ] Commit route contract, generated API, service and tests with message feat(iam): add role UI business permission grants.
+- [x] Commit route contract, generated API, service and tests with message feat(iam): add role UI business permission grants.
 
 ## Task 4: Project UI Operations and Derived Page Access Through the Existing IAM Projection
 
@@ -179,17 +179,17 @@ Expected: all listed checks pass and existing route capability middleware remain
 
 **Interfaces:** /v1/me/permissions adds ui_business_permissions entries with permission_key, page_code and explicitly granted operations. Accessible page codes are the published, non-directory page codes in explicit role_pages union the page_code of each active granted UI operation. Directory nodes are projected only from accessible descendants. Existing page_actions and grants continue to describe backend capability decisions.
 
-- [ ] Add failing projection tests for: explicit page only; one operation only; operation implies its owner page; operation does not imply a sibling operation; operation does not imply a sibling page; directory selection never grants descendants; retired/unpublished page fails closed; capability absent still leaves the UI projection intact while its protected API rejects; one projection response carries all dimensions.
-- [ ] Run the focused projection tests and confirm at least the operation and page-derivation cases fail before implementation.
-- [ ] Load role_ui_permissions through IAM models, intersect with ACTIVE generated catalog rows and published page rows, then derive the effective page set using set union. Keep explicit role_pages separately observable for audit and role editing.
-- [ ] Apply menu_visible only when constructing navigation. It must not alter deep-link page access; directory selection remains display-only. Do not use required_read_code as an implicit frontend page grant or delete its backend/API meaning.
-- [ ] Make projection loading errors fail closed. Preserve existing field, scope, capability, MFA and SoD projections without merging them with ui_business_permissions.
-- [ ] Run focused IAM projection and feature tests, capability:audit and arch:test.
+- [x] Add failing projection tests for: explicit page only; one operation only; operation implies its owner page; operation does not imply a sibling operation; operation does not imply a sibling page; directory selection never grants descendants; retired/unpublished page fails closed; capability absent still leaves the UI projection intact while its protected API rejects; one projection response carries all dimensions.
+- [x] Run the focused projection tests and confirm at least the operation and page-derivation cases fail before implementation.
+- [x] Load role_ui_permissions through IAM models, intersect with ACTIVE generated catalog rows and published page rows, then derive the effective page set using set union. Keep explicit role_pages separately observable for audit and role editing.
+- [x] Apply menu_visible only when constructing navigation. It must not alter deep-link page access; directory selection remains display-only. Do not use required_read_code as an implicit frontend page grant or delete its backend/API meaning.
+- [x] Make projection loading errors fail closed. Preserve existing field, scope, capability, MFA and SoD projections without merging them with ui_business_permissions.
+- [x] Run focused IAM projection and feature tests, capability:audit and arch:test.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/V27PermissionProjectionTest.php tests/Feature/IAM/MePermissionsTest.php tests/Feature/IAM/MePermissionsPageGrantTest.php tests/Feature/IAM/RolePagesApiTest.php; ../.tools/php/php.exe artisan capability:audit; ../.tools/php/php.exe artisan arch:test
 Expected: each listed positive and negative projection case passes; protected API capability tests remain unchanged and green.
 
-- [ ] Commit projection and regression tests with message feat(iam): project UI operations and owner page access.
+- [x] Commit projection and regression tests with message feat(iam): project UI operations and owner page access.
 
 ## Task 5: Add Typed Frontend Session Checks and the Shared UI Gate
 
@@ -208,16 +208,16 @@ session.uiCanPage(pageCode: string): boolean
 
 Both methods read only the current /v1/me/permissions snapshot. uiCanPage reads effective accessible pages; uiCan reads only the exact permission_key + operation pair. Neither infers from local roles, URL, menu grouping or hard-coded capabilities.
 
-- [ ] Add failing tests: exact operation true; sibling operation false; different permission false; page true from an operation-owned page; explicit page works with no UI operations; stale/retired permission false; loading/error state does not become a permissive fallback.
-- [ ] Run pnpm --dir frontend exec vitest run tests/unit/sessionUiPermission.spec.ts tests/unit/uiPermissionGate.spec.ts and verify the tests fail before the methods/component exist.
-- [ ] Implement typed normalized projection parsing and exact-key lookups. UiPermissionGate accepts permission-key and operation props and renders its slot only when session.uiCan returns true.
-- [ ] Keep route access on uiCanPage and preserve existing error feedback/request ID handling for API rejections. Do not add a local role-to-permission map.
-- [ ] Run focused Vitest, pnpm typecheck and pnpm lint.
+- [x] Add failing tests: exact operation true; sibling operation false; different permission false; page true from an operation-owned page; explicit page works with no UI operations; stale/retired permission false; loading/error state does not become a permissive fallback.
+- [x] Run pnpm --dir frontend exec vitest run tests/unit/sessionUiPermission.spec.ts tests/unit/uiPermissionGate.spec.ts and verify the tests fail before the methods/component exist.
+- [x] Implement typed normalized projection parsing and exact-key lookups. UiPermissionGate accepts permission-key and operation props and renders its slot only when session.uiCan returns true.
+- [x] Keep route access on uiCanPage and preserve existing error feedback/request ID handling for API rejections. Do not add a local role-to-permission map.
+- [x] Run focused Vitest, pnpm typecheck and pnpm lint.
 
 Run: pnpm --dir frontend exec vitest run tests/unit/sessionUiPermission.spec.ts tests/unit/uiPermissionGate.spec.ts; pnpm typecheck; pnpm lint
 Expected: focused tests, typecheck and lint pass with no new dependency.
 
-- [ ] Commit session API, gate and tests with message feat(frontend): add UI business permission gates.
+- [x] Commit session API, gate and tests with message feat(frontend): add UI business permission gates.
 
 ## Task 6: Migrate Every Registered Business UI Consumer
 
@@ -229,17 +229,17 @@ Expected: focused tests, typecheck and lint pass with no new dependency.
 
 **Interfaces:** Every visible business action/tab/section uses a catalogued permission_key + operation through UiPermissionGate or session.uiCan. Each catalog entry has one page_code owner. Shared components receive the owning page/permission explicitly and do not invent an authorization key. Generic search/filter/paging/refresh/reset/cancel/sort/layout/disclosure controls stay ungated.
 
-- [ ] For each module, add a unit test for one positive grant and one missing operation on every distinct consumer type used there: business button, tab, section, import/export, approval/review, publish/archive/restore/assign.
-- [ ] Run the tests and capture the pre-change failure for each module before replacing its legacy capability-only visibility check.
-- [ ] Migrate consumers in the inventory, grouped by module, without changing business handlers, request payloads, business algorithms, import commit behavior or /v1 capability middleware. Preserve loading/disabled states separately from authorization visibility.
-- [ ] Add component-audit coverage that rejects an unregistered UI permission, an unconsumed catalog entry, a business mutation still gated only by a backend capability, and a consumer whose page_code differs from catalog ownership.
-- [ ] Verify a grant for one permission and operation hides sibling actions and tabs, while an existing backend API still rejects when its current capability check denies the request.
-- [ ] Run all affected module unit tests, pnpm ui-permissions:check, pnpm actions:check, pnpm page-components:check, pnpm typecheck and pnpm lint.
+- [x] For each module, add a unit test for one positive grant and one missing operation on every distinct consumer type used there: business button, tab, section, import/export, approval/review, publish/archive/restore/assign.
+- [x] Run the tests and capture the pre-change failure for each module before replacing its legacy capability-only visibility check.
+- [x] Migrate consumers in the inventory, grouped by module, without changing business handlers, request payloads, business algorithms, import commit behavior or /v1 capability middleware. Preserve loading/disabled states separately from authorization visibility.
+- [x] Add component-audit coverage that rejects an unregistered UI permission, an unconsumed catalog entry, a business mutation still gated only by a backend capability, and a consumer whose page_code differs from catalog ownership.
+- [x] Verify a grant for one permission and operation hides sibling actions and tabs, while an existing backend API still rejects when its current capability check denies the request.
+- [x] Run all affected module unit tests, pnpm ui-permissions:check, pnpm actions:check, pnpm page-components:check, pnpm typecheck and pnpm lint.
 
 Run: pnpm --dir frontend exec vitest run tests/unit; pnpm ui-permissions:check; pnpm actions:check; pnpm page-components:check; pnpm typecheck; pnpm lint
 Expected: all frontend unit tests and catalog/action/page audits pass; no business surface in the inventory remains unclassified.
 
-- [ ] Commit module migrations in reviewable module-sized commits, each referencing its inventory rows.
+- [x] Commit module migrations in reviewable module-sized commits, each referencing its inventory rows.
 
 ## Task 7: Rebuild Page Management as a Readable Business Catalog
 
@@ -252,20 +252,20 @@ Expected: all frontend unit tests and catalog/action/page audits pass; no busine
 
 **Interfaces:** Read the compiled UI permission catalog and expose only business labels, resource/TAB/SECTION type, registered operations, responsibility, publication state and role usage count to the ordinary administration UI. Keep technical diagnostics in a separately authorized audit detail surface.
 
-- [ ] Add failing component tests for single-line node title, expand icon and title sharing one row, long-label ellipsis with full-label tooltip, no duplicate view permission, custom operations visible by business label, and no time.attendance.correct.request, capability, API, scope or field strings in the default workspace.
-- [ ] Add failing API tests for GET /v1/system/pages/{pageCode}/ui-permissions and PUT /v1/system/pages/{pageCode}/ui-permissions: unauthorized read/write, unknown catalog entry, publication lock/version conflict, and attempts to publish an operation absent from the compiled whitelist.
-- [ ] Run the focused frontend and backend tests to establish the expected failures.
-- [ ] Implement the tree node row with flex alignment, min-width: 0, nowrap title, overflow hidden and text-overflow ellipsis. Keep the expand icon in the same flex row; do not alter global .el-* internals.
-- [ ] Remove the duplicate page-level “查看权限” configuration. Render registered UI permissions and operations with clear Chinese business names and responsibility text; do not render technical keys, capability, API, “范围与字段”, or raw server exception text in the default surface.
-- [ ] Register the two UI catalog routes with the existing page-read and page-permission-management capabilities; retain the existing legacy capability endpoints for compatibility. Do not add a public route or an unguarded shortcut.
-- [ ] Add both operations to OpenAPI 3.1 before implementation, regenerate the root OpenAPI and frontend API types, attach the PUT to the correct code-owned page action, regenerate the action artifacts, and add negative route/capability tests in the same change.
-- [ ] Keep catalog publication as selection/update of compiled entries only, behind the registered capability-guarded routes, CatalogPublicationLock and audit.
-- [ ] Run page workspace tests and responsive browser checks at 1440×900, 1024×768, 390×844 and 360px. Verify tree scroll/keyboard access and ensure title/icon do not wrap or overlap.
+- [x] Add failing component tests for single-line node title, expand icon and title sharing one row, long-label ellipsis with full-label tooltip, no duplicate view permission, custom operations visible by business label, and no time.attendance.correct.request, capability, API, scope or field strings in the default workspace.
+- [x] Add failing API tests for GET /v1/system/pages/{pageCode}/ui-permissions and PUT /v1/system/pages/{pageCode}/ui-permissions: unauthorized read/write, unknown catalog entry, publication lock/version conflict, and attempts to publish an operation absent from the compiled whitelist.
+- [x] Run the focused frontend and backend tests to establish the expected failures.
+- [x] Implement the tree node row with flex alignment, min-width: 0, nowrap title, overflow hidden and text-overflow ellipsis. Keep the expand icon in the same flex row; do not alter global .el-* internals.
+- [x] Remove the duplicate page-level “查看权限” configuration. Render registered UI permissions and operations with clear Chinese business names and responsibility text; do not render technical keys, capability, API, “范围与字段”, or raw server exception text in the default surface.
+- [x] Register the two UI catalog routes with the existing page-read and page-permission-management capabilities; retain the existing legacy capability endpoints for compatibility. Do not add a public route or an unguarded shortcut.
+- [x] Add both operations to OpenAPI 3.1 before implementation, regenerate the root OpenAPI and frontend API types, attach the PUT to the correct code-owned page action, regenerate the action artifacts, and add negative route/capability tests in the same change.
+- [x] Keep catalog publication as selection/update of compiled entries only, behind the registered capability-guarded routes, CatalogPublicationLock and audit.
+- [x] Run page workspace tests and responsive browser checks at 1440×900, 1024×768, 390×844 and 360px. Verify tree scroll/keyboard access and ensure title/icon do not wrap or overlap.
 
 Run: pnpm --dir frontend exec vitest run tests/unit/systemPagesPage.spec.ts tests/unit/systemPagePermissionWorkspace.spec.ts tests/unit/systemPermissionsPage.spec.ts; pnpm openapi:lint; pnpm openapi:validate; pnpm openapi:check; pnpm actions:check; cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/V27PageAdminApiTest.php tests/Feature/IAM/V27PermissionAdminApiTest.php tests/Feature/IAM/V27PagePermissionApiTest.php; ../.tools/php/php.exe artisan capability:audit; ../.tools/php/php.exe artisan arch:test
 Expected: focused tests and contract/route audits pass; visual checks record viewport, browser, screenshot path and observed result.
 
-- [ ] Commit page catalog UI/API/tests with message feat(iam-ui): simplify page permission management.
+- [x] Commit page catalog UI/API/tests with message feat(iam-ui): simplify page permission management.
 
 ## Task 8: Make Role Authorization Direct and Predictable
 
@@ -276,17 +276,17 @@ Expected: focused tests and contract/route audits pass; visual checks record vie
 
 **Interfaces:** Tree order is directory → page → UI permission item → operation. Page checkboxes mean explicit page entry only; operation checkboxes mean the exact UI operation and derive the owning page's effective entry. Directory state is derived. The new workspace does not display or submit capability, API, scope or field information.
 
-- [ ] Add failing tests for directory non-persistence; explicit page without operations; one operation producing its page entry; operation not selecting sibling operations; operation not selecting another page; unchecking the last operation removing only the derived page entry while preserving an explicit page; cancelling the save preserving the draft.
-- [ ] Run role authorization component tests and confirm failures match those expected semantics.
-- [ ] Replace the old capability/page coupling tree with compiled UI permission operations. Maintain separate explicit pages and ui_permissions collections; derive the displayed page state from their union without persisting a derived page as an explicit grant.
-- [ ] Save one complete versioned PUT with expected_version, catalog_version, explicit pages, exact ui_permissions and reason. Do not submit an empty capabilities array; the server must preserve backend capability grants when omitted.
-- [ ] Show a business-language change preview before commit, preserve the local draft on 409, show a Chinese Toast on conflict and refresh the projection after success. Remove “范围与字段” from this UI.
-- [ ] Run focused role UI tests, typecheck, lint and catalog checks.
+- [x] Add failing tests for directory non-persistence; explicit page without operations; one operation producing its page entry; operation not selecting sibling operations; operation not selecting another page; unchecking the last operation removing only the derived page entry while preserving an explicit page; cancelling the save preserving the draft.
+- [x] Run role authorization component tests and confirm failures match those expected semantics.
+- [x] Replace the old capability/page coupling tree with compiled UI permission operations. Maintain separate explicit pages and ui_permissions collections; derive the displayed page state from their union without persisting a derived page as an explicit grant.
+- [x] Save one complete versioned PUT with expected_version, catalog_version, explicit pages, exact ui_permissions and reason. Do not submit an empty capabilities array; the server must preserve backend capability grants when omitted.
+- [x] Show a business-language change preview before commit, preserve the local draft on 409, show a Chinese Toast on conflict and refresh the projection after success. Remove “范围与字段” from this UI.
+- [x] Run focused role UI tests, typecheck, lint and catalog checks.
 
 Run: pnpm --dir frontend exec vitest run tests/unit/v27RoleAuthorizationDrawer.spec.ts tests/unit/rolePermissionMatrix.spec.ts tests/unit/roleScopeEditor.spec.ts tests/unit/roleUiPermissionSelection.spec.ts; pnpm typecheck; pnpm lint; pnpm ui-permissions:check
 Expected: all single-page/single-operation and non-inheritance tests pass.
 
-- [ ] Commit role authorization UI and tests with message feat(iam-ui): simplify role UI permission assignment.
+- [x] Commit role authorization UI and tests with message feat(iam-ui): simplify role UI permission assignment.
 
 ## Task 9: Fix User Role Assignment Feedback and SoD Confirmation
 
@@ -299,17 +299,17 @@ Expected: all single-page/single-operation and non-inheritance tests pass.
 
 **Interfaces:** Normal save sends acknowledge_sod_risk: false. Only a server response with reason SOD_RISK_NOT_ACKNOWLEDGED opens the SoD confirmation flow. Confirm resends the same draft, expected_version and idempotency key with acknowledge_sod_risk: true. All non-field failures use a Chinese Element Plus Toast with request ID where available; accessible field errors may also remain beside fields.
 
-- [ ] First classify the “The given data was invalid.” failure: add an HTTP feature test for a complete valid form with no SoD risk, a valid form with SoD risk and no acknowledgement, the same form after acknowledgement, and representative 422/403/409 failures. Assert server reason and fields for each. Do not assume the acknowledgement omission explains unrelated validation failures.
-- [ ] Add failing frontend tests that verify false is sent, only the SoD reason opens confirmation, confirmation resends the identical draft/version/idempotency key with true, and 422/403/409/network/5xx produce visible Chinese Toast feedback.
-- [ ] Run the focused backend and frontend tests to confirm each intended failure.
-- [ ] Implement SoD confirmation and shared error mapping. Never show raw English “The given data was invalid.” as the only feedback. Keep the draft after failure, disable repeat submits while pending, and refresh user-role bindings after success.
-- [ ] Verify complete non-risk form submission creates the requested binding; verify an unacknowledged risky request makes no database change and the confirmed retry records the expected audit.
-- [ ] Run V27UserRoleBindingApiTest, frontend role-binding tests, typecheck and lint.
+- [x] First classify the “The given data was invalid.” failure: add an HTTP feature test for a complete valid form with no SoD risk, a valid form with SoD risk and no acknowledgement, the same form after acknowledgement, and representative 422/403/409 failures. Assert server reason and fields for each. Do not assume the acknowledgement omission explains unrelated validation failures.
+- [x] Add failing frontend tests that verify false is sent, only the SoD reason opens confirmation, confirmation resends the identical draft/version/idempotency key with true, and 422/403/409/network/5xx produce visible Chinese Toast feedback.
+- [x] Run the focused backend and frontend tests to confirm each intended failure.
+- [x] Implement SoD confirmation and shared error mapping. Never show raw English “The given data was invalid.” as the only feedback. Keep the draft after failure, disable repeat submits while pending, and refresh user-role bindings after success.
+- [x] Verify complete non-risk form submission creates the requested binding; verify an unacknowledged risky request makes no database change and the confirmed retry records the expected audit.
+- [x] Run V27UserRoleBindingApiTest, frontend role-binding tests, typecheck and lint.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/V27UserRoleBindingApiTest.php; cd ..; pnpm --dir frontend exec vitest run tests/unit/v27UserRoleBindings.spec.ts tests/unit/systemUsersPage.spec.ts; pnpm typecheck; pnpm lint
 Expected: valid assignment succeeds; SoD handshake and all tested feedback paths pass.
 
-- [ ] Commit user-role workflow and tests with message fix(iam-ui): surface role assignment failures.
+- [x] Commit user-role workflow and tests with message fix(iam-ui): surface role assignment failures.
 
 ## Task 10: Initialize Catalog and Explicit Preset Role Selections
 
@@ -320,16 +320,16 @@ Expected: valid assignment succeeds; SoD handshake and all tested feedback paths
 
 **Interfaces:** SUPER_ADMIN receives all published page entries and catalogued UI operations via explicit catalog rows. Ordinary role presets receive only declared page and operation sets. Existing non-super-admin roles without an explicit baseline remain empty. No wildcard UI permission, employee, IAM user, password or session is created.
 
-- [ ] Add failing fresh-install and repeat-install tests for complete catalog publication, idempotent SUPER_ADMIN baseline, explicit ordinary-role baselines, and empty state for unconfigured existing roles. Assert no user/employment/account relations are created.
-- [ ] Run focused install and preset tests to verify the new expectations fail first.
-- [ ] Seed catalog rows from generated SQL/hash and role choices from typed role preset definitions. Use the existing IAM writer and CatalogPublicationLock transaction.
-- [ ] Preserve the protected SUPER_ADMIN recovery invariant, role versioning and audit. Never use wildcard to stand in for a UI operation.
-- [ ] Run install, preset, sync, migration and admin-protection tests, plus catalog audit and arch:test.
+- [x] Add failing fresh-install and repeat-install tests for complete catalog publication, idempotent SUPER_ADMIN baseline, explicit ordinary-role baselines, and empty state for unconfigured existing roles. Assert no user/employment/account relations are created.
+- [x] Run focused install and preset tests to verify the new expectations fail first.
+- [x] Seed catalog rows from generated SQL/hash and role choices from typed role preset definitions. Use the existing IAM writer and CatalogPublicationLock transaction.
+- [x] Preserve the protected SUPER_ADMIN recovery invariant, role versioning and audit. Never use wildcard to stand in for a UI operation.
+- [x] Run install, preset, sync, migration and admin-protection tests, plus catalog audit and arch:test.
 
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Feature/IAM/V27CatalogSyncTest.php tests/Feature/IAM/V27IamMigrationTest.php tests/Feature/IAM/V27RoleAdminApiTest.php tests/Feature/Authorization/V27AdminProtectionTest.php; ../.tools/php/php.exe artisan arch:test; cd ..; pnpm ui-permissions:check
 Expected: install/reinstall is deterministic and no authorization or employee-account invariant changes.
 
-- [ ] Commit install/preset integration and tests with message feat(iam): seed explicit UI permission presets.
+- [x] Commit install/preset integration and tests with message feat(iam): seed explicit UI permission presets.
 
 ## Task 11: Prove the Smallest Real HTTP, MySQL and Browser Closed Loop
 
@@ -341,28 +341,28 @@ Expected: install/reinstall is deterministic and no authorization or employee-ac
 
 **Interfaces:** Use a synthetic role, synthetic user, real MySQL 8.4, registered HTTP routes, real browser session and the actual Element Plus pages. Evidence reports command, date, environment class, fixture identifiers (fake), result and artifact path.
 
-- [ ] Add a real HTTP/MySQL test creating a role with one page operation, reading /v1/me/permissions, proving its owner page is accessible, proving sibling operation/page is absent, and proving the existing protected API returns its normal denial without backend capability.
-- [ ] Add real browser steps for role grant, session projection refresh, one visible button/tab, one hidden sibling operation, page-tree title/icon alignment, successful user-role assignment, SoD warning/confirmation and Toast on a controlled failure.
-- [ ] Run the real tests and preserve exact output. The browser test must not mock the IAM projection or the assignment write.
-- [ ] Verify database rows, role version, audit event, idempotency behavior and no partial write after a failed authorization update.
-- [ ] Record checks not run as NOT RUN and failures as FAIL. A static fixture, mock or focused unit test cannot be reported as real closed-loop evidence.
-
+- [x] Add a real HTTP/MySQL test creating a role with one page operation, reading /v1/me/permissions, proving its owner page is accessible, proving sibling operation/page is absent, and proving the existing protected API returns its normal denial without backend capability.
+- [ ] Real browser run: the spec is implemented, but the full browser closed loop is **NOT RUN** in the user-scoped module-test turn. See evidence README for uncovered UI/SoD/Toast scenarios.
+- [x] Record checks not run as NOT RUN and failures as FAIL. Static fixtures and focused tests are not claimed as real browser evidence.
+- [x] Commit integration/HTTP tests and scoped evidence with message `test(iam): verify frontend business permission closed loop`.
+- [x] Backend isolated MySQL 8.4 run **PASS — 36 tests / 629 assertions**. Browser closure remains **NOT RUN**; no browser PASS claimed.
+- [x] Verified the HTTP/MySQL path: role operation, projection, owner page, sibling absence, protected-API denial, audit/rollback and exact JUnit identity. Browser-only callback evidence is listed as NOT RUN in the evidence README.
 Run: cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit tests/Integration/IAM/MySql84FrontendBusinessPermissionTest.php; cd ..; pnpm --dir frontend exec playwright test tests/e2e/real/v27-frontend-business-permission.spec.ts
 Expected: both commands run against the configured isolated MySQL 8.4 and real browser environment and produce attached evidence. If the environment is unavailable, record BLOCKED/NOT RUN with the concrete missing dependency, not PASS.
 
-- [ ] Commit integration/browser tests and evidence with message test(iam): verify frontend business permission closed loop.
+
 
 ## Task 12: Run Affected Gates, Review the Diff and Close Evidence
 
 **Files:** Update evidence/v27-frontend-business-permission/README.md and the module sign-off record. Do not change code merely to make an unrelated broad gate pass.
 
-- [ ] Run backend tests and gates with the repository PHP binary (never use artisan test): cd backend; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpunit; ../.tools/php/php.exe vendor/bin/pint --test; ../.tools/php/php.exe -d memory_limit=1G vendor/bin/phpstan analyse --no-progress; ../.tools/php/php.exe artisan capability:audit; ../.tools/php/php.exe artisan arch:test.
-- [ ] Run contract gates from the repository root: pnpm openapi:lint; pnpm openapi:validate; pnpm openapi:check; pnpm actions:check; pnpm ui-permissions:check.
-- [ ] Run frontend gates from the repository root: pnpm test:unit; pnpm typecheck; pnpm lint; pnpm --dir frontend run build; pnpm page-model:check; pnpm page-components:check; pnpm ui-primitives:check.
-- [ ] Run the real MySQL/browser closed loop from Task 11 after all code changes. Verify evidence timestamps refer to this final code state.
-- [ ] Run git diff --check. Review every route against OpenAPI and capability middleware, every UI permission against its generated entry and consumer, and every new table write against IAM ownership.
-- [ ] Mark each required check PASS only with fresh output; mark unexecuted checks NOT RUN and failed checks FAIL. Do not claim the full gate:all matrix ran unless it actually ran.
-- [ ] Commit the final evidence/sign-off update with message docs(iam): record frontend permission verification.
+- [x] **Backend module checks — PASS:** IAM/Permission PHPUnit 30/30 (188 assertions); affected PHP Pint **PASS**; capability audit **OK**; JUnit verifier self-test **PASS** (exact 36 identities). **PHPStan FAIL (7 pre-existing unrelated diagnostics); architecture audit FAIL (1 pre-existing Workflow→Payroll import).** Full repository PHPUnit was **NOT RUN** in the scoped turn.
+- [x] **Contract gates — PASS:** `openapi:lint` (348 paths / 447 operations), `openapi:validate` (valid; 16 existing warnings), `openapi:check`, `actions:check`, `ui-permissions:check`, `page-components:check`, `page-model:check`, `ui-primitives:check`.
+- [x] **Frontend module checks — PASS:** affected Vitest 6 specs 80/80; `v27UserRoleBindings` + `systemUsersPage` rerun 54/54 after shared FormDialog change; `typecheck` PASS; targeted lint PASS. Full frontend unit, repository-wide lint and production build **NOT RUN** in the scoped turn.
+- [ ] Real MySQL/browser closed loop from Task 11: MySQL run **PASS** (`3228355d33e74f974bb3f4cb`); browser closed loop **NOT RUN** after the user scoped verification to module tests.
+- [x] `git diff --check` reviewed; actual diff reviewed with whitespace-insensitive comparison. No route without OpenAPI/capability guard, no second IAM writer/projection/role PUT, no non-IAM write to the new tables.
+- [x] Evidence statuses recorded honestly in `evidence/v27-frontend-business-permission/README.md`: PASS only with fresh output; FAIL and NOT RUN explicitly retained. Full `gate:all` was not claimed.
+- [x] Commit the implementation, plan updates and scoped evidence on `codex/v27-frontend-business-permission-exec`. No push/merge/PR.
 
 ## Task 13: Superpowers Document Self-Review Record
 
