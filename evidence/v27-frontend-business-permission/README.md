@@ -90,7 +90,7 @@ must use the real browser and must not mock IAM projection or assignment writes.
 - **Full repository PHPUnit: NOT RUN** in this scoped turn. Earlier broad runs were not used as
   current PASS evidence.
 - **Full frontend unit suite: NOT RUN** in this scoped turn.
-- **Frontend production build: NOT RUN** in this scoped turn.
+- **Frontend production build: PASS** — `VITE_API_MODE=http pnpm run build` (`vue-tsc -b && vite build`, 2,337 modules transformed, exit 0).
 - **Full `gate:all`: NOT RUN**. No full-matrix PASS is claimed.
 - **Real browser closure: NOT RUN** as described above.
 
