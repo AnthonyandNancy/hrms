@@ -13,6 +13,7 @@ use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
@@ -529,6 +530,8 @@ final class SyncCatalogCommand extends Command
 
         $diff = $this->canonicalDiff($plan, $reduction, $replayed);
 
+        $this->publishUiPermissions($nextVersion, $now);
+
         $revision = IamCatalogRevision::query()->create([
             'version' => $nextVersion,
             'registry_digest' => (string) $resources['registry_digest'],
@@ -574,6 +577,46 @@ final class SyncCatalogCommand extends Command
             'replayed' => $replayed,
             'diff' => $diff,
         ];
+    }
+
+    private function publishUiPermissions(int $catalogVersion, \DateTimeInterface $now): void
+    {
+        $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
+        $rows = (array) ($compiled['rows'] ?? []);
+        $keys = [];
+
+        foreach ($rows as $row) {
+            $key = [(string) $row['permission_key'], (string) $row['operation_key']];
+            $keys[] = $key;
+            IamUiPermission::query()->updateOrCreate(
+                ['permission_key' => $key[0], 'operation_key' => $key[1]],
+                [
+                    'page_code' => (string) $row['page_code'],
+                    'kind' => (string) $row['kind'],
+                    'label_zh' => (string) $row['label_zh'],
+                    'operation_label_zh' => (string) $row['operation_label_zh'],
+                    'responsibility_zh' => (string) $row['responsibility_zh'],
+                    'sort_order' => (int) $row['sort_order'],
+                    'state' => 'ACTIVE',
+                    'catalog_version' => $catalogVersion,
+                    'source_hash' => (string) $compiled['source_hash'],
+                ],
+            );
+        }
+
+        $existing = IamUiPermission::query()->lockForUpdate()->get();
+        $activeKeys = array_fill_keys(array_map(static fn (array $key): string => $key[0].'\0'.$key[1], $keys), true);
+
+        foreach ($existing as $permission) {
+            if (! isset($activeKeys[(string) $permission->permission_key.'\0'.(string) $permission->operation_key])
+                && $permission->state !== 'RETIRED') {
+                $permission->forceFill([
+                    'state' => 'RETIRED',
+                    'catalog_version' => $catalogVersion,
+                    'updated_at' => $now,
+                ])->save();
+            }
+        }
     }
 
     /**
