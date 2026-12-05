@@ -8030,14 +8030,59 @@ components:
         code: { type: string, maxLength: 64 }
         name: { type: string, maxLength: 120 }
         purpose: { type: string, minLength: 8, maxLength: 255 }
+    RoleAuthorizationEnvelope:
+      allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            data:
+              type: object
+              required: [role_code, version, catalog_version, pages, page_codes, grants, ui_permissions]
+              properties:
+                role_code: { type: string }
+                version: { type: integer, minimum: 1 }
+                catalog_version: { type: integer, minimum: 0 }
+                pages:
+                  type: array
+                  description: Details of explicitly selected pages.
+                  items: { type: object, additionalProperties: true }
+                page_codes:
+                  type: array
+                  description: Explicit page keys, independent of derived entries.
+                  items: { type: string }
+                grants:
+                  type: array
+                  description: Existing technical grants, one row per stable anchor identity.
+                  items:
+                    type: object
+                    required: [capability, anchor_type, anchor_mode, anchor_key, anchor_id, field_profile]
+                    properties:
+                      capability: { type: string }
+                      anchor_type: { type: string }
+                      anchor_mode: { type: string, enum: [FIXED, BINDING] }
+                      anchor_key: { type: string }
+                      anchor_id: { type: [integer, 'null'] }
+                      field_profile: { type: string }
+                ui_permissions:
+                  type: array
+                  description: Complete saved exact pairs, including paused choices for review.
+                  items:
+                    type: object
+                    required: [permission_key, operations]
+                    properties:
+                      permission_key: { type: string }
+                      operations:
+                        type: array
+                        items: { type: string }
     RoleAuthorizationRequest:
       type: object
-      required: [pages, expected_version, catalog_version]
+      required: [pages, ui_permissions, expected_version, catalog_version]
       description: >-
-        Send capabilities for legacy full capability replacement, or
-        ui_permissions for the current UI-operation workflow. Omitting either
-        property preserves that dimension; an explicit empty array replaces it
-        with no selections.
+        Send complete explicit page and exact UI-operation selections on every
+        save. Empty pages or ui_permissions arrays clear that dimension. Omit
+        capabilities for a business-permission edit to preserve technical grants;
+        technical capability edits send their existing full replacement payload
+        together with the current complete page and UI snapshot.
       properties:
         expected_version:
           type: integer
@@ -21827,7 +21872,11 @@ paths:
     get:
       operationId: getRoleAuthorization
       tags: [IAM Administration]
-      summary: Read a role's canonical page and grant authorization
+      summary: Read a coherent role page, UI operation and stable grant snapshot
+      description: >-
+        Returns the role version, published catalog version, explicit page codes,
+        page details, existing technical grants and complete exact UI choices from
+        one consistent read. Unselected dimensions are empty arrays.
       parameters:
         - name: id
           in: path
@@ -21835,7 +21884,11 @@ paths:
           schema: { type: string }
         - $ref: "#/components/parameters/CsrfToken"
       responses:
-        "200": { $ref: "#/components/responses/Envelope" }
+        "200":
+          description: Coherent role authorization snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoleAuthorizationEnvelope" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -21847,9 +21900,16 @@ paths:
         - IAM Administration
       summary: Save page, action, scope and field authorization atomically
       description: >
-        One transactional save for the role workbench. Page grants control view
-        access only; action capabilities are granted explicitly and must belong
-        to a granted page. Template roles are code-owned and return 409.
+        Requires expected_version and the published catalog_version. The role
+        lock, catalog revision check, page reads, UI operation whitelist,
+        legacy action ownership, anchor coverage, one replacement, one user
+        replay and audit all commit or roll back together. Omitting
+        ui_permissions fails validation with 422. Pages and ui_permissions are
+        required complete selections; an explicit empty list clears that
+        dimension. Omitting capabilities preserves existing capability rows; only
+        technical edits send that payload.
+        A granted UI operation derives only its owning page entry and never
+        grants sibling operations, capabilities, scopes or field ceilings.
       parameters:
         - name: id
           in: path

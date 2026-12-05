@@ -39,6 +39,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $catalogVersion,
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [$readGrant],
             'reason' => 'First versioned authorization save.',
         ], [...$headers, 'Idempotency-Key' => 'role-version-first']);
@@ -50,6 +51,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $catalogVersion,
             'pages' => ['hr-departments'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'org.unit.read',
                 'anchor_type' => AnchorType::COMPANY->value,
@@ -78,6 +80,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion() - 1,
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::COMPANY->value,
@@ -173,6 +176,7 @@ final class RoleAuthorizationConcurrencyTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => $pages,
+            'ui_permissions' => [],
             'capabilities' => $grants,
             'reason' => 'Large atomic action matrix.',
         ], [...$headers, 'Idempotency-Key' => 'role-large-authorization'])

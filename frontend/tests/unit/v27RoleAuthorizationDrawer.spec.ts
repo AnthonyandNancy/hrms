@@ -16,7 +16,7 @@ const grants = [21, 35].map((id) => ({ capability, anchor_type: 'ORG_UNIT', anch
 const pages = [{ page_code: 'hr-employees', path: '/hr/employees', menu_group: '员工档案', menu_label: '员工列表', required_read_code: capability, order: 10 }]
 function defaultGet(path: string): Promise<unknown> {
   if (path === '/v1/roles') return Promise.resolve({ roles: [{ code: 'CUSTOM_HR', name: '自定义人事', kind: 'NORMAL', status: 'ACTIVE', version: 7, member_count: 2, capabilities: grants, actions: { edit: true } }] })
-  if (path === '/v1/roles/CUSTOM_HR/authorization') return Promise.resolve({ version: 7, page_codes: ['hr-employees'], grants: grants.map((grant) => ({ ...grant })) })
+  if (path === '/v1/roles/CUSTOM_HR/authorization') return Promise.resolve({ version: 7, catalog_version: 12, page_codes: ['hr-employees'], ui_permissions: [], grants: grants.map((grant) => ({ ...grant })) })
   if (path === '/v1/roles/CUSTOM_HR') return Promise.resolve({ version: 7, member_count: 2, counts: { members: 2 }, capabilities: [] })
   if (path === '/v1/pages/catalog') return Promise.resolve({ pages: pages.map((page) => ({ ...page })), catalog_version: 12, action_definitions: {} })
   if (path === '/v1/capabilities') return Promise.resolve({ catalog_version: 12, capabilities: [{ code: capability, anchor_types: ['ORG_UNIT'], field_profile_max: 'P1_INTERNAL', risk: 'medium' }] })
@@ -67,7 +67,7 @@ async function selectAction(wrapper: Awaited<ReturnType<typeof mountDrawer>>, ke
 describe('Step 13 authorization drawer', () => {
   it('selects a directory page and its read grant together and retains both while filtering', async () => {
     resource.get.mockImplementation(async (path: string) => {
-      if (path === '/v1/roles/CUSTOM_HR/authorization') return { version: 7, page_codes: [], grants: [] }
+      if (path === '/v1/roles/CUSTOM_HR/authorization') return { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [] }
       if (path === '/v1/pages/catalog') return {
         pages: [{ ...pages[0], parent_code: 'hr' }],
         directories: [{ page_code: 'hr', name_zh: '人事', sort_order: 1 }],
@@ -327,6 +327,89 @@ describe('Step 13 authorization drawer', () => {
     wrapper.unmount()
   })
 
+  it('preserves existing UI operations when reopened and omits capabilities for business saves', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/roles/CUSTOM_HR/authorization') return {
+        version: 7,
+        catalog_version: 12,
+        pages: [{ page_code: 'hr-employees', page_name: '员工列表' }],
+        page_codes: ['hr-employees'],
+        ui_permissions: [{ permission_key: 'people.employee', operations: ['read', 'update'] }],
+        grants: grants.map((grant) => ({ ...grant })),
+      }
+      return defaultGet(path)
+    })
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.setProps({ open: false })
+    await flushPromises()
+    await wrapper.setProps({ open: true })
+    await flushPromises()
+
+    expect(wrapper.get<HTMLInputElement>('[data-testid="role-ui-operation-hr-employees-people.employee-read"] input').element.checked).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-testid="role-ui-operation-hr-employees-people.employee-update"] input').element.checked).toBe(true)
+    await wrapper.get('[data-testid="role-ui-operation-hr-employees-people.employee-create"] input').setValue(true)
+    await flushPromises()
+    await wrapper.get('[data-testid="save-role"]').trigger('click')
+    await flushPromises()
+    await clickTeleported('[data-testid="confirm-save-role"]')
+    await flushPromises()
+
+    expect(resource.put.mock.calls.at(-1)?.[1]).toMatchObject({
+      expected_version: 7,
+      catalog_version: 12,
+      pages: ['hr-employees'],
+      ui_permissions: [{ permission_key: 'people.employee', operations: ['create', 'read', 'update'] }],
+    })
+    expect(resource.put.mock.calls.at(-1)?.[1]).not.toHaveProperty('capabilities')
+  })
+
+  it('sends an explicit empty capability payload when the technical editor clears grants', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/pages/catalog') return {
+        pages, catalog_version: 12, action_definitions: { 'hr-employees': [] },
+      }
+      return defaultGet(path)
+    })
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+    wrapper.findComponent(RolePageTree).vm.$emit('update:modelValue', [])
+    await flushPromises()
+    await clickTeleported('[data-testid="confirm-clear-page-actions"]')
+    await wrapper.get('[data-testid="save-role"]').trigger('click')
+    await flushPromises()
+    await clickTeleported('[data-testid="confirm-save-role"]')
+
+    expect(resource.put.mock.calls.at(-1)?.[1]).toMatchObject({
+      pages: [], ui_permissions: [], capabilities: [],
+    })
+  })
+
+  it.each([
+    ['missing page_codes', { version: 7, catalog_version: 12, pages: [], ui_permissions: [], grants: [] }],
+    ['missing ui_permissions', { version: 7, catalog_version: 12, pages: [], page_codes: [], grants: [] }],
+    ['old catalog snapshot', { version: 7, catalog_version: 11, pages: [], page_codes: [], ui_permissions: [], grants: [] }],
+    ['malformed page codes', { version: 7, catalog_version: 12, pages: [], page_codes: [42], ui_permissions: [], grants: [] }],
+    ['malformed UI item', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [{}], grants: [] }],
+    ['malformed UI operations', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [{ permission_key: 'people.employee', operations: ['read', 42] }], grants: [] }],
+    ['mixed capability catalog', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [], grants: [] }],
+    ['empty UI operations', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [{ permission_key: 'people.employee', operations: [] }], grants: [] }],
+    ['missing capability catalog version', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [], grants: [] }],
+  ])('does not enable saving for %s authorization snapshots', async (_label, snapshot) => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/roles/CUSTOM_HR/authorization') return snapshot
+      if (_label === 'mixed capability catalog' && path === '/v1/capabilities') return { catalog_version: 11, capabilities: [] }
+      if (_label === 'missing capability catalog version' && path === '/v1/capabilities') return { capabilities: [] }
+      return defaultGet(path)
+    })
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+
+    const save = wrapper.get<HTMLButtonElement>('[data-testid="save-role"]')
+    expect(save.element.disabled).toBe(true)
+    expect(resource.put).not.toHaveBeenCalled()
+  })
+
   it('removes only exclusive grants when sharing cannot be proven safe', async () => {
     const sharedCapability = 'people.contract.manage'
     const exclusiveCapability = 'people.employee.archive'
@@ -365,6 +448,8 @@ describe('Step 13 authorization drawer', () => {
       if (path === '/v1/roles/CUSTOM_HR/authorization') {
         return {
           version: 7,
+          catalog_version: 12,
+          ui_permissions: [],
           page_codes: ['hr-employees', 'reports'],
           grants: [
             { capability: sharedCapability, anchor_type: 'COMPANY', anchor_mode: 'FIXED', anchor_key: '0', anchor_id: null, field_profile: 'P0_PUBLIC' },

@@ -563,6 +563,7 @@ final class V27PermissionAdminApiTest extends TestCase
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['login'],
+            'ui_permissions' => [],
             'capabilities' => [],
             'reason' => 'Synthetic base-route authorization rejection.',
         ], [...$headers, 'Idempotency-Key' => 'role-page-base-route-rejected'])

@@ -46,6 +46,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
                 'expected_version' => 1,
                 'catalog_version' => $this->catalogVersion(),
                 'pages' => [],
+                'ui_permissions' => [],
                 'capabilities' => [],
                 'reason' => 'Synthetic lock order check',
             ], $headers)
@@ -71,6 +72,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees', 'system-roles'],
+            'ui_permissions' => [],
             'capabilities' => [
                 [
                     'capability' => 'people.employee.read',
@@ -127,6 +129,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-departments'],
+            'ui_permissions' => [],
             'capabilities' => [
                 [
                     'capability' => 'org.unit.read',
@@ -164,6 +167,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
+            'ui_permissions' => [],
             'capabilities' => [
                 [
                     'capability' => 'iam.role.read',
@@ -188,7 +192,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->assertSame(0, RoleCapability::query()->where('role_code', 'TEMP_PAGE_ONLY')->count());
     }
 
-    public function test_protected_super_admin_authorization_is_read_only_but_ordinary_copy_keeps_actions_with_empty_pages(): void
+    public function test_protected_super_admin_authorization_is_read_only_but_ordinary_copy_keeps_available_pages_and_actions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
@@ -199,6 +203,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
+            'ui_permissions' => [],
             'capabilities' => [],
             'reason' => 'Synthetic template mutation',
         ], $headers)
@@ -218,10 +223,14 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'owner' => 1,
         ], [...$headers, 'Idempotency-Key' => 'role-copy-'.substr(hash('sha256', $this->name()), 0, 16)])->assertCreated();
 
+        $sourcePages = RolePage::query()->where('role_code', 'HR_ADMIN')->orderBy('page_code')->pluck('page_code')->all();
+        $assignablePages = array_fill_keys($this->app->make(\App\Modules\IAM\Authorization\PermissionResourceCatalog::class)->assignablePageCodes(), true);
+        $expectedPages = array_values(array_filter($sourcePages, static fn (string $pageCode): bool => isset($assignablePages[$pageCode])));
         $this->assertSame(
-            RolePage::query()->where('role_code', 'HR_ADMIN')->orderBy('page_code')->pluck('page_code')->all(),
+            $expectedPages,
             RolePage::query()->where('role_code', 'TEMP_HR_ADMIN_COPY')->orderBy('page_code')->pluck('page_code')->all(),
         );
+        $this->assertSame($sourcePages, RolePage::query()->where('role_code', 'HR_ADMIN')->orderBy('page_code')->pluck('page_code')->all());
         $this->assertSame(
             $sourceCapabilities,
             RoleCapability::query()->where('role_code', 'TEMP_HR_ADMIN_COPY')->orderBy('capability_code')->pluck('capability_code')->all(),
@@ -249,6 +258,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::COMPANY->value,
@@ -271,6 +281,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::ORG_UNIT->value,
@@ -304,6 +315,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => $readGrant,
         ], $headers)
             ->assertUnprocessable()
@@ -312,6 +324,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [
             'expected_version' => 1,
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => $readGrant,
         ], $headers)
             ->assertUnprocessable()
@@ -322,6 +335,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => $readGrant,
         ], $headers)
             ->assertUnprocessable()
@@ -342,6 +356,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [],
             'reason' => 'Synthetic missing page read.',
         ], [...$headers, 'Idempotency-Key' => 'role-missing-page-read'])
@@ -363,6 +378,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [
                 [
                     'capability' => 'people.employee.read',
@@ -410,6 +426,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [$grant, $grant],
             'reason' => 'Synthetic duplicate grant.',
         ], [...$headers, 'Idempotency-Key' => 'role-duplicate-tuple'])
@@ -431,6 +448,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::COMPANY->value,
@@ -470,6 +488,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
                 'expected_version' => 1,
                 'catalog_version' => 0,
                 'pages' => ['hr-employees'],
+                'ui_permissions' => [],
                 'capabilities' => [[
                     'capability' => 'people.employee.read', 'anchor_type' => AnchorType::COMPANY->value,
                     'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
@@ -497,6 +516,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['system-roles'],
+            'ui_permissions' => [],
             'capabilities' => [
                 ['capability' => 'iam.role.read', 'anchor_type' => AnchorType::COMPANY->value,
                     'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value],
@@ -515,6 +535,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => [],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'iam.binding.manage', 'anchor_type' => AnchorType::COMPANY->value,
                 'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,
@@ -528,6 +549,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
             'expected_version' => 2,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read', 'anchor_type' => AnchorType::COMPANY->value,
                 'anchor_mode' => 'FIXED', 'anchor_id' => null, 'field_profile' => FieldProfile::P1_INTERNAL->value,

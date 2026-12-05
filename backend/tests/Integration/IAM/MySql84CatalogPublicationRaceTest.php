@@ -340,6 +340,7 @@ final class MySql84CatalogPublicationRaceTest extends TestCase
                     'expected_version' => 1,
                     'catalog_version' => $payload['catalog_version'],
                     'pages' => [$source->page_code],
+                    'ui_permissions' => [],
                     'capabilities' => $grants,
                     'reason' => 'Synthetic grant racing a page permission move',
                 ], $writerAuth['cookie'], $writerAuth['csrf'], $key.'-grant', true);

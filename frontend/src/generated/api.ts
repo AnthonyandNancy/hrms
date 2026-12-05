@@ -4812,11 +4812,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read a role's canonical page and grant authorization */
+        /**
+         * Read a coherent role page, UI operation and stable grant snapshot
+         * @description Returns the role version, published catalog version, explicit page codes, page details, existing technical grants and complete exact UI choices from one consistent read. Unselected dimensions are empty arrays.
+         */
         get: operations["getRoleAuthorization"];
         /**
          * Save page, action, scope and field authorization atomically
-         * @description One transactional save for the role workbench. Page grants control view access only; action capabilities are granted explicitly and must belong to a granted page. Template roles are code-owned and return 409.
+         * @description Requires expected_version and the published catalog_version. The role lock, catalog revision check, page reads, UI operation whitelist, legacy action ownership, anchor coverage, one replacement, one user replay and audit all commit or roll back together. Omitting ui_permissions fails validation with 422. Pages and ui_permissions are required complete selections; an explicit empty list clears that dimension. Omitting capabilities preserves existing capability rows; only technical edits send that payload. A granted UI operation derives only its owning page entry and never grants sibling operations, capabilities, scopes or field ceilings.
          */
         put: operations["replaceRoleAuthorization"];
         post?: never;
@@ -10425,7 +10428,35 @@ export interface components {
             name: string;
             purpose: string;
         };
-        /** @description Send capabilities for legacy full capability replacement, or ui_permissions for the current UI-operation workflow. Omitting either property preserves that dimension; an explicit empty array replaces it with no selections. */
+        RoleAuthorizationEnvelope: components["schemas"]["Envelope"] & {
+            data?: {
+                role_code: string;
+                version: number;
+                catalog_version: number;
+                /** @description Details of explicitly selected pages. */
+                pages: {
+                    [key: string]: unknown;
+                }[];
+                /** @description Explicit page keys, independent of derived entries. */
+                page_codes: string[];
+                /** @description Existing technical grants, one row per stable anchor identity. */
+                grants: {
+                    capability: string;
+                    anchor_type: string;
+                    /** @enum {string} */
+                    anchor_mode: "FIXED" | "BINDING";
+                    anchor_key: string;
+                    anchor_id: number | null;
+                    field_profile: string;
+                }[];
+                /** @description Complete saved exact pairs, including paused choices for review. */
+                ui_permissions: {
+                    permission_key: string;
+                    operations: string[];
+                }[];
+            };
+        };
+        /** @description Send complete explicit page and exact UI-operation selections on every save. Empty pages or ui_permissions arrays clear that dimension. Omit capabilities for a business-permission edit to preserve technical grants; technical capability edits send their existing full replacement payload together with the current complete page and UI snapshot. */
         RoleAuthorizationRequest: {
             /** @description Required role version. A stale value returns 409 ROLE_AUTHORIZATION_VERSION_CONFLICT without writing. */
             expected_version: number;
@@ -10434,7 +10465,7 @@ export interface components {
             /** @description Assignable, published page codes selected for the role. */
             pages: string[];
             /** @description Exact compiled UI operations. A granted operation derives only its owning page entry and never grants sibling operations or capabilities. */
-            ui_permissions?: {
+            ui_permissions: {
                 permission_key: string;
                 operations: string[];
             }[];
@@ -21112,7 +21143,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: components["responses"]["Envelope"];
+            /** @description Coherent role authorization snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleAuthorizationEnvelope"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

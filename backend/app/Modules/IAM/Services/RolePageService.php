@@ -7,9 +7,11 @@ namespace App\Modules\IAM\Services;
 use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\PermissionResourceCatalog;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
@@ -80,21 +82,184 @@ final class RolePageService
     }
 
     /**
-     * Canonical authorization read. Grants remain one row per stable anchor identity.
+     * Canonical authorization read from one database snapshot. Grants remain
+     * one row per stable anchor identity; UI choices include every saved pair.
      *
-     * @return array{role_code: string, version: int, pages: list<array<string, mixed>>, page_codes: list<string>, grants: list<array<string, mixed>>}
+     * @return array{role_code: string, version: int, catalog_version: int, pages: list<array<string, mixed>>, page_codes: list<string>, grants: list<array<string, mixed>>, ui_permissions: list<array{permission_key: string, operations: list<string>}>}
      */
     public function authorization(string $roleCode): array
     {
-        $projection = $this->show($roleCode);
+        return DB::transaction(function () use ($roleCode): array {
+            $projection = $this->show($roleCode);
 
-        return [
-            'role_code' => $projection['role_code'],
-            'version' => $projection['version'],
-            'pages' => $projection['pages'],
-            'page_codes' => $projection['page_codes'],
-            'grants' => $projection['capabilities'],
-        ];
+            return [
+                'role_code' => $projection['role_code'],
+                'version' => $projection['version'],
+                'catalog_version' => $this->publishedPages->catalogVersion(),
+                'pages' => $projection['pages'],
+                'page_codes' => $projection['page_codes'],
+                'grants' => $projection['capabilities'],
+                'ui_permissions' => $this->uiPermissionSnapshot($projection['role_code']),
+            ];
+        });
+    }
+
+    /**
+     * @param  list<mixed>|null  $uiPermissions
+     * @return list<array{permission_key: string, operations: list<string>}>|null
+     */
+    public function validateUiPermissions(?array $uiPermissions, int $catalogVersion): ?array
+    {
+        if ($uiPermissions === null) {
+            return null;
+        }
+
+        $compiled = IamUiPermission::query()
+            ->where('state', 'ACTIVE')
+            ->where('catalog_version', $catalogVersion)
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get();
+        $available = [];
+        foreach ($compiled as $row) {
+            $available[(string) $row->permission_key][(string) $row->operation_key] = true;
+        }
+
+        $validated = [];
+        foreach ($uiPermissions as $index => $permission) {
+            $key = trim((string) (($permission['permission_key'] ?? '')));
+            $operations = array_values((array) ($permission['operations'] ?? []));
+
+            if ($key === '' || ! isset($available[$key])) {
+                throw new ValidationException(
+                    ["ui_permissions.{$index}.permission_key" => ['Unknown UI permission.']],
+                    'The given data was invalid.',
+                    ['reason' => 'UNKNOWN_UI_PERMISSION', 'permission_key' => $key],
+                );
+            }
+
+            $seen = [];
+            $normalized = [];
+            foreach ($operations as $operation) {
+                $operation = trim((string) $operation);
+                if (isset($seen[$operation])) {
+                    throw new ValidationException(
+                        ["ui_permissions.{$index}.operations" => ['Duplicate UI operation.']],
+                        'The given data was invalid.',
+                        ['reason' => 'DUPLICATE_UI_OPERATION', 'permission_key' => $key, 'operation_key' => $operation],
+                    );
+                }
+                $seen[$operation] = true;
+                if (! isset($available[$key][$operation])) {
+                    throw new ValidationException(
+                        ["ui_permissions.{$index}.operations" => ['Unknown UI operation.']],
+                        'The given data was invalid.',
+                        ['reason' => 'UNKNOWN_UI_OPERATION', 'permission_key' => $key, 'operation_key' => $operation],
+                    );
+                }
+                $normalized[] = $operation;
+            }
+            sort($normalized);
+            $validated[$key] = ['permission_key' => $key, 'operations' => $normalized];
+        }
+
+        ksort($validated);
+
+        return array_values($validated);
+    }
+
+    /**
+     * @param  list<array{permission_key: string, operations: list<string>}>  $permissions
+     */
+    public function replaceUiPermissions(string $roleCode, array $permissions): void
+    {
+        RoleUiPermission::query()->where('role_code', $roleCode)->delete();
+        $now = now();
+
+        foreach ($permissions as $permission) {
+            foreach ($permission['operations'] as $operation) {
+                RoleUiPermission::query()->create([
+                    'role_code' => $roleCode,
+                    'permission_key' => $permission['permission_key'],
+                    'operation_key' => $operation,
+                    'created_at' => $now,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @return list<array{permission_key: string, operations: list<string>}>
+     */
+    public function uiPermissionSnapshot(string $roleCode): array
+    {
+        $grouped = [];
+        $rows = RoleUiPermission::query()
+            ->where('role_code', $roleCode)
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get();
+
+        foreach ($rows as $row) {
+            $grouped[(string) $row->permission_key][] = (string) $row->operation_key;
+        }
+
+        $snapshot = [];
+        foreach ($grouped as $key => $operations) {
+            $snapshot[] = ['permission_key' => (string) $key, 'operations' => $operations];
+        }
+
+        return $snapshot;
+    }
+
+    /**
+     * Copy only explicit pages that can still be granted in the current catalog.
+     *
+     * @return list<string>
+     */
+    public function availablePageCodes(string $roleCode): array
+    {
+        $assignable = array_fill_keys($this->catalog->assignablePageCodes(), true);
+        $published = array_fill_keys(array_column($this->publishedPages->publishedPages(), 'page_code'), true);
+        $pageCodes = RolePage::query()->where('role_code', $roleCode)
+            ->orderBy('page_code')->pluck('page_code')
+            ->map(static fn (mixed $code): string => (string) $code)
+            ->filter(static fn (string $code): bool => isset($assignable[$code], $published[$code]))
+            ->values()->all();
+
+        return $this->validateAuthorizationPages($pageCodes)['page_codes'];
+    }
+
+    /**
+     * Copy only saved UI pairs that can still be granted in the current catalog.
+     *
+     * @return list<array{permission_key: string, operations: list<string>}>
+     */
+    public function availableUiPermissionSnapshot(string $roleCode, int $catalogVersion): array
+    {
+        $activePages = array_fill_keys(array_column($this->publishedPages->publishedPages(), 'page_code'), true);
+        $available = [];
+        foreach (IamUiPermission::query()
+            ->where('state', 'ACTIVE')
+            ->where('catalog_version', $catalogVersion)
+            ->get() as $definition) {
+            if (isset($activePages[(string) $definition->page_code])) {
+                $available[(string) $definition->permission_key][(string) $definition->operation_key] = true;
+            }
+        }
+
+        $selected = [];
+        foreach ($this->uiPermissionSnapshot($roleCode) as $permission) {
+            $operations = array_values(array_filter(
+                $permission['operations'],
+                static fn (string $operation): bool => isset($available[$permission['permission_key']][$operation]),
+            ));
+            if ($operations !== []) {
+                $selected[] = ['permission_key' => $permission['permission_key'], 'operations' => $operations];
+            }
+        }
+
+        return $this->validateUiPermissions($selected, $catalogVersion) ?? [];
     }
 
     /**

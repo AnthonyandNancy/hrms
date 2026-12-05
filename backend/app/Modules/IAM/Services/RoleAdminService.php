@@ -10,6 +10,7 @@ use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
@@ -47,6 +48,8 @@ final class RoleAdminService
         private readonly AuditRecorder $audit,
         private readonly AdminProtectionGuard $adminProtection,
         private readonly RoleReferenceService $roleReferences,
+        private readonly RolePageService $rolePages,
+        private readonly CatalogPublicationLock $publicationLock,
     ) {}
 
     /**
@@ -110,55 +113,64 @@ final class RoleAdminService
      */
     public function copy(string $sourceCode, array $data): array
     {
-        /** @var Role|null $source */
-        $source = Role::query()->whereKey(strtoupper(trim($sourceCode)))->first();
+        return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($sourceCode, $data): array {
+            $this->publicationLock->lockRevisionWriter();
+            $catalogVersion = (int) (IamCatalogRevision::query()
+                ->where('status', 'PUBLISHED')
+                ->orderByDesc('version')
+                ->lockForUpdate()
+                ->value('version') ?? 0);
+            /** @var Role|null $source */
+            $source = Role::query()->whereKey(strtoupper(trim($sourceCode)))->lockForUpdate()->first();
 
-        if ($source === null) {
-            throw new NotFoundOrForbiddenException;
-        }
+            if ($source === null) {
+                throw new NotFoundOrForbiddenException;
+            }
 
-        $this->assertRoleMutable($source);
+            $this->assertRoleMutable($source);
 
-        $code = strtoupper(trim($data['code']));
+            $code = strtoupper(trim($data['code']));
 
-        if (! RoleTemplateCatalog::validateCode($code)) {
-            throw new ValidationException(['code' => ['Role codes must be structural uppercase identifiers.']], 'The given data was invalid.', ['reason' => 'ROLE_CODE_INVALID']);
-        }
+            if (! RoleTemplateCatalog::validateCode($code)) {
+                throw new ValidationException(['code' => ['Role codes must be structural uppercase identifiers.']], 'The given data was invalid.', ['reason' => 'ROLE_CODE_INVALID']);
+            }
 
-        if ($code === 'SUPER_ADMIN') {
-            throw new ValidationException(
-                ['code' => ['SUPER_ADMIN is reserved for the protected role preset.']],
-                'The given data was invalid.',
-                ['reason' => 'ROLE_CODE_RESERVED'],
-            );
-        }
+            if ($code === 'SUPER_ADMIN') {
+                throw new ValidationException(
+                    ['code' => ['SUPER_ADMIN is reserved for the protected role preset.']],
+                    'The given data was invalid.',
+                    ['reason' => 'ROLE_CODE_RESERVED'],
+                );
+            }
 
-        if (Role::query()->whereKey($code)->exists()) {
-            throw new ConflictException('This role code already exists.', ['reason' => 'ROLE_CODE_EXISTS']);
-        }
+            if (Role::query()->whereKey($code)->exists()) {
+                throw new ConflictException('This role code already exists.', ['reason' => 'ROLE_CODE_EXISTS']);
+            }
 
-        $this->assertNonEmptyPurpose((string) $data['purpose']);
-        $grants = RoleCapability::query()
-            ->where('role_code', (string) $source->code)
-            ->orderBy('id')
-            ->get()
-            ->map(static fn (RoleCapability $grant): array => [
-                'capability' => (string) $grant->capability_code,
-                'anchor_type' => (string) $grant->anchor_type,
-                'anchor_mode' => (string) $grant->anchor_mode,
-                'anchor_key' => (string) $grant->anchor_key,
-                'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
-                'field_profile' => (string) $grant->field_profile,
-            ])->all();
+            $this->assertNonEmptyPurpose((string) $data['purpose']);
+            $grants = RoleCapability::query()
+                ->where('role_code', (string) $source->code)
+                ->orderBy('id')
+                ->get()
+                ->map(static fn (RoleCapability $grant): array => [
+                    'capability' => (string) $grant->capability_code,
+                    'anchor_type' => (string) $grant->anchor_type,
+                    'anchor_mode' => (string) $grant->anchor_mode,
+                    'anchor_key' => (string) $grant->anchor_key,
+                    'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                    'field_profile' => (string) $grant->field_profile,
+                ])->all();
 
-        // A copy preserves fixed anchors and BINDING parameter placeholders
-        // exactly as authored. Concrete BINDING ids live on user_role_anchors,
-        // never on the role definition.
-        $validated = $this->validateGrants($grants, allowUnboundTemplateAnchors: true);
+            // A copy preserves fixed anchors and BINDING parameter placeholders
+            // exactly as authored. Concrete BINDING ids live on user_role_anchors,
+            // never on the role definition.
+            $validated = $this->validateGrants($grants, allowUnboundTemplateAnchors: true);
+            $this->adminProtection->assertRoleGrantListAllowed((int) $data['owner'], $validated);
 
-        $pages = RolePage::query()->where('role_code', (string) $source->code)->orderBy('page_code')->pluck('page_code')->all();
+            $pages = $this->rolePages->availablePageCodes((string) $source->code);
 
-        return DB::transaction(function () use ($data, $code, $validated, $pages, $source): array {
+            $uiPermissions = $this->rolePages->availableUiPermissionSnapshot((string) $source->code, $catalogVersion);
+
             /** @var Role $role */
             $role = Role::query()->create([
                 'code' => $code,
@@ -176,8 +188,23 @@ final class RoleAdminService
                 RolePage::query()->create(['role_code' => $code, 'page_code' => $pageCode, 'created_at' => $this->clock->now()]);
             }
 
-            return $this->payload($role);
-        });
+            $this->rolePages->replaceUiPermissions($code, $uiPermissions);
+            $payload = $this->payload($role);
+            $this->audit->record(
+                actorUserId: (int) $data['owner'],
+                action: 'iam.role.copied',
+                aggregateType: 'role',
+                aggregateId: $code,
+                after: [...$payload, 'pages' => $pages, 'ui_permissions' => $uiPermissions],
+                metadata: [
+                    'source_role_code' => (string) $source->code,
+                    'source_version' => (int) $source->version,
+                    'catalog_version' => $catalogVersion,
+                ],
+            );
+
+            return $payload;
+        }));
     }
 
     /**

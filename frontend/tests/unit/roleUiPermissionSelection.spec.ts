@@ -26,6 +26,7 @@ function mockGet() {
   resource.get.mockImplementation((path: string) => {
     if (path === '/v1/roles/CUSTOM_HR/authorization') return Promise.resolve({
       version: 7,
+      catalog_version: 12,
       page_codes: [],
       ui_permissions: [],
       grants: [],

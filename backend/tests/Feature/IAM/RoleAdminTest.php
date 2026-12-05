@@ -176,6 +176,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-employees'],
+            'ui_permissions' => [],
             'capabilities' => [
                 ['capability' => 'people.employee.read', 'anchor_type' => 'COMPANY', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL'],
             ],

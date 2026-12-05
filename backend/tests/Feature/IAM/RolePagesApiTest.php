@@ -171,6 +171,7 @@ final class RolePagesApiTest extends AuthorizationTestSupport
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => ['hr-contracts'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'people.employee.read',
                 'anchor_type' => AnchorType::ORG_UNIT->value,

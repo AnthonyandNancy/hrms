@@ -17,6 +17,7 @@ export type RoleAuthorizationDraftGrant = RoleActionGrant & { anchor_mode: strin
 const props = defineProps<{ roleCode: string; roleVersion: number; catalogVersion?: number; open: boolean; editable?: boolean }>()
 const emit = defineEmits<{ 'update:open': [open: boolean]; saved: []; conflict: [reason: string] }>()
 const loaded = ref(false)
+const authorizationSnapshotReady = ref(false)
 const loading = ref(false)
 const saving = ref(false)
 const loadError = ref('')
@@ -145,8 +146,8 @@ function normaliseActionDefinition(value: unknown): RoleActionDefinition | null 
     ...(typeof row.sort_order === 'number' ? { sort_order: row.sort_order } : {}),
   }
 }
-function canonicalRows(): Array<Record<string, unknown>> {
-  return grants.value.map((grant) => {
+function canonicalRows(rows = grants.value): Array<Record<string, unknown>> {
+  return rows.map((grant) => {
     const anchorMode = grant.anchor_mode === 'BINDING' ? 'BINDING' : 'FIXED'
     if (anchorMode === 'BINDING') {
       return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'BINDING', anchor_key: grant.anchor_key.trim(), anchor_id: null, field_profile: grant.field_profile }
@@ -186,7 +187,7 @@ function setBaseline(): void {
 async function load(): Promise<void> {
   const request = ++requestGeneration.value
   confirmedHighRiskKeys.value = new Set()
-  loading.value = true; loadError.value = ''; error.value = ''; loaded.value = false
+  loading.value = true; loadError.value = ''; error.value = ''; loaded.value = false; authorizationSnapshotReady.value = false
   try {
     const [detail, pageCatalog, capabilityCatalog, roleDetail] = await Promise.all([
       resourceGet<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/authorization`),
@@ -256,11 +257,26 @@ async function load(): Promise<void> {
     const version = Number(pagePayload.catalog_version ?? actionPayload.catalog_version ?? 0)
     catalogVersion.value = Number.isSafeInteger(version) && version >= 0 ? version : 0
     roleVersion.value = Number(detailPayload.version ?? props.roleVersion)
+    const snapshotPages = detailPayload.page_codes
+    const snapshotUi = detailPayload.ui_permissions
+    const validCode = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+    const validUiSelection = (value: unknown): value is RoleUiSelection => {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+      const entry = value as PlatformRow
+      return validCode(entry.permission_key) && Array.isArray(entry.operations) && entry.operations.length > 0 && entry.operations.every(validCode)
+    }
+    authorizationSnapshotReady.value = Array.isArray(snapshotPages) && snapshotPages.every(validCode)
+      && Array.isArray(snapshotUi) && snapshotUi.every(validUiSelection)
+      && Number.isSafeInteger(detailPayload.catalog_version) && detailPayload.catalog_version === catalogVersion.value
+      && Number.isSafeInteger(pagePayload.catalog_version) && pagePayload.catalog_version === catalogVersion.value
+      && Number.isSafeInteger(actionPayload.catalog_version) && actionPayload.catalog_version === catalogVersion.value
+    if (!authorizationSnapshotReady.value || !Array.isArray(snapshotPages) || !Array.isArray(snapshotUi)) {
+      throw new Error('角色授权快照不完整或目录版本不一致，请重新读取后再保存。')
+    }
     const sourceGrants = rowsFrom(detail, 'grants').map(normaliseGrant).filter((row): row is RoleAuthorizationDraftGrant => row !== null)
     grants.value = sourceGrants
-    setExplicitPageCodes(strArray(detailPayload.page_codes))
-    const loadedUi = Array.isArray(detailPayload.ui_permissions) ? detailPayload.ui_permissions : []
-    uiPermissions.value = loadedUi.map((entry) => ({ permission_key: String((entry as Record<string, unknown>).permission_key ?? ''), operations: strArray((entry as Record<string, unknown>).operations) })).filter((entry) => entry.permission_key !== '' && entry.operations.length > 0)
+    setExplicitPageCodes(snapshotPages as string[])
+    uiPermissions.value = (snapshotUi as RoleUiSelection[]).map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations] }))
     updateDisplayPageCodes()
     affectedUsers.value = Number((rolePayload.counts as PlatformRow | undefined)?.members ?? rolePayload.member_count ?? 0)
     try {
@@ -457,7 +473,7 @@ function requestSave(): void {
   applyWithRisk(unconfirmedHighRisk.value, () => { diffOpen.value = true })
 }
 async function confirmSave(): Promise<void> {
-  if (saving.value || !loaded.value || !props.open || props.roleCode === '' || props.editable === false) return
+  if (saving.value || !loaded.value || !authorizationSnapshotReady.value || !props.open || props.roleCode === '' || props.editable === false) return
   const submittedRevision = draftRevision.value
   const request = requestGeneration.value
   saving.value = true; error.value = ''; message.value = ''
@@ -468,7 +484,7 @@ async function confirmSave(): Promise<void> {
       pages: sorted(explicitlyGrantedPageCodes.value),
       ui_permissions: sortedUiPermissions(),
     }
-    if (grants.value.length > 0 || originalGrants.value.length > 0) payload.capabilities = canonicalRows()
+    if (JSON.stringify(canonicalRows()) !== JSON.stringify(canonicalRows(originalGrants.value))) payload.capabilities = canonicalRows()
     await resourcePut<unknown>(`/v1/roles/${encodeURIComponent(props.roleCode)}/authorization`, payload, { idempotencyKey: nextIdempotencyKey(`role-authorization-${props.roleCode}`) })
     if (request !== requestGeneration.value || submittedRevision !== draftRevision.value) return
     setBaseline()
@@ -576,7 +592,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
         </FormDialog>
       </section>
     </template>
-    <template #footer="{ cancel }"><div class="form-drawer__footer"><el-button :disabled="saving" @click="cancel">关闭</el-button><el-button v-if="props.editable !== false" type="primary" data-testid="save-role" :loading="saving" :disabled="!loaded || saving" @click="requestSave">保存授权</el-button></div></template>
+    <template #footer="{ cancel }"><div class="form-drawer__footer"><el-button :disabled="saving" @click="cancel">关闭</el-button><el-button v-if="props.editable !== false" type="primary" data-testid="save-role" :loading="saving" :disabled="!loaded || !authorizationSnapshotReady || saving" @click="requestSave">保存授权</el-button></div></template>
   </FormDrawer>
 </template>
 

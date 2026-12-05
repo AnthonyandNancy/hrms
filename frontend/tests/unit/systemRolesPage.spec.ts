@@ -144,12 +144,14 @@ function defaultGet(path: string): Promise<unknown> {
     { page_code: 'hr-employees', path: '/hr/employees', menu_group: '员工档案', menu_label: '员工列表', required_capability: 'people.employee.read', order: 16 },
     { page_code: 'employee-detail', path: '/hr/employees/:id', menu_group: '员工档案', menu_label: '员工详情', required_capability: 'people.employee.read', detail_of: 'hr-employees', order: 18 },
   ], action_definitions: { 'employee-detail': [{ key: 'employee.detail.archive', label: '归档', capability: 'people.employee.archive', api: 'POST /v1/employees/{id}/archive', ui: 'danger' }] }, catalog_version: 12, read_only: true })
-  if (path === '/v1/capabilities') return Promise.resolve({ capabilities: capabilityRows, read_only: true })
+  if (path === '/v1/capabilities') return Promise.resolve({ catalog_version: 12, capabilities: capabilityRows, read_only: true })
   if (path === `/v1/roles/${ROLE_CODE}/authorization`) {
     return Promise.resolve({
       role_code: ROLE_CODE,
       version: 7,
+      catalog_version: 12,
       page_codes: ['hr-employees'],
+      ui_permissions: [],
       pages: [
         {
           page_code: 'hr-employees',

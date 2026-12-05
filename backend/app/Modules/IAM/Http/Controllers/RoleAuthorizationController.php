@@ -59,7 +59,7 @@ final class RoleAuthorizationController
             'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
             'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
-            'ui_permissions' => ['sometimes', 'array', 'max:256'],
+            'ui_permissions' => ['present', 'array', 'max:256'],
             'ui_permissions.*.permission_key' => ['required', 'string', 'max:120'],
             'ui_permissions.*.operations' => ['required', 'array', 'max:64'],
             'ui_permissions.*.operations.*' => ['required', 'string', 'max:64'],
@@ -73,7 +73,7 @@ final class RoleAuthorizationController
             (array) $data['pages'],
         )));
         $capabilities = array_key_exists('capabilities', $data) ? array_values((array) $data['capabilities']) : null;
-        $uiPermissions = array_key_exists('ui_permissions', $data) ? array_values((array) $data['ui_permissions']) : null;
+        $uiPermissions = array_values((array) $data['ui_permissions']);
         $reason = isset($data['reason']) ? (string) $data['reason'] : null;
         $payload = [
             'role_code' => $id,

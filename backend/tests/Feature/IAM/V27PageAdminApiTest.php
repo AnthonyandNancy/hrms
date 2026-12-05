@@ -718,6 +718,7 @@ final class V27PageAdminApiTest extends TestCase
             'expected_version' => 1,
             'catalog_version' => $draftCatalog['catalog_version'],
             'pages' => ['attendance'],
+            'ui_permissions' => [],
             'capabilities' => [],
             'reason' => 'Synthetic draft page authorization rejection.',
         ], $this->writeHeaders($headers, 'draft-page-role-authorization'))

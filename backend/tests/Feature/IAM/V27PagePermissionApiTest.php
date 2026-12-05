@@ -728,6 +728,7 @@ final class V27PagePermissionApiTest extends TestCase
         [, $staleHeaders] = $this->wildcardActor();
         $staleResponse = $this->putJson('/v1/roles/'.$role->code.'/authorization', [
             'pages' => ['attendance'],
+            'ui_permissions' => [],
             'capabilities' => [[
                 'capability' => 'time.shift.manage',
                 'anchor_type' => AnchorType::COMPANY->value,

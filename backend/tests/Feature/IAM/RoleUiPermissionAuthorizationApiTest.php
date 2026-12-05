@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -55,6 +56,13 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
             ->pluck('operation_key')->all());
         $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
         $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
+
+        $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.catalog_version', $this->catalogVersion())
+            ->assertJsonPath('data.ui_permissions', [
+                ['permission_key' => 'people.employee', 'operations' => ['create']],
+            ]);
     }
 
     public function test_unknown_permission_unknown_operation_and_duplicate_operation_are_rejected_atomically(): void
@@ -101,10 +109,40 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         $this->assertDatabaseMissing('role_pages', ['role_code' => $role->code, 'page_code' => 'attendance']);
     }
 
-    public function test_omitted_ui_permissions_preserve_rows_and_explicit_empty_clears_them(): void
+    public function test_missing_ui_permissions_is_rejected_without_changing_saved_choices(): void
     {
         [$headers] = $this->roleManager();
-        $role = $this->customRole('TEMP_UI_PRESERVE');
+        $role = $this->customRole('TEMP_UI_REQUIRED');
+        RoleUiPermission::query()->create([
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'create',
+            'created_at' => now(),
+        ]);
+        $auditBefore = DB::table('audit_events')->where('action', 'iam.role.authorization.changed')->count();
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'reason' => 'Synthetic incomplete authorization snapshot.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-required-missing'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['ui_permissions'], 'data.fields');
+
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'create',
+        ]);
+        $this->assertSame($auditBefore, DB::table('audit_events')->where('action', 'iam.role.authorization.changed')->count());
+    }
+
+    public function test_explicit_empty_ui_permissions_clears_choices_and_reads_back_an_empty_array(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_CLEAR');
         RoleUiPermission::query()->create([
             'role_code' => $role->code,
             'permission_key' => 'people.employee',
@@ -116,19 +154,79 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
             'expected_version' => 1,
             'catalog_version' => $this->catalogVersion(),
             'pages' => [],
-            'capabilities' => [],
-            'reason' => 'Legacy client preserves UI rows.',
-        ], [...$headers, 'Idempotency-Key' => 'ui-preserve-legacy'])->assertOk();
-
-        $this->assertDatabaseCount('role_ui_permissions', 1);
-        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
-            'expected_version' => 2,
-            'catalog_version' => $this->catalogVersion(),
-            'pages' => [],
             'ui_permissions' => [],
             'reason' => 'Explicit empty clears UI rows.',
-        ], [...$headers, 'Idempotency-Key' => 'ui-clear-explicit'])->assertOk();
+        ], [...$headers, 'Idempotency-Key' => 'ui-clear-explicit'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2)
+            ->assertJsonPath('data.ui_permissions', []);
         $this->assertDatabaseCount('role_ui_permissions', 0);
+        $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.catalog_version', $this->catalogVersion())
+            ->assertJsonPath('data.page_codes', [])
+            ->assertJsonPath('data.ui_permissions', []);
+    }
+
+    public function test_round_trip_business_save_preserves_ui_capabilities_and_member_bindings(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_ROUND_TRIP');
+        RoleCapability::query()->create([
+            'role_code' => $role->code,
+            'capability_code' => 'time.attendance.read',
+            'anchor_type' => 'ORG_UNIT',
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '7',
+            'anchor_id' => 7,
+            'field_profile' => 'P1_INTERNAL',
+        ]);
+        $member = User::factory()->create(['auth_version' => 1]);
+        $binding = UserRole::query()->create([
+            'user_id' => (int) $member->id, 'role_code' => $role->code,
+            'valid_from' => '2026-01-01 00:00:00', 'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => (int) $member->id, 'reason' => 'Synthetic membership to preserve.',
+            'auth_version' => 1, 'state' => 'ACTIVE', 'row_version' => 1, 'created_at' => now(),
+        ]);
+        $bindingBefore = $binding->fresh()->getAttributes();
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['create']]],
+            'reason' => 'Synthetic initial exact UI choice.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-round-trip-initial'])->assertOk();
+        $snapshot = $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.version', 2)
+            ->assertJsonPath('data.catalog_version', $this->catalogVersion())
+            ->json('data');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => $snapshot['version'],
+            'catalog_version' => $snapshot['catalog_version'],
+            'pages' => [...$snapshot['page_codes'], 'attendance'],
+            'ui_permissions' => $snapshot['ui_permissions'],
+            'reason' => 'Synthetic business save adds an independent page.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-round-trip-page'])->assertOk();
+        $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.version', 3)
+            ->assertJsonPath('data.page_codes', ['attendance'])
+            ->assertJsonPath('data.ui_permissions', [['permission_key' => 'people.employee', 'operations' => ['create']]])
+            ->assertJsonPath('data.grants', [[
+                'capability' => 'time.attendance.read', 'anchor_type' => 'ORG_UNIT', 'anchor_mode' => 'FIXED',
+                'anchor_key' => '7', 'anchor_id' => 7, 'field_profile' => 'P1_INTERNAL',
+            ]]);
+        $this->assertSame($bindingBefore, $binding->fresh()->getAttributes());
+        $currentBindings = UserRole::query()->where('role_code', $role->code)
+            ->where('auth_version', (int) $member->fresh()->auth_version)->get();
+        $this->assertCount(1, $currentBindings);
+        $this->assertSame((string) $binding->binding_key, (string) $currentBindings->sole()->binding_key);
+        $this->assertSame('ACTIVE', (string) $currentBindings->sole()->state);
+        $this->assertSame(1, RoleUiPermission::query()->where('role_code', $role->code)->count());
     }
 
     public function test_omitted_capabilities_preserve_rows_and_explicit_capabilities_replace_them(): void

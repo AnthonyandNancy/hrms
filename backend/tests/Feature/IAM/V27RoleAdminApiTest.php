@@ -7,9 +7,12 @@ namespace Tests\Feature\IAM;
 use App\Modules\Engagement\Models\Notice;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
@@ -667,6 +670,135 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseMissing('user_roles', ['role_code' => 'COPY_RESULT']);
     }
 
+    public function test_copy_preserves_only_available_exact_ui_choices_in_a_draft_and_audits_once(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $source = $this->role('COPY_UI_SOURCE', (int) $actor->id);
+        $savedPairs = [
+            ['permission_key' => 'people.employee', 'operation_key' => 'create'],
+            ['permission_key' => 'people.employee', 'operation_key' => 'read'],
+            ['permission_key' => 'people.employee', 'operation_key' => 'delete'],
+            ['permission_key' => 'time.attendance', 'operation_key' => 'create'],
+        ];
+        foreach ($savedPairs as $pair) {
+            RoleUiPermission::query()->create([
+                'role_code' => $source->code,
+                ...$pair,
+                'created_at' => $this->clock->now(),
+            ]);
+        }
+        IamUiPermission::query()->where('permission_key', 'people.employee')->where('operation_key', 'delete')->update(['state' => 'RETIRED']);
+        IamPage::query()->where('page_code', 'attendance')->update(['state' => 'DISABLED']);
+        $member = User::factory()->create();
+        $binding = UserRole::query()->create([
+            'user_id' => (int) $member->id, 'role_code' => $source->code,
+            'valid_from' => $this->clock->now(), 'valid_to' => $this->clock->now()->addYear(),
+            'granted_by' => (int) $actor->id, 'reason' => 'Synthetic source membership.',
+            'auth_version' => 1, 'state' => 'ACTIVE', 'row_version' => 1, 'created_at' => $this->clock->now(),
+        ]);
+        $bindingBefore = $binding->fresh()->getAttributes();
+        $payload = ['code' => 'COPY_UI_RESULT', 'name' => 'Copy UI result', 'purpose' => 'Synthetic copied UI authorization.'];
+        $writeHeaders = $this->writeHeaders($headers, 'copy-ui-result');
+
+        $this->postJson('/v1/roles/'.$source->code.'/copy', $payload, $writeHeaders)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'DRAFT');
+        $expectedUi = [['permission_key' => 'people.employee', 'operations' => ['create', 'read']]];
+        $this->getJson('/v1/roles/COPY_UI_RESULT/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.version', 1)
+            ->assertJsonPath('data.ui_permissions', $expectedUi);
+        $this->assertSame(2, RoleUiPermission::query()->where('role_code', 'COPY_UI_RESULT')->count());
+        $this->assertSame(4, RoleUiPermission::query()->where('role_code', $source->code)->count());
+        $this->assertDatabaseMissing('user_roles', ['role_code' => 'COPY_UI_RESULT']);
+        $this->assertSame($bindingBefore, $binding->fresh()->getAttributes());
+        $this->assertSame(1, (int) $source->fresh()->version);
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => 'COPY_UI_RESULT']);
+        $this->assertDatabaseMissing('role_pages', ['role_code' => 'COPY_UI_RESULT']);
+
+        $this->postJson('/v1/roles/'.$source->code.'/copy', $payload, $writeHeaders)
+            ->assertOk()
+            ->assertHeader('Idempotency-Replayed', 'true');
+        $audit = AuditEvent::query()->where('action', 'iam.role.copied')->where('aggregate_id', 'COPY_UI_RESULT')->sole();
+        $this->assertSame($expectedUi, $audit->after_json['ui_permissions']);
+        $this->assertSame((string) $source->code, $audit->metadata_json['source_role_code']);
+        $this->assertSame(1, $audit->metadata_json['source_version']);
+        $this->assertSame($this->catalogVersion(), $audit->metadata_json['catalog_version']);
+    }
+
+    public function test_copy_rechecks_actor_grant_ceiling_against_the_locked_source(): void
+    {
+        $actor = User::factory()->create(['auth_version' => 1]);
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
+            ->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create([
+                'capability_code' => 'iam.role.copy', 'valid_from' => '2025-01-01 00:00:00',
+                'valid_to' => '2030-01-01 00:00:00',
+            ]);
+        $source = $this->role('COPY_CEILING_SOURCE', (int) $actor->id);
+        RoleCapability::query()->create([
+            'role_code' => $source->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'COMPANY',
+            'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+        ]);
+        $rejected = false;
+
+        try {
+            $this->app->make(RoleAdminService::class)->copy((string) $source->code, [
+                'code' => 'COPY_CEILING_RESULT', 'name' => 'Copy ceiling result', 'purpose' => 'Synthetic denied copy ceiling.',
+                'owner' => (int) $actor->id,
+            ]);
+        } catch (\App\Modules\IAM\Services\AdminProtectionException $exception) {
+            $rejected = true;
+            $this->assertSame('PRIVILEGE_ESCALATION_FORBIDDEN', $exception->details()['reason']);
+        }
+
+        $this->assertTrue($rejected, 'The locked copy path must enforce the existing actor grant ceiling.');
+        $this->assertDatabaseMissing('roles', ['code' => 'COPY_CEILING_RESULT']);
+        $this->assertDatabaseMissing('role_capabilities', ['role_code' => 'COPY_CEILING_RESULT']);
+        $this->assertDatabaseMissing('role_pages', ['role_code' => 'COPY_CEILING_RESULT']);
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => 'COPY_CEILING_RESULT']);
+        $this->assertSame(0, AuditEvent::query()->where('action', 'iam.role.copied')->where('aggregate_id', 'COPY_CEILING_RESULT')->count());
+    }
+
+    public function test_copy_leaves_unavailable_page_selections_on_the_source_only(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $source = $this->role('COPY_PAGE_STATE_SOURCE', (int) $actor->id);
+        foreach (['hr-employees', 'attendance'] as $pageCode) {
+            RolePage::query()->create(['role_code' => $source->code, 'page_code' => $pageCode, 'created_at' => $this->clock->now()]);
+        }
+        IamPage::query()->where('page_code', 'attendance')->update(['state' => 'DISABLED']);
+
+        $this->postJson('/v1/roles/'.$source->code.'/copy', [
+            'code' => 'COPY_PAGE_STATE_RESULT', 'name' => 'Copy page state result', 'purpose' => 'Synthetic current available pages.',
+        ], $this->writeHeaders($headers, 'copy-page-state-result'))->assertCreated();
+
+        $this->assertSame(['hr-employees'], RolePage::query()->where('role_code', 'COPY_PAGE_STATE_RESULT')->orderBy('page_code')->pluck('page_code')->all());
+        $this->assertSame(['attendance', 'hr-employees'], RolePage::query()->where('role_code', $source->code)->orderBy('page_code')->pluck('page_code')->all());
+        $this->assertDatabaseHas('roles', ['code' => 'COPY_PAGE_STATE_RESULT', 'status' => 'DRAFT', 'version' => 1]);
+    }
+
+    public function test_role_copy_waits_for_catalog_lock_before_creating_a_draft(): void
+    {
+        [$actor, $headers] = $this->admin();
+        $source = $this->role('COPY_UI_LOCK_SOURCE', (int) $actor->id);
+        config()->set('iam.catalog.lock_wait_seconds', 0);
+        $lock = \Illuminate\Support\Facades\Cache::lock(\App\Modules\IAM\Services\CatalogPublicationLock::KEY, 30);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->postJson('/v1/roles/'.$source->code.'/copy', [
+                'code' => 'COPY_UI_LOCK_RESULT', 'name' => 'Copy lock result', 'purpose' => 'Synthetic locked role copy.',
+            ], $this->writeHeaders($headers, 'copy-ui-locked'))
+                ->assertStatus(409)
+                ->assertJsonPath('data.reason', 'CATALOG_PUBLICATION_BUSY');
+            $this->assertDatabaseMissing('roles', ['code' => 'COPY_UI_LOCK_RESULT']);
+            $this->assertSame(0, AuditEvent::query()->where('action', 'iam.role.copied')->where('aggregate_id', 'COPY_UI_LOCK_RESULT')->count());
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function test_disable_previews_then_revokes_members_replays_sessions_and_activate_does_not_restore_membership(): void
     {
         [$actor, $headers] = $this->admin();
@@ -810,6 +942,26 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         $this->assertDatabaseHas('role_pages', ['role_code' => 'COPY_AUTH_RESULT', 'page_code' => 'hr-employees']);
         $this->assertDatabaseHas('role_capabilities', ['role_code' => 'COPY_AUTH_RESULT', 'anchor_key' => '17', 'anchor_id' => 17]);
         $this->assertDatabaseMissing('user_roles', ['role_code' => 'COPY_AUTH_RESULT']);
+    }
+
+    public function test_role_authorization_openapi_requires_complete_page_ui_snapshots_and_describes_the_get_response(): void
+    {
+        foreach (['iam.yaml', 'openapi.yaml'] as $filename) {
+            $spec = Yaml::parseFile(base_path('../docs/openapi/'.$filename));
+            $request = $spec['components']['schemas']['RoleAuthorizationRequest'];
+            $this->assertContains('ui_permissions', $request['required']);
+            $this->assertContains('pages', $request['required']);
+            $this->assertContains('catalog_version', $request['required']);
+            $this->assertContains('expected_version', $request['required']);
+            $this->assertNotContains('capabilities', $request['required']);
+            $path = $filename === 'iam.yaml' ? '/roles/{id}/authorization' : '/v1/roles/{id}/authorization';
+            $response = $spec['paths'][$path]['get']['responses']['200']['content']['application/json']['schema'];
+            $this->assertSame('#/components/schemas/RoleAuthorizationEnvelope', $response['$ref']);
+            $snapshot = $spec['components']['schemas']['RoleAuthorizationEnvelope']['allOf'][1]['properties']['data'];
+            foreach (['role_code', 'version', 'catalog_version', 'pages', 'page_codes', 'grants', 'ui_permissions'] as $field) {
+                $this->assertContains($field, $snapshot['required']);
+            }
+        }
     }
 
     public function test_create_role_openapi_schema_allows_an_empty_capabilities_array(): void
