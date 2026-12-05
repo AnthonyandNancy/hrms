@@ -107,7 +107,7 @@ export async function pageAccessGuard(
   const isTerminal =
     isPublic || to.name === 'forbidden' || to.name === 'not-found' || to.name === 'not-found-catchall'
 
-  if (!isTerminal && pageCode && !session.canPage(pageCode)) {
+  if (!isTerminal && pageCode && !session.uiCanPage(pageCode)) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'PAGE_NOT_GRANTED' } }
   }
   if (!isTerminal && required && !session.can(required)) {

@@ -8,11 +8,13 @@ import type {
   PermissionPage,
   PermissionSnapshot,
   Principal,
+  UiBusinessPermissionGrant,
   SessionBootstrap,
 } from '@/api/contracts'
 import { ApiError } from '@/api/errors'
 import { getApi } from '@/api'
 import { firstNavigationPath, visibleCaseActions, visibleNavigation, visibleNavigationFromProjection } from '@/router/navigation'
+import { hasUiOperation, hasUiPageAccess } from '@/authorization/uiBusinessPermission'
 
 export type SessionStatus = 'idle' | 'bootstrapping' | 'anonymous' | 'mfa_required' | 'authenticated' | 'expired'
 
@@ -28,12 +30,14 @@ export const useSessionStore = defineStore('session', () => {
   const canonicalMenusPresent = ref(false)
   const pageActions = ref<Record<string, string[]>>({})
   const grants = ref<PermissionGrant[]>([])
+  const uiBusinessPermissions = ref<UiBusinessPermissionGrant[]>([])
   const permissionSnapshot = computed<PermissionSnapshot>(() => ({
     catalogVersion: catalogVersion.value,
     authVersion: authVersion.value,
     accessiblePages: accessiblePages.value,
     menus: serverMenus.value,
     pageActions: pageActions.value,
+    uiBusinessPermissions: uiBusinessPermissions.value,
   }))
   const permissionsError = ref<string | null>(null)
   const csrfToken = ref<string | null>(null)
@@ -79,6 +83,10 @@ export const useSessionStore = defineStore('session', () => {
     const actionKeys = allowedActions ?? pageActions.value[normalizedPageCode] ?? []
     return actionKeys.includes(normalizedActionKey)
   }
+  const uiCan = (permissionKey: string, operation: string): boolean =>
+    status.value === 'authenticated' && hasUiOperation(uiBusinessPermissions.value, permissionKey, operation)
+  const uiCanPage = (pageCodeOrPath: string | undefined): boolean =>
+    status.value === 'authenticated' && hasUiPageAccess(accessiblePages.value, pageCodeOrPath)
   const caseActions = (actions: Parameters<typeof visibleCaseActions>[1]) =>
     visibleCaseActions(capabilities.value, actions)
 
@@ -91,6 +99,7 @@ export const useSessionStore = defineStore('session', () => {
     canonicalMenusPresent.value = false
     pageActions.value = {}
     grants.value = []
+    uiBusinessPermissions.value = []
     permissionsError.value = null
   }
 
@@ -137,6 +146,7 @@ export const useSessionStore = defineStore('session', () => {
       Object.entries(result.page_actions).map(([pageCode, actions]) => [pageCode, [...actions]]),
     )
     grants.value = result.grants
+    uiBusinessPermissions.value = result.ui_business_permissions
     pages.value = result.accessible_pages.map((page) => ({ pageCode: page.page_code, path: page.path }))
     permissionsError.value = null
   }
@@ -246,6 +256,7 @@ export const useSessionStore = defineStore('session', () => {
     canonicalMenusPresent,
     pageActions,
     grants,
+    uiBusinessPermissions,
     permissionSnapshot,
     permissionsError,
     csrfToken,
@@ -260,6 +271,8 @@ export const useSessionStore = defineStore('session', () => {
     can,
     canPage,
     canAction,
+    uiCan,
+    uiCanPage,
     caseActions,
     loadPermissions,
     bootstrap,

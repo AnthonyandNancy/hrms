@@ -890,6 +890,7 @@ export type PermissionSnapshot = {
   accessiblePages: PermissionPage[]
   menus: MenuNode[]
   pageActions: Record<string, string[]>
+  uiBusinessPermissions: UiBusinessPermissionGrant[]
 }
 
 type PermissionRecord = Record<string, unknown>
