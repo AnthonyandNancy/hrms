@@ -319,6 +319,35 @@ describe('V1.1 expandable shell menu', () => {
     expect(payroll.attributes('aria-expanded')).toBe('true')
   })
 
+  it('keeps a canonical empty directory entry with an explicit empty state and no route', async () => {
+    const emptyDirectory: PermissionMenuDirectory = {
+      kind: 'directory',
+      key: 'EMPTY_ROOT',
+      label: '待配置目录',
+      path: '',
+      icon: 'Menu',
+      order: 1,
+      expandable: true,
+      pages: [],
+      children: [],
+    }
+
+    const wrapper = await mountShell({
+      capabilities: [],
+      canonicalMenus: [emptyDirectory],
+      accessiblePages: [],
+    })
+
+    const directoryButton = groupButton(wrapper, '待配置目录')
+    expect(directoryButton.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('a.nav-link').exists()).toBe(false)
+
+    await directoryButton.trigger('click')
+
+    expect(wrapper.get('#nav-group-EMPTY_ROOT [role="status"]').text()).toContain('此目录暂无可用页面')
+    expect(wrapper.find('#nav-group-EMPTY_ROOT a').exists()).toBe(false)
+  })
+
   it('renders the canonical server menu tree recursively while hidden pages remain deep-linkable', async () => {
     const rolePage = projectedPage({
       page_code: 'system-roles',

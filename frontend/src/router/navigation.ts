@@ -414,11 +414,11 @@ export function visibleNavigationFromProjection(
     if (
       projectedPage === undefined
       || projectedPage.state !== 'ACTIVE'
+      || projectedPage.parent_chain_active === false
       || projectedPage.menu_visible !== true
     ) {
       return null
     }
-    if (page.capability !== 'public' && !granted.has(page.capability)) return null
     seenPageCodes.add(page.page_code)
     return navigationPageNode(page)
   }
@@ -438,7 +438,7 @@ export function visibleNavigationFromProjection(
       const child = visiblePage(page)
       if (child !== null) children.push(child)
     }
-    return children.length === 0 ? null : navigationDirectoryNode(directory, sortNavigationNodes(children))
+    return navigationDirectoryNode(directory, sortNavigationNodes(children))
   }
 
   const nodes: NavigationNode[] = []

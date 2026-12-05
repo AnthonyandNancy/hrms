@@ -107,10 +107,11 @@ export async function pageAccessGuard(
   const isTerminal =
     isPublic || to.name === 'forbidden' || to.name === 'not-found' || to.name === 'not-found-catchall'
 
-  if (!isTerminal && pageCode && !session.uiCanPage(pageCode)) {
+  const projectedPage = !isTerminal && pageCode !== undefined && session.uiCanPage(pageCode)
+  if (!isTerminal && pageCode && !projectedPage) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'PAGE_NOT_GRANTED' } }
   }
-  if (!isTerminal && required && !session.can(required)) {
+  if (!isTerminal && required && !projectedPage && !session.can(required)) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'ACTION_NOT_GRANTED' } }
   }
   return true

@@ -349,6 +349,83 @@ describe('server navigation adapter', () => {
 })
 
 describe('canonical V2.7 menu projection', () => {
+  it('keeps a server-accessible page visible without rechecking its capability', () => {
+    const projection = normalisePermissionsProjection({
+      accessible_pages: [{
+        id: 1,
+        page_code: 'projected-page',
+        path: '/projected',
+        name_zh: '已投影页面',
+        menu_label: '已投影页面',
+        state: 'ACTIVE',
+        menu_visible: true,
+        required_capability: 'server-only.page.read',
+      }],
+      menus: [{
+        key: 'PROJECTED',
+        label: '投影目录',
+        path: '/projected',
+        icon: 'Document',
+        order: 1,
+        expandable: true,
+        pages: [],
+        children: [{
+          kind: 'page',
+          key: 'projected-page',
+          page_code: 'projected-page',
+          label: '已投影页面',
+          path: '/projected',
+          icon: 'Document',
+          order: 1,
+          capability: 'server-only.page.read',
+        }],
+      }],
+    })
+
+    const navigation = visibleNavigationFromProjection([], projection.accessible_pages, projection.menus)
+
+    expect(flattenMenuTree(navigation).map((entry) => entry.path)).toContain('/projected')
+  })
+
+  it('hides canonical pages whose parent chain is inactive', () => {
+    const projection = normalisePermissionsProjection({
+      accessible_pages: [{
+        id: 2,
+        page_code: 'orphan-page',
+        path: '/orphan',
+        name_zh: '父链失效页面',
+        menu_label: '父链失效页面',
+        state: 'ACTIVE',
+        menu_visible: true,
+        parent_chain_active: false,
+        required_capability: 'server-only.page.read',
+      }],
+      menus: [{
+        key: 'ORPHAN_ROOT',
+        label: '父链目录',
+        path: '/orphan',
+        icon: 'Document',
+        order: 1,
+        expandable: true,
+        pages: [],
+        children: [{
+          kind: 'page',
+          key: 'orphan-page',
+          page_code: 'orphan-page',
+          label: '父链失效页面',
+          path: '/orphan',
+          icon: 'Document',
+          order: 1,
+          capability: 'server-only.page.read',
+        }],
+      }],
+    })
+
+    const navigation = visibleNavigationFromProjection([], projection.accessible_pages, projection.menus)
+
+    expect(flattenMenuTree(navigation).some((entry) => entry.kind === 'page' && entry.path === '/orphan')).toBe(false)
+  })
+
   it('preserves mixed directory/page identity and canonical order', () => {
     const page = (
       pageCode: string,
@@ -497,8 +574,12 @@ describe('canonical V2.7 menu projection', () => {
       projection.menus,
     )
     expect(auditOnly).toHaveLength(1)
-    expect(auditOnly[0]?.children?.map((entry) => entry.path)).toEqual(['/system/audit'])
-    expect(auditOnly[0]?.children?.[0]).toMatchObject({ kind: 'page', navKey: 'system-audit' })
+    expect(auditOnly[0]?.children?.map((entry) => entry.path)).toEqual([
+      '/system/users',
+      '/system/roles',
+      '/system/audit',
+    ])
+    expect(auditOnly[0]?.children?.[2]).toMatchObject({ kind: 'page', navKey: 'system-audit' })
   })
 
   it('applies stable page registry overrides before custom directory labels', () => {

@@ -1540,6 +1540,14 @@ textarea {
   padding: 2px 0 4px;
 }
 
+.sidebar__empty {
+  margin: 0;
+  padding: var(--v25-space-2) var(--v25-space-6);
+  color: var(--v25-text-muted);
+  font-size: var(--v25-font-size-small);
+  line-height: 1.5;
+}
+
 .app-shell--collapsed .nav-link__chevron,
 .app-shell--collapsed .nav-link__child-icon {
   display: none;

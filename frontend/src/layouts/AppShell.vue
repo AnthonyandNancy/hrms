@@ -140,18 +140,20 @@ const NavTreeNode = defineComponent({
         ? h(
             'div',
             { id: `nav-group-${node.key}`, class: 'sidebar__children' },
-            node.children.map((child) => h(NavTreeNode, {
-              key: child.key,
-              node: child,
-              level: props.level + 1,
-              icons: props.icons,
-              isOpen: props.isOpen,
-              isActive: props.isActive,
-              badgeFor: props.badgeFor,
-              collapsed: props.collapsed,
-              onToggle: (toggled: NavigationNode) => emit('toggle', toggled),
-              onNavigate: () => emit('navigate'),
-            })),
+            node.children.length > 0
+              ? node.children.map((child) => h(NavTreeNode, {
+                key: child.key,
+                node: child,
+                level: props.level + 1,
+                icons: props.icons,
+                isOpen: props.isOpen,
+                isActive: props.isActive,
+                badgeFor: props.badgeFor,
+                collapsed: props.collapsed,
+                onToggle: (toggled: NavigationNode) => emit('toggle', toggled),
+                onNavigate: () => emit('navigate'),
+              }))
+              : [h('p', { class: 'sidebar__empty', role: 'status' }, '此目录暂无可用页面')],
           )
         : null
 

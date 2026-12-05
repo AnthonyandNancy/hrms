@@ -66,7 +66,7 @@ describe('router page and action gates', () => {
     expect(result).toMatchObject({ name: 'forbidden', query: { reason: 'PAGE_NOT_GRANTED' } })
   })
 
-  it('allows the granted page but still forbids a missing action capability', async () => {
+  it('allows the server-projected page even when the client capability list is incomplete', async () => {
     setActivePinia(createPinia())
     const session = authenticate({ pages: ['hr-employees'], capabilities: [] })
 
@@ -75,7 +75,7 @@ describe('router page and action gates', () => {
       session,
     )
 
-    expect(result).toMatchObject({ name: 'forbidden', query: { reason: 'ACTION_NOT_GRANTED' } })
+    expect(result).toBe(true)
   })
 
   it('allows a page when both the page grant and action capability are present', async () => {
