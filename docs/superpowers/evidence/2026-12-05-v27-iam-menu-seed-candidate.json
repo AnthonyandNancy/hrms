@@ -1,7 +1,10 @@
 {
   "status": "PROPOSED",
   "baseline_commit": "6bf2dd35243d5fdcbf76cc517b2dac001fa88917",
-  "source": "frontend/src/router/registry.ts via docs/generated/registered-resources.json",
+  "registry_digest": "aaa1d6cd975d4f0d3a4f7a77949bebb5842ae07a904935b76bbdfa62d6e55cdd",
+  "source": "frontend/src/router/registry.ts and docs/generated/registered-resources.json",
+  "scope": "Clean-install navigation baseline for review",
+  "counts": {"directories":17,"registered_pages":38,"directory_and_page_nodes":55,"menu_pages":27,"logical_menus":26,"assignable_pages":33,"detail_pages":7,"base_pages":4},
   "directories": [
     {"directory_code":"menu-group-0853bf3c01440ea8","parent_code":null,"label":"仪表盘","sort_order":1,"icon":"DataAnalysis","menu_visible":true},
     {"directory_code":"menu-group-81921395adbe0a05","parent_code":null,"label":"报表中心","sort_order":7,"icon":"Document","menu_visible":true},
@@ -63,7 +66,7 @@
     {"page_code":"travel","route":"/travel","label":"出差管理","kind":"workspace","directory_code":"menu-group-0bda9371ce1a6ec6","detail_of":null,"menu_visible":true,"assignable":true},
     {"page_code":"payroll","route":"/payroll","label":"薪资概览","kind":"workspace","directory_code":"menu-group-81a6855ccf0025ef","detail_of":null,"menu_visible":true,"assignable":true},
     {"page_code":"performance","route":"/performance","label":"绩效周期","kind":"workspace","directory_code":"menu-group-c43daa1f17a2e7af","detail_of":null,"menu_visible":true,"assignable":true},
-    {"page_code":"account","route":"/account","label":"登录与账号安全","kind":"governance","directory_code":"menu-group-848b1b96e1e8429b","detail_of":null,"menu_visible":true,"assignable":true},
+    {"page_code":"account","route":"/account","label":"登录与账号安全","kind":"governance","directory_code":"menu-group-848b1b96e1e8429b","detail_of":null,"menu_visible":true,"assignable":false},
     {"page_code":"system-users","route":"/system/users","label":"用户管理","kind":"governance","directory_code":"menu-group-848b1b96e1e8429b","detail_of":null,"menu_visible":true,"assignable":true},
     {"page_code":"system-roles","route":"/system/roles","label":"角色管理","kind":"governance","directory_code":"menu-group-848b1b96e1e8429b","detail_of":null,"menu_visible":true,"assignable":true},
     {"page_code":"system-pages","route":"/system/pages","label":"页面管理","kind":"governance","directory_code":"menu-group-848b1b96e1e8429b","detail_of":null,"menu_visible":true,"assignable":true},
