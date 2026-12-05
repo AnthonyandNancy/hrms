@@ -125,7 +125,7 @@
 - 角色授权只通过既有原子 `PUT /v1/roles/{id}/authorization` 写入。读取使用同一路径的 GET 快照；保存带 `expected_version`、`catalog_version`、完整 `pages` 和完整 `ui_permissions`。业务权限编辑省略 `capabilities`，技术能力编辑沿用现有能力载荷；空数组明确清除对应选择。IAM 是唯一角色写方，页面、菜单、UI 操作、能力、范围和字段仍由同一服务端路径分别校验。
 - 目录发布、角色版本和撤权恢复遵循同一事务与审计规则：删除已配置操作先预览影响，确认后原子撤回角色选择并推进受影响角色版本；同步不得把管理员停用项写回 `ACTIVE`；恢复源码只产生待复核候选，不自动重新授权。
 - 可展开菜单必须显示 chevron，并维护 `aria-expanded`、`aria-controls`；当前分组自动展开，子项 `aria-current="page"`。
-- 页面内所有非 GET 操作按钮必须由 `PageActionSpec` 声明能力，并通过 `Can`/`ActionGate` 渲染；无能力时不渲染可点击控件。
+- 业务按钮、Tab、区块、行操作与批量操作的显隐由代码登记的精确 UI 业务权限配对（`permission_key + operation_key`）及业务前置状态决定。`PageActionSpec` 的 capability 与 `Can`/`ActionGate` 保留后端动作/API 执行的能力关联及辅助检查，不替代 UI 权限门禁或服务端授权。只有 UI 操作授权时控件可以显示；缺少后端 capability 的实际 API 请求仍独立返回 403，前端显示中文受限状态或 Toast，不因接口能力缺失替换业务控件的 UI 权限判断。
 - 撤权后下一次请求应被拒绝；不得出现前端缓存继续放行的情况。
 
 ## 6. 加载、空、错误与反馈

@@ -1,12 +1,18 @@
 # ADR-0048: V2.7 UI resource administration and role-tree projection
 
 - **Status:** Accepted — 2026-12-05
-- **Approval:** Product + Engineering approval is the user instruction received 2026-12-05 (Asia/Singapore), approving the V2.7 page-and-permission remediation implementation, version V2.7.
+- **Approval:** Direct user implementation confirmation; session-sampled timestamp `2026-12-05T22:31:29+08:00[Asia/Singapore]`; scope Task 0–7, based on local commit `c9cefc4b` or a later commit containing it.
 - **Amends:** ADR-0047 sections 4–6 (effective page access, UI operation semantics, and compatibility/lifecycle)
 - **Related:** ADR-0033, ADR-0035, ADR-0036, ADR-0042, ADR-0045
 - **Implementation plan:** `docs/superpowers/plans/2026-12-05-v27-page-permission-remediation-implementation-plan.md`
 - **Baseline:** audit baseline `6bf2dd35243d5fdcbf76cc517b2dac001fa88917`; Task 0 worktree HEAD `c9cefc4bf9da20171c7c49269155c6200a9581f1`
 - **Review triggers:** a second role-authorization writer or evaluator, a database-defined executable permission, a change to parent/child projection or directory identity, a new menu merge, or a change to the published-catalog revocation lifecycle
+
+The original user directive is the approval provenance, verbatim:
+
+> 请在 D:/code/ai/factoryHR 执行 V2.7「页面与权限」修订。本指令即为实施确认。以本地提交 c9cefc4b 或包含它的后续提交为基线，按 Superpowers 的 executing-plans 流程从 Task 0 执行到 Task 7。
+
+This directive confirms implementation of Tasks 0–7; it does not record separate organizational sign-offs. Task 0 accepts the decisions only, without implementing Tasks 1–7.
 
 ## Context
 
@@ -48,10 +54,10 @@ V2.7 remains the management back office. It does not restore employee self-servi
 5. `system-pages` and `system-permissions` may share the display menu `页面与权限`. The merged menu is display-only: selecting or showing one side never grants the other side. Each page keeps its own `page_code`, page grant, UI operations and backend capabilities. Cross-directory nodes remain under their actual published parent.
 6. Checked, mixed, unchecked and disabled states are calculated from the direct exact selections and the current grantable range. Search and collapse change presentation only. Clearing a mixed node removes the complete branch range, including targets hidden by the current filter; it preserves other branches and explicitly selected entries outside that range. Retired or paused selections remain visible for review and are not silently converted into active grants.
 
-### 4. Exact role save and compatibility
+### 4. Exact role save and final contract
 
 1. The canonical `GET /v1/roles/{id}/authorization` response is the role authorization snapshot: role code, role version, catalog version, explicit page keys, page details, existing capability grants and the complete exact `ui_permissions` selection. An unselected dimension is represented by an empty array.
-2. The V2.7 UI workflow sends one complete role snapshot to `PUT /v1/roles/{id}/authorization`, including `expected_version`, `catalog_version`, `pages` and `ui_permissions`. An explicit empty `pages` or `ui_permissions` array clears that dimension. The business-permission editor omits `capabilities`; the technical capability editor continues to use the existing capability payload. During compatibility rollout, omission semantics from ADR-0047 remain valid for legacy callers, but a new role-tree save must use the complete explicit UI selection.
+2. The final V2.7 contract requires `expected_version`, `catalog_version`, `pages` and `ui_permissions` on every `PUT /v1/roles/{id}/authorization`. An explicit empty `pages` or `ui_permissions` array clears that dimension. There is no omission-preserves-selection exception for `ui_permissions`: all callers, including legacy callers, must be synchronized to the final contract or fail validation with 422. Only `capabilities` remains optional: the business-permission editor omits it to preserve current technical grants, and the technical capability editor sends the current complete page/UI selection plus its capability payload.
 3. The server validates every page key and exact operation against the same published compiled whitelist used by the projection. It computes ancestor/menu entries for the session projection after the explicit write. It never expands an operation into a capability, scope, field ceiling or sibling operation.
 4. The same role PUT records the versioned authorization audit and re-materializes affected user authority in one transaction. Role copy uses the same validated exact UI selections in the new draft; it does not copy memberships or introduce a separate writer.
 
@@ -68,7 +74,7 @@ V2.7 remains the management back office. It does not restore employee self-servi
 2. **Make a page grant imply its operations or make an operation imply backend capability.** Rejected: entry, UI visibility and server execution are separate least-privilege decisions.
 3. **Add a second role-authorization endpoint for the new tree.** Rejected: the actual `/v1/roles/{id}/authorization` route is already the atomic writer and must remain the single path.
 4. **Let catalog synchronization reactivate retired administrator choices.** Rejected: publication and role authorization have different ownership; restoration requires review and an explicit regrant.
-5. **Keep the old split page and capability writes as the daily UI path.** Rejected: one role PUT is required for a coherent version, projection and audit snapshot; legacy compatibility is retained only for callers during rollout.
+5. **Keep the old split page and capability writes or an omitted UI selection as the daily UI path.** Rejected: one role PUT with the complete required page/UI snapshot is the final contract for all callers; callers that omit `ui_permissions` must be updated or receive 422.
 
 ## Consequences
 
