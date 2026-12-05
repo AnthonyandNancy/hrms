@@ -362,6 +362,7 @@ final class PageAdminController
             'read_only' => true,
             'catalog_version' => $this->publishedPages->catalogVersion(),
             'directories' => $directories,
+            'ui_nodes' => $this->publishedPages->uiNodes(),
             'assignable_page_codes' => $this->catalog->assignablePageCodes(),
         ]);
     }

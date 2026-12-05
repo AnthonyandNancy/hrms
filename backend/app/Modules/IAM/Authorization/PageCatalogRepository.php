@@ -7,6 +7,7 @@ namespace App\Modules\IAM\Authorization;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\IamUiPermission;
 use Illuminate\Support\Collection;
 
 /**
@@ -184,11 +185,113 @@ final class PageCatalogRepository
         return $this->uiDefinitions;
     }
 
+    /**
+     * Project the published UI grant tree and known database candidates.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function uiNodes(): array
+    {
+        $pages = $this->allPages();
+        $pageCodes = array_map(static fn (array $page): string => (string) $page['page_code'], $pages);
+        $definitions = [];
+        foreach ($this->uiPermissionDefinitions() as $definition) {
+            $definitions[$this->permissionPair((string) $definition['permission_key'], (string) $definition['operation_key'])] = $definition;
+        }
+
+        $permissions = IamUiPermission::query()
+            ->whereIn('page_code', $pageCodes)
+            ->orderBy('sort_order')
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get();
+        $permissionsByPage = $permissions->groupBy(static fn (IamUiPermission $permission): string => (string) $permission->page_code);
+        $registered = $this->registered();
+        $nodes = [];
+
+        foreach ($pages as $page) {
+            $pageCode = (string) $page['page_code'];
+            $chainActive = (bool) $page['parent_chain_active'];
+            $state = (string) $page['state'];
+            $grantable = $state === 'ACTIVE' && $chainActive && (string) $page['node_type'] !== 'DIRECTORY';
+            $effectiveState = $chainActive ? $state : 'DISABLED';
+            $nodePermissions = [];
+            $entryPermission = null;
+            $items = [];
+
+            foreach ($permissionsByPage->get($pageCode, collect()) as $permission) {
+                $pair = $this->permissionPair((string) $permission->permission_key, (string) $permission->operation_key);
+                $definition = $definitions[$pair] ?? null;
+                if ($definition === null) {
+                    continue;
+                }
+
+                $permissionKey = (string) $permission->permission_key;
+                if (! isset($items[$permissionKey])) {
+                    $items[$permissionKey] = [
+                        'permission_key' => $permissionKey,
+                        'label' => (string) ($permission->label_zh_override ?? $permission->label_zh),
+                        'responsibility' => (string) ($permission->responsibility_zh_override ?? $permission->responsibility_zh),
+                        'sort_order' => (int) ($permission->sort_order_override ?? $permission->sort_order),
+                        'configured' => false,
+                        'grantable' => $grantable,
+                        'operations' => [],
+                    ];
+                }
+
+                $configured = (bool) $permission->configured && (string) $permission->state === 'ACTIVE';
+                $items[$permissionKey]['configured'] = $items[$permissionKey]['configured'] || $configured;
+                $items[$permissionKey]['operations'][] = [
+                    'operation_key' => (string) $permission->operation_key,
+                    'label' => (string) ($permission->operation_label_zh_override ?? $permission->operation_label_zh),
+                    'configured' => $configured,
+                    'publication_state' => (string) $permission->state,
+                    'grantable' => $grantable && $configured,
+                ];
+
+                if ((string) $page['node_type'] === 'DIRECTORY'
+                    && (string) $permission->operation_key === 'read'
+                    && str_starts_with($permissionKey, 'nav.directory.entry.')
+                    && (bool) $permission->source_present
+                    && (string) $permission->state === 'ACTIVE') {
+                    $entryPermission = ['permission_key' => $permissionKey, 'operation_key' => 'read'];
+                }
+            }
+
+            $nodePermissions = array_values($items);
+            $menu = $registered->menuFor($pageCode);
+            $nodes[] = [
+                'page_code' => $pageCode,
+                'node_type' => (string) $page['node_type'],
+                'parent_code' => $page['parent_code'],
+                'detail_of' => $page['detail_of'],
+                'logical_menu_code' => $menu === null || $menu['key'] === '' ? null : $menu['key'],
+                'name_zh' => (string) $page['name_zh'],
+                'sort_order' => (int) $page['sort_order'],
+                'menu_visible' => (bool) $page['menu_visible'],
+                'effective_state' => $effectiveState,
+                'grantable_page' => $grantable,
+                'ui_permissions' => $nodePermissions,
+                'entry_permission' => $entryPermission,
+            ];
+        }
+
+        return $nodes;
+    }
+
     public function catalogVersion(): int
     {
         return (int) (IamCatalogRevision::query()
             ->where('status', 'PUBLISHED')
             ->max('version') ?? 0);
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function permissionPair(string $permissionKey, string $operationKey): string
+    {
+        return $permissionKey."\0".$operationKey;
     }
 
     /**
