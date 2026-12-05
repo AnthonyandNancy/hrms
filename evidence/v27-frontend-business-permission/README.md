@@ -37,7 +37,8 @@ Run: `3228355d33e74f974bb3f4cb`.
   **16/16, 41 assertions**; `IamAssigneeDirectoryTest` **1/1, 3 assertions**;
   `OnboardingCaseCommandTest` + `LifecycleCaseListTest` + `IamAssigneeDirectoryTest`
   **8/8, 71 assertions**.
-- IAM module suite: `tests/Feature/IAM` **403/403, 6,956 assertions**.
+- IAM module suite after the PHPStan test-hygiene fixes: **403/403, 6,956 assertions**
+  (the combined affected run with install/workflow/lifecycle is **435/435, 7,155 assertions**).
 - IAM projection focused: `V27PermissionProjectionTest` + `V27FrontendUiPermissionProjectionTest`
   **30/30, 224 assertions**. The existing projection action list was updated for the new
   compiled `system.pages.ui-permissions.manage` action.
@@ -73,8 +74,10 @@ must use the real browser and must not mock IAM projection or assignment writes.
 
 ## Known FAIL / NOT RUN / baseline risk
 
-- **PHPStan: FAIL (baseline)** — repository-wide analysis currently reports 7 diagnostics in
-  unrelated Organization/Platform/Talent/Time files. No changed V2.7 path remains in that report.
+- **PHPStan: 7 baseline diagnostics remain.** A fresh repository-wide run reports 7 errors in
+  unrelated Organization/Platform/Talent/Time files. The scoped run over every changed V2.7
+  test/fixture/domain path is **PASS — 0 errors**. This also corrected the earlier handoff's
+  incomplete "7 total" claim, which had not accounted for 13 new test/fixture diagnostics.
 - **Architecture audit: FAIL (baseline)** — one pre-existing violation:
   `Workflow/Services/PayrollApprovalWorkflowService.php:159` imports
   `App\Modules\Payroll\Models\PayrollRun` instead of a Contracts boundary. It was not

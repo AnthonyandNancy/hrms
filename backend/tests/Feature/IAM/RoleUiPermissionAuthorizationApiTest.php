@@ -62,16 +62,16 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         [$headers] = $this->roleManager();
         $role = $this->customRole('TEMP_UI_INVALID');
         $cases = [
-            ['reason' => 'UNKNOWN_UI_PERMISSION', 'ui_permissions' => [['permission_key' => 'synthetic.none', 'operations' => ['read']]]],
-            ['reason' => 'UNKNOWN_UI_OPERATION', 'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['explode']]]],
-            ['reason' => 'DUPLICATE_UI_OPERATION', 'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['read', 'read']]]],
+            ['reason' => 'UNKNOWN_UI_PERMISSION', 'pages' => [], 'ui_permissions' => [['permission_key' => 'synthetic.none', 'operations' => ['read']]]],
+            ['reason' => 'UNKNOWN_UI_OPERATION', 'pages' => [], 'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['explode']]]],
+            ['reason' => 'DUPLICATE_UI_OPERATION', 'pages' => [], 'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['read', 'read']]]],
         ];
 
         foreach ($cases as $index => $case) {
             $payload = [
                 'expected_version' => 1,
                 'catalog_version' => $this->catalogVersion(),
-                'pages' => $case['pages'] ?? [],
+                'pages' => $case['pages'],
                 'ui_permissions' => $case['ui_permissions'],
                 'reason' => 'Synthetic invalid UI authorization '.$case['reason'].'.',
             ];
@@ -185,7 +185,7 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
 
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [...$payload, 'expected_version' => 2, 'catalog_version' => 999, 'ui_permissions' => []], [...$headers, 'Idempotency-Key' => 'ui-stale-catalog'])
             ->assertStatus(409)->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT');
-        $this->assertSame(1, RoleUiPermission::query()->where('role_code', $role->code)->count());
+        $this->assertSame(1, (int) RoleUiPermission::query()->where('role_code', $role->code)->value(DB::raw('COUNT(*)')));
     }
 
     private function catalogVersion(): int

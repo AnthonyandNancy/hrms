@@ -118,6 +118,7 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         $this->assertArrayHasKey('scope_labels', $projection);
     }
 
+    /** @return array<string, mixed> */
     private function projection(User $user): array
     {
         return app(PermissionProjection::class)->forUser((int) $user->id, 1);
@@ -150,6 +151,7 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         $this->assertContains('/hr/employees', array_column($data['accessible_pages'], 'path'));
     }
 
+    /** @return array{0: User, 1: Role, 2: UserRole} */
     private function userWithRole(string $roleCode): array
     {
         $user = User::factory()->create(['auth_version' => 1]);
@@ -213,6 +215,10 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         ]);
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, array<string, mixed>>
+     */
     private function byCode(array $pages): array
     {
         $rows = [];
@@ -223,6 +229,7 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         return $rows;
     }
 
+    /** @param array<string, mixed> $projection */
     private function deniedReason(array $projection, string $pageCode): string
     {
         foreach ($projection['denied'] as $denial) {

@@ -47,6 +47,7 @@ final class V27FrontendUiPermissionSchemaTest extends TestCase
         ]);
     }
 
+    /** @param list<string> $columns */
     private function hasUniqueIndex(string $table, array $columns): bool
     {
         $signature = implode(',', $columns);

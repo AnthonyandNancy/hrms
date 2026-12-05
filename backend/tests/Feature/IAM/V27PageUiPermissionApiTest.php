@@ -13,11 +13,11 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\CatalogPublicationLock;
+use App\Modules\Platform\Models\AuditEvent as PlatformAuditEvent;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
-use App\Modules\Platform\Models\AuditEvent as PlatformAuditEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\Support\AuthenticatesRequests;
@@ -86,7 +86,8 @@ final class V27PageUiPermissionApiTest extends TestCase
             'publication_state' => 'PUBLISHED',
         ]);
 
-        $response = $this->getJson('/v1/system/pages/hr-employees/ui-permissions', $headers);        $response
+        $response = $this->getJson('/v1/system/pages/hr-employees/ui-permissions', $headers);
+        $response
             ->assertOk()
             ->assertJsonPath('data.page_code', 'hr-employees')
             ->assertJsonPath('data.catalog_version', 9)
@@ -97,61 +98,6 @@ final class V27PageUiPermissionApiTest extends TestCase
             ->assertJsonMissingPath('data.scope')
             ->assertJsonMissingPath('data.field_profile');
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     public function test_get_includes_retired_operations_publication_state_and_role_usage(): void
     {
@@ -493,7 +439,10 @@ final class V27PageUiPermissionApiTest extends TestCase
         ]);
     }
 
-    /** @return array{0: array<string,string>, 1: User} */
+    /**
+     * @param  list<string>  $capabilities
+     * @return array{0: array<string,string>, 1: User}
+     */
     private function actor(array $capabilities): array
     {
         $user = User::factory()->create(['auth_version' => 1]);
@@ -508,6 +457,7 @@ final class V27PageUiPermissionApiTest extends TestCase
                 ]);
         }
         $session = $this->loginAs($user);
+
         return [$this->authHeaders($session['csrf']), $user];
     }
 
@@ -544,6 +494,10 @@ final class V27PageUiPermissionApiTest extends TestCase
         ]);
     }
 
+    /**
+     * @param  array<string, string>  $headers
+     * @return array<string, string>
+     */
     private function writeHeaders(array $headers, string $key): array
     {
         return [...$headers, 'Idempotency-Key' => $key];

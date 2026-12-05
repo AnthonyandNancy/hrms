@@ -118,9 +118,6 @@ foreach ($fixtureUsers as $fixtureUser) {
     if ($fixtureUser['role'] === null || $fixtureUser['role'] === 'AUDITOR') {
         continue;
     }
-    if ($fixtureUser['role'] === 'V27_BROWSER_ROLE') {
-        continue;
-    }
     $user = User::query()->where('username', $fixtureUser['username'])->sole();
     app(UserRoleBindingService::class)->replace(
         (int) $user->id,
