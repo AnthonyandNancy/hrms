@@ -6,6 +6,7 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Authorization\PermissionProjection;
 use App\Modules\IAM\Http\Controllers\MeController;
+use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\RoleUiPermission;
@@ -70,6 +71,26 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         $this->assertSame([], $projection['grants']);
         $this->assertSame([], $projection['page_actions']['hr-employees'] ?? []);
         $this->assertSame('PAGE_NOT_GRANTED', $this->deniedReason($projection, 'attendance'));
+    }
+
+    public function test_directory_entry_operation_projects_only_the_directory_without_backend_capability(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_DIRECTORY_ENTRY');
+        $page = IamPage::query()->where('page_code', 'hr-employees')->firstOrFail();
+        $directory = IamPage::query()->whereKey($page->parent_id)->where('node_type', 'DIRECTORY')->firstOrFail();
+        $entryKey = 'nav.directory.entry.'.hash('sha256', (string) $directory->page_code);
+        $this->grantUi('PROJECTION_DIRECTORY_ENTRY', $entryKey, 'read');
+
+        $projection = $this->projection($user);
+        $menuCodes = array_column($projection['menus'], 'key');
+        $pageCodes = array_keys($this->byCode($projection['accessible_pages']));
+
+        $this->assertContains($entryKey, array_column($projection['ui_business_permissions'], 'permission_key'));
+        $this->assertContains($directory->page_code, $menuCodes);
+        $this->assertNotContains('hr-employees', $pageCodes);
+        $this->assertSame([], $projection['grants']);
+        $this->assertSame([], $projection['actions']);
+        $this->assertSame([], $projection['page_actions']);
     }
 
     public function test_directory_selection_is_not_an_authorization_row_and_does_not_grant_a_child(): void

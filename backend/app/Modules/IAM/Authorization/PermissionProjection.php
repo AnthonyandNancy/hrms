@@ -175,7 +175,7 @@ final class PermissionProjection
             ];
         }
 
-        $menus = $this->buildMenus($accessiblePages);
+        $menus = $this->buildMenus($accessiblePages, $uiBusinessPermissions);
 
         return [
             'catalog_version' => $this->pageCatalog->catalogVersion(),
@@ -576,9 +576,10 @@ final class PermissionProjection
 
     /**
      * @param  list<array<string, mixed>>  $accessiblePages
+     * @param  list<array{permission_key: string, page_code: string, operations: list<string>}>  $uiBusinessPermissions
      * @return list<array<string, mixed>>
      */
-    private function buildMenus(array $accessiblePages): array
+    private function buildMenus(array $accessiblePages, array $uiBusinessPermissions = []): array
     {
         $nodes = $this->pageCatalog->publishedPages();
         $nodesById = [];
@@ -614,6 +615,16 @@ final class PermissionProjection
             $menuPagesByParent[$page['parent_id'] === null ? 0 : (int) $page['parent_id']][] = $page;
         }
 
+        $directoryEntryCodes = [];
+        foreach ($uiBusinessPermissions as $permission) {
+            if (! in_array('read', $permission['operations'], true)
+                || ! str_starts_with((string) $permission['permission_key'], 'nav.directory.entry.')) {
+                continue;
+            }
+
+            $directoryEntryCodes[(string) $permission['page_code']] = true;
+        }
+
         $directoriesByParent = [];
         foreach ($nodes as $node) {
             if ((string) $node['node_type'] !== 'DIRECTORY' || ($node['menu_visible'] ?? false) !== true) {
@@ -626,7 +637,7 @@ final class PermissionProjection
         $menus = [];
 
         foreach ($directoriesByParent[0] ?? [] as $directory) {
-            $menu = $this->buildMenuDirectory($directory, $directoriesByParent, $menuPagesByParent);
+            $menu = $this->buildMenuDirectory($directory, $directoriesByParent, $menuPagesByParent, $directoryEntryCodes);
 
             if ($menu !== null) {
                 $menus[] = $menu;
@@ -657,16 +668,17 @@ final class PermissionProjection
      * @param  array<string, mixed>  $directory
      * @param  array<int, list<array<string, mixed>>>  $directoriesByParent
      * @param  array<int, list<array<string, mixed>>>  $menuPagesByParent
+     * @param  array<string, true>  $directoryEntryCodes
      * @return array<string, mixed>|null
      */
-    private function buildMenuDirectory(array $directory, array $directoriesByParent, array $menuPagesByParent): ?array
+    private function buildMenuDirectory(array $directory, array $directoriesByParent, array $menuPagesByParent, array $directoryEntryCodes = []): ?array
     {
         $id = (int) $directory['id'];
         $children = [];
         $directPages = [];
 
         foreach ($directoriesByParent[$id] ?? [] as $childDirectory) {
-            $childMenu = $this->buildMenuDirectory($childDirectory, $directoriesByParent, $menuPagesByParent);
+            $childMenu = $this->buildMenuDirectory($childDirectory, $directoriesByParent, $menuPagesByParent, $directoryEntryCodes);
 
             if ($childMenu !== null) {
                 $children[] = $childMenu;
@@ -679,7 +691,7 @@ final class PermissionProjection
             $children[] = $child;
         }
 
-        if ($children === []) {
+        if ($children === [] && ! isset($directoryEntryCodes[(string) $directory['page_code']])) {
             return null;
         }
 
