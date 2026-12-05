@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import LeaveWorkspacePage from '@/modules/time/leave/pages/LeaveWorkspacePage.vue'
 import LeaveLedgerPanel from '@/modules/time/leave/components/LeaveLedgerPanel.vue'
 import type { LeaveBalance } from '@/modules/time/leave/api'
@@ -167,11 +168,13 @@ function defaultGet(path: string): Promise<unknown> {
 async function mountPage(capabilities: string[], employmentId: number | null = 1): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({
+  const session = useSessionStore()
+  session.$patch({
     status: 'authenticated',
     capabilities,
     principal: employmentId === null ? null : { employmentId } as never,
   })
+  session.uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read', 'create', 'update', 'delete', 'approve', 'import', 'export'] }]
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -185,7 +188,7 @@ async function mountPage(capabilities: string[], employmentId: number | null = 1
   await router.isReady()
 
   const wrapper = mount(LeaveWorkspacePage, {
-    global: { plugins: [pinia, router, ElementPlus] },
+    global: { plugins: [pinia, router, ElementPlus], components: { UiPermissionGate } },
   })
   return { wrapper, router }
 }
@@ -199,6 +202,27 @@ beforeEach(() => {
   resource.post.mockReset()
   resource.get.mockImplementation((path: string) => defaultGet(path))
 })
+
+  it('hides leave business operations when only the entry is granted', async () => {
+    const { wrapper } = await mountPage(['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf', 'time.leave.type.manage', 'time.leave.policy.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-leave-request"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-leave-on-behalf"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-tab-types"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="leave-tab-policies"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows only the exact granted leave operations', async () => {
+    const { wrapper } = await mountPage(['time.leave.read', 'time.leave.request', 'time.leave.request.on-behalf', 'time.leave.type.manage', 'time.leave.policy.manage'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read', 'create'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-leave-request"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="open-leave-on-behalf"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="leave-tab-types"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('LeaveWorkspace balances and request submission', () => {
   it('renders per-type entitled, used, pending and available balances with the API as-of date and units', async () => {

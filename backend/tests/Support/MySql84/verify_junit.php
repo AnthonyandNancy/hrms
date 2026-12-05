@@ -23,7 +23,7 @@ function loadExpected(string $path): array
     if (! is_array($manifest) || ($manifest['schema_version'] ?? null) !== 1 ||
         ! is_string($manifest['suite'] ?? null) || ! is_int($manifest['expected_case_count'] ?? null) ||
         ! is_array($manifest['classes'] ?? null) || $manifest['suite'] !== 'V27IamIntegration' ||
-        $manifest['expected_case_count'] !== 35 || count($manifest['classes']) !== 6) {
+        $manifest['expected_case_count'] !== 36 || count($manifest['classes']) !== 7) {
         throw new RuntimeException('manifest_invalid');
     }
 
@@ -354,7 +354,7 @@ function readTransport(string $path, string $runId, int $runnerStatus): array
     }
     if ($runnerStatus !== 0 || ($result['phase'] ?? null) !== 'complete' || ($result['phase_exit_code'] ?? null) !== 0 ||
         ($result['phpunit_ran'] ?? null) !== true || ($result['phpunit_exit_code'] ?? null) !== 0 ||
-        ($result['suite'] ?? null) !== $expected['suite'] || ($result['tests'] ?? null) !== 35 ||
+        ($result['suite'] ?? null) !== $expected['suite'] || ($result['tests'] ?? null) !== $expected['expected_case_count'] ||
         ! is_int($result['assertions'] ?? null) || $result['assertions'] <= 0 ||
         ($result['failures'] ?? null) !== 0 || ($result['errors'] ?? null) !== 0 ||
         ($result['skipped'] ?? null) !== 0 || ($result['incomplete'] ?? null) !== 0 ||
@@ -386,7 +386,8 @@ function buildSelfTestReport(array $identities): array
         [$class, $name] = explode('::', $identity, 2);
         $cases .= testCaseXml($class, $name);
     }
-    $suite = '<testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$cases.'</testsuite>';
+    $count = count($identities);
+    $suite = '<testsuite name="V27IamIntegration" tests="'.$count.'" assertions="'.$count.'" failures="0" errors="0" skipped="0">'.$cases.'</testsuite>';
 
     return [$suite, $cases];
 }
@@ -400,10 +401,10 @@ function runSelfTest(): void
         throw new RuntimeException('self_test_tempfile_failed');
     }
     $pass = verifySynthetic('<?xml version="1.0"?><testsuites>'.$goodSuite.'</testsuites>', 'V27IamIntegration', 0, $expected, $tmp);
-    if (($pass['tests'] ?? null) !== 35) {
+    if (($pass['tests'] ?? null) !== $expected['expected_case_count']) {
         throw new RuntimeException('self_test_good_report_failed');
     }
-    $wrappedSuite = '<testsuite name="/var/www/html/backend/phpunit.mysql.xml" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$goodSuite.'</testsuite>';
+    $wrappedSuite = '<testsuite name="/var/www/html/backend/phpunit.mysql.xml" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="0">'.$goodSuite.'</testsuite>';
     $wrapped = verifySynthetic('<?xml version="1.0"?><testsuites>'.$wrappedSuite.'</testsuites>', 'V27IamIntegration', 0, $expected, $tmp);
     if (($wrapped['xml_shape']['config_wrapper'] ?? null) !== true) {
         throw new RuntimeException('self_test_config_wrapper_failed');
@@ -419,18 +420,18 @@ function runSelfTest(): void
     $errorCases[0] = str_replace('assertions="1">', 'assertions="1"><error/>', $errorCases[0]);
     $mutations = [
         'empty' => '<testsuites><testsuite name="V27IamIntegration" tests="0" assertions="0" failures="0" errors="0" skipped="0"/></testsuites>',
-        'missing testcase' => '<testsuites><testsuite name="V27IamIntegration" tests="34" assertions="34" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 1)).'</testsuite></testsuites>',
+        'missing testcase' => '<testsuites><testsuite name="V27IamIntegration" tests="'.($count = count($expected['identities']) - 1).'" assertions="'.$count.'" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 1)).'</testsuite></testsuites>',
         'corrupt XML' => '<testsuites><testsuite></testsuites>',
         'DOCTYPE external entity' => '<!DOCTYPE testsuites [<!ENTITY secret SYSTEM "file:///etc/passwd">]><testsuites><testsuite name="V27IamIntegration" tests="1" failures="0" errors="0" skipped="0">'.testCaseXml('x', 'y').'&secret;</testsuite></testsuites>',
-        'wrong suite' => '<testsuites><testsuite name="Integration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$goodCases.'</testsuite></testsuites>',
-        'same-count substitution' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 0, 34)).$other.'</testsuite></testsuites>',
-        'duplicate identity' => '<testsuites><testsuite name="V27IamIntegration" tests="36" assertions="36" failures="0" errors="0" skipped="0">'.$goodCases.array_shift($cases).'</testsuite></testsuites>',
-        'extra identity' => '<testsuites><testsuite name="V27IamIntegration" tests="36" assertions="36" failures="0" errors="0" skipped="0">'.$goodCases.$other.'</testsuite></testsuites>',
-        'skip' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="1">'.implode('', $skipCases).'</testsuite></testsuites>',
-        'incomplete' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="1">'.implode('', $skipCases).'</testsuite></testsuites>',
-        'failure' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="1" errors="0" skipped="0">'.implode('', $failureCases).'</testsuite></testsuites>',
-        'error' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="1" skipped="0">'.implode('', $errorCases).'</testsuite></testsuites>',
-        'identity substitution dataset' => '<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 0, 34)).testCaseXml('Tests\\Integration\\IAM\\MySql84DateShadowTest', 'test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions with data set "not the expected label"').'</testsuite></testsuites>',
+        'wrong suite' => '<testsuites><testsuite name="Integration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="0">'.$goodCases.'</testsuite></testsuites>',
+        'same-count substitution' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 0, count($expected['identities']) - 1)).$other.'</testsuite></testsuites>',
+        'duplicate identity' => '<testsuites><testsuite name="V27IamIntegration" tests="'.(count($expected['identities']) + 1).'" assertions="'.(count($expected['identities']) + 1).'" failures="0" errors="0" skipped="0">'.$goodCases.array_shift($cases).'</testsuite></testsuites>',
+        'extra identity' => '<testsuites><testsuite name="V27IamIntegration" tests="'.(count($expected['identities']) + 1).'" assertions="'.(count($expected['identities']) + 1).'" failures="0" errors="0" skipped="0">'.$goodCases.$other.'</testsuite></testsuites>',
+        'skip' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="1">'.implode('', $skipCases).'</testsuite></testsuites>',
+        'incomplete' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="1">'.implode('', $skipCases).'</testsuite></testsuites>',
+        'failure' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="1" errors="0" skipped="0">'.implode('', $failureCases).'</testsuite></testsuites>',
+        'error' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="1" skipped="0">'.implode('', $errorCases).'</testsuite></testsuites>',
+        'identity substitution dataset' => '<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="0">'.implode('', array_slice($cases, 0, count($expected['identities']) - 1)).testCaseXml('Tests\\Integration\\IAM\\MySql84DateShadowTest', 'test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions with data set "not the expected label"').'</testsuite></testsuites>',
     ];
     foreach ($mutations as $label => $xml) {
         try {
@@ -449,7 +450,7 @@ function runSelfTest(): void
 
     $badAssertions = str_replace('assertions="1"', 'assertions="invalid"', $goodCases);
     try {
-        verifySynthetic('<testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$badAssertions.'</testsuite></testsuites>', 'V27IamIntegration', 0, $expected, $tmp);
+        verifySynthetic('<testsuites><testsuite name="V27IamIntegration" tests="'.count($expected['identities']).'" assertions="'.count($expected['identities']).'" failures="0" errors="0" skipped="0">'.$badAssertions.'</testsuite></testsuites>', 'V27IamIntegration', 0, $expected, $tmp);
         throw new RuntimeException('self_test_accepted_invalid_assertions');
     } catch (RuntimeException $exception) {
         if ($exception->getMessage() !== 'junit_assertions_invalid') {
@@ -558,8 +559,8 @@ function runSelfTest(): void
         throw new RuntimeException('self_test_transport_failure_failed');
     }
     @unlink($tmp);
-    echo 'PASS: JUnit verifier: exact 35 identities, XML rejection and 13 strict transport cases
-';
+    echo 'PASS: JUnit verifier: exact '.count($expected['identities']).' identities, XML rejection and 13 strict transport cases'.PHP_EOL;
+
 }
 
 /** @return array<string, mixed> */

@@ -10,6 +10,8 @@ use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RolePageService;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
@@ -46,8 +48,12 @@ final class SeedRolePresetsCommand extends Command
         $created = 0;
         $skipped = 0;
         $pageGrants = 0;
+        $uiGrants = 0;
 
-        DB::transaction(function () use (
+        $publicationLock = app(CatalogPublicationLock::class);
+
+        $publicationLock->run(fn (): mixed => DB::transaction(function () use (
+            $publicationLock,
             $now,
             $activePageCodes,
             $activePageSet,
@@ -56,7 +62,9 @@ final class SeedRolePresetsCommand extends Command
             &$created,
             &$skipped,
             &$pageGrants,
-        ): void {
+            &$uiGrants,
+        ): int {
+            $publicationLock->lockRevisionWriter();
             foreach (RoleTemplateCatalog::templates() as $template) {
                 if ($template->code === 'EMPLOYEE') {
                     continue;
@@ -115,12 +123,17 @@ final class SeedRolePresetsCommand extends Command
                         }
                     }
 
+                    $uiGrants += $this->ensureUiPreset($roleAssignments->uiPermissionsForRole($template->code), $template->code, $now);
+
                     continue;
                 }
 
                 if ($role instanceof Role) {
                     if ($template->code === 'SYSTEM_ADMIN' && $rolePages->ensureSystemAdminPermissionsPageGrant()) {
                         $pageGrants++;
+                    }
+                    if (! RoleUiPermission::query()->where('role_code', $template->code)->exists()) {
+                        $uiGrants += $this->ensureUiPreset($roleAssignments->uiPermissionsForRole($template->code), $template->code, $now);
                     }
                     $skipped++;
 
@@ -168,17 +181,46 @@ final class SeedRolePresetsCommand extends Command
                     ]);
                     $pageGrants++;
                 }
+
+                $uiGrants += $this->ensureUiPreset($roleAssignments->uiPermissionsForRole($template->code), $template->code, $now);
             }
-        });
+
+            return self::SUCCESS;
+        }));
 
         $this->info(sprintf(
-            'Role presets seeded: created=%d skipped=%d page_grants=%d.',
+            'Role presets seeded: created=%d skipped=%d page_grants=%d ui_grants=%d.',
             $created,
             $skipped,
             $pageGrants,
+            $uiGrants,
         ));
         $this->line('EMPLOYEE is not auto-created; existing ordinary presets were not reset.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @param  list<array{permission_key: string, operations: list<string>}>  $permissions
+     */
+    private function ensureUiPreset(array $permissions, string $roleCode, \DateTimeInterface $now): int
+    {
+        $created = 0;
+        foreach ($permissions as $permission) {
+            foreach ($permission['operations'] as $operation) {
+                $row = RoleUiPermission::query()->firstOrCreate([
+                    'role_code' => $roleCode,
+                    'permission_key' => $permission['permission_key'],
+                    'operation_key' => $operation,
+                ], [
+                    'created_at' => $now,
+                ]);
+                if ($row->wasRecentlyCreated) {
+                    $created++;
+                }
+            }
+        }
+
+        return $created;
     }
 }

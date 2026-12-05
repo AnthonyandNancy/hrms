@@ -105,6 +105,7 @@ async function mountPage(capabilities: string[], query = '', employmentId: numbe
     capabilities,
     principal: employmentId === null ? null : { employmentId } as never,
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: ['read', 'create', 'update', 'delete', 'export', 'import', 'approve'] }]
 
   const router = createRouter({
     history: createMemoryHistory(),

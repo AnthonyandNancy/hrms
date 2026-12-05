@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import SystemAuditPage from '@/modules/platform/pages/SystemAuditPage.vue'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -41,9 +42,10 @@ function mountAudit(capabilities: string[]) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSessionStore().$patch({ status: 'authenticated', capabilities })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.audit', page_code: 'system-audit', operations: ['read', 'export'] }]
   return mount(SystemAuditPage, {
     global: {
-      plugins: [ElementPlus, pinia, router],
+      components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
       stubs: {
         'el-dialog': OverlayStub,
         'el-drawer': OverlayStub,

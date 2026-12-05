@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\IAM;
+
+use App\Modules\IAM\Authorization\PermissionProjection;
+use App\Modules\IAM\Http\Controllers\MeController;
+use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
+use App\Modules\IAM\Models\User;
+use App\Modules\IAM\Models\UserRole;
+use App\Shared\Time\Clock;
+use App\Shared\Time\FrozenClock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+final class V27FrontendUiPermissionProjectionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private FrozenClock $clock;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->clock = new FrozenClock('2026-12-05T10:00:00Z');
+        $this->app->instance(Clock::class, $this->clock);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic UI projection baseline'])->assertExitCode(0);
+    }
+
+    public function test_explicit_page_without_ui_operation_keeps_page_visible_but_hides_all_ui_operations(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_PAGE_ONLY');
+        $this->grantPage('PROJECTION_PAGE_ONLY', 'hr-employees');
+        $this->grantCapability($user, 'people.employee.read');
+
+        $projection = $this->projection($user);
+        $pages = $this->byCode($projection['accessible_pages']);
+
+        $this->assertArrayHasKey('hr-employees', $pages);
+        $this->assertSame([], $projection['ui_business_permissions']);
+        $this->assertSame([], $pages['hr-employees']['ui_business_permissions']);
+    }
+
+    public function test_one_ui_operation_derives_only_its_owning_page_and_not_the_sibling_operation(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_UI_ONE');
+        $this->grantUi('PROJECTION_UI_ONE', 'people.employee', 'create');
+
+        $projection = $this->projection($user);
+        $pages = $this->byCode($projection['accessible_pages']);
+
+        $this->assertArrayHasKey('hr-employees', $pages);
+        $this->assertArrayNotHasKey('attendance', $pages);
+        $this->assertSame([
+            ['permission_key' => 'people.employee', 'page_code' => 'hr-employees', 'operations' => ['create']],
+        ], $projection['ui_business_permissions']);
+        $this->assertSame(['create'], $pages['hr-employees']['ui_business_permissions'][0]['operations']);
+    }
+
+    public function test_ui_operation_does_not_grant_a_backend_capability(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_UI_NO_CAP');
+        $this->grantUi('PROJECTION_UI_NO_CAP', 'people.employee', 'create');
+
+        $projection = $this->projection($user);
+
+        $this->assertSame([], $projection['grants']);
+        $this->assertSame([], $projection['page_actions']['hr-employees'] ?? []);
+        $this->assertSame('PAGE_NOT_GRANTED', $this->deniedReason($projection, 'attendance'));
+    }
+
+    public function test_directory_selection_is_not_an_authorization_row_and_does_not_grant_a_child(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_DIRECTORY');
+        $projection = $this->projection($user);
+
+        $this->assertArrayNotHasKey('hr-employees', $this->byCode($projection['accessible_pages']));
+        foreach ($projection['accessible_pages'] as $page) {
+            $this->assertSame('PAGE', (string) $page['node_type']);
+        }
+    }
+
+    public function test_retired_catalog_operation_fails_closed_and_is_not_projected(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_RETIRED');
+        \App\Modules\IAM\Models\IamUiPermission::query()
+            ->where('permission_key', 'people.employee')
+            ->where('operation_key', 'read')
+            ->firstOrFail()
+            ->forceFill(['state' => 'RETIRED'])->save();
+        $this->grantUi('PROJECTION_RETIRED', 'people.employee', 'read');
+
+        $projection = $this->projection($user);
+
+        $this->assertSame([], $projection['ui_business_permissions']);
+        $this->assertArrayNotHasKey('hr-employees', $this->byCode($projection['accessible_pages']));
+    }
+
+    public function test_one_projection_carries_pages_ui_operations_and_capability_dimensions_together(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_ALL');
+        $this->grantPage('PROJECTION_ALL', 'attendance');
+        $this->grantCapability($user, 'time.attendance.read');
+        $this->grantCapability($user, 'people.employee.read');
+        $this->grantUi('PROJECTION_ALL', 'people.employee', 'read');
+
+        $projection = $this->projection($user);
+
+        $this->assertArrayHasKey('hr-employees', $this->byCode($projection['accessible_pages']));
+        $this->assertArrayHasKey('attendance', $this->byCode($projection['accessible_pages']));
+        $this->assertNotEmpty($projection['ui_business_permissions']);
+        $this->assertArrayHasKey('grants', $projection);
+        $this->assertArrayHasKey('page_actions', $projection);
+        $this->assertArrayHasKey('field_capabilities', $projection);
+        $this->assertArrayHasKey('scope_labels', $projection);
+    }
+
+    /** @return array<string, mixed> */
+    private function projection(User $user): array
+    {
+        return app(PermissionProjection::class)->forUser((int) $user->id, 1);
+    }
+
+    public function test_me_permissions_returns_the_ui_operation_dimension(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_ME');
+        $this->grantUi('PROJECTION_ME', 'people.employee', 'create');
+        $principal = new \App\Modules\IAM\Auth\AuthenticatedPrincipal(
+            userId: (int) $user->id,
+            employmentId: null,
+            authVersion: 1,
+            privileged: false,
+            mfa: true,
+            sessionId: 'synthetic-ui-projection',
+        );
+        $this->app->instance(\App\Modules\IAM\Contracts\Principal::class, $principal);
+        $this->app->instance(\App\Modules\IAM\Auth\AuthenticatedPrincipal::class, $principal);
+        $this->app->make(\App\Modules\IAM\Auth\AuthenticationContext::class)->set($principal);
+        \Illuminate\Support\Facades\Route::middleware(['api', 'auth.session'])->prefix('v1')->group(function (): void {
+            \Illuminate\Support\Facades\Route::get('/me/permissions', [MeController::class, 'permissions']);
+        });
+
+        $data = $this->getJson('/v1/me/permissions')->assertOk()->json('data');
+
+        $this->assertSame([
+            ['permission_key' => 'people.employee', 'page_code' => 'hr-employees', 'operations' => ['create']],
+        ], $data['ui_business_permissions']);
+        $this->assertContains('/hr/employees', array_column($data['accessible_pages'], 'path'));
+    }
+
+    /** @return array{0: User, 1: Role, 2: UserRole} */
+    private function userWithRole(string $roleCode): array
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $role = Role::query()->create([
+            'code' => $roleCode,
+            'name' => 'Synthetic UI projection role',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic UI projection role.',
+            'expires_at' => '2027-12-31 00:00:00',
+        ]);
+        $assignment = UserRole::query()->create([
+            'user_id' => (int) $user->id,
+            'role_code' => $role->code,
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'granted_by' => null,
+            'reason' => 'Synthetic UI projection assignment.',
+            'auth_version' => 1,
+            'state' => 'ACTIVE',
+            'created_at' => $this->clock->now(),
+        ]);
+
+        return [$user, $role, $assignment];
+    }
+
+    private function grantCapability(User $user, string $capability): void
+    {
+        \App\Modules\IAM\Models\AuthorityBinding::query()->create([
+            'principal_id' => (int) $user->id,
+            'capability_code' => $capability,
+            'anchor_type' => 'COMPANY',
+            'anchor_id' => null,
+            'anchor_key' => 0,
+            'field_profile' => 'P1_INTERNAL',
+            'purpose_code' => 'SYNTHETIC',
+            'valid_from' => '2026-01-01 00:00:00',
+            'valid_to' => '2027-01-01 00:00:00',
+            'source_type' => 'TEST',
+            'source_id' => null,
+            'source_binding_key' => '',
+            'auth_version' => (int) $user->auth_version,
+            'created_at' => $this->clock->now(),
+        ]);
+    }
+
+    private function grantPage(string $roleCode, string $pageCode): void
+    {
+        RolePage::query()->create(['role_code' => $roleCode, 'page_code' => $pageCode, 'created_at' => $this->clock->now()]);
+    }
+
+    private function grantUi(string $roleCode, string $permissionKey, string $operationKey): void
+    {
+        RoleUiPermission::query()->create([
+            'role_code' => $roleCode,
+            'permission_key' => $permissionKey,
+            'operation_key' => $operationKey,
+            'created_at' => $this->clock->now(),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $pages
+     * @return array<string, array<string, mixed>>
+     */
+    private function byCode(array $pages): array
+    {
+        $rows = [];
+        foreach ($pages as $page) {
+            $rows[(string) $page['page_code']] = $page;
+        }
+
+        return $rows;
+    }
+
+    /** @param array<string, mixed> $projection */
+    private function deniedReason(array $projection, string $pageCode): string
+    {
+        foreach ($projection['denied'] as $denial) {
+            if ($denial['page_code'] === $pageCode) {
+                return (string) $denial['reason'];
+            }
+        }
+
+        $this->fail('Missing denial for '.$pageCode);
+    }
+}

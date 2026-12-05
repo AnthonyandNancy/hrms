@@ -120,6 +120,10 @@ function piniaWith(capabilities: string[]): ReturnType<typeof createPinia> {
   const session = useSessionStore()
   session.capabilities = capabilities
   session.status = 'authenticated'
+  session.uiBusinessPermissions = [
+    { permission_key: 'payroll.run', page_code: 'payroll', operations: ['read'] },
+    { permission_key: 'payroll.run.detail', page_code: 'payroll-run-detail', operations: ['read'] },
+  ]
   return pinia
 }
 

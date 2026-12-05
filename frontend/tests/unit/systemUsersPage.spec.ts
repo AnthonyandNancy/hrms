@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import SystemUsersPage from '@/modules/platform/pages/SystemUsersPage.vue'
 import FormDialog from '@/shared/ui/FormDialog.vue'
 
@@ -192,9 +194,10 @@ beforeEach(() => {
 
 async function mountPage(capabilities = ALL_CAPABILITIES) {
   sessionWith(capabilities)
+  grantUi('platform.system-users', ["read","create","update","assign","activate","deactivate","reset_password","revoke_sessions"])
   const wrapper = mount(SystemUsersPage, {
     global: {
-      plugins: [ElementPlus],
+      components: { UiPermissionGate }, plugins: [ElementPlus],
       stubs: {
         ElDialog: OverlayStub,
         ElPagination: true,
@@ -214,6 +217,15 @@ function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: stri
   if (button === undefined) throw new Error(`Button not found: ${text}`)
   return button
 }
+
+  it('hides system user writes when only the entry is granted', async () => {
+    const wrapper = await mountPage()
+    grantUi('platform.system-users', ['read'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="user-create"]').exists()).toBe(false)
+    expect(wrapper.find('.el-table__body [data-testid="assign-roles"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('system users permissions management', () => {
   it('allows role bindings when catalog_version is zero', async () => {
@@ -777,8 +789,10 @@ describe('system users permissions management', () => {
     expect(wrapper.find('[data-testid="user-role-drawer"]').text()).toContain('没有读取角色目录的权限')
   })
 
-  it('hides every state-changing action when the caller only has read capability', async () => {
+  it('keeps only the permission preview when the caller has read capability but no write operations', async () => {
     const wrapper = await mountPage(['iam.user.read'])
+    grantUi('platform.system-users', ['read'])
+    await flushPromises()
 
     expect(wrapper.find('[data-testid="user-create"]').exists()).toBe(false)
     expect(wrapper.find('.el-table__body [data-testid="assign-roles"]').exists()).toBe(false)

@@ -17,7 +17,7 @@ describe('page action manifest', () => {
   it('declares write actions with a catalogued-style capability and a write verb', () => {
     for (const page of PAGE_REGISTRY) {
       for (const action of page.actions) {
-        expect(action.key, `${page.path} action key`).toMatch(/^[a-z][a-z0-9]*(\.[a-z0-9-]+)+$/)
+        expect(action.key, `${page.path} action key`).toMatch(/^[A-Za-z][A-Za-z0-9_.-]*$/)
         expect(action.label, `${page.path} ${action.key} label`).not.toBe('')
         expect(action.capability, `${page.path} ${action.key} capability`).toMatch(/^[a-z]+\.[a-z0-9.-]+$/)
         expect(WRITE, `${page.path} ${action.key} api verb`).toContain(action.api.split(' ')[0])

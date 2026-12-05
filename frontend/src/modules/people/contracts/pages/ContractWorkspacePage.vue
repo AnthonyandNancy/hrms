@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import ActionGate from '@/components/ActionGate.vue'
 import DataTable, { type DataTableColumn } from '@/components/DataTable.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
@@ -427,400 +427,403 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageShell
-    title="劳动合同"
-    description="按员工维护劳动合同版本、续签链、到期预警与合同模板；签订、续签、变更和终止均保留历史。"
-  >
-    <template #actions>
-      <el-button
-        :disabled="loading"
-        data-testid="contract-refresh"
-        @click="activeTab === 'templates' ? loadTemplates() : load()"
-      >
-        刷新
-      </el-button>
-      <el-button
-        v-if="canManage && !forbidden && activeTab !== 'templates'"
-        type="primary"
-        data-testid="contract-create"
-        @click="openCreate"
-      >
-        新建合同
-      </el-button>
-      <ActionGate page-code="hr-contracts" action-key="createContractTemplate">
-        <el-button
-          v-if="canManageTemplates && !forbidden && activeTab === 'templates'"
-          type="primary"
-          data-testid="contract-template-create"
-          @click="openTemplateDialog"
-        >
-          新建模板
-        </el-button>
-      </ActionGate>
-    </template>
-
-    <section
-      v-if="forbidden"
-      class="state-panel error-state"
-      role="alert"
-      data-testid="contracts-forbidden"
+  <UiPermissionGate permission-key="people.contract" operation="read">
+    <PageShell
+      title="劳动合同"
+      description="按员工维护劳动合同版本、续签链、到期预警与合同模板；签订、续签、变更和终止均保留历史。"
     >
-      <div class="state-panel__mark" aria-hidden="true">!</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">无权限查看劳动合同</h2>
-        <p class="state-panel__body">当前账号缺少 people.contract.read，或数据范围不含这些员工关系。</p>
-        <p v-if="errorRequestId" class="state-panel__request">请求编号：<span class="mono">{{ errorRequestId }}</span></p>
-      </div>
-      <el-button type="primary" plain @click="load">重试</el-button>
-    </section>
-
-    <template v-else>
-      <nav class="contract-tabs" aria-label="劳动合同工作区">
+      <template #actions>
         <el-button
-          class="contract-tab"
-          :class="{ 'contract-tab--active': activeTab === 'ledger' }"
-          data-testid="contract-tab-ledger"
-          @click="setTab('ledger')"
+          :disabled="loading"
+          data-testid="contract-refresh"
+          @click="activeTab === 'templates' ? loadTemplates() : load()"
         >
-          合同台账
+          刷新
         </el-button>
         <el-button
-          class="contract-tab"
-          :class="{ 'contract-tab--active': activeTab === 'expiry' }"
-          data-testid="contract-tab-expiry"
-          @click="setTab('expiry')"
+          v-if="canManage && !forbidden && activeTab !== 'templates'"
+          type="primary"
+          data-testid="contract-create"
+          @click="openCreate"
         >
-          到期管理
+          新建合同
         </el-button>
-        <el-button
-          class="contract-tab"
-          :class="{ 'contract-tab--active': activeTab === 'templates' }"
-          data-testid="contract-tab-templates"
-          @click="setTab('templates')"
-        >
-          合同模板
-        </el-button>
-      </nav>
+        <UiPermissionGate permission-key="people.contract" operation="create_template">
+          <el-button
+            v-if="canManageTemplates && !forbidden && activeTab === 'templates'"
+            type="primary"
+            data-testid="contract-template-create"
+            @click="openTemplateDialog"
+          >
+            新建模板
+          </el-button>
+        </UiPermissionGate>
+      </template>
 
-      <ErrorState
-        v-if="activeTab !== 'templates' && state === 'error'"
-        data-testid="contracts-error"
-        title="劳动合同台账暂时无法加载"
-        :description="errorMessage"
-        :request-id="errorRequestId"
-        @retry="load"
-      />
-
-      <LoadingState
-        v-else-if="activeTab !== 'templates' && (loading || state === 'idle')"
-        :rows="6"
-        label="正在加载劳动合同台账"
-      />
-
-      <ErrorState
-        v-else-if="activeTab === 'templates' && templatesState === 'error'"
-        data-testid="contract-templates-error"
-        title="合同模板暂时无法加载"
-        :description="templatesErrorMessage"
-        @retry="loadTemplates"
-      />
-
-      <LoadingState
-        v-else-if="activeTab === 'templates' && (templatesState === 'loading' || templatesState === 'idle')"
-        :rows="4"
-        label="正在加载合同模板"
-      />
+      <section
+        v-if="forbidden"
+        class="state-panel error-state"
+        role="alert"
+        data-testid="contracts-forbidden"
+      >
+        <div class="state-panel__mark" aria-hidden="true">!</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">无权限查看劳动合同</h2>
+          <p class="state-panel__body">当前账号缺少 people.contract.read，或数据范围不含这些员工关系。</p>
+          <p v-if="errorRequestId" class="state-panel__request">请求编号：<span class="mono">{{ errorRequestId }}</span></p>
+        </div>
+        <el-button type="primary" plain @click="load">重试</el-button>
+      </section>
 
       <template v-else>
-        <el-alert
-          v-if="isPartial"
-          type="warning"
-          :closable="false"
-          show-icon
-          data-testid="contracts-partial"
-        >
-          <template #title>
-            部分数据：{{ activeTab === 'templates' ? templates.partial_reason : result.partial_reason ?? '服务端只返回了部分记录，请刷新后重试。' }}
-          </template>
-        </el-alert>
+        <nav class="contract-tabs" aria-label="劳动合同工作区">
+          <el-button
+            class="contract-tab"
+            :class="{ 'contract-tab--active': activeTab === 'ledger' }"
+            data-testid="contract-tab-ledger"
+            @click="setTab('ledger')"
+          >
+            合同台账
+          </el-button>
+          <el-button
+            class="contract-tab"
+            :class="{ 'contract-tab--active': activeTab === 'expiry' }"
+            data-testid="contract-tab-expiry"
+            @click="setTab('expiry')"
+          >
+            到期管理
+          </el-button>
+          <el-button
+            class="contract-tab"
+            :class="{ 'contract-tab--active': activeTab === 'templates' }"
+            data-testid="contract-tab-templates"
+            @click="setTab('templates')"
+          >
+            合同模板
+          </el-button>
+        </nav>
 
-        <el-alert v-if="employeeLookupError !== '' && activeTab !== 'templates'" type="warning" :closable="false" show-icon>
-          <template #title>{{ employeeLookupError }}</template>
-        </el-alert>
+        <ErrorState
+          v-if="activeTab !== 'templates' && state === 'error'"
+          data-testid="contracts-error"
+          title="劳动合同台账暂时无法加载"
+          :description="errorMessage"
+          :request-id="errorRequestId"
+          @retry="load"
+        />
 
-        <section v-if="activeTab !== 'templates'" class="panel contract-toolbar" aria-label="合同筛选">
-          <div class="panel__body contract-toolbar__body">
-            <SearchPanel
-              v-if="activeTab === 'ledger'"
-              :model-value="{ search }"
-              :defaults="{ search: '' }"
-              :whitelist="['search']"
-              :loading="loading"
-              class="contract-toolbar__search"
-              aria-label="搜索劳动合同"
-              submit-test-id="contract-search-submit"
-              @query="submitSearch"
-              @reset="resetSearch"
-            >
-              <SearchField label="搜索" prop="search">
-                <el-input
-                  v-model="search"
-                  clearable
-                  placeholder="员工姓名、工号或合同编号"
-                  aria-label="搜索劳动合同"
-                  data-testid="contract-search"
-                />
-              </SearchField>
-            </SearchPanel>
-            <SearchPanel
-              v-if="activeTab === 'expiry'"
-              :model-value="{ expiryWindow: expiryWindowDraft }"
-              :defaults="{ expiryWindow: defaultExpirySearch.expiryWindow }"
-              :loading="loading"
-              aria-label="到期窗口筛选"
-              submit-test-id="contract-expiry-submit"
-              reset-test-id="contract-expiry-reset"
-              @query="queryExpirySearch"
-              @reset="resetExpirySearch"
-            >
-              <!-- A radio group avoids the teleport-based select popper in the
+        <LoadingState
+          v-else-if="activeTab !== 'templates' && (loading || state === 'idle')"
+          :rows="6"
+          label="正在加载劳动合同台账"
+        />
+
+        <ErrorState
+          v-else-if="activeTab === 'templates' && templatesState === 'error'"
+          data-testid="contract-templates-error"
+          title="合同模板暂时无法加载"
+          :description="templatesErrorMessage"
+          @retry="loadTemplates"
+        />
+
+        <LoadingState
+          v-else-if="activeTab === 'templates' && (templatesState === 'loading' || templatesState === 'idle')"
+          :rows="4"
+          label="正在加载合同模板"
+        />
+
+        <template v-else>
+          <el-alert
+            v-if="isPartial"
+            type="warning"
+            :closable="false"
+            show-icon
+            data-testid="contracts-partial"
+          >
+            <template #title>
+              部分数据：{{ activeTab === 'templates' ? templates.partial_reason : result.partial_reason ?? '服务端只返回了部分记录，请刷新后重试。' }}
+            </template>
+          </el-alert>
+
+          <el-alert v-if="employeeLookupError !== '' && activeTab !== 'templates'" type="warning" :closable="false" show-icon>
+            <template #title>{{ employeeLookupError }}</template>
+          </el-alert>
+
+          <section v-if="activeTab !== 'templates'" class="panel contract-toolbar" aria-label="合同筛选">
+            <div class="panel__body contract-toolbar__body">
+              <SearchPanel
+                v-if="activeTab === 'ledger'"
+                :model-value="{ search }"
+                :defaults="{ search: '' }"
+                :whitelist="['search']"
+                :loading="loading"
+                class="contract-toolbar__search"
+                aria-label="搜索劳动合同"
+                submit-test-id="contract-search-submit"
+                @query="submitSearch"
+                @reset="resetSearch"
+              >
+                <SearchField label="搜索" prop="search">
+                  <el-input
+                    v-model="search"
+                    clearable
+                    placeholder="员工姓名、工号或合同编号"
+                    aria-label="搜索劳动合同"
+                    data-testid="contract-search"
+                  />
+                </SearchField>
+              </SearchPanel>
+              <SearchPanel
+                v-if="activeTab === 'expiry'"
+                :model-value="{ expiryWindow: expiryWindowDraft }"
+                :defaults="{ expiryWindow: defaultExpirySearch.expiryWindow }"
+                :loading="loading"
+                aria-label="到期窗口筛选"
+                submit-test-id="contract-expiry-submit"
+                reset-test-id="contract-expiry-reset"
+                @query="queryExpirySearch"
+                @reset="resetExpirySearch"
+              >
+                <!-- A radio group avoids the teleport-based select popper in the
                    expiry toolbar while still being a real form field whose
                    value is applied only by 查询/重置. -->
-              <SearchField label="到期窗口" prop="expiryWindow">
-                <el-radio-group v-model="expiryWindowDraft" data-testid="contract-expiry-select">
-                  <el-radio-button value="7" data-testid="contract-expiry-7">7 天内</el-radio-button>
-                  <el-radio-button value="30" data-testid="contract-expiry-30">30 天内</el-radio-button>
-                  <el-radio-button value="60" data-testid="contract-expiry-60">60 天内</el-radio-button>
-                </el-radio-group>
-              </SearchField>
-            </SearchPanel>
-          </div>
-        </section>
-
-        <section v-else class="panel contract-toolbar" aria-label="模板筛选">
-          <div class="panel__body contract-toolbar__body">
-            <SearchPanel
-              :model-value="{ templateSearch }"
-              :defaults="{ templateSearch: '' }"
-              :whitelist="['templateSearch']"
-              :loading="templatesState === 'loading'"
-              class="contract-toolbar__search"
-              aria-label="搜索合同模板"
-              submit-test-id="contract-template-search-submit"
-              @query="loadTemplates"
-              @reset="resetTemplateSearch"
-            >
-              <SearchField label="搜索模板" prop="templateSearch">
-                <el-input
-                  v-model="templateSearch"
-                  clearable
-                  placeholder="模板编码或名称"
-                  aria-label="搜索合同模板"
-                  data-testid="contract-template-search"
-                />
-              </SearchField>
-            </SearchPanel>
-          </div>
-        </section>
-
-        <EmptyState
-          v-if="isEmpty && activeTab === 'ledger' && appliedSearch === ''"
-          data-testid="contracts-empty"
-          title="暂无劳动合同"
-          description="当前业务日期下没有可读取的劳动合同。可以新建草稿，或调整员工数据范围后重试。"
-        />
-        <EmptyState
-          v-else-if="isEmpty && activeTab === 'ledger'"
-          data-testid="contracts-filter-empty"
-          title="没有匹配的劳动合同"
-          description="服务端按员工姓名、工号或合同编号未找到匹配项。调整关键词后再试。"
-        />
-        <EmptyState
-          v-else-if="isEmpty && activeTab === 'expiry'"
-          data-testid="contracts-expiry-empty"
-          title="到期窗口内没有合同"
-          description="当前业务日期和到期窗口内没有即将到期的合同。切换窗口或回到台账查看全部。"
-        />
-        <EmptyState
-          v-else-if="isEmpty && activeTab === 'templates'"
-          data-testid="contract-templates-empty"
-          title="暂无合同模板"
-          description="尚未创建合同模板。具备模板管理权限的账号可新建草稿并发布。"
-        />
-
-        <DataTable
-          v-else-if="activeTab !== 'templates'"
-          data-testid="contract-table"
-          :columns="contractColumns"
-          :rows="contractRows"
-          :total="activeTab === 'expiry' ? result.items.length : result.total"
-          :page="page"
-          :page-size="pageSize"
-          row-key="id"
-          @update:page="onPageChange"
-          @update:page-size="onPageSizeChange"
-        >
-          <template #cell-employee_name="{ row }">
-            <div class="contract-employee">
-              <strong>{{ row.employee_name }}</strong>
-              <small v-if="row.employee_no">{{ row.employee_no }}</small>
+                <SearchField label="到期窗口" prop="expiryWindow">
+                  <el-radio-group v-model="expiryWindowDraft" data-testid="contract-expiry-select">
+                    <el-radio-button value="7" data-testid="contract-expiry-7">7 天内</el-radio-button>
+                    <el-radio-button value="30" data-testid="contract-expiry-30">30 天内</el-radio-button>
+                    <el-radio-button value="60" data-testid="contract-expiry-60">60 天内</el-radio-button>
+                  </el-radio-group>
+                </SearchField>
+              </SearchPanel>
             </div>
-          </template>
-          <template #cell-contract_no="{ row }">
-            <el-button link class="contract-link mono" @click="view(row as unknown as Contract)">
-              {{ row.contract_no }}
-            </el-button>
-          </template>
-          <template #cell-status_label="{ row }">
-            <span
-              class="status-badge status-badge--sm"
-              :class="`status-badge--${CONTRACT_STATUS_TONES[(row as unknown as Contract).display_status]}`"
-            >
-              {{ row.status_label }}
-            </span>
-          </template>
-          <template #cell-expiry_label="{ row }">
-            <span
-              :class="{
-                'contract-expiry--warning': (row as unknown as Contract).display_status === 'EXPIRING',
-                'contract-expiry--danger': (row as unknown as Contract).display_status === 'EXPIRED',
-              }"
-            >
-              {{ row.expiry_label }}
-            </span>
-          </template>
-          <template #cell-actions="{ row }">
-            <div class="contract-actions">
-              <el-button link class="contract-action" @click="view(row as unknown as Contract)">详情</el-button>
-              <el-button
-                v-if="
-                  canManage &&
-                    (row as unknown as Contract).display_status_label !== '已终止' &&
-                    (row as unknown as Contract).display_status_label !== '已续签'
-                "
-                link
-                class="contract-action"
-                :data-testid="`contract-renew-${(row as unknown as Contract).id}`"
-                @click="openRenew(row as unknown as Contract)"
+          </section>
+
+          <section v-else class="panel contract-toolbar" aria-label="模板筛选">
+            <div class="panel__body contract-toolbar__body">
+              <SearchPanel
+                :model-value="{ templateSearch }"
+                :defaults="{ templateSearch: '' }"
+                :whitelist="['templateSearch']"
+                :loading="templatesState === 'loading'"
+                class="contract-toolbar__search"
+                aria-label="搜索合同模板"
+                submit-test-id="contract-template-search-submit"
+                @query="loadTemplates"
+                @reset="resetTemplateSearch"
               >
-                续签
-              </el-button>
-              <el-button
-                v-if="canTerminate && (row as unknown as Contract).display_status_label !== '已终止'"
-                link
-                class="contract-action contract-action--danger"
-                :data-testid="`contract-terminate-${(row as unknown as Contract).id}`"
-                @click="view(row as unknown as Contract)"
-              >
-                终止
-              </el-button>
+                <SearchField label="搜索模板" prop="templateSearch">
+                  <el-input
+                    v-model="templateSearch"
+                    clearable
+                    placeholder="模板编码或名称"
+                    aria-label="搜索合同模板"
+                    data-testid="contract-template-search"
+                  />
+                </SearchField>
+              </SearchPanel>
             </div>
-          </template>
-        </DataTable>
+          </section>
 
-        <DataTable
-          v-else
-          data-testid="contract-template-table"
-          :columns="templateColumns"
-          :rows="templateRows"
-          :total="templates.total"
-          :page="1"
-          :page-size="50"
-          row-key="id"
-        >
-          <template #cell-code="{ row }">
-            <span class="mono">{{ row.code }}</span>
-          </template>
-          <template #cell-actions="{ row }">
-            <ActionGate
-              v-if="canManageTemplates && (row as unknown as ContractTemplate).status === 'DRAFT'"
-              page-code="hr-contracts"
-              action-key="publishContractTemplate"
-            >
-              <el-button
-                link
-                class="contract-action"
-                :data-testid="`contract-template-publish-${(row as unknown as ContractTemplate).id}`"
-                @click="publishTemplate(row as unknown as ContractTemplate)"
-              >
-                发布
-              </el-button>
-            </ActionGate>
-            <span v-else class="contract-archive-note">只读</span>
-          </template>
-        </DataTable>
-
-        <p v-if="canAmend && activeTab !== 'templates'" class="contract-workspace__note">
-          合同变更从详情页追加版本；历史版本与附件只读保留。
-        </p>
-        <p v-else-if="activeTab !== 'templates'" class="contract-workspace__note">
-          只读账号可查看合同、版本与附件，不显示写入动作。
-        </p>
-        <p v-else class="contract-workspace__note">
-          模板发布是版本化动作：发布新版本会归档同编码的旧发布版本，历史模板不删除。
-        </p>
-      </template>
-    </template>
-
-    <ContractFormDrawer
-      v-model="drawerOpen"
-      :mode="drawerMode"
-      :renewal-source="renewalSource"
-      :employees="employees"
-      :saving="saving"
-      :server-error="saveError"
-      @save="save"
-    />
-
-    <FormDialog
-      :model-value="templateDialogOpen"
-      title="新建合同模板草稿"
-      size="md"
-      data-testid="contract-template-dialog"
-      @update:model-value="templateDialogOpen = false"
-    >
-      <BusinessForm
-        :model="templateDraft"
-        :columns="1"
-        class="contract-template-form"
-        @submit="saveTemplate"
-      >
-        <BusinessField label="模板编码" prop="code">
-          <el-input v-model="templateDraft.code" data-testid="contract-template-code" maxlength="64" placeholder="例如 CN-FIXED" />
-        </BusinessField>
-        <BusinessField label="模板名称" prop="name">
-          <el-input v-model="templateDraft.name" data-testid="contract-template-name" maxlength="160" placeholder="例如 固定期限劳动合同" />
-        </BusinessField>
-        <BusinessField label="模板正文" prop="body">
-          <el-input
-            v-model="templateDraft.body"
-            data-testid="contract-template-body"
-            type="textarea"
-            :rows="8"
-            maxlength="20000"
-            placeholder="输入合同条款正文"
+          <EmptyState
+            v-if="isEmpty && activeTab === 'ledger' && appliedSearch === ''"
+            data-testid="contracts-empty"
+            title="暂无劳动合同"
+            description="当前业务日期下没有可读取的劳动合同。可以新建草稿，或调整员工数据范围后重试。"
           />
-        </BusinessField>
-        <p v-if="templateError !== null" class="contract-form__error" role="alert">
-          {{ templateError.message }}
-          <span v-if="templateError.requestId">（请求编号 {{ templateError.requestId }}）</span>
-        </p>
-      </BusinessForm>
-      <template #footer>
-        <el-button @click="templateDialogOpen = false">取消</el-button>
-        <ActionGate page-code="hr-contracts" action-key="createContractTemplate">
-          <el-button
-            type="primary"
-            :loading="templateSaving"
-            data-testid="contract-template-save"
-            @click="saveTemplate"
+          <EmptyState
+            v-else-if="isEmpty && activeTab === 'ledger'"
+            data-testid="contracts-filter-empty"
+            title="没有匹配的劳动合同"
+            description="服务端按员工姓名、工号或合同编号未找到匹配项。调整关键词后再试。"
+          />
+          <EmptyState
+            v-else-if="isEmpty && activeTab === 'expiry'"
+            data-testid="contracts-expiry-empty"
+            title="到期窗口内没有合同"
+            description="当前业务日期和到期窗口内没有即将到期的合同。切换窗口或回到台账查看全部。"
+          />
+          <EmptyState
+            v-else-if="isEmpty && activeTab === 'templates'"
+            data-testid="contract-templates-empty"
+            title="暂无合同模板"
+            description="尚未创建合同模板。具备模板管理权限的账号可新建草稿并发布。"
+          />
+
+          <DataTable
+            v-else-if="activeTab !== 'templates'"
+            data-testid="contract-table"
+            :columns="contractColumns"
+            :rows="contractRows"
+            :total="activeTab === 'expiry' ? result.items.length : result.total"
+            :page="page"
+            :page-size="pageSize"
+            row-key="id"
+            @update:page="onPageChange"
+            @update:page-size="onPageSizeChange"
           >
-            保存草稿
-          </el-button>
-        </ActionGate>
+            <template #cell-employee_name="{ row }">
+              <div class="contract-employee">
+                <strong>{{ row.employee_name }}</strong>
+                <small v-if="row.employee_no">{{ row.employee_no }}</small>
+              </div>
+            </template>
+            <template #cell-contract_no="{ row }">
+              <el-button link class="contract-link mono" @click="view(row as unknown as Contract)">
+                {{ row.contract_no }}
+              </el-button>
+            </template>
+            <template #cell-status_label="{ row }">
+              <span
+                class="status-badge status-badge--sm"
+                :class="`status-badge--${CONTRACT_STATUS_TONES[(row as unknown as Contract).display_status]}`"
+              >
+                {{ row.status_label }}
+              </span>
+            </template>
+            <template #cell-expiry_label="{ row }">
+              <span
+                :class="{
+                  'contract-expiry--warning': (row as unknown as Contract).display_status === 'EXPIRING',
+                  'contract-expiry--danger': (row as unknown as Contract).display_status === 'EXPIRED',
+                }"
+              >
+                {{ row.expiry_label }}
+              </span>
+            </template>
+            <template #cell-actions="{ row }">
+              <div class="contract-actions">
+                <el-button link class="contract-action" @click="view(row as unknown as Contract)">详情</el-button>
+                <UiPermissionGate permission-key="people.contract" operation="update">
+                  <el-button
+                    v-if="
+                      canManage &&
+                        (row as unknown as Contract).display_status_label !== '已终止' &&
+                        (row as unknown as Contract).display_status_label !== '已续签'
+                    "
+                    link
+                    class="contract-action"
+                    :data-testid="`contract-renew-${(row as unknown as Contract).id}`"
+                    @click="openRenew(row as unknown as Contract)"
+                  >
+                    续签
+                  </el-button>
+                </UiPermissionGate>
+                <UiPermissionGate permission-key="people.contract" operation="update">
+                  <el-button
+                    v-if="canTerminate && (row as unknown as Contract).display_status_label !== '已终止'"
+                    link
+                    class="contract-action contract-action--danger"
+                    :data-testid="`contract-terminate-${(row as unknown as Contract).id}`"
+                    @click="view(row as unknown as Contract)"
+                  >
+                    终止
+                  </el-button>
+                </UiPermissionGate>
+              </div>
+            </template>
+          </DataTable>
+
+          <DataTable
+            v-else
+            data-testid="contract-template-table"
+            :columns="templateColumns"
+            :rows="templateRows"
+            :total="templates.total"
+            :page="1"
+            :page-size="50"
+            row-key="id"
+          >
+            <template #cell-code="{ row }">
+              <span class="mono">{{ row.code }}</span>
+            </template>
+            <template #cell-actions="{ row }">
+              <UiPermissionGate permission-key="people.contract" operation="publish_template">
+                <el-button
+                  v-if="canManageTemplates && (row as unknown as ContractTemplate).status === 'DRAFT'"
+                  link
+                  class="contract-action"
+                  :data-testid="`contract-template-publish-${(row as unknown as ContractTemplate).id}`"
+                  @click="publishTemplate(row as unknown as ContractTemplate)"
+                >
+                  发布
+                </el-button>
+              </UiPermissionGate>
+              <span v-if="!canManageTemplates || (row as unknown as ContractTemplate).status !== 'DRAFT'" class="contract-archive-note">只读</span>
+            </template>
+          </DataTable>
+
+          <p v-if="canAmend && activeTab !== 'templates'" class="contract-workspace__note">
+            合同变更从详情页追加版本；历史版本与附件只读保留。
+          </p>
+          <p v-else-if="activeTab !== 'templates'" class="contract-workspace__note">
+            只读账号可查看合同、版本与附件，不显示写入动作。
+          </p>
+          <p v-else class="contract-workspace__note">
+            模板发布是版本化动作：发布新版本会归档同编码的旧发布版本，历史模板不删除。
+          </p>
+        </template>
       </template>
-    </FormDialog>
-  </PageShell>
+
+      <ContractFormDrawer
+        v-model="drawerOpen"
+        :mode="drawerMode"
+        :renewal-source="renewalSource"
+        :employees="employees"
+        :saving="saving"
+        :server-error="saveError"
+        @save="save"
+      />
+
+      <FormDialog
+        :model-value="templateDialogOpen"
+        title="新建合同模板草稿"
+        size="md"
+        data-testid="contract-template-dialog"
+        @update:model-value="templateDialogOpen = false"
+      >
+        <BusinessForm
+          :model="templateDraft"
+          :columns="1"
+          class="contract-template-form"
+          @submit="saveTemplate"
+        >
+          <BusinessField label="模板编码" prop="code">
+            <el-input v-model="templateDraft.code" data-testid="contract-template-code" maxlength="64" placeholder="例如 CN-FIXED" />
+          </BusinessField>
+          <BusinessField label="模板名称" prop="name">
+            <el-input v-model="templateDraft.name" data-testid="contract-template-name" maxlength="160" placeholder="例如 固定期限劳动合同" />
+          </BusinessField>
+          <BusinessField label="模板正文" prop="body">
+            <el-input
+              v-model="templateDraft.body"
+              data-testid="contract-template-body"
+              type="textarea"
+              :rows="8"
+              maxlength="20000"
+              placeholder="输入合同条款正文"
+            />
+          </BusinessField>
+          <p v-if="templateError !== null" class="contract-form__error" role="alert">
+            {{ templateError.message }}
+            <span v-if="templateError.requestId">（请求编号 {{ templateError.requestId }}）</span>
+          </p>
+        </BusinessForm>
+        <template #footer>
+          <el-button @click="templateDialogOpen = false">取消</el-button>
+          <UiPermissionGate permission-key="people.contract" operation="create_template">
+            <el-button
+              type="primary"
+              :loading="templateSaving"
+              data-testid="contract-template-save"
+              @click="saveTemplate"
+            >
+              保存草稿
+            </el-button>
+          </UiPermissionGate>
+        </template>
+      </FormDialog>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -12,6 +12,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ErrorState from '@/components/ErrorState.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { useSessionStore } from '@/stores/session'
 import { requestIdFromError } from '@/utils/renderErrors'
 import CandidatePipeline from '../components/CandidatePipeline.vue'
@@ -253,168 +254,172 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageShell
-    title="候选人管道"
-    description="按真实招聘阶段查看候选人；阶段移动需二次确认并携带幂等键，已入职由录用转入职动作产生。"
-  >
-    <template #actions>
-      <div class="candidate-workspace__views" role="group" aria-label="候选人视图">
-        <el-button
-          class="candidate-workspace__secondary"
-          :class="{ 'candidate-workspace__secondary--active': viewMode === 'pipeline' }"
-          data-testid="candidate-view-pipeline"
-          @click="setViewMode('pipeline')"
-        >
-          流程看板
-        </el-button>
-        <el-button
-          class="candidate-workspace__secondary"
-          :class="{ 'candidate-workspace__secondary--active': viewMode === 'list' }"
-          data-testid="candidate-view-list"
-          @click="setViewMode('list')"
-        >
-          列表
-        </el-button>
-      </div>
-      <el-button
-        v-if="canImport"
-        type="primary"
-        data-testid="candidate-import-open"
-        @click="openImport"
-      >
-        导入简历
-      </el-button>
-      <el-button class="candidate-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
-    </template>
-
-    <section v-if="forbidden" class="candidate-workspace__forbidden" role="alert" data-testid="candidates-forbidden">
-      <h2>无权查看候选人</h2>
-      <p>当前账号缺少 recruitment.candidate.read，页面不会发起任何候选人读取请求。</p>
-    </section>
-
-    <LoadingState v-else-if="loading" :rows="6" label="正在加载候选人" />
-
-    <ErrorState
-      v-else-if="state === 'error'"
-      title="候选人看板暂时无法加载"
-      :description="errorMessage"
-      :request-id="errorRequestId"
-      @retry="load"
-    />
-
-    <template v-else>
-      <p v-if="partial" class="candidate-workspace__warning" role="status" data-testid="candidates-partial">
-        {{ requisitionLookupError }}
-      </p>
-
-      <SearchPanel
-        :model-value="{ requisitionFilter, search, talentPoolOnly }"
-        :defaults="{ requisitionFilter: '', search: '', talentPoolOnly: false }"
-        :whitelist="['requisitionFilter', 'search', 'talentPoolOnly']"
-        :loading="loading"
-        class="candidate-workspace__filters"
-        aria-label="候选人筛选"
-        @query="applyFilters"
-        @reset="resetFilters"
-      >
-        <SearchField label="招聘需求" prop="requisitionFilter">
-          <el-select
-            v-model="requisitionFilter"
-            data-testid="candidate-requisition-filter"
-            :disabled="!canReadRequisitions"
+  <UiPermissionGate permission-key="talent.recruitment" operation="read">
+    <PageShell
+      title="候选人管道"
+      description="按真实招聘阶段查看候选人；阶段移动需二次确认并携带幂等键，已入职由录用转入职动作产生。"
+    >
+      <template #actions>
+        <div class="candidate-workspace__views" role="group" aria-label="候选人视图">
+          <el-button
+            class="candidate-workspace__secondary"
+            :class="{ 'candidate-workspace__secondary--active': viewMode === 'pipeline' }"
+            data-testid="candidate-view-pipeline"
+            @click="setViewMode('pipeline')"
           >
-            <el-option value="" label="全部需求" />
-            <el-option
-              v-for="requisition in requisitions"
-              :key="requisition.id"
-              :value="String(requisition.id)"
-              :label="`${requisition.requisitionNo} · ${requisition.title}`"
-            />
-          </el-select>
-        </SearchField>
-        <SearchField label="搜索" prop="search">
-          <el-input
-            v-model="search"
-            data-testid="candidate-search"
-            placeholder="候选人姓名"
-          />
-        </SearchField>
-        <SearchField label="人才库" prop="talentPoolOnly">
-          <el-checkbox v-model="talentPoolOnly" data-testid="candidate-talent-pool-filter">仅看人才库</el-checkbox>
-        </SearchField>
-      </SearchPanel>
+            流程看板
+          </el-button>
+          <el-button
+            class="candidate-workspace__secondary"
+            :class="{ 'candidate-workspace__secondary--active': viewMode === 'list' }"
+            data-testid="candidate-view-list"
+            @click="setViewMode('list')"
+          >
+            列表
+          </el-button>
+        </div>
+        <UiPermissionGate permission-key="talent.recruitment" operation="create">
+          <el-button
+            v-if="canImport"
+            type="primary"
+            data-testid="candidate-import-open"
+            @click="openImport"
+          >
+            导入简历
+          </el-button>
+        </UiPermissionGate>
+        <el-button class="candidate-workspace__secondary" :disabled="loading" @click="load">刷新</el-button>
+      </template>
 
-      <EmptyState
-        v-if="isEmpty"
-        title="还没有候选人"
-        description="候选人由导入或新增动作进入管道；本页不会生成演示候选人。"
-      />
-
-      <CandidatePipeline
-        v-else-if="viewMode === 'pipeline'"
-        :candidates="visibleCandidates"
-        :can-move="canManage"
-        :moving-id="movingId"
-        @move="askMove"
-      />
-
-      <section v-else class="candidate-workspace__list" data-testid="candidate-list-view">
-        <DataTable
-          :columns="CANDIDATE_LIST_COLUMNS"
-          :rows="candidateListRows as unknown as Array<Record<string, unknown>>"
-          :total="candidateListRows.length"
-          :page="1"
-          :page-size="Math.max(1, candidateListRows.length)"
-          row-key="id"
-          data-testid="candidate-list-table"
-          empty-title="当前筛选下没有候选人"
-        >
-          <template #cell-displayName="{ row }">
-            <router-link :to="`/recruitment/candidates/${row.id}`">{{ row.displayName }}</router-link>
-          </template>
-        </DataTable>
+      <section v-if="forbidden" class="candidate-workspace__forbidden" role="alert" data-testid="candidates-forbidden">
+        <h2>无权查看候选人</h2>
+        <p>当前账号缺少 recruitment.candidate.read，页面不会发起任何候选人读取请求。</p>
       </section>
 
-      <p v-if="canManage" class="candidate-workspace__note">
-        移动阶段会记录审计；“已入职”不能手工设置，必须通过候选人详情的“录用转入职”完成。
-      </p>
-    </template>
+      <LoadingState v-else-if="loading" :rows="6" label="正在加载候选人" />
 
-    <CandidateImportDrawer
-      v-model="importOpen"
-      :can-import="canImport"
-      @imported="onImported"
-    />
+      <ErrorState
+        v-else-if="state === 'error'"
+        title="候选人看板暂时无法加载"
+        :description="errorMessage"
+        :request-id="errorRequestId"
+        @retry="load"
+      />
 
-    <FormDialog
-      v-if="moveTarget !== null"
-      :model-value="moveTarget !== null"
-      title="移动候选人阶段"
-      size="sm"
-      confirm-text="确认移动"
-      :confirm-loading="moving"
-      :submit-error="moveError !== '' ? moveError : null"
-      data-testid="candidate-stage-dialog"
-      @update:model-value="closeMoveDialog"
-      @confirm="confirmMove"
-    >
-      <p>
-        将“{{ moveTarget.displayName }}”从“{{ moveTarget.statusLabel }}”移动到“{{ dialogStatusLabel }}”？
-        该动作会写入审计，并从服务端重新读取管道。
-      </p>
-      <BusinessForm :model="({ moveReason } as unknown as Record<string, unknown>)" :columns="1">
-        <BusinessField label="移动原因" prop="moveReason" help="可选；将记录在候选人阶段变更审计中。">
-          <el-input v-model="moveReason" type="textarea" :rows="2" maxlength="500" placeholder="例如：初筛通过" />
-        </BusinessField>
-      </BusinessForm>
-      <template #footer="{ cancel }">
-        <el-button :disabled="moving" @click="cancel">取消</el-button>
-        <el-button type="primary" :loading="moving" data-testid="candidate-stage-confirm" @click="confirmMove">
-          {{ moving ? '移动中…' : '确认移动' }}
-        </el-button>
+      <template v-else>
+        <p v-if="partial" class="candidate-workspace__warning" role="status" data-testid="candidates-partial">
+          {{ requisitionLookupError }}
+        </p>
+
+        <SearchPanel
+          :model-value="{ requisitionFilter, search, talentPoolOnly }"
+          :defaults="{ requisitionFilter: '', search: '', talentPoolOnly: false }"
+          :whitelist="['requisitionFilter', 'search', 'talentPoolOnly']"
+          :loading="loading"
+          class="candidate-workspace__filters"
+          aria-label="候选人筛选"
+          @query="applyFilters"
+          @reset="resetFilters"
+        >
+          <SearchField label="招聘需求" prop="requisitionFilter">
+            <el-select
+              v-model="requisitionFilter"
+              data-testid="candidate-requisition-filter"
+              :disabled="!canReadRequisitions"
+            >
+              <el-option value="" label="全部需求" />
+              <el-option
+                v-for="requisition in requisitions"
+                :key="requisition.id"
+                :value="String(requisition.id)"
+                :label="`${requisition.requisitionNo} · ${requisition.title}`"
+              />
+            </el-select>
+          </SearchField>
+          <SearchField label="搜索" prop="search">
+            <el-input
+              v-model="search"
+              data-testid="candidate-search"
+              placeholder="候选人姓名"
+            />
+          </SearchField>
+          <SearchField label="人才库" prop="talentPoolOnly">
+            <el-checkbox v-model="talentPoolOnly" data-testid="candidate-talent-pool-filter">仅看人才库</el-checkbox>
+          </SearchField>
+        </SearchPanel>
+
+        <EmptyState
+          v-if="isEmpty"
+          title="还没有候选人"
+          description="候选人由导入或新增动作进入管道；本页不会生成演示候选人。"
+        />
+
+        <CandidatePipeline
+          v-else-if="viewMode === 'pipeline'"
+          :candidates="visibleCandidates"
+          :can-move="session.uiCan('talent.recruitment', 'update') && canManage"
+          :moving-id="movingId"
+          @move="askMove"
+        />
+
+        <section v-else class="candidate-workspace__list" data-testid="candidate-list-view">
+          <DataTable
+            :columns="CANDIDATE_LIST_COLUMNS"
+            :rows="candidateListRows as unknown as Array<Record<string, unknown>>"
+            :total="candidateListRows.length"
+            :page="1"
+            :page-size="Math.max(1, candidateListRows.length)"
+            row-key="id"
+            data-testid="candidate-list-table"
+            empty-title="当前筛选下没有候选人"
+          >
+            <template #cell-displayName="{ row }">
+              <router-link :to="`/recruitment/candidates/${row.id}`">{{ row.displayName }}</router-link>
+            </template>
+          </DataTable>
+        </section>
+
+        <p v-if="canManage" class="candidate-workspace__note">
+          移动阶段会记录审计；“已入职”不能手工设置，必须通过候选人详情的“录用转入职”完成。
+        </p>
       </template>
-    </FormDialog>
-  </PageShell>
+
+      <CandidateImportDrawer
+        v-model="importOpen"
+        :can-import="canImport"
+        @imported="onImported"
+      />
+
+      <FormDialog
+        v-if="moveTarget !== null"
+        :model-value="moveTarget !== null"
+        title="移动候选人阶段"
+        size="sm"
+        confirm-text="确认移动"
+        :confirm-loading="moving"
+        :submit-error="moveError !== '' ? moveError : null"
+        data-testid="candidate-stage-dialog"
+        @update:model-value="closeMoveDialog"
+        @confirm="confirmMove"
+      >
+        <p>
+          将“{{ moveTarget.displayName }}”从“{{ moveTarget.statusLabel }}”移动到“{{ dialogStatusLabel }}”？
+          该动作会写入审计，并从服务端重新读取管道。
+        </p>
+        <BusinessForm :model="({ moveReason } as unknown as Record<string, unknown>)" :columns="1">
+          <BusinessField label="移动原因" prop="moveReason" help="可选；将记录在候选人阶段变更审计中。">
+            <el-input v-model="moveReason" type="textarea" :rows="2" maxlength="500" placeholder="例如：初筛通过" />
+          </BusinessField>
+        </BusinessForm>
+        <template #footer="{ cancel }">
+          <el-button :disabled="moving" @click="cancel">取消</el-button>
+          <el-button type="primary" :loading="moving" data-testid="candidate-stage-confirm" @click="confirmMove">
+            {{ moving ? '移动中…' : '确认移动' }}
+          </el-button>
+        </template>
+      </FormDialog>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

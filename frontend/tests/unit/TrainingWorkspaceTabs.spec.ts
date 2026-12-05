@@ -6,6 +6,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -22,6 +23,10 @@ vi.mock('@/api/resourceClient', () => ({
 import TrainingWorkspacePage from '@/modules/talent/training/pages/TrainingWorkspacePage.vue'
 import SessionOperationDrawer from '@/modules/talent/training/components/SessionOperationDrawer.vue'
 import TrainingExamPanel from '@/modules/talent/training/components/TrainingExamPanel.vue'
+
+function withUiPermission(operations = ['read','create','update','delete','publish'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.training', page_code: 'training', operations }]
+}
 
 const OverlayStub = defineComponent({
   inheritAttrs: false,
@@ -122,9 +127,12 @@ async function mountAt(path: string, capabilities: string[] = ALL_CAPABILITIES):
   await router.push(path)
   await router.isReady()
 
+  withUiPermission()
+
+
   const wrapper = mount(TrainingWorkspacePage, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
     },
   })
@@ -175,6 +183,24 @@ beforeEach(() => {
   resource.post.mockResolvedValue({})
   resource.patch.mockResolvedValue({})
 })
+
+  it('hides training program creation when only the entry is granted', async () => {
+    mockReads()
+    const wrapper = await mountAt('/training')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.training', page_code: 'training', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="training-program-create"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows training program creation only with the exact create operation', async () => {
+    mockReads()
+    const wrapper = await mountAt('/training')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.training', page_code: 'training', operations: ['read', 'create'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="training-program-create"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 
 describe('training nine-tab workspace', () => {
   it('renders one workspace with every required training tab and the sessions query read', async () => {
@@ -358,7 +384,7 @@ describe('session operation center', () => {
     await router.isReady()
     const wrapper = mount(TrainingExamPanel, {
       props: { sessionId: 91, courseId: 5 },
-      global: { plugins: [pinia, router, ElementPlus], stubs: { ElDialog: OverlayStub } },
+      global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus], stubs: { ElDialog: OverlayStub } },
     })
     await flushPromises()
 
@@ -395,7 +421,7 @@ describe('SessionOperationDrawer contract seam', () => {
 
     const wrapper = mount(SessionOperationDrawer, {
       props: { open: true, programId: 3, sessionId: 91, sessionRow: null },
-      global: { plugins: [pinia, router, ElementPlus], stubs: { ElDrawer: OverlayStub } },
+      global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus], stubs: { ElDrawer: OverlayStub } },
     })
     await flushPromises()
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
@@ -320,113 +321,117 @@ watch(
 </script>
 
 <template>
-  <PageShell :title="pageTitle" description="同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。">
-    <template #actions>
-      <el-button class="employee-detail__back" data-testid="back-to-list" @click="backToList">
-        返回员工列表
-      </el-button>
-    </template>
+  <UiPermissionGate permission-key="people.employee.detail" operation="read">
+    <PageShell :title="pageTitle" description="同一员工对象、同一任务范围的员工详情工作区；不混入薪资、考勤或绩效页签。">
+      <template #actions>
+        <el-button class="employee-detail__back" data-testid="back-to-list" @click="backToList">
+          返回员工列表
+        </el-button>
+      </template>
 
-    <LoadingState v-if="loading" :rows="5" label="正在加载员工详情" />
+      <LoadingState v-if="loading" :rows="5" label="正在加载员工详情" />
 
-    <section v-else-if="notFound" class="employee-detail__state" data-testid="employee-not-found" role="status">
-      <p class="employee-detail__state-code">404</p>
-      <h2>员工不存在或不在你的数据范围内</h2>
-      <p>链接可能已失效，或该员工已被移出你的授权范围。</p>
-      <p v-if="requestId" class="employee-detail__request">
-        请求编号：<span class="employee-detail__mono">{{ requestId }}</span>
-      </p>
-      <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
-    </section>
+      <section v-else-if="notFound" class="employee-detail__state" data-testid="employee-not-found" role="status">
+        <p class="employee-detail__state-code">404</p>
+        <h2>员工不存在或不在你的数据范围内</h2>
+        <p>链接可能已失效，或该员工已被移出你的授权范围。</p>
+        <p v-if="requestId" class="employee-detail__request">
+          请求编号：<span class="employee-detail__mono">{{ requestId }}</span>
+        </p>
+        <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
+      </section>
 
-    <section v-else-if="forbidden" class="employee-detail__state employee-detail__state--forbidden" data-testid="employee-forbidden" role="status">
-      <p class="employee-detail__state-code">403</p>
-      <h2>无权查看</h2>
-      <p>由于数据范围或字段权限限制，当前账号不能查看该员工的档案。本页不会透露该员工是否存在。</p>
-      <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
-    </section>
+      <section v-else-if="forbidden" class="employee-detail__state employee-detail__state--forbidden" data-testid="employee-forbidden" role="status">
+        <p class="employee-detail__state-code">403</p>
+        <h2>无权查看</h2>
+        <p>由于数据范围或字段权限限制，当前账号不能查看该员工的档案。本页不会透露该员工是否存在。</p>
+        <el-button class="employee-detail__button" @click="backToList">返回员工列表</el-button>
+      </section>
 
-    <ErrorState
-      v-else-if="pageError"
-      title="员工详情暂时无法加载"
-      :description="pageError"
-      :request-id="requestId"
-      @retry="load"
-    />
-
-    <template v-else-if="loaded && employee !== null">
-      <div v-if="actionError" class="employee-detail__action-error" role="alert">{{ actionError }}</div>
-      <p v-if="message" class="employee-detail__action-success" role="status" data-testid="employee-movement-success">{{ message }}</p>
-      <EmployeeSummary
-        :employee="employee"
-        :can-edit="canEdit"
-        :can-archive="canArchive"
-        :can-restore="canRestore"
-        :busy="busy"
-        :can-move="canMove"
-        @edit="editEmployee"
-        @archive="archive"
-        @restore="restore"
-        @move="openMovement"
-      />
-      <EmployeeTabs
-        :employment-id="employee.employment_id"
-        :initial-tab="activeTab"
-        @update:tab="onTabChange"
+      <ErrorState
+        v-else-if="pageError"
+        title="员工详情暂时无法加载"
+        :description="pageError"
+        :request-id="requestId"
+        @retry="load"
       />
 
-      <!--
+      <template v-else-if="loaded && employee !== null">
+        <div v-if="actionError" class="employee-detail__action-error" role="alert">
+          {{ actionError }}
+        </div>
+        <p v-if="message" class="employee-detail__action-success" role="status" data-testid="employee-movement-success">{{ message }}</p>
+        <EmployeeSummary
+          :employee="employee"
+          :can-edit="canEdit"
+          :can-archive="canArchive"
+          :can-restore="canRestore"
+          :busy="busy"
+          :can-move="canMove"
+          @edit="editEmployee"
+          @archive="archive"
+          @restore="restore"
+          @move="openMovement"
+        />
+        <EmployeeTabs
+          :employment-id="employee.employment_id"
+          :initial-tab="activeTab"
+          @update:tab="onTabChange"
+        />
+
+        <!--
         Sub-profile tabs render their editable workspace once, after the tabs
         shell, and EmployeeTabs only shows read-only summaries. This prevents
         the duplicate education/experience/contact/certificate/change tables
         that appeared when the same resource was mounted twice.
       -->
-      <EmployeeProfileSection
-        v-if="activeTab === 'education'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-        resource="education"
-      />
-      <EmployeeProfileSection
-        v-else-if="activeTab === 'experience'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-        resource="experiences"
-      />
-      <EmployeeProfileSection
-        v-else-if="activeTab === 'contacts'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-        resource="contacts"
-      />
-      <EmployeeProfileSection
-        v-else-if="activeTab === 'credentials'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-        resource="certificates"
-      />
-      <EmployeeFileList
-        v-if="activeTab === 'credentials'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-      />
-      <EmployeeChangeList
-        v-if="activeTab === 'changes'"
-        class="employee-detail__profile"
-        :employment-id="employee.employment_id"
-      />
-    </template>
+        <EmployeeProfileSection
+          v-if="activeTab === 'education'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+          resource="education"
+        />
+        <EmployeeProfileSection
+          v-else-if="activeTab === 'experience'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+          resource="experiences"
+        />
+        <EmployeeProfileSection
+          v-else-if="activeTab === 'contacts'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+          resource="contacts"
+        />
+        <EmployeeProfileSection
+          v-else-if="activeTab === 'credentials'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+          resource="certificates"
+        />
+        <EmployeeFileList
+          v-if="activeTab === 'credentials'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+        />
+        <EmployeeChangeList
+          v-if="activeTab === 'changes'"
+          class="employee-detail__profile"
+          :employment-id="employee.employment_id"
+        />
+      </template>
 
-    <MovementFormDrawer
-      v-if="movementOpen"
-      v-model="movementOpen"
-      :allowed-kinds="movementKinds"
-      :employees="movementEmployees"
-      :org-units="movementOrgUnits"
-      :initial-employment-id="employee?.employment_id ?? null"
-      @created="onMovementCreated"
-    />
-  </PageShell>
+      <MovementFormDrawer
+        v-if="movementOpen"
+        v-model="movementOpen"
+        :allowed-kinds="movementKinds"
+        :employees="movementEmployees"
+        :org-units="movementOrgUnits"
+        :initial-employment-id="employee?.employment_id ?? null"
+        @created="onMovementCreated"
+      />
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ActionGate from '@/components/ActionGate.vue'
 import SearchPanel from '@/shared/ui/SearchPanel.vue'
 import SearchField from '@/shared/ui/SearchField.vue'
 import AttendanceDateTimePicker from '../components/AttendanceDateTimePicker.vue'
@@ -689,237 +689,243 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page attendance-workspace" data-page="attendance">
-    <header class="page-header">
-      <div class="page-header__copy">
-        <p class="page-header__breadcrumb">假勤与薪酬 · 考勤打卡</p>
-        <h1 class="page-header__title">考勤工作台</h1>
-        <p class="page-header__description">
-          考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。
-        </p>
-      </div>
-      <div class="page-header__actions">
-        <ActionGate capability="time.attendance.correct.request">
-          <el-button
-            type="primary"
-            data-testid="open-correction"
-            @click="openCorrection()"
-          >
-            补卡
+  <UiPermissionGate permission-key="time.attendance" operation="read">
+    <div class="page attendance-workspace" data-page="attendance">
+      <header class="page-header">
+        <div class="page-header__copy">
+          <p class="page-header__breadcrumb">假勤与薪酬 · 考勤打卡</p>
+          <h1 class="page-header__title">考勤工作台</h1>
+          <p class="page-header__description">
+            考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。
+          </p>
+        </div>
+        <div class="page-header__actions">
+          <UiPermissionGate permission-key="time.attendance" operation="create">
+            <el-button
+              v-if="canRequestCorrection"
+              type="primary"
+              data-testid="open-correction"
+              @click="openCorrection()"
+            >
+              补卡
+            </el-button>
+          </UiPermissionGate>
+          <el-button :disabled="loading || !canRead" @click="loadActiveTab">
+            刷新
           </el-button>
-        </ActionGate>
-        <el-button :disabled="loading || !canRead" @click="loadActiveTab">
-          刷新
-        </el-button>
-      </div>
-    </header>
+        </div>
+      </header>
 
-    <section v-if="!canRead" class="state-panel empty-state" role="status">
-      <div class="state-panel__mark" aria-hidden="true">—</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">无权查看考勤</h2>
-        <p class="state-panel__body">当前账号没有考勤查看权限。请通过角色授权申请后重试。</p>
-      </div>
-    </section>
-
-    <template v-else>
-      <nav class="attendance-workspace__tabs" aria-label="考勤工作区视图" data-testid="attendance-tabs">
-        <el-button
-          v-for="tab in availableTabs"
-          :key="tab.key"
-          :type="activeTab === tab.key ? 'primary' : 'default'"
-          class="attendance-workspace__tab"
-          :class="{ 'attendance-workspace__tab--active': activeTab === tab.key }"
-          :aria-current="activeTab === tab.key ? 'page' : undefined"
-          :data-testid="`attendance-tab-${tab.key}`"
-          @click="selectTab(tab.key)"
-        >
-          {{ tab.label }}
-        </el-button>
-      </nav>
-
-      <SearchPanel
-        :model-value="filterForm"
-        :defaults="{ month: '', employee: null, orgUnit: null }"
-        :whitelist="['month', 'employee', 'orgUnit']"
-        :loading="loading"
-        aria-label="考勤筛选"
-        data-testid="attendance-filters"
-        @query="applyFilters"
-        @reset="resetFilters"
-      >
-        <SearchField label="业务月份" prop="month">
-          <AttendanceDateTimePicker v-model="filterForm.month" type="month" data-testid="attendance-month" />
-        </SearchField>
-        <SearchField label="员工" prop="employee">
-          <EmployeePicker v-model="filterForm.employee" :as-of="filterPickerDate" data-testid="attendance-employee-picker" label="筛选员工" />
-        </SearchField>
-        <SearchField label="组织单元" prop="orgUnit">
-          <DepartmentPicker v-model="filterForm.orgUnit" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
-        </SearchField>
-      </SearchPanel>
-
-      <p v-if="tabHint" class="attendance-workspace__hint" role="status">{{ tabHint }}</p>
-      <p v-if="actionMessage" class="attendance-workspace__success" role="status">{{ actionMessage }}</p>
-      <p v-if="actionError" class="attendance-workspace__error" role="alert">{{ actionError }}</p>
-
-      <ErrorState
-        v-if="pageError.message.value && activeTab !== 'punches'"
-        title="考勤工作台暂时无法加载"
-        :description="pageError.message.value"
-        :code="pageError.code.value"
-        :request-id="pageError.requestId.value"
-        @retry="loadActiveTab"
-      />
-      <LoadingState v-else-if="loading || devicesLoading" :rows="6" label="正在加载考勤工作台" />
+      <section v-if="!canRead" class="state-panel empty-state" role="status">
+        <div class="state-panel__mark" aria-hidden="true">—</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">无权查看考勤</h2>
+          <p class="state-panel__body">当前账号没有考勤查看权限。请通过角色授权申请后重试。</p>
+        </div>
+      </section>
 
       <template v-else>
-        <section v-if="partial" class="attendance-workspace__partial" role="status" data-testid="attendance-partial">
-          <strong>部分数据</strong>
-          <span>{{ partialReason || '部分服务端投影暂不可用；其余数据仍按真实返回值展示。' }}</span>
-        </section>
+        <nav class="attendance-workspace__tabs" aria-label="考勤工作区视图" data-testid="attendance-tabs">
+          <el-button
+            v-for="tab in availableTabs"
+            :key="tab.key"
+            :type="activeTab === tab.key ? 'primary' : 'default'"
+            class="attendance-workspace__tab"
+            :class="{ 'attendance-workspace__tab--active': activeTab === tab.key }"
+            :aria-current="activeTab === tab.key ? 'page' : undefined"
+            :data-testid="`attendance-tab-${tab.key}`"
+            @click="selectTab(tab.key)"
+          >
+            {{ tab.label }}
+          </el-button>
+        </nav>
 
-        <template v-if="activeTab === 'summary' || activeTab === 'calendar'">
-          <NoActiveEmploymentState
-            v-if="!hasEmployment && isSelfSubject"
-            title="当前账号未绑定员工"
-            description="本人考勤读取需要员工任职绑定；管理视图请由具备管理能力的账号选择员工。"
-          />
-          <EmptyState
-            v-else-if="employeeFilter === null && hasEmployment && !isSelfSubject"
-            title="请选择员工"
-            description="管理视角不会默认使用登录账号本人；请先在上方选择要查看的员工。"
-          />
-          <EmptyState
-            v-else-if="selectedMonth === ''"
-            title="请选择业务月份"
-            description="考勤月份由服务端业务日期校验。页面不会使用浏览器本地月份替代，也不会展示未请求月份的数据。"
-          />
+        <SearchPanel
+          :model-value="filterForm"
+          :defaults="{ month: '', employee: null, orgUnit: null }"
+          :whitelist="['month', 'employee', 'orgUnit']"
+          :loading="loading"
+          aria-label="考勤筛选"
+          data-testid="attendance-filters"
+          @query="applyFilters"
+          @reset="resetFilters"
+        >
+          <SearchField label="业务月份" prop="month">
+            <AttendanceDateTimePicker v-model="filterForm.month" type="month" data-testid="attendance-month" />
+          </SearchField>
+          <SearchField label="员工" prop="employee">
+            <EmployeePicker v-model="filterForm.employee" :as-of="filterPickerDate" data-testid="attendance-employee-picker" label="筛选员工" />
+          </SearchField>
+          <SearchField label="组织单元" prop="orgUnit">
+            <DepartmentPicker v-model="filterForm.orgUnit" :as-of="filterPickerDate" data-testid="attendance-org-unit-picker" label="筛选组织单元" />
+          </SearchField>
+        </SearchPanel>
 
-          <EmptyState
-            v-else-if="empty"
-            title="本月暂无考勤记录"
-            description="服务端尚未返回该业务月份的考勤日。可调整月份或等待考勤计算完成。"
-          />
+        <p v-if="tabHint" class="attendance-workspace__hint" role="status">{{ tabHint }}</p>
+        <p v-if="actionMessage" class="attendance-workspace__success" role="status">{{ actionMessage }}</p>
+        <p v-if="actionError" class="attendance-workspace__error" role="alert">{{ actionError }}</p>
 
-          <template v-else-if="period !== null">
-            <AttendanceCalendar
-              :month="period.month"
-              :timezone="period.timezone"
-              :days="period.days"
-              :can-correct="canRequestCorrection && activeTab === 'summary'"
-              @correct="openCorrection"
+        <ErrorState
+          v-if="pageError.message.value && activeTab !== 'punches'"
+          title="考勤工作台暂时无法加载"
+          :description="pageError.message.value"
+          :code="pageError.code.value"
+          :request-id="pageError.requestId.value"
+          @retry="loadActiveTab"
+        />
+        <LoadingState v-else-if="loading || devicesLoading" :rows="6" label="正在加载考勤工作台" />
+
+        <template v-else>
+          <section v-if="partial" class="attendance-workspace__partial" role="status" data-testid="attendance-partial">
+            <strong>部分数据</strong>
+            <span>{{ partialReason || '部分服务端投影暂不可用；其余数据仍按真实返回值展示。' }}</span>
+          </section>
+
+          <template v-if="activeTab === 'summary' || activeTab === 'calendar'">
+            <NoActiveEmploymentState
+              v-if="!hasEmployment && isSelfSubject"
+              title="当前账号未绑定员工"
+              description="本人考勤读取需要员工任职绑定；管理视图请由具备管理能力的账号选择员工。"
+            />
+            <EmptyState
+              v-else-if="employeeFilter === null && hasEmployment && !isSelfSubject"
+              title="请选择员工"
+              description="管理视角不会默认使用登录账号本人；请先在上方选择要查看的员工。"
+            />
+            <EmptyState
+              v-else-if="selectedMonth === ''"
+              title="请选择业务月份"
+              description="考勤月份由服务端业务日期校验。页面不会使用浏览器本地月份替代，也不会展示未请求月份的数据。"
+            />
+
+            <EmptyState
+              v-else-if="empty"
+              title="本月暂无考勤记录"
+              description="服务端尚未返回该业务月份的考勤日。可调整月份或等待考勤计算完成。"
+            />
+
+            <template v-else-if="period !== null">
+              <AttendanceCalendar
+                :month="period.month"
+                :timezone="period.timezone"
+                :days="period.days"
+                :can-correct="session.uiCan('time.attendance', 'create') && canRequestCorrection && activeTab === 'summary'"
+                @correct="openCorrection"
+              />
+            </template>
+          </template>
+
+          <template v-else-if="activeTab === 'exceptions'">
+            <EmptyState
+              v-if="openExceptions.length === 0"
+              title="当前没有待处理考勤异常"
+              description="异常来自服务端考勤日投影，不在浏览器中推算。"
+            />
+            <AttendanceExceptionList
+              v-else
+              :exceptions="openExceptions"
+              :can-resolve="canResolveException"
+              :resolving-key="resolvingKey"
+              @resolve="resolveException"
             />
           </template>
-        </template>
 
-        <template v-else-if="activeTab === 'exceptions'">
-          <EmptyState
-            v-if="openExceptions.length === 0"
-            title="当前没有待处理考勤异常"
-            description="异常来自服务端考勤日投影，不在浏览器中推算。"
-          />
-          <AttendanceExceptionList
-            v-else
-            :exceptions="openExceptions"
-            :can-resolve="canResolveException"
-            :resolving-key="resolvingKey"
-            @resolve="resolveException"
-          />
-        </template>
+          <template v-else-if="activeTab === 'punches'">
+            <AttendanceRecordTable
+              :records="recordsPage?.items ?? []"
+              :punches="punchesPage?.items ?? []"
+              :loading="recordsLoading || punchesLoading"
+              :error="recordsError || punchesError"
+              :page="recordsPage?.page ?? recordsPageNumber"
+              :page-size="recordsPage?.pageSize ?? recordsPageSize"
+              :total="recordsPage?.total ?? 0"
+              :show-punches="canReadPunches"
+              :exporting="exporting"
+              :can-export="session.uiCan('time.attendance', 'export') && canExport"
+              :can-correct="session.uiCan('time.attendance', 'create') && canRequestCorrection"
+              @update:page="onRecordsPageChange"
+              @update:page-size="onRecordsPageSizeChange"
+              @export="exportRecords"
+              @correct="(record) => openCorrection(record.businessDate, record.employmentId)"
+            />
+          </template>
 
-        <template v-else-if="activeTab === 'punches'">
-          <AttendanceRecordTable
-            :records="recordsPage?.items ?? []"
-            :punches="punchesPage?.items ?? []"
-            :loading="recordsLoading || punchesLoading"
-            :error="recordsError || punchesError"
-            :page="recordsPage?.page ?? recordsPageNumber"
-            :page-size="recordsPage?.pageSize ?? recordsPageSize"
-            :total="recordsPage?.total ?? 0"
-            :show-punches="canReadPunches"
-            :exporting="exporting"
-            :can-correct="canRequestCorrection"
-            @update:page="onRecordsPageChange"
-            @update:page-size="onRecordsPageSizeChange"
-            @export="exportRecords"
-            @correct="(record) => openCorrection(record.businessDate, record.employmentId)"
-          />
-        </template>
+          <template v-else-if="activeTab === 'corrections'">
+            <EmptyState
+              v-if="currentEmployeeId === null"
+              title="请选择员工任职 ID"
+              description="管理视角的补卡清单需要按授权范围内的员工查看；页面不会默认展示公司全员。"
+            />
+            <AttendanceCorrectionPanel
+              v-else
+              :corrections="corrections"
+              :loading="loading"
+              :can-request="canRequestCorrection"
+              :action-message="actionMessage"
+              :action-error="actionError"
+              @request-correction="(payload) => openCorrection(payload.businessDate, payload.employeeId)"
+            />
+          </template>
 
-        <template v-else-if="activeTab === 'corrections'">
-          <EmptyState
-            v-if="currentEmployeeId === null"
-            title="请选择员工任职 ID"
-            description="管理视角的补卡清单需要按授权范围内的员工查看；页面不会默认展示公司全员。"
-          />
-          <AttendanceCorrectionPanel
-            v-else
-            :corrections="corrections"
-            :loading="loading"
-            :can-request="canRequestCorrection"
-            :action-message="actionMessage"
-            :action-error="actionError"
-            @request-correction="(payload) => openCorrection(payload.businessDate, payload.employeeId)"
-          />
-        </template>
+          <template v-else-if="activeTab === 'rules'">
+            <LoadingState v-if="rulesLoading" :rows="4" label="正在加载考勤规则" />
+            <AttendanceRulePanel v-else :rules="rules" :loading="rulesLoading" :error="rulesError" @changed="onPanelChanged" />
+          </template>
 
-        <template v-else-if="activeTab === 'rules'">
-          <LoadingState v-if="rulesLoading" :rows="4" label="正在加载考勤规则" />
-          <AttendanceRulePanel v-else :rules="rules" :loading="rulesLoading" :error="rulesError" @changed="onPanelChanged" />
-        </template>
+          <template v-else-if="activeTab === 'shifts'">
+            <LoadingState v-if="shiftsLoading" :rows="4" label="正在加载班次" />
+            <AttendanceShiftAdmin
+              v-else
+              :shifts="shifts"
+              :loading="shiftsLoading"
+              :error="shiftsError"
+              @changed="onPanelChanged"
+            />
+          </template>
 
-        <template v-else-if="activeTab === 'shifts'">
-          <LoadingState v-if="shiftsLoading" :rows="4" label="正在加载班次" />
-          <AttendanceShiftAdmin
-            v-else
-            :shifts="shifts"
-            :loading="shiftsLoading"
-            :error="shiftsError"
-            @changed="onPanelChanged"
-          />
-        </template>
+          <template v-else-if="activeTab === 'schedules'">
+            <AttendanceSchedulePanel
+              :schedules="schedules"
+              :shifts="shifts"
+              :loading="schedulesLoading || shiftsLoading"
+              :error="schedulesError || shiftsError"
+              :page="schedulesPage?.page ?? schedulePageNumber"
+              :page-size="schedulesPage?.pageSize ?? schedulePageSize"
+              :total="schedulesPage?.total ?? 0"
+              @changed="onPanelChanged"
+              @update:page="onSchedulesPageChange"
+              @update:page-size="onSchedulesPageSizeChange"
+            />
+          </template>
 
-        <template v-else-if="activeTab === 'schedules'">
-          <AttendanceSchedulePanel
-            :schedules="schedules"
-            :shifts="shifts"
-            :loading="schedulesLoading || shiftsLoading"
-            :error="schedulesError || shiftsError"
-            :page="schedulesPage?.page ?? schedulePageNumber"
-            :page-size="schedulesPage?.pageSize ?? schedulePageSize"
-            :total="schedulesPage?.total ?? 0"
-            @changed="onPanelChanged"
-            @update:page="onSchedulesPageChange"
-            @update:page-size="onSchedulesPageSizeChange"
-          />
-        </template>
+          <template v-else-if="activeTab === 'closing'">
+            <LoadingState v-if="closuresLoading" :rows="4" label="正在加载考勤月结" />
+            <AttendanceClosingPanel
+              v-else
+              :closures="closures"
+              :loading="closuresLoading"
+              :error="closuresError"
+              @changed="onPanelChanged"
+            />
+          </template>
 
-        <template v-else-if="activeTab === 'closing'">
-          <LoadingState v-if="closuresLoading" :rows="4" label="正在加载考勤月结" />
-          <AttendanceClosingPanel
-            v-else
-            :closures="closures"
-            :loading="closuresLoading"
-            :error="closuresError"
-            @changed="onPanelChanged"
-          />
-        </template>
-
-        <template v-else-if="activeTab === 'devices'">
-          <AttendanceDevicePanel :devices="devices" />
+          <template v-else-if="activeTab === 'devices'">
+            <AttendanceDevicePanel :devices="devices" />
+          </template>
         </template>
       </template>
-    </template>
 
-    <AttendanceCorrectionDrawer
-      v-model="correctionOpen"
-      :business-date="correctionDate"
-      :timezone="period?.timezone ?? ''"
-      :employment-id="correctionEmploymentId"
-      @submitted="onCorrectionSubmitted"
-    />
-  </div>
+      <UiPermissionGate permission-key="time.attendance" operation="create">
+        <AttendanceCorrectionDrawer
+          v-model="correctionOpen"
+          :business-date="correctionDate"
+          :timezone="period?.timezone ?? ''"
+          :employment-id="correctionEmploymentId"
+          @submitted="onCorrectionSubmitted"
+        />
+      </UiPermissionGate>
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

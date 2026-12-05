@@ -64,6 +64,7 @@ async function mountPage(capabilities: string[]) {
       { path: '/forbidden', component: { template: '<div />' } },
     ],
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read','create','update','delete','restore','import','export'] }]
   await router.push('/hr/employees')
   await router.isReady()
   const wrapper = mount(EmployeeListPage, {

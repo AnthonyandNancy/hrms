@@ -41,6 +41,14 @@ function authenticate(options: { pages: string[]; capabilities: string[] }) {
     },
     capabilities: options.capabilities,
     pages: options.pages.map((pageCode) => ({ pageCode, path: '' })),
+    accessiblePages: options.pages.map((pageCode) => ({
+      page_code: pageCode,
+      path: pageCode === 'account' ? '/account' : '',
+      state: 'ACTIVE',
+      menu_visible: true,
+      order: 1,
+      menu_label: pageCode,
+    })),
   })
   return session
 }

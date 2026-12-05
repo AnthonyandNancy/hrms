@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
@@ -307,126 +308,136 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageShell title="员工列表" description="按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。">
-    <template #actions>
-      <el-button :disabled="loading" @click="load">刷新</el-button>
-      <ActionGate page-code="hr-employees" action-key="onboardEmployee">
-        <el-button v-if="canOnboard" type="primary" data-testid="employee-create" @click="openCreate">新建员工</el-button>
-      </ActionGate>
-      <ActionGate capability="people.employee.import">
-        <el-button v-if="canImport" data-testid="employee-import" @click="openWizard">导入员工</el-button>
-        <el-button v-if="canImport" data-testid="employee-imports" @click="openImports">导入历史</el-button>
-      </ActionGate>
-      <ActionGate capability="people.employee.export">
-        <el-button
-          data-testid="employee-export"
-          :loading="exporting"
-          :disabled="loading || exporting"
-          @click="onExport"
-        >
-          导出
-        </el-button>
-      </ActionGate>
-    </template>
-
-    <EmployeeFilter
-      :as-of="asOf"
-      :q="q"
-      :org-unit-id="orgUnitId"
-      :include-archived="includeArchived"
-      :org-units="orgUnits"
-      :disabled="loading"
-      @change="onFilterChange"
-    />
-
-    <el-alert v-if="successMessage" type="success" :closable="true" show-icon data-testid="employee-created-message" @close="successMessage = ''; pendingCase = null">
-      <template #title>
-        {{ successMessage }}
-        <RouterLink
-          v-if="pendingCase && canReadLifecycleCase"
-          :to="`/hr/movements/${pendingCase.case_id}`"
-          data-testid="onboarding-case-link"
-        >
-          查看 Case {{ pendingCase.case_no }}
-        </RouterLink>
+  <UiPermissionGate permission-key="people.employee" operation="read">
+    <PageShell title="员工列表" description="按业务日期、部门与关键词查询员工主数据；归档记录可显式纳入。">
+      <template #actions>
+        <el-button :disabled="loading" @click="load">刷新</el-button>
+        <UiPermissionGate permission-key="people.employee" operation="create">
+          <el-button v-if="canOnboard" type="primary" data-testid="employee-create" @click="openCreate">新建员工</el-button>
+        </UiPermissionGate>
+        <UiPermissionGate permission-key="people.employee" operation="import">
+          <ActionGate capability="people.employee.import">
+            <el-button v-if="canImport" data-testid="employee-import" @click="openWizard">导入员工</el-button>
+            <el-button v-if="canImport" data-testid="employee-imports" @click="openImports">导入历史</el-button>
+          </ActionGate>
+        </UiPermissionGate>
+        <UiPermissionGate permission-key="people.employee" operation="export">
+          <ActionGate capability="people.employee.export">
+            <el-button
+              data-testid="employee-export"
+              :loading="exporting"
+              :disabled="loading || exporting"
+              @click="onExport"
+            >
+              导出
+            </el-button>
+          </ActionGate>
+        </UiPermissionGate>
       </template>
-    </el-alert>
 
-    <el-alert v-if="isPartial" type="warning" :closable="false" show-icon data-testid="employee-partial">
-      <template #title>
-        部分数据：{{ result.partial_reason || '服务端只返回了部分结果，请缩小筛选范围或稍后重试。' }}
-      </template>
-    </el-alert>
-
-    <div v-if="forbidden" class="state-panel error-state" role="alert" data-testid="employee-forbidden">
-      <div class="state-panel__mark" aria-hidden="true">!</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">你没有查看员工列表的权限</h2>
-        <p class="state-panel__body">当前账号未被授予员工档案读取能力。如需访问，请向权限管理员提交带业务目的和到期日的授权申请。</p>
-        <p v-if="forbiddenRequestId" class="state-panel__request" data-testid="request-id">
-          请求编号：<span class="mono">{{ forbiddenRequestId }}</span>
-        </p>
-      </div>
-      <el-button type="primary" plain @click="router.push('/')">返回首页</el-button>
-    </div>
-
-    <ErrorState
-      v-else-if="state === 'error'"
-      title="员工列表暂时无法加载"
-      :description="errorMessage"
-      :request-id="errorRequestId"
-      @retry="load"
-    />
-
-    <template v-else>
-      <EmptyState
-        v-if="isEmpty"
-        title="暂无员工"
-        description="当前筛选条件下没有员工记录。可以调整筛选，或直接新建一名员工。"
-        :action-label="canOnboard ? '新建员工' : '清空筛选'"
-        @action="canOnboard ? openCreate() : resetFilters()"
-      />
-
-      <EmployeeTable
-        v-if="loading || hasRows"
-        :rows="tableRows"
-        :total="result.total"
-        :page="page"
-        :page-size="pageSize"
-        :loading="loading"
-        :archived-visible="includeArchived"
-        :can-archive="canArchive"
-        :can-restore="canRestore"
-        @update:page="onPageChange"
-        @update:page-size="onPageSizeChange"
-        @view="view"
-        @archive="onArchive"
-        @restore="onRestore"
-      />
-    </template>
-
-    <ActionGate page-code="hr-employees" action-key="onboardEmployee">
-      <EmployeeCreateDrawer
-        v-model="createOpen"
+      <EmployeeFilter
+        :as-of="asOf"
+        :q="q"
+        :org-unit-id="orgUnitId"
+        :include-archived="includeArchived"
         :org-units="orgUnits"
-        :positions="positions"
-        @created="onCreated"
+        :disabled="loading"
+        @change="onFilterChange"
       />
-    </ActionGate>
 
-    <EmployeeImportDrawer
-      v-if="canImport"
-      v-model="importsOpen"
-    />
+      <el-alert v-if="successMessage" type="success" :closable="true" show-icon data-testid="employee-created-message" @close="successMessage = ''; pendingCase = null">
+        <template #title>
+          {{ successMessage }}
+          <RouterLink
+            v-if="pendingCase && canReadLifecycleCase"
+            :to="`/hr/movements/${pendingCase.case_id}`"
+            data-testid="onboarding-case-link"
+          >
+            查看 Case {{ pendingCase.case_no }}
+          </RouterLink>
+        </template>
+      </el-alert>
 
-    <ImportWizard
-      v-if="canImport"
-      v-model="wizardOpen"
-      default-type="employees"
-      title="导入员工主数据"
-      @completed="onImportCompleted"
-    />
-  </PageShell>
+      <el-alert v-if="isPartial" type="warning" :closable="false" show-icon data-testid="employee-partial">
+        <template #title>
+          部分数据：{{ result.partial_reason || '服务端只返回了部分结果，请缩小筛选范围或稍后重试。' }}
+        </template>
+      </el-alert>
+
+      <div v-if="forbidden" class="state-panel error-state" role="alert" data-testid="employee-forbidden">
+        <div class="state-panel__mark" aria-hidden="true">!</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">你没有查看员工列表的权限</h2>
+          <p class="state-panel__body">当前账号未被授予员工档案读取能力。如需访问，请向权限管理员提交带业务目的和到期日的授权申请。</p>
+          <p v-if="forbiddenRequestId" class="state-panel__request" data-testid="request-id">
+            请求编号：<span class="mono">{{ forbiddenRequestId }}</span>
+          </p>
+        </div>
+        <el-button type="primary" plain @click="router.push('/')">返回首页</el-button>
+      </div>
+
+      <ErrorState
+        v-else-if="state === 'error'"
+        title="员工列表暂时无法加载"
+        :description="errorMessage"
+        :request-id="errorRequestId"
+        @retry="load"
+      />
+
+      <template v-else>
+        <EmptyState
+          v-if="isEmpty"
+          title="暂无员工"
+          description="当前筛选条件下没有员工记录。可以调整筛选，或直接新建一名员工。"
+          :action-label="canOnboard ? '新建员工' : '清空筛选'"
+          @action="canOnboard ? openCreate() : resetFilters()"
+        />
+
+        <EmployeeTable
+          v-if="loading || hasRows"
+          :rows="tableRows"
+          :total="result.total"
+          :page="page"
+          :page-size="pageSize"
+          :loading="loading"
+          :archived-visible="includeArchived"
+          :can-archive="canArchive && session.uiCan('people.employee', 'delete')"
+          :can-restore="canRestore && session.uiCan('people.employee', 'restore')"
+          @update:page="onPageChange"
+          @update:page-size="onPageSizeChange"
+          @view="view"
+          @archive="onArchive"
+          @restore="onRestore"
+        />
+      </template>
+
+      <UiPermissionGate permission-key="people.employee" operation="create">
+        <EmployeeCreateDrawer
+          v-model="createOpen"
+          :org-units="orgUnits"
+          :positions="positions"
+          @created="onCreated"
+        />
+      </UiPermissionGate>
+
+      <UiPermissionGate permission-key="people.employee" operation="import">
+        <EmployeeImportDrawer
+          v-if="canImport"
+          v-model="importsOpen"
+        />
+      </UiPermissionGate>
+
+      <UiPermissionGate permission-key="people.employee" operation="import">
+        <ImportWizard
+          v-if="canImport"
+          v-model="wizardOpen"
+          default-type="employees"
+          title="导入员工主数据"
+          @completed="onImportCompleted"
+        />
+      </UiPermissionGate>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

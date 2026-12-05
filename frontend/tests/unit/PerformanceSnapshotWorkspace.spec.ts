@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ElementPlus from 'element-plus'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -99,6 +100,7 @@ async function mountWorkspace() {
       'performanceReviewsSubmit',
     ],
   }
+  session.uiBusinessPermissions = [{ permission_key: 'talent.performance', page_code: 'performance', operations: ['read', 'create', 'update', 'approve', 'publish'] }]
   session.status = 'authenticated'
   const router = createRouter({
     history: createMemoryHistory(),
@@ -109,7 +111,7 @@ async function mountWorkspace() {
   })
   await router.push('/performance')
   await router.isReady()
-  return mount(PerformanceWorkspacePage, { global: { plugins: [pinia, router, ElementPlus] } })
+  return mount(PerformanceWorkspacePage, { global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] } })
 }
 
 async function mountDetail(tab = 'overview') {
@@ -134,7 +136,7 @@ async function mountDetail(tab = 'overview') {
   })
   await router.push(`/performance/cycles/9?tab=${tab}`)
   await router.isReady()
-  return mount(PerformanceCycleDetailPage, { global: { plugins: [pinia, router, ElementPlus] } })
+  return mount(PerformanceCycleDetailPage, { global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] } })
 }
 
 describe('performance snapshot workspace', () => {

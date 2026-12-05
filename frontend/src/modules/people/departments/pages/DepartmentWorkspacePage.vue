@@ -598,14 +598,16 @@ watch(
       </div>
       <div class="page-header__actions">
         <el-button :disabled="loading" data-testid="department-refresh" @click="loadWorkspace">刷新</el-button>
-        <el-button
-          v-if="canManage && !forbidden"
-          type="primary"
-          data-testid="department-create"
-          @click="openCreate()"
-        >
-          新增部门
-        </el-button>
+        <UiPermissionGate permission-key="people.department" operation="create">
+          <el-button
+            v-if="canManage && !forbidden"
+            type="primary"
+            data-testid="department-create"
+            @click="openCreate()"
+          >
+            新增部门
+          </el-button>
+        </UiPermissionGate>
       </div>
     </header>
 
@@ -707,15 +709,17 @@ watch(
               data-testid="departments-empty"
             >
               暂无部门。业务日期 {{ asOf }} 没有生效的组织节点。
-              <el-button
-                v-if="canManage"
-                link
-                type="primary"
-                data-testid="department-empty-create"
-                @click="openCreate()"
-              >
-                新增部门
-              </el-button>
+              <UiPermissionGate permission-key="people.department" operation="create">
+                <el-button
+                  v-if="canManage"
+                  link
+                  type="primary"
+                  data-testid="department-empty-create"
+                  @click="openCreate()"
+                >
+                  新增部门
+                </el-button>
+              </UiPermissionGate>
             </p>
             <DepartmentTree
               v-else
@@ -739,28 +743,34 @@ watch(
                   </p>
                 </div>
                 <div class="department-detail__actions">
-                  <el-button
-                    v-if="canManage"
-                    type="primary"
-                    data-testid="department-add-child"
-                    @click="openCreate(selectedNode.id)"
-                  >
-                    添加下级
-                  </el-button>
-                  <el-button
-                    v-if="canManage"
-                    data-testid="department-edit"
-                    @click="openEdit"
-                  >
-                    编辑部门
-                  </el-button>
-                  <el-button
-                    v-if="canManage"
-                    data-testid="department-move"
-                    @click="openMove"
-                  >
-                    迁移部门
-                  </el-button>
+                  <UiPermissionGate permission-key="people.department" operation="create">
+                    <el-button
+                      v-if="canManage"
+                      type="primary"
+                      data-testid="department-add-child"
+                      @click="openCreate(selectedNode.id)"
+                    >
+                      添加下级
+                    </el-button>
+                  </UiPermissionGate>
+                  <UiPermissionGate permission-key="people.department" operation="update">
+                    <el-button
+                      v-if="canManage"
+                      data-testid="department-edit"
+                      @click="openEdit"
+                    >
+                      编辑部门
+                    </el-button>
+                  </UiPermissionGate>
+                  <UiPermissionGate permission-key="people.department" operation="update">
+                    <el-button
+                      v-if="canManage"
+                      data-testid="department-move"
+                      @click="openMove"
+                    >
+                      迁移部门
+                    </el-button>
+                  </UiPermissionGate>
                 </div>
               </header>
 
@@ -923,14 +933,16 @@ watch(
                   <el-button link type="primary" data-testid="staffing-refresh" @click="refreshStaffing">
                     刷新编制
                   </el-button>
-                  <el-button
-                    v-if="canManage"
-                    type="primary"
-                    data-testid="staffing-maintain"
-                    @click="openHeadcount"
-                  >
-                    追加编制版本
-                  </el-button>
+                  <UiPermissionGate permission-key="people.department" operation="update">
+                    <el-button
+                      v-if="canManage"
+                      type="primary"
+                      data-testid="staffing-maintain"
+                      @click="openHeadcount"
+                    >
+                      追加编制版本
+                    </el-button>
+                  </UiPermissionGate>
                 </div>
               </header>
               <div class="panel__body">

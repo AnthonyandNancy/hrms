@@ -10,7 +10,7 @@
 ## Decision
 
 1. 安装管理员使用现有 IAM 绑定入口为普通账号显式选择「按当前待办授权」。配置仅适用于预置 HR_ADMIN 中 `workflow.case.decide` 的 `CASE/P1_INTERNAL`、`BINDING case` 授权。接受显式 `anchor_id: null`，持久化时由服务端写入 `assigned_case` 标记。现有单案例绑定继续使用具体 ID。配置者必须覆盖当前角色及按待办委派的授权上限。
-2. 适用范围为 `lifecycle.onboarding`、`talent.requisition`、`notice.approval`、`talent.offer`、`talent.performance_appeal` 和 `employee.profile.change` 快照中的 HR_ADMIN ROLE 审批节点。分派与 IAM 使用相同的模板及节点准入条件。
+2. 适用范围为 `lifecycle.onboarding`、`lifecycle.probation_confirm`、`talent.requisition`、`notice.approval`、`talent.offer`、`talent.performance_appeal` 和 `employee.profile.change` 快照中的 HR_ADMIN ROLE 审批节点。分派与 IAM 使用相同的模板及节点准入条件。
 3. IAM 将启用账号的当前授权代次、有效角色绑定和当前待办求交，交集中的案例按真实 ID 交给现有 CASE 评估器。仍由 Workflow 决策事务校验任务，撤回、结案、改派和权限撤销可收回相应权限。审计可追溯角色绑定和代次。UTC 半开有效期沿用 ADR-0043。
 4. 历史空锚点无标记，保留原授权语义。按待办权限实时投影，保持授权代次与任务状态各自的生命周期。公开 readiness 仅展示审批配置聚合状态，流量门禁继续依据既有基础设施和安装检查。
 

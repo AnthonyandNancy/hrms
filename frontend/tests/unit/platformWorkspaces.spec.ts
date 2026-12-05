@@ -46,6 +46,7 @@ function useCapabilities(capabilities: string[]): void {
     capabilities,
     pageActions: { notifications: ['engagementNotificationsRead'] },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.workflow', page_code: 'workflow', operations: ['read','create','update','approve','review'] }]
 }
 
 function testRouter() {

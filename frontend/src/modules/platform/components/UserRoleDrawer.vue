@@ -5,10 +5,13 @@ import BusinessForm from '@/shared/ui/BusinessForm.vue'
 import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
 import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
 import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import { ElMessage } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
+import { requestIdFromError } from '@/utils/renderErrors'
 
 type BindingParameter = { key: string; anchor_type: 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'; anchor_id: number | null; assigned_case?: true }
 export type UserRoleRow = {
@@ -66,6 +69,9 @@ const displayName = ref('')
 const reason = ref('')
 const error = ref('')
 const submitting = ref(false)
+const sodConfirmationOpen = ref(false)
+const sodRisks = ref<Array<{ pair?: unknown; kind?: unknown }>>([])
+let pendingRetry: { idempotencyKey: string; payload: Record<string, unknown> } | null = null
 const loading = ref(false)
 const loadFailed = ref(false)
 let requestGeneration = 0
@@ -290,9 +296,47 @@ function hasOverlap(bindings: DraftBinding[]): boolean {
   return false
 }
 function close(): void { if (!submitting.value) emit('update:modelValue', false) }
-const conflictLabels: Record<string, string> = {
-  BINDING_OVERLAP: '相同角色、范围和有效期不能重复或重叠。', STALE_CATALOG: '权限目录已更新，请刷新后重新选择角色。',
-  STALE_VERSION: '用户授权已发生变化，请刷新后重试。', CONFLICT: '用户授权已发生变化，请刷新后重试。', ROLE_INACTIVE: '所选角色已停用，请刷新角色列表。',
+function buildPayload(): Record<string, unknown> {
+  return {
+    expected_version: expectedVersion.value,
+    catalog_version: catalogVersion.value,
+    bindings: draft.value.map((item) => ({
+      ...(item.binding_id ? { binding_id: item.binding_id } : {}),
+      role_code: item.role_code,
+      parameters: item.parameters.map((parameter) => ({ key: parameter.key, anchor_type: parameter.anchor_type, anchor_id: parameter.anchor_id })),
+      valid_from: item.binding_id && item.valid_from === item.original_valid_from_input && item.original_valid_from !== null && item.original_valid_from !== undefined
+        ? item.original_valid_from
+        : toApiDate(item.valid_from),
+      valid_to: item.valid_to === item.original_valid_to_input
+        ? item.original_valid_to ?? null
+        : item.valid_to ? toApiDate(item.valid_to) : null,
+    })),
+    reason: reason.value.trim(),
+    acknowledge_sod_risk: false,
+  }
+}
+function rejectionCopy(cause: unknown): string {
+  const requestId = requestIdFromError(cause)
+  const suffix = requestId === null ? '' : `（请求编号：${requestId}）`
+  if (!(cause instanceof ApiError)) return `操作未完成，请稍后重试。${suffix}`
+  if (cause.serverReason === 'BINDING_OVERLAP') return `相同角色、范围和有效期不能重复或重叠。${suffix}`
+  if (cause.serverReason === 'ROLE_INACTIVE') return `所选角色已停用或过期，请刷新角色列表。${suffix}`
+  if (cause.code === 'CONFLICT') return `用户授权已发生变化，请刷新后重试。${suffix}`
+  if (cause.code === 'FORBIDDEN') return `你没有执行此操作的权限。如确需访问，请提交授权申请。${suffix}`
+  if (cause.code === 'NETWORK_ERROR') return `网络连接失败，请检查网络后重试。${suffix}`
+  if (cause.code === 'INTERNAL' || cause.code === 'SERVICE_UNAVAILABLE' || cause.status >= 500) return `系统暂时无法完成该操作，请稍后重试并联系管理员。${suffix}`
+  if (cause.code === 'VALIDATION_FAILED') return `提交内容未通过校验，请检查标记的字段。${suffix}`
+  return `${errorCopy(cause)}${suffix}`
+}
+function riskLabel(risk: { pair?: unknown; kind?: unknown }): string {
+  const pair = Array.isArray(risk.pair) ? risk.pair.map((value) => String(value)).join(' 与 ') : ''
+  const kind = risk.kind === 'CUMULATIVE' ? '累积职责冲突' : '职责分离风险'
+  return pair === '' ? kind : `${kind}：${pair}`
+}
+async function submitReplacement(payload: Record<string, unknown>, idempotencyKey: string): Promise<void> {
+  await resourcePut(`/v1/users/${props.userId}/role-bindings`, payload, { idempotencyKey })
+  emit('saved')
+  emit('update:modelValue', false)
 }
 async function save(): Promise<void> {
   if (submitting.value) return
@@ -310,26 +354,36 @@ async function save(): Promise<void> {
     return startsAt === null || endsAt === null || endsAt <= startsAt
   })) { error.value = '有效期截止日期必须晚于起始日期。'; return }
   if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
+  const payload = buildPayload()
+  const idempotencyKey = `user-role-bindings-${props.userId}-${Date.now()}`
   submitting.value = true
   try {
-    await resourcePut(`/v1/users/${props.userId}/role-bindings`, {
-      expected_version: expectedVersion.value, catalog_version: catalogVersion.value,
-      bindings: draft.value.map((item) => ({
-        ...(item.binding_id ? { binding_id: item.binding_id } : {}), role_code: item.role_code,
-        parameters: item.parameters.map((parameter) => ({ key: parameter.key, anchor_type: parameter.anchor_type, anchor_id: parameter.anchor_id })),
-        valid_from: item.binding_id && item.valid_from === item.original_valid_from_input && item.original_valid_from !== null && item.original_valid_from !== undefined
-          ? item.original_valid_from
-          : toApiDate(item.valid_from),
-        valid_to: item.valid_to === item.original_valid_to_input
-          ? item.original_valid_to ?? null
-          : item.valid_to ? toApiDate(item.valid_to) : null,
-      })), reason: reason.value.trim(),
-    }, { idempotencyKey: `user-role-bindings-${props.userId}-${Date.now()}` })
-    emit('saved')
-    emit('update:modelValue', false)
+    await submitReplacement(payload, idempotencyKey)
   } catch (cause) {
-    const stable = cause instanceof ApiError ? cause.serverReason : null
-    error.value = conflictLabels[stable ?? ''] ?? errorCopy(cause)
+    if (cause instanceof ApiError && cause.serverReason === 'SOD_RISK_NOT_ACKNOWLEDGED') {
+      sodRisks.value = Array.isArray(cause.details.risks) ? cause.details.risks as Array<{ pair?: unknown; kind?: unknown }> : []
+      pendingRetry = { idempotencyKey, payload: { ...payload } }
+      sodConfirmationOpen.value = true
+      error.value = ''
+    } else {
+      error.value = rejectionCopy(cause)
+      ElMessage.error(error.value)
+    }
+  } finally { submitting.value = false }
+}
+async function confirmSodRisk(): Promise<void> {
+  const retry = pendingRetry
+  if (retry === null || submitting.value) return
+  submitting.value = true
+  try {
+    await submitReplacement({ ...retry.payload, acknowledge_sod_risk: true }, retry.idempotencyKey)
+    sodConfirmationOpen.value = false
+    sodRisks.value = []
+    pendingRetry = null
+  } catch (cause) {
+    error.value = rejectionCopy(cause)
+    ElMessage.error(error.value)
+    sodConfirmationOpen.value = false
   } finally { submitting.value = false }
 }
 </script>
@@ -396,6 +450,14 @@ async function save(): Promise<void> {
       <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="bindingSnapshotKey(item)" data-testid="role-binding-history-row">{{ roleLabel(item.role_code, item.role_name) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
+    <FormDialog v-model="sodConfirmationOpen" title="确认职责分离风险" size="md" data-testid="user-role-sod-confirmation">
+      <p>本次角色分配会形成职责分离风险。确认后将按你刚提交的同一份草稿继续保存，不会扩大其他权限。</p>
+      <ul><li v-for="(risk, index) in sodRisks" :key="index">{{ riskLabel(risk) }}</li></ul>
+      <template #footer>
+        <el-button :disabled="submitting" @click="sodConfirmationOpen = false">取消</el-button>
+        <el-button type="danger" :loading="submitting" data-testid="confirm-user-role-sod" @click="confirmSodRisk">确认风险并保存</el-button>
+      </template>
+    </FormDialog>
   </FormDrawer>
 </template>
 

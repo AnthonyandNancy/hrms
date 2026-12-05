@@ -1,0 +1,1206 @@
+{
+  "version": 1,
+  "source_hash": "7d68c2b71b334db0462d19abe098120d98e68ef232f325ca0d9f76ed4f0fbfb0",
+  "rows": [
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "create",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "登记考勤",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "delete",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "删除记录",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "export",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "导出考勤",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "import",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "导入考勤",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "read",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "查看考勤",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "time.attendance",
+      "operation_key": "update",
+      "page_code": "attendance",
+      "kind": "TAB",
+      "label_zh": "考勤管理",
+      "operation_label_zh": "修正考勤",
+      "responsibility_zh": "维护考勤记录、班次和设备",
+      "sort_order": 80
+    },
+    {
+      "permission_key": "benefits.plan",
+      "operation_key": "create",
+      "page_code": "benefits",
+      "kind": "RESOURCE",
+      "label_zh": "社保福利",
+      "operation_label_zh": "新增方案",
+      "responsibility_zh": "管理福利方案和缴纳记录",
+      "sort_order": 170
+    },
+    {
+      "permission_key": "benefits.plan",
+      "operation_key": "delete",
+      "page_code": "benefits",
+      "kind": "RESOURCE",
+      "label_zh": "社保福利",
+      "operation_label_zh": "冲销记录",
+      "responsibility_zh": "管理福利方案和缴纳记录",
+      "sort_order": 170
+    },
+    {
+      "permission_key": "benefits.plan",
+      "operation_key": "read",
+      "page_code": "benefits",
+      "kind": "RESOURCE",
+      "label_zh": "社保福利",
+      "operation_label_zh": "查看福利",
+      "responsibility_zh": "管理福利方案和缴纳记录",
+      "sort_order": 170
+    },
+    {
+      "permission_key": "benefits.plan",
+      "operation_key": "update",
+      "page_code": "benefits",
+      "kind": "RESOURCE",
+      "label_zh": "社保福利",
+      "operation_label_zh": "编辑福利",
+      "responsibility_zh": "管理福利方案和缴纳记录",
+      "sort_order": 170
+    },
+    {
+      "permission_key": "people.employee.detail",
+      "operation_key": "create",
+      "page_code": "employee-detail",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案详情",
+      "operation_label_zh": "新增明细",
+      "responsibility_zh": "维护员工教育、经历、联系人和证件信息",
+      "sort_order": 20
+    },
+    {
+      "permission_key": "people.employee.detail",
+      "operation_key": "delete",
+      "page_code": "employee-detail",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案详情",
+      "operation_label_zh": "删除明细",
+      "responsibility_zh": "维护员工教育、经历、联系人和证件信息",
+      "sort_order": 20
+    },
+    {
+      "permission_key": "people.employee.detail",
+      "operation_key": "read",
+      "page_code": "employee-detail",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案详情",
+      "operation_label_zh": "查看详情",
+      "responsibility_zh": "维护员工教育、经历、联系人和证件信息",
+      "sort_order": 20
+    },
+    {
+      "permission_key": "people.employee.detail",
+      "operation_key": "update",
+      "page_code": "employee-detail",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案详情",
+      "operation_label_zh": "编辑明细",
+      "responsibility_zh": "维护员工教育、经历、联系人和证件信息",
+      "sort_order": 20
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "archive",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "归档合同",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "create",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "新增合同",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "create_template",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "新建合同模板",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "publish_template",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "发布合同模板",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "read",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "查看合同",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract",
+      "operation_key": "update",
+      "page_code": "hr-contracts",
+      "kind": "RESOURCE",
+      "label_zh": "合同台账",
+      "operation_label_zh": "编辑合同",
+      "responsibility_zh": "维护合同台账和合同详情",
+      "sort_order": 60
+    },
+    {
+      "permission_key": "people.contract.detail",
+      "operation_key": "read",
+      "page_code": "hr-contracts-by-id",
+      "kind": "RESOURCE",
+      "label_zh": "合同详情",
+      "operation_label_zh": "查看合同详情",
+      "responsibility_zh": "查看和续签合同",
+      "sort_order": 70
+    },
+    {
+      "permission_key": "people.contract.detail",
+      "operation_key": "update",
+      "page_code": "hr-contracts-by-id",
+      "kind": "RESOURCE",
+      "label_zh": "合同详情",
+      "operation_label_zh": "续签合同",
+      "responsibility_zh": "查看和续签合同",
+      "sort_order": 70
+    },
+    {
+      "permission_key": "people.department",
+      "operation_key": "create",
+      "page_code": "hr-departments",
+      "kind": "RESOURCE",
+      "label_zh": "部门与组织",
+      "operation_label_zh": "新增部门",
+      "responsibility_zh": "维护组织树和部门成员",
+      "sort_order": 30
+    },
+    {
+      "permission_key": "people.department",
+      "operation_key": "delete",
+      "page_code": "hr-departments",
+      "kind": "RESOURCE",
+      "label_zh": "部门与组织",
+      "operation_label_zh": "移除成员",
+      "responsibility_zh": "维护组织树和部门成员",
+      "sort_order": 30
+    },
+    {
+      "permission_key": "people.department",
+      "operation_key": "export",
+      "page_code": "hr-departments",
+      "kind": "RESOURCE",
+      "label_zh": "部门与组织",
+      "operation_label_zh": "导出组织",
+      "responsibility_zh": "维护组织树和部门成员",
+      "sort_order": 30
+    },
+    {
+      "permission_key": "people.department",
+      "operation_key": "read",
+      "page_code": "hr-departments",
+      "kind": "RESOURCE",
+      "label_zh": "部门与组织",
+      "operation_label_zh": "查看组织",
+      "responsibility_zh": "维护组织树和部门成员",
+      "sort_order": 30
+    },
+    {
+      "permission_key": "people.department",
+      "operation_key": "update",
+      "page_code": "hr-departments",
+      "kind": "RESOURCE",
+      "label_zh": "部门与组织",
+      "operation_label_zh": "编辑部门",
+      "responsibility_zh": "维护组织树和部门成员",
+      "sort_order": 30
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "create",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "新增员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "delete",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "归档员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "export",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "导出员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "import",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "导入员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "read",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "查看档案",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "restore",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "恢复员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.employee",
+      "operation_key": "update",
+      "page_code": "hr-employees",
+      "kind": "RESOURCE",
+      "label_zh": "员工档案",
+      "operation_label_zh": "编辑员工",
+      "responsibility_zh": "查看、新增和维护员工档案",
+      "sort_order": 10
+    },
+    {
+      "permission_key": "people.movement",
+      "operation_key": "approve",
+      "page_code": "hr-movements",
+      "kind": "RESOURCE",
+      "label_zh": "员工异动",
+      "operation_label_zh": "审批异动",
+      "responsibility_zh": "发起、审核和跟踪员工异动",
+      "sort_order": 50
+    },
+    {
+      "permission_key": "people.movement",
+      "operation_key": "create",
+      "page_code": "hr-movements",
+      "kind": "RESOURCE",
+      "label_zh": "员工异动",
+      "operation_label_zh": "发起异动",
+      "responsibility_zh": "发起、审核和跟踪员工异动",
+      "sort_order": 50
+    },
+    {
+      "permission_key": "people.movement",
+      "operation_key": "read",
+      "page_code": "hr-movements",
+      "kind": "RESOURCE",
+      "label_zh": "员工异动",
+      "operation_label_zh": "查看异动",
+      "responsibility_zh": "发起、审核和跟踪员工异动",
+      "sort_order": 50
+    },
+    {
+      "permission_key": "people.movement",
+      "operation_key": "update",
+      "page_code": "hr-movements",
+      "kind": "RESOURCE",
+      "label_zh": "员工异动",
+      "operation_label_zh": "编辑异动",
+      "responsibility_zh": "发起、审核和跟踪员工异动",
+      "sort_order": 50
+    },
+    {
+      "permission_key": "people.position",
+      "operation_key": "create",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "新增岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "people.position",
+      "operation_key": "export",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "导出岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "people.position",
+      "operation_key": "import",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "导入岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "people.position",
+      "operation_key": "read",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "查看岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "people.position",
+      "operation_key": "update",
+      "page_code": "hr-positions",
+      "kind": "RESOURCE",
+      "label_zh": "岗位目录",
+      "operation_label_zh": "编辑岗位",
+      "responsibility_zh": "维护岗位、职级和任职要求",
+      "sort_order": 40
+    },
+    {
+      "permission_key": "time.leave",
+      "operation_key": "approve",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "审批请假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "time.leave",
+      "operation_key": "create",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "代申请请假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "time.leave",
+      "operation_key": "delete",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "撤回或销假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "time.leave",
+      "operation_key": "read",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "查看请假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "time.leave",
+      "operation_key": "update",
+      "page_code": "leave",
+      "kind": "TAB",
+      "label_zh": "请假管理",
+      "operation_label_zh": "调整请假",
+      "responsibility_zh": "管理请假申请和余额",
+      "sort_order": 90
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "archive",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "归档公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "create",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "新建公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "delete",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "移入回收站",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "publish",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "发布公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "read",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "查看公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "platform.notice",
+      "operation_key": "update",
+      "page_code": "notices",
+      "kind": "RESOURCE",
+      "label_zh": "公告管理",
+      "operation_label_zh": "编辑公告",
+      "responsibility_zh": "管理公告的发布和归档",
+      "sort_order": 180
+    },
+    {
+      "permission_key": "time.overtime",
+      "operation_key": "approve",
+      "page_code": "overtime",
+      "kind": "TAB",
+      "label_zh": "加班管理",
+      "operation_label_zh": "审批加班",
+      "responsibility_zh": "管理加班审批和结算",
+      "sort_order": 100
+    },
+    {
+      "permission_key": "time.overtime",
+      "operation_key": "create",
+      "page_code": "overtime",
+      "kind": "TAB",
+      "label_zh": "加班管理",
+      "operation_label_zh": "登记加班",
+      "responsibility_zh": "管理加班审批和结算",
+      "sort_order": 100
+    },
+    {
+      "permission_key": "time.overtime",
+      "operation_key": "read",
+      "page_code": "overtime",
+      "kind": "TAB",
+      "label_zh": "加班管理",
+      "operation_label_zh": "查看加班",
+      "responsibility_zh": "管理加班审批和结算",
+      "sort_order": 100
+    },
+    {
+      "permission_key": "time.overtime",
+      "operation_key": "update",
+      "page_code": "overtime",
+      "kind": "TAB",
+      "label_zh": "加班管理",
+      "operation_label_zh": "编辑加班",
+      "responsibility_zh": "管理加班审批和结算",
+      "sort_order": 100
+    },
+    {
+      "permission_key": "payroll.run",
+      "operation_key": "approve",
+      "page_code": "payroll",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次",
+      "operation_label_zh": "审批薪资",
+      "responsibility_zh": "管理薪资核算、发布和修正",
+      "sort_order": 150
+    },
+    {
+      "permission_key": "payroll.run",
+      "operation_key": "create",
+      "page_code": "payroll",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次",
+      "operation_label_zh": "创建批次",
+      "responsibility_zh": "管理薪资核算、发布和修正",
+      "sort_order": 150
+    },
+    {
+      "permission_key": "payroll.run",
+      "operation_key": "publish",
+      "page_code": "payroll",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次",
+      "operation_label_zh": "发布薪资",
+      "responsibility_zh": "管理薪资核算、发布和修正",
+      "sort_order": 150
+    },
+    {
+      "permission_key": "payroll.run",
+      "operation_key": "read",
+      "page_code": "payroll",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次",
+      "operation_label_zh": "查看薪资",
+      "responsibility_zh": "管理薪资核算、发布和修正",
+      "sort_order": 150
+    },
+    {
+      "permission_key": "payroll.run",
+      "operation_key": "update",
+      "page_code": "payroll",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次",
+      "operation_label_zh": "编辑批次",
+      "responsibility_zh": "管理薪资核算、发布和修正",
+      "sort_order": 150
+    },
+    {
+      "permission_key": "payroll.run.detail",
+      "operation_key": "publish",
+      "page_code": "payroll-run-detail",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次详情",
+      "operation_label_zh": "发布批次",
+      "responsibility_zh": "查看和修正薪资批次",
+      "sort_order": 160
+    },
+    {
+      "permission_key": "payroll.run.detail",
+      "operation_key": "read",
+      "page_code": "payroll-run-detail",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次详情",
+      "operation_label_zh": "查看详情",
+      "responsibility_zh": "查看和修正薪资批次",
+      "sort_order": 160
+    },
+    {
+      "permission_key": "payroll.run.detail",
+      "operation_key": "update",
+      "page_code": "payroll-run-detail",
+      "kind": "RESOURCE",
+      "label_zh": "薪资批次详情",
+      "operation_label_zh": "修正批次",
+      "responsibility_zh": "查看和修正薪资批次",
+      "sort_order": 160
+    },
+    {
+      "permission_key": "talent.performance",
+      "operation_key": "approve",
+      "page_code": "performance",
+      "kind": "RESOURCE",
+      "label_zh": "绩效管理",
+      "operation_label_zh": "审核绩效",
+      "responsibility_zh": "管理绩效周期和结果",
+      "sort_order": 120
+    },
+    {
+      "permission_key": "talent.performance",
+      "operation_key": "create",
+      "page_code": "performance",
+      "kind": "RESOURCE",
+      "label_zh": "绩效管理",
+      "operation_label_zh": "创建绩效",
+      "responsibility_zh": "管理绩效周期和结果",
+      "sort_order": 120
+    },
+    {
+      "permission_key": "talent.performance",
+      "operation_key": "publish",
+      "page_code": "performance",
+      "kind": "RESOURCE",
+      "label_zh": "绩效管理",
+      "operation_label_zh": "发布绩效",
+      "responsibility_zh": "管理绩效周期和结果",
+      "sort_order": 120
+    },
+    {
+      "permission_key": "talent.performance",
+      "operation_key": "read",
+      "page_code": "performance",
+      "kind": "RESOURCE",
+      "label_zh": "绩效管理",
+      "operation_label_zh": "查看绩效",
+      "responsibility_zh": "管理绩效周期和结果",
+      "sort_order": 120
+    },
+    {
+      "permission_key": "talent.performance",
+      "operation_key": "update",
+      "page_code": "performance",
+      "kind": "RESOURCE",
+      "label_zh": "绩效管理",
+      "operation_label_zh": "编辑绩效",
+      "responsibility_zh": "管理绩效周期和结果",
+      "sort_order": 120
+    },
+    {
+      "permission_key": "talent.recruitment",
+      "operation_key": "approve",
+      "page_code": "recruitment-candidates",
+      "kind": "RESOURCE",
+      "label_zh": "招聘管理",
+      "operation_label_zh": "审批录用",
+      "responsibility_zh": "管理招聘需求、候选人和录用",
+      "sort_order": 130
+    },
+    {
+      "permission_key": "talent.recruitment",
+      "operation_key": "create",
+      "page_code": "recruitment-candidates",
+      "kind": "RESOURCE",
+      "label_zh": "招聘管理",
+      "operation_label_zh": "新增候选人",
+      "responsibility_zh": "管理招聘需求、候选人和录用",
+      "sort_order": 130
+    },
+    {
+      "permission_key": "talent.recruitment",
+      "operation_key": "read",
+      "page_code": "recruitment-candidates",
+      "kind": "RESOURCE",
+      "label_zh": "招聘管理",
+      "operation_label_zh": "查看招聘",
+      "responsibility_zh": "管理招聘需求、候选人和录用",
+      "sort_order": 130
+    },
+    {
+      "permission_key": "talent.recruitment",
+      "operation_key": "update",
+      "page_code": "recruitment-candidates",
+      "kind": "RESOURCE",
+      "label_zh": "招聘管理",
+      "operation_label_zh": "推进候选人",
+      "responsibility_zh": "管理招聘需求、候选人和录用",
+      "sort_order": 130
+    },
+    {
+      "permission_key": "reporting.report",
+      "operation_key": "export",
+      "page_code": "reports",
+      "kind": "RESOURCE",
+      "label_zh": "报表中心",
+      "operation_label_zh": "导出报表",
+      "responsibility_zh": "运行和导出报表",
+      "sort_order": 250
+    },
+    {
+      "permission_key": "reporting.report",
+      "operation_key": "read",
+      "page_code": "reports",
+      "kind": "RESOURCE",
+      "label_zh": "报表中心",
+      "operation_label_zh": "查看报表",
+      "responsibility_zh": "运行和导出报表",
+      "sort_order": 250
+    },
+    {
+      "permission_key": "platform.audit",
+      "operation_key": "export",
+      "page_code": "system-audit",
+      "kind": "SECTION",
+      "label_zh": "审计日志",
+      "operation_label_zh": "导出审计",
+      "responsibility_zh": "查看和导出审计记录",
+      "sort_order": 240
+    },
+    {
+      "permission_key": "platform.audit",
+      "operation_key": "read",
+      "page_code": "system-audit",
+      "kind": "SECTION",
+      "label_zh": "审计日志",
+      "operation_label_zh": "查看审计",
+      "responsibility_zh": "查看和导出审计记录",
+      "sort_order": 240
+    },
+    {
+      "permission_key": "platform.system-pages",
+      "operation_key": "create",
+      "page_code": "system-pages",
+      "kind": "TAB",
+      "label_zh": "页面管理",
+      "operation_label_zh": "新增页面",
+      "responsibility_zh": "维护页面目录和发布状态",
+      "sort_order": 200
+    },
+    {
+      "permission_key": "platform.system-pages",
+      "operation_key": "deactivate",
+      "page_code": "system-pages",
+      "kind": "TAB",
+      "label_zh": "页面管理",
+      "operation_label_zh": "停用页面",
+      "responsibility_zh": "维护页面目录和发布状态",
+      "sort_order": 200
+    },
+    {
+      "permission_key": "platform.system-pages",
+      "operation_key": "publish",
+      "page_code": "system-pages",
+      "kind": "TAB",
+      "label_zh": "页面管理",
+      "operation_label_zh": "发布页面",
+      "responsibility_zh": "维护页面目录和发布状态",
+      "sort_order": 200
+    },
+    {
+      "permission_key": "platform.system-pages",
+      "operation_key": "read",
+      "page_code": "system-pages",
+      "kind": "TAB",
+      "label_zh": "页面管理",
+      "operation_label_zh": "查看页面",
+      "responsibility_zh": "维护页面目录和发布状态",
+      "sort_order": 200
+    },
+    {
+      "permission_key": "platform.system-pages",
+      "operation_key": "update",
+      "page_code": "system-pages",
+      "kind": "TAB",
+      "label_zh": "页面管理",
+      "operation_label_zh": "编辑页面",
+      "responsibility_zh": "维护页面目录和发布状态",
+      "sort_order": 200
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "activate",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "恢复权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "create",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "新增权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "deactivate",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "停用权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "delete",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "删除权限草稿",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "read",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "查看权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-permissions",
+      "operation_key": "update",
+      "page_code": "system-permissions",
+      "kind": "TAB",
+      "label_zh": "权限管理",
+      "operation_label_zh": "编辑权限",
+      "responsibility_zh": "维护后端权限目录",
+      "sort_order": 210
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "activate",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "启用角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "assign",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "分配成员",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "create",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "新增角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "deactivate",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "停用角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "delete",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "删除角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "read",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "查看角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-roles",
+      "operation_key": "update",
+      "page_code": "system-roles",
+      "kind": "TAB",
+      "label_zh": "角色管理",
+      "operation_label_zh": "编辑角色",
+      "responsibility_zh": "维护角色、成员和授权",
+      "sort_order": 220
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "activate",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "启用用户",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "assign",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "分配角色",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "create",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "新增用户",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "deactivate",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "停用用户",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "read",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "查看用户",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "reset_password",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "重置密码",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "revoke_sessions",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "撤销会话",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "platform.system-users",
+      "operation_key": "update",
+      "page_code": "system-users",
+      "kind": "TAB",
+      "label_zh": "用户管理",
+      "operation_label_zh": "编辑用户",
+      "responsibility_zh": "维护账号、账号状态和会话",
+      "sort_order": 230
+    },
+    {
+      "permission_key": "talent.training",
+      "operation_key": "create",
+      "page_code": "training",
+      "kind": "RESOURCE",
+      "label_zh": "培训管理",
+      "operation_label_zh": "创建培训",
+      "responsibility_zh": "管理培训项目、课程和考试",
+      "sort_order": 140
+    },
+    {
+      "permission_key": "talent.training",
+      "operation_key": "delete",
+      "page_code": "training",
+      "kind": "RESOURCE",
+      "label_zh": "培训管理",
+      "operation_label_zh": "取消报名",
+      "responsibility_zh": "管理培训项目、课程和考试",
+      "sort_order": 140
+    },
+    {
+      "permission_key": "talent.training",
+      "operation_key": "publish",
+      "page_code": "training",
+      "kind": "RESOURCE",
+      "label_zh": "培训管理",
+      "operation_label_zh": "发布考试",
+      "responsibility_zh": "管理培训项目、课程和考试",
+      "sort_order": 140
+    },
+    {
+      "permission_key": "talent.training",
+      "operation_key": "read",
+      "page_code": "training",
+      "kind": "RESOURCE",
+      "label_zh": "培训管理",
+      "operation_label_zh": "查看培训",
+      "responsibility_zh": "管理培训项目、课程和考试",
+      "sort_order": 140
+    },
+    {
+      "permission_key": "talent.training",
+      "operation_key": "update",
+      "page_code": "training",
+      "kind": "RESOURCE",
+      "label_zh": "培训管理",
+      "operation_label_zh": "编辑培训",
+      "responsibility_zh": "管理培训项目、课程和考试",
+      "sort_order": 140
+    },
+    {
+      "permission_key": "time.travel",
+      "operation_key": "approve",
+      "page_code": "travel",
+      "kind": "RESOURCE",
+      "label_zh": "出差管理",
+      "operation_label_zh": "审批出差",
+      "responsibility_zh": "管理出差申请、政策和费用",
+      "sort_order": 110
+    },
+    {
+      "permission_key": "time.travel",
+      "operation_key": "create",
+      "page_code": "travel",
+      "kind": "RESOURCE",
+      "label_zh": "出差管理",
+      "operation_label_zh": "申请出差",
+      "responsibility_zh": "管理出差申请、政策和费用",
+      "sort_order": 110
+    },
+    {
+      "permission_key": "time.travel",
+      "operation_key": "publish",
+      "page_code": "travel",
+      "kind": "RESOURCE",
+      "label_zh": "出差管理",
+      "operation_label_zh": "发布差旅政策",
+      "responsibility_zh": "管理出差申请、政策和费用",
+      "sort_order": 110
+    },
+    {
+      "permission_key": "time.travel",
+      "operation_key": "read",
+      "page_code": "travel",
+      "kind": "RESOURCE",
+      "label_zh": "出差管理",
+      "operation_label_zh": "查看出差",
+      "responsibility_zh": "管理出差申请、政策和费用",
+      "sort_order": 110
+    },
+    {
+      "permission_key": "time.travel",
+      "operation_key": "update",
+      "page_code": "travel",
+      "kind": "RESOURCE",
+      "label_zh": "出差管理",
+      "operation_label_zh": "变更出差",
+      "responsibility_zh": "管理出差申请、政策和费用",
+      "sort_order": 110
+    },
+    {
+      "permission_key": "platform.workflow",
+      "operation_key": "approve",
+      "page_code": "workflow",
+      "kind": "RESOURCE",
+      "label_zh": "审批流程",
+      "operation_label_zh": "处理审批",
+      "responsibility_zh": "管理审批模板、事项和效果重试",
+      "sort_order": 190
+    },
+    {
+      "permission_key": "platform.workflow",
+      "operation_key": "create",
+      "page_code": "workflow",
+      "kind": "RESOURCE",
+      "label_zh": "审批流程",
+      "operation_label_zh": "创建模板",
+      "responsibility_zh": "管理审批模板、事项和效果重试",
+      "sort_order": 190
+    },
+    {
+      "permission_key": "platform.workflow",
+      "operation_key": "read",
+      "page_code": "workflow",
+      "kind": "RESOURCE",
+      "label_zh": "审批流程",
+      "operation_label_zh": "查看审批",
+      "responsibility_zh": "管理审批模板、事项和效果重试",
+      "sort_order": 190
+    },
+    {
+      "permission_key": "platform.workflow",
+      "operation_key": "review",
+      "page_code": "workflow",
+      "kind": "RESOURCE",
+      "label_zh": "审批流程",
+      "operation_label_zh": "重试效果",
+      "responsibility_zh": "管理审批模板、事项和效果重试",
+      "sort_order": 190
+    },
+    {
+      "permission_key": "platform.workflow",
+      "operation_key": "update",
+      "page_code": "workflow",
+      "kind": "RESOURCE",
+      "label_zh": "审批流程",
+      "operation_label_zh": "撤回事项",
+      "responsibility_zh": "管理审批模板、事项和效果重试",
+      "sort_order": 190
+    }
+  ]
+}

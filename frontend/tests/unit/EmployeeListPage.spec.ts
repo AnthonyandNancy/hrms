@@ -83,18 +83,31 @@ function list(items: EmployeeRecord[], overrides: Record<string, unknown> = {}) 
   }
 }
 
-function useCapabilities(capabilities: string[]): void {
+const ALL_EMPLOYEE_UI = [
+  { permission_key: 'people.employee', page_code: 'hr-employees', operations: ['read', 'create', 'update', 'delete', 'restore', 'import', 'export'] },
+]
+
+
+function useCapabilities(capabilities: string[], uiOperations?: string[]): void {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({
+  const session = useSessionStore()
+  session.$patch({
     status: 'authenticated',
     capabilities,
-    pageActions: { 'hr-employees': ['onboardEmployee'] },
+    uiBusinessPermissions: ALL_EMPLOYEE_UI.map((grant) => ({
+      ...grant,
+      operations: uiOperations ?? grant.operations,
+    })),
+    pageActions: { 'hr-employees': ['people.employee.onboard'] },
   })
+  session.uiBusinessPermissions = [
+    { permission_key: 'people.employee', page_code: 'hr-employees', operations: uiOperations ?? ['read'] },
+  ]
 }
 
-async function mountPage(capabilities = ['people.employee.read']) {
-  useCapabilities(capabilities)
+async function mountPage(capabilities = ['people.employee.read'], uiOperations: string[] = ['read']) {
+  useCapabilities(capabilities, uiOperations)
   const routes: RouteRecordRaw[] = [
     { path: '/hr/employees', name: 'hr-employees', component: { template: '<div />' } },
     { path: '/hr/employees/:id', name: 'employee-detail', component: { template: '<div />' } },
@@ -251,7 +264,7 @@ describe('EmployeeListPage', () => {
 
   it('shows the empty state and its create call to action', async () => {
     api.listEmployees.mockResolvedValue(list([]))
-    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage', 'lifecycle.onboarding.manage'])
+    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage', 'lifecycle.onboarding.manage'], ['read', 'create'])
     await flushPromises()
 
     expect(wrapper.text()).toContain('暂无员工')
@@ -333,12 +346,12 @@ describe('EmployeeListPage', () => {
     expect(reader.wrapper.find('[data-testid="employee-archive"]').exists()).toBe(false)
     expect(reader.wrapper.find('[data-testid="employee-restore"]').exists()).toBe(false)
 
-    const archiver = await mountPage(['people.employee.read', 'people.employee.archive'])
+    const archiver = await mountPage(['people.employee.read', 'people.employee.archive'], ['read', 'delete'])
     await flushPromises()
     expect(archiver.wrapper.findAll('[data-testid="employee-archive"]')).toHaveLength(1)
     expect(archiver.wrapper.find('[data-testid="employee-restore"]').exists()).toBe(false)
 
-    const restorer = await mountPage(['people.employee.read', 'people.employee.restore'])
+    const restorer = await mountPage(['people.employee.read', 'people.employee.restore'], ['read', 'restore'])
     await flushPromises()
     expect(restorer.wrapper.find('[data-testid="employee-archive"]').exists()).toBe(false)
     expect(restorer.wrapper.findAll('[data-testid="employee-restore"]')).toHaveLength(1)
@@ -355,9 +368,12 @@ describe('EmployeeListPage', () => {
   it('submits onboarding as a pending case, closes the drawer and shows the case link', async () => {
     api.listOrgUnits.mockResolvedValue([{ id: 10, name: '研发部', code: 'DEV' }])
     api.listEmployees.mockResolvedValue(list([employee()]))
-    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage', 'lifecycle.onboarding.manage', 'lifecycle.case.read', 'org.unit.read', 'org.position.read'])
+    const { wrapper } = await mountPage(['people.employee.read', 'people.employee.manage', 'lifecycle.onboarding.manage', 'lifecycle.case.read', 'org.unit.read', 'org.position.read'], ['read', 'create'])
     await flushPromises()
 
+    const session = useSessionStore()
+    expect(session.uiCan('people.employee', 'create')).toBe(true)
+    expect(session.can('lifecycle.onboarding.manage')).toBe(true)
     await wrapper.get('[data-testid="employee-create"]').trigger('click')
     expect(wrapper.find('[data-testid="form-drawer"]').exists()).toBe(true)
     await fillDrawer(wrapper)

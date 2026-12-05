@@ -59,6 +59,12 @@ final class RealEntrypointClient
         return ['cookie' => $cookie, 'csrf' => $csrf];
     }
 
+    /** @return array{status: int, body: array<string, mixed>} */
+    public function get(string $uri, string $cookie, string $csrf, bool $allowErrorResponse = false): array
+    {
+        return $this->send('GET', $uri, [], $cookie, $csrf, null, $allowErrorResponse);
+    }
+
     public function stepUp(string $cookie, string $csrf): void
     {
         $response = $this->dispatch('POST', '/v1/auth/mfa/step-up', [

@@ -382,6 +382,65 @@ async function openPermissionDrawer(wrapper: ReturnType<typeof mountWith>): Prom
   await flushPromises()
 }
 
+  it('renders retired UI operations with publication state and role usage so they can be reselected', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages/hr-employees/ui-permissions') return Promise.resolve({
+        page_code: 'hr-employees',
+        catalog_version: 9,
+        permissions: [{ permission_key: 'people.employee', label: '员工档案', kind: 'RESOURCE', responsibility: '维护员工档案', operations: [
+          { operation_key: 'read', label: '查看档案', publication_state: 'RETIRED', role_usage_count: 3 },
+          { operation_key: 'create', label: '新增员工', publication_state: 'ACTIVE', role_usage_count: 0 },
+        ] }],
+      })
+      return Promise.resolve({ page: {}, actions: [], available_actions: [], catalog_version: 9, version: 1 })
+    })
+    resource.put.mockResolvedValue({ page_code: 'hr-employees', catalog_version: 9, permissions: [] })
+    const wrapper = mount(PagePermissionDrawer, {
+      props: { modelValue: true, pageCode: 'hr-employees', pageName: '员工档案', canWrite: true },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const business = wrapper.get('[data-testid="page-ui-business-permissions"]')
+    expect(business.text()).toContain('已退役');
+    expect(business.text()).toContain('3 个角色正在使用');
+    await wrapper.get('[data-testid="page-ui-operation-people.employee.read"]').trigger('click')
+    await wrapper.get('[data-testid="page-ui-operation-people.employee.create"]').trigger('click');
+    await wrapper.get('[data-testid="page-ui-permissions-save"]').trigger('click');
+    await flushPromises();
+    expect(resource.put).toHaveBeenCalledWith('/v1/system/pages/hr-employees/ui-permissions', expect.objectContaining({ operations: [{ permission_key: 'people.employee', operation_key: 'read' }] }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    wrapper.unmount()
+  })
+
+  it('renders page UI business permissions without technical values and saves exact operations', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages/hr-employees/ui-permissions') return Promise.resolve({
+        page_code: 'hr-employees',
+        catalog_version: 9,
+        permissions: [{ permission_key: 'people.employee', label: '员工档案', kind: 'RESOURCE', responsibility: '维护员工档案', operations: [{ operation_key: 'read', label: '查看档案' }, { operation_key: 'create', label: '新增员工' }] }],
+      })
+      return Promise.resolve({ page: {}, actions: [], available_actions: [], catalog_version: 9, version: 1 })
+    })
+    resource.put.mockResolvedValue({ page_code: 'hr-employees', catalog_version: 9, permissions: [] })
+    const wrapper = mount(PagePermissionDrawer, {
+      props: { modelValue: true, pageCode: 'hr-employees', pageName: '员工档案', canWrite: true },
+      global: { plugins: [ElementPlus] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const business = wrapper.get('[data-testid="page-ui-business-permissions"]')
+    expect(business.text()).toContain('员工档案')
+    expect(business.text()).toContain('查看档案')
+    expect(business.text()).not.toContain('people.employee.read')
+    expect(business.text()).not.toContain('iam.permission')
+
+    await wrapper.get('[data-testid="page-ui-operation-people.employee.create"]').trigger('click')
+    await wrapper.get('[data-testid="page-ui-permissions-save"]').trigger('click')
+    await flushPromises()
+    expect(resource.put).toHaveBeenCalledWith('/v1/system/pages/hr-employees/ui-permissions', expect.objectContaining({ operations: [{ permission_key: 'people.employee', operation_key: 'read' }] }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    wrapper.unmount()
+  })
+
 describe('DB-published page management workspace', () => {
   it('restores a filtered result under its same-version directory without granting actions on the locator', async () => {
     const [employee, directory] = pageRows
@@ -423,6 +482,7 @@ describe('DB-published page management workspace', () => {
     expect(wrapper.text()).not.toContain('people.employee.read')
 
     await wrapper.get('[data-testid="system-pages-filter-name"]').setValue('员工')
+    await wrapper.get('[data-testid="system-pages-technical-toggle"] input').setValue(true)
     await wrapper.get('[data-testid="system-pages-filter-module"]').setValue('people')
     ;(wrapper.getComponent('[data-testid="system-pages-filter-type"]') as VueWrapper).vm.$emit('update:modelValue', 'PAGE')
     ;(wrapper.getComponent('[data-testid="system-pages-filter-state"]') as VueWrapper).vm.$emit('update:modelValue', 'ACTIVE')

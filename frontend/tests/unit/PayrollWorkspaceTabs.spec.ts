@@ -117,6 +117,7 @@ function piniaWith(capabilities: string[]): ReturnType<typeof createPinia> {
   const session = useSessionStore()
   session.capabilities = capabilities
   session.status = 'authenticated'
+  session.uiBusinessPermissions = [{ permission_key: 'payroll.run', page_code: 'payroll', operations: ['read', 'create', 'update', 'approve', 'publish'] }, { permission_key: 'payroll.run.detail', page_code: 'payroll-run-detail', operations: ['read', 'update', 'publish'] }]
   return pinia
 }
 
@@ -152,6 +153,14 @@ beforeEach(() => {
   resource.post.mockReset()
   resource.post.mockResolvedValue({})
 })
+
+  it('hides payroll run creation when only the page entry is granted', async () => {
+    const wrapper = await mountAt('/payroll')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'payroll.run', page_code: 'payroll', operations: ['read'] }, { permission_key: 'payroll.run.detail', page_code: 'payroll-run-detail', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="payroll-run-create"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('payroll workspace tabs', () => {
   it('renders the four workspace tabs and falls back from an invalid ?tab value', async () => {

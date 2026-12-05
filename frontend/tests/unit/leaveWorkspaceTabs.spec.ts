@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import LeaveWorkspacePage from '@/modules/time/leave/pages/LeaveWorkspacePage.vue'
 
 const resource = vi.hoisted(() => ({
@@ -138,6 +139,7 @@ async function mountPage(capabilities: string[], initialPath = '/leave'): Promis
     capabilities,
     principal: { employmentId: 1 } as never,
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.leave', page_code: 'leave', operations: ['read','create','update','delete','approve'] }]
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -151,6 +153,7 @@ async function mountPage(capabilities: string[], initialPath = '/leave'): Promis
 
   return mount(LeaveWorkspacePage, {
     global: {
+      components: { UiPermissionGate },
       plugins: [pinia, router, ElementPlus],
     },
   })

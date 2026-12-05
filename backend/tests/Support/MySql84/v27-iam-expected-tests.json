@@ -1,71 +1,185 @@
 {
   "schema_version": 1,
   "suite": "V27IamIntegration",
-  "expected_case_count": 35,
+  "expected_case_count": 36,
   "classes": [
     {
       "class": "Tests\\Integration\\IAM\\MySql84DateShadowTest",
       "cases": [
-        {"method": "test_shadow_ddl_is_additive_nullable_dates_and_old_timestamps_remain", "dataset": null},
-        {"method": "test_preflight_and_manifest_backfill_write_only_shadow_columns", "dataset": null},
-        {"method": "test_review_collision_and_unknown_rows_fail_without_shadow_writes", "dataset": null},
-        {"method": "test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions", "dataset": "non UTC session"},
-        {"method": "test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions", "dataset": "non repeatable read session"},
-        {"method": "test_sentinel_without_provenance_blocks_backfill_without_shadow_writes", "dataset": null},
-        {"method": "test_active_day_mismatch_blocks_backfill_without_shadow_writes", "dataset": null},
-        {"method": "test_backfill_rejects_a_source_changed_after_preflight_without_shadow_writes", "dataset": null}
+        {
+          "method": "test_shadow_ddl_is_additive_nullable_dates_and_old_timestamps_remain",
+          "dataset": null
+        },
+        {
+          "method": "test_preflight_and_manifest_backfill_write_only_shadow_columns",
+          "dataset": null
+        },
+        {
+          "method": "test_review_collision_and_unknown_rows_fail_without_shadow_writes",
+          "dataset": null
+        },
+        {
+          "method": "test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions",
+          "dataset": "non UTC session"
+        },
+        {
+          "method": "test_preflight_and_backfill_fail_closed_for_invalid_mysql_sessions",
+          "dataset": "non repeatable read session"
+        },
+        {
+          "method": "test_sentinel_without_provenance_blocks_backfill_without_shadow_writes",
+          "dataset": null
+        },
+        {
+          "method": "test_active_day_mismatch_blocks_backfill_without_shadow_writes",
+          "dataset": null
+        },
+        {
+          "method": "test_backfill_rejects_a_source_changed_after_preflight_without_shadow_writes",
+          "dataset": null
+        }
       ]
     },
     {
       "class": "Tests\\Integration\\IAM\\MySql84RoleReferenceDeleteConcurrencyTest",
       "cases": [
-        {"method": "test_writer_first_commits_then_delete_observes_the_reference", "dataset": "CLI binding"},
-        {"method": "test_writer_first_commits_then_delete_observes_the_reference", "dataset": "HTTP assignment"},
-        {"method": "test_writer_first_commits_then_delete_observes_the_reference", "dataset": "Workflow template"},
-        {"method": "test_writer_first_commits_then_delete_observes_the_reference", "dataset": "Notice role audience"},
-        {"method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back", "dataset": "CLI binding"},
-        {"method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back", "dataset": "HTTP assignment"},
-        {"method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back", "dataset": "Workflow template"},
-        {"method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back", "dataset": "Notice role audience"}
+        {
+          "method": "test_writer_first_commits_then_delete_observes_the_reference",
+          "dataset": "CLI binding"
+        },
+        {
+          "method": "test_writer_first_commits_then_delete_observes_the_reference",
+          "dataset": "HTTP assignment"
+        },
+        {
+          "method": "test_writer_first_commits_then_delete_observes_the_reference",
+          "dataset": "Workflow template"
+        },
+        {
+          "method": "test_writer_first_commits_then_delete_observes_the_reference",
+          "dataset": "Notice role audience"
+        },
+        {
+          "method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back",
+          "dataset": "CLI binding"
+        },
+        {
+          "method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back",
+          "dataset": "HTTP assignment"
+        },
+        {
+          "method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back",
+          "dataset": "Workflow template"
+        },
+        {
+          "method": "test_delete_first_commits_then_writer_sees_missing_role_and_rolls_back",
+          "dataset": "Notice role audience"
+        }
       ]
     },
     {
       "class": "Tests\\Integration\\IAM\\MySql84RoleWriterServiceConcurrencyTest",
       "cases": [
-        {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "HTTP role binding replacement"},
-        {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "Workflow template writer"},
-        {"method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan", "dataset": "Notice ROLE audience writer"},
-        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "HTTP role binding replacement"},
-        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Workflow template writer"},
-        {"method": "test_real_role_delete_first_then_real_writer_fails_without_orphan", "dataset": "Notice ROLE audience writer"},
-        {"method": "test_cli_writer_first_then_second_cli_writer_blocks_on_the_same_role_row", "dataset": null},
-        {"method": "test_cli_second_writer_first_then_first_cli_writer_blocks_on_the_same_role_row", "dataset": null}
+        {
+          "method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan",
+          "dataset": "HTTP role binding replacement"
+        },
+        {
+          "method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan",
+          "dataset": "Workflow template writer"
+        },
+        {
+          "method": "test_real_writer_first_then_real_role_delete_sees_reference_without_orphan",
+          "dataset": "Notice ROLE audience writer"
+        },
+        {
+          "method": "test_real_role_delete_first_then_real_writer_fails_without_orphan",
+          "dataset": "HTTP role binding replacement"
+        },
+        {
+          "method": "test_real_role_delete_first_then_real_writer_fails_without_orphan",
+          "dataset": "Workflow template writer"
+        },
+        {
+          "method": "test_real_role_delete_first_then_real_writer_fails_without_orphan",
+          "dataset": "Notice ROLE audience writer"
+        },
+        {
+          "method": "test_cli_writer_first_then_second_cli_writer_blocks_on_the_same_role_row",
+          "dataset": null
+        },
+        {
+          "method": "test_cli_second_writer_first_then_first_cli_writer_blocks_on_the_same_role_row",
+          "dataset": null
+        }
       ]
     },
     {
       "class": "Tests\\Integration\\IAM\\MySql84AuthorizationCeilingTest",
       "cases": [
-        {"method": "test_early_open_end_is_denied_without_writes", "dataset": null},
-        {"method": "test_equal_start_materializes_null_in_live_preview", "dataset": null}
+        {
+          "method": "test_early_open_end_is_denied_without_writes",
+          "dataset": null
+        },
+        {
+          "method": "test_equal_start_materializes_null_in_live_preview",
+          "dataset": null
+        }
       ]
     },
     {
       "class": "Tests\\Integration\\IAM\\MySql84IamMutationConcurrencyTest",
       "cases": [
-        {"method": "test_assignment_commit_after_patch_snapshot_blocks_expiry_update", "dataset": null},
-        {"method": "test_expiry_commit_blocks_late_assignment", "dataset": null},
-        {"method": "test_replace_then_stale_member_revoke_conflicts", "dataset": null},
-        {"method": "test_member_revoke_then_stale_replace_conflicts", "dataset": null},
-        {"method": "test_concurrent_removal_preserves_a_recoverable_super_admin", "dataset": null}
+        {
+          "method": "test_assignment_commit_after_patch_snapshot_blocks_expiry_update",
+          "dataset": null
+        },
+        {
+          "method": "test_expiry_commit_blocks_late_assignment",
+          "dataset": null
+        },
+        {
+          "method": "test_replace_then_stale_member_revoke_conflicts",
+          "dataset": null
+        },
+        {
+          "method": "test_member_revoke_then_stale_replace_conflicts",
+          "dataset": null
+        },
+        {
+          "method": "test_concurrent_removal_preserves_a_recoverable_super_admin",
+          "dataset": null
+        }
       ]
     },
     {
       "class": "Tests\\Integration\\IAM\\MySql84CatalogPublicationRaceTest",
       "cases": [
-        {"method": "test_concurrent_first_publication", "dataset": null},
-        {"method": "test_expired_lease_still_waits_on_publication_transaction", "dataset": null},
-        {"method": "test_stale_publication_conflicts_and_fresh_retry_succeeds", "dataset": null},
-        {"method": "test_rollback_releases_publication_guard", "dataset": null}
+        {
+          "method": "test_concurrent_first_publication",
+          "dataset": null
+        },
+        {
+          "method": "test_expired_lease_still_waits_on_publication_transaction",
+          "dataset": null
+        },
+        {
+          "method": "test_stale_publication_conflicts_and_fresh_retry_succeeds",
+          "dataset": null
+        },
+        {
+          "method": "test_rollback_releases_publication_guard",
+          "dataset": null
+        }
+      ]
+    },
+    {
+      "class": "Tests\\Integration\\IAM\\MySql84FrontendBusinessPermissionTest",
+      "cases": [
+        {
+          "method": "test_page_operation_projects_its_owner_page_without_sibling_grants",
+          "dataset": null
+        }
       ]
     }
   ]

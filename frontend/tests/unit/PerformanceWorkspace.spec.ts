@@ -6,6 +6,7 @@ import ElementPlus from 'element-plus'
 import { defineComponent } from 'vue'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -22,6 +23,7 @@ import PerformanceCycleDetailPage from '@/modules/talent/performance/pages/Perfo
 import PerformanceGoalTable from '@/modules/talent/performance/components/PerformanceGoalTable.vue'
 import PerformanceScoreDrawer from '@/modules/talent/performance/components/PerformanceScoreDrawer.vue'
 import {
+
   goalWeightTotal,
   normalisePerformanceCycle,
   performanceCycleStage,
@@ -120,6 +122,7 @@ function piniaWith(capabilities: string[]): ReturnType<typeof createPinia> {
       'performanceReviewsSubmit',
     ],
   }
+  session.uiBusinessPermissions = [{ permission_key: 'talent.performance', page_code: 'performance', operations: ['read', 'create', 'update', 'approve', 'publish'] }]
   session.status = 'authenticated'
   return pinia
 }
@@ -142,7 +145,7 @@ async function mountAt(
 
   const wrapper = mount(component, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: {
         ElDrawer: OverlayStub,
         ElDialog: OverlayStub,
@@ -225,7 +228,7 @@ describe('performance goal table', () => {
         ],
         readOnly: false,
       },
-      global: { plugins: [ElementPlus] },
+      global: { components: { UiPermissionGate }, plugins: [ElementPlus] },
     })
     await flushPromises()
 
@@ -249,7 +252,7 @@ describe('performance goal table', () => {
         ],
         readOnly: true,
       },
-      global: { plugins: [ElementPlus] },
+      global: { components: { UiPermissionGate }, plugins: [ElementPlus] },
     })
     await flushPromises()
 
@@ -268,6 +271,26 @@ describe('performance goal table', () => {
     expect(wrapper.find('input[data-testid="goal-title-0"]').exists()).toBe(false)
   })
 })
+
+  it('hides performance management actions when only the entry is granted', async () => {
+    resource.get.mockResolvedValue(page([cycleRaw({ cycle_id: 1, status: 'ACTIVE' })]))
+    const wrapper = await mountAt(PerformanceWorkspacePage, '/performance')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.performance', page_code: 'performance', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="performance-cycle-create"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="performance-bonus-mapping-open"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows only the exact granted performance action', async () => {
+    resource.get.mockResolvedValue(page([cycleRaw({ cycle_id: 1, status: 'ACTIVE' })]))
+    const wrapper = await mountAt(PerformanceWorkspacePage, '/performance')
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'talent.performance', page_code: 'performance', operations: ['read', 'create'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="performance-cycle-create"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="performance-bonus-mapping-open"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('performance workspace cycle list', () => {
   it('renders real cycle rows with Chinese status, period, participants and progress', async () => {
@@ -663,7 +686,7 @@ describe('performance score drawer component', () => {
         canSubmit: true,
       },
       global: {
-        plugins: [ElementPlus],
+        components: { UiPermissionGate }, plugins: [ElementPlus],
         stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub, teleport: true, ElPagination: true },
       },
     })

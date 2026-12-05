@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Install;
 
+use App\Modules\IAM\Authorization\CapabilityCatalog;
+use App\Modules\IAM\Http\Middleware\AuthenticateSession;
+use App\Modules\IAM\Http\Middleware\RequireCapability;
+use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\MfaFactor;
@@ -13,16 +17,19 @@ use App\Modules\IAM\Models\User;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Payroll\Models\PayrollRun;
 use App\Modules\People\Models\Employment;
+use App\Modules\Platform\Models\PlatformInstallationState;
 use App\Modules\Time\Models\LeaveType;
 use App\Modules\Time\Models\LegalEntityCalendar;
 use App\Modules\Time\Models\ShiftTemplate;
 use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
 use App\Modules\Workflow\Models\CaseModel;
 use App\Modules\Workflow\Models\WorkflowTemplate;
-use App\Shared\Time\Clock;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
+use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Artisan;
 use Tests\Support\AuthenticatesRequests;
 use Tests\TestCase;
 
@@ -38,10 +45,10 @@ final class InstallCommandTest extends TestCase
 
     public function test_it_creates_the_reference_baseline_and_exactly_one_admin(): void
     {
-        $exit = \Illuminate\Support\Facades\Artisan::call('hrms:install', $this->installOptions());
+        $exit = Artisan::call('hrms:install', $this->installOptions());
         if ($exit !== 0) {
             fwrite(STDERR, 'INSTALL OUTPUT:
-'.\Illuminate\Support\Facades\Artisan::output().'
+'.Artisan::output().'
 ');
         }
         $this->assertSame(0, $exit);
@@ -53,7 +60,7 @@ final class InstallCommandTest extends TestCase
             'status' => 'COMPLETED',
             'admin_username' => 'installer',
         ]);
-        $this->assertSame(1, \App\Modules\Platform\Models\PlatformInstallationState::query()->count());
+        $this->assertSame(1, PlatformInstallationState::query()->count());
         // MFA is disabled by default (owner decision, ADR-0018): the
         // installer must not fabricate an enrolled timestamp.
         $this->assertSame(0, MfaFactor::query()->whereNotNull('confirmed_at')->count());
@@ -74,7 +81,7 @@ final class InstallCommandTest extends TestCase
         // Derive from the code-owned catalog so adding a capability never
         // silently leaves a stale installer assertion behind.
         $this->assertSame(
-            count(app(\App\Modules\IAM\Authorization\CapabilityCatalog::class)->codes()),
+            count(app(CapabilityCatalog::class)->codes()),
             Capability::query()->count(),
         );
         $this->assertGreaterThanOrEqual(9, WorkflowTemplate::query()->count());
@@ -105,8 +112,8 @@ final class InstallCommandTest extends TestCase
             'mfa' => MfaFactor::query()->count(),
         ];
 
-        $secondExit = \Illuminate\Support\Facades\Artisan::call('hrms:install', $options);
-        $secondOutput = \Illuminate\Support\Facades\Artisan::output();
+        $secondExit = Artisan::call('hrms:install', $options);
+        $secondOutput = Artisan::output();
         $this->assertSame(0, $secondExit, $secondOutput);
 
         $this->assertSame($before['users'], User::query()->count());
@@ -119,10 +126,10 @@ final class InstallCommandTest extends TestCase
 
     public function test_install_presets_allow_ordinary_accounts_to_complete_the_first_hire(): void
     {
-        $this->app['router']->aliasMiddleware('auth.session', \App\Modules\IAM\Http\Middleware\AuthenticateSession::class);
-        $this->app['router']->aliasMiddleware('capability', \App\Modules\IAM\Http\Middleware\RequireCapability::class);
+        $this->app['router']->aliasMiddleware('auth.session', AuthenticateSession::class);
+        $this->app['router']->aliasMiddleware('capability', RequireCapability::class);
         $this->app->bind(CaseMembershipDirectory::class, EloquentCaseMembershipDirectory::class);
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(ThrottleRequests::class);
         config(['iam.mfa.enabled' => false]);
 
         $this->artisan('hrms:install', $this->installOptions())->assertSuccessful();
@@ -209,9 +216,11 @@ final class InstallCommandTest extends TestCase
 
         $this->loginAs($reviewer);
         $this->getJson('/v1/cases?view=my_approvals')->assertOk()->assertJsonPath('data.items.0.id', $confirmationId);
-        $this->postJson("/v1/cases/{$confirmationId}/decisions", ['action' => 'APPROVE'], [
+        $confirmationApproval = $this->postJson("/v1/cases/{$confirmationId}/decisions", ['action' => 'APPROVE'], [
             'Idempotency-Key' => 'synthetic-probation-confirmation-approval',
-        ])->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+        ]);
+        $this->assertSame(200, $confirmationApproval->status(), $confirmationApproval->getContent());
+        $confirmationApproval->assertJsonPath('data.effect_status', 'APPLIED');
         $this->assertSame('ACTIVE', $employment->fresh()?->status);
     }
 
@@ -293,7 +302,7 @@ final class InstallCommandTest extends TestCase
         $options = $this->installOptions();
         // Force the capability step to fail by pre-creating an unknown binding
         // that sync refuses to remove.
-        \App\Modules\IAM\Models\AuthorityBinding::factory()->create([
+        AuthorityBinding::factory()->create([
             'capability_code' => 'definitely.unknown.code',
             'valid_from' => '2026-01-01 00:00:00',
             'valid_to' => '2027-01-01 00:00:00',

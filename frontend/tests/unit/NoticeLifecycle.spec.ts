@@ -7,6 +7,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import NoticeComposer from '@/modules/reporting/components/NoticeComposer.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
 import DataTable from '@/components/DataTable.vue'
@@ -145,9 +147,10 @@ async function mountPage(
   const router = makeRouter()
   await router.push(options.path ?? '/notices')
   await router.isReady()
+  grantUi('platform.notice', ['read', 'create', 'update', 'publish', 'archive', 'delete'])
   const wrapper = mount(NoticesPage, {
     global: {
-      plugins: [ElementPlus, pinia, router],
+      components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
       stubs: {
         teleport: true,
         ElSelect: NativeSelectStub,
@@ -183,6 +186,18 @@ beforeEach(() => {
   resource.put.mockReset()
   resource.delete.mockReset()
 })
+
+  it('hides notice writes when only the entry is granted', async () => {
+    mockListAndCatalogs([notice({ status: 'DRAFT' })])
+    const { wrapper } = await mountPage()
+    grantUi('platform.notice', ['read'])
+    await flushPromises()
+    expect(wrapper.find('[data-testid="notice-create"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-edit-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-publish-7"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="notice-archive-7"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('notice lifecycle transport', () => {
   it('normalizes array and paged object list responses without inventing rows', async () => {
@@ -226,7 +241,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, orgUnits: [], roles: [] },
       global: {
-        plugins: [ElementPlus, pinia, router],
+        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -260,7 +275,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, orgUnits: [], roles: [] },
       global: {
-        plugins: [ElementPlus, pinia, router],
+        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -295,7 +310,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ id: 7, status: 'DRAFT' }) },
       global: {
-        plugins: [ElementPlus, pinia, router],
+        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -334,7 +349,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ status: 'APPROVED', storedStatus: 'APPROVED' }) },
       global: {
-        plugins: [ElementPlus, pinia, router],
+        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
         stubs: {
           teleport: true,
           ElSelect: NativeSelectStub,
@@ -358,7 +373,7 @@ describe('notice composer draft semantics', () => {
     const wrapper = mount(NoticeComposer, {
       props: { open: true, notice: notice({ status: 'RETRACTED', storedStatus: 'RETRACTED' }) },
       global: {
-        plugins: [ElementPlus, pinia, router],
+        components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
         stubs: { teleport: true, ElSelect: NativeSelectStub, ElOption: NativeOptionStub },
       },
     })
@@ -500,6 +515,8 @@ describe('notice workspace lifecycle UI', () => {
       capabilities: ['engagement.notice.read', 'engagement.notice.manage', 'engagement.notice.publish'],
       pageActions: ['engagementNoticesAcknowledge'],
     })
+    grantUi('platform.notice', ['read', 'create', 'update', 'archive', 'delete'])
+    await flushPromises()
     expect(wrapper.find('[data-testid="notice-publish-7"]').exists()).toBe(false)
   })
 

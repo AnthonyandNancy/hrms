@@ -513,6 +513,7 @@ exit "$phase_status"
 RUNNER_COMMAND
 }
 
+
 run_junit_self_test() (
   set -euo pipefail
   local tmp_dir transport_file result_file bad_status run_id runner_command case_name
@@ -538,13 +539,13 @@ foreach ($manifest['classes'] as $group) {
         $cases .= '<testcase class="'.htmlspecialchars($group['class'], ENT_XML1 | ENT_QUOTES).'" name="'.htmlspecialchars($name, ENT_XML1 | ENT_QUOTES).'" assertions="1"/>';
     }
 }
-echo '<?xml version="1.0"?><testsuites><testsuite name="V27IamIntegration" tests="35" assertions="35" failures="0" errors="0" skipped="0">'.$cases.'</testsuite></testsuites>';
+echo '<?xml version="1.0"?><testsuites><testsuite name="V27IamIntegration" tests="36" assertions="36" failures="0" errors="0" skipped="0">'.$cases.'</testsuite></testsuites>';
 PHP
   "$PHP_BIN" "$tmp_dir/fixture.php" "$SUPPORT_DIR/v27-iam-expected-tests.json" >"$tmp_dir/good.xml"
   "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --junit "$tmp_dir/good.xml" V27IamIntegration 0 --emit "$run_id" complete 0 true >"$tmp_dir/valid-record"
   cat "$tmp_dir/valid-record" >"$transport_file"
   "$PHP_BIN" "$SUPPORT_DIR/verify_junit.php" --transport "$transport_file" "$run_id" 0 >"$result_file"
-  "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="PASS" || ($j["tests"]??null)!==35 || ($j["run_id"]??null)!==$argv[2]) exit(1);' "$result_file" "$run_id"
+  "$PHP_BIN" -r '$j=json_decode(file_get_contents($argv[1]),true,32,JSON_THROW_ON_ERROR); if (($j["status"]??null)!=="PASS" || ($j["tests"]??null)!==36 || ($j["run_id"]??null)!==$argv[2]) exit(1);' "$result_file" "$run_id"
   echo "PASS: runner extracts and revalidates a unique run-id-tagged transport record"
 
   for case_name in missing duplicate wrong-id corrupt; do
@@ -1830,7 +1831,7 @@ if [[ "$SUITE" == "V27IamIntegration" ]]; then
   PHPUNIT_RAN="true"
   PHPUNIT_EXIT_CODE="0"
   RUNNER_PHASE="complete"
-  pass "PHPUnit V27IamIntegration passed exact identity and result verification (35 expected cases)"
+  pass "PHPUnit V27IamIntegration passed exact identity and result verification (36 expected cases)"
 else
   printf 'schema_version=1\nstatus=INFRA_ONLY\nsuite=MySql84\nrunner_exit_code=%s\nIAM_ACCEPTANCE=NOT RUN\n' "$RUNNER_STATUS" >"$TEST_RESULTS"
   JUNIT_STATUS="NOT APPLICABLE (infra only)"

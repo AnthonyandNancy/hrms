@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
+import { grantUi } from './helpers/uiPermissionFixture'
 import PayrollWorkspacePage from '@/modules/payroll/pages/PayrollWorkspacePage.vue'
 import EmployeePicker from '@/shared/ui/pickers/EmployeePicker.vue'
 import SalarySchemePicker from '@/shared/ui/pickers/SalarySchemePicker.vue'
@@ -81,9 +83,10 @@ async function mountConfig(): Promise<ReturnType<typeof mount>> {
   })
   await router.push('/payroll?tab=employee-plans')
   await router.isReady()
+  grantUi('payroll.run', ["read","create","update","approve","publish"])
   const wrapper = mount(PayrollWorkspacePage, {
     attachTo: document.body,
-    global: { plugins: [pinia, router, ElementPlus] },
+    global: { components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus] },
   })
   await flushPromises()
   return wrapper

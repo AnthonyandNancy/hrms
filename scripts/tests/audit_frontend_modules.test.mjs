@@ -240,7 +240,7 @@ test('does not extend the ActionGate mode exception to other components', () => 
 })
 
 test('keeps the module boundary allowlist narrow and documented', () => {
-  assert.equal(BOUNDARY_ALLOWLIST.length, 1)
+  assert.equal(BOUNDARY_ALLOWLIST.length, 3)
   assert.deepEqual(
     BOUNDARY_ALLOWLIST.map(({ file, type, prop }) => ({ file, type, prop })),
     [
@@ -249,10 +249,22 @@ test('keeps the module boundary allowlist narrow and documented', () => {
         type: 'prop',
         prop: 'mode',
       },
+      {
+        file: 'frontend/src/components/ActionGate.vue',
+        type: 'prop',
+        prop: 'pageCode',
+      },
+      {
+        file: 'frontend/src/components/Can.vue',
+        type: 'prop',
+        prop: 'pageCode',
+      },
     ],
   )
   assert.match(BOUNDARY_ALLOWLIST[0].reason, /disabled\/denied presentation/)
   assert.match(BOUNDARY_ALLOWLIST[0].reason, /not a page identity prop/)
+  assert.match(BOUNDARY_ALLOWLIST[1].reason, /legacy compatibility adapter/)
+  assert.match(BOUNDARY_ALLOWLIST[2].reason, /read-only adapter/)
 })
 
 test('scanProject reports ok with scanned=0 when modules are absent', () => {

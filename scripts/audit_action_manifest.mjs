@@ -472,7 +472,7 @@ function main() {
       actions: dispositions,
       gaps: gapDocument,
       resources,
-      expectedCounts: { pageActions: 206, writeGaps: 49, capabilityGaps: 0 },
+      expectedCounts: { pageActions: 207, writeGaps: 49, capabilityGaps: 0 },
    })
     const validationErrors = [...resourceValidation.errors, ...dispositionValidation.errors]
     if (validationErrors.length > 0) {
@@ -548,7 +548,7 @@ function main() {
     actions: generatedDispositions,
     gaps: gapDocument,
     resources: generatedResources,
-    expectedCounts: { pageActions: 206, writeGaps: 49, capabilityGaps: 0 },
+    expectedCounts: { pageActions: 207, writeGaps: 49, capabilityGaps: 0 },
  })
   const diskErrors = [...diskResourceValidation.errors, ...diskDispositionValidation.errors]
   if (diskErrors.length > 0) {

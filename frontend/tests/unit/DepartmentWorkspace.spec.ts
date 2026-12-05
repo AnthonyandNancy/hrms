@@ -6,6 +6,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 
 const resource = vi.hoisted(() => ({
   get: vi.fn(),
@@ -31,6 +32,10 @@ vi.mock('axios', () => {
 
 import DepartmentWorkspacePage from '@/modules/people/departments/pages/DepartmentWorkspacePage.vue'
 import { canUseAsParent, type Department } from '@/modules/people/departments/api'
+
+function withUiPermission(operations = ['read','create','update','delete','export'] as string[]): void {
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.department', page_code: 'hr-departments', operations }]
+}
 
 const DEPARTMENTS: Department[] = [
   {
@@ -186,6 +191,7 @@ function activePiniaWith(capabilities: string[]) {
   const session = useSessionStore()
   session.capabilities = [...capabilities]
   session.pageActions = { 'hr-departments': ['addDepartmentMember'] }
+  session.uiBusinessPermissions = [{ permission_key: 'people.department', page_code: 'hr-departments', operations: ['read', 'create', 'update', 'delete', 'export'] }]
   session.status = 'authenticated'
   return pinia
 }
@@ -203,9 +209,11 @@ async function mountWorkspace(
   })
   await router.push('/hr/departments')
   await router.isReady()
+  withUiPermission()
+
   const wrapper = mount(DepartmentWorkspacePage, {
     global: {
-      plugins: [pinia, router, ElementPlus],
+      components: { UiPermissionGate }, plugins: [pinia, router, ElementPlus],
       stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
     },
   })
@@ -229,6 +237,32 @@ beforeEach(() => {
   resource.patch.mockResolvedValue({})
   mockWorkspaceGet()
 })
+
+  it('hides department business mutations when only the page entry is granted', async () => {
+    const wrapper = await mountWorkspace()
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.department', page_code: 'hr-departments', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="department-create"]').exists()).toBe(false)
+    await selectDepartment(wrapper, 1)
+    expect(wrapper.find('[data-testid="department-add-child"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="department-edit"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="department-move"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="staffing-maintain"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows exact department mutations only when their operation is granted', async () => {
+    const wrapper = await mountWorkspace()
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'people.department', page_code: 'hr-departments', operations: ['read', 'update'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="department-create"]').exists()).toBe(false)
+    await selectDepartment(wrapper, 1)
+    expect(wrapper.find('[data-testid="department-add-child"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="department-edit"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="department-move"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="staffing-maintain"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('department workspace', () => {
   it('renders per-node headcount, expands children lazily and searches the whole tree', async () => {
@@ -504,9 +538,11 @@ describe('department workspace', () => {
     })
     await loadingRouter.push('/hr/departments')
     await loadingRouter.isReady()
+    const loadingPinia = activePiniaWith(['org.unit.read', 'org.unit.manage'])
+    withUiPermission()
     const loading = mount(DepartmentWorkspacePage, {
       global: {
-        plugins: [activePiniaWith(['org.unit.read', 'org.unit.manage']), loadingRouter, ElementPlus],
+        components: { UiPermissionGate }, plugins: [loadingPinia, loadingRouter, ElementPlus],
         stubs: { ElDrawer: OverlayStub, ElDialog: OverlayStub },
       },
     })

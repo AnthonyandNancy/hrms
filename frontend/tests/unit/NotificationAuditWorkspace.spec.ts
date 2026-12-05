@@ -78,6 +78,7 @@ function mountPage(
     capabilities,
     pageActions: { notifications: ['engagementNotificationsRead'] },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.audit', page_code: 'system-audit', operations: ['read', 'export'] }]
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -113,6 +114,15 @@ beforeEach(() => {
   resource.patch.mockReset()
   resource.delete.mockReset()
 })
+
+  it('hides the audit export when only the audit entry is granted', async () => {
+    resource.get.mockResolvedValue(listResponse([]))
+    const wrapper = await mountPage(SystemAuditPage, ['iam.audit.read'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.audit', page_code: 'system-audit', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="audit-export"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 
 describe('notification center workspace', () => {
   it('lists the caller inbox with Chinese type, time and read state, and marks one notification read', async () => {

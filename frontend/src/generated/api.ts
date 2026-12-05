@@ -5120,6 +5120,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/system/pages/{pageCode}/ui-permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the code-owned UI business permissions for one page
+         * @description Returns business labels, registered operations and responsibility text only. API, capability, scope and field-profile values are never exposed on this ordinary administration surface.
+         */
+        get: operations["showPageUiPermissions"];
+        /**
+         * Replace the selected UI operations for a page
+         * @description Accepts only exact permission_key and operation_key pairs published in the code-owned UI catalog for this page. A selection never grants a backend capability, scope or field ceiling. Catalog version mismatches return 409.
+         */
+        put: operations["replacePageUiPermissions"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/system/pages/{pageCode}/permissions": {
         parameters: {
             query?: never;
@@ -6735,6 +6759,12 @@ export interface components {
                 [key: string]: unknown;
             }[];
             actions: string[];
+            /** @description Exact compiled UI operations granted to the caller, grouped by permission. */
+            ui_business_permissions: {
+                permission_key: string;
+                page_code: string;
+                operations: string[];
+            }[];
             action_definitions?: {
                 [key: string]: {
                     [key: string]: unknown;
@@ -10395,6 +10425,7 @@ export interface components {
             name: string;
             purpose: string;
         };
+        /** @description Send capabilities for legacy full capability replacement, or ui_permissions for the current UI-operation workflow. Omitting either property preserves that dimension; an explicit empty array replaces it with no selections. */
         RoleAuthorizationRequest: {
             /** @description Required role version. A stale value returns 409 ROLE_AUTHORIZATION_VERSION_CONFLICT without writing. */
             expected_version: number;
@@ -10402,8 +10433,13 @@ export interface components {
             catalog_version: number;
             /** @description Assignable, published page codes selected for the role. */
             pages: string[];
+            /** @description Exact compiled UI operations. A granted operation derives only its owning page entry and never grants sibling operations or capabilities. */
+            ui_permissions?: {
+                permission_key: string;
+                operations: string[];
+            }[];
             /** @description Action, scope and field grants. Every selected page read must be present; every page action must belong to a granted page or a registered service action. */
-            capabilities: components["schemas"]["RoleCapabilityGrant"][];
+            capabilities?: components["schemas"]["RoleCapabilityGrant"][];
             reason?: string | null;
         };
         RoleCapabilitiesRequest: {
@@ -21830,6 +21866,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionAdminEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    showPageUiPermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page UI permission catalog */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replacePageUiPermissions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKeyRequired"];
+            };
+            path: {
+                pageCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    catalog_version: number;
+                    operations: {
+                        permission_key: string;
+                        operation_key: string;
+                    }[];
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Page UI permissions replaced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

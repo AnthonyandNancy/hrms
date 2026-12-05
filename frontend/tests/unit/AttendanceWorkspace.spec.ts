@@ -74,11 +74,13 @@ function rawDay(overrides: Record<string, unknown> = {}): Record<string, unknown
 async function mountPage(capabilities: string[], employmentId: number | null = 1): Promise<{ wrapper: ReturnType<typeof mount>; router: Router }> {
   const pinia = createPinia()
   setActivePinia(pinia)
-  useSessionStore().$patch({
+  const session = useSessionStore()
+  session.$patch({
     status: 'authenticated',
     capabilities,
     principal: employmentId === null ? null : { employmentId } as never,
   })
+  session.uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: ['read', 'create', 'update', 'delete', 'approve', 'import', 'export'] }]
 
   const router = createRouter({
     history: createMemoryHistory(),
@@ -114,6 +116,22 @@ beforeEach(() => {
   resource.post.mockReset()
   document.body.innerHTML = ''
 })
+
+  it('hides attendance business operations when only the entry is granted', async () => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.attendance.manage', 'time.attendance.correct.request', 'time.attendance.export'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: ['read'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-correction"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('shows attendance operations only when each exact operation is granted', async () => {
+    const { wrapper } = await mountPage(['time.attendance.read', 'time.attendance.correct.request'])
+    useSessionStore().uiBusinessPermissions = [{ permission_key: 'time.attendance', page_code: 'attendance', operations: ['read', 'create'] }]
+    await flushPromises()
+    expect(wrapper.find('[data-testid="open-correction"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 
 describe('AttendanceWorkspace calendar', () => {
   it('renders present, late, early, absent and leave markers with a legend', () => {

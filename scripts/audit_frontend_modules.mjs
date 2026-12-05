@@ -25,6 +25,20 @@ export const BOUNDARY_ALLOWLIST = [
     reason:
       "ActionGate mode selects disabled/denied presentation; it is not a page identity prop and Task 9A explicitly requires mode='disable'.",
   },
+  {
+    file: 'frontend/src/components/ActionGate.vue',
+    type: 'prop',
+    prop: 'pageCode',
+    reason:
+      'ActionGate is the legacy compatibility adapter for server page-action checks; pages must migrate to UiPermissionGate for UI visibility.',
+  },
+  {
+    file: 'frontend/src/components/Can.vue',
+    type: 'prop',
+    prop: 'pageCode',
+    reason:
+      'Can is the shared read-only adapter for session.canAction; it does not own a page catalog or authorization write path.',
+  },
 ]
 
 const PAGE_IDENTITY_PROPS = new Set(['componentKey', 'pageCode', 'mode', 'shellKey'])

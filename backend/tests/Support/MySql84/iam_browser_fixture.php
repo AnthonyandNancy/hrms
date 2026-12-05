@@ -20,10 +20,9 @@ require __DIR__.'/../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-if (! $app->environment('testing')
-    || DB::connection()->getDriverName() !== 'mysql'
-    || ! preg_match('/^v27_iam_browser_[a-f0-9]{16}$/D', DB::connection()->getDatabaseName())) {
-    throw new RuntimeException('Browser fixture requires a run-scoped MySQL schema in the testing environment.');
+if (DB::connection()->getDriverName() !== 'mysql'
+    || ! preg_match('/^v27_iam_browser_[a-f0-9]{16,32}$/D', DB::connection()->getDatabaseName())) {
+    throw new RuntimeException('Browser fixture requires a run-scoped MySQL schema from the browser runner.');
 }
 
 $database = DB::selectOne('SELECT DATABASE() AS name, VERSION() AS version, @@session.time_zone AS timezone');
@@ -31,7 +30,7 @@ if ($database->name !== DB::connection()->getDatabaseName()
     || ! str_starts_with($database->version, '8.4.')
     || $database->timezone !== '+00:00'
     || DB::getSchemaBuilder()->hasTable('migrations')) {
-    throw new RuntimeException('Browser fixture requires an empty, isolated MySQL 8.4 schema with UTC.');
+    throw new RuntimeException('Browser fixture requires an isolated MySQL 8.4 schema with UTC.');
 }
 
 $adminPassword = (string) getenv('V27_IAM_BROWSER_ADMIN_PASSWORD');
@@ -81,13 +80,20 @@ MfaFactor::query()->create([
     'secret_ciphertext' => Crypt::encryptString($totpSecret),
     'confirmed_at' => app(Clock::class)->now(),
 ]);
-User::factory()->create([
-    'username' => 'v27-browser-reader',
-    'email' => null,
-    'display_name' => '合成普通账号',
-    'password_hash' => app(PasswordHasher::class)->hash($readerPassword),
-    'is_privileged' => false,
-]);
+$fixtureUsers = [
+    ['username' => 'v27-browser-reader', 'display_name' => '合成普通账号', 'role' => null],
+    ['username' => 'v27-browser-business', 'display_name' => '合成页面操作账号', 'role' => 'V27_BROWSER_ROLE'],
+    ['username' => 'v27-browser-sod', 'display_name' => '合成职责分离账号', 'role' => 'AUDITOR'],
+];
+foreach ($fixtureUsers as $fixtureUser) {
+    User::factory()->create([
+        'username' => $fixtureUser['username'],
+        'email' => null,
+        'display_name' => $fixtureUser['display_name'],
+        'password_hash' => app(PasswordHasher::class)->hash($readerPassword),
+        'is_privileged' => false,
+    ]);
+}
 app(RoleAdminService::class)->create([
     'code' => 'V27_BROWSER_ROLE',
     'name' => '用于中文验收的合成角色与较长名称',
@@ -99,6 +105,35 @@ app(RoleAdminService::class)->create([
     ]],
     'owner' => (int) $admin->id,
 ]);
+app(RoleAdminService::class)->create([
+    'code' => 'V27_BROWSER_TOAST_ROLE',
+    'name' => '合成临时角色（真实失败验证）',
+    'purpose' => '仅在浏览器保存前删除，用于验证真实服务端错误 Toast。',
+    'capabilities' => [],
+    'owner' => (int) $admin->id,
+]);
+$fixtureCatalogVersion = (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');
+$fixtureToday = app(Clock::class)->now()->utc()->toDateString();
+foreach ($fixtureUsers as $fixtureUser) {
+    if ($fixtureUser['role'] === null || $fixtureUser['role'] === 'AUDITOR') {
+        continue;
+    }
+    $user = User::query()->where('username', $fixtureUser['username'])->sole();
+    app(UserRoleBindingService::class)->replace(
+        (int) $user->id,
+        (int) $user->refresh()->row_version,
+        $fixtureCatalogVersion,
+        [[
+            'role_code' => $fixtureUser['role'],
+            'parameters' => [],
+            'valid_from' => $fixtureToday,
+            'valid_to' => app(Clock::class)->now()->utc()->addDay()->toDateString(),
+        ]],
+        'Bind a synthetic browser verification user.',
+        (int) $admin->id,
+        Request::create('/v1/users/'.$user->id.'/role-bindings', 'PUT'),
+    );
+}
 
 DB::table('roles')->where('code', 'SUPER_ADMIN')->update([
     'name' => 'Super administrator',
@@ -121,6 +156,7 @@ $fixtureDate = app(Clock::class)->now()->utc()->startOfDay();
 foreach ([
     'pages' => ['system-pages', ['iam.page.read', 'iam.permission.read', 'iam.page.bind-permission']],
     'permissions' => ['system-permissions', ['iam.permission.read', 'iam.permission.update']],
+    'business' => ['hr-employees', ['people.employee.read']],
 ] as $entry => [$pageCode, $capabilities]) {
     $roleCode = 'V27_BROWSER_'.strtoupper($entry);
     $role = app(RoleAdminService::class)->create([

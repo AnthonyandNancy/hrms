@@ -10,6 +10,7 @@ use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
@@ -20,6 +21,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Time\Clock;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AuthenticatesRequests;
@@ -458,7 +460,7 @@ final class MySql84CatalogPublicationRaceTest extends TestCase
         return $actor;
     }
 
-    private function catalogAudits(User $actor): \Illuminate\Database\Query\Builder
+    private function catalogAudits(User $actor): Builder
     {
         return DB::table('audit_events')->where('actor_user_id', (int) $actor->id)
             ->where('action', 'iam.page.catalog.synced');
@@ -469,8 +471,10 @@ final class MySql84CatalogPublicationRaceTest extends TestCase
         $pages = IamPage::query()->get()->map->getAttributes()->all();
         $actions = IamPageAction::query()->get()->map->getAttributes()->all();
         $revisions = IamCatalogRevision::query()->get()->map->getAttributes()->all();
+        $uiPermissions = IamUiPermission::query()->get()->map->getAttributes()->all();
         $clear = static function (): void {
             IamPageAction::query()->delete();
+            IamUiPermission::query()->delete();
             IamPage::query()->delete();
             IamCatalogRevision::query()->delete();
         };
@@ -479,15 +483,19 @@ final class MySql84CatalogPublicationRaceTest extends TestCase
         try {
             $this->assertDatabaseCount('iam_pages', 0);
             $this->assertDatabaseCount('iam_page_actions', 0);
+            $this->assertDatabaseCount('iam_ui_permissions', 0);
             $this->assertDatabaseCount('iam_catalog_revisions', 0);
             $test();
         } finally {
             $this->stopWorkers();
-            DB::transaction(static function () use ($clear, $pages, $actions, $revisions): void {
+            DB::transaction(static function () use ($clear, $pages, $actions, $revisions, $uiPermissions): void {
                 $clear();
                 IamPage::query()->insert($pages);
                 IamPageAction::query()->insert($actions);
                 IamCatalogRevision::query()->insert($revisions);
+                if ($uiPermissions !== []) {
+                    IamUiPermission::query()->insert($uiPermissions);
+                }
             });
         }
     }

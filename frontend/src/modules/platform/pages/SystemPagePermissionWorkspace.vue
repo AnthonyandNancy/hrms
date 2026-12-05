@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import PageShell from '@/shared/ui/PageShell.vue'
 import { useSessionStore } from '@/stores/session'
 import SystemPagesPage from './SystemPagesPage.vue'
@@ -31,14 +32,16 @@ watch([showPages, canViewRelations], ([pagesVisible, relationsVisible]) => {
     :state="entryAllowed ? 'ready' : 'forbidden'"
     data-testid="system-page-permission-workspace"
   >
-    <SystemPagesPage
-      v-if="showPages"
-      :show-related-permissions="canViewRelations"
-      :refresh-key="pagesRefresh"
-      :expanded-page-code="relatedPage?.code"
-      @show-related-permissions="relatedPage = $event"
-      @catalog-changed="permissionsRefresh++"
-    />
+    <UiPermissionGate permission-key="platform.system-pages" operation="read">
+      <SystemPagesPage
+        v-if="showPages"
+        :show-related-permissions="canViewRelations"
+        :refresh-key="pagesRefresh"
+        :expanded-page-code="relatedPage?.code"
+        @show-related-permissions="relatedPage = $event"
+        @catalog-changed="permissionsRefresh++"
+      />
+    </UiPermissionGate>
     <SystemPermissionsPage
       v-if="showPermissions"
       :related-page="relatedPage"

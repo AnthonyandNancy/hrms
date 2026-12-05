@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -334,289 +335,297 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PageShell
-    :title="contract === null ? '劳动合同详情' : contract.contract_no"
-    :description="contract === null ? '查看合同版本时间线与附件。' : `${employeeIdentity} · ${typeLabel} · ${periodLabel}`"
-  >
-    <template #actions>
-      <el-button data-testid="contract-back" @click="backToList">返回台账</el-button>
-      <el-button
-        v-if="canActivate"
-        type="primary"
-        data-testid="contract-activate"
-        @click="openActivate"
-      >
-        激活合同
-      </el-button>
-      <el-button v-if="canEditCurrent" data-testid="contract-amend" @click="openEdit">变更合同</el-button>
-      <el-button
-        v-if="canTerminate && isTerminable"
-        type="danger"
-        plain
-        data-testid="contract-terminate"
-        @click="openTerminate"
-      >
-        终止合同
-      </el-button>
-    </template>
-
-    <section
-      v-if="forbidden"
-      class="state-panel error-state"
-      role="alert"
-      data-testid="contract-detail-forbidden"
+  <UiPermissionGate permission-key="people.contract.detail" operation="read">
+    <PageShell
+      :title="contract === null ? '劳动合同详情' : contract.contract_no"
+      :description="contract === null ? '查看合同版本时间线与附件。' : `${employeeIdentity} · ${typeLabel} · ${periodLabel}`"
     >
-      <div class="state-panel__mark" aria-hidden="true">!</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">无权限查看该劳动合同</h2>
-        <p class="state-panel__body">当前账号缺少 people.contract.read，或该合同不在你的数据范围内。</p>
-      </div>
-      <el-button type="primary" plain @click="load">重试</el-button>
-    </section>
-
-    <ErrorState
-      v-else-if="state === 'error'"
-      data-testid="contract-detail-error"
-      title="劳动合同详情暂时无法加载"
-      :description="errorMessage"
-      :request-id="errorRequestId"
-      @retry="load"
-    />
-
-    <LoadingState v-else-if="loading || state === 'idle'" :rows="5" label="正在加载劳动合同详情" />
-
-    <EmptyState
-      v-else-if="state === 'empty'"
-      data-testid="contract-detail-empty"
-      title="未找到该劳动合同"
-      description="该合同可能已归档、被移出你的数据范围，或链接缺少员工关系编号。"
-      action-label="返回台账"
-      @action="backToList"
-    />
-
-    <template v-else-if="contract !== null">
-      <el-alert
-        v-if="contract.display_status === 'EXPIRING'"
-        type="warning"
-        :closable="false"
-        show-icon
-        data-testid="contract-expiry-alert"
-      >
-        <template #title>
-          合同将在 {{ contract.days_to_expiry ?? '—' }} 天后到期（{{ formatBusinessDate(contract.end_date) }}）。请评估续签。
-        </template>
-      </el-alert>
-      <el-alert
-        v-if="contract.display_status === 'EXPIRED'"
-        type="error"
-        :closable="false"
-        show-icon
-        data-testid="contract-expired-alert"
-      >
-        <template #title>合同已于 {{ formatBusinessDate(contract.end_date) }} 到期，当前没有有效版本。</template>
-      </el-alert>
-
-      <section class="panel contract-detail" data-testid="contract-detail">
-        <header class="panel__header">
-          <div>
-            <p class="page-header__breadcrumb">劳动合同</p>
-            <h2 class="panel__title">{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</h2>
-            <p class="panel__subtitle">{{ employeeIdentity }}</p>
-          </div>
-          <span
-            class="status-badge status-badge--sm"
-            :class="`status-badge--${CONTRACT_STATUS_TONES[contract.display_status]}`"
-            data-testid="contract-detail-status"
+      <template #actions>
+        <el-button data-testid="contract-back" @click="backToList">返回台账</el-button>
+        <UiPermissionGate permission-key="people.contract.detail" operation="update">
+          <el-button
+            v-if="canActivate"
+            type="primary"
+            data-testid="contract-activate"
+            @click="openActivate"
           >
-            {{ contract.display_status_label }}
-          </span>
-        </header>
-        <div class="panel__body">
-          <dl class="contract-detail__facts">
-            <div>
-              <dt>合同编号</dt>
-              <dd class="mono">{{ contract.contract_no }}</dd>
-            </div>
-            <div>
-              <dt>合同类型</dt>
-              <dd>{{ typeLabel }}</dd>
-            </div>
-            <div>
-              <dt>起止日期</dt>
-              <dd>{{ periodLabel }}</dd>
-            </div>
-            <div>
-              <dt>签署日期</dt>
-              <dd>{{ formatBusinessDate(contract.signed_on) }}</dd>
-            </div>
-            <div>
-              <dt>版本</dt>
-              <dd>第 {{ contract.version }} 版 · {{ contract.renewal_count > 0 ? `续签 ${contract.renewal_count} 次` : '首次签订' }}</dd>
-            </div>
-            <div>
-              <dt>上一版本</dt>
-              <dd>{{ contract.previous_contract_id === null ? '无' : `#${contract.previous_contract_id}` }}</dd>
-            </div>
-            <div>
-              <dt>工作地点</dt>
-              <dd>{{ contract.work_location ?? '见版本快照' }}</dd>
-            </div>
-            <div>
-              <dt>试用期结束</dt>
-              <dd>{{ formatBusinessDate(contract.probation_end_date) }}</dd>
-            </div>
-            <div class="contract-detail__facts-wide">
-              <dt>条款摘要</dt>
-              <dd>{{ contract.terms_summary ?? '未填写' }}</dd>
-            </div>
-          </dl>
+            激活合同
+          </el-button>
+        </UiPermissionGate>
+        <UiPermissionGate permission-key="people.contract.detail" operation="update">
+          <el-button v-if="canEditCurrent" data-testid="contract-amend" @click="openEdit">变更合同</el-button>
+        </UiPermissionGate>
+        <UiPermissionGate permission-key="people.contract.detail" operation="update">
+          <el-button
+            v-if="canTerminate && isTerminable"
+            type="danger"
+            plain
+            data-testid="contract-terminate"
+            @click="openTerminate"
+          >
+            终止合同
+          </el-button>
+        </UiPermissionGate>
+      </template>
+
+      <section
+        v-if="forbidden"
+        class="state-panel error-state"
+        role="alert"
+        data-testid="contract-detail-forbidden"
+      >
+        <div class="state-panel__mark" aria-hidden="true">!</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">无权限查看该劳动合同</h2>
+          <p class="state-panel__body">当前账号缺少 people.contract.read，或该合同不在你的数据范围内。</p>
         </div>
+        <el-button type="primary" plain @click="load">重试</el-button>
       </section>
 
-      <ContractVersionList
-        :versions="versions"
-        :loading="versionsLoading"
-        :error="versionsError"
-        :partial-reason="versionsPartial"
+      <ErrorState
+        v-else-if="state === 'error'"
+        data-testid="contract-detail-error"
+        title="劳动合同详情暂时无法加载"
+        :description="errorMessage"
+        :request-id="errorRequestId"
+        @retry="load"
       />
 
-      <section class="panel contract-attachments" data-testid="contract-attachments">
-        <header class="panel__header">
-          <div>
-            <h2 class="panel__title">合同附件</h2>
-            <p class="panel__subtitle">仅展示员工文档中类别为“合同”的附件；下载使用短期签名链接。</p>
-          </div>
-          <span class="status-badge status-badge--sm status-badge--neutral">{{ attachments.length }} 个附件</span>
-        </header>
-        <div class="panel__body">
-          <p v-if="attachmentsLoading" class="contract-attachments__state" role="status">正在加载附件…</p>
-          <p v-else-if="attachmentsError !== ''" class="contract-attachments__state contract-attachments__state--error" role="alert">
-            {{ attachmentsError }}
-          </p>
-          <p v-else-if="attachmentsPartial !== ''" class="contract-attachments__state contract-attachments__state--partial">
-            部分附件：{{ attachmentsPartial }}
-          </p>
-          <p v-else-if="attachments.length === 0" class="contract-attachments__state" data-testid="contract-attachments-empty">
-            暂无合同附件。接口未返回附件时不会在此生成占位文件。
-          </p>
-          <ul v-else class="contract-attachments__list">
-            <li v-for="attachment in attachments" :key="attachment.id" class="contract-attachments__item">
+      <LoadingState v-else-if="loading || state === 'idle'" :rows="5" label="正在加载劳动合同详情" />
+
+      <EmptyState
+        v-else-if="state === 'empty'"
+        data-testid="contract-detail-empty"
+        title="未找到该劳动合同"
+        description="该合同可能已归档、被移出你的数据范围，或链接缺少员工关系编号。"
+        action-label="返回台账"
+        @action="backToList"
+      />
+
+      <template v-else-if="contract !== null">
+        <el-alert
+          v-if="contract.display_status === 'EXPIRING'"
+          type="warning"
+          :closable="false"
+          show-icon
+          data-testid="contract-expiry-alert"
+        >
+          <template #title>
+            合同将在 {{ contract.days_to_expiry ?? '—' }} 天后到期（{{ formatBusinessDate(contract.end_date) }}）。请评估续签。
+          </template>
+        </el-alert>
+        <el-alert
+          v-if="contract.display_status === 'EXPIRED'"
+          type="error"
+          :closable="false"
+          show-icon
+          data-testid="contract-expired-alert"
+        >
+          <template #title>合同已于 {{ formatBusinessDate(contract.end_date) }} 到期，当前没有有效版本。</template>
+        </el-alert>
+
+        <section class="panel contract-detail" data-testid="contract-detail">
+          <header class="panel__header">
+            <div>
+              <p class="page-header__breadcrumb">劳动合同</p>
+              <h2 class="panel__title">{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</h2>
+              <p class="panel__subtitle">{{ employeeIdentity }}</p>
+            </div>
+            <span
+              class="status-badge status-badge--sm"
+              :class="`status-badge--${CONTRACT_STATUS_TONES[contract.display_status]}`"
+              data-testid="contract-detail-status"
+            >
+              {{ contract.display_status_label }}
+            </span>
+          </header>
+          <div class="panel__body">
+            <dl class="contract-detail__facts">
               <div>
-                <strong>{{ attachment.original_name }}</strong>
-                <small>
-                  第 {{ attachment.version }} 版 · {{ formatBytes(attachment.size_bytes) }}
-                  <template v-if="attachment.legal_hold"> · 法律保留</template>
-                </small>
+                <dt>合同编号</dt>
+                <dd class="mono">{{ contract.contract_no }}</dd>
               </div>
-              <el-button class="contract-attachments__download" @click="downloadAttachment(attachment)">
-                下载
-              </el-button>
-            </li>
-          </ul>
-        </div>
-      </section>
+              <div>
+                <dt>合同类型</dt>
+                <dd>{{ typeLabel }}</dd>
+              </div>
+              <div>
+                <dt>起止日期</dt>
+                <dd>{{ periodLabel }}</dd>
+              </div>
+              <div>
+                <dt>签署日期</dt>
+                <dd>{{ formatBusinessDate(contract.signed_on) }}</dd>
+              </div>
+              <div>
+                <dt>版本</dt>
+                <dd>第 {{ contract.version }} 版 · {{ contract.renewal_count > 0 ? `续签 ${contract.renewal_count} 次` : '首次签订' }}</dd>
+              </div>
+              <div>
+                <dt>上一版本</dt>
+                <dd>{{ contract.previous_contract_id === null ? '无' : `#${contract.previous_contract_id}` }}</dd>
+              </div>
+              <div>
+                <dt>工作地点</dt>
+                <dd>{{ contract.work_location ?? '见版本快照' }}</dd>
+              </div>
+              <div>
+                <dt>试用期结束</dt>
+                <dd>{{ formatBusinessDate(contract.probation_end_date) }}</dd>
+              </div>
+              <div class="contract-detail__facts-wide">
+                <dt>条款摘要</dt>
+                <dd>{{ contract.terms_summary ?? '未填写' }}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
 
-      <p class="contract-detail__note">
-        终止是不可撤销的合同动作：提交后合同状态变为已终止，终止日期写入当前记录并追加只读版本；历史版本与附件继续保留。
-      </p>
-    </template>
+        <ContractVersionList
+          :versions="versions"
+          :loading="versionsLoading"
+          :error="versionsError"
+          :partial-reason="versionsPartial"
+        />
 
-    <ContractFormDrawer
-      v-if="contract !== null"
-      v-model="editOpen"
-      mode="edit"
-      :contract="contract"
-      :saving="saving"
-      :server-error="saveError"
-      @amend="amend"
-    />
+        <section class="panel contract-attachments" data-testid="contract-attachments">
+          <header class="panel__header">
+            <div>
+              <h2 class="panel__title">合同附件</h2>
+              <p class="panel__subtitle">仅展示员工文档中类别为“合同”的附件；下载使用短期签名链接。</p>
+            </div>
+            <span class="status-badge status-badge--sm status-badge--neutral">{{ attachments.length }} 个附件</span>
+          </header>
+          <div class="panel__body">
+            <p v-if="attachmentsLoading" class="contract-attachments__state" role="status">正在加载附件…</p>
+            <p v-else-if="attachmentsError !== ''" class="contract-attachments__state contract-attachments__state--error" role="alert">
+              {{ attachmentsError }}
+            </p>
+            <p v-else-if="attachmentsPartial !== ''" class="contract-attachments__state contract-attachments__state--partial">
+              部分附件：{{ attachmentsPartial }}
+            </p>
+            <p v-else-if="attachments.length === 0" class="contract-attachments__state" data-testid="contract-attachments-empty">
+              暂无合同附件。接口未返回附件时不会在此生成占位文件。
+            </p>
+            <ul v-else class="contract-attachments__list">
+              <li v-for="attachment in attachments" :key="attachment.id" class="contract-attachments__item">
+                <div>
+                  <strong>{{ attachment.original_name }}</strong>
+                  <small>
+                    第 {{ attachment.version }} 版 · {{ formatBytes(attachment.size_bytes) }}
+                    <template v-if="attachment.legal_hold"> · 法律保留</template>
+                  </small>
+                </div>
+                <el-button class="contract-attachments__download" @click="downloadAttachment(attachment)">
+                  下载
+                </el-button>
+              </li>
+            </ul>
+          </div>
+        </section>
 
-    <FormDialog
-      :model-value="activateOpen"
-      title="激活劳动合同"
-      size="sm"
-      data-testid="contract-activate-dialog"
-      @update:model-value="activateOpen = false"
-    >
-      <BusinessForm
-        v-if="contract !== null"
-        :model="activateFormModel"
-        :columns="1"
-        @submit="confirmActivate"
-      >
-        <div class="contract-terminate">
-          <p>
-            即将激活 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
-            （合同编号 {{ contract.contract_no }}）。
-          </p>
-          <p class="contract-terminate__warning">
-            激活后合同进入生效流程，生效日期会写入版本历史；请确认与签署起始日期一致。
-          </p>
-          <BusinessField label="激活生效日期 *" prop="effectiveDate">
-            <BusinessDatePicker v-model="activateDate" data-testid="activate-date" aria-label="激活生效日期" />
-          </BusinessField>
-          <BusinessField label="激活原因" prop="reason">
-            <el-input v-model="activateReason" data-testid="activate-reason" type="textarea" :rows="3" maxlength="500" aria-label="激活原因" />
-          </BusinessField>
-          <p v-if="activateError !== ''" class="contract-terminate__error" role="alert">{{ activateError }}</p>
-        </div>
-      </BusinessForm>
-      <template #footer>
-        <el-button @click="activateOpen = false">取消</el-button>
-        <el-button
-          type="primary"
-          :loading="activating"
-          data-testid="activate-confirm"
-          @click="confirmActivate"
-        >
-          确认激活
-        </el-button>
+        <p class="contract-detail__note">
+          终止是不可撤销的合同动作：提交后合同状态变为已终止，终止日期写入当前记录并追加只读版本；历史版本与附件继续保留。
+        </p>
       </template>
-    </FormDialog>
 
-    <FormDialog
-      :model-value="terminateOpen"
-      title="终止劳动合同"
-      size="sm"
-      data-testid="contract-terminate-dialog"
-      @update:model-value="terminateOpen = false"
-    >
-      <BusinessForm
+      <ContractFormDrawer
         v-if="contract !== null"
-        :model="terminateFormModel"
-        :columns="1"
-        @submit="confirmTerminate"
+        v-model="editOpen"
+        mode="edit"
+        :contract="contract"
+        :saving="saving"
+        :server-error="saveError"
+        @amend="amend"
+      />
+
+      <FormDialog
+        :model-value="activateOpen"
+        title="激活劳动合同"
+        size="sm"
+        data-testid="contract-activate-dialog"
+        @update:model-value="activateOpen = false"
       >
-        <div class="contract-terminate">
-          <p>
-            即将终止 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
-            （合同编号 {{ contract.contract_no }}）的劳动合同。
-          </p>
-          <p class="contract-terminate__warning">
-            终止不可撤销。提交后该合同状态变为“已终止”，历史版本会保留，不会删除既有签署记录。
-          </p>
-          <BusinessField label="终止生效日期 *" prop="effectiveDate">
-            <BusinessDatePicker v-model="terminateDate" data-testid="terminate-date" aria-label="终止生效日期" />
-          </BusinessField>
-          <BusinessField label="终止原因 *" prop="reason">
-            <el-input v-model="terminateReason" data-testid="terminate-reason" type="textarea" :rows="3" maxlength="500" aria-label="终止原因" />
-          </BusinessField>
-          <p v-if="terminateError !== ''" class="contract-terminate__error" role="alert">{{ terminateError }}</p>
-        </div>
-      </BusinessForm>
-      <template #footer>
-        <el-button @click="terminateOpen = false">取消</el-button>
-        <el-button
-          type="danger"
-          :loading="terminating"
-          data-testid="terminate-confirm"
-          @click="confirmTerminate"
+        <BusinessForm
+          v-if="contract !== null"
+          :model="activateFormModel"
+          :columns="1"
+          @submit="confirmActivate"
         >
-          确认终止（不可撤销）
-        </el-button>
-      </template>
-    </FormDialog>
-  </PageShell>
+          <div class="contract-terminate">
+            <p>
+              即将激活 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
+              （合同编号 {{ contract.contract_no }}）。
+            </p>
+            <p class="contract-terminate__warning">
+              激活后合同进入生效流程，生效日期会写入版本历史；请确认与签署起始日期一致。
+            </p>
+            <BusinessField label="激活生效日期 *" prop="effectiveDate">
+              <BusinessDatePicker v-model="activateDate" data-testid="activate-date" aria-label="激活生效日期" />
+            </BusinessField>
+            <BusinessField label="激活原因" prop="reason">
+              <el-input v-model="activateReason" data-testid="activate-reason" type="textarea" :rows="3" maxlength="500" aria-label="激活原因" />
+            </BusinessField>
+            <p v-if="activateError !== ''" class="contract-terminate__error" role="alert">{{ activateError }}</p>
+          </div>
+        </BusinessForm>
+        <template #footer>
+          <el-button @click="activateOpen = false">取消</el-button>
+          <el-button
+            type="primary"
+            :loading="activating"
+            data-testid="activate-confirm"
+            @click="confirmActivate"
+          >
+            确认激活
+          </el-button>
+        </template>
+      </FormDialog>
+
+      <FormDialog
+        :model-value="terminateOpen"
+        title="终止劳动合同"
+        size="sm"
+        data-testid="contract-terminate-dialog"
+        @update:model-value="terminateOpen = false"
+      >
+        <BusinessForm
+          v-if="contract !== null"
+          :model="terminateFormModel"
+          :columns="1"
+          @submit="confirmTerminate"
+        >
+          <div class="contract-terminate">
+            <p>
+              即将终止 <strong>{{ contract.employee_name ?? `员工 #${contract.employment_id}` }}</strong>
+              （合同编号 {{ contract.contract_no }}）的劳动合同。
+            </p>
+            <p class="contract-terminate__warning">
+              终止不可撤销。提交后该合同状态变为“已终止”，历史版本会保留，不会删除既有签署记录。
+            </p>
+            <BusinessField label="终止生效日期 *" prop="effectiveDate">
+              <BusinessDatePicker v-model="terminateDate" data-testid="terminate-date" aria-label="终止生效日期" />
+            </BusinessField>
+            <BusinessField label="终止原因 *" prop="reason">
+              <el-input v-model="terminateReason" data-testid="terminate-reason" type="textarea" :rows="3" maxlength="500" aria-label="终止原因" />
+            </BusinessField>
+            <p v-if="terminateError !== ''" class="contract-terminate__error" role="alert">{{ terminateError }}</p>
+          </div>
+        </BusinessForm>
+        <template #footer>
+          <el-button @click="terminateOpen = false">取消</el-button>
+          <el-button
+            type="danger"
+            :loading="terminating"
+            data-testid="terminate-confirm"
+            @click="confirmTerminate"
+          >
+            确认终止（不可撤销）
+          </el-button>
+        </template>
+      </FormDialog>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

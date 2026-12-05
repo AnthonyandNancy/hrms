@@ -30,7 +30,7 @@ const router = useRouter()
 const session = useSessionStore()
 
 const canReadPayslip = computed(() => session.can('payroll.payslip.read'))
-const canExport = computed(() => session.can('payroll.export'))
+const canExport = computed(() => session.uiCan('payroll.run', 'publish') && session.can('payroll.export'))
 const canRunRead = computed(() => session.can('payroll.run.read'))
 
 const loading = ref(false)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
@@ -36,8 +37,8 @@ const detailTravelId = ref<number | null>(null)
 const availableTabs = computed(() => {
   const tabs: TravelTab[] = []
   if (canRead.value) tabs.push('requests')
-  if (canPolicyRead.value) tabs.push('policies')
-  if (canApprove.value) tabs.push('approval')
+  if (session.uiCan('time.travel', 'publish') && canPolicyRead.value) tabs.push('policies')
+  if (session.uiCan('time.travel', 'approve') && canApprove.value) tabs.push('approval')
   if (canReport.value) tabs.push('reports')
   if (canExpense.value) tabs.push('expenses')
   return tabs
@@ -110,50 +111,52 @@ watch(
 </script>
 
 <template>
-  <PageShell
-    title="出差工作台"
-    description="申请、审批、政策、台账、统计与费用统一入口；审批只由真实 Workflow 待办完成，考勤仅接收已批准行程的日期关联。"
-    data-page="travel"
-    data-testid="travel-workspace"
-  >
-    <template #actions>
-      <span v-if="detailTravelId !== null" class="travel-workspace__detail-flag" data-testid="travel-detail-query">
-        明细细单 #{{ detailTravelId }}
-        <el-button link type="primary" size="small" @click="clearDetailTravelId">清除</el-button>
-      </span>
-    </template>
+  <UiPermissionGate permission-key="time.travel" operation="read">
+    <PageShell
+      title="出差工作台"
+      description="申请、审批、政策、台账、统计与费用统一入口；审批只由真实 Workflow 待办完成，考勤仅接收已批准行程的日期关联。"
+      data-page="travel"
+      data-testid="travel-workspace"
+    >
+      <template #actions>
+        <span v-if="detailTravelId !== null" class="travel-workspace__detail-flag" data-testid="travel-detail-query">
+          明细细单 #{{ detailTravelId }}
+          <el-button link type="primary" size="small" @click="clearDetailTravelId">清除</el-button>
+        </span>
+      </template>
 
-    <section v-if="!canRead" class="travel-workspace__state" data-testid="travel-forbidden" role="status">
-      <h2>无权查看出差</h2>
-      <p>当前账号没有 <code>time.travel.read</code> 权限。请通过角色授权申请后重试。</p>
-    </section>
+      <section v-if="!canRead" class="travel-workspace__state" data-testid="travel-forbidden" role="status">
+        <h2>无权查看出差</h2>
+        <p>当前账号没有 <code>time.travel.read</code> 权限。请通过角色授权申请后重试。</p>
+      </section>
 
-    <template v-else>
-      <p v-if="message" class="travel-workspace__success" role="status" data-testid="travel-success">{{ message }}</p>
+      <template v-else>
+        <p v-if="message" class="travel-workspace__success" role="status" data-testid="travel-success">{{ message }}</p>
 
-      <WorkspaceTabs
-        :model-value="tab"
-        :tabs="availableTabs.map((key) => ({ key, label: tabMeta[key].label }))"
-        data-testid="travel-tabs"
-        @update:model-value="(next) => selectTab(next as TravelTab)"
-      />
+        <WorkspaceTabs
+          :model-value="tab"
+          :tabs="availableTabs.map((key) => ({ key, label: tabMeta[key].label }))"
+          data-testid="travel-tabs"
+          @update:model-value="(next) => selectTab(next as TravelTab)"
+        />
 
-      <TravelRequestsPanel
-        v-if="tab === 'requests'"
-        mode="requests"
-        :can-request="canRequest"
-        :can-change="canRequest"
-        :can-cancel="canRequest"
-        :open-travel-id="detailTravelId"
-        @success="onSuccess"
-        @detail-closed="clearDetailTravelId"
-      />
-      <TravelPoliciesPanel v-else-if="tab === 'policies'" :can-publish="canPolicyManage" @success="onSuccess" />
-      <TravelApprovalPanel v-else-if="tab === 'approval'" @success="onSuccess" />
-      <TravelReportPanel v-else-if="tab === 'reports'" @success="onSuccess" @open-travel="openTravelFromReport" />
-      <TravelExpensesPanel v-else-if="tab === 'expenses'" :can-submit="canExpenseManage" @success="onSuccess" />
-    </template>
-  </PageShell>
+        <TravelRequestsPanel
+          v-if="tab === 'requests'"
+          mode="requests"
+          :can-request="session.uiCan('time.travel', 'create') && canRequest"
+          :can-change="session.uiCan('time.travel', 'update') && canRequest"
+          :can-cancel="session.uiCan('time.travel', 'update') && canRequest"
+          :open-travel-id="detailTravelId"
+          @success="onSuccess"
+          @detail-closed="clearDetailTravelId"
+        />
+        <TravelPoliciesPanel v-else-if="tab === 'policies'" :can-publish="session.uiCan('time.travel', 'publish') && canPolicyManage" @success="onSuccess" />
+        <TravelApprovalPanel v-else-if="tab === 'approval'" @success="onSuccess" />
+        <TravelReportPanel v-else-if="tab === 'reports'" @success="onSuccess" @open-travel="openTravelFromReport" />
+        <TravelExpensesPanel v-else-if="tab === 'expenses'" :can-submit="session.uiCan('time.travel', 'update') && canExpenseManage" @success="onSuccess" />
+      </template>
+    </PageShell>
+  </UiPermissionGate>
 </template>
 
 <style scoped>

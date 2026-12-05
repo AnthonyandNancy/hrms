@@ -5,6 +5,7 @@ import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent } from 'vue'
 import { useSessionStore } from '@/stores/session'
+import UiPermissionGate from '@/components/UiPermissionGate.vue'
 import NoticesPage from '@/modules/reporting/pages/NoticesPage.vue'
 import type { Notice } from '@/modules/reporting/components/noticeApi'
 
@@ -123,11 +124,12 @@ async function mountNotices(capabilities: string[], path = '/notices?notice=7&ta
       ],
     },
   })
+  useSessionStore().uiBusinessPermissions = [{ permission_key: 'platform.notice', page_code: 'notices', operations: ['read', 'create', 'update', 'publish', 'archive'] }]
   await router.push(path)
   await router.isReady()
   return mount(NoticesPage, {
     global: {
-      plugins: [ElementPlus, pinia, router],
+      components: { UiPermissionGate }, plugins: [ElementPlus, pinia, router],
       stubs: {
         'el-dialog': OverlayStub,
         'el-drawer': OverlayStub,

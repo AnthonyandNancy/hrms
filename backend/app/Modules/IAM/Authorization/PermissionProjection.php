@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Authorization;
 
 use App\Modules\IAM\Models\AuthorityBinding;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\BindingValidity;
@@ -68,6 +70,11 @@ final class PermissionProjection
         });
 
         $pageRoles = $this->pageRoles($roles);
+        $uiBusinessPermissions = $this->uiBusinessPermissions($roles, $grants);
+        $uiOwnedPages = [];
+        foreach ($uiBusinessPermissions as $permission) {
+            $uiOwnedPages[(string) $permission['page_code']] = true;
+        }
         $allPages = $this->pageCatalog->allPages();
         $publishedCodes = [];
 
@@ -93,6 +100,7 @@ final class PermissionProjection
                 publishedCodes: $publishedCodes,
                 pageRoles: $pageRoles,
                 grantedCapabilities: $grantedCapabilities,
+                uiOwnedPages: $uiOwnedPages,
             );
 
             if ($reason !== null) {
@@ -122,6 +130,10 @@ final class PermissionProjection
                 $requiredGrants,
             )));
             $pageActionMap[$pageCode] = $actionKeys;
+            $pageUiPermissions = array_values(array_filter(
+                $uiBusinessPermissions,
+                static fn (array $permission): bool => (string) $permission['page_code'] === $pageCode,
+            ));
 
             $accessiblePages[] = [
                 ...$page,
@@ -131,6 +143,7 @@ final class PermissionProjection
                 'granted_by_role' => $pageRoles[$pageCode] ?? [],
                 'field_profiles' => $pageProfiles,
                 'field_profile_max' => $this->fieldProfileMax($requiredGrants),
+                'ui_business_permissions' => $pageUiPermissions,
             ];
             $accessibleCodes[$pageCode] = true;
         }
@@ -157,6 +170,7 @@ final class PermissionProjection
                     publishedCodes: $publishedCodes,
                     pageRoles: $pageRoles,
                     grantedCapabilities: $grantedCapabilities,
+                    uiOwnedPages: $uiOwnedPages,
                 ) ?? 'PAGE_NOT_GRANTED',
             ];
         }
@@ -168,6 +182,7 @@ final class PermissionProjection
             'auth_version' => $authVersion,
             'roles' => $roles,
             'accessible_pages' => $accessiblePages,
+            'ui_business_permissions' => $uiBusinessPermissions,
             'menus' => $menus,
             'page_actions' => $pageActionMap,
             'grants' => $grants,
@@ -424,6 +439,56 @@ final class PermissionProjection
 
     /**
      * @param  list<array{code: string, name: string, valid_from: string, valid_to: string|null}>  $roles
+     * @param  list<array<string, mixed>>  $grants
+     * @return list<array{permission_key: string, page_code: string, operations: list<string>}>
+     */
+    private function uiBusinessPermissions(array $roles, array $grants): array
+    {
+        $roleCodes = array_column($roles, 'code');
+        if ($roleCodes === []) {
+            return [];
+        }
+
+        $compiled = IamUiPermission::query()
+            ->where('state', 'ACTIVE')
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get()
+            ->keyBy(static fn (IamUiPermission $row): string => (string) $row->permission_key."\0".(string) $row->operation_key);
+        $rows = RoleUiPermission::query()
+            ->whereIn('role_code', $roleCodes)
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->get();
+        $grouped = [];
+        foreach ($rows as $row) {
+            $key = (string) $row->permission_key;
+            $operation = (string) $row->operation_key;
+            $definition = $compiled->get($key."\0".$operation);
+            if (! $definition instanceof IamUiPermission) {
+                continue;
+            }
+            $grouped[$key] ??= [
+                'permission_key' => $key,
+                'page_code' => (string) $definition->page_code,
+                'operations' => [],
+            ];
+            $grouped[$key]['operations'][] = $operation;
+        }
+
+        foreach ($grouped as &$permission) {
+            $permission['operations'] = array_values(array_unique($permission['operations']));
+            sort($permission['operations']);
+        }
+        unset($permission);
+
+        ksort($grouped);
+
+        return array_values($grouped);
+    }
+
+    /**
+     * @param  list<array{code: string, name: string, valid_from: string, valid_to: string|null}>  $roles
      * @return array<string, list<string>>
      */
     private function pageRoles(array $roles): array
@@ -454,6 +519,7 @@ final class PermissionProjection
      * @param  array<string, true>  $publishedCodes
      * @param  array<string, list<string>>  $pageRoles
      * @param  array<string, true>  $grantedCapabilities
+     * @param  array<string, true>  $uiOwnedPages
      */
     private function denialReason(
         array $page,
@@ -461,6 +527,7 @@ final class PermissionProjection
         array $publishedCodes,
         array $pageRoles,
         array $grantedCapabilities,
+        array $uiOwnedPages = [],
     ): ?string {
         if (! $user instanceof User) {
             return 'USER_INACTIVE';
@@ -482,8 +549,12 @@ final class PermissionProjection
             return 'PAGE_NOT_PUBLISHED';
         }
 
-        if (! isset($pageRoles[$pageCode])) {
+        if (! isset($pageRoles[$pageCode]) && ! isset($uiOwnedPages[$pageCode])) {
             return 'PAGE_NOT_GRANTED';
+        }
+
+        if (isset($uiOwnedPages[$pageCode])) {
+            return null;
         }
 
         $required = (string) $page['required_capability'];

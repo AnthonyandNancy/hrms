@@ -29,6 +29,7 @@ describe('V1.1 controlled page registry', () => {
       'system.pages.disable',
       'system.pages.publish',
       'system.pages.sync',
+      'system.pages.ui-permissions.manage',
       'system.pages.update',
     ])
     expect(permissions?.path).toBe('/system/permissions')

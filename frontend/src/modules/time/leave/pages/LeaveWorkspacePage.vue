@@ -91,7 +91,8 @@ let loadSequence = 0
 
 const visibleTabs = computed(() =>
   TABS.filter((tab) => {
-    if (tab.key === 'policies') return canReadPolicies.value
+    if (tab.key === 'policies') return session.uiCan('time.leave', 'update') && canReadPolicies.value
+    if (tab.key === 'types') return session.uiCan('time.leave', 'update') && canManageTypes.value
     return tab.capability === undefined || session.can(tab.capability)
   }),
 )
@@ -300,204 +301,206 @@ function sectionLabel(key: string): string {
 </script>
 
 <template>
-  <div class="leave-workspace" data-page="leave">
-    <header class="leave-workspace__header">
-      <div>
-        <p class="leave-workspace__breadcrumb">假勤管理</p>
-        <h1 class="leave-workspace__title">请假与假期余额</h1>
-        <p class="leave-workspace__description">
-          配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。
-        </p>
-      </div>
-      <div class="leave-workspace__header-actions">
-        <el-button
-          v-if="canRequest && activeTypes.length > 0 && hasEmployment"
-          type="primary"
-          data-testid="open-leave-request"
-          @click="openSelfDrawer"
-        >
-          申请请假
-        </el-button>
-        <el-button
-          v-if="canOnBehalf && activeTypes.length > 0"
-          type="primary"
-          data-testid="open-leave-on-behalf"
-          :disabled="selectedEmploymentId === null"
-          @click="openManagementDrawer"
-        >
-          为员工登记请假
-        </el-button>
-        <el-button :disabled="loading" @click="load">刷新</el-button>
-      </div>
-    </header>
-
-    <nav class="leave-workspace__tabs" role="tablist" aria-label="请假工作区页签">
-      <el-button
-        v-for="tab in visibleTabs"
-        :key="tab.key"
-        size="small"
-        role="tab"
-        class="leave-workspace__tab"
-        :class="{ 'leave-workspace__tab--active': activeTab === tab.key }"
-        :type="activeTab === tab.key ? 'primary' : 'default'"
-        :plain="activeTab !== tab.key"
-        :aria-selected="activeTab === tab.key"
-        :data-testid="`leave-tab-${tab.key}`"
-        @click="selectTab(tab.key)"
-      >
-        {{ tab.label }}
-      </el-button>
-    </nav>
-
-    <p v-if="actionMessage" class="leave-workspace__success" role="status" data-testid="leave-success">
-      {{ actionMessage }}
-    </p>
-
-    <section v-if="pageState === 'forbidden'" class="state-panel empty-state" role="status">
-      <div class="state-panel__mark" aria-hidden="true">—</div>
-      <div class="state-panel__content">
-        <h2 class="state-panel__title">无权查看请假</h2>
-        <p class="state-panel__body">当前账号没有请假查看权限。请通过角色授权申请后重试。</p>
-      </div>
-    </section>
-
-    <ErrorState
-      v-else-if="pageState === 'error'"
-      title="请假工作台暂时无法加载"
-      :description="pageError"
-      :code="pageErrorDetails.code"
-      :request-id="pageErrorDetails.requestId"
-      @retry="load"
-    />
-
-    <LoadingState v-else-if="pageState === 'loading'" :rows="6" label="正在加载请假工作台" />
-
-    <section v-else-if="pageState === 'unconfigured'" class="leave-workspace__state" role="status" data-testid="leave-unconfigured">
-      <h2>尚未配置假期类型</h2>
-      <p>管理员需先在“假期类型”和“假期规则”中完成配置，员工才可以选择假别发起申请。</p>
-      <el-button v-if="canManageTypes" type="primary" @click="selectTab('types')">前往假期类型</el-button>
-    </section>
-
-    <template v-else>
-      <div v-if="partialSections.length > 0" class="leave-workspace__partial" role="status" data-testid="leave-partial">
-        部分数据暂时无法加载：{{ partialSections.map(sectionLabel).join('、') }}。其余模块仍按服务端返回结果展示。
-      </div>
-
-      <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
-        <SearchPanel
-          v-if="hasManagedSubject"
-          :model-value="subjectSearchDraft"
-          :defaults="defaultSubjectSearch"
-          :loading="loading"
-          submit-test-id="leave-subject-submit"
-          reset-test-id="leave-subject-reset"
-          data-testid="leave-subject-search"
-          @query="applySubjectSearch"
-          @reset="applySubjectSearch"
-        >
-          <SearchField label="申请员工" prop="employmentId">
-            <EmployeePicker
-              v-model="subjectSearchDraft.employmentId"
-              :as-of="subjectPickerDate"
-              data-testid="leave-on-behalf-subject"
-              label="选择员工"
-            />
-          </SearchField>
+  <UiPermissionGate permission-key="time.leave" operation="read">
+    <div class="leave-workspace" data-page="leave">
+      <header class="leave-workspace__header">
+        <div>
+          <p class="leave-workspace__breadcrumb">假勤管理</p>
+          <h1 class="leave-workspace__title">请假与假期余额</h1>
+          <p class="leave-workspace__description">
+            配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。
+          </p>
+        </div>
+        <div class="leave-workspace__header-actions">
           <el-button
+            v-if="session.uiCan('time.leave', 'create') && canRequest && activeTypes.length > 0 && hasEmployment"
             type="primary"
-            :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
-            data-testid="leave-on-behalf-open"
-            @click="openOnBehalfDrawer"
+            data-testid="open-leave-request"
+            @click="openSelfDrawer"
+          >
+            申请请假
+          </el-button>
+          <el-button
+            v-if="session.uiCan('time.leave', 'create') && canOnBehalf && activeTypes.length > 0"
+            type="primary"
+            data-testid="open-leave-on-behalf"
+            :disabled="selectedEmploymentId === null"
+            @click="openManagementDrawer"
           >
             为员工登记请假
           </el-button>
-        </SearchPanel>
-        <p class="leave-workspace__hint">
-          台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。
-        </p>
-        <section class="leave-workspace__meta" aria-label="请假数据业务日期">
-          <span data-testid="leave-as-of">余额截至：{{ asOfLabel }}</span>
-          <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
-          <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
+          <el-button :disabled="loading" @click="load">刷新</el-button>
+        </div>
+      </header>
+
+      <nav class="leave-workspace__tabs" role="tablist" aria-label="请假工作区页签">
+        <el-button
+          v-for="tab in visibleTabs"
+          :key="tab.key"
+          size="small"
+          role="tab"
+          class="leave-workspace__tab"
+          :class="{ 'leave-workspace__tab--active': activeTab === tab.key }"
+          :type="activeTab === tab.key ? 'primary' : 'default'"
+          :plain="activeTab !== tab.key"
+          :aria-selected="activeTab === tab.key"
+          :data-testid="`leave-tab-${tab.key}`"
+          @click="selectTab(tab.key)"
+        >
+          {{ tab.label }}
+        </el-button>
+      </nav>
+
+      <p v-if="actionMessage" class="leave-workspace__success" role="status" data-testid="leave-success">
+        {{ actionMessage }}
+      </p>
+
+      <section v-if="pageState === 'forbidden'" class="state-panel empty-state" role="status">
+        <div class="state-panel__mark" aria-hidden="true">—</div>
+        <div class="state-panel__content">
+          <h2 class="state-panel__title">无权查看请假</h2>
+          <p class="state-panel__body">当前账号没有请假查看权限。请通过角色授权申请后重试。</p>
+        </div>
+      </section>
+
+      <ErrorState
+        v-else-if="pageState === 'error'"
+        title="请假工作台暂时无法加载"
+        :description="pageError"
+        :code="pageErrorDetails.code"
+        :request-id="pageErrorDetails.requestId"
+        @retry="load"
+      />
+
+      <LoadingState v-else-if="pageState === 'loading'" :rows="6" label="正在加载请假工作台" />
+
+      <section v-else-if="pageState === 'unconfigured'" class="leave-workspace__state" role="status" data-testid="leave-unconfigured">
+        <h2>尚未配置假期类型</h2>
+        <p>管理员需先在“假期类型”和“假期规则”中完成配置，员工才可以选择假别发起申请。</p>
+        <el-button v-if="canManageTypes" type="primary" @click="selectTab('types')">前往假期类型</el-button>
+      </section>
+
+      <template v-else>
+        <div v-if="partialSections.length > 0" class="leave-workspace__partial" role="status" data-testid="leave-partial">
+          部分数据暂时无法加载：{{ partialSections.map(sectionLabel).join('、') }}。其余模块仍按服务端返回结果展示。
+        </div>
+
+        <section v-show="activeTab === 'requests'" role="tabpanel" aria-label="请假台账" class="leave-workspace__panel">
+          <SearchPanel
+            v-if="hasManagedSubject"
+            :model-value="subjectSearchDraft"
+            :defaults="defaultSubjectSearch"
+            :loading="loading"
+            submit-test-id="leave-subject-submit"
+            reset-test-id="leave-subject-reset"
+            data-testid="leave-subject-search"
+            @query="applySubjectSearch"
+            @reset="applySubjectSearch"
+          >
+            <SearchField label="申请员工" prop="employmentId">
+              <EmployeePicker
+                v-model="subjectSearchDraft.employmentId"
+                :as-of="subjectPickerDate"
+                data-testid="leave-on-behalf-subject"
+                label="选择员工"
+              />
+            </SearchField>
+            <el-button
+              type="primary"
+              :disabled="onBehalfSubjectValue() === null || activeTypes.length === 0"
+              data-testid="leave-on-behalf-open"
+              @click="openOnBehalfDrawer"
+            >
+              为员工登记请假
+            </el-button>
+          </SearchPanel>
+          <p class="leave-workspace__hint">
+            台账按服务端授权范围读取；选择员工可进一步缩小范围。操作者与申请员工分别记录，审批仍由独立工作流完成。
+          </p>
+          <section class="leave-workspace__meta" aria-label="请假数据业务日期">
+            <span data-testid="leave-as-of">余额截至：{{ asOfLabel }}</span>
+            <span v-if="balanceSummary">摘要：{{ balanceSummary }}</span>
+            <span>业务日期由服务端公司时区计算，页面不读取浏览器“今天”。</span>
+          </section>
+          <EmptyState
+            v-if="mineEmpty"
+            title="暂无请假数据"
+            description="服务端未返回当前授权范围的请假台账。可调整员工筛选或联系人力资源确认配置。"
+          />
+          <template v-else>
+            <LeaveBalanceCards v-if="selectedEmploymentId !== null || (!hasManagedSubject && hasEmployment)" :balances="balances" :loading="loading" />
+            <div class="leave-workspace__split">
+              <LeaveRequestList
+                :requests="requests"
+                :types="types"
+                :balances="balances"
+                :can-cancel="session.uiCan('time.leave', 'delete') && canCancel"
+                :can-revoke="false"
+                :can-admin-revoke="session.uiCan('time.leave', 'delete') && canAdmin"
+                :can-on-behalf="canOnBehalf"
+                title="请假台账"
+                show-employee
+                @cancel="onCancelled($event, false)"
+                @revoke="onCancelled($event, true)"
+              />
+              <LeaveLedgerPanel v-if="canReadLedger && selectedEmploymentId !== null" :balances="balances" />
+            </div>
+          </template>
         </section>
-        <EmptyState
-          v-if="mineEmpty"
-          title="暂无请假数据"
-          description="服务端未返回当前授权范围的请假台账。可调整员工筛选或联系人力资源确认配置。"
-        />
-        <template v-else>
-          <LeaveBalanceCards v-if="selectedEmploymentId !== null || (!hasManagedSubject && hasEmployment)" :balances="balances" :loading="loading" />
-          <div class="leave-workspace__split">
-            <LeaveRequestList
-              :requests="requests"
-              :types="types"
-              :balances="balances"
-              :can-cancel="canCancel"
-              :can-revoke="false"
-              :can-admin-revoke="canAdmin"
-              :can-on-behalf="canOnBehalf"
-              title="请假台账"
-              show-employee
-              @cancel="onCancelled($event, false)"
-              @revoke="onCancelled($event, true)"
-            />
-            <LeaveLedgerPanel v-if="canReadLedger && selectedEmploymentId !== null" :balances="balances" />
-          </div>
-        </template>
-      </section>
 
 
-      <section v-show="activeTab === 'types'" role="tabpanel" aria-label="假期类型" class="leave-workspace__panel">
-        <LeaveTypesPanel
-          :types="types"
-          :loading="loading"
-          :can-manage="canManageTypes"
-          :error="partialSections.includes('types') ? '假期类型暂时无法加载。' : ''"
-          @refresh="load"
-          @saved="actionMessage = $event"
-        />
-      </section>
+        <section v-show="activeTab === 'types'" role="tabpanel" aria-label="假期类型" class="leave-workspace__panel">
+          <LeaveTypesPanel
+            :types="types"
+            :loading="loading"
+            :can-manage="session.uiCan('time.leave', 'update') && canManageTypes"
+            :error="partialSections.includes('types') ? '假期类型暂时无法加载。' : ''"
+            @refresh="load"
+            @saved="actionMessage = $event"
+          />
+        </section>
 
-      <section v-show="activeTab === 'policies'" role="tabpanel" aria-label="假期规则" class="leave-workspace__panel">
-        <LeavePoliciesPanel
-          :policies="policies"
-          :types="types"
-          :loading="loading"
-          :can-manage="canManagePolicies"
-          :error="partialSections.includes('policies') ? '假期规则暂时无法加载。' : ''"
-          @refresh="load"
-          @saved="actionMessage = $event"
-        />
-      </section>
+        <section v-show="activeTab === 'policies'" role="tabpanel" aria-label="假期规则" class="leave-workspace__panel">
+          <LeavePoliciesPanel
+            :policies="policies"
+            :types="types"
+            :loading="loading"
+            :can-manage="session.uiCan('time.leave', 'update') && canManagePolicies"
+            :error="partialSections.includes('policies') ? '假期规则暂时无法加载。' : ''"
+            @refresh="load"
+            @saved="actionMessage = $event"
+          />
+        </section>
 
-      <section v-show="activeTab === 'balances'" role="tabpanel" aria-label="假期余额" class="leave-workspace__panel">
-        <LeaveBalancePanel :types="types" :balances="balances" :can-read-ledger="canReadLedger" />
-      </section>
+        <section v-show="activeTab === 'balances'" role="tabpanel" aria-label="假期余额" class="leave-workspace__panel">
+          <LeaveBalancePanel :types="types" :balances="balances" :can-read-ledger="canReadLedger" />
+        </section>
 
-      <section v-show="activeTab === 'calendar'" role="tabpanel" aria-label="假期日历" class="leave-workspace__panel">
-        <LeaveCalendarPanel :requests="requests" :types="types" />
-      </section>
+        <section v-show="activeTab === 'calendar'" role="tabpanel" aria-label="假期日历" class="leave-workspace__panel">
+          <LeaveCalendarPanel :requests="requests" :types="types" />
+        </section>
 
-      <section v-show="activeTab === 'reports'" role="tabpanel" aria-label="假期汇总" class="leave-workspace__panel">
-        <LeaveBalancePanel
-          :types="types"
-          :balances="balances"
-          :can-read-ledger="canReadLedger"
-          initial-mode="summary"
-        />
-      </section>
-    </template>
+        <section v-show="activeTab === 'reports'" role="tabpanel" aria-label="假期汇总" class="leave-workspace__panel">
+          <LeaveBalancePanel
+            :types="types"
+            :balances="balances"
+            :can-read-ledger="canReadLedger"
+            initial-mode="summary"
+          />
+        </section>
+      </template>
 
-    <LeaveRequestDrawer
-      v-model="drawerOpen"
-      :types="activeTypes"
-      :balances="drawerMode === 'on-behalf' ? balances : selfBalances"
-      :submit-enabled="drawerMode === 'on-behalf' ? canOnBehalf : canRequest"
-      :mode="drawerMode"
-      :subject-employment-id="drawerMode === 'on-behalf' ? onBehalfSubjectValue() : null"
-      @submitted="onSubmitted"
-    />
-  </div>
+      <LeaveRequestDrawer
+        v-model="drawerOpen"
+        :types="activeTypes"
+        :balances="drawerMode === 'on-behalf' ? balances : selfBalances"
+        :submit-enabled="drawerMode === 'on-behalf' ? canOnBehalf : canRequest"
+        :mode="drawerMode"
+        :subject-employment-id="drawerMode === 'on-behalf' ? onBehalfSubjectValue() : null"
+        @submitted="onSubmitted"
+      />
+    </div>
+  </UiPermissionGate>
 </template>
 
 <style scoped>
