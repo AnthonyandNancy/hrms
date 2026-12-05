@@ -256,24 +256,40 @@ async function load(): Promise<void> {
     pageActions.value = normalisedActions
     const version = Number(pagePayload.catalog_version ?? actionPayload.catalog_version ?? 0)
     catalogVersion.value = Number.isSafeInteger(version) && version >= 0 ? version : 0
-    roleVersion.value = Number(detailPayload.version ?? props.roleVersion)
     const snapshotPages = detailPayload.page_codes
     const snapshotUi = detailPayload.ui_permissions
+    const snapshotGrants = detailPayload.grants
+    const validGrant = (value: unknown): value is PlatformRow => {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+      const grant = value as PlatformRow
+      if (typeof grant.capability !== 'string' || grant.capability.trim() === ''
+        || typeof grant.anchor_type !== 'string' || !['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN', 'COMPANY'].includes(grant.anchor_type)
+        || typeof grant.anchor_mode !== 'string' || !['FIXED', 'BINDING'].includes(grant.anchor_mode)
+        || typeof grant.anchor_key !== 'string' || grant.anchor_key.trim() === ''
+        || typeof grant.field_profile !== 'string' || !Object.values(DISPLAY_CODES.fieldProfile).includes(grant.field_profile as typeof DISPLAY_CODES.fieldProfile[keyof typeof DISPLAY_CODES.fieldProfile])) return false
+      if (grant.anchor_mode === 'BINDING') return anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id === null && grant.anchor_key !== '0'
+      return anchorsRequiringId.has(grant.anchor_type)
+        ? Number.isSafeInteger(grant.anchor_id) && Number(grant.anchor_id) > 0 && grant.anchor_key === String(grant.anchor_id)
+        : grant.anchor_id === null && grant.anchor_key === '0'
+    }
     const validCode = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
     const validUiSelection = (value: unknown): value is RoleUiSelection => {
       if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
       const entry = value as PlatformRow
       return validCode(entry.permission_key) && Array.isArray(entry.operations) && entry.operations.length > 0 && entry.operations.every(validCode)
     }
-    authorizationSnapshotReady.value = Array.isArray(snapshotPages) && snapshotPages.every(validCode)
+    authorizationSnapshotReady.value = Number.isSafeInteger(detailPayload.version) && Number(detailPayload.version) >= 1
+      && Array.isArray(snapshotGrants) && snapshotGrants.every(validGrant)
+      && Array.isArray(snapshotPages) && snapshotPages.every(validCode)
       && Array.isArray(snapshotUi) && snapshotUi.every(validUiSelection)
       && Number.isSafeInteger(detailPayload.catalog_version) && detailPayload.catalog_version === catalogVersion.value
       && Number.isSafeInteger(pagePayload.catalog_version) && pagePayload.catalog_version === catalogVersion.value
       && Number.isSafeInteger(actionPayload.catalog_version) && actionPayload.catalog_version === catalogVersion.value
-    if (!authorizationSnapshotReady.value || !Array.isArray(snapshotPages) || !Array.isArray(snapshotUi)) {
+    if (!authorizationSnapshotReady.value || !Array.isArray(snapshotPages) || !Array.isArray(snapshotUi) || !Array.isArray(snapshotGrants)) {
       throw new Error('角色授权快照不完整或目录版本不一致，请重新读取后再保存。')
     }
-    const sourceGrants = rowsFrom(detail, 'grants').map(normaliseGrant).filter((row): row is RoleAuthorizationDraftGrant => row !== null)
+    roleVersion.value = Number(detailPayload.version)
+    const sourceGrants = (snapshotGrants as PlatformRow[]).map(normaliseGrant) as RoleAuthorizationDraftGrant[]
     grants.value = sourceGrants
     setExplicitPageCodes(snapshotPages as string[])
     uiPermissions.value = (snapshotUi as RoleUiSelection[]).map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations] }))

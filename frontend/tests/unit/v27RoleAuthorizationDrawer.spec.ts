@@ -395,6 +395,18 @@ describe('Step 13 authorization drawer', () => {
     ['mixed capability catalog', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [], grants: [] }],
     ['empty UI operations', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [{ permission_key: 'people.employee', operations: [] }], grants: [] }],
     ['missing capability catalog version', { version: 7, catalog_version: 12, pages: [], page_codes: [], ui_permissions: [], grants: [] }],
+    ['missing role version', { catalog_version: 12, page_codes: [], ui_permissions: [], grants: [] }],
+    ['string role version', { version: '7', catalog_version: 12, page_codes: [], ui_permissions: [], grants: [] }],
+    ['noninteger role version', { version: 7.5, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [] }],
+    ['missing grants', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [] }],
+    ['nonarray grants', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: {} }],
+    ['malformed grant alongside a valid grant', { version: 7, catalog_version: 12, page_codes: ['hr-employees'], ui_permissions: [], grants: [grants[0], { ...grants[1], capability: null }] }],
+    ['grant without anchor type', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [{ capability, anchor_mode: 'FIXED', anchor_key: '21', anchor_id: 21, field_profile: 'P1_INTERNAL' }] }],
+    ['grant with invalid anchor mode', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [{ ...grants[0], anchor_mode: 'UNKNOWN' }] }],
+    ['grant with array anchor mode', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [grants[0], { ...grants[1], anchor_mode: ['BINDING'] }] }],
+    ['grant with noninteger anchor id', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [{ ...grants[0], anchor_id: 21.5 }] }],
+    ['grant with mismatched fixed identity', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [{ ...grants[0], anchor_key: '35' }] }],
+    ['grant without field profile', { version: 7, catalog_version: 12, page_codes: [], ui_permissions: [], grants: [{ capability, anchor_type: 'ORG_UNIT', anchor_mode: 'FIXED', anchor_key: '21', anchor_id: 21 }] }],
   ])('does not enable saving for %s authorization snapshots', async (_label, snapshot) => {
     resource.get.mockImplementation(async (path: string) => {
       if (path === '/v1/roles/CUSTOM_HR/authorization') return snapshot
