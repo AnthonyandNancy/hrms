@@ -217,14 +217,14 @@ final class DatabaseMigrationTarget implements DatabaseMigrationTargetPort
         $now = CarbonImmutable::now('UTC');
         $mappedId = isset($data['mapped_org_id']) && is_int($data['mapped_org_id']) ? $data['mapped_org_id'] : null;
         $existing = DB::table('org_units')->where('code', $data['code'])->first();
-        $parentId = $this->organizationId((string) ($data['parent_code'] ?? ''));
 
         // The demo fixture's synthetic COMPANY root must reuse the installer's
-        // single company root. When Organization has already seeded that root
-        // under ORG-HQ, this row is identical and must not be inserted again.
-        if ($existing === null
-            && (string) $data['type'] === 'COMPANY'
-            && ($data['parent_code'] ?? null) === null) {
+        // single company root. A fresh install creates `<COMPANY_CODE>-HQ`;
+        // only a standalone rehearsal with no installed root may create the
+        // fixture's ORG-HQ row. Resolve this before the code lookup so a new
+        // ORG-HQ fixture row can never become a second company root.
+        if ((string) $data['type'] === 'COMPANY'
+            && trim((string) ($data['parent_code'] ?? '')) === '') {
             $companyRoot = DB::table('org_units')
                 ->where('type', 'COMPANY')
                 ->whereNull('parent_id')
@@ -232,9 +232,17 @@ final class DatabaseMigrationTarget implements DatabaseMigrationTargetPort
                 ->first();
 
             if ($companyRoot instanceof stdClass) {
+                $existing = DB::table('org_units')->where('code', $data['code'])->first();
+
+                if ($existing instanceof stdClass) {
+                    return new TargetWriteResult((int) $existing->id, TargetWriteResult::SKIPPED, true);
+                }
+
                 return new TargetWriteResult((int) $companyRoot->id, TargetWriteResult::SKIPPED, true);
             }
         }
+
+        $parentId = $this->organizationId((string) ($data['parent_code'] ?? ''));
 
         $attributes = [
             'parent_id' => $parentId,

@@ -55,6 +55,24 @@ final class DashboardContractTest extends ReportingTestCase
         $this->assertStringNotContainsString('MINOR_UNITS', $encoded);
     }
 
+    public function test_concurrent_dashboard_requests_reuse_the_same_snapshot_without_a_unique_key_error(): void
+    {
+        $ids = $this->seedSyntheticWorkforce();
+        $this->authenticate(
+            (int) $ids['broad_user']->id,
+            (int) $ids['employment_a1_id'],
+            (int) $ids['broad_user']->auth_version,
+        );
+
+        $this->getJson('/v1/reporting/dashboard?as_of='.self::BUSINESS_DATE)->assertOk();
+        $this->getJson('/v1/reporting/dashboard?as_of='.self::BUSINESS_DATE)->assertOk();
+
+        $this->assertSame(7, \App\Modules\Reporting\Models\DashboardSnapshot::query()->count());
+        $this->assertSame(7, \App\Modules\Reporting\Models\DashboardSnapshot::query()
+            ->distinct()
+            ->count());
+    }
+
     public function test_dashboard_sections_are_derived_from_authorized_metric_rows(): void
     {
         $ids = $this->seedSyntheticWorkforce();

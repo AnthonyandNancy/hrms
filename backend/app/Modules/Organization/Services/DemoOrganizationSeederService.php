@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Organization\Services;
 
 use App\Modules\Organization\Contracts\DemoOrganizationSeeder;
+use App\Modules\Organization\Models\CompanyProfile;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Organization\Models\OrgUnitClosure;
 use App\Shared\Time\Clock;
@@ -27,7 +28,9 @@ final class DemoOrganizationSeederService implements DemoOrganizationSeeder
             ->first();
 
         if ($root === null) {
-            $root = $this->orgUnit('ORG-HQ', null, '演示总公司', 'COMPANY');
+            $profile = CompanyProfile::query()->orderBy('id')->first();
+            $rootCode = $profile instanceof CompanyProfile ? 'FACTORYHR-HQ' : 'ORG-HQ';
+            $root = $this->orgUnit($rootCode, null, '演示总公司', 'COMPANY');
         }
 
         $ids['root'] = (int) $root->id;
@@ -58,7 +61,7 @@ final class DemoOrganizationSeederService implements DemoOrganizationSeeder
         );
 
         if (! $unit->wasRecentlyCreated
-            && (int) $unit->parent_id === (int) ($parent?->id ?? 0)
+            && (int) $unit->parent_id === (int) ($parent->id ?? 0)
             && (string) $unit->name !== $name) {
             $unit->forceFill(['name' => $name])->save();
         }
@@ -107,3 +110,4 @@ final class DemoOrganizationSeederService implements DemoOrganizationSeeder
         return $unit;
     }
 }
+

@@ -9,7 +9,6 @@ use App\Modules\IAM\Contracts\Principal;
 use App\Modules\Reporting\Models\DashboardSnapshot;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Time\Clock;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Dashboard snapshots are rebuildable Reporting projections. Business labels,
@@ -316,26 +315,32 @@ final class DashboardService
             'status' => $result['status'],
         ], JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($result, $scopeHash, $sourceHash): DashboardSnapshot {
-            $snapshot = DashboardSnapshot::query()->firstOrNew([
-                'metric_code' => $result['metric'],
-                'as_of' => $result['asOf'],
-                'scope_hash' => $scopeHash,
-            ]);
+        $now = $this->clock->now();
+        $attributes = [
+            'metric_code' => $result['metric'],
+            'as_of' => $result['asOf'],
+            'scope_hash' => $scopeHash,
+        ];
+        $values = [
+            'value' => $result['total'],
+            'unit' => $result['unit'],
+            'status' => $result['status'],
+            'reason' => $result['reason'],
+            'source_hash' => $sourceHash,
+            'payload_json' => json_encode(['item_ids' => array_map(static fn (array $item): string => (string) $item['id'], $result['items'])], JSON_THROW_ON_ERROR),
+            'computed_at' => $now,
+        ];
 
-            if (! $snapshot->exists || $snapshot->source_hash !== $sourceHash) {
-                $snapshot->fill([
-                    'value' => $result['total'],
-                    'unit' => $result['unit'],
-                    'status' => $result['status'],
-                    'reason' => $result['reason'],
-                    'source_hash' => $sourceHash,
-                    'payload_json' => ['item_ids' => array_map(static fn (array $item): string => (string) $item['id'], $result['items'])],
-                    'computed_at' => $this->clock->now(),
-                ])->save();
-            }
+        // MySQL's unique key makes firstOrNew + save race-prone when the
+        // dashboard fires parallel requests. Insert atomically, then update
+        // only when the source fingerprint really changed.
+        DashboardSnapshot::query()->insertOrIgnore([...$attributes, ...$values, 'created_at' => $now, 'updated_at' => $now]);
 
-            return $snapshot;
-        });
+        DashboardSnapshot::query()
+            ->where($attributes)
+            ->where('source_hash', '!=', $sourceHash)
+            ->update($values);
+
+        return DashboardSnapshot::query()->where($attributes)->firstOrFail();
     }
 }

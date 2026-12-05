@@ -88,6 +88,31 @@ final class BindRoleCommandTest extends TestCase
         $this->assertSame(30, (int) $binding->valid_from->diffInDays($binding->valid_to));
     }
 
+    public function test_super_admin_binding_stays_idempotent_after_the_authorization_version_changes(): void
+    {
+        $user = User::factory()->create(['auth_version' => 1]);
+        $arguments = ['--user' => (int) $user->id, '--role' => 'SUPER_ADMIN'];
+
+        $this->artisan('iam:bind-role', $arguments)->assertExitCode(0);
+        $versionAfterFirst = (int) $user->fresh()->auth_version;
+        $this->artisan('iam:bind-role', $arguments)->assertExitCode(0);
+
+        $this->assertSame($versionAfterFirst, (int) $user->fresh()->auth_version);
+        // Snapshot replay intentionally leaves the old generation as history.
+        // Only the row bound to the current auth_version counts as live.
+        $this->assertSame(1, UserRole::query()
+            ->where('user_id', (int) $user->id)
+            ->where('role_code', 'SUPER_ADMIN')
+            ->where('auth_version', $versionAfterFirst)
+            ->whereNull('revoked_at')
+            ->count());
+        $this->assertSame(1, AuthorityBinding::query()
+            ->where('principal_id', (int) $user->id)
+            ->where('capability_code', '*')
+            ->where('auth_version', $versionAfterFirst)
+            ->count());
+    }
+
     public function test_it_is_idempotent(): void
     {
         $user = User::factory()->create(['auth_version' => 1]);
