@@ -78,7 +78,7 @@ final class RolePageAssignmentCatalog
      * method never manufactures a definition that the current publication has
      * not activated, so a newly DRAFT page cannot produce a foreign-key error.
      *
-     * @return array<string, list<array{permission_key: string, operations: list<string>}>>
+     * @return list<array{permission_key: string, operations: list<string>}>
      */
     public function uiPermissionsForRole(string $code): array
     {
@@ -232,7 +232,7 @@ final class RolePageAssignmentCatalog
 
     /**
      * @param  list<IamUiPermission>  $definitions
-     * @return array<string, list<array{permission_key: string, operations: list<string>}>>
+     * @return list<array{permission_key: string, operations: list<string>}>
      */
     private function groupedUiRows(array $definitions): array
     {
@@ -253,6 +253,7 @@ final class RolePageAssignmentCatalog
 
         return $rows;
     }
+
     /**
      * @return list<string>
      */

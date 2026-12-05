@@ -8,9 +8,9 @@ use App\Modules\IAM\Authorization\RolePageAssignmentCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\Role;
-use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RolePageService;
 use App\Shared\Authorization\AnchorType;
@@ -53,6 +53,7 @@ final class SeedRolePresetsCommand extends Command
         $publicationLock = app(CatalogPublicationLock::class);
 
         $publicationLock->run(fn (): mixed => DB::transaction(function () use (
+            $publicationLock,
             $now,
             $activePageCodes,
             $activePageSet,
@@ -62,7 +63,8 @@ final class SeedRolePresetsCommand extends Command
             &$skipped,
             &$pageGrants,
             &$uiGrants,
-        ): void {
+        ): int {
+            $publicationLock->lockRevisionWriter();
             foreach (RoleTemplateCatalog::templates() as $template) {
                 if ($template->code === 'EMPLOYEE') {
                     continue;
@@ -122,6 +124,7 @@ final class SeedRolePresetsCommand extends Command
                     }
 
                     $uiGrants += $this->ensureUiPreset($roleAssignments->uiPermissionsForRole($template->code), $template->code, $now);
+
                     continue;
                 }
 
@@ -181,6 +184,8 @@ final class SeedRolePresetsCommand extends Command
 
                 $uiGrants += $this->ensureUiPreset($roleAssignments->uiPermissionsForRole($template->code), $template->code, $now);
             }
+
+            return self::SUCCESS;
         }));
 
         $this->info(sprintf(
@@ -196,7 +201,7 @@ final class SeedRolePresetsCommand extends Command
     }
 
     /**
-     * @param list<array{permission_key: string, operations: list<string>}> $permissions
+     * @param  list<array{permission_key: string, operations: list<string>}>  $permissions
      */
     private function ensureUiPreset(array $permissions, string $roleCode, \DateTimeInterface $now): int
     {
@@ -210,7 +215,9 @@ final class SeedRolePresetsCommand extends Command
                 ], [
                     'created_at' => $now,
                 ]);
-                if ($row->wasRecentlyCreated) $created++;
+                if ($row->wasRecentlyCreated) {
+                    $created++;
+                }
             }
         }
 

@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
+import FormDialog from '@/shared/ui/FormDialog.vue'
 import { requestIdFromError } from '@/utils/renderErrors'
 
 type BindingParameter = { key: string; anchor_type: 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'; anchor_id: number | null; assigned_case?: true }
@@ -449,14 +450,14 @@ async function confirmSodRisk(): Promise<void> {
       <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="bindingSnapshotKey(item)" data-testid="role-binding-history-row">{{ roleLabel(item.role_code, item.role_name) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
-    <el-dialog v-model="sodConfirmationOpen" title="确认职责分离风险" width="min(640px, calc(100vw - 32px))" append-to-body data-testid="user-role-sod-confirmation">
+    <FormDialog v-model="sodConfirmationOpen" title="确认职责分离风险" size="md" data-testid="user-role-sod-confirmation">
       <p>本次角色分配会形成职责分离风险。确认后将按你刚提交的同一份草稿继续保存，不会扩大其他权限。</p>
       <ul><li v-for="(risk, index) in sodRisks" :key="index">{{ riskLabel(risk) }}</li></ul>
       <template #footer>
         <el-button :disabled="submitting" @click="sodConfirmationOpen = false">取消</el-button>
         <el-button type="danger" :loading="submitting" data-testid="confirm-user-role-sod" @click="confirmSodRisk">确认风险并保存</el-button>
       </template>
-    </el-dialog>
+    </FormDialog>
   </FormDrawer>
 </template>
 

@@ -100,7 +100,6 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
         $this->assertSame(0, DB::table('users')->count());
     }
 
-
     public function test_seed_role_presets_repairs_a_partial_super_admin_ui_baseline_without_duplicates(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic partial super-admin baseline'])->assertExitCode(0);

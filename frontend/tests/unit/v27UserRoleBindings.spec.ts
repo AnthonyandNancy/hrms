@@ -31,6 +31,7 @@ function makePickerStub(name: string) {
 const pickerStub = makePickerStub('DepartmentPicker')
 const casePickerStub = makePickerStub('CasePicker')
 const payrollPickerStub = makePickerStub('PayrollRunPicker')
+
 // eslint-disable-next-line vue/one-component-per-file -- overlay slot harness
 const Drawer = defineComponent({
   name: 'FormDrawer',
@@ -46,11 +47,20 @@ const Drawer = defineComponent({
     ]) : null
   },
 })
+// eslint-disable-next-line vue/one-component-per-file -- shared dialog harness
+const Dialog = defineComponent({
+  name: 'FormDialog',
+  props: { modelValue: Boolean, title: String },
+  emits: ['update:modelValue'],
+  setup(props, { slots }) {
+    return () => props.modelValue ? h('div', { 'data-testid': 'form-dialog' }, [h('h2', props.title), slots.default?.({}), slots.footer?.({})]) : null
+  },
+})
 function mountDrawer(userId = 12) {
   return mount(UserRoleDrawer, { props: {
     modelValue: true, userId, username: '合成员工',
     roleChoices: [{ code: 'HR', name: '人事专员', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE' }] }],
-  }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: true, PayrollRunPicker: true } } })
+  }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, FormDialog: Dialog, DepartmentPicker: pickerStub, CasePicker: true, PayrollRunPicker: true } } })
 }
 async function changeBindingDate(wrapper: ReturnType<typeof mountDrawer>, id: string, value: string) {
   const picker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((entry) => entry.vm.$attrs['data-testid'] === id)
@@ -498,12 +508,12 @@ describe('V2.7 role binding editor', () => {
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
 
-    const sosDialog = document.body.querySelector<HTMLElement>('[data-testid="user-role-sod-confirmation"]')
-    expect(sosDialog).not.toBeNull()
-    expect(sosDialog?.textContent).toContain('职责分离')
+    const sosDialog = wrapper.get('[data-testid="user-role-sod-confirmation"]')
+    expect(sosDialog.text()).toContain('职责分离')
     expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(false)
 
-    sosDialog?.querySelector<HTMLElement>('[data-testid="confirm-user-role-sod"]')?.click()
+
+    await sosDialog.get('[data-testid="confirm-user-role-sod"]').trigger('click')
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledTimes(2)
     const first = resourcePut.mock.calls[0]

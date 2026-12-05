@@ -1206,6 +1206,6 @@ return [
             'operation_label_zh' => '撤回事项',
             'responsibility_zh' => '管理审批模板、事项和效果重试',
             'sort_order' => 190,
-        ]
+        ],
     ],
 ];

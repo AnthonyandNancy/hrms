@@ -29,7 +29,9 @@ final class CapabilityCatalogCoverageTest extends TestCase
         $retired = ['notification.manage', 'reporting.report.create', 'time.travel.manage'];
 
         foreach (array_unique($matches[1]) as $code) {
-            if (in_array($code, $retired, true)) continue;
+            if (in_array($code, $retired, true)) {
+                continue;
+            }
             if (! $catalog->has($code)) {
                 $missing[] = $code;
             }

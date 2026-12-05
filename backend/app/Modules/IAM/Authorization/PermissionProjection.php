@@ -439,6 +439,7 @@ final class PermissionProjection
 
     /**
      * @param  list<array{code: string, name: string, valid_from: string, valid_to: string|null}>  $roles
+     * @param  list<array<string, mixed>>  $grants
      * @return list<array{permission_key: string, page_code: string, operations: list<string>}>
      */
     private function uiBusinessPermissions(array $roles, array $grants): array

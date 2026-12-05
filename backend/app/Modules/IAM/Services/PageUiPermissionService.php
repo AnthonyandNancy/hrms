@@ -13,14 +13,12 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
-use App\Shared\Time\Clock;
 use Illuminate\Support\Facades\DB;
 
 final class PageUiPermissionService
 {
     public function __construct(
         private readonly PageCatalogRepository $pages,
-        private readonly Clock $clock,
         private readonly CatalogPublicationLock $publicationLock,
         private readonly AuditRecorder $audit,
     ) {}
@@ -36,7 +34,7 @@ final class PageUiPermissionService
     }
 
     /**
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      * @return array{page_code: string, catalog_version: int, permissions: list<array<string, mixed>>}
      */
     public function replace(string $pageCode, array $data, int $expectedVersion, ?int $actorId): array

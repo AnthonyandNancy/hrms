@@ -5,7 +5,7 @@ declare(strict_types=1);
 // @generated. Do not edit by hand.
 
 return [
-    'registry_digest' => '2fe5f8f9d4682b4871136afb702244494f90832372d480649ee9913fa9f2402e',
+    'registry_digest' => 'aaa1d6cd975d4f0d3a4f7a77949bebb5842ae07a904935b76bbdfa62d6e55cdd',
     'pages' => [
         'account' => [
             'page_code' => 'account',
@@ -3347,7 +3347,7 @@ return [
         [
             'api' => 'GET /v1/system/pages/{pageCode}/ui-permissions',
             'capability_codes' => [
-                'iam.page.read',
+                'iam.permission.read',
             ],
         ],
         [

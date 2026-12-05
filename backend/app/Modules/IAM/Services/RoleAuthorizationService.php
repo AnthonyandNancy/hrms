@@ -44,6 +44,7 @@ final class RoleAuthorizationService
     /**
      * @param  list<mixed>  $pages
      * @param  list<array<string, mixed>>  $grants
+     * @param  list<array{permission_key: string, operations: list<string>}>|null  $uiPermissions
      * @return array{role: array<string, mixed>, pages: list<string>}
      */
     public function replace(
@@ -289,21 +290,26 @@ final class RoleAuthorizationService
      * @param  array<string, array<string, mixed>>  $pages
      * @param  list<array<string, mixed>>  $grants
      */
+    /**
+     * @param  array<string, array<string, mixed>>  $pages
+     * @param  list<array<string, mixed>>  $grants
+     * @param  list<array{permission_key: string, operations: list<string>}>  $uiPermissions
+     */
     private function assertPageReadsGranted(array $pages, array $grants, array $uiPermissions = []): void
     {
         $granted = array_fill_keys(array_map(
             static fn (array $grant): string => (string) $grant['capability'],
             $grants,
         ), true);
-        $uiPageCodes = array_fill_keys(array_map(
-            static fn (array $permission): string => (string) $permission['page_code'],
+        $uiPageCodes = array_fill_keys(
             IamUiPermission::query()
                 ->whereIn('permission_key', array_column($uiPermissions, 'permission_key'))
                 ->where('state', 'ACTIVE')
                 ->pluck('page_code')
                 ->map(static fn (mixed $code): string => (string) $code)
                 ->all(),
-        ), true);
+            true,
+        );
         $missing = [];
 
         foreach ($pages as $pageCode => $page) {
