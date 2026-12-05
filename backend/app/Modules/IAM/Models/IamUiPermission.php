@@ -20,6 +20,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $state
  * @property int $catalog_version
  * @property string $source_hash
+ * @property bool $configured
+ * @property bool $source_present
+ * @property string|null $label_zh_override
+ * @property string|null $operation_label_zh_override
+ * @property string|null $responsibility_zh_override
+ * @property int|null $sort_order_override
  */
 final class IamUiPermission extends Model
 {
@@ -29,14 +35,18 @@ final class IamUiPermission extends Model
     protected $fillable = [
         'permission_key', 'operation_key', 'page_code', 'kind', 'label_zh',
         'operation_label_zh', 'responsibility_zh', 'sort_order', 'state',
-        'catalog_version', 'source_hash',
+        'catalog_version', 'source_hash', 'configured', 'source_present', 'label_zh_override',
+        'operation_label_zh_override', 'responsibility_zh_override', 'sort_order_override',
     ];
 
     protected function casts(): array
     {
         return [
             'sort_order' => 'integer',
+            'sort_order_override' => 'integer',
             'catalog_version' => 'integer',
+            'configured' => 'boolean',
+            'source_present' => 'boolean',
         ];
     }
 

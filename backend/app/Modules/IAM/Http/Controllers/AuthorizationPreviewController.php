@@ -21,9 +21,11 @@ use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\PagePermissionService;
+use App\Modules\IAM\Services\PageUiPermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
 use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\ApiResponse;
+use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\Authorizer;
 use App\Shared\Authorization\BindingValidity;
@@ -61,6 +63,7 @@ final class AuthorizationPreviewController
         private readonly PageActionCatalog $pageActions,
         private readonly AdminProtectionGuard $adminProtection,
         private readonly UserRoleBindingService $roleBindings,
+        private readonly PageUiPermissionService $pageUiPermissions,
     ) {}
 
     public function preview(Request $request): JsonResponse
@@ -68,7 +71,7 @@ final class AuthorizationPreviewController
         $principal = $this->context->requirePrincipal();
         $rawRequest = $request->all();
         $data = $request->validate([
-            'change_type' => ['sometimes', 'nullable', 'string', Rule::in(['PAGE', 'PERMISSION', 'ROLE', 'USER', 'page', 'permission', 'role', 'user'])],
+            'change_type' => ['sometimes', 'nullable', 'string', Rule::in(['PAGE', 'PERMISSION', 'ROLE', 'USER', 'UI_PERMISSION', 'page', 'permission', 'role', 'user'])],
             'type' => ['sometimes', 'nullable', 'string'],
             'kind' => ['sometimes', 'nullable', 'string'],
             'target' => ['sometimes', 'nullable', 'array'],
@@ -96,9 +99,9 @@ final class AuthorizationPreviewController
         ]);
 
         $type = strtoupper((string) ($data['change_type'] ?? $data['type'] ?? $data['kind'] ?? ''));
-        if (! in_array($type, ['PAGE', 'PERMISSION', 'ROLE', 'USER'], true)) {
+        if (! in_array($type, ['PAGE', 'PERMISSION', 'ROLE', 'USER', 'UI_PERMISSION'], true)) {
             throw new ValidationException(
-                ['change_type' => ['change_type must be PAGE, PERMISSION, ROLE or USER.']],
+                ['change_type' => ['change_type must be PAGE, PERMISSION, ROLE, USER or UI_PERMISSION.']],
                 'The given data was invalid.',
                 ['reason' => 'PREVIEW_CHANGE_TYPE_INVALID'],
             );
@@ -138,6 +141,25 @@ final class AuthorizationPreviewController
         }
 
         $this->assertPreviewAuthorized($principal, $type, $data, $proposed);
+
+        if ($type === 'UI_PERMISSION') {
+            $uiData = $request->validate([
+                'catalog_version' => ['required', 'integer', 'min:0'],
+                'target' => ['required', 'array:page_code'],
+                'target.page_code' => ['required', 'string', 'max:160'],
+                'proposed' => ['required', 'array:permissions'],
+                'proposed.permissions' => ['present', 'array', 'max:256'],
+            ]);
+            $result = $this->pageUiPermissions->preview(
+                (string) $uiData['target']['page_code'], $uiData['proposed'], (int) $uiData['catalog_version'],
+                $this->authorizer->allows($principal, 'iam.role.read', new AnchorRef(AnchorType::COMPANY, null), $this->clock->now()->utc()->toDateString()),
+            );
+
+            return ApiResponse::ok([
+                'change_type' => $type, 'read_only' => true, 'writes_performed' => false,
+                'catalog_version' => (int) $uiData['catalog_version'], 'warnings' => [], ...$result,
+            ]);
+        }
 
         $catalogVersion = $this->catalogVersion();
         $blockers = [];
@@ -200,6 +222,8 @@ final class AuthorizationPreviewController
     ): void {
         $utcDate = $this->clock->now()->utc()->toDateString();
         $permitted = match ($type) {
+            'UI_PERMISSION' => $this->authorizer->allows($principal, 'iam.permission.read', new AnchorRef(AnchorType::COMPANY, null), $utcDate)
+                && $this->authorizer->allows($principal, 'iam.page.bind-permission', new AnchorRef(AnchorType::COMPANY, null), $utcDate),
             'PAGE' => $this->authorizer->permits($principal, 'iam.page.read', $utcDate)
                 && (! $this->hasPageRelationChange($data, $proposed)
                     || $this->authorizer->permits($principal, 'iam.permission.read', $utcDate)),

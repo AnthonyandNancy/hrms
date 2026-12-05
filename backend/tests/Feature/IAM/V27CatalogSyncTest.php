@@ -18,6 +18,7 @@ use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PagePermissionService;
+use App\Modules\Platform\Models\AuditEvent;
 use App\Modules\Platform\Models\MenuOverride;
 use App\Shared\Authorization\FieldProfile;
 use App\Shared\Exceptions\ConflictException;
@@ -1202,8 +1203,9 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame('org_unit', (string) $placeholder->anchor_key);
 
         $this->artisan('iam:sync-catalog', ['--reason' => 'template placeholders remain valid'])
-            ->expectsOutputToContain('Published catalog version 2')
+            ->expectsOutputToContain('Catalog unchanged at version 1; no database writes were made.')
             ->assertExitCode(0);
+        $this->assertSame(1, IamCatalogRevision::query()->count());
 
         $placeholder->refresh();
         $this->assertNull($placeholder->anchor_id);
@@ -1844,7 +1846,7 @@ final class V27CatalogSyncTest extends TestCase
         $roleVersionAfterRepair = (int) $roleAfter['version'];
         $roleUpdatedAtAfterRepair = (string) $roleAfter['updated_at'];
         $memberAuthVersionAfterRepair = (int) $member->fresh()->auth_version;
-        $auditCountAfterRepair = \App\Modules\Platform\Models\AuditEvent::query()
+        $auditCountAfterRepair = AuditEvent::query()
             ->where('action', 'iam.role.page_grant.repaired')
             ->count();
         $rolePagesAfterRepair = $pageCodesAfter;
@@ -1855,7 +1857,7 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($roleVersionAfterRepair, (int) $roleAfterSecondRun->version);
         $this->assertSame($roleUpdatedAtAfterRepair, $roleAfterSecondRun->updated_at?->toDateTimeString());
         $this->assertSame($memberAuthVersionAfterRepair, (int) $member->fresh()->auth_version);
-        $this->assertSame($auditCountAfterRepair, \App\Modules\Platform\Models\AuditEvent::query()
+        $this->assertSame($auditCountAfterRepair, AuditEvent::query()
             ->where('action', 'iam.role.page_grant.repaired')
             ->count());
         $this->assertSame($rolePagesAfterRepair, RolePage::query()
@@ -1879,7 +1881,7 @@ final class V27CatalogSyncTest extends TestCase
         $page = IamPage::query()->where('page_code', 'system-permissions')->sole();
         $page->forceFill(['state' => 'DRAFT'])->save();
         $roleVersion = (int) $role->version;
-        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+        $auditCount = AuditEvent::query()->count();
 
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
@@ -1889,7 +1891,7 @@ final class V27CatalogSyncTest extends TestCase
         ]);
         $this->assertSame('DRAFT', (string) $page->fresh()->state);
         $this->assertSame($roleVersion, (int) $role->fresh()->version);
-        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+        $this->assertSame($auditCount, AuditEvent::query()->count());
     }
 
     public function test_seed_role_presets_does_not_repair_a_suspended_system_admin(): void
@@ -1904,7 +1906,7 @@ final class V27CatalogSyncTest extends TestCase
             ->delete();
         $role->forceFill(['status' => 'SUSPENDED'])->save();
         $roleVersion = (int) $role->version;
-        $auditCount = \App\Modules\Platform\Models\AuditEvent::query()->count();
+        $auditCount = AuditEvent::query()->count();
 
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
@@ -1914,7 +1916,7 @@ final class V27CatalogSyncTest extends TestCase
         ]);
         $this->assertSame('SUSPENDED', (string) $role->fresh()->status);
         $this->assertSame($roleVersion, (int) $role->fresh()->version);
-        $this->assertSame($auditCount, \App\Modules\Platform\Models\AuditEvent::query()->count());
+        $this->assertSame($auditCount, AuditEvent::query()->count());
     }
 
     public function test_seed_role_presets_creates_only_missing_presets_and_is_idempotent(): void
@@ -2072,10 +2074,9 @@ final class V27CatalogSyncTest extends TestCase
         $this->assertSame($userRoleCount, UserRole::query()->where('user_id', (int) $admin->id)->count());
         $this->assertSame(1, IamCatalogRevision::query()->where('status', 'PUBLISHED')->count());
         $revisions = IamCatalogRevision::query()->orderBy('version')->get();
-        $this->assertCount(2, $revisions);
-        $this->assertSame([1, 2], $revisions->pluck('version')->map(static fn (mixed $version): int => (int) $version)->all());
-        $this->assertSame(['SUPERSEDED', 'PUBLISHED'], $revisions->pluck('status')->all());
-        $this->assertSame($revisions[0]->registry_digest, $revisions[1]->registry_digest);
+        $this->assertCount(1, $revisions);
+        $this->assertSame([1], $revisions->pluck('version')->map(static fn (mixed $version): int => (int) $version)->all());
+        $this->assertSame(['PUBLISHED'], $revisions->pluck('status')->all());
     }
 
     /**

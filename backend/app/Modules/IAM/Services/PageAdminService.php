@@ -682,8 +682,17 @@ final class PageAdminService
                 [
                     'role_grants' => (int) $result['role_grants'],
                     'authority_bindings' => (int) $result['authority_bindings'],
+                    'blockers' => $result['blockers'] ?? [],
                 ],
             );
+        }
+
+        if (($result['status'] ?? null) === 'unchanged') {
+            return [
+                'dry_run' => false,
+                'catalog_version' => (int) $result['version'],
+                'diff' => $result['diff'],
+            ];
         }
 
         if (($result['status'] ?? null) !== 'published') {

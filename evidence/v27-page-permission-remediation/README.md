@@ -86,6 +86,10 @@ session-projection evidence, and the post-fix `arch:test` rerun are **NOT RUN** 
 0. The full `gate:all`, full repository PHPUnit suite and full frontend unit suite are
 also **NOT RUN** as Task 0 closure checks. No Task 0 result is production evidence.
 
+## Task 2 implementation evidence
+
+The UI permission CRUD/publication, exact role revocation, source lifecycle and paused-selection fixes are recorded in [Task 2 evidence](task-2/README.md). Its affected verification is synthetic and separate from the required Task 7 real MySQL 8.4 / HTTP / browser acceptance.
+
 ## Task 0 scope and follow-up
 
 Task 0 only records the accepted ADR, UI rules and baseline. Tasks 1–7 remain to be

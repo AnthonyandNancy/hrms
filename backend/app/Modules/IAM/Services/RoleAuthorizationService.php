@@ -70,6 +70,7 @@ final class RoleAuthorizationService
             $uiPermissions,
             $replaceCapabilities,
         ): array {
+            $this->publicationLock->lockRevisionWriter();
             $this->assertCatalogVersion($catalogVersion);
             $role = Role::query()
                 ->whereKey($roleCode)
@@ -83,10 +84,10 @@ final class RoleAuthorizationService
             $this->roles->assertRoleMutable($role);
             $this->assertRoleVersion($role, $expectedVersion);
 
-            $validatedPages = $this->pages->validateAuthorizationPages($pages);
+            $validatedPages = $this->pages->validateAuthorizationPages($pages, $roleCode);
             $pageCodes = $validatedPages['page_codes'];
             $validatedGrants = $replaceCapabilities ? $this->roles->validateGrants($grants) : [];
-            $validatedUi = $this->pages->validateUiPermissions($uiPermissions, $catalogVersion);
+            $validatedUi = $this->pages->validateUiPermissions($uiPermissions, $catalogVersion, $roleCode);
 
             // The guard is the one anti-escalation evaluator. It compares the
             // requested anchors, profiles and validity against the actor's

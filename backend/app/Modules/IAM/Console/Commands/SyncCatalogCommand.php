@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
@@ -19,7 +20,8 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
-use App\Modules\IAM\Services\PageAdminService;
+use App\Modules\IAM\Services\PageUiPermissionService;
+use App\Modules\IAM\Services\RolePageService;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
@@ -120,6 +122,15 @@ final class SyncCatalogCommand extends Command
             return self::FAILURE;
         }
 
+        if (($result['status'] ?? null) === 'unchanged') {
+            $this->info(sprintf(
+                'Catalog unchanged at version %d; no database writes were made.',
+                $result['version'],
+            ));
+
+            return self::SUCCESS;
+        }
+
         $this->info(sprintf(
             'Published catalog version %d: %d capabilities, %d pages, %d directories, %d published nodes, %d actions; affected %d user(s), replayed %d user(s).',
             $result['version'],
@@ -214,6 +225,8 @@ final class SyncCatalogCommand extends Command
         $existingCapabilities = $plan['existingCapabilities'];
         $existingPages = $plan['existingPages'];
         $existingActions = $plan['existingActions'];
+        $existingUiPermissions = $plan['existingUiPermissions'];
+        $uiSourcePlan = $plan['uiSourcePlan'];
         $publicationPages = $plan['publicationPages'];
         $capabilityPlan = $plan['capabilityPlan'];
         $directories = $plan['directories'];
@@ -227,12 +240,29 @@ final class SyncCatalogCommand extends Command
 
         $reduction = $plan['reduction'];
 
-        if (($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== [])
+        $uiReduction = $uiSourcePlan['reduction'];
+        if ($uiReduction['blockers'] !== []) {
+            return [
+                'status' => 'blocked',
+                'role_grants' => count($reduction['role_grants']) + $uiReduction['role_grants'],
+                'authority_bindings' => count($reduction['authority_bindings']),
+                'blockers' => $uiReduction['blockers'],
+            ];
+        }
+        if (($reduction['role_grants'] !== [] || $reduction['authority_bindings'] !== [] || $uiReduction['role_grants'] > 0)
             && ! $acceptSecurityReduction) {
             return [
                 'status' => 'blocked',
-                'role_grants' => count($reduction['role_grants']),
+                'role_grants' => count($reduction['role_grants']) + $uiReduction['role_grants'],
                 'authority_bindings' => count($reduction['authority_bindings']),
+            ];
+        }
+
+        if ($this->planIsUnchanged($plan)) {
+            return [
+                'status' => 'unchanged',
+                'version' => $currentCatalogVersion,
+                'diff' => $this->canonicalDiff($plan, $reduction),
             ];
         }
 
@@ -529,9 +559,18 @@ final class SyncCatalogCommand extends Command
                 'updated_at' => $now,
             ]);
 
+        if ($uiReduction['pairs'] !== []) {
+            app(RolePageService::class)->revokeUiPermissionPairs(
+                $uiReduction['pairs'],
+                $uiReduction['impact_hash'],
+                $actorUserId,
+                $reason,
+            );
+        }
+
         $diff = $this->canonicalDiff($plan, $reduction, $replayed);
 
-        $this->publishUiPermissions($nextVersion, $now);
+        $this->publishUiPermissions($nextVersion, $now, $existingUiPermissions, $firstPublication, $uiSourcePlan);
 
         $revision = IamCatalogRevision::query()->create([
             'version' => $nextVersion,
@@ -580,52 +619,53 @@ final class SyncCatalogCommand extends Command
         ];
     }
 
-    private function publishUiPermissions(int $catalogVersion, \DateTimeInterface $now): void
-    {
+    /**
+     * @param  Collection<string, IamUiPermission>  $existingUiPermissions
+     * @param  array<string, mixed>  $uiSourcePlan
+     */
+    private function publishUiPermissions(
+        int $catalogVersion,
+        \DateTimeInterface $now,
+        Collection $existingUiPermissions,
+        bool $firstPublication,
+        array $uiSourcePlan,
+    ): void {
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
-        $rows = (array) ($compiled['rows'] ?? []);
-        $activePageCodes = array_fill_keys(
-            IamPage::query()
-                ->where('state', 'ACTIVE')
-                ->where('node_type', '!=', PageAdminService::TYPE_DIRECTORY)
-                ->pluck('page_code')
-                ->map(static fn (mixed $code): string => (string) $code)
-                ->all(),
-            true,
-        );
-        $keys = [];
-
-        foreach ($rows as $row) {
-            // The UI whitelist is published only with its owning business page.
-            // DRAFT/new catalog pages are not bindable until an operator publishes them.
-            if (! isset($activePageCodes[(string) $row['page_code']])) {
+        $ownerCodes = IamPage::query()->pluck('page_code')->map(static fn (mixed $code): string => (string) $code)->all();
+        $knownOwners = array_fill_keys($ownerCodes, true);
+        foreach (app(PageCatalogRepository::class)->uiPermissionDefinitions() as $row) {
+            if (! isset($knownOwners[(string) $row['page_code']])) {
                 continue;
             }
-            $key = [(string) $row['permission_key'], (string) $row['operation_key']];
-            $keys[] = $key;
-            IamUiPermission::query()->updateOrCreate(
-                ['permission_key' => $key[0], 'operation_key' => $key[1]],
-                [
-                    'page_code' => (string) $row['page_code'],
-                    'kind' => (string) $row['kind'],
-                    'label_zh' => (string) $row['label_zh'],
-                    'operation_label_zh' => (string) $row['operation_label_zh'],
-                    'responsibility_zh' => (string) $row['responsibility_zh'],
-                    'sort_order' => (int) $row['sort_order'],
-                    'state' => 'ACTIVE',
+            $key = $this->uiPermissionPairKey((string) $row['permission_key'], (string) $row['operation_key']);
+            $existing = $existingUiPermissions->get($key);
+            $attributes = $this->uiPermissionSourceAttributes($row, (string) $compiled['source_hash']);
+            if ($existing instanceof IamUiPermission) {
+                $restored = ! $existing->source_present;
+                if ($restored) {
+                    $attributes['configured'] = false;
+                    $attributes['state'] = 'RETIRED';
+                }
+                $existing->forceFill($attributes);
+                if ($existing->isDirty()) {
+                    $existing->forceFill(['catalog_version' => $catalogVersion, 'updated_at' => $now])->save();
+                }
+            } else {
+                IamUiPermission::query()->create([
+                    ...$attributes,
+                    'permission_key' => (string) $row['permission_key'],
+                    'operation_key' => (string) $row['operation_key'],
+                    'configured' => $firstPublication,
+                    'state' => $firstPublication ? 'ACTIVE' : 'RETIRED',
                     'catalog_version' => $catalogVersion,
-                    'source_hash' => (string) $compiled['source_hash'],
-                ],
-            );
+                ]);
+            }
         }
-
-        $existing = IamUiPermission::query()->lockForUpdate()->get();
-        $activeKeys = array_fill_keys(array_map(static fn (array $key): string => $key[0].'\0'.$key[1], $keys), true);
-
-        foreach ($existing as $permission) {
-            if (! isset($activeKeys[(string) $permission->permission_key.'\0'.(string) $permission->operation_key])
-                && $permission->state !== 'RETIRED') {
-                $permission->forceFill([
+        foreach ($uiSourcePlan['retired'] as $pair) {
+            $existing = $existingUiPermissions->get($this->uiPermissionPairKey($pair['permission_key'], $pair['operation_key']));
+            if ($existing instanceof IamUiPermission) {
+                $existing->forceFill([
+                    'source_present' => false,
                     'state' => 'RETIRED',
                     'catalog_version' => $catalogVersion,
                     'updated_at' => $now,
@@ -697,6 +737,15 @@ final class SyncCatalogCommand extends Command
             ->keyBy(
                 static fn (IamPageAction $action): string => $action->page_code.'|'.$action->action_key,
             );
+        $existingUiPermissions = IamUiPermission::query()
+            ->orderBy('permission_key')
+            ->orderBy('operation_key')
+            ->when($lockPlan, static fn ($query) => $query->lockForUpdate())
+            ->get()
+            ->keyBy(fn (IamUiPermission $permission): string => $this->uiPermissionPairKey(
+                (string) $permission->permission_key,
+                (string) $permission->operation_key,
+            ));
         $unknownReferenceError = $this->unknownReferenceError($definitions, $existingCapabilities);
 
         if ($unknownReferenceError !== null) {
@@ -736,6 +785,7 @@ final class SyncCatalogCommand extends Command
         $actionPlan = $this->actionPlan($resources['pages'], $existingActions, $existingPages);
         $menuEvidence = $this->menuEvidence($publicationPages, $directories);
         $reduction = $this->currentSecurityReduction($definitions, $now, $lockPlan);
+        $uiSourcePlan = $this->uiPermissionPlan($existingUiPermissions, $lockPlan);
 
         return [
             'resources' => $resources,
@@ -743,6 +793,8 @@ final class SyncCatalogCommand extends Command
             'existingCapabilities' => $existingCapabilities,
             'existingPages' => $existingPages,
             'existingActions' => $existingActions,
+            'existingUiPermissions' => $existingUiPermissions,
+            'uiSourcePlan' => $uiSourcePlan,
             'publicationPages' => $publicationPages,
             'capabilityPlan' => $capabilityPlan,
             'directories' => $directories,
@@ -788,6 +840,105 @@ final class SyncCatalogCommand extends Command
             'directories' => (int) $menuEvidence['directory_count'],
             'published_nodes' => (int) $menuEvidence['published_nodes'],
         ];
+    }
+
+    /**
+     * @param  Collection<string, IamUiPermission>  $existing
+     * @return array<string, mixed>
+     */
+    private function uiPermissionPlan(Collection $existing, bool $lock): array
+    {
+        $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
+        $compiledPairs = [];
+        $added = [];
+        $changed = [];
+        $restored = [];
+        foreach (app(PageCatalogRepository::class)->uiPermissionDefinitions() as $row) {
+            $key = $this->uiPermissionPairKey((string) $row['permission_key'], (string) $row['operation_key']);
+            $pair = ['permission_key' => (string) $row['permission_key'], 'operation_key' => (string) $row['operation_key']];
+            $compiledPairs[$key] = true;
+            $current = $existing->get($key);
+            if (! $current instanceof IamUiPermission) {
+                $added[] = $pair;
+
+                continue;
+            }
+            if (! $current->source_present) {
+                $restored[] = $pair;
+
+                continue;
+            }
+            foreach ($this->uiPermissionSourceAttributes($row, (string) $compiled['source_hash']) as $field => $value) {
+                if ($current->getAttribute($field) !== $value) {
+                    $changed[] = $pair;
+                    break;
+                }
+            }
+        }
+        $retired = [];
+        $removed = [];
+        foreach ($existing as $key => $permission) {
+            if (isset($compiledPairs[$key]) || ! $permission->source_present) {
+                continue;
+            }
+            $pair = ['permission_key' => (string) $permission->permission_key, 'operation_key' => (string) $permission->operation_key];
+            $retired[] = $pair;
+            if ($permission->configured || $permission->state === 'ACTIVE') {
+                $removed[] = $pair;
+            }
+        }
+        $impact = app(RolePageService::class)->uiPermissionImpact($removed, false, $lock);
+        $blockers = app(PageUiPermissionService::class)->recoveryBlockers($removed);
+
+        return [
+            'added' => $added,
+            'changed' => $changed,
+            'retired' => $retired,
+            'restored' => $restored,
+            'reduction' => [
+                'pairs' => $removed,
+                'role_grants' => count($impact['rows']),
+                'role_codes' => $impact['role_codes'],
+                'impact_hash' => (string) $impact['impact_hash'],
+                'blockers' => $blockers,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function uiPermissionSourceAttributes(array $row, string $sourceHash): array
+    {
+        return [
+            'page_code' => (string) $row['page_code'],
+            'kind' => (string) $row['kind'],
+            'label_zh' => (string) $row['label_zh'],
+            'operation_label_zh' => (string) $row['operation_label_zh'],
+            'responsibility_zh' => (string) $row['responsibility_zh'],
+            'sort_order' => (int) $row['sort_order'],
+            'source_hash' => $sourceHash,
+            'source_present' => true,
+        ];
+    }
+
+    /** @param array<string, mixed> $plan */
+    private function planIsUnchanged(array $plan): bool
+    {
+        foreach ([$plan['capabilityPlan'], $plan['directoryPlan'], $plan['pagePlan'], $plan['actionPlan']] as $part) {
+            if (($part['added'] ?? []) !== [] || ($part['changed'] ?? []) !== [] || ($part['retire'] ?? []) !== []) {
+                return false;
+            }
+        }
+
+        return ($plan['pageParentUpdates'] ?? []) === []
+            && ($plan['uiSourcePlan']['added'] ?? []) === []
+            && ($plan['uiSourcePlan']['changed'] ?? []) === []
+            && ($plan['uiSourcePlan']['retired'] ?? []) === []
+            && ($plan['uiSourcePlan']['restored'] ?? []) === []
+            && ($plan['reduction']['role_grants'] ?? []) === []
+            && ($plan['reduction']['authority_bindings'] ?? []) === [];
     }
 
     /**
@@ -839,6 +990,16 @@ final class SyncCatalogCommand extends Command
             'page_actions' => $actionDiff,
             'node_counts' => $this->nodeCounts($menuEvidence),
             'menu' => $menuEvidence,
+            'ui_permissions' => [
+                'added' => $plan['uiSourcePlan']['added'],
+                'changed' => $plan['uiSourcePlan']['changed'],
+                'retired' => $plan['uiSourcePlan']['retired'],
+                'restored' => $plan['uiSourcePlan']['restored'],
+                'affected_role_count' => count($plan['uiSourcePlan']['reduction']['role_codes']),
+                'revoked_rows' => $plan['uiSourcePlan']['reduction']['role_grants'],
+                'impact_hash' => $plan['uiSourcePlan']['reduction']['impact_hash'],
+                'blockers' => $plan['uiSourcePlan']['reduction']['blockers'],
+            ],
             'security_reduction' => $securityReduction,
         ];
     }
@@ -1766,6 +1927,11 @@ final class SyncCatalogCommand extends Command
             'affected_user_ids' => $affected,
             'replayed_user_ids' => $replayed,
         ];
+    }
+
+    private function uiPermissionPairKey(string $permissionKey, string $operationKey): string
+    {
+        return $permissionKey."\0".$operationKey;
     }
 
     private function grantAllowed(RoleCapability|AuthorityBinding $grant, CapabilityDefinition $definition): bool

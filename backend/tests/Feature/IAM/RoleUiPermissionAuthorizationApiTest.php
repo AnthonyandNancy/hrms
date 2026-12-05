@@ -6,6 +6,8 @@ namespace Tests\Feature\IAM;
 
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\RolePage;
@@ -284,6 +286,147 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         $this->putJson('/v1/roles/'.$role->code.'/authorization', [...$payload, 'expected_version' => 2, 'catalog_version' => 999, 'ui_permissions' => []], [...$headers, 'Idempotency-Key' => 'ui-stale-catalog'])
             ->assertStatus(409)->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT');
         $this->assertSame(1, (int) RoleUiPermission::query()->where('role_code', $role->code)->value(DB::raw('COUNT(*)')));
+    }
+
+    public function test_active_ui_choice_survives_unrelated_catalog_revision_bump(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_REVISION_BUMP');
+        $nextVersion = $this->catalogVersion() + 1;
+        IamCatalogRevision::query()->create([
+            'version' => $nextVersion,
+            'registry_digest' => str_repeat('b', 64),
+            'status' => 'PUBLISHED',
+            'diff_json' => ['reason' => 'Synthetic unrelated revision bump.'],
+            'reason' => 'Synthetic unrelated revision bump.',
+            'published_at' => now(),
+        ]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $nextVersion,
+            'pages' => [],
+            'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['create']]],
+            'reason' => 'Synthetic active UI choice after unrelated revision bump.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-revision-bump-active'])
+            ->assertOk();
+
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'create',
+        ]);
+    }
+
+    public function test_existing_ui_choice_on_disabled_ancestor_is_preserved_when_editing_another_branch(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_PAUSED_PRESERVE');
+        RoleUiPermission::query()->create([
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+            'created_at' => now(),
+        ]);
+        $hrPage = IamPage::query()->where('page_code', 'hr-employees')->firstOrFail();
+        IamPage::query()->whereKey($hrPage->parent_id)->update(['state' => 'DISABLED']);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['read']]],
+            'reason' => 'Synthetic preserve of paused ancestor choice.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-paused-ancestor-preserve'])
+            ->assertOk();
+
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+    }
+
+    public function test_new_ui_choice_on_disabled_page_is_rejected_without_writing(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_PAUSED_REJECT');
+        IamPage::query()->where('page_code', 'hr-employees')->update(['state' => 'DISABLED']);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['read']]],
+            'reason' => 'Synthetic reject of new paused UI choice.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-paused-new-reject'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'UNKNOWN_UI_OPERATION');
+
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => $role->code]);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+    }
+
+    public function test_copy_excludes_ui_choice_owned_by_disabled_page(): void
+    {
+        [$headers] = $this->roleManager();
+        $source = $this->customRole('TEMP_UI_PAUSED_COPY_SOURCE');
+        RoleUiPermission::query()->create([
+            'role_code' => $source->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+            'created_at' => now(),
+        ]);
+        IamPage::query()->where('page_code', 'hr-employees')->update(['state' => 'DISABLED']);
+
+        $this->postJson('/v1/roles/'.$source->code.'/copy', [
+            'code' => 'TEMP_UI_PAUSED_COPY_RESULT',
+            'name' => 'Synthetic paused copy result',
+            'purpose' => 'Synthetic paused UI copy.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-paused-copy'])
+            ->assertCreated();
+
+        $this->assertDatabaseMissing('role_ui_permissions', [
+            'role_code' => 'TEMP_UI_PAUSED_COPY_RESULT',
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+    }
+
+    public function test_paused_page_and_ui_snapshot_roundtrips_when_editing_another_branch(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_PAUSED_PAGE_ROUNDTRIP');
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => now()]);
+        RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'people.employee', 'operation_key' => 'read', 'created_at' => now()]);
+        $page = IamPage::query()->where('page_code', 'hr-employees')->firstOrFail();
+        IamPage::query()->whereKey($page->parent_id)->update(['state' => 'DISABLED']);
+        $snapshot = $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)->assertOk()
+            ->assertJsonPath('data.page_codes', ['hr-employees'])->assertJsonPath('data.ui_permissions.0.operations', ['read'])->json('data');
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => $snapshot['version'], 'catalog_version' => $snapshot['catalog_version'],
+            'pages' => $snapshot['page_codes'], 'ui_permissions' => [...$snapshot['ui_permissions'], ['permission_key' => 'time.attendance', 'operations' => ['create']]],
+            'reason' => 'Synthetic paused page snapshot roundtrip.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-paused-page-roundtrip'])->assertOk();
+        $this->assertDatabaseHas('role_pages', ['role_code' => $role->code, 'page_code' => 'hr-employees']);
+        $this->assertDatabaseHas('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'people.employee', 'operation_key' => 'read']);
+        $this->assertDatabaseHas('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'time.attendance', 'operation_key' => 'create']);
+    }
+
+    public function test_database_forged_ui_identity_cannot_be_granted_as_a_compiled_control(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_FORGED_SOURCE');
+        IamUiPermission::query()->create(['permission_key' => 'synthetic.forged', 'operation_key' => 'read', 'page_code' => 'hr-employees',
+            'kind' => 'RESOURCE', 'label_zh' => '合成伪造控件', 'operation_label_zh' => '合成读取', 'responsibility_zh' => '负例',
+            'sort_order' => 900, 'configured' => true, 'source_present' => true, 'state' => 'ACTIVE',
+            'catalog_version' => $this->catalogVersion(), 'source_hash' => str_repeat('a', 64)]);
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1, 'catalog_version' => $this->catalogVersion(), 'pages' => [],
+            'ui_permissions' => [['permission_key' => 'synthetic.forged', 'operations' => ['read']]], 'reason' => 'Synthetic forged identity rejection.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-forged-source'])->assertUnprocessable()->assertJsonPath('data.reason', 'UNKNOWN_UI_PERMISSION');
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => $role->code]);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
     }
 
     private function catalogVersion(): int

@@ -1464,13 +1464,17 @@ paths:
       operationId: showPageUiPermissions
       tags:
         - IAM Administration
-      summary: Read the code-owned UI business permissions for one page
+      summary: Read the UI business permission configuration and compiled candidates for one node
       description: >
-        Returns business labels, registered operations, responsibility text,
-        publication state and role usage count only. Retired operations remain
-        visible so an operator can explicitly reactivate a compiled entry.
-        API, capability, scope and field-profile values are never exposed on this
-        ordinary administration surface.
+        Returns page_code, name_zh, node_type, node_state and catalog_version with
+        configured permission items and compiled candidates for this page key,
+        including directory nodes. Item and operation configured flags preserve
+        saved draft selections independently of publication eligibility. Known
+        DRAFT, ACTIVE and DISABLED nodes are editable; RETIRED nodes are read-only.
+        Returns business labels, responsibility, ordering, publication state
+        and role usage counts only. API, capability, scope and field-profile
+        values are never exposed on this ordinary administration surface.
+        Requires company-scoped iam.permission.read.
       parameters:
         - name: pageCode
           in: path
@@ -1479,11 +1483,11 @@ paths:
         - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
-          description: Page UI permission catalog
+          description: Node UI permission configuration and compiled candidates
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Envelope"
+                $ref: "#/components/schemas/PageUiPermissionEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -1498,13 +1502,27 @@ paths:
       operationId: replacePageUiPermissions
       tags:
         - IAM Administration
-      summary: Replace the selected UI operations for a page
+      summary: Replace the full UI business permission configuration for one node
       description: >
-        Accepts only exact permission_key and operation_key pairs published in
-        the code-owned UI catalog for this page. Retired compiled entries may be
-        explicitly reselected, but unregistered entries are rejected. A
-        selection never grants a backend capability, scope or field ceiling.
-        Catalog version mismatches return 409.
+        The main contract is an authoritative permissions snapshot with item
+        labels, responsibility, sort order and exact operation_key/label pairs.
+        Each configured item requires at least one compiled operation;
+        permissions: [] clears this node's configuration. Only compiled entries
+        belonging to this page key may be configured. Known DRAFT, ACTIVE and
+        DISABLED nodes are editable; RETIRED nodes are read-only. Both
+        expected_version and catalog_version must equal the catalog_version read
+        from GET. Reductions use the deterministic impact_hash from the existing
+        UI_PERMISSION preview; stale versions or mismatched confirmation return
+        409 without writes. A real configuration change advances the current global
+        catalog revision exactly once; a no-op returns the original revision.
+        Protected recovery operations produce PROTECTED_UI_PERMISSION_IMMUTABLE
+        blockers in preview (allowed: false) and cannot be removed by PUT (409).
+        Re-enabled operations await role authorization.
+        Legacy operations snapshots remain supported for exact pairs without
+        item metadata; send exactly one of permissions or operations, not both.
+        Requires company-scoped iam.permission.read and iam.page.bind-permission.
+        UI configuration never accepts or grants an API, capability, scope or
+        field ceiling.
       parameters:
         - name: pageCode
           in: path
@@ -1517,30 +1535,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [expected_version, catalog_version, operations, reason]
-              properties:
-                expected_version: { type: integer, minimum: 0 }
-                catalog_version: { type: integer, minimum: 0 }
-                operations:
-                  type: array
-                  maxItems: 256
-                  items:
-                    type: object
-                    additionalProperties: false
-                    required: [permission_key, operation_key]
-                    properties:
-                      permission_key: { type: string, maxLength: 120 }
-                      operation_key: { type: string, maxLength: 64 }
-                reason: { type: string, minLength: 3, maxLength: 255 }
+              $ref: "#/components/schemas/PageUiPermissionReplaceRequest"
       responses:
         "200":
-          description: Page UI permissions replaced
+          description: Updated node configuration with any revocation impact summary
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Envelope"
+                $ref: "#/components/schemas/PageUiPermissionReplaceEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "403":
@@ -1560,13 +1562,21 @@ paths:
       operationId: previewAuthorizationChange
       tags:
         - IAM Administration
-      summary: Preview page, permission, role or user authorization impact
+      summary: Preview page, UI permission, permission, role or user authorization impact
       description: >
         Returns the proposed diff, scope/field deltas, affected roles/users and
         blocker list without writing any business table, bumping auth_version
         or publishing a catalog revision.
         A PAGE move preview additionally requires the page bind capability and
         accepts source and target versions and the proposed target relations.
+        UI_PERMISSION accepts target.page_code, proposed.permissions and the
+        current catalog_version. It requires company-scoped iam.permission.read
+        and iam.page.bind-permission, returns reduced item Chinese labels and
+        operations, affected role counts and a deterministic impact_hash. Role
+        names are returned only when the caller has company-scoped iam.role.read;
+        role membership is never exposed. read_only is true and writes_performed
+        is false. No API, capability, scope or field-ceiling configuration is
+        accepted through the ordinary UI permission branch.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
       requestBody:
@@ -1738,7 +1748,7 @@ paths:
         - IAM Administration
       summary: Diff or publish the compiled IAM page/action resource registry
       description: |
-        Delegates the write path to iam:sync-catalog and returns only the structured diff. A dry run performs no page/action/catalog writes.
+        Delegates the write path to iam:sync-catalog and returns the structured diff, including ui_permissions added/changed/retired/restored exact pairs, affected_role_count, revoked_rows, impact_hash and recovery blockers. A dry run performs no page/action/UI/role/catalog writes. Unchanged synchronization returns the same catalog_version without a new publication or catalog audit. Administrator configuration and metadata overrides survive synchronization; newly shipped or restored operations remain pending configuration and never regrant roles. Source reductions requiring review fail with 409; protected recovery reductions include PROTECTED_UI_PERMISSION_IMMUTABLE blockers.
       parameters:
         - $ref: "#/components/parameters/CsrfToken"
         - $ref: "#/components/parameters/IdempotencyKey"
@@ -3218,11 +3228,268 @@ components:
           type: boolean
           default: false
           description: Must be true to commit a move after reviewing its impact.
+    PageUiPermissionOperation:
+      type: object
+      additionalProperties: false
+      required: [operation_key, label, configured, publication_state, role_usage_count]
+      properties:
+        operation_key: { type: string, maxLength: 64 }
+        label: { type: string, maxLength: 160 }
+        configured:
+          type: boolean
+          description: Whether this exact operation is selected in the saved node configuration.
+        publication_state: { type: string, enum: [ACTIVE, RETIRED] }
+        role_usage_count: { type: integer, minimum: 0 }
+    PageUiPermissionItem:
+      type: object
+      additionalProperties: false
+      required: [permission_key, label, kind, responsibility, sort_order, configured, operations]
+      properties:
+        permission_key: { type: string, maxLength: 120 }
+        label: { type: string, maxLength: 160 }
+        kind: { type: string, description: Code-owned UI permission kind. }
+        responsibility: { type: string, maxLength: 255 }
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        configured:
+          type: boolean
+          description: False identifies a compiled candidate not yet configured on this node.
+        operations:
+          type: array
+          items:
+            $ref: "#/components/schemas/PageUiPermissionOperation"
+    PageUiPermissionEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              required: [page_code, name_zh, node_type, node_state, catalog_version, permissions]
+              properties:
+                page_code: { type: string, maxLength: 160 }
+                name_zh: { type: string, maxLength: 160 }
+                node_type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+                node_state:
+                  type: string
+                  enum: [DRAFT, ACTIVE, DISABLED, RETIRED]
+                  description: DRAFT, ACTIVE and DISABLED are editable; RETIRED is read-only.
+                catalog_version: { type: integer, minimum: 0 }
+                permissions:
+                  type: array
+                  description: Configured items and all compiled candidates for the same node key.
+                  items:
+                    $ref: "#/components/schemas/PageUiPermissionItem"
+    PageUiPermissionOperationInput:
+      type: object
+      additionalProperties: false
+      required: [operation_key, label]
+      properties:
+        operation_key: { type: string, minLength: 1, maxLength: 64 }
+        label:
+          type: [string, 'null']
+          maxLength: 160
+          description: Chinese label override; null restores the compiled label.
+    PageUiPermissionInput:
+      type: object
+      additionalProperties: false
+      required: [permission_key, label, responsibility, sort_order, operations]
+      properties:
+        permission_key: { type: string, minLength: 1, maxLength: 120 }
+        label:
+          type: [string, 'null']
+          maxLength: 160
+          description: Chinese item label override; null restores the compiled label.
+        responsibility:
+          type: [string, 'null']
+          maxLength: 255
+          description: Responsibility override; null restores the compiled text.
+        sort_order: { type: integer, minimum: 0, maximum: 100000 }
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/PageUiPermissionOperationInput"
+    PageUiPermissionReplaceRequest:
+      type: object
+      additionalProperties: false
+      required: [expected_version, catalog_version, reason]
+      description: >
+        Full node configuration, not a patch. Send permissions for ordinary UI
+        edits; empty permissions clears all configuration. The operations form
+        is legacy exact-pair compatibility. Exactly one snapshot is required.
+      oneOf:
+        - type: object
+          required: [permissions]
+          properties:
+            permissions:
+              type: array
+              maxItems: 256
+              items:
+                $ref: "#/components/schemas/PageUiPermissionInput"
+            operations: false
+        - type: object
+          required: [operations]
+          properties:
+            permissions: false
+            operations:
+              type: array
+              maxItems: 256
+              items:
+                type: object
+                additionalProperties: false
+                required: [permission_key, operation_key]
+                properties:
+                  permission_key: { type: string, minLength: 1, maxLength: 120 }
+                  operation_key: { type: string, minLength: 1, maxLength: 64 }
+      properties:
+        expected_version:
+          type: integer
+          minimum: 0
+          description: Must equal the catalog_version returned by GET.
+        catalog_version:
+          type: integer
+          minimum: 0
+          description: Must equal the catalog_version returned by GET.
+        permissions:
+          type: array
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/PageUiPermissionInput"
+        operations:
+          type: array
+          maxItems: 256
+          deprecated: true
+          description: Legacy full exact-pair snapshot; does not supply item metadata.
+          items:
+            type: object
+            additionalProperties: false
+            required: [permission_key, operation_key]
+            properties:
+              permission_key: { type: string, minLength: 1, maxLength: 120 }
+              operation_key: { type: string, minLength: 1, maxLength: 64 }
+        reason: { type: string, minLength: 3, maxLength: 255 }
+        impact_hash:
+          type: string
+          description: Deterministic UI_PERMISSION preview confirmation for a reduction; a mismatch returns 409.
+    UiPermissionRemovedOperation:
+      type: object
+      additionalProperties: false
+      required: [permission_key, operation_key, label, operation_label]
+      properties:
+        permission_key: { type: string, maxLength: 120 }
+        operation_key: { type: string, maxLength: 64 }
+        label: { type: string, maxLength: 160 }
+        operation_label: { type: string, maxLength: 160 }
+    UiPermissionAffectedRole:
+      type: object
+      additionalProperties: false
+      required: [role_code, name, version]
+      properties:
+        role_code: { type: string, maxLength: 64 }
+        name: { type: string }
+        version: { type: integer, minimum: 1 }
+    UiPermissionRecoveryBlocker:
+      type: object
+      additionalProperties: false
+      required: [reason, permission_key, operation_key]
+      properties:
+        reason: { type: string, const: PROTECTED_UI_PERMISSION_IMMUTABLE }
+        permission_key: { type: string, maxLength: 120 }
+        operation_key: { type: string, maxLength: 64 }
+    PageUiPermissionReplaceEnvelope:
+      allOf:
+        - $ref: "#/components/schemas/Envelope"
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: object
+              additionalProperties: false
+              required: [page_code, name_zh, node_type, node_state, catalog_version, permissions, impact_hash, removed_operations, revoked_role_count, affected_roles]
+              properties:
+                page_code: { type: string, maxLength: 160 }
+                name_zh: { type: string, maxLength: 160 }
+                node_type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+                node_state:
+                  type: string
+                  enum: [DRAFT, ACTIVE, DISABLED, RETIRED]
+                  description: DRAFT, ACTIVE and DISABLED are editable; RETIRED is read-only.
+                catalog_version: { type: integer, minimum: 0 }
+                permissions:
+                  type: array
+                  description: Configured items and all compiled candidates for the same node key.
+                  items:
+                    $ref: "#/components/schemas/PageUiPermissionItem"
+                impact_hash: { type: string }
+                removed_operations:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/UiPermissionRemovedOperation"
+                revoked_role_count: { type: integer, minimum: 0 }
+                affected_roles:
+                  type: array
+                  description: Affected role codes, not role names or member details.
+                  items: { type: string }
     AuthorizationPreviewRequest:
       type: object
       required: [change_type]
+      description: >
+        Existing PAGE, PERMISSION, ROLE and USER previews retain their inputs.
+        UI_PERMISSION requires the target node key, current catalog version and
+        complete proposed permissions snapshot; an empty snapshot clears the node.
+      allOf:
+        - if:
+            properties:
+              change_type: { enum: [UI_PERMISSION] }
+            required: [change_type]
+          then:
+            required: [catalog_version, target, proposed]
+            properties:
+              catalog_version: { type: integer, minimum: 0 }
+              target:
+                type: object
+                required: [page_code]
+                properties:
+                  page_code: { type: string, minLength: 1, maxLength: 160 }
+              proposed:
+                type: object
+                required: [permissions]
+                properties:
+                  permissions:
+                    type: array
+                    maxItems: 256
+                    items:
+                      $ref: "#/components/schemas/PageUiPermissionInput"
+      oneOf:
+        - type: object
+          required: [change_type]
+          properties:
+            change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
+        - type: object
+          required: [change_type, catalog_version, target, proposed]
+          properties:
+            change_type: { type: string, enum: [UI_PERMISSION] }
+            catalog_version: { type: integer, minimum: 0 }
+            target:
+              type: object
+              additionalProperties: false
+              required: [page_code]
+              properties:
+                page_code: { type: string, minLength: 1, maxLength: 160 }
+            proposed:
+              type: object
+              additionalProperties: false
+              required: [permissions]
+              properties:
+                permissions:
+                  type: array
+                  maxItems: 256
+                  items:
+                    $ref: "#/components/schemas/PageUiPermissionInput"
       properties:
-        change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, page, permission, role, user] }
+        change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, UI_PERMISSION, page, permission, role, user] }
         catalog_version: { type: integer, minimum: 0 }
         expected_version: { type: integer, minimum: 1, description: Target page version required for a move preview. }
         read_capability: { type: string, maxLength: 120, description: Compiled target read capability required for a move preview. }
@@ -3235,11 +3502,21 @@ components:
         confirm_remove_orphans: { type: boolean, default: false }
         move_from:
           $ref: "#/components/schemas/PagePermissionMoveSource"
-        target: { type: [object, 'null'], additionalProperties: true }
+        target:
+          type: [object, 'null']
+          additionalProperties: true
+          properties:
+            page_code: { type: string, minLength: 1, maxLength: 160 }
         proposed:
           type: [object, 'null']
           additionalProperties: true
           properties:
+            permissions:
+              type: array
+              maxItems: 256
+              description: Authoritative UI_PERMISSION node configuration; empty clears it.
+              items:
+                $ref: "#/components/schemas/PageUiPermissionInput"
             parameters:
               type: array
               description: Optional role parameters for a USER change preview, validated using the user role binding rules.
@@ -3259,8 +3536,46 @@ components:
             data:
               type: object
               required: [change_type, diff, scope_delta, field_delta, affected_role_count, affected_user_count, blockers, catalog_version, read_only, writes_performed]
+              allOf:
+                - if:
+                    properties:
+                      change_type: { const: UI_PERMISSION }
+                    required: [change_type]
+                  then:
+                    required: [target, removed_operations, affected_roles, affected_role_details, affected_users, impact_hash, allowed, warnings]
+                    properties:
+                      target:
+                        type: object
+                        additionalProperties: false
+                        required: [page_code, name_zh]
+                        properties:
+                          page_code: { type: string, maxLength: 160 }
+                          name_zh: { type: string, maxLength: 160 }
+                      removed_operations:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/UiPermissionRemovedOperation"
+                      affected_roles:
+                        type: array
+                        items: { type: string }
+                      affected_role_details:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/UiPermissionAffectedRole"
+                      affected_users:
+                        type: array
+                        items: { type: integer }
+                      impact_hash: { type: string }
+                      allowed: { type: boolean }
+                      warnings:
+                        type: array
+                        items: { type: object, additionalProperties: true }
+                      blockers:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/UiPermissionRecoveryBlocker"
               properties:
-                change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER] }
+                change_type: { type: string, enum: [PAGE, PERMISSION, ROLE, USER, UI_PERMISSION] }
                 target: { type: object, additionalProperties: true }
                 diff:
                   type: object
@@ -3268,12 +3583,29 @@ components:
                   properties:
                     move:
                       $ref: "#/components/schemas/PagePermissionMoveImpact"
+                    removed_operations:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/UiPermissionRemovedOperation"
                 scope_delta:
                   type: array
                   items: { type: object, additionalProperties: true }
                 field_delta:
                   type: array
                   items: { type: object, additionalProperties: true }
+                removed_operations:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/UiPermissionRemovedOperation"
+                affected_role_details:
+                  type: array
+                  description: Role names and versions only with company-scoped iam.role.read; otherwise an empty array. No membership details.
+                  items:
+                    $ref: "#/components/schemas/UiPermissionAffectedRole"
+                allowed:
+                  type: boolean
+                  description: False when recovery blockers prevent removal; the corresponding PUT returns 409 without writes.
+                impact_hash: { type: string, description: Deterministic UI_PERMISSION reduction confirmation. }
                 affected_role_count: { type: integer, minimum: 0 }
                 affected_user_count: { type: integer, minimum: 0 }
                 affected_roles:

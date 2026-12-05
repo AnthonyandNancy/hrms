@@ -7,6 +7,7 @@ namespace App\Modules\IAM\Authorization;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
+use Illuminate\Support\Collection;
 
 /**
  * Runtime reader for the published IAM page tree.
@@ -19,6 +20,9 @@ use App\Modules\IAM\Models\IamPageAction;
  */
 final class PageCatalogRepository
 {
+    /** @var list<array<string, mixed>>|null Request-lifetime cache of the immutable shipped UI identities. */
+    private ?array $uiDefinitions = null;
+
     public function __construct(private readonly ?RegisteredResourceCatalog $registered = null) {}
 
     /**
@@ -164,6 +168,22 @@ final class PageCatalogRepository
         return null;
     }
 
+    /**
+     * Code-owned UI identities shared by administration, role validation and
+     * session projection. Database metadata cannot make an operation executable.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function uiPermissionDefinitions(): array
+    {
+        if ($this->uiDefinitions === null) {
+            $compiled = require __DIR__.'/uiBusinessPermissions.generated.php';
+            $this->uiDefinitions = array_values($compiled['rows']);
+        }
+
+        return $this->uiDefinitions;
+    }
+
     public function catalogVersion(): int
     {
         return (int) (IamCatalogRevision::query()
@@ -234,7 +254,7 @@ final class PageCatalogRepository
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, IamPage>  $byId
+     * @param  Collection<int, IamPage>  $byId
      */
     private function parentChainActive(IamPage $page, $byId): bool
     {

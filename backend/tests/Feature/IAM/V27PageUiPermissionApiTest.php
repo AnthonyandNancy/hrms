@@ -10,6 +10,8 @@ use App\Modules\IAM\Models\IamPage;
 use App\Modules\IAM\Models\IamPageAction;
 use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\Role;
+use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Services\CatalogPublicationLock;
@@ -97,6 +99,220 @@ final class V27PageUiPermissionApiTest extends TestCase
             ->assertJsonMissingPath('data.api')
             ->assertJsonMissingPath('data.scope')
             ->assertJsonMissingPath('data.field_profile');
+    }
+
+    public function test_put_replaces_permission_metadata_and_get_projects_effective_overrides(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9,
+            'catalog_version' => 9,
+            'permissions' => [
+                [
+                    'permission_key' => 'people.employee',
+                    'label' => '员工档案（管理）',
+                    'responsibility' => '维护员工档案与状态',
+                    'sort_order' => 20,
+                    'operations' => [
+                        ['operation_key' => 'read', 'label' => '查看档案'],
+                    ],
+                ],
+            ],
+            'reason' => 'synthetic metadata override',
+        ], $this->writeHeaders($headers, 'ui-metadata-override'))
+            ->assertOk()
+            ->assertJsonPath('data.permissions.0.label', '员工档案（管理）')
+            ->assertJsonPath('data.permissions.0.responsibility', '维护员工档案与状态')
+            ->assertJsonPath('data.permissions.0.sort_order', 20)
+            ->assertJsonPath('data.permissions.0.configured', true)
+            ->assertJsonPath('data.permissions.0.operations.0.label', '查看档案')
+            ->assertJsonPath('data.permissions.0.operations.0.configured', true);
+
+        $this->assertDatabaseHas('iam_ui_permissions', [
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+            'configured' => true,
+            'label_zh_override' => '员工档案（管理）',
+            'operation_label_zh_override' => '查看档案',
+            'responsibility_zh_override' => '维护员工档案与状态',
+            'sort_order_override' => 20,
+        ]);
+    }
+
+    public function test_ui_permission_preview_returns_impact_hash_and_stale_confirmation_does_not_revoke_roles(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+
+        $firstRole = Role::query()->create([
+            'code' => 'UI_IMPACT_FIRST',
+            'name' => '合成 UI 影响角色一',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic UI impact fixture.',
+            'expires_at' => null,
+        ]);
+        RoleUiPermission::query()->create([
+            'role_code' => $firstRole->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $auditCount = PlatformAuditEvent::query()->count();
+
+        $preview = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION',
+            'target' => ['page_code' => 'hr-employees'],
+            'catalog_version' => 9,
+            'proposed' => ['permissions' => []],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.read_only', true)
+            ->assertJsonPath('data.writes_performed', false)
+            ->assertJsonPath('data.affected_roles', [$firstRole->code])
+            ->json('data');
+
+        $this->assertIsString($preview['impact_hash'] ?? null);
+        $this->assertNotSame('', $preview['impact_hash']);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $firstRole->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+
+        $secondRole = Role::query()->create([
+            'code' => 'UI_IMPACT_SECOND',
+            'name' => '合成 UI 影响角色二',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic stale impact fixture.',
+            'expires_at' => null,
+        ]);
+        RoleUiPermission::query()->create([
+            'role_code' => $secondRole->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9,
+            'catalog_version' => 9,
+            'operations' => [],
+            'impact_hash' => $preview['impact_hash'],
+            'reason' => 'Synthetic stale UI impact confirmation.',
+        ], $this->writeHeaders($headers, 'ui-impact-stale'))
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'UI_PERMISSION_IMPACT_STALE');
+
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $firstRole->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $secondRole->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $this->assertDatabaseHas('roles', ['code' => $firstRole->code, 'version' => 1]);
+        $this->assertDatabaseHas('roles', ['code' => $secondRole->code, 'version' => 1]);
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
+    public function test_ui_operation_removal_previews_impact_and_revokes_role_selection_atomically(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $this->seedUiPermissionDefinition('people.employee', 'create', 10, 'ACTIVE');
+        $role = Role::query()->create([
+            'code' => 'UI_REVOKE_ROLE',
+            'name' => '合成撤权角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic role for UI permission revocation.',
+            'expires_at' => null,
+        ]);
+        RoleUiPermission::query()->create([
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+
+        $survivor = RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'people.employee', 'operation_key' => 'create']);
+        RolePage::query()->create(['role_code' => $role->code, 'page_code' => 'hr-employees', 'created_at' => $this->clock->now()]);
+        RoleCapability::query()->create(['role_code' => $role->code, 'capability_code' => 'people.employee.read',
+            'anchor_type' => 'COMPANY', 'anchor_mode' => 'FIXED', 'anchor_key' => '0', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL']);
+        $survivorBefore = $survivor->fresh()->getAttributes();
+        $pagesBefore = RolePage::query()->where('role_code', $role->code)->get()->toArray();
+        $grantsBefore = RoleCapability::query()->where('role_code', $role->code)->get()->toArray();
+        $usersBefore = User::query()->get()->toArray();
+
+        $impactHash = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION',
+            'target' => ['page_code' => 'hr-employees'],
+            'proposed' => ['permissions' => [['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                'operations' => [['operation_key' => 'create', 'label' => null]]]]],
+            'catalog_version' => 9,
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.read_only', true)
+            ->assertJsonPath('data.writes_performed', false)
+            ->assertJsonPath('data.affected_role_count', 1)
+            ->assertJsonPath('data.affected_roles.0', $role->code)
+            ->json('data.impact_hash');
+
+        $this->assertIsString($impactHash);
+        $this->assertNotSame('', $impactHash);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9,
+            'catalog_version' => 9,
+            'operations' => [['permission_key' => 'people.employee', 'operation_key' => 'create']],
+            'impact_hash' => $impactHash,
+            'reason' => 'Synthetic UI permission revocation.',
+        ], $this->writeHeaders($headers, 'ui-revoke'))
+            ->assertOk()
+            ->assertJsonPath('data.revoked_role_count', 1)
+            ->assertJsonPath('data.affected_roles.0', $role->code);
+
+        $this->assertDatabaseMissing('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 2]);
+        $this->assertNotNull($survivor->fresh(), 'Unrelated UI rows retain their stable identity during precise revocation.');
+        $this->assertSame($survivorBefore, $survivor->fresh()->getAttributes());
+        $this->assertSame($pagesBefore, RolePage::query()->where('role_code', $role->code)->get()->toArray());
+        $this->assertSame($grantsBefore, RoleCapability::query()->where('role_code', $role->code)->get()->toArray());
+        $this->assertSame($usersBefore, User::query()->get()->toArray());
+        $audit = PlatformAuditEvent::query()->where('action', 'iam.role.ui_permission.revoked')->where('aggregate_id', $role->code)->sole();
+        $this->assertSame(1, $audit->before_json['version']);
+        $this->assertSame(2, $audit->after_json['version']);
+
+        $this->assertDatabaseHas('audit_events', [
+            'action' => 'iam.role.ui_permission.revoked',
+            'aggregate_type' => 'role',
+            'aggregate_id' => $role->code,
+        ]);
     }
 
     public function test_get_includes_retired_operations_publication_state_and_role_usage(): void
@@ -268,7 +484,7 @@ final class V27PageUiPermissionApiTest extends TestCase
         ]);
 
         IamCatalogRevision::query()->create([
-            'version' => 10,
+            'version' => 11,
             'registry_digest' => str_repeat('b', 64),
             'status' => 'PUBLISHED',
             'actor_user_id' => null,
@@ -374,7 +590,7 @@ final class V27PageUiPermissionApiTest extends TestCase
         $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
             'expected_version' => 9,
             'catalog_version' => 9,
-            'operations' => [['permission_key' => 'people.employee', 'operation_key' => 'read']],
+            'operations' => [],
             'reason' => 'synthetic audited publication',
         ], $this->writeHeaders($headers, 'ui-audited'))
             ->assertOk();
@@ -385,6 +601,215 @@ final class V27PageUiPermissionApiTest extends TestCase
             'aggregate_type' => 'iam_page',
             'aggregate_id' => 'hr-employees',
         ]);
+    }
+
+    public function test_complete_snapshot_is_exclusive_and_requires_item_metadata(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $cases = [
+            [],
+            ['permissions' => [], 'operations' => []],
+            ['permissions' => [['permission_key' => 'people.employee', 'operations' => [['operation_key' => 'read', 'label' => null]]]]],
+            ['permissions' => [['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10, 'operations' => []]]],
+        ];
+        foreach ($cases as $index => $snapshot) {
+            $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+                'expected_version' => 9, 'catalog_version' => 9, 'reason' => 'Synthetic invalid complete snapshot.', ...$snapshot,
+            ], $this->writeHeaders($headers, 'ui-invalid-complete-'.$index))->assertUnprocessable();
+        }
+        $this->assertDatabaseHas('iam_ui_permissions', ['permission_key' => 'people.employee', 'operation_key' => 'read', 'state' => 'ACTIVE']);
+        $this->assertSame(9, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version'));
+    }
+
+    public function test_draft_and_disabled_nodes_keep_configured_operations_and_retired_node_is_read_only(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        foreach (['DRAFT', 'DISABLED'] as $index => $state) {
+            IamPage::query()->where('page_code', 'hr-employees')->update(['state' => $state]);
+            $this->getJson('/v1/system/pages/hr-employees/ui-permissions', $headers)->assertOk()->assertJsonPath('data.node_state', $state);
+            $version = 9 + $index;
+            $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+                'expected_version' => $version, 'catalog_version' => $version,
+                'permissions' => [['permission_key' => 'people.employee', 'label' => '合成'.$state, 'responsibility' => null, 'sort_order' => 10,
+                    'operations' => [['operation_key' => 'read', 'label' => null]]]],
+                'reason' => 'Synthetic paused node edit.',
+            ], $this->writeHeaders($headers, 'ui-paused-'.$state))->assertOk()->assertJsonPath('data.permissions.0.operations.0.configured', true);
+        }
+        IamPage::query()->where('page_code', 'hr-employees')->update(['state' => 'RETIRED']);
+        $this->getJson('/v1/system/pages/hr-employees/ui-permissions', $headers)->assertOk()->assertJsonPath('data.node_state', 'RETIRED');
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 11, 'catalog_version' => 11, 'permissions' => [], 'reason' => 'Synthetic retired node edit.',
+        ], $this->writeHeaders($headers, 'ui-retired-node'))->assertConflict()->assertJsonPath('data.reason', 'UI_PERMISSION_NODE_RETIRED');
+    }
+
+    public function test_real_change_advances_revision_once_and_noop_preserves_it_with_older_provenance(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $row = $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $row->forceFill(['catalog_version' => 3])->save();
+        $payload = ['expected_version' => 9, 'catalog_version' => 9,
+            'permissions' => [['permission_key' => 'people.employee', 'label' => '合成别名', 'responsibility' => null, 'sort_order' => 17,
+                'operations' => [['operation_key' => 'read', 'label' => null]]]], 'reason' => 'Synthetic versioned metadata edit.'];
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', $payload, $this->writeHeaders($headers, 'ui-version-first'))
+            ->assertOk()->assertJsonPath('data.catalog_version', 10);
+        $auditCount = PlatformAuditEvent::query()->count();
+        $payload['expected_version'] = $payload['catalog_version'] = 10;
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', $payload, $this->writeHeaders($headers, 'ui-version-noop'))
+            ->assertOk()->assertJsonPath('data.catalog_version', 10);
+        $this->assertSame(2, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
+    public function test_duplicate_pairs_and_forged_source_keys_fail_without_mutation(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $this->seedUiPermissionDefinition('synthetic.forged', 'read', 10, 'ACTIVE');
+        foreach ([
+            [['permission_key' => 'people.employee', 'operation_key' => 'read'], ['permission_key' => 'people.employee', 'operation_key' => 'read']],
+            [['permission_key' => 'synthetic.forged', 'operation_key' => 'read']],
+        ] as $index => $operations) {
+            $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+                'expected_version' => 9, 'catalog_version' => 9, 'operations' => $operations, 'reason' => 'Synthetic invalid identities.',
+            ], $this->writeHeaders($headers, 'ui-forged-'.$index))->assertUnprocessable();
+        }
+        $this->assertSame(9, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version'));
+    }
+
+    public function test_preview_requires_company_bind_guard_and_hides_role_names_without_role_read(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION', 'catalog_version' => 9, 'target' => ['page_code' => 'hr-employees'], 'proposed' => ['permissions' => []],
+        ], $headers)->assertForbidden();
+    }
+
+    public function test_recovery_control_removal_is_blocked_but_unrelated_super_admin_business_removal_is_allowed(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $role = Role::query()->create(['code' => 'SUPER_ADMIN', 'name' => '合成恢复管理员', 'kind' => 'PROTECTED', 'status' => 'ACTIVE', 'version' => 1, 'purpose' => 'Synthetic recovery fixture.']);
+        RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'people.employee', 'operation_key' => 'read']);
+        $hash = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION', 'catalog_version' => 9, 'target' => ['page_code' => 'hr-employees'], 'proposed' => ['permissions' => []],
+        ], $headers)->assertOk()->json('data.impact_hash');
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9, 'catalog_version' => 9, 'permissions' => [], 'impact_hash' => $hash, 'reason' => 'Synthetic business operation removal.',
+        ], $this->writeHeaders($headers, 'ui-super-business'))->assertOk();
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'people.employee']);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 2]);
+
+        IamUiPermission::query()->create(['permission_key' => 'platform.system-pages', 'operation_key' => 'read', 'page_code' => 'system-pages',
+            'kind' => 'TAB', 'label_zh' => '页面管理', 'operation_label_zh' => '查看页面', 'responsibility_zh' => '合成管理',
+            'state' => 'ACTIVE', 'configured' => true, 'catalog_version' => 10, 'source_hash' => str_repeat('a', 64)]);
+        $auditCount = PlatformAuditEvent::query()->count();
+        $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION', 'catalog_version' => 10, 'target' => ['page_code' => 'system-pages'], 'proposed' => ['permissions' => []],
+        ], $headers)->assertOk()->assertJsonPath('data.allowed', false)->assertJsonPath('data.blockers.0.reason', 'PROTECTED_UI_PERMISSION_IMMUTABLE');
+        $this->putJson('/v1/system/pages/system-pages/ui-permissions', [
+            'expected_version' => 10, 'catalog_version' => 10, 'permissions' => [], 'reason' => 'Synthetic recovery operation removal.',
+        ], $this->writeHeaders($headers, 'ui-recovery'))->assertConflict()->assertJsonPath('data.reason', 'PROTECTED_UI_PERMISSION_IMMUTABLE');
+        $this->assertDatabaseHas('iam_ui_permissions', ['permission_key' => 'platform.system-pages', 'state' => 'ACTIVE']);
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
+    public function test_preview_role_names_need_role_read_and_missing_confirmation_writes_nothing(): void
+    {
+        [$headers, $actor] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $role = Role::query()->create(['code' => 'UI_PRIVATE_ROLE', 'name' => '合成需授权读取名称', 'kind' => 'NORMAL', 'status' => 'ACTIVE', 'version' => 1, 'purpose' => 'Synthetic preview fixture.']);
+        RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'people.employee', 'operation_key' => 'read']);
+        $preview = ['change_type' => 'UI_PERMISSION', 'catalog_version' => 9, 'target' => ['page_code' => 'hr-employees'], 'proposed' => ['permissions' => []]];
+        $this->postJson('/v1/system/authorization/preview-change', $preview, $headers)->assertOk()
+            ->assertJsonPath('data.affected_role_count', 1)->assertJsonPath('data.affected_role_details', []);
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)->anchor(AnchorType::COMPANY, null, FieldProfile::P1_INTERNAL)
+            ->create(['capability_code' => 'iam.role.read', 'valid_from' => '2026-01-01 00:00:00', 'valid_to' => null]);
+        Cache::flush();
+        $this->postJson('/v1/system/authorization/preview-change', $preview, $headers)->assertOk()
+            ->assertJsonPath('data.affected_role_details.0.name', $role->name);
+        $auditCount = PlatformAuditEvent::query()->count();
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9, 'catalog_version' => 9, 'permissions' => [], 'reason' => 'Synthetic missing impact confirmation.',
+        ], $this->writeHeaders($headers, 'ui-missing-confirm'))->assertConflict()->assertJsonPath('data.reason', 'UI_PERMISSION_IMPACT_CONFIRMATION_REQUIRED');
+        $this->assertDatabaseHas('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'people.employee']);
+        $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
+    public function test_preview_rejects_non_company_bind_scope_without_catalog_or_role_writes(): void
+    {
+        [$headers, $actor] = $this->actor(['iam.permission.read']);
+        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)->anchor(AnchorType::ORG_UNIT, 73, FieldProfile::P1_INTERNAL)
+            ->create(['capability_code' => 'iam.page.bind-permission', 'valid_from' => '2026-01-01 00:00:00', 'valid_to' => null]);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $before = IamUiPermission::query()->get()->toArray();
+        $auditCount = PlatformAuditEvent::query()->count();
+        $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION', 'catalog_version' => 9, 'target' => ['page_code' => 'hr-employees'], 'proposed' => ['permissions' => []],
+        ], $headers)->assertForbidden();
+        $this->assertSame($before, IamUiPermission::query()->get()->toArray());
+        $this->assertSame(1, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
+    public function test_item_metadata_null_restores_compiled_labels_and_other_node_pair_is_rejected(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $row = $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $row->forceFill(['label_zh_override' => '合成覆盖名称', 'operation_label_zh_override' => '合成覆盖操作', 'responsibility_zh_override' => '合成覆盖职责'])->save();
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9, 'catalog_version' => 9, 'permissions' => [
+                ['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                    'operations' => [['operation_key' => 'read', 'label' => null]]],
+            ], 'reason' => 'Synthetic null metadata restores defaults.',
+        ], $this->writeHeaders($headers, 'ui-null-defaults'))->assertOk()->assertJsonPath('data.permissions.0.label', '员工档案')
+            ->assertJsonPath('data.permissions.0.operations.0.label', '查看档案')->assertJsonPath('data.permissions.0.responsibility', '员工档案维护');
+        $this->assertNull($row->fresh()->label_zh_override);
+        $this->assertNull($row->fresh()->operation_label_zh_override);
+        $this->assertNull($row->fresh()->responsibility_zh_override);
+        $before = IamUiPermission::query()->get()->toArray();
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 10, 'catalog_version' => 10, 'operations' => [['permission_key' => 'time.attendance', 'operation_key' => 'read']],
+            'reason' => 'Synthetic cross node rejection.',
+        ], $this->writeHeaders($headers, 'ui-cross-node'))->assertUnprocessable()->assertJsonPath('data.reason', 'UNKNOWN_UI_OPERATION');
+        $this->assertSame($before, IamUiPermission::query()->get()->toArray());
+    }
+
+    public function test_pending_recovery_control_noop_does_not_block_or_advance_revision(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        IamUiPermission::query()->create(['permission_key' => 'platform.system-pages', 'operation_key' => 'read', 'page_code' => 'system-pages',
+            'kind' => 'TAB', 'label_zh' => '页面管理', 'operation_label_zh' => '查看页面', 'responsibility_zh' => '合成管理',
+            'state' => 'RETIRED', 'configured' => false, 'catalog_version' => 9, 'source_hash' => str_repeat('a', 64)]);
+        $auditCount = PlatformAuditEvent::query()->count();
+        $this->putJson('/v1/system/pages/system-pages/ui-permissions', [
+            'expected_version' => 9, 'catalog_version' => 9, 'permissions' => [], 'reason' => 'Synthetic pending recovery noop.',
+        ], $this->writeHeaders($headers, 'ui-pending-recovery-noop'))->assertOk()->assertJsonPath('data.catalog_version', 9)
+            ->assertJsonPath('data.revoked_role_count', 0);
+        $this->assertSame(1, IamCatalogRevision::query()->count());
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
     }
 
     private function seedCatalogRevision(int $version): void

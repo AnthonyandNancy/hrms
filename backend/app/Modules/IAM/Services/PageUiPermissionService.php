@@ -13,96 +13,118 @@ use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
 use App\Shared\Exceptions\ValidationException;
 use App\Shared\Observability\AuditRecorder;
+use App\Shared\Time\Clock;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 final class PageUiPermissionService
 {
+    /** @var array<string, list<string>> */
+    private const RECOVERY_OPERATIONS = [
+        'platform.system-pages' => ['read'],
+        'platform.page-ui-permissions' => ['read', 'create', 'update', 'delete'],
+        'platform.system-roles' => ['read', 'update'],
+    ];
+
     public function __construct(
         private readonly PageCatalogRepository $pages,
         private readonly CatalogPublicationLock $publicationLock,
+        private readonly RolePageService $roles,
         private readonly AuditRecorder $audit,
+        private readonly Clock $clock,
     ) {}
 
-    /** @return array{page_code: string, catalog_version: int, permissions: list<array<string, mixed>>} */
+    /** @return array<string, mixed> */
     public function show(string $pageCode): array
     {
-        if (! IamPage::query()->where('page_code', $pageCode)->where('state', 'ACTIVE')->exists()) {
-            throw new NotFoundOrForbiddenException;
-        }
-
-        return $this->detail($pageCode);
+        return DB::transaction(fn (): array => $this->detail($this->node($pageCode)));
     }
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{page_code: string, catalog_version: int, permissions: list<array<string, mixed>>}
+     * @return array<string, mixed>
+     */
+    public function preview(string $pageCode, array $data, int $catalogVersion, bool $includeRoleNames = false): array
+    {
+        return DB::transaction(function () use ($pageCode, $data, $catalogVersion, $includeRoleNames): array {
+            $this->assertCatalogVersion($catalogVersion, $catalogVersion);
+            $node = $this->node($pageCode);
+            $this->assertEditable($node);
+            $rows = $this->rows($pageCode);
+            $changes = $this->requestedChanges($rows, $data);
+            $removed = $this->removedPairs($rows, $changes);
+            $roleImpact = $this->roles->uiPermissionImpact($removed, $includeRoleNames);
+            $blockers = $this->recoveryBlockers($removed);
+
+            return [
+                'target' => ['page_code' => $pageCode, 'name_zh' => (string) $node->name_zh],
+                'diff' => ['removed_operations' => $this->operationDetails($rows, $removed)],
+                'removed_operations' => $this->operationDetails($rows, $removed),
+                'impact_hash' => $this->impactHash($pageCode, $catalogVersion, $changes, $roleImpact['impact_hash']),
+                'affected_role_count' => count($roleImpact['role_codes']),
+                'affected_roles' => $roleImpact['role_codes'],
+                'affected_role_details' => $includeRoleNames ? $roleImpact['role_details'] : [],
+                'affected_user_count' => 0,
+                'affected_users' => [],
+                'scope_delta' => [],
+                'field_delta' => [],
+                'blockers' => $blockers,
+                'allowed' => $blockers === [],
+            ];
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
      */
     public function replace(string $pageCode, array $data, int $expectedVersion, ?int $actorId): array
     {
-        if (! collect($this->pages->publishedPages())->contains(static fn (array $page): bool => (string) ($page['page_code'] ?? '') === $pageCode)) {
-            throw new NotFoundOrForbiddenException;
-        }
-
         return $this->publicationLock->run(fn (): array => DB::transaction(function () use ($pageCode, $data, $expectedVersion, $actorId): array {
             $this->publicationLock->lockRevisionWriter();
-            $currentVersion = $this->catalogVersion();
-            if ($expectedVersion !== $currentVersion) {
-                throw new ConflictException('The UI permission catalog changed since it was loaded.', [
-                    'reason' => 'CATALOG_VERSION_CONFLICT',
-                    'expected_catalog_version' => $expectedVersion,
-                    'current_catalog_version' => $currentVersion,
+            $currentVersion = $this->assertCatalogVersion($expectedVersion, (int) ($data['catalog_version'] ?? -1), true);
+            $node = $this->node($pageCode, true);
+            $this->assertEditable($node);
+            $rows = $this->rows($pageCode, true);
+            $changes = $this->requestedChanges($rows, $data);
+            $removed = $this->removedPairs($rows, $changes);
+            $blockers = $this->recoveryBlockers($removed);
+            if ($blockers !== []) {
+                throw new ConflictException('Recovery administration controls cannot be removed.', [
+                    'reason' => 'PROTECTED_UI_PERMISSION_IMMUTABLE', 'blockers' => $blockers,
                 ]);
             }
 
-            $operations = is_array($data['operations'] ?? null) ? $data['operations'] : [];
-            $rows = IamUiPermission::query()
-                ->where('page_code', $pageCode)
-                ->where('catalog_version', $currentVersion)
-                ->lockForUpdate()
-                ->get()
-                ->keyBy(fn (IamUiPermission $row): string => $row->permission_key.'.'.$row->operation_key);
-            $before = $this->detail($pageCode);
-            $selected = [];
-
-            foreach ($operations as $index => $operation) {
-                $key = (string) ($operation['permission_key'] ?? '');
-                $operationKey = (string) ($operation['operation_key'] ?? '');
-                $row = $rows->get($key.'.'.$operationKey);
-                if (! $row instanceof IamUiPermission) {
-                    throw new ValidationException(
-                        ["operations.{$index}.operation_key" => ['Unknown UI operation for this page.']],
-                        'The given data was invalid.',
-                        ['reason' => 'UNKNOWN_UI_OPERATION', 'permission_key' => $key, 'operation_key' => $operationKey],
-                    );
-                }
-                $selected[$key.'|'.$operationKey] = $row;
+            $roleImpact = $this->roles->uiPermissionImpact($removed, false, true);
+            $impactHash = $this->impactHash($pageCode, $currentVersion, $changes, $roleImpact['impact_hash']);
+            if (isset($data['impact_hash']) && ! hash_equals($impactHash, (string) $data['impact_hash'])) {
+                throw new ConflictException('The UI permission impact changed since it was previewed.', [
+                    'reason' => 'UI_PERMISSION_IMPACT_STALE', 'current_impact_hash' => $impactHash,
+                ]);
+            }
+            if ($roleImpact['rows'] !== [] && ! isset($data['impact_hash'])) {
+                throw new ConflictException('Removing granted operations requires a fresh impact confirmation.', [
+                    'reason' => 'UI_PERMISSION_IMPACT_CONFIRMATION_REQUIRED', 'impact_hash' => $impactHash,
+                ]);
             }
 
-            $compiled = IamUiPermission::query()
-                ->where('page_code', $pageCode)
-                ->where('catalog_version', $currentVersion)
-                ->orderBy('sort_order')
-                ->orderBy('permission_key')
-                ->orderBy('operation_key')
-                ->get();
-            $selectedKeys = array_fill_keys(array_keys($selected), true);
-            foreach ($compiled as $row) {
-                $selectedKeys[$row->permission_key.'|'.$row->operation_key] = isset($selectedKeys[$row->permission_key.'|'.$row->operation_key]);
-            }
-            $effective = array_values(array_filter($compiled->all(), static fn (IamUiPermission $row): bool => $selectedKeys[$row->permission_key.'|'.$row->operation_key]));
-            $effectiveKeys = array_fill_keys(array_map(static fn (IamUiPermission $row): string => $row->permission_key.'|'.$row->operation_key, $effective), true);
-
-            foreach ($compiled as $row) {
-                $state = isset($effectiveKeys[$row->permission_key.'|'.$row->operation_key]) ? 'ACTIVE' : 'RETIRED';
-                if ($row->state !== $state) {
-                    $row->forceFill([
-                        'state' => $state,
-                        'catalog_version' => $currentVersion,
-                    ])->save();
-                }
+            $before = $this->detail($node);
+            $changedRows = $rows->filter(fn (IamUiPermission $row): bool => $this->rowChanged($row, $changes[$this->pairKey($row->permission_key, $row->operation_key)]));
+            if ($changedRows->isEmpty()) {
+                return [...$before, 'impact_hash' => $impactHash, 'removed_operations' => [], 'revoked_role_count' => 0, 'affected_roles' => []];
             }
 
-            $after = $this->detail($pageCode);
+            $revocation = $this->roles->revokeUiPermissionPairs($removed, $roleImpact['impact_hash'], $actorId, (string) $data['reason']);
+            $version = $this->appendRevision($pageCode, $actorId, (string) $data['reason'], $removed);
+            foreach ($changedRows as $row) {
+                $row->forceFill([
+                    ...$changes[$this->pairKey($row->permission_key, $row->operation_key)],
+                    'catalog_version' => $version,
+                ])->save();
+            }
+
+            $after = $this->detail($node);
             $this->audit->record(
                 actorUserId: $actorId,
                 action: 'iam.page.ui_permissions.changed',
@@ -110,64 +132,274 @@ final class PageUiPermissionService
                 aggregateId: $pageCode,
                 before: $before,
                 after: $after,
-                metadata: [
-                    'reason' => $data['reason'] ?? null,
-                    'catalog_version' => $currentVersion,
-                    'selected_operations' => array_keys($effectiveKeys),
-                ],
+                metadata: ['reason' => $data['reason'], 'catalog_version' => $version, 'removed_operations' => $removed, 'impact_hash' => $impactHash],
             );
 
-            return $after;
+            return [...$after, 'impact_hash' => $impactHash, 'removed_operations' => $this->operationDetails($rows, $removed),
+                'revoked_role_count' => $revocation['revoked_role_count'], 'affected_roles' => $revocation['affected_roles']];
         }));
     }
 
-    /** @return array{page_code: string, catalog_version: int, permissions: list<array<string, mixed>>} */
-    private function detail(string $pageCode): array
+    /** @return array<string, mixed> */
+    public static function snapshotRules(): array
     {
-        $rows = IamUiPermission::query()
-            ->where('page_code', $pageCode)
-            ->orderBy('sort_order')
-            ->orderBy('permission_key')
-            ->orderBy('operation_key')
-            ->get();
-        $roleUsage = RoleUiPermission::query()
-            ->whereIn(
-                'permission_key',
-                $rows->pluck('permission_key')->unique()->values()->all(),
-            )
-            ->get()
-            ->groupBy(static fn (RoleUiPermission $grant): string => (string) $grant->permission_key."\0".(string) $grant->operation_key)
-            ->map(static fn ($grants): int => $grants->pluck('role_code')->unique()->count());
+        return [
+            'permissions' => ['sometimes', 'array', 'max:256'],
+            'permissions.*' => ['required', 'array:permission_key,label,responsibility,sort_order,operations'],
+            'permissions.*.permission_key' => ['required', 'string', 'max:120'],
+            'permissions.*.label' => ['present', 'nullable', 'string', 'max:160'],
+            'permissions.*.responsibility' => ['present', 'nullable', 'string', 'max:255'],
+            'permissions.*.sort_order' => ['required', 'integer', 'min:0', 'max:100000'],
+            'permissions.*.operations' => ['required', 'array', 'min:1', 'max:256'],
+            'permissions.*.operations.*' => ['required', 'array:operation_key,label'],
+            'permissions.*.operations.*.operation_key' => ['required', 'string', 'max:64'],
+            'permissions.*.operations.*.label' => ['present', 'nullable', 'string', 'max:160'],
+            'operations' => ['sometimes', 'array', 'max:256'],
+            'operations.*' => ['required', 'array:permission_key,operation_key'],
+            'operations.*.permission_key' => ['required', 'string', 'max:120'],
+            'operations.*.operation_key' => ['required', 'string', 'max:64'],
+        ];
+    }
 
+    private function node(string $pageCode, bool $lock = false): IamPage
+    {
+        $query = IamPage::query()->where('page_code', $pageCode);
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $node = $query->first();
+        if (! $node instanceof IamPage) {
+            throw new NotFoundOrForbiddenException;
+        }
+
+        return $node;
+    }
+
+    private function assertEditable(IamPage $node): void
+    {
+        if ((string) $node->state === 'RETIRED') {
+            throw new ConflictException('Retired nodes are read-only.', ['reason' => 'UI_PERMISSION_NODE_RETIRED']);
+        }
+    }
+
+    /** @return Collection<int, IamUiPermission> */
+    private function rows(string $pageCode, bool $lock = false): Collection
+    {
+        $query = IamUiPermission::query()->where('page_code', $pageCode)->orderBy('permission_key')->orderBy('operation_key');
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * @param  Collection<int, IamUiPermission>  $rows
+     * @param  array<string, mixed>  $data
+     * @return array<string, array<string, mixed>>
+     */
+    private function requestedChanges(Collection $rows, array $data): array
+    {
+        if (array_key_exists('permissions', $data) === array_key_exists('operations', $data)) {
+            throw new ValidationException(['permissions' => ['Exactly one complete snapshot is required.']]);
+        }
+        Validator::make($data, self::snapshotRules())->validate();
+        $compiled = [];
+        foreach ($this->pages->uiPermissionDefinitions() as $definition) {
+            $compiled[$this->pairKey((string) $definition['permission_key'], (string) $definition['operation_key'])] = (string) $definition['page_code'];
+        }
+        $byPair = $rows->keyBy(fn (IamUiPermission $row): string => $this->pairKey($row->permission_key, $row->operation_key));
+        $selected = [];
+        $metadata = [];
+        if (array_key_exists('permissions', $data)) {
+            foreach ($data['permissions'] as $index => $permission) {
+                $key = trim($permission['permission_key']);
+                if (isset($metadata[$key])) {
+                    throw new ValidationException(["permissions.{$index}" => ['Duplicate UI permission.']], details: ['reason' => 'DUPLICATE_UI_PERMISSION']);
+                }
+                if (! $rows->contains(fn (IamUiPermission $row): bool => $row->permission_key === $key && isset($compiled[$this->pairKey($row->permission_key, $row->operation_key)]))) {
+                    throw new ValidationException(["permissions.{$index}.permission_key" => ['Unknown UI permission for this node.']], details: ['reason' => 'UNKNOWN_UI_PERMISSION']);
+                }
+                $metadata[$key] = [
+                    'label_zh_override' => $permission['label'] === null ? null : trim($permission['label']),
+                    'responsibility_zh_override' => $permission['responsibility'] === null ? null : trim($permission['responsibility']),
+                    'sort_order_override' => (int) $permission['sort_order'],
+                ];
+                foreach ($permission['operations'] as $operationIndex => $operation) {
+                    $pair = $this->pairKey($key, trim($operation['operation_key']));
+                    $this->assertCandidate($pair, $byPair->get($pair), $compiled, $selected, "permissions.{$index}.operations.{$operationIndex}");
+                    $selected[$pair] = ['operation_label_zh_override' => $operation['label'] === null ? null : trim($operation['label'])];
+                }
+            }
+        } else {
+            foreach ($data['operations'] as $index => $operation) {
+                $pair = $this->pairKey(trim($operation['permission_key']), trim($operation['operation_key']));
+                $this->assertCandidate($pair, $byPair->get($pair), $compiled, $selected, "operations.{$index}");
+                $selected[$pair] = [];
+            }
+        }
+        $changes = [];
+        foreach ($rows as $row) {
+            $pair = $this->pairKey($row->permission_key, $row->operation_key);
+            $configured = isset($selected[$pair]);
+            $changes[$pair] = [
+                'configured' => $configured,
+                'state' => $configured ? 'ACTIVE' : 'RETIRED',
+            ];
+            if (array_key_exists('permissions', $data)) {
+                $changes[$pair] = [...$changes[$pair],
+                    'label_zh_override' => $metadata[$row->permission_key]['label_zh_override'] ?? $row->label_zh_override,
+                    'responsibility_zh_override' => $metadata[$row->permission_key]['responsibility_zh_override'] ?? $row->responsibility_zh_override,
+                    'sort_order_override' => $metadata[$row->permission_key]['sort_order_override'] ?? $row->sort_order_override,
+                    'operation_label_zh_override' => $configured ? $selected[$pair]['operation_label_zh_override'] : $row->operation_label_zh_override,
+                ];
+                if (isset($metadata[$row->permission_key])) {
+                    $changes[$pair] = [...$changes[$pair], ...$metadata[$row->permission_key]];
+                }
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @param  array<string, string>  $compiled
+     * @param  array<string, array<string, mixed>>  $selected
+     */
+    private function assertCandidate(string $pair, ?IamUiPermission $row, array $compiled, array $selected, string $field): void
+    {
+        if (isset($selected[$pair])) {
+            throw new ValidationException([$field => ['Duplicate UI operation.']], details: ['reason' => 'DUPLICATE_UI_OPERATION']);
+        }
+        if ($row === null || ! $row->source_present || ! isset($compiled[$pair]) || $compiled[$pair] !== $row->page_code) {
+            throw new ValidationException([$field => ['Unknown or source-retired UI operation.']], details: ['reason' => 'UNKNOWN_UI_OPERATION']);
+        }
+    }
+
+    /**
+     * @param  Collection<int, IamUiPermission>  $rows
+     * @param  array<string, array<string, mixed>>  $changes
+     * @return list<array{permission_key: string, operation_key: string}>
+     */
+    private function removedPairs(Collection $rows, array $changes): array
+    {
+        return $rows->filter(fn (IamUiPermission $row): bool => ($row->configured || $row->state === 'ACTIVE')
+            && ! $changes[$this->pairKey($row->permission_key, $row->operation_key)]['configured'])
+            ->map(static fn (IamUiPermission $row): array => ['permission_key' => $row->permission_key, 'operation_key' => $row->operation_key])->values()->all();
+    }
+
+    /** @param list<array{permission_key: string, operation_key: string}> $pairs
+     * @return list<array<string, mixed>>
+     */
+    public function recoveryBlockers(array $pairs): array
+    {
+        $blockers = [];
+        foreach ($pairs as $pair) {
+            if (in_array($pair['operation_key'], self::RECOVERY_OPERATIONS[$pair['permission_key']] ?? [], true)) {
+                $blockers[] = ['reason' => 'PROTECTED_UI_PERMISSION_IMMUTABLE', ...$pair];
+            }
+        }
+
+        return $blockers;
+    }
+
+    /** @param array<string, array<string, mixed>> $changes */
+    private function impactHash(string $pageCode, int $version, array $changes, string $roleHash): string
+    {
+        $selected = array_keys(array_filter($changes, static fn (array $change): bool => $change['configured']));
+        sort($selected);
+
+        return hash('sha256', json_encode([$pageCode, $version, $selected, $roleHash], JSON_THROW_ON_ERROR));
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function rowChanged(IamUiPermission $row, array $changes): bool
+    {
+        foreach ($changes as $field => $value) {
+            if ($row->getAttribute($field) !== $value) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  Collection<int, IamUiPermission>  $rows
+     * @param  list<array{permission_key: string, operation_key: string}>  $pairs
+     * @return list<array<string, mixed>>
+     */
+    private function operationDetails(Collection $rows, array $pairs): array
+    {
+        $set = array_fill_keys(array_map(fn (array $pair): string => $this->pairKey($pair['permission_key'], $pair['operation_key']), $pairs), true);
+
+        return $rows->filter(fn (IamUiPermission $row): bool => isset($set[$this->pairKey($row->permission_key, $row->operation_key)]))
+            ->map(static fn (IamUiPermission $row): array => [
+                'permission_key' => $row->permission_key, 'operation_key' => $row->operation_key,
+                'label' => $row->label_zh_override ?? $row->label_zh,
+                'operation_label' => $row->operation_label_zh_override ?? $row->operation_label_zh,
+            ])->values()->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function detail(IamPage $node): array
+    {
+        $rows = $this->rows((string) $node->page_code)->sortBy(fn (IamUiPermission $row): string => sprintf('%06d', $row->sort_order_override ?? $row->sort_order).'|'.$row->permission_key.'|'.(($row->state === 'ACTIVE' && $row->configured) ? '0' : '1').'|'.$row->operation_key);
+        $usage = RoleUiPermission::query()->whereIn('permission_key', $rows->pluck('permission_key')->unique()->all())->get()
+            ->groupBy(fn (RoleUiPermission $row): string => $this->pairKey($row->permission_key, $row->operation_key))
+            ->map(static fn ($grants): int => $grants->pluck('role_code')->unique()->count());
         $permissions = [];
         foreach ($rows as $row) {
             $key = $row->permission_key;
             if (! isset($permissions[$key])) {
-                $permissions[$key] = [
-                    'permission_key' => $key,
-                    'label' => $row->label_zh,
-                    'kind' => $row->kind,
-                    'responsibility' => $row->responsibility_zh,
-                    'operations' => [],
-                ];
+                $permissions[$key] = ['permission_key' => $key, 'label' => $row->label_zh_override ?? $row->label_zh,
+                    'kind' => $row->kind, 'responsibility' => $row->responsibility_zh_override ?? $row->responsibility_zh,
+                    'sort_order' => $row->sort_order_override ?? $row->sort_order, 'configured' => false, 'operations' => []];
             }
-            $permissions[$key]['operations'][] = [
-                'operation_key' => $row->operation_key,
-                'label' => $row->operation_label_zh,
-                'publication_state' => $row->state,
-                'role_usage_count' => (int) ($roleUsage->get($row->permission_key."\0".$row->operation_key) ?? 0),
-            ];
+            $permissions[$key]['configured'] = $permissions[$key]['configured'] || (bool) $row->configured;
+            $permissions[$key]['operations'][] = ['operation_key' => $row->operation_key, 'label' => $row->operation_label_zh_override ?? $row->operation_label_zh,
+                'configured' => (bool) $row->configured, 'publication_state' => $row->state,
+                'role_usage_count' => (int) ($usage->get($this->pairKey($key, $row->operation_key)) ?? 0)];
+        }
+        $type = strtoupper((string) $node->node_type);
+        if (! in_array($type, ['DIRECTORY', 'PAGE', 'DETAIL', 'SYSTEM'], true)) {
+            $type = $node->detail_of !== null ? 'DETAIL' : ($node->protected ? 'SYSTEM' : 'PAGE');
         }
 
-        return [
-            'page_code' => $pageCode,
-            'catalog_version' => $this->catalogVersion(),
-            'permissions' => array_values($permissions),
-        ];
+        return ['page_code' => (string) $node->page_code, 'name_zh' => (string) $node->name_zh, 'node_type' => $type,
+            'node_state' => (string) $node->state, 'catalog_version' => $this->pages->catalogVersion(), 'permissions' => array_values($permissions)];
     }
 
-    private function catalogVersion(): int
+    private function pairKey(string $permissionKey, string $operationKey): string
     {
-        return (int) (IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version') ?? 0);
+        return $permissionKey."\0".$operationKey;
+    }
+
+    private function assertCatalogVersion(int $expectedVersion, int $catalogVersion, bool $lock = false): int
+    {
+        $query = IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version');
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $current = (int) ($query->value('version') ?? 0);
+        if ($expectedVersion !== $current || $catalogVersion !== $current) {
+            throw new ConflictException('The UI permission catalog changed since it was loaded.', ['reason' => 'CATALOG_VERSION_CONFLICT', 'current_catalog_version' => $current]);
+        }
+
+        return $current;
+    }
+
+    /** @param list<array{permission_key: string, operation_key: string}> $removed */
+    private function appendRevision(string $pageCode, ?int $actorId, string $reason, array $removed): int
+    {
+        $now = $this->clock->now();
+        $digest = (string) (IamCatalogRevision::query()->where('status', 'PUBLISHED')->orderByDesc('version')->lockForUpdate()->value('registry_digest') ?? '');
+        $version = (int) (IamCatalogRevision::query()->orderByDesc('version')->lockForUpdate()->value('version') ?? 0) + 1;
+        IamCatalogRevision::query()->where('status', 'PUBLISHED')->update(['status' => 'SUPERSEDED', 'updated_at' => $now]);
+        IamCatalogRevision::query()->create(['version' => $version, 'registry_digest' => $digest, 'status' => 'PUBLISHED',
+            'actor_user_id' => $actorId, 'diff_json' => ['ui_permissions' => ['page_code' => $pageCode, 'removed_operations' => $removed]],
+            'reason' => $reason, 'published_at' => $now]);
+
+        return $version;
     }
 }

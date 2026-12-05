@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\IAM\Http\Controllers;
 
 use App\Modules\IAM\Auth\AuthenticationContext;
+use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\IAM\Services\PageUiPermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
@@ -13,6 +14,7 @@ use App\Shared\Authorization\AnchorType;
 use App\Shared\Commands\CommandDefinition;
 use App\Shared\Commands\CommandResult;
 use App\Shared\Commands\CommandRunner;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Projections\ProjectionResponder;
 use App\Shared\Projections\ProjectionResult;
 use App\Shared\Time\CompanyBusinessDate;
@@ -45,6 +47,7 @@ final class PermissionAdminController
         private readonly CommandRunner $commands,
         private readonly ProjectionResponder $projections,
         private readonly CompanyBusinessDate $businessDates,
+        private readonly CatalogPublicationLock $catalogLock,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -291,15 +294,19 @@ final class PermissionAdminController
 
     public function replacePageUiPermissions(Request $request, string $pageCode): JsonResponse
     {
+        return $this->catalogLock->run(fn (): JsonResponse => $this->replacePageUiPermissionsWithLock($request, $pageCode));
+    }
+
+    private function replacePageUiPermissionsWithLock(Request $request, string $pageCode): JsonResponse
+    {
         $principal = $this->context->requirePrincipal();
         $data = $request->validate([
             'expected_version' => ['required', 'integer', 'min:0'],
             'catalog_version' => ['required', 'integer', 'min:0'],
-            'operations' => ['present', 'array', 'max:256'],
-            'operations.*.permission_key' => ['required', 'string', 'max:120'],
-            'operations.*.operation_key' => ['required', 'string', 'max:64'],
+            ...PageUiPermissionService::snapshotRules(),
+            'impact_hash' => ['sometimes', 'string', 'max:64'],
             'reason' => ['required', 'string', 'min:3', 'max:255'],
-            ...$this->singleCompanyRules(['expected_version', 'catalog_version', 'operations', 'reason']),
+            ...$this->singleCompanyRules(['expected_version', 'catalog_version', 'operations', 'permissions', 'impact_hash', 'reason']),
         ]);
 
         $result = $this->commands->run(
@@ -441,7 +448,7 @@ final class PermissionAdminController
 
             foreach (array_keys($row) as $field) {
                 if (! in_array((string) $field, $allowed, true)) {
-                    throw new \App\Shared\Exceptions\ValidationException(
+                    throw new ValidationException(
                         ["actions.{$index}.{$field}" => ['Page action API, method, route and label are code-owned.']],
                         'The given data was invalid.',
                         ['reason' => 'ACTION_IDENTITY_IMMUTABLE', 'field' => (string) $field],

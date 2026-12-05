@@ -36,7 +36,7 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $this->assertContains('system-roles', $codes);
         $this->assertContains('system-pages', $codes);
         $this->assertSame($codes, array_keys($data['action_definitions']));
-        $this->assertSame(2, $data['catalog_version']);
+        $this->assertSame(1, $data['catalog_version']);
     }
 
     public function test_catalog_returns_published_directory_hierarchy(): void

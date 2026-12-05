@@ -2277,11 +2277,25 @@ return [
         'risk' => 'critical',
         'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'version_conflict', 'catalog_version_conflict', 'unknown_page_action', 'action_identity_immutable', 'orphan_confirmation_required'],
     ],
-    'POST /v1/system/authorization/preview-change' => [
+    'GET /v1/system/pages/{pageCode}/ui-permissions' => [
         'capability' => 'iam.permission.read',
         'anchor' => 'COMPANY',
         'risk' => 'high',
-        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'invalid_change_type', 'unknown_target'],
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'mfa_required', 'not_found'],
+    ],
+    'PUT /v1/system/pages/{pageCode}/ui-permissions' => [
+        'capability' => 'iam.page.bind-permission',
+        'required_capabilities' => ['iam.permission.read', 'iam.page.bind-permission'],
+        'anchor' => 'COMPANY',
+        'risk' => 'critical',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'missing_permission_read', 'missing_page_bind_permission', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'not_found', 'version_conflict', 'catalog_version_conflict', 'unknown_ui_permission', 'unknown_ui_operation', 'cross_node_operation', 'duplicate_operation_pair', 'empty_configured_item', 'snapshot_required', 'ambiguous_snapshot', 'retired_node_read_only', 'protected_ui_operation', 'impact_hash_required', 'impact_hash_conflict'],
+    ],
+    'POST /v1/system/authorization/preview-change' => [
+        'capability' => 'iam.permission.read',
+        'conditional_capabilities' => ['UI_PERMISSION' => ['iam.permission.read', 'iam.page.bind-permission']],
+        'anchor' => 'COMPANY',
+        'risk' => 'high',
+        'negative_tests' => ['unauthenticated', 'no_capability', 'wrong_anchor', 'cross_anchor', 'csrf_missing', 'mfa_required', 'invalid_change_type', 'unknown_target', 'missing_ui_permission_bind', 'ui_permission_non_company_scope', 'ui_permission_snapshot_required', 'catalog_version_conflict', 'unknown_ui_permission', 'cross_node_operation', 'duplicate_operation_pair', 'empty_configured_item', 'role_names_without_role_read', 'protected_ui_operation'],
     ],
     'GET /v1/employments/contracts/export' => [
         'capability' => 'people.contract.export',
