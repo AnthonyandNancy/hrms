@@ -119,6 +119,7 @@ final class V27PermissionProjectionTest extends TestCase
                 'system.pages.delete' => 'iam.page.delete',
                 'system.pages.sync' => 'iam.page.sync',
                 'system.pages.configure-permissions' => 'iam.page.bind-permission',
+                'system.pages.ui-permissions.manage' => 'iam.page.bind-permission',
             ],
             'system-permissions' => [
                 'system.permissions.create' => 'iam.permission.create',

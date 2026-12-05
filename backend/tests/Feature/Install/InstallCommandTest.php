@@ -216,9 +216,11 @@ final class InstallCommandTest extends TestCase
 
         $this->loginAs($reviewer);
         $this->getJson('/v1/cases?view=my_approvals')->assertOk()->assertJsonPath('data.items.0.id', $confirmationId);
-        $this->postJson("/v1/cases/{$confirmationId}/decisions", ['action' => 'APPROVE'], [
+        $confirmationApproval = $this->postJson("/v1/cases/{$confirmationId}/decisions", ['action' => 'APPROVE'], [
             'Idempotency-Key' => 'synthetic-probation-confirmation-approval',
-        ])->assertOk()->assertJsonPath('data.effect_status', 'APPLIED');
+        ]);
+        $this->assertSame(200, $confirmationApproval->status(), $confirmationApproval->getContent());
+        $confirmationApproval->assertJsonPath('data.effect_status', 'APPLIED');
         $this->assertSame('ACTIVE', $employment->fresh()?->status);
     }
 

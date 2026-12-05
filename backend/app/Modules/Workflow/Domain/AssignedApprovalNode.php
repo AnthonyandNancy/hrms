@@ -12,6 +12,7 @@ final class AssignedApprovalNode
     {
         return in_array($templateCode, [
             'lifecycle.onboarding',
+            'lifecycle.probation_confirm',
             'talent.requisition',
             'notice.approval',
             'talent.offer',

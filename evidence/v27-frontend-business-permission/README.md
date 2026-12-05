@@ -22,6 +22,26 @@ Run: `3228355d33e74f974bb3f4cb`.
   `test-results.txt`, `mysql-preflight.txt`, `observer-preflight.txt`, `git-provenance.txt`,
   `source-hashes.txt` and `cleanup.log`.
 
+## Installation / lifecycle closure — PASS
+
+- `Tests\Feature\Install\InstallCommandTest`: **8/8, 87 assertions**.
+- Includes `test_install_presets_allow_ordinary_accounts_to_complete_the_first_hire`, which
+  installs into an empty schema, assigns `ONBOARDING_CLERK` and an assigned-case `HR_ADMIN`,
+  submits and approves the first hire and probation hire, creates a probation confirmation, and
+  approves it so the synthetic employment becomes `ACTIVE`.
+- Root-cause regression: `AssignedApprovalNode` now recognizes
+  `lifecycle.probation_confirm` HR_ADMIN approval nodes. ADR-0046 was amended accordingly.
+  A focused unit test (`tests/Unit/Workflow/AssignedApprovalNodeTest.php`, **3/3**) was written
+  red-first and failed for the missing template before the fix.
+- Focused Workflow/Lifecycle checks: `V27RoleAssigneeTest` + `AssignedApprovalNodeTest`
+  **16/16, 41 assertions**; `IamAssigneeDirectoryTest` **1/1, 3 assertions**;
+  `OnboardingCaseCommandTest` + `LifecycleCaseListTest` + `IamAssigneeDirectoryTest`
+  **8/8, 71 assertions**.
+- IAM module suite: `tests/Feature/IAM` **403/403, 6,956 assertions**.
+- IAM projection focused: `V27PermissionProjectionTest` + `V27FrontendUiPermissionProjectionTest`
+  **30/30, 224 assertions**. The existing projection action list was updated for the new
+  compiled `system.pages.ui-permissions.manage` action.
+
 ## Real browser closure — NOT RUN
 
 The browser spec
