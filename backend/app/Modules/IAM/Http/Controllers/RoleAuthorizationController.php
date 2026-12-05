@@ -52,13 +52,17 @@ final class RoleAuthorizationController
             'catalog_version' => ['required', 'integer', 'min:0'],
             'pages' => ['present', 'array', 'max:160'],
             'pages.*' => ['required', 'string', 'max:120'],
-            'capabilities' => ['present', 'array', 'max:512'],
+            'capabilities' => ['sometimes', 'array', 'max:512'],
             'capabilities.*.capability' => ['required', 'string', 'max:120'],
             'capabilities.*.anchor_type' => ['required', 'string', 'max:24'],
             'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
             'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
             'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required', 'string', 'max:24'],
+            'ui_permissions' => ['sometimes', 'array', 'max:256'],
+            'ui_permissions.*.permission_key' => ['required', 'string', 'max:120'],
+            'ui_permissions.*.operations' => ['required', 'array', 'max:64'],
+            'ui_permissions.*.operations.*' => ['required', 'string', 'max:64'],
             'reason' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
 
@@ -68,7 +72,8 @@ final class RoleAuthorizationController
             static fn (mixed $code): string => (string) $code,
             (array) $data['pages'],
         )));
-        $capabilities = array_values((array) $data['capabilities']);
+        $capabilities = array_key_exists('capabilities', $data) ? array_values((array) $data['capabilities']) : null;
+        $uiPermissions = array_key_exists('ui_permissions', $data) ? array_values((array) $data['ui_permissions']) : null;
         $reason = isset($data['reason']) ? (string) $data['reason'] : null;
         $payload = [
             'role_code' => $id,
@@ -76,6 +81,7 @@ final class RoleAuthorizationController
             'catalog_version' => $catalogVersion,
             'pages' => $pageCodes,
             'capabilities' => $capabilities,
+            'ui_permissions' => $uiPermissions,
             'reason' => $reason,
         ];
 
@@ -96,6 +102,7 @@ final class RoleAuthorizationController
                 $catalogVersion,
                 $pageCodes,
                 $capabilities,
+                $uiPermissions,
                 $principal,
                 $reason,
             ): array {
@@ -104,7 +111,9 @@ final class RoleAuthorizationController
                     expectedVersion: $expectedVersion,
                     catalogVersion: $catalogVersion,
                     pages: $pageCodes,
-                    grants: $capabilities,
+                    grants: $capabilities ?? [],
+                    uiPermissions: $uiPermissions,
+                    replaceCapabilities: $capabilities !== null,
                     actorUserId: (int) $principal->userId(),
                     reason: $reason,
                 );

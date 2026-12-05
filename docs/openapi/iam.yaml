@@ -799,12 +799,16 @@ paths:
     put:
       operationId: replaceRoleAuthorization
       tags: [IAM Administration]
-      summary: Save role page, action, scope and field authorization atomically
+      summary: Save role page, UI operation and legacy capability authorization atomically
       description: >
         Requires expected_version and the published catalog_version. The role
-        lock, catalog revision check, page reads, action ownership, anchor
-        coverage, one page/capability replacement, one user replay and audit
-        all commit or roll back together.
+        lock, catalog revision check, page reads, UI operation whitelist,
+        legacy action ownership, anchor coverage, one replacement, one user
+        replay and audit all commit or roll back together. Omitting
+        ui_permissions preserves existing UI rows; an explicit empty list clears
+        them. Omitting capabilities preserves existing capability rows.
+        A granted UI operation derives only its owning page entry and never
+        grants sibling operations, capabilities, scopes or field ceilings.
       parameters:
         - name: id
           in: path
@@ -3183,7 +3187,12 @@ components:
                 writes_performed: { type: boolean, const: false }
     RoleAuthorizationRequest:
       type: object
-      required: [pages, capabilities, expected_version, catalog_version]
+      required: [pages, expected_version, catalog_version]
+      description: >-
+        Send capabilities for legacy full capability replacement, or
+        ui_permissions for the current UI-operation workflow. Omitting either
+        property preserves that dimension; an explicit empty array replaces it
+        with no selections.
       properties:
         expected_version:
           type: integer
@@ -3195,6 +3204,19 @@ components:
           type: array
           maxItems: 160
           items: { type: string }
+        ui_permissions:
+          type: array
+          maxItems: 256
+          items:
+            type: object
+            required: [permission_key, operations]
+            properties:
+              permission_key: { type: string, maxLength: 120 }
+              operations:
+                type: array
+                maxItems: 64
+                minItems: 1
+                items: { type: string, maxLength: 64 }
         capabilities:
           type: array
           maxItems: 512

@@ -10395,6 +10395,7 @@ export interface components {
             name: string;
             purpose: string;
         };
+        /** @description Send capabilities for legacy full capability replacement, or ui_permissions for the current UI-operation workflow. Omitting either property preserves that dimension; an explicit empty array replaces it with no selections. */
         RoleAuthorizationRequest: {
             /** @description Required role version. A stale value returns 409 ROLE_AUTHORIZATION_VERSION_CONFLICT without writing. */
             expected_version: number;
@@ -10402,8 +10403,13 @@ export interface components {
             catalog_version: number;
             /** @description Assignable, published page codes selected for the role. */
             pages: string[];
+            /** @description Exact compiled UI operations. A granted operation derives only its owning page entry and never grants sibling operations or capabilities. */
+            ui_permissions?: {
+                permission_key: string;
+                operations: string[];
+            }[];
             /** @description Action, scope and field grants. Every selected page read must be present; every page action must belong to a granted page or a registered service action. */
-            capabilities: components["schemas"]["RoleCapabilityGrant"][];
+            capabilities?: components["schemas"]["RoleCapabilityGrant"][];
             reason?: string | null;
         };
         RoleCapabilitiesRequest: {
