@@ -57,7 +57,7 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
     }
 
-    public function test_unknown_permission_unknown_operation_duplicate_operation_and_page_mismatch_are_rejected_atomically(): void
+    public function test_unknown_permission_unknown_operation_and_duplicate_operation_are_rejected_atomically(): void
     {
         [$headers] = $this->roleManager();
         $role = $this->customRole('TEMP_UI_INVALID');
@@ -81,6 +81,24 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
             $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
             $this->assertDatabaseCount('role_ui_permissions', 0);
         }
+    }
+
+    public function test_ui_operation_allows_its_own_page_entry_without_a_capability_and_without_grants_for_other_pages(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_DERIVE_PAGE');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'ui_permissions' => [['permission_key' => 'people.employee', 'operations' => ['read']]],
+            'reason' => 'UI operation derives its owner page without a capability.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-owned-page-without-capability'])->assertOk();
+
+        $this->assertSame(['hr-employees'], RolePage::query()->where('role_code', $role->code)->pluck('page_code')->all());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+        $this->assertDatabaseMissing('role_pages', ['role_code' => $role->code, 'page_code' => 'attendance']);
     }
 
     public function test_omitted_ui_permissions_preserve_rows_and_explicit_empty_clears_them(): void

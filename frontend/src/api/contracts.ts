@@ -852,11 +852,18 @@ export type PermissionScopeLabel = {
   label: string
 }
 
+export type UiBusinessPermissionGrant = {
+  permission_key: string
+  page_code: string
+  operations: string[]
+}
+
 export type PermissionProjection = {
   catalog_version: number
   auth_version: number
   roles: PermissionRole[]
   accessible_pages: PermissionPage[]
+  ui_business_permissions: UiBusinessPermissionGrant[]
   menus: MenuNode[]
   page_actions: Record<string, string[]>
   grants: PermissionGrant[]
@@ -1193,6 +1200,19 @@ export function normalisePermissionsProjection(value: unknown): PermissionProjec
       }
     }).filter((entry): entry is PermissionDenial => entry !== null)
     : []
+  const uiBusinessPermissions = Array.isArray(row.ui_business_permissions)
+    ? row.ui_business_permissions.map((entry): UiBusinessPermissionGrant | null => {
+      const permission = permissionRecord(entry)
+      const permissionKey = permissionText(permission?.permission_key)
+      const pageCode = permissionText(permission?.page_code)
+      if (permission === null || permissionKey === null || pageCode === null) return null
+      return {
+        permission_key: permissionKey,
+        page_code: pageCode,
+        operations: permissionStrings(permission.operations),
+      }
+    }).filter((entry): entry is UiBusinessPermissionGrant => entry !== null)
+    : []
   const scopeLabels = Array.isArray(row.scope_labels)
     ? row.scope_labels.map((entry): PermissionScopeLabel | null => {
       const label = permissionRecord(entry)
@@ -1207,6 +1227,7 @@ export function normalisePermissionsProjection(value: unknown): PermissionProjec
     auth_version: permissionNonNegativeInteger(row.auth_version),
     roles,
     accessible_pages: accessiblePages,
+    ui_business_permissions: uiBusinessPermissions,
     menus,
     page_actions: pageActionMap,
     grants,

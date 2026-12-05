@@ -105,6 +105,7 @@ final class MeController
             'catalog_version' => $projection['catalog_version'],
             'menus' => $projection['menus'],
             'accessible_pages' => $projection['accessible_pages'],
+            'ui_business_permissions' => $projection['ui_business_permissions'],
             'page_actions' => $projection['page_actions'],
             'grants' => $projection['grants'],
             'actions' => $projection['action_codes'],

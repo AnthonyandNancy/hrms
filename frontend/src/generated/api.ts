@@ -6735,6 +6735,12 @@ export interface components {
                 [key: string]: unknown;
             }[];
             actions: string[];
+            /** @description Exact compiled UI operations granted to the caller, grouped by permission. */
+            ui_business_permissions: {
+                permission_key: string;
+                page_code: string;
+                operations: string[];
+            }[];
             action_definitions?: {
                 [key: string]: {
                     [key: string]: unknown;

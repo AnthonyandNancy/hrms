@@ -93,7 +93,7 @@ final class RoleAuthorizationService
             // actual effective authority.
             if ($replaceCapabilities) {
                 $this->adminProtection->assertRoleGrantListAllowed($actorUserId, $validatedGrants);
-                $this->assertPageReadsGranted($validatedPages['pages'], $validatedGrants);
+                $this->assertPageReadsGranted($validatedPages['pages'], $validatedGrants, $validatedUi ?? []);
                 $this->assertActionPagesGranted($pageCodes, $validatedGrants);
             }
 
@@ -289,15 +289,27 @@ final class RoleAuthorizationService
      * @param  array<string, array<string, mixed>>  $pages
      * @param  list<array<string, mixed>>  $grants
      */
-    private function assertPageReadsGranted(array $pages, array $grants): void
+    private function assertPageReadsGranted(array $pages, array $grants, array $uiPermissions = []): void
     {
         $granted = array_fill_keys(array_map(
             static fn (array $grant): string => (string) $grant['capability'],
             $grants,
         ), true);
+        $uiPageCodes = array_fill_keys(array_map(
+            static fn (array $permission): string => (string) $permission['page_code'],
+            IamUiPermission::query()
+                ->whereIn('permission_key', array_column($uiPermissions, 'permission_key'))
+                ->where('state', 'ACTIVE')
+                ->pluck('page_code')
+                ->map(static fn (mixed $code): string => (string) $code)
+                ->all(),
+        ), true);
         $missing = [];
 
         foreach ($pages as $pageCode => $page) {
+            if (isset($uiPageCodes[$pageCode])) {
+                continue;
+            }
             $required = (string) ($page['required_capability'] ?? $page['required_read_code'] ?? '');
 
             if ($required !== '' && $required !== 'public' && ! isset($granted[$required])) {

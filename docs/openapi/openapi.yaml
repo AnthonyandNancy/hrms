@@ -387,7 +387,7 @@ components:
         note: { type: string }
     MyPermissionsData:
       type: object
-      required: [menus, actions, field_capabilities, scope_labels, auth_version, pages, wildcard]
+      required: [menus, actions, ui_business_permissions, field_capabilities, scope_labels, auth_version, pages, wildcard]
       properties:
         menus:
           type: array
@@ -397,6 +397,18 @@ components:
         actions:
           type: array
           items: { type: string }
+        ui_business_permissions:
+          type: array
+          description: Exact compiled UI operations granted to the caller, grouped by permission.
+          items:
+            type: object
+            required: [permission_key, page_code, operations]
+            properties:
+              permission_key: { type: string }
+              page_code: { type: string }
+              operations:
+                type: array
+                items: { type: string }
         action_definitions:
           type: object
           additionalProperties:
