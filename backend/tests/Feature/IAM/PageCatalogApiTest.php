@@ -46,7 +46,9 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $data = $this->getJson('/v1/pages/catalog', $headers)->assertOk()->json('data');
 
         $this->assertArrayHasKey('ui_nodes', $data);
-        $this->assertNotEmpty($data['ui_nodes']);
+        /** @var list<array<string, mixed>> $uiNodes */
+        $uiNodes = $data['ui_nodes'];
+        $this->assertNotEmpty($uiNodes);
         $this->assertSame([
             'page_code',
             'node_type',
@@ -62,11 +64,15 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
             'entry_permission',
         ], array_keys($data['ui_nodes'][0]));
 
-        $employee = collect($data['ui_nodes'])->firstWhere('page_code', 'hr-employees');
-        $this->assertNotEmpty($employee['ui_permissions']);
-        $this->assertContains('people.employee', array_column($employee['ui_permissions'], 'permission_key'));
+        $employee = collect($uiNodes)->firstWhere('page_code', 'hr-employees');
+        $this->assertIsArray($employee);
+        /** @var list<array<string, mixed>> $employeePermissions */
+        $employeePermissions = $employee['ui_permissions'];
+        $this->assertNotEmpty($employeePermissions);
+        $this->assertContains('people.employee', array_column($employeePermissions, 'permission_key'));
 
-        $permission = collect($employee['ui_permissions'])->firstWhere('permission_key', 'people.employee');
+        $permission = collect($employeePermissions)->firstWhere('permission_key', 'people.employee');
+        $this->assertIsArray($permission);
         $this->assertSame([
             'permission_key',
             'label',
@@ -78,7 +84,10 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
             'operations',
         ], array_keys($permission));
 
-        $operation = collect($permission['operations'])->firstWhere('operation_key', 'read');
+        /** @var list<array<string, mixed>> $permissionOperations */
+        $permissionOperations = $permission['operations'];
+        $operation = collect($permissionOperations)->firstWhere('operation_key', 'read');
+        $this->assertIsArray($operation);
         $this->assertSame([
             'operation_key',
             'label',

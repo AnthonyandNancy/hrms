@@ -1,6 +1,6 @@
 # V2.7 page and permission remediation evidence
 
-Status date: 2026-12-05 (Asia/Singapore). Task 0 worktree:
+Status date: 2026-12-06 (Asia/Singapore). Worktree:
 `codex/v27-page-permission-remediation` at
 `D:\code\ai\factoryHR\.worktrees\v27-page-permission-remediation`.
 
@@ -8,10 +8,11 @@ Approval provenance is the original user directive, verbatim:
 
 > 请在 D:/code/ai/factoryHR 执行 V2.7「页面与权限」修订。本指令即为实施确认。以本地提交 c9cefc4b 或包含它的后续提交为基线，按 Superpowers 的 executing-plans 流程从 Task 0 执行到 Task 7。
 
-Session-sampled timestamp: `2026-12-05T22:31:29+08:00[Asia/Singapore]`.
+Session-sampled timestamp: `2026-12-06T15:15:22+08:00[Asia/Singapore]`.
 The directive confirms implementation for Tasks 0–7 and supersedes the plan's prior
 “待产品确认” status; it is not a record of separate organizational sign-offs.
-This implementer's scope remains Task 0 documentation/evidence only.
+The implementation and verification below cover Tasks 0–7; real-environment outcomes
+remain explicitly classified as PASS, FAIL, or NOT RUN/BLOCKED.
 
 Baseline audit commit: `6bf2dd35243d5fdcbf76cc517b2dac001fa88917`.
 Task 0 started at `c9cefc4bf9da20171c7c49269155c6200a9581f1`.
@@ -90,11 +91,35 @@ also **NOT RUN** as Task 0 closure checks. No Task 0 result is production eviden
 
 The UI permission CRUD/publication, exact role revocation, source lifecycle and paused-selection fixes are recorded in [Task 2 evidence](task-2/README.md). Its affected verification is synthetic and separate from the required Task 7 real MySQL 8.4 / HTTP / browser acceptance.
 
-## Task 0 scope and follow-up
+## Task 3–7 implementation and closure evidence
 
-Task 0 only records the accepted ADR, UI rules and baseline. Tasks 1–7 remain to be
-implemented under the plan. Before closing V2.7, re-run the affected checks after the
-role/page fixes, remove the existing Workflow → Payroll architecture violation, address
-PHPStan diagnostics, add the required negative-test coverage and execute the real
-HTTP/MySQL/browser loops. Record each result as PASS, FAIL or NOT RUN from command
-output.
+| Task | Implementation status | Verification evidence |
+|---|---|---|
+| Task 3 — published tree and ancestor projection | PASS | `backend` V2.7 matrix includes `V27FrontendUiPermissionProjectionTest`, `V27PermissionProjectionTest`, `PageCatalogApiTest`; manifest generator/auditor 20/20; route and UI permission audits PASS. |
+| Task 4 — page UI permission list and CRUD | PASS | `SystemPageUiPermissionsView.vue` and dialog are covered by `systemPageUiPermissionsView.spec.ts`; backend page UI permission and page admin tests are in the 298/4345 affected matrix; OpenAPI lint/validation/generated check PASS. |
+| Task 5 — role tree cascade and paused clear | PASS | Full Vitest 139 files / 1062 tests PASS, including the paused saved-selection clear regression; changed frontend lint PASS; backend role authorization tests are included in the affected matrix. |
+| Task 6 — first-install seeds and coverage audits | PASS | Full IAM suite 447 tests / 7557 assertions PASS with a process-only synthetic `APP_KEY`; action manifest, UI permission manifest, page component, page model, route, single-company and module audits PASS. |
+| Task 7 — real acceptance | MySQL **FAIL**; browser **BLOCKED/NOT RUN** | MySQL run `144dc75776fbf8db3d0b00fc` is preserved under `evidence/v27-iam-mysql84/144dc75776fbf8db3d0b00fc/`: MySQL 8.4.13, 13 harness probes PASS, 1 FAIL, PHPUnit exit 1, cleanup PASS. Playwright collection PASS, actual browser execution blocked by missing `V27_IAM_BROWSER_ADMIN_PASSWORD`; the canonical fixture also hit duplicate synthetic key `v27-browser-business`, and the temporary Laravel host port was unreachable. |
+
+## Final affected gates
+
+| Gate | Result |
+|---|---|
+| Backend affected V2.7 matrix | **PASS** — 298 tests / 4,345 assertions |
+| Complete IAM feature suite | **PASS** — 447 tests / 7,557 assertions |
+| Frontend unit suite | **PASS** — 139 files / 1,062 tests |
+| Frontend typecheck | **PASS** |
+| Frontend production build | **PASS**; Vite emitted the existing large-chunk warning |
+| Changed-file ESLint | **PASS** |
+| Full frontend ESLint | **FAIL (baseline)** — 534 existing `vue/html-indent` warnings in payroll pages |
+| Changed PHP PHPStan | **PASS** |
+| Full PHPStan | **FAIL (baseline)** — six existing diagnostics in DemoSeeder, Talent and Time |
+| Pint | **PASS** |
+| Capability audit | **PASS** with existing missing-negative-test warnings |
+| Architecture audit | **FAIL (baseline)** — existing `Workflow/Services/PayrollApprovalWorkflowService.php:159` import of `PayrollRun` |
+| OpenAPI lint/validation/generated check | **PASS**; validation retains 16 existing warnings |
+| Page/action/UI permission/route/product audits | **PASS**, with route coverage's existing 50 membership-drift report |
+
+The real MySQL runner and browser results are not inferred from the synthetic SQLite
+suite, fixture diagnostics, or Playwright collection. They remain FAIL and
+BLOCKED/NOT RUN as recorded above.

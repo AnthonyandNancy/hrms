@@ -28,6 +28,8 @@ const error = ref('')
 const forbidden = ref(false)
 const message = ref('')
 const authorizationConflict = ref('')
+const permissionRefreshError = ref('')
+const permissionRefreshLoading = ref(false)
 const formOpen = ref(false)
 const formMode = ref<'create' | 'edit' | 'copy'>('create')
 const formSaving = ref(false)
@@ -130,6 +132,17 @@ function openCopy(role: PlatformRow) {
 }
 function openAuthorization(role: PlatformRow) { selectedRole.value = role; authorizationConflict.value = ''; authOpen.value = true }
 function onAuthorizationConflict(reason: string) { authorizationConflict.value = reason }
+async function refreshSessionPermissions(): Promise<void> {
+  permissionRefreshLoading.value = true
+  permissionRefreshError.value = ''
+  try {
+    await session.loadPermissions()
+  } catch {
+    permissionRefreshError.value = '权限已保存，但当前会话刷新失败。请重试刷新权限。'
+  } finally {
+    permissionRefreshLoading.value = false
+  }
+}
 function openMembers(role: PlatformRow) {
   if (!allowed('system.roles.members') || isProtected(role) || (role.actions as PlatformRow | undefined)?.assign_users === false) return
   selectedRole.value = role
@@ -231,8 +244,9 @@ const roleKinds: Record<string, string> = { NORMAL: '常设', TEMPORARY: '临时
 const roleStatuses: Record<string, string> = { ACTIVE: '启用', DISABLED: '停用', DRAFT: '草稿', RETIRED: '已退役' }
 async function markAuthorizationSaved() {
   message.value = '角色授权已保存。'
+  permissionRefreshError.value = ''
   await load()
-  try { await session.loadPermissions() } catch { /* the role save already succeeded; the next session refresh will recover */ }
+  await refreshSessionPermissions()
 }
 onMounted(load)
 </script>
@@ -252,6 +266,10 @@ onMounted(load)
       <p v-if="error" role="alert" class="inline-error">{{ error }}</p>
       <p v-if="message" role="status" class="inline-success">{{ message }}</p>
       <p v-if="authorizationConflict" class="inline-warning" role="alert" data-testid="role-conflict-message">{{ authorizationConflict }}</p>
+      <p v-if="permissionRefreshError" class="inline-warning" role="alert" data-testid="role-permission-refresh-error">
+        {{ permissionRefreshError }}
+        <el-button text :loading="permissionRefreshLoading" data-testid="role-permission-refresh-retry" @click="refreshSessionPermissions">重试</el-button>
+      </p>
       <section v-if="canRead && !forbidden" class="panel role-list-panel">
         <div class="panel__header"><h2 class="panel__title">角色列表</h2><span class="panel__subtitle">超级管理员受系统保护。普通预设角色可按页面提供的操作管理。</span></div>
         <div class="panel__body">

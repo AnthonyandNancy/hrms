@@ -269,7 +269,7 @@ onMounted(load)
       <section v-if="!loading && !loadError && visibleRows.length === 0" class="panel" data-testid="page-ui-permission-empty"><div class="panel__body"><h2 class="panel__title">暂无候选权限项</h2><p class="muted">当前页面没有已注册的业务权限候选项，或筛选条件没有匹配结果。</p></div></section>
       <section v-else data-testid="system-page-ui-permissions-table">
         <DataTable :columns="columns" :rows="visibleRows.map(rowForTable)" :total="visibleRows.length" :page="1" :page-size="Math.max(1, visibleRows.length)" :loading="loading" :error="loadError" row-key="permission_key" layout="fixed" empty-title="暂无候选权限项" :row-test-id="(row) => `page-ui-permission-row-${String(row.permission_key)}`" @retry="refresh">
-          <template #cell-label="{ row }"><button type="button" class="link-button" :data-testid="`page-ui-permission-detail-${String(row.permission_key)}`" @click="open('view', permissions.find((entry) => entry.permission_key === row.permission_key) ?? null)">{{ row.label }}</button><span class="muted small"> · {{ row.kind }}</span></template>
+          <template #cell-label="{ row }"><el-button link class="link-button" :data-testid="`page-ui-permission-detail-${String(row.permission_key)}`" @click="open('view', permissions.find((entry) => entry.permission_key === row.permission_key) ?? null)">{{ row.label }}</el-button><span class="muted small"> · {{ row.kind }}</span></template>
           <template #cell-responsibility="{ row }"><span>{{ row.responsibility }}</span></template>
           <template #cell-publicationState="{ row }"><span class="plain-chip">{{ row.publicationState }}</span></template>
           <template #cell-roleUsage="{ row }"><span>{{ row.roleUsage }} 个角色</span></template>

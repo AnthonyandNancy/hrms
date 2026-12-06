@@ -75,6 +75,7 @@ final class PageAdminService
         private readonly CapabilityCatalog $capabilities,
         private readonly CapabilityAvailability $availability,
         private readonly SyncCatalogCommand $syncCatalog,
+        private readonly UiPermissionCatalogMaterializer $uiPermissionMaterializer,
         private readonly CatalogPublicationLock $publicationLock,
         private readonly AuditRecorder $audit,
         private readonly Clock $clock,
@@ -380,6 +381,12 @@ final class PageAdminService
                     'previous_state' => $previousState,
                     'state' => 'ACTIVE',
                 ],
+            );
+            $this->uiPermissionMaterializer->materializePage(
+                $page,
+                $catalogVersion,
+                false,
+                $this->clock->now(),
             );
 
             $after = $this->pageRow($page->fresh() ?? $page, $catalogVersion);

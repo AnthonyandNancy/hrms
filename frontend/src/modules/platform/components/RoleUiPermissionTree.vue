@@ -174,7 +174,7 @@ function entryDerived(node: RoleTreeNode): boolean {
   return !nodeOwnSelected(node) && state !== 'unchecked' && state !== 'disabled' && hasSelectedDescendant(node)
 }
 function changeCascade(node: RoleTreeNode, action: 'select' | 'clear'): void {
-  if (props.disabled || nodeState(node) === 'disabled') return
+  if (props.disabled || (nodeState(node) === 'disabled' && action === 'select')) return
   const next = applyRoleTreeChange(roleTreeDraft.value, { nodeKey: node.key, action }, roleTree.value.index)
   emit('update:modelValue', next.ui_permissions)
   emit('update:pageCodes', next.pages)
@@ -224,7 +224,7 @@ function nodeTestId(node: RoleTreeNode): string {
             v-if="['DIRECTORY', 'PAGE', 'DETAIL', 'PERMISSION'].includes(data.kind)"
             text
             size="small"
-            :disabled="props.disabled || nodeState(data) === 'disabled'"
+            :disabled="props.disabled"
             :data-testid="`role-tree-clear-${data.key}`"
             @click.stop="clearCascade(data)"
           >

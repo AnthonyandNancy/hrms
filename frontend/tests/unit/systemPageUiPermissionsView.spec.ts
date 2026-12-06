@@ -116,7 +116,7 @@ describe('system page UI permission administration', () => {
     expect(wrapper.get('[data-testid="system-page-ui-permissions-view"]').text()).toContain('员工档案')
     expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).toContain('查看档案')
     expect(wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()).toContain('2 个角色')
-    expect(wrapper.get('[data-testid="page-ui-permission-create"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="page-ui-permission-create"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

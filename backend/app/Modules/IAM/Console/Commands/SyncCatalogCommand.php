@@ -22,6 +22,7 @@ use App\Modules\IAM\Models\UserRole;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\PageUiPermissionService;
 use App\Modules\IAM\Services\RolePageService;
+use App\Modules\IAM\Services\UiPermissionCatalogMaterializer;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\AuthorizationSnapshot;
 use App\Shared\Authorization\BindingValidity;
@@ -44,6 +45,12 @@ final class SyncCatalogCommand extends Command
     protected $signature = 'iam:sync-catalog {--dry-run} {--reason=} {--accept-security-reduction}';
 
     protected $description = 'Publish the compiled IAM capability, page and action catalog (dry-run supported)';
+
+    public function __construct(
+        private readonly UiPermissionCatalogMaterializer $uiPermissionMaterializer,
+    ) {
+        parent::__construct();
+    }
 
     public function handle(
         CapabilityCatalog $catalog,
@@ -630,39 +637,13 @@ final class SyncCatalogCommand extends Command
         bool $firstPublication,
         array $uiSourcePlan,
     ): void {
-        $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
-        $ownerCodes = IamPage::query()->pluck('page_code')->map(static fn (mixed $code): string => (string) $code)->all();
-        $knownOwners = array_fill_keys($ownerCodes, true);
-        $definitions = app(PageCatalogRepository::class)->uiPermissionDefinitionsForDirectories(
-            IamPage::query()->where('node_type', 'DIRECTORY')->pluck('page_code')->map(static fn (mixed $code): string => (string) $code)->all(),
-        );
-        foreach ($definitions as $row) {
-            if (! isset($knownOwners[(string) $row['page_code']])) {
-                continue;
-            }
-            $key = $this->uiPermissionPairKey((string) $row['permission_key'], (string) $row['operation_key']);
-            $existing = $existingUiPermissions->get($key);
-            $attributes = $this->uiPermissionSourceAttributes($row, (string) $compiled['source_hash']);
-            if ($existing instanceof IamUiPermission) {
-                $restored = ! $existing->source_present;
-                if ($restored) {
-                    $attributes['configured'] = false;
-                    $attributes['state'] = 'RETIRED';
-                }
-                $existing->forceFill($attributes);
-                if ($existing->isDirty()) {
-                    $existing->forceFill(['catalog_version' => $catalogVersion, 'updated_at' => $now])->save();
-                }
-            } else {
-                IamUiPermission::query()->create([
-                    ...$attributes,
-                    'permission_key' => (string) $row['permission_key'],
-                    'operation_key' => (string) $row['operation_key'],
-                    'configured' => $firstPublication,
-                    'state' => $firstPublication ? 'ACTIVE' : 'RETIRED',
-                    'catalog_version' => $catalogVersion,
-                ]);
-            }
+        foreach (IamPage::query()->orderBy('page_code')->get() as $page) {
+            $this->uiPermissionMaterializer->materializePage(
+                $page,
+                $catalogVersion,
+                $firstPublication,
+                $now,
+            );
         }
         foreach ($uiSourcePlan['retired'] as $pair) {
             $existing = $existingUiPermissions->get($this->uiPermissionPairKey($pair['permission_key'], $pair['operation_key']));
@@ -847,6 +828,7 @@ final class SyncCatalogCommand extends Command
 
     /**
      * @param  Collection<string, IamUiPermission>  $existing
+     * @param  list<string>  $directoryCodes
      * @return array<string, mixed>
      */
     private function uiPermissionPlan(Collection $existing, bool $lock, array $directoryCodes = []): array

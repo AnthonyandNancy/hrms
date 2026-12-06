@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IAM;
 
+use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -663,6 +664,67 @@ final class V27PageAdminApiTest extends TestCase
             $this->assertDatabaseCount('iam_catalog_revisions', 0);
         } finally {
             $lock->release();
+        }
+    }
+
+    public function test_publishing_a_registered_page_materializes_pending_ui_permission_candidates(): void
+    {
+        [$actor, $headers] = $this->wildcardActor();
+        IamCatalogRevision::query()->create([
+            'version' => 1,
+            'registry_digest' => str_repeat('a', 64),
+            'status' => 'PUBLISHED',
+            'actor_user_id' => null,
+            'diff_json' => [],
+            'reason' => 'Synthetic installed catalog baseline.',
+            'published_at' => $this->clock->now(),
+        ]);
+
+        $created = $this->createRegisteredPage($headers, 'attendance', 1);
+        $compiled = array_values(array_filter(
+            app(PageCatalogRepository::class)->uiPermissionDefinitions(),
+            static fn (array $definition): bool => (string) $definition['page_code'] === 'attendance',
+        ));
+        $this->assertNotEmpty($compiled);
+
+        $published = $this->postJson('/v1/system/pages/attendance/publish', [
+            'expected_version' => $created['version'],
+            'catalog_version' => $created['catalog_version'],
+        ], $this->writeHeaders($headers, 'publish-attendance-ui-candidates'))
+            ->assertOk()
+            ->json('data');
+
+        foreach ($compiled as $definition) {
+            $this->assertDatabaseHas('iam_ui_permissions', [
+                'permission_key' => $definition['permission_key'],
+                'operation_key' => $definition['operation_key'],
+                'page_code' => 'attendance',
+                'source_present' => true,
+                'configured' => false,
+                'state' => 'RETIRED',
+                'catalog_version' => $published['catalog_version'],
+            ]);
+        }
+
+        $nodes = app(PageCatalogRepository::class)->uiNodes();
+        $node = collect($nodes)->firstWhere('page_code', 'attendance');
+        $this->assertIsArray($node);
+        /** @var list<array<string, mixed>> $nodePermissions */
+        $nodePermissions = $node['ui_permissions'];
+        $pairs = collect($nodePermissions)->flatMap(static fn (array $permission): array => array_map(
+            static fn (array $operation): array => [
+                'permission_key' => $permission['permission_key'],
+                'operation_key' => $operation['operation_key'],
+                'publication_state' => $operation['publication_state'],
+                'grantable' => $operation['grantable'],
+            ],
+            $permission['operations'],
+        ))->keyBy(static fn (array $pair): string => $pair['permission_key'].chr(0).$pair['operation_key']);
+        foreach ($compiled as $definition) {
+            $pair = $pairs->get($definition['permission_key'].chr(0).$definition['operation_key']);
+            $this->assertIsArray($pair);
+            $this->assertSame('RETIRED', $pair['publication_state']);
+            $this->assertFalse($pair['grantable']);
         }
     }
 

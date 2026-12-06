@@ -4,7 +4,7 @@ import ElementPlus from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
 import RoleAuthorizationDrawer from '@/modules/platform/components/RoleAuthorizationDrawer.vue'
-import RoleUiPermissionTree from '@/modules/platform/components/RoleUiPermissionTree.vue'
+import RoleUiPermissionTree, { type RoleUiSelection } from '@/modules/platform/components/RoleUiPermissionTree.vue'
 import {
   applyRoleTreeChange,
   buildRoleTree,
@@ -150,6 +150,39 @@ describe('role tree publication projection', () => {
     expect(applyRoleTreeChange({ pages: ['one', 'two'], ui_permissions: [{ permission_key: 'demo.one', operations: ['create', 'update'] }, { permission_key: 'demo.two', operations: ['read'] }] }, { nodeKey: 'directory:one', action: 'clear' }, index)).toEqual({
       pages: ['two'], ui_permissions: [{ permission_key: 'demo.two', operations: ['read'] }],
     })
+  })
+})
+
+describe('paused role tree selections', () => {
+  it('clears a saved paused branch while keeping it unavailable for new grants', async () => {
+    const uiNodes: RoleTreeUiNode[] = [{
+      page_code: 'paused-page',
+      node_type: 'PAGE',
+      name_zh: '暂停页面',
+      effective_state: 'DISABLED',
+      grantable_page: false,
+      ui_permissions: [{
+        permission_key: 'demo.paused',
+        configured: true,
+        grantable: false,
+        operations: [{ operation_key: 'read', publication_state: 'DISABLED', grantable: false }],
+      }],
+    }]
+    const wrapper = mount(RoleUiPermissionTree, {
+      props: {
+        modelValue: [{ permission_key: 'demo.paused', operations: ['read'] }],
+        pageCodes: ['paused-page'],
+        explicitPageCodes: ['paused-page'],
+        uiNodes,
+      },
+      global: { plugins: [ElementPlus] },
+    })
+
+    await wrapper.get('[data-testid="role-tree-clear-page:paused-page"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.emitted('update:draft')?.at(-1)?.[0]).toEqual({ pages: [], ui_permissions: [] })
+    wrapper.unmount()
   })
 })
 

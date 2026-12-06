@@ -397,6 +397,21 @@ describe('role authorization workbench', () => {
     wrapper.unmount()
   })
 
+  it('shows a retryable warning when the saved authorization cannot refresh the session projection', async () => {
+    const wrapper = await mountPage()
+    onTestFinished(() => wrapper.unmount())
+    await wrapper.get(`[data-testid="role-authorize-${ROLE_CODE}"]`).trigger('click')
+    await flushPromises()
+
+    const session = useSessionStore()
+    vi.spyOn(session, 'loadPermissions').mockRejectedValueOnce(new Error('permissions unavailable'))
+    wrapper.findComponent(RoleAuthorizationDrawer).vm.$emit('saved')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="role-permission-refresh-error"]').text()).toContain('权限已保存，但当前会话刷新失败')
+    expect(wrapper.find('[data-testid="role-permission-refresh-retry"]').exists()).toBe(true)
+  })
+
   it('preserves the draft on 409 in the mounted role page authorization drawer', async () => {
     const wrapper = await mountPage()
     const rolesReads = resource.get.mock.calls.filter(([path]) => path === '/v1/roles').length
