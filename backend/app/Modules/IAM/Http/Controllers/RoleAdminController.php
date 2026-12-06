@@ -59,7 +59,7 @@ final class RoleAdminController
             'capabilities' => ['sometimes', 'array', 'max:64'],
             'capabilities.*.capability' => ['required_with:capabilities', 'string', 'max:120'],
             'capabilities.*.anchor_type' => ['required_with:capabilities', 'string', 'max:24'],
-            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'in:FIXED,BINDING'],
+            'capabilities.*.anchor_mode' => ['sometimes', 'string', 'max:16'],
             'capabilities.*.anchor_key' => ['sometimes', 'string', 'max:64'],
             'capabilities.*.anchor_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'capabilities.*.field_profile' => ['required_with:capabilities', 'string', 'max:24'],
@@ -349,8 +349,6 @@ final class RoleAdminController
             if (! is_array($change)) {
                 continue;
             }
-
-            UserRoleBindingService::assertRawParameterIds($change['parameters'] ?? null, "changes.{$index}.parameters");
 
             foreach (['valid_from', 'valid_to'] as $field) {
                 $value = $change[$field] ?? null;

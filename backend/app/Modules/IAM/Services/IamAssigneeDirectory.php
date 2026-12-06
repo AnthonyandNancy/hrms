@@ -6,6 +6,7 @@ namespace App\Modules\IAM\Services;
 
 use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Contracts\UserAudienceDirectory;
+use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\Workflow\Contracts\AssigneeDirectory;
 use App\Shared\Authorization\Contracts\EmploymentManagerDirectory;
 use App\Shared\Time\Clock;
@@ -49,8 +50,8 @@ final class IamAssigneeDirectory implements AssigneeDirectory
     {
         // IAM membership follows the UTC authorization day.
         $date = $this->clock->now()->utc()->toDateString();
-        if ($roleCode === AssignedCaseAuthority::ROLE && $assignedApprovalCaseId !== null) {
-            return $this->assignedCases->candidateIds($assignedApprovalCaseId, $date);
+        if ($assignedApprovalCaseId !== null && $this->roleDeclaresAssignedCase($roleCode)) {
+            return $this->assignedCases->candidateIds($assignedApprovalCaseId, $date, 'workflow.case.decide');
         }
 
         return $this->users->userIdsWithRoles([$roleCode], $date);
@@ -62,5 +63,20 @@ final class IamAssigneeDirectory implements AssigneeDirectory
     public function reassignmentCandidates(int $caseId, int $currentAssigneeId, string $businessDate): array
     {
         return $this->userIdsWithRole('HR_ADMIN', $businessDate);
+    }
+
+    /**
+     * A role participates in assigned-case candidacy when it declares the
+     * dynamic CASE anchor, regardless of which role code it is.
+     */
+    private function roleDeclaresAssignedCase(string $roleCode): bool
+    {
+        return RoleCapability::query()
+            ->where('role_code', $roleCode)
+            ->where('anchor_type', 'CASE')
+            ->where('anchor_mode', 'DYNAMIC')
+            ->where('anchor_key', AssignedCaseAuthority::ANCHOR_KEY)
+            ->whereNull('anchor_id')
+            ->exists();
     }
 }

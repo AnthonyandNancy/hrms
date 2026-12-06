@@ -1,0 +1,50 @@
+deployed_at_utc=2026-12-06T10:58:43Z
+git_commit=b86e951635a137989a6dd998a6d94583db2b57fe
+git_subject=fix(iam): remediate system management permission defects
+previous_commit=022347b8c04a7a0577727fe8935a92781b37fed9
+compose_project=factoryhr
+url=http://localhost:5180
+release_tag=main-b86e9516-20261206-cn-deploy
+images:
+factoryhr/frontend:main-b86e9516-20261206-cn-deploy 8c9ff5acf1ef
+factoryhr/php-app:main-b86e9516-20261206-cn-deploy 491453d18682
+backup_db=backups/deploy/factoryhr-pre-b86e9516-20261206T105147Z.sql.gz
+backup_db_sha256=24a91c0d4082eba6647928b5901f686d4e44bf6bec4fa8da558ab6bfc6598dd2
+backup_env=backups/deploy/compose.env.pre-b86e9516.bak
+
+upgrade_steps:
+  pre_upgrade_counts: iam_ui_permissions=141 published_catalog_version=3 migrations=120
+  migration_applied: 2026_12_06_000100_add_origin_to_iam_ui_permissions (additive: origin default COMPILED + source_hash nullable)
+  origin_backfill: COMPILED=141, source_hash NULL=0 (no data loss)
+  iam:sync-catalog --dry-run: capabilities/pages/directories/actions changes=0, ui_permissions added/changed/retired=0
+  decision: no new catalog revision published (zero UI delta); previously reported inert CASE placeholder binding
+            is re-created by the synthetic demo seed and grants nothing.
+
+runtime_verification:
+  meta_commit=b86e951635a137989a6dd998a6d94583db2b57fe
+  spa_build_sha=b86e951635a137989a6dd998a6d94583db2b57fe
+  health_ready=ready (db/cache/storage/migrations/installation/administrator all true)
+  smoke_7_checks=PASS (commit matched)
+  browser_login=demo.admin OK -> /dashboard rendered
+  browser_route=/system/pages/system-pages/permissions rendered; new 来源 column present
+  custom_ui_permission_e2e=created demo.deploy.check via UI dialog, list showed
+    "部署验证自定义项 · RESOURCE 自定义 · 需前端代码消费 可用 0 个角色", then deleted (row retired
+    then physically removed to restore pre-test data state; audit_events retained)
+data_state_after:
+  users=7 persons=17 employments=17 iam_ui_permissions=141 (COMPILED) role_ui_permissions=198
+  migrations=121 pending=none
+
+gate_comparison:
+  b86e9516:  PHPUnit tests=2545 assertions=70391 errors=37 failures=113 -> FAIL
+  022347b8:  PHPUnit tests=2540 assertions=70353 errors=37 failures=113 -> FAIL
+  80d2cf04:  PHPUnit tests=2494 assertions=70668 errors=38 failures=138 -> FAIL
+  conclusion: identical failure classes on the previous deployed commit; the 5 tests added by b86e9516
+              all pass and no new failure class appeared.
+  not_run: pint, phpstan, openapi/contract gates, frontend typecheck/lint/unit/build, product audits
+           (gate:all fail-fast stopped at backend:phpunit).
+
+rollback:
+  previous_release=main-022347b8-20261206-cn-deploy
+  compose_env_backup=backups/deploy/compose.env.pre-b86e9516.bak
+  db_backup=backups/deploy/factoryhr-pre-b86e9516-20261206T105147Z.sql.gz
+  note: migration 2026_12_06_000100 is additive; reverting images keeps origin column unused.

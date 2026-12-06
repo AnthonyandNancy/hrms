@@ -12,9 +12,12 @@ use App\Shared\Authorization\SodRules;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
 {
+    use SeedsRootOrgUnit;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -26,6 +29,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_unacknowledged_cumulative_risk_on_a_direct_binding_is_rejected(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -46,6 +50,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_acknowledged_risk_on_a_direct_binding_returns_warnings_and_is_audited(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $actor = $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -75,6 +80,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_the_api_refuses_to_grant_the_wildcard_directly(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -96,6 +102,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_a_cumulative_risk_on_role_assignment_requires_acknowledgement(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -114,6 +121,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_an_acknowledged_role_assignment_returns_warnings_and_is_audited(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $actor = $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -142,6 +150,7 @@ final class SodRiskAcknowledgementTest extends AuthorizationTestSupport
     public function test_the_role_assignment_path_does_not_accept_a_client_supplied_capability(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->systemAdmin();
         $target = User::factory()->create(['auth_version' => 1]);

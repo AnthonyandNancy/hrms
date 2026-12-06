@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
-use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
@@ -278,7 +277,7 @@ final class AdminProtectionGuard
         $profile = FieldProfile::tryFrom($fieldProfileMax);
         $mode = strtoupper(trim($anchorMode));
 
-        if ($anchor === null || $profile === null || ! in_array($mode, ['FIXED', 'BINDING'], true)) {
+        if ($anchor === null || $profile === null || ! in_array($mode, ['FIXED', 'DYNAMIC'], true)) {
             $this->deny(self::REASON_ESCALATION, 'Unknown anchor type, binding mode or field profile.');
         }
 
@@ -294,9 +293,9 @@ final class AdminProtectionGuard
             );
         }
 
-        if ($mode === 'BINDING' && (! $anchor->requiresAnchorId() || ($anchorId !== null && $anchorId > 0))) {
+        if ($mode === 'DYNAMIC' && (! $anchor->requiresAnchorId() || $anchorId !== null)) {
             throw new ValidationException(
-                ['anchor_id' => ['A BINDING grant must carry a parameter key instead of a concrete id.']],
+                ['anchor_id' => ['A DYNAMIC grant must be resolved from membership and cannot carry an id.']],
                 'The given data was invalid.',
                 ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
             );
@@ -342,7 +341,7 @@ final class AdminProtectionGuard
                 continue;
             }
 
-            $covered = $mode === 'BINDING'
+            $covered = $mode === 'DYNAMIC'
                 ? $this->typeCovers($holder, $anchor)
                 : $this->anchorCoverage->covers($holder, $anchor, $anchorId);
 
@@ -449,10 +448,14 @@ final class AdminProtectionGuard
     /**
      * @param  array<string, array{type: string|AnchorType, id: int|null, assigned_case?: bool}>  $resolvedAnchorsByParameterKey
      */
+    /**
+     * The scope of an assigned role lives on the role definition, so the
+     * ceiling is checked against the role's own grants. Nothing about the
+     * assignment request can widen or narrow it.
+     */
     public function assertRoleAssignmentWithinActorCeiling(
         int $actorUserId,
         string $roleCode,
-        array $resolvedAnchorsByParameterKey,
         ?string $validFrom = null,
         ?string $validTo = null,
     ): void {
@@ -466,50 +469,6 @@ final class AdminProtectionGuard
 
         foreach ($grants as $grant) {
             $mode = strtoupper((string) ($grant->anchor_mode ?: 'FIXED'));
-            $parameterKey = (string) $grant->anchor_key;
-
-            if ($mode === 'BINDING') {
-                $selected = $resolvedAnchorsByParameterKey[$parameterKey] ?? null;
-
-                if (! is_array($selected)) {
-                    throw new ValidationException(
-                        ['binding_anchors.'.$parameterKey => ['This role requires an anchor for '.$parameterKey.'.']],
-                        'The given data was invalid.',
-                        ['reason' => 'ROLE_ANCHOR_REQUIRED', 'parameter_key' => $parameterKey],
-                    );
-                }
-
-                $selectedType = $selected['type'] instanceof AnchorType
-                    ? $selected['type']
-                    : AnchorType::tryFrom(strtoupper((string) ($selected['type'] ?? '')));
-                $selectedId = isset($selected['id']) ? (int) $selected['id'] : null;
-                $assignedCase = ($selected['assigned_case'] ?? false)
-                    && $selectedId === null
-                    && AssignedCaseAuthority::allowsParameter($grant);
-
-                if ($selectedType === null
-                    || $selectedType->value !== strtoupper((string) $grant->anchor_type)
-                    || (! $assignedCase && $selectedType->requiresAnchorId() && ($selectedId === null || $selectedId < 1))) {
-                    throw new ValidationException(
-                        ['binding_anchors.'.$parameterKey => ['The selected anchor does not match the role parameter.']],
-                        'The given data was invalid.',
-                        ['reason' => 'ROLE_ANCHOR_INVALID', 'parameter_key' => $parameterKey],
-                    );
-                }
-
-                $this->assertGrantWithinActorCeiling(
-                    $actorUserId,
-                    (string) $grant->capability_code,
-                    $selectedType->value,
-                    (string) $grant->field_profile,
-                    $selectedId,
-                    $validFrom,
-                    $validTo,
-                    $assignedCase ? 'BINDING' : 'FIXED',
-                );
-
-                continue;
-            }
 
             $this->assertGrantWithinActorCeiling(
                 $actorUserId,
@@ -519,7 +478,7 @@ final class AdminProtectionGuard
                 $grant->anchor_id === null ? null : (int) $grant->anchor_id,
                 $validFrom,
                 $validTo,
-                'FIXED',
+                $mode === 'DYNAMIC' ? 'DYNAMIC' : 'FIXED',
             );
         }
     }

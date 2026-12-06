@@ -23,7 +23,6 @@ use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\PagePermissionService;
 use App\Modules\IAM\Services\PageUiPermissionService;
 use App\Modules\IAM\Services\PermissionAdminService;
-use App\Modules\IAM\Services\UserRoleBindingService;
 use App\Shared\ApiResponse;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
@@ -39,7 +38,6 @@ use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -62,7 +60,6 @@ final class AuthorizationPreviewController
         private readonly PermissionResourceCatalog $resourcePages,
         private readonly PageActionCatalog $pageActions,
         private readonly AdminProtectionGuard $adminProtection,
-        private readonly UserRoleBindingService $roleBindings,
         private readonly PageUiPermissionService $pageUiPermissions,
     ) {}
 
@@ -608,26 +605,17 @@ final class AuthorizationPreviewController
             }
         }
 
-        $bindingAnchorsValue = $this->value($data, $proposed, 'binding_anchors');
-        $bindingAnchors = is_array($bindingAnchorsValue) ? $bindingAnchorsValue : [];
-        $hasParameters = array_key_exists('parameters', $proposed);
-        $rawParameters = is_array($rawRequest)
-            ? (is_array($rawRequest['proposed'] ?? null) ? $rawRequest['proposed'] : ($rawRequest['changes'] ?? []))
-            : [];
-        $parameters = is_array($rawParameters) && array_key_exists('parameters', $rawParameters)
-            ? $rawParameters['parameters']
-            : ($proposed['parameters'] ?? null);
         $fromValue = $this->value($data, $proposed, 'valid_from');
         $toValue = $this->value($data, $proposed, 'valid_to');
         $parsedFrom = $this->assignmentDate($fromValue);
         $parsedTo = $this->assignmentDate($toValue);
         $from = $parsedFrom ?? $this->clock->now()->startOfDay();
-        $to = $hasParameters && $toValue === null ? null : ($parsedTo ?? $from->addYear());
+        $to = $parsedTo ?? $from->addYear();
         $windowValid = $to === null || $to->greaterThan($from);
         if ($this->hasPresentValue($data, $proposed, 'valid_from') && $parsedFrom === null) {
             $windowValid = false;
         }
-        if ($this->hasPresentValue($data, $proposed, 'valid_to') && $parsedTo === null && (! $hasParameters || $toValue !== null)) {
+        if ($this->hasPresentValue($data, $proposed, 'valid_to') && $parsedTo === null) {
             $windowValid = false;
         }
         if (! $windowValid) {
@@ -674,21 +662,10 @@ final class AuthorizationPreviewController
             }
 
             try {
-                if ($hasParameters) {
-                    $resolvedAnchors = UserRoleBindingService::resolvedAnchors(
-                        $this->roleBindings->validateParameters($code, $parameters, 0),
-                    );
-                    $anchorBlockers = [];
-                } else {
-                    [$resolvedAnchors, $anchorBlockers] = $this->resolvePreviewRoleAnchors($grants, $bindingAnchors);
-                    $blockers = [...$blockers, ...$anchorBlockers];
-                }
-
-                if ($windowValid && $anchorBlockers === []) {
+                if ($windowValid) {
                     $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
                         $actorId,
                         $code,
-                        $resolvedAnchors,
                         $from->format('Y-m-d H:i:s'),
                         $roleTo?->format('Y-m-d H:i:s'),
                     );
@@ -769,61 +746,6 @@ final class AuthorizationPreviewController
             'affected_users' => [$userId],
             'blockers' => $blockers,
         ];
-    }
-
-    /**
-     * @param  Collection<int, RoleCapability>  $grants
-     * @param  array<string, mixed>  $provided
-     * @return array{0: array<string, array{type: string, id: int}>, 1: list<array<string, mixed>>}
-     */
-    private function resolvePreviewRoleAnchors($grants, array $provided): array
-    {
-        $resolved = [];
-        $blockers = [];
-
-        foreach ($grants as $grant) {
-            $anchor = AnchorType::tryFrom(strtoupper((string) $grant->anchor_type));
-            if ($anchor === null) {
-                $blockers[] = [
-                    'reason' => 'ROLE_ANCHOR_INVALID',
-                    'message' => 'A role contains an unknown anchor type.',
-                    'parameter_key' => (string) $grant->anchor_key,
-                ];
-
-                continue;
-            }
-
-            if (strtoupper((string) $grant->anchor_mode) !== 'BINDING') {
-                continue;
-            }
-
-            $parameterKey = trim((string) $grant->anchor_key);
-            if ($parameterKey === '' || isset($resolved[$parameterKey])) {
-                continue;
-            }
-
-            $value = $provided[$parameterKey]
-                ?? $provided[$anchor->value]
-                ?? $provided[strtolower($anchor->value)]
-                ?? null;
-
-            if (! is_numeric($value) || (int) $value <= 0) {
-                $blockers[] = [
-                    'reason' => 'ROLE_ANCHOR_REQUIRED',
-                    'message' => 'This role requires an anchor id for '.$parameterKey.'.',
-                    'parameter_key' => $parameterKey,
-                ];
-
-                continue;
-            }
-
-            $resolved[$parameterKey] = [
-                'type' => $anchor->value,
-                'id' => (int) $value,
-            ];
-        }
-
-        return [$resolved, $blockers];
     }
 
     /**

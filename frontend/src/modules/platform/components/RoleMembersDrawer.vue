@@ -5,32 +5,29 @@ import { resourceGet, resourcePost } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import { ElMessage } from 'element-plus'
-import RoleBindingScopeDialog, { type RoleScopeParameter } from './RoleBindingScopeDialog.vue'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 
-type AnchorType = 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'
-type MemberParameter = { key: string; anchor_type: AnchorType; anchor_id: number | null; assigned_case?: true }
 type MemberBinding = {
   binding_id: string
   auth_version: number
   user_id: number
   username: string
   display_name: string
-  parameters: MemberParameter[]
+  scope: RoleScopeSummary | undefined
   valid_from: string
   valid_to: string | null
   granted_by: number | null
   state: string
   user_auth_version: number | null
 }
-type RequiredParameter = { key: string; anchor_type: AnchorType }
 type UserOption = { id: number; username: string; display_name: string; row_version: number }
+type RoleScopeAnchor = { anchor_type: string; anchor_id?: number | null; label?: string }
+type RoleScopeSummary = { mode: 'FIXED' | 'DYNAMIC'; anchors?: RoleScopeAnchor[] }
 type MemberChange = {
   user_id: number
   expected_user_version: number
   operation: 'UPSERT' | 'REVOKE'
   binding_id?: string
-  parameters?: MemberParameter[]
   valid_from?: string
   valid_to?: string | null
 }
@@ -51,15 +48,12 @@ const current = ref<MemberBinding[]>([])
 const history = ref<MemberBinding[]>([])
 const expectedRoleVersion = ref(props.roleVersion)
 const catalogVersion = ref(0)
-const roleParameters = ref<RequiredParameter[]>([])
+const roleScope = ref<RoleScopeSummary | undefined>(undefined)
 const userOptions = ref<UserOption[]>([])
 const userSearching = ref(false)
 const selectedUserId = ref<number | null>(null)
 const addValidFrom = ref(todayUtc)
 const addValidTo = ref('')
-const scopeOpen = ref(false)
-const scopeParameters = ref<RoleScopeParameter[]>([])
-const scopeAssignedCaseParameter = ref<string | null>(null)
 const validityDrafts = reactive<Record<string, { valid_from: string; valid_to: string }>>({})
 const pending = ref<MemberChange[]>([])
 const reason = ref('')
@@ -74,21 +68,23 @@ const selectedUser = computed(() => userOptions.value.find((option) => option.id
 const pendingCount = computed(() => pending.value.length)
 const canSave = computed(() => props.editable && pending.value.length > 0 && !saving.value)
 
-function parseParameters(value: unknown): MemberParameter[] {
-  if (!Array.isArray(value)) return []
-  return value.flatMap<MemberParameter>((entry) => {
+function parseScope(value: unknown): RoleScopeSummary | undefined {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const row = value as PlatformRow
+  const mode = rowText(row, 'mode', 'FIXED')
+  if (mode !== 'FIXED' && mode !== 'DYNAMIC') return undefined
+  const rawAnchors = Array.isArray(row.anchors) ? row.anchors : []
+  const anchors = rawAnchors.flatMap<RoleScopeAnchor>((entry) => {
     if (entry === null || typeof entry !== 'object') return []
-    const row = entry as PlatformRow
-    const key = rowText(row, 'key', '')
-    const anchorType = rowText(row, 'anchor_type', '')
-    const anchorId = rowNumber(row, 'anchor_id')
-    if (row.anchor_id === null && key === 'case' && anchorType === 'CASE') {
-      const assigned = props.roleCode === 'HR_ADMIN' && row.assigned_case === true
-      return [{ key, anchor_type: 'CASE' as const, anchor_id: null, ...(assigned ? { assigned_case: true as const } : {}) }]
-    }
-    if (!['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType) || anchorId === null || anchorId < 1) return []
-    return [{ key, anchor_type: anchorType as AnchorType, anchor_id: anchorId }]
+    const anchor = entry as PlatformRow
+    const anchorType = rowText(anchor, 'anchor_type', '')
+    if (anchorType === '') return []
+    const anchorId = rowNumber(anchor, 'anchor_id')
+
+    return [{ anchor_type: anchorType, anchor_id: anchorId ?? null, label: rowText(anchor, 'label', '') || undefined }]
   })
+
+  return { mode, anchors }
 }
 
 function normalizeMember(row: PlatformRow): MemberBinding | null {
@@ -102,7 +98,7 @@ function normalizeMember(row: PlatformRow): MemberBinding | null {
     user_id: userId,
     username: rowText(row, 'username', ''),
     display_name: rowText(row, 'display_name', rowText(row, 'username', '')),
-    parameters: parseParameters(row.parameters),
+    scope: parseScope(row.scope),
     valid_from: rowText(row, 'valid_from', ''),
     valid_to: typeof row.valid_to === 'string' && row.valid_to !== '' ? row.valid_to : null,
     granted_by: rowNumber(row, 'granted_by') ?? null,
@@ -150,18 +146,7 @@ async function load(): Promise<void> {
       history.value = []
       throw new Error('授权数据无法验证，请刷新后重试。')
     }
-    const parameters = new Map<string, RequiredParameter>()
-    for (const capability of rowsFrom(detail, 'capabilities')) {
-      if (rowText(capability, 'anchor_mode', 'FIXED') !== 'BINDING') continue
-      const key = rowText(capability, 'anchor_key', '')
-      const anchorType = rowText(capability, 'anchor_type', '') as AnchorType
-      if (key !== '' && ['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {
-        parameters.set(key, { key, anchor_type: anchorType })
-      }
-    }
-    roleParameters.value = [...parameters.values()]
-    scopeAssignedCaseParameter.value = detail.assigned_case_parameter === 'case' && parameters.get('case')?.anchor_type === 'CASE' ? 'case' : null
-    scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
+    roleScope.value = parseScope(detail.scope)
     refreshValidityDrafts()
   } catch (cause) {
     if (request === loadSequence) loadError.value = errorCopy(cause)
@@ -198,25 +183,21 @@ function validWindow(validFrom: string, validTo: string): boolean {
   return validDate(validFrom) && (validTo === '' || (validDate(validTo) && validTo > validFrom))
 }
 
-function selectedParameters(): MemberParameter[] {
-  return scopeParameters.value.map((parameter) => ({ ...parameter }))
+const anchorLabels: Record<string, string> = {
+  ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批事项', PAYROLL_RUN: '薪资批次', COMPANY: '全公司', SELF: '本人', MANAGED: '直属团队',
 }
-function openScope(): void {
-  scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
-  scopeOpen.value = true
-}
-function saveScope(parameters: RoleScopeParameter[]): void {
-  scopeParameters.value = parameters.map((parameter) => ({ ...parameter }))
-}
-function scopeConfigured(): boolean {
-  return scopeParameters.value.every((parameter) => parameter.assigned_case === true
-    || (typeof parameter.anchor_id === 'number' && Number.isSafeInteger(parameter.anchor_id) && parameter.anchor_id > 0))
-}
-function scopeSummary(): string {
-  if (scopeParameters.value.length === 0) return '固定范围'
-  return scopeParameters.value.map((parameter) => parameter.assigned_case === true
-    ? `${parameter.key}：按当前待办`
-    : `${parameter.key}：${parameter.anchor_id !== null && parameter.anchor_id > 0 ? '#' + parameter.anchor_id : '未配置'}`).join('；')
+function scopeSummary(scope: RoleScopeSummary | undefined): string {
+  if (scope === undefined) return '范围由角色定义'
+  const anchors = scope.anchors ?? []
+  if (anchors.length === 0) return '全公司'
+
+  return anchors.map((anchor) => {
+    const type = anchorLabels[anchor.anchor_type] ?? anchor.anchor_type
+    if (anchor.anchor_type === 'CASE' && (anchor.anchor_id === null || anchor.anchor_id === undefined)) return `${type} · 按当前待办`
+    if (anchor.anchor_type === 'PAYROLL_RUN' && (anchor.anchor_id === null || anchor.anchor_id === undefined)) return `${type} · 按当前批次成员`
+
+    return anchor.anchor_id === null || anchor.anchor_id === undefined ? type : `${type} · ${anchor.label ?? `#${anchor.anchor_id}`}`
+  }).join('；')
 }
 
 function addMember(): void {
@@ -231,24 +212,16 @@ function addMember(): void {
     error.value = '有效期必须使用 YYYY-MM-DD，且截止日期必须晚于起始日期。'
     return
   }
-  const parameters = selectedParameters()
-  if (!scopeConfigured()) {
-    error.value = '请先为角色配置业务范围。'
-    ElMessage.error(error.value)
-    return
-  }
   pending.value.push({
     user_id: user.id,
     expected_user_version: user.row_version,
     operation: 'UPSERT',
-    parameters,
     valid_from: addValidFrom.value,
     valid_to: addValidTo.value === '' ? null : addValidTo.value,
   })
   selectedUserId.value = null
   addValidFrom.value = todayUtc
   addValidTo.value = ''
-  scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
 }
 
 function queueRevoke(binding: MemberBinding): void {
@@ -274,17 +247,12 @@ function queueValidityUpdate(binding: MemberBinding): void {
     error.value = '有效期必须使用 YYYY-MM-DD，且截止日期必须晚于起始日期。'
     return
   }
-  if (binding.parameters.some((parameter) => parameter.anchor_id === null && !parameter.assigned_case)) {
-    error.value = '此历史范围缺少授权对象，请重新分配。'
-    return
-  }
   pending.value = pending.value.filter((change) => change.binding_id !== binding.binding_id)
   pending.value.push({
     user_id: binding.user_id,
     expected_user_version: binding.user_auth_version,
     operation: 'UPSERT',
     binding_id: binding.binding_id,
-    parameters: binding.parameters.map(({ key, anchor_type, anchor_id }) => ({ key, anchor_type, anchor_id })),
     valid_from: draft.valid_from,
     valid_to: draft.valid_to === '' ? null : draft.valid_to,
   })
@@ -369,18 +337,6 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
       <p v-if="loadError" class="inline-error" role="alert">{{ loadError }}</p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-members-error">{{ error }}</p>
       <p v-if="message" class="inline-success" role="status">{{ message }}</p>
-      <RoleBindingScopeDialog
-        v-if="scopeOpen"
-        :model-value="scopeOpen"
-        :role-name="props.roleName"
-        :role-code="props.roleCode"
-        :parameters="scopeParameters"
-        :assigned-case-parameter="scopeAssignedCaseParameter"
-        :saving="saving"
-        @update:model-value="scopeOpen = $event"
-        @save="saveScope"
-      />
-
       <section v-if="!loadError && props.editable" class="role-members-drawer__add panel">
         <div class="panel__header"><h3 class="panel__title">添加成员</h3></div>
         <div class="panel__body role-members-drawer__add-grid">
@@ -405,10 +361,9 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
             <el-date-picker v-model="addValidTo" type="date" value-format="YYYY-MM-DD" clearable data-testid="member-add-to" />
           </BusinessField>
           <BusinessField label="业务范围" prop="scope">
-            <div class="role-members-drawer__scope-summary">
-              <span>{{ scopeSummary() }}</span>
-              <span v-if="!scopeConfigured()" class="inline-warning" data-testid="member-scope-pending">该角色需要配置业务范围，配置后才生效</span>
-              <el-button v-if="roleParameters.length > 0" text type="primary" size="small" data-testid="member-scope-open" @click="openScope">配置范围</el-button>
+            <div class="role-members-drawer__scope-summary" data-testid="member-scope-summary">
+              <span>{{ scopeSummary(roleScope) }}</span>
+              <span class="muted small">范围由角色定义维护。</span>
             </div>
           </BusinessField>
           <div class="role-members-drawer__add-action">
@@ -428,10 +383,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
             </el-table-column>
             <el-table-column label="范围" min-width="180">
               <template #default="{ row }">
-                <span v-if="row.parameters.length === 0" class="muted">全部 / 固定范围</span>
-                <template v-else>
-                  <span v-for="parameter in row.parameters" :key="parameter.key" class="plain-chip">{{ parameter.assigned_case ? '按当前待办授权' : parameter.anchor_id === null ? '未选定范围' : `${parameter.anchor_type} #${parameter.anchor_id}` }}</span>
-                </template>
+                <span class="scope-summary-text">{{ scopeSummary(row.scope) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="有效期" min-width="210">

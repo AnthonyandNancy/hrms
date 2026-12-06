@@ -17,9 +17,12 @@ final class FakeCaseMembershipDirectory implements CaseMembershipDirectory
     /** @var array<int, true> */
     public array $knownCaseIds = [];
 
+    /** @var array<int, list<int>> */
+    public array $assignedApprovalCaseIdsByUser = [];
+
     public function assignedApprovalCaseIds(int $userId): array
     {
-        return [];
+        return $this->assignedApprovalCaseIdsByUser[$userId] ?? [];
     }
 
     public function caseExists(int $caseId): bool

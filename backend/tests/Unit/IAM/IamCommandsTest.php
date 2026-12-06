@@ -20,10 +20,13 @@ use App\Shared\Time\FrozenClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class IamCommandsTest extends TestCase
 {
+    use SeedsRootOrgUnit;
+
     protected FrozenClock $clock;
 
     use RefreshDatabase;
@@ -32,12 +35,14 @@ final class IamCommandsTest extends TestCase
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $firstCount = Capability::query()->count();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
 
         $this->assertSame($firstCount, Capability::query()->count());
-        $this->assertSame(13, Role::query()->count());
+        // 15 code-owned templates minus EMPLOYEE, which is never auto-created.
+        $this->assertSame(14, Role::query()->count());
         $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
 
@@ -61,6 +66,7 @@ final class IamCommandsTest extends TestCase
     {
         $this->freeze();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         config([

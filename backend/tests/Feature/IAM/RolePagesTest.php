@@ -7,11 +7,13 @@ namespace Tests\Feature\IAM;
 use App\Modules\IAM\Models\RolePage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class RolePagesTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsRootOrgUnit;
 
     public function test_role_pages_table_is_single_company_and_idempotent(): void
     {
@@ -19,8 +21,10 @@ final class RolePagesTest extends TestCase
         $this->assertTrue(Schema::hasColumn('role_pages', 'role_code'));
 
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $this->assertSame(8, RolePage::query()->where('role_code', 'SYSTEM_ADMIN')->count());
@@ -43,6 +47,7 @@ final class RolePagesTest extends TestCase
     public function test_every_role_can_reach_the_base_security_pages(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         foreach (\App\Modules\IAM\Authorization\RoleTemplateCatalog::templates() as $template) {

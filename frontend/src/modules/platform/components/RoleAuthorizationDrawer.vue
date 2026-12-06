@@ -125,12 +125,12 @@ function defaultAnchor(code: string): string { return anchorsFor(code)[0] ?? 'CO
 function normaliseGrant(row: PlatformRow): RoleAuthorizationDraftGrant | null {
   const capability = rowText(row, 'capability', '')
   if (!capability) return null
-  const anchorMode = rowText(row, 'anchor_mode', 'FIXED').trim().toUpperCase() === 'BINDING' ? 'BINDING' : 'FIXED'
+  const anchorMode = rowText(row, 'anchor_mode', 'FIXED').trim().toUpperCase() === 'DYNAMIC' ? 'DYNAMIC' : 'FIXED'
   const anchorId = typeof row.anchor_id === 'number' && row.anchor_id > 0 ? row.anchor_id : null
-  const anchorKey = anchorMode === 'BINDING'
+  const anchorKey = anchorMode === 'DYNAMIC'
     ? rowText(row, 'anchor_key', '')
     : anchorId === null ? rowText(row, 'anchor_key', '0') : String(anchorId)
-  const raw = { capability, anchor_type: rowText(row, 'anchor_type', defaultAnchor(capability)), anchor_mode: anchorMode, anchor_key: anchorKey, anchor_id: anchorMode === 'BINDING' ? null : anchorId, field_profile: rowText(row, 'field_profile', DISPLAY_CODES.fieldProfile.p0Public) }
+  const raw = { capability, anchor_type: rowText(row, 'anchor_type', defaultAnchor(capability)), anchor_mode: anchorMode, anchor_key: anchorKey, anchor_id: anchorMode === 'DYNAMIC' ? null : anchorId, field_profile: rowText(row, 'field_profile', DISPLAY_CODES.fieldProfile.p0Public) }
   return { ...raw, grant_key: grantKey(raw) }
 }
 function normaliseActionDefinition(value: unknown): RoleActionDefinition | null {
@@ -150,9 +150,9 @@ function normaliseActionDefinition(value: unknown): RoleActionDefinition | null 
 }
 function canonicalRows(rows = grants.value): Array<Record<string, unknown>> {
   return rows.map((grant) => {
-    const anchorMode = grant.anchor_mode === 'BINDING' ? 'BINDING' : 'FIXED'
-    if (anchorMode === 'BINDING') {
-      return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'BINDING', anchor_key: grant.anchor_key.trim(), anchor_id: null, field_profile: grant.field_profile }
+    const anchorMode = grant.anchor_mode === 'DYNAMIC' ? 'DYNAMIC' : 'FIXED'
+    if (anchorMode === 'DYNAMIC') {
+      return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'DYNAMIC', anchor_key: grant.anchor_key.trim(), anchor_id: null, field_profile: grant.field_profile }
     }
     if (anchorsRequiringId.has(grant.anchor_type)) {
       return { capability: grant.capability, anchor_type: grant.anchor_type, anchor_mode: 'FIXED', anchor_key: grant.anchor_id ? String(grant.anchor_id) : '', anchor_id: grant.anchor_id ?? null, field_profile: grant.field_profile }
@@ -267,10 +267,10 @@ async function load(): Promise<void> {
       const grant = value as PlatformRow
       if (typeof grant.capability !== 'string' || grant.capability.trim() === ''
         || typeof grant.anchor_type !== 'string' || !['SELF', 'MANAGED', 'ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN', 'COMPANY'].includes(grant.anchor_type)
-        || typeof grant.anchor_mode !== 'string' || !['FIXED', 'BINDING'].includes(grant.anchor_mode)
+        || typeof grant.anchor_mode !== 'string' || !['FIXED', 'DYNAMIC'].includes(grant.anchor_mode)
         || typeof grant.anchor_key !== 'string' || grant.anchor_key.trim() === ''
         || typeof grant.field_profile !== 'string' || !Object.values(DISPLAY_CODES.fieldProfile).includes(grant.field_profile as typeof DISPLAY_CODES.fieldProfile[keyof typeof DISPLAY_CODES.fieldProfile])) return false
-      if (grant.anchor_mode === 'BINDING') return anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id === null && grant.anchor_key !== '0'
+      if (grant.anchor_mode === 'DYNAMIC') return anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id === null && grant.anchor_key !== '0'
       return anchorsRequiringId.has(grant.anchor_type)
         ? Number.isSafeInteger(grant.anchor_id) && Number(grant.anchor_id) > 0 && grant.anchor_key === String(grant.anchor_id)
         : grant.anchor_id === null && grant.anchor_key === '0'
@@ -389,6 +389,7 @@ function confirmPageRemoval() {
   pendingRemoval.value = null
 }
 const anchorsRequiringId = new Set(['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'])
+const DYNAMIC_KEYS: Record<string, string> = { CASE: 'assigned_case', PAYROLL_RUN: 'assigned_run' }
 function draftGrant(capability: string, anchorType: string): RoleAuthorizationDraftGrant {
   const grant = { capability, anchor_type: anchorType, anchor_mode: 'FIXED', anchor_key: anchorsRequiringId.has(anchorType) ? '' : '0', anchor_id: null, field_profile: DISPLAY_CODES.fieldProfile.p0Public }
   return { ...grant, grant_key: grantKey(grant) }
@@ -461,22 +462,22 @@ function updateGrant(payload: GrantUpdatePayload) {
     if (payload.grant_key ? grant.grant_key !== payload.grant_key : grant.capability !== payload.capability || (payload.anchor_type !== grant.anchor_type && grants.value.filter((entry) => entry.capability === payload.capability).length > 1)) return grant
     const anchorType = payload.anchor_type
     const anchorChanged = anchorType !== grant.anchor_type
-    const requestedMode = payload.anchor_mode === 'BINDING'
-      ? 'BINDING'
-      : payload.anchor_mode === 'FIXED' ? 'FIXED' : anchorChanged ? 'FIXED' : grant.anchor_mode === 'BINDING' ? 'BINDING' : 'FIXED'
+    const requestedMode = payload.anchor_mode === 'DYNAMIC'
+      ? 'DYNAMIC'
+      : payload.anchor_mode === 'FIXED' ? 'FIXED' : anchorChanged ? 'FIXED' : grant.anchor_mode === 'DYNAMIC' ? 'DYNAMIC' : 'FIXED'
     let anchorId: number | null = null
     let anchorKey = '0'
-    if (requestedMode === 'BINDING' && anchorsRequiringId.has(anchorType)) {
+    if (requestedMode === 'DYNAMIC' && anchorsRequiringId.has(anchorType)) {
       anchorKey = payload.anchor_key !== undefined
         ? payload.anchor_key
-        : (grant.anchor_mode === 'BINDING' && !anchorChanged ? grant.anchor_key : '')
+        : (grant.anchor_mode === 'DYNAMIC' && !anchorChanged ? grant.anchor_key : '')
     } else if (anchorsRequiringId.has(anchorType)) {
       anchorId = payload.anchor_id === undefined
         ? (anchorChanged ? null : grant.anchor_id ?? null)
         : payload.anchor_id
       anchorKey = anchorId === null ? '' : String(anchorId)
     }
-    const next = { ...grant, anchor_type: anchorType, anchor_mode: requestedMode === 'BINDING' && anchorsRequiringId.has(anchorType) ? 'BINDING' : 'FIXED', anchor_key: anchorKey, anchor_id: anchorId }
+    const next = { ...grant, anchor_type: anchorType, anchor_mode: requestedMode === 'DYNAMIC' && anchorsRequiringId.has(anchorType) ? 'DYNAMIC' : 'FIXED', anchor_key: anchorKey, anchor_id: anchorId }
     return { ...next, grant_key: grant.grant_key }
   })
   draftRevision.value += 1
@@ -490,11 +491,11 @@ function updateProfile(payload: { grant_key?: string; capability: string; field_
 function requestSave(): void {
   error.value = ''
   if (!changed.value) { message.value = '没有需要保存的授权差异。'; return }
-  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && !anchorsRequiringId.has(grant.anchor_type))) { error.value = 'BINDING 模式只适用于支持参数绑定的锚点。'; return }
-  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && grant.anchor_id !== null)) { error.value = 'BINDING 模式不能携带具体锚点 ID。'; return }
-  if (grants.value.some((grant) => grant.anchor_mode === 'BINDING' && (grant.anchor_key.trim() === '' || grant.anchor_key.trim() === '0'))) { error.value = 'BINDING 参数键不能为空。'; return }
-  if (grants.value.some((grant) => grant.anchor_mode !== 'BINDING' && anchorsRequiringId.has(grant.anchor_type) && (!grant.anchor_id || grant.anchor_id < 1))) { error.value = '请为所有固定范围锚点选择有效组织单元或对象。'; return }
-  if (grants.value.some((grant) => grant.anchor_mode !== 'BINDING' && !anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id !== null)) { error.value = '无具体对象的锚点不能携带锚点 ID。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'DYNAMIC' && !(grant.anchor_type in DYNAMIC_KEYS))) { error.value = '动态范围只适用于按成员解析的审批事项或薪资批次。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'DYNAMIC' && grant.anchor_id !== null)) { error.value = '动态范围不能携带具体锚点 ID。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode === 'DYNAMIC' && grant.anchor_key.trim() !== (DYNAMIC_KEYS[grant.anchor_type] ?? ''))) { error.value = '动态范围必须使用服务端支持的解析器。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode !== 'DYNAMIC' && anchorsRequiringId.has(grant.anchor_type) && (!grant.anchor_id || grant.anchor_id < 1))) { error.value = '请为所有固定范围锚点选择有效组织单元或对象。'; return }
+  if (grants.value.some((grant) => grant.anchor_mode !== 'DYNAMIC' && !anchorsRequiringId.has(grant.anchor_type) && grant.anchor_id !== null)) { error.value = '无具体对象的锚点不能携带锚点 ID。'; return }
   applyWithRisk(unconfirmedHighRisk.value, () => { diffOpen.value = true })
 }
 async function confirmSave(): Promise<void> {

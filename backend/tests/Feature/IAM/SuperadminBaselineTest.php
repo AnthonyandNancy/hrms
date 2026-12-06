@@ -11,11 +11,13 @@ use App\Modules\IAM\Models\UserRole;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class SuperadminBaselineTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -81,6 +83,7 @@ final class SuperadminBaselineTest extends TestCase
     public function test_verify_fails_when_the_role_page_template_is_incomplete(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         RolePage::query()->where('role_code', 'SUPER_ADMIN')->limit(1)->delete();
         $admin = User::factory()->create(['username' => 'installer', 'auth_version' => 1]);

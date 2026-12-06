@@ -34,6 +34,7 @@ final class PermissionProjection
         private readonly CapabilityAvailability $availability,
         private readonly PageActionCatalog $pageActions,
         private readonly AssignedCaseAuthority $assignedCases,
+        private readonly AssignedRunAuthority $assignedRuns,
     ) {}
 
     /**
@@ -337,7 +338,10 @@ final class PermissionProjection
             $concrete[] = $row;
         }
 
-        foreach ($this->assignedCases->grants((int) $user->id, $authVersion, $businessDate) as $grant) {
+        foreach ([
+            ...$this->assignedCases->grants((int) $user->id, $authVersion, $businessDate),
+            ...$this->assignedRuns->grants((int) $user->id, $authVersion, $businessDate),
+        ] as $grant) {
             $concrete[] = [
                 'capability' => $grant['capability_code'],
                 'anchor_type' => $grant['anchor_type'],
@@ -346,7 +350,7 @@ final class PermissionProjection
                 'purpose_code' => $grant['purpose_code'],
                 'valid_from' => substr($grant['valid_from'], 0, 10),
                 'valid_to' => $grant['valid_to'] === null ? null : substr($grant['valid_to'], 0, 10),
-                'source_role' => AssignedCaseAuthority::ROLE,
+                'source_role' => $this->sourceRole($grant['purpose_code']),
                 'source_binding_key' => $grant['source_binding_key'],
             ];
         }
@@ -858,5 +862,14 @@ final class PermissionProjection
         ksort($scopes);
 
         return array_values($scopes);
+    }
+
+    /**
+     * Dynamic rows carry `ROLE_<code>` so the projection can attribute them to
+     * the declaring role without assuming a single privileged role.
+     */
+    private function sourceRole(string $purposeCode): string
+    {
+        return str_starts_with($purposeCode, 'ROLE_') ? substr($purposeCode, 5) : $purposeCode;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Console\Commands;
 
+use App\Modules\IAM\Authorization\DynamicAnchorCatalog;
 use App\Modules\IAM\Authorization\RolePageAssignmentCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\IamPage;
@@ -13,9 +14,11 @@ use App\Modules\IAM\Models\RolePage;
 use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Modules\IAM\Services\RolePageService;
+use App\Modules\Organization\Contracts\OrganizationDirectory;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
+use App\Shared\Exceptions\ValidationException;
 use App\Shared\Time\Clock;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +53,7 @@ final class SeedRolePresetsCommand extends Command
         $pageGrants = 0;
         $uiGrants = 0;
 
+        $defaultOrgUnitId = $this->rootOrgUnitId($clock);
         $publicationLock = app(CatalogPublicationLock::class);
 
         $publicationLock->run(fn (): mixed => DB::transaction(function () use (
@@ -59,6 +63,7 @@ final class SeedRolePresetsCommand extends Command
             $activePageSet,
             $roleAssignments,
             $rolePages,
+            $defaultOrgUnitId,
             &$created,
             &$skipped,
             &$pageGrants,
@@ -153,15 +158,15 @@ final class SeedRolePresetsCommand extends Command
                 $created++;
 
                 foreach ($template->grants as $grant) {
-                    $requiresAnchorId = $grant->anchorType->requiresAnchorId();
+                    [$mode, $anchorId, $anchorKey] = $this->templateAnchor($grant->anchorType, $defaultOrgUnitId);
 
                     RoleCapability::query()->create([
                         'role_code' => $grant->roleCode,
                         'capability_code' => $grant->capabilityCode,
                         'anchor_type' => $grant->anchorType->value,
-                        'anchor_mode' => $requiresAnchorId ? 'BINDING' : 'FIXED',
-                        'anchor_id' => null,
-                        'anchor_key' => $requiresAnchorId ? strtolower($grant->anchorType->value) : '0',
+                        'anchor_mode' => $mode,
+                        'anchor_id' => $anchorId,
+                        'anchor_key' => $anchorKey,
                         'field_profile' => $grant->fieldProfile->value,
                     ]);
                 }
@@ -222,5 +227,62 @@ final class SeedRolePresetsCommand extends Command
         }
 
         return $created;
+    }
+
+    /**
+     * A template grant is either a concrete anchor or a dynamic resolver. The
+     * seed never writes a scope-less fixed grant: a role without a resolvable
+     * anchor would silently authorize nothing.
+     *
+     * @return array{0: string, 1: int|null, 2: string}
+     */
+    private function templateAnchor(AnchorType $anchorType, ?int $defaultOrgUnitId): array
+    {
+        if ($anchorType === AnchorType::CASE) {
+            return ['DYNAMIC', null, DynamicAnchorCatalog::ASSIGNED_CASE];
+        }
+
+        if ($anchorType === AnchorType::PAYROLL_RUN) {
+            return ['DYNAMIC', null, DynamicAnchorCatalog::ASSIGNED_RUN];
+        }
+
+        if (! $anchorType->requiresAnchorId()) {
+            return ['FIXED', null, '0'];
+        }
+
+        $anchorId = match ($anchorType) {
+            AnchorType::ORG_UNIT, AnchorType::ORG_SUBTREE => $defaultOrgUnitId,
+            default => null,
+        };
+
+        if ($anchorId === null) {
+            throw new ValidationException(
+                ['anchor_id' => ['No default anchor is available for '.$anchorType->value.'.']],
+                'The given data was invalid.',
+                ['reason' => 'ROLE_TEMPLATE_ANCHOR_UNRESOLVED', 'anchor_type' => $anchorType->value],
+            );
+        }
+
+        return ['FIXED', $anchorId, (string) $anchorId];
+    }
+
+    /**
+     * The company root organization is the default scope for organization-wide
+     * template grants. Without it a fixed ORG anchor cannot be resolved.
+     *
+     * Read through the Organization contract: IAM names the port and never
+     * touches another module's tables.
+     */
+    private function rootOrgUnitId(Clock $clock): ?int
+    {
+        $tree = app(OrganizationDirectory::class)->tree($clock->now()->utc()->toDateString());
+
+        foreach ($tree as $unit) {
+            if ($unit['parent_id'] === null) {
+                return (int) $unit['id'];
+            }
+        }
+
+        return null;
     }
 }

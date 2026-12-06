@@ -46,10 +46,11 @@ const users = [
   },
 ]
 
+const fixedScope = { mode: 'FIXED', anchors: [{ anchor_type: 'COMPANY', anchor_id: null, label: 'COMPANY' }] }
 const roles = [
-  { code: 'HR_SPECIALIST', name: '人事专员', capabilities: [] },
-  { code: 'HR_ADMIN', name: '人事管理员', capabilities: [] },
-  { code: 'PAYROLL_SPECIALIST', name: '薪酬专员', capabilities: [{ anchor_mode: 'BINDING', anchor_key: 'department', anchor_type: 'ORG_UNIT' }, { anchor_mode: 'BINDING', anchor_key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] },
+  { code: 'HR_SPECIALIST', name: '人事专员', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
+  { code: 'HR_ADMIN', name: '人事管理员', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
+  { code: 'PAYROLL_SPECIALIST', name: '薪酬专员', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
 ]
 
 const preview = {
@@ -176,10 +177,10 @@ beforeEach(() => {
     if (path === '/v1/users/12/role-bindings') return Promise.resolve({
       user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' },
       expected_version: 3, catalog_version: 12,
-      current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, auth_version: 3, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', parameters: [], valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
+      current: users[0]!.roles.map((role, index) => ({ binding_id: `01JROLE0000000000000000000${index + 1}`, auth_version: 3, role_code: role.role_code, role_name: '人事专员', state: 'ACTIVE', scope: fixedScope, valid_from: role.valid_from, valid_to: role.valid_to, granted_by: 1, reason: '合成', source: 'USER_ROLE', row_version: 3 })),
       history: [],
     })
-    if (path === '/v1/roles') return Promise.resolve({ roles: roles.map((role) => ({ ...role, parameters: role.code === 'HR_ADMIN' ? [] : role.code === 'PAYROLL_SPECIALIST' ? [{ key: 'department', anchor_type: 'ORG_UNIT' }, { key: 'payroll_run', anchor_type: 'PAYROLL_RUN' }] : [] })) })
+    if (path === '/v1/roles') return Promise.resolve({ roles })
     if (path === '/v1/users/12/permissions-preview') return Promise.resolve(preview)
     if (path === '/v1/employees') {
       return Promise.resolve({ items: [{ employment_id: 88, employee_no: 'E1001', person_name: '爱丽丝（合成）' }] })
@@ -213,18 +214,24 @@ async function mountPage(capabilities = ALL_CAPABILITIES) {
 }
 
 
-async function openScopeAndPick(wrapper: Awaited<ReturnType<typeof mountPage>>, index: number, picks: Array<{ name: string; value: number }>) {
-  await wrapper.get(`[data-testid="binding-scope-${index}"]`).trigger('click')
+async function selectRoles(wrapper: Awaited<ReturnType<typeof mountPage>>, codes: string[]) {
+  const host = wrapper.find('[data-testid="role-select"]')
+  expect(host.exists()).toBe(true)
+  const select = host.findComponent({ name: 'ElSelect' })
+  expect(select.exists()).toBe(true)
+  select.vm.$emit('update:modelValue', codes)
+  select.vm.$emit('change', codes)
   await flushPromises()
-  for (const [pickIndex, pick] of picks.entries()) {
-    const pickers = wrapper.findAllComponents({ name: pick.name })
-    const picker = pickers[pickIndex] ?? pickers[0]
-    expect(picker).toBeDefined()
-    picker!.vm.$emit('update:modelValue', pick.value)
-    await flushPromises()
-  }
-  await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
-  await flushPromises()
+}
+
+/** Element Plus teleports its dropdown; rows are counted from the scope cells. */
+function bindingRows(wrapper: Awaited<ReturnType<typeof mountPage>>) {
+  return wrapper.findAll('[data-testid^="binding-scope-summary-"]')
+}
+
+function roleOptions(wrapper: Awaited<ReturnType<typeof mountPage>>) {
+  const options = wrapper.findAllComponents({ name: 'ElOption' })
+  return new Map(options.map((option) => [String(option.props('value')), option]))
 }
 
 function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: string) {
@@ -243,37 +250,42 @@ function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: stri
   })
 
 describe('system users permissions management', () => {
-  it('allows role bindings when catalog_version is zero', async () => {
+  it('assigns a role through the multi-select with no business scope input', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
-      if (path === '/v1/roles') return Promise.resolve({ roles: [{ code: 'GLOBAL_ZERO_CATALOG', name: '零版本全局角色', capabilities: [] }] })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [{ code: 'GLOBAL_ZERO_CATALOG', name: '零版本全局角色', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope }] })
       if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 0, current: [], history: [] })
       return Promise.resolve({})
     })
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="role-add-GLOBAL_ZERO_CATALOG"]').attributes('disabled')).toBeUndefined()
-    await wrapper.get('[data-testid="role-add-GLOBAL_ZERO_CATALOG"]').trigger('click')
+    await selectRoles(wrapper, ['GLOBAL_ZERO_CATALOG'])
+    expect(bindingRows(wrapper)).toHaveLength(1)
+    expect(wrapper.text()).toContain('业务范围由角色本身决定')
     await wrapper.get('[data-testid="role-reason"]').setValue('使用零版本目录')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
-      expected_version: 3, catalog_version: 0, bindings: [expect.objectContaining({ role_code: 'GLOBAL_ZERO_CATALOG', parameters: [] })],
+      expected_version: 3,
+      catalog_version: 0,
+      bindings: [expect.objectContaining({ role_code: 'GLOBAL_ZERO_CATALOG', valid_from: expect.any(String), valid_to: null })],
     }), expect.any(Object))
+    const payload = resourcePut.mock.calls[0]?.[1]
+    expect(JSON.stringify(payload)).not.toContain('parameters')
+    wrapper.unmount()
   })
 
-  it('builds role binding parameters from exact BINDING capability keys and ignores FIXED grants', async () => {
+  it('shows the role-owned scope for every assignable role without asking for parameters', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
-      if (path === '/v1/roles') return Promise.resolve({ roles: [{
-        code: 'MULTI_SCOPE', name: '合成多范围角色', capabilities: [
-          { capability: 'people.employee.read', anchor_mode: 'FIXED', anchor_type: 'COMPANY', anchor_key: '0' },
-          { capability: 'people.employee.read', anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'department_primary' },
-          { capability: 'people.employee.read', anchor_mode: 'BINDING', anchor_type: 'ORG_SUBTREE', anchor_key: 'department_secondary' },
-          { capability: 'workflow.case.read', anchor_mode: 'BINDING', anchor_type: 'CASE', anchor_key: 'case_id' },
-        ],
-      }] })
+      if (path === '/v1/roles') return Promise.resolve({ roles: [
+        { code: 'MULTI_SCOPE', name: '合成多范围角色', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: { mode: 'FIXED', anchors: [
+          { anchor_type: 'ORG_UNIT', anchor_id: 21, label: 'ORG_UNIT #21' },
+          { anchor_type: 'ORG_SUBTREE', anchor_id: 35, label: 'ORG_SUBTREE #35' },
+        ] } },
+        { code: 'DYNAMIC_SCOPE', name: '动态范围角色', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: { mode: 'DYNAMIC', anchors: [{ anchor_type: 'CASE', anchor_id: null, label: 'assigned_case' }] } },
+      ] })
       if (path === '/v1/users/12/role-bindings') return Promise.resolve({
         user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [],
       })
@@ -282,35 +294,29 @@ describe('system users permissions management', () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="role-add-MULTI_SCOPE"]').trigger('click')
-    const multiScopeIndex = wrapper.findAll('[data-testid="role-binding-row"]').length - 1
-    await openScopeAndPick(wrapper, multiScopeIndex, [
-      { name: 'DepartmentPicker', value: 21 },
-      { name: 'DepartmentPicker', value: 35 },
-      { name: 'CasePicker', value: 88 },
-    ])
-    await wrapper.get('[data-testid="role-reason"]').setValue('多范围角色参数验证')
+    await selectRoles(wrapper, ['MULTI_SCOPE', 'DYNAMIC_SCOPE'])
+    expect(bindingRows(wrapper)).toHaveLength(2)
+    const summaries = wrapper.findAll('[data-testid^="binding-scope-summary-"]').map((entry) => entry.text())
+    expect(summaries.join(' ')).toContain('部门')
+    expect(summaries.join(' ')).toContain('按当前待办')
+    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
+    expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(0)
+    await wrapper.get('[data-testid="role-reason"]').setValue('多范围角色只分配关系')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
     const payload = resourcePut.mock.calls[0]?.[1]
-    expect(payload.bindings[0].parameters).toEqual([
-      { key: 'department_primary', anchor_type: 'ORG_UNIT', anchor_id: 21 },
-      { key: 'department_secondary', anchor_type: 'ORG_SUBTREE', anchor_id: 35 },
-      { key: 'case_id', anchor_type: 'CASE', anchor_id: 88 },
-    ])
-    expect(JSON.stringify(payload)).not.toContain('COMPANY')
+    expect(payload.bindings.map((row: { role_code: string }) => row.role_code)).toEqual(['MULTI_SCOPE', 'DYNAMIC_SCOPE'])
+    expect(JSON.stringify(payload)).not.toContain('parameters')
+    wrapper.unmount()
   })
 
-  it('fails closed on unknown BINDING anchors and conflicting duplicate parameter keys', async () => {
+  it('lists only roles the server marks assignable and explains the rest', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
       if (path === '/v1/roles') return Promise.resolve({ roles: [
-        { code: 'UNKNOWN_SCOPE', name: '未知范围', capabilities: [{ anchor_mode: 'BINDING', anchor_type: 'REMOTE_UNKNOWN', anchor_key: 'remote' }] },
-        { code: 'CONFLICTING_SCOPE', name: '冲突范围', capabilities: [
-          { anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'scope' },
-          { anchor_mode: 'BINDING', anchor_type: 'CASE', anchor_key: 'scope' },
-        ] },
-        { code: 'VALID_SCOPE', name: '有效范围', capabilities: [{ anchor_mode: 'BINDING', anchor_type: 'ORG_UNIT', anchor_key: 'department' }] },
+        { code: 'DISABLED_ROLE', name: '停用角色', status: 'DISABLED', actions: { assign_users: false }, last_superadmin_safe: { can_assign_users: false } },
+        { code: 'PROTECTED_ROLE', name: '受保护角色', status: 'ACTIVE', actions: { assign_users: false }, last_superadmin_safe: { can_assign_users: false } },
+        { code: 'VALID_SCOPE', name: '有效范围', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
       ] })
       if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
       return Promise.resolve({})
@@ -318,35 +324,28 @@ describe('system users permissions management', () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="role-add-UNKNOWN_SCOPE"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="role-add-CONFLICTING_SCOPE"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="role-parameter-error-UNKNOWN_SCOPE"]').text()).toContain('无法识别')
-    expect(wrapper.get('[data-testid="role-parameter-error-CONFLICTING_SCOPE"]').text()).toContain('冲突')
-    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
-    expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(0)
-    await wrapper.get('[data-testid="role-add-VALID_SCOPE"]').trigger('click')
-    const validScopeIndex = wrapper.findAll('[data-testid="role-binding-row"]').length - 1
-    await openScopeAndPick(wrapper, validScopeIndex, [{ name: 'DepartmentPicker', value: 21 }])
-    await wrapper.get('[data-testid="role-reason"]').setValue('只保存有效目录项')
+    const byCode = roleOptions(wrapper)
+    expect(byCode.get('DISABLED_ROLE')?.props('disabled')).toBe(true)
+    expect(byCode.get('PROTECTED_ROLE')?.props('disabled')).toBe(true)
+    expect(byCode.get('VALID_SCOPE')?.props('disabled')).toBe(false)
+    expect(wrapper.vm).toBeDefined()
+
+    await selectRoles(wrapper, ['VALID_SCOPE'])
+    await wrapper.get('[data-testid="role-reason"]').setValue('只保存可分配角色')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledTimes(1)
-    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({
-      role_code: 'VALID_SCOPE', parameters: [{ key: 'department', anchor_type: 'ORG_UNIT', anchor_id: 21 }],
-    })])
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ role_code: 'VALID_SCOPE' })])
+    wrapper.unmount()
   })
 
-  it('fails closed for malformed grant rows, unknown anchor mode and missing anchor mode while allowing explicit FIXED-only roles', async () => {
+  it('does not offer a role the server cannot assign', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
       if (path === '/v1/roles') return Promise.resolve({ roles: [
-        { code: 'UNKNOWN_MODE', name: '未知模式', capabilities: [{ anchor_mode: 'MAYBE', anchor_key: 'scope', anchor_type: 'ORG_UNIT' }] },
-        { code: 'MISSING_MODE', name: '缺失模式', capabilities: [{ anchor_key: 'scope', anchor_type: 'ORG_UNIT' }] },
-        { code: 'MALFORMED_GRANT', name: '损坏授权', capabilities: ['not-an-object'] },
-        { code: 'MISSING_CAPABILITIES', name: '缺少权限目录' },
-        { code: 'MALFORMED_CAPABILITIES', name: '损坏权限目录', capabilities: {} },
-        { code: 'FIXED_ONLY', name: '固定范围', capabilities: [{ anchor_mode: 'FIXED', anchor_key: '0', anchor_type: 'COMPANY' }] },
-        { code: 'EMPTY_GLOBAL', name: '无动态范围角色', capabilities: [] },
+        { code: 'UNKNOWN_MODE', name: '草稿角色', status: 'DRAFT' },
+        { code: 'MISSING_STATUS', name: '受保护角色', actions: { assign_users: false } },
+        { code: 'FIXED_ONLY', name: '固定范围', status: 'ACTIVE', actions: { assign_users: true }, last_superadmin_safe: { can_assign_users: true }, scope: fixedScope },
       ] })
       if (path === '/v1/users/12/role-bindings') return Promise.resolve({ user: { id: 12, username: 'alice.synthetic', display_name: '爱丽丝（合成）' }, expected_version: 3, catalog_version: 12, current: [], history: [] })
       return Promise.resolve({})
@@ -354,20 +353,18 @@ describe('system users permissions management', () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
-    for (const code of ['UNKNOWN_MODE', 'MISSING_MODE', 'MALFORMED_GRANT', 'MISSING_CAPABILITIES', 'MALFORMED_CAPABILITIES']) {
-      expect(wrapper.get(`[data-testid="role-add-${code}"]`).attributes('disabled')).toBeDefined()
-      expect(wrapper.find(`[data-testid="role-parameter-error-${code}"]`).exists()).toBe(true)
-    }
-    await wrapper.get('[data-testid="role-add-FIXED_ONLY"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
-    await wrapper.get('[data-testid="role-add-EMPTY_GLOBAL"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
+    const byCode = roleOptions(wrapper)
+    expect(byCode.get('UNKNOWN_MODE')?.props('disabled')).toBe(true)
+    expect(byCode.get('MISSING_STATUS')?.props('disabled')).toBe(true)
+    expect(byCode.get('FIXED_ONLY')?.props('disabled')).toBe(false)
+
+    await selectRoles(wrapper, ['FIXED_ONLY'])
+    expect(bindingRows(wrapper)).toHaveLength(1)
     await wrapper.get('[data-testid="role-reason"]').setValue('绑定固定范围角色')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
-    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ role_code: 'EMPTY_GLOBAL', parameters: [] })])
+    expect(resourcePut.mock.calls[0]?.[1].bindings).toEqual([expect.objectContaining({ role_code: 'FIXED_ONLY' })])
+    wrapper.unmount()
   })
 
   it('shows real roles from the user list instead of the privileged flag', async () => {
@@ -383,8 +380,8 @@ describe('system users permissions management', () => {
     await flushPromises()
     expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users/12/role-bindings')).toHaveLength(1)
-    expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    const datePicker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((picker) => picker.vm.$attrs['data-testid'] === 'binding-to-0')
+    expect(bindingRows(wrapper)).toHaveLength(1)
+    const datePicker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((picker) => String(picker.vm.$attrs['data-testid'] ?? '').startsWith('binding-to-01JROLE'))
     expect(datePicker).toBeDefined()
     datePicker?.vm.$emit('update:modelValue', '2027-02-01')
     await flushPromises()
@@ -396,7 +393,7 @@ describe('system users permissions management', () => {
     expect(resourcePut.mock.calls[0]?.[1]).toMatchObject({
       expected_version: 3, catalog_version: 12, reason: 'Synthetic atomic assignment',
       bindings: [expect.objectContaining({
-        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', parameters: [], valid_from: '2026-01-01', valid_to: '2027-02-01',
+        binding_id: '01JROLE00000000000000000001', role_code: 'HR_SPECIALIST', valid_from: '2026-01-01', valid_to: '2027-02-01',
       })],
     })
     expect(resourcePut.mock.calls[0]?.[2]).toMatchObject({ idempotencyKey: expect.any(String) })
@@ -407,56 +404,44 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').trigger('click')
+    await selectRoles(wrapper, ['HR_ADMIN'])
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic acceptance assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
     expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({
       expected_version: 3, catalog_version: 12, reason: 'Synthetic acceptance assignment',
-      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN', parameters: [] })]),
+      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN' })]),
     }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
     expect(resourcePost).not.toHaveBeenCalled()
     expect(resourceDelete).not.toHaveBeenCalled()
   })
 
-  it('requires and submits binding anchors for org and payroll-run roles', async () => {
+  it('submits a scoped role without anchors because the role already owns its scope', async () => {
     const wrapper = await mountPage()
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
-    await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"]').trigger('click')
+    await selectRoles(wrapper, ['PAYROLL_SPECIALIST'])
+    await wrapper.get('[data-testid="binding-remove-01JROLE00000000000000000001"]').trigger('click')
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic scoped role assignment')
-    await buttonByText(wrapper, '保存').trigger('click')
-    await flushPromises()
-
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining('请先为角色'))
-    expect(resourcePut).not.toHaveBeenCalled()
-
-    await openScopeAndPick(wrapper, 1, [
-      { name: 'DepartmentPicker', value: 3 },
-      { name: 'PayrollRunPicker', value: 7 },
-    ])
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
     expect(resourcePut).toHaveBeenCalledWith(
       '/v1/users/12/role-bindings',
       expect.objectContaining({
-        expected_version: 3, catalog_version: 12,
-        bindings: expect.arrayContaining([expect.objectContaining({
-          role_code: 'PAYROLL_SPECIALIST',
-          parameters: [
-            { key: 'department', anchor_type: 'ORG_UNIT', anchor_id: 3 },
-            { key: 'payroll_run', anchor_type: 'PAYROLL_RUN', anchor_id: 7 },
-          ],
-        })]),
+        expected_version: 3,
+        catalog_version: 12,
+        bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'PAYROLL_SPECIALIST' })]),
         reason: 'Synthetic scoped role assignment',
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
-    toast.mockRestore()
+    const payload = resourcePut.mock.calls[0]?.[1]
+    expect(JSON.stringify(payload)).not.toContain('parameters')
+    expect(payload.bindings).toHaveLength(1)
+    wrapper.unmount()
   })
 
   it('keeps a late response from a previous account out of the preview and only offers close', async () => {
@@ -522,8 +507,8 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="permission-preview"]').trigger('click')
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
-    await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic revocation')
-    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic revocation')
+    await wrapper.get('[data-testid="binding-remove-01JROLE00000000000000000001"]').trigger('click')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
@@ -655,15 +640,13 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="role-add-HR_ADMIN"]').trigger('click')
-    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
+    await selectRoles(wrapper, ['HR_ADMIN'])
+    await wrapper.find('[data-testid="binding-remove-01JROLE00000000000000000001"]').trigger('click')
     await flushPromises()
 
     const diff = wrapper.find('[data-testid="role-diff"]').text()
-    expect(diff).toContain('新增')
-    expect(diff).toContain('HR_ADMIN')
-    expect(diff).toContain('移除')
-    expect(diff).toContain('HR_SPECIALIST')
+    expect(diff).toContain('新增 1 项')
+    expect(diff).toContain('撤销 1 项')
 
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic role diff')
     await buttonByText(wrapper, '保存').trigger('click')
@@ -671,7 +654,7 @@ describe('system users permissions management', () => {
 
     expect(resourcePut).toHaveBeenCalledExactlyOnceWith('/v1/users/12/role-bindings', expect.objectContaining({
       expected_version: 3, catalog_version: 12, reason: 'Synthetic role diff',
-      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN', parameters: [] })]),
+      bindings: expect.arrayContaining([expect.objectContaining({ role_code: 'HR_ADMIN' })]),
     }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
     expect(resourcePost).not.toHaveBeenCalled()
     expect(resourceDelete).not.toHaveBeenCalled()
@@ -734,8 +717,8 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('[data-testid="binding-remove-0"]').trigger('click')
-    await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic conflict')
+    await wrapper.get('[data-testid="binding-remove-01JROLE00000000000000000001"]').trigger('click')
+    await wrapper.get('[data-testid="role-reason"]').setValue('Synthetic conflict')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 

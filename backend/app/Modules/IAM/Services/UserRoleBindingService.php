@@ -4,22 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
-use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\People\Contracts\PeopleDirectory;
 use App\Modules\People\Contracts\PeopleWorkspaceDirectory;
-use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\BindingDateRange;
 use App\Shared\Authorization\BindingValidity;
-use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
-use App\Shared\Authorization\Contracts\OrganizationScopeDirectory;
-use App\Shared\Authorization\Contracts\PayrollRunMembershipDirectory;
 use App\Shared\Authorization\SodRules;
 use App\Shared\Exceptions\ConflictException;
 use App\Shared\Exceptions\NotFoundOrForbiddenException;
@@ -46,9 +40,6 @@ final class UserRoleBindingService
         private readonly AdminProtectionGuard $adminProtection,
         private readonly AuthorizationMaterializer $materializer,
         private readonly SessionManager $sessions,
-        private readonly OrganizationScopeDirectory $organization,
-        private readonly CaseMembershipDirectory $cases,
-        private readonly PayrollRunMembershipDirectory $payroll,
         private readonly PeopleDirectory $people,
         private readonly PeopleWorkspaceDirectory $workspaceProfiles,
         private readonly CompanyBusinessDate $businessDates,
@@ -63,7 +54,7 @@ final class UserRoleBindingService
         $today = $this->clock->now()->utc()->toDateString();
         $all = UserRole::query()
             ->where('user_id', (int) $user->id)
-            ->with(['role', 'anchors'])
+            ->with(['role'])
             ->orderBy('created_at')
             ->orderBy('id')
             ->get();
@@ -209,18 +200,6 @@ final class UserRoleBindingService
                 ]);
             }
 
-            UserRoleAnchor::query()->where('user_role_id', (int) $roleBinding->id)->delete();
-            foreach ($candidate['parameters'] as $parameter) {
-                UserRoleAnchor::query()->create([
-                    'user_role_id' => (int) $roleBinding->id,
-                    'parameter_key' => $parameter['key'],
-                    'anchor_type' => $parameter['anchor_type'],
-                    'anchor_id' => $parameter['anchor_id'],
-                    'anchor_key' => $parameter['anchor_id'] === null ? AssignedCaseAuthority::ANCHOR_KEY : (string) $parameter['anchor_id'],
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]);
-            }
             unset($activeByKey[$key]);
         }
 
@@ -241,7 +220,7 @@ final class UserRoleBindingService
         $after = $this->bindingPayloads(UserRole::query()
             ->where('user_id', $userId)
             ->where('auth_version', (int) $user->auth_version)
-            ->with(['role', 'anchors'])
+            ->with(['role'])
             ->orderBy('id')
             ->get());
 
@@ -299,7 +278,7 @@ final class UserRoleBindingService
 
         foreach (UserRole::query()
             ->where('role_code', (string) $role->code)
-            ->with(['user', 'anchors'])
+            ->with(['user'])
             ->orderBy('user_id')
             ->orderBy('id')
             ->get() as $binding) {
@@ -436,11 +415,6 @@ final class UserRoleBindingService
                 $bindings = $writable->map(fn (UserRole $row): array => [
                     'binding_id' => (string) $row->binding_key,
                     'role_code' => (string) $row->role_code,
-                    'parameters' => $row->anchors->map(static fn (UserRoleAnchor $anchor): array => [
-                        'key' => (string) $anchor->parameter_key,
-                        'anchor_type' => (string) $anchor->anchor_type,
-                        'anchor_id' => self::isAssignedCaseAnchor($anchor) ? null : (int) $anchor->anchor_id,
-                    ])->values()->all(),
                     'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc()->toDateString(),
                     'valid_to' => $row->valid_to === null
                         ? null
@@ -467,7 +441,6 @@ final class UserRoleBindingService
 
                     $replacement = [
                         'role_code' => $code,
-                        'parameters' => array_values((array) ($change['parameters'] ?? [])),
                         'valid_from' => (string) ($change['valid_from'] ?? ''),
                         'valid_to' => $change['valid_to'] ?? null,
                     ];
@@ -548,7 +521,7 @@ final class UserRoleBindingService
      * @param  Collection<int,UserRole>  $allCurrentRows
      * @param  list<array<string,mixed>>  $bindings
      * @param  Collection<string,Role>  $lockedRoles
-     * @return list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null,parameters:list<array{key:string,anchor_type:string,anchor_id:int|null}>}>
+     * @return list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null}>
      */
     private function validateCandidates(User $user, Collection $current, Collection $allCurrentRows, array $bindings, int $actorUserId, Collection $lockedRoles): array
     {
@@ -593,11 +566,9 @@ final class UserRoleBindingService
                 $to = CarbonImmutable::parse($roleExpiryDate.' 00:00:00', 'UTC');
             }
 
-            $parameters = $this->validateParameters($roleCode, $raw['parameters'] ?? [], $index);
             $this->adminProtection->assertRoleAssignmentWithinActorCeiling(
                 $actorUserId,
                 $roleCode,
-                self::resolvedAnchors($parameters),
                 $from->format('Y-m-d H:i:s'),
                 $to?->format('Y-m-d H:i:s'),
             );
@@ -606,7 +577,6 @@ final class UserRoleBindingService
                 'role_code' => $roleCode,
                 'valid_from' => $from,
                 'valid_to' => $to,
-                'parameters' => $parameters,
             ];
         }
 
@@ -627,11 +597,6 @@ final class UserRoleBindingService
                 'role_code' => (string) $row->role_code,
                 'valid_from' => CarbonImmutable::parse((string) $row->valid_from)->utc(),
                 'valid_to' => $row->valid_to === null ? null : CarbonImmutable::parse((string) $row->valid_to)->utc(),
-                'parameters' => $row->anchors->map(static fn (UserRoleAnchor $anchor): array => [
-                    'key' => (string) $anchor->parameter_key,
-                    'anchor_type' => (string) $anchor->anchor_type,
-                    'anchor_id' => self::isAssignedCaseAnchor($anchor) ? null : (int) $anchor->anchor_id,
-                ])->all(),
             ])
             ->all()];
         $this->assertNoOverlaps($overlapSet);
@@ -639,102 +604,8 @@ final class UserRoleBindingService
         return $candidates;
     }
 
-    /** @return list<array{key:string,anchor_type:string,anchor_id:int|null}> */
-    public function validateParameters(string $roleCode, mixed $rawParameters, int $index): array
-    {
-        if (! is_array($rawParameters)) {
-            throw new ValidationException(["bindings.{$index}.parameters" => ['Parameters must be a list.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETERS_INVALID']);
-        }
-        $grants = RoleCapability::query()->where('role_code', $roleCode)->orderBy('id')->get();
-        $required = [];
-        foreach ($grants as $grant) {
-            if (strtoupper((string) $grant->anchor_mode) === 'BINDING') {
-                $required[(string) $grant->anchor_key] = strtoupper((string) $grant->anchor_type);
-            }
-        }
-        $parameters = [];
-        $seenKeys = [];
-        foreach ($rawParameters as $parameterIndex => $raw) {
-            if (! is_array($raw)) {
-                throw new ValidationException(["bindings.{$index}.parameters.{$parameterIndex}" => ['Parameter must be an object.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETERS_INVALID']);
-            }
-            if (array_diff(array_keys($raw), ['key', 'anchor_type', 'anchor_id']) !== []) {
-                throw new ValidationException(["bindings.{$index}.parameters.{$parameterIndex}" => ['Parameter contains an unknown field.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETERS_INVALID']);
-            }
-            $key = trim((string) ($raw['key'] ?? ''));
-            $type = strtoupper(trim((string) ($raw['anchor_type'] ?? '')));
-            $assignedCase = $key === AssignedCaseAuthority::PARAMETER
-                && $type === AnchorType::CASE->value
-                && array_key_exists('anchor_id', $raw)
-                && $raw['anchor_id'] === null
-                && self::allowsAssignedCase($grants);
-            $rawId = $raw['anchor_id'] ?? null;
-            $id = $assignedCase ? null : (is_int($rawId) || is_string($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT) : false);
-            if ($key !== '' && isset($seenKeys[$key])) {
-                throw new ValidationException(["bindings.{$index}.parameters.{$parameterIndex}.key" => ['Parameter keys must be unique.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETER_DUPLICATE']);
-            }
-            if ($key !== '') {
-                $seenKeys[$key] = true;
-            }
-            if ($key === '' || ! isset($required[$key]) || $required[$key] !== $type || $id === false || ($id !== null && $id < 1)) {
-                throw new ValidationException(["bindings.{$index}.parameters.{$parameterIndex}" => ['Parameter does not match a required role anchor.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETER_MISMATCH']);
-            }
-            $anchorExists = $id === null || match ($type) {
-                AnchorType::ORG_UNIT->value, AnchorType::ORG_SUBTREE->value => $this->organization->orgUnitExists($id),
-                AnchorType::CASE->value => $this->cases->caseExists($id),
-                AnchorType::PAYROLL_RUN->value => $this->payroll->runExists($id),
-                default => false,
-            };
-            if (! $anchorExists) {
-                throw new ValidationException(["bindings.{$index}.parameters.{$parameterIndex}.anchor_id" => ['The selected anchor does not exist.']], 'The given data was invalid.', ['reason' => 'ANCHOR_NOT_FOUND']);
-            }
-            $parameters[] = ['key' => $key, 'anchor_type' => $type, 'anchor_id' => $id];
-        }
-        if (count($parameters) !== count($required)) {
-            throw new ValidationException(["bindings.{$index}.parameters" => ['All role parameters must be supplied exactly once.']], 'The given data was invalid.', ['reason' => 'BINDING_PARAMETER_REQUIRED']);
-        }
-
-        return $parameters;
-    }
-
     /**
-     * @param  list<array{key:string,anchor_type:string,anchor_id:int|null}>  $parameters
-     * @return array<string,array{type:string,id:int|null,assigned_case:bool}>
-     */
-    public static function resolvedAnchors(array $parameters): array
-    {
-        $resolved = [];
-        foreach ($parameters as $parameter) {
-            $resolved[$parameter['key']] = [
-                'type' => $parameter['anchor_type'],
-                'id' => $parameter['anchor_id'],
-                'assigned_case' => $parameter['anchor_id'] === null,
-            ];
-        }
-
-        return $resolved;
-    }
-
-    public static function assertRawParameterIds(mixed $parameters, string $path): void
-    {
-        if (! is_array($parameters)) {
-            return;
-        }
-
-        foreach ($parameters as $index => $parameter) {
-            $anchorId = is_array($parameter) ? ($parameter['anchor_id'] ?? null) : null;
-            if (is_string($anchorId) && trim($anchorId) === '') {
-                throw new ValidationException(
-                    ["{$path}.{$index}.anchor_id" => ['An empty string is not a valid anchor selection.']],
-                    'The given data was invalid.',
-                    ['reason' => 'BINDING_PARAMETER_MISMATCH'],
-                );
-            }
-        }
-    }
-
-    /**
-     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null,parameters:list<array{key:string,anchor_type:string,anchor_id:int|null}>}>  $candidates
+     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null}>  $candidates
      */
     private function assertNoOverlaps(array $candidates): void
     {
@@ -746,17 +617,10 @@ final class UserRoleBindingService
                 if ($left['role_code'] !== $right['role_code']) {
                     continue;
                 }
-                $leftAnchors = array_map(static fn (array $row): string => $row['anchor_type'].':'.$row['anchor_id'], $left['parameters']);
-                $rightAnchors = array_map(static fn (array $row): string => $row['anchor_type'].':'.$row['anchor_id'], $right['parameters']);
-                sort($leftAnchors);
-                sort($rightAnchors);
-                if ($leftAnchors !== $rightAnchors) {
-                    continue;
-                }
                 $overlap = $left['valid_from']->toDateString() < ($right['valid_to']?->toDateString() ?? $end)
                     && $right['valid_from']->toDateString() < ($left['valid_to']?->toDateString() ?? $end);
                 if ($overlap) {
-                    throw new ValidationException(['bindings' => ['Two bindings for the same role, anchors and validity window overlap.']], 'The given data was invalid.', ['reason' => 'BINDING_OVERLAP']);
+                    throw new ValidationException(['bindings' => ['Two bindings for the same role and validity window overlap.']], 'The given data was invalid.', ['reason' => 'BINDING_OVERLAP']);
                 }
             }
         }
@@ -764,7 +628,7 @@ final class UserRoleBindingService
 
     /**
      * @param  Collection<int,UserRole>  $current
-     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null,parameters:list<array{key:string,anchor_type:string,anchor_id:int|null}>}>  $candidates
+     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null}>  $candidates
      */
     private function assertLastSuperAdminPreserved(User $user, Collection $current, array $candidates, int $actorUserId): void
     {
@@ -829,7 +693,6 @@ final class UserRoleBindingService
         if (array_diff($current->pluck('role_code')->all(), $roleCodes) !== []) {
             throw new ConflictException('The role catalog changed while bindings were being prepared.', ['reason' => 'STALE_CATALOG']);
         }
-        $current->load(['anchors' => static fn ($query) => $query->orderBy('id')->lockForUpdate()]);
         foreach ($current as $binding) {
             $binding->setRelation('role', $lockedRoles->get((string) $binding->role_code));
         }
@@ -888,7 +751,7 @@ final class UserRoleBindingService
      *
      * @param  Collection<int,UserRole>  $allCurrentRows
      * @param  Collection<int,UserRole>  $writableCurrent
-     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null,parameters:list<array{key:string,anchor_type:string,anchor_id:int}>}>  $candidates
+     * @param  list<array{binding_id:string|null,role_code:string,valid_from:CarbonImmutable,valid_to:CarbonImmutable|null}>  $candidates
      * @return list<array{pair:array{0:string,1:string},kind:string}>
      */
     private function replacementSodRisks(User $user, Collection $allCurrentRows, Collection $writableCurrent, array $candidates): array
@@ -1039,7 +902,7 @@ final class UserRoleBindingService
     /** @return array<string,mixed> */
     private function bindingPayload(UserRole $binding): array
     {
-        $binding->loadMissing(['role', 'anchors']);
+        $binding->loadMissing(['role.roleCapabilities']);
 
         return [
             'binding_id' => (string) $binding->binding_key,
@@ -1047,12 +910,7 @@ final class UserRoleBindingService
             'role_code' => (string) $binding->role_code,
             'role_name' => $binding->role instanceof Role ? (string) $binding->role->name : (string) $binding->role_code,
             'state' => (string) $binding->state,
-            'parameters' => $binding->anchors->map(static fn (UserRoleAnchor $anchor): array => [
-                'key' => (string) $anchor->parameter_key,
-                'anchor_type' => (string) $anchor->anchor_type,
-                'anchor_id' => $anchor->anchor_id === null ? null : (int) $anchor->anchor_id,
-                ...(self::isAssignedCaseAnchor($anchor) ? ['assigned_case' => true] : []),
-            ])->values()->all(),
+            'scope' => $this->scopePayload($binding),
             'valid_from' => CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateString(),
             'valid_to' => $binding->valid_to === null
                 ? null
@@ -1064,28 +922,42 @@ final class UserRoleBindingService
         ];
     }
 
-    /** @param iterable<RoleCapability> $grants */
-    public static function allowsAssignedCase(iterable $grants): bool
+    /**
+     * Read-only description of the scope the role already owns. Assigning a
+     * role never edits it, so this is a projection of the definition.
+     *
+     * @return array{mode:string, anchors:list<array{anchor_type:string, anchor_id:int|null, label:string}>}
+     */
+    private function scopePayload(UserRole $binding): array
     {
-        $allowed = false;
-        foreach ($grants as $grant) {
-            if ($grant->anchor_mode !== 'BINDING' || $grant->anchor_key !== AssignedCaseAuthority::PARAMETER) {
-                continue;
-            }
-            if (! AssignedCaseAuthority::allowsParameter($grant)) {
-                return false;
-            }
-            $allowed = true;
+        $role = $binding->role;
+        if (! $role instanceof Role) {
+            return ['mode' => 'FIXED', 'anchors' => []];
         }
 
-        return $allowed;
-    }
+        $mode = 'FIXED';
+        $anchors = [];
+        foreach ($role->roleCapabilities as $grant) {
+            if (strtoupper((string) $grant->anchor_mode) === 'DYNAMIC') {
+                $mode = 'DYNAMIC';
+                $anchors[] = [
+                    'anchor_type' => strtoupper((string) $grant->anchor_type),
+                    'anchor_id' => null,
+                    'label' => (string) $grant->anchor_key,
+                ];
 
-    private static function isAssignedCaseAnchor(UserRoleAnchor $anchor): bool
-    {
-        return $anchor->parameter_key === AssignedCaseAuthority::PARAMETER
-            && $anchor->anchor_type === AnchorType::CASE->value
-            && $anchor->anchor_id === null
-            && $anchor->anchor_key === AssignedCaseAuthority::ANCHOR_KEY;
+                continue;
+            }
+
+            $anchors[] = [
+                'anchor_type' => strtoupper((string) $grant->anchor_type),
+                'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                'label' => $grant->anchor_id === null
+                    ? strtoupper((string) $grant->anchor_type)
+                    : strtoupper((string) $grant->anchor_type).' #'.(int) $grant->anchor_id,
+            ];
+        }
+
+        return ['mode' => $mode, 'anchors' => $anchors];
     }
 }

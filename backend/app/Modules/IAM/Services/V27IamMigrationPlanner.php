@@ -16,7 +16,7 @@ final class V27IamMigrationPlanner
 {
     private const REQUIRED_IAM_TABLES = [
         'users', 'roles', 'capabilities', 'role_capabilities', 'role_pages', 'user_roles',
-        'user_role_anchors', 'authority_bindings', 'iam_pages', 'iam_page_actions', 'iam_catalog_revisions',
+        'authority_bindings', 'iam_pages', 'iam_page_actions', 'iam_catalog_revisions',
     ];
 
     public function __construct(private readonly CapabilityCatalog $capabilities) {}
@@ -32,7 +32,7 @@ final class V27IamMigrationPlanner
         }
 
         $legacySchema = [];
-        foreach (['iam_pages', 'iam_page_actions', 'role_pages', 'user_role_anchors', 'authority_bindings'] as $table) {
+        foreach (['iam_pages', 'iam_page_actions', 'role_pages', 'authority_bindings'] as $table) {
             $legacySchema[$table] = $schema->hasTable($table);
         }
 

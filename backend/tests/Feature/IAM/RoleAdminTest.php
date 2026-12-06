@@ -15,10 +15,12 @@ use App\Shared\Authorization\FieldProfile;
 use Illuminate\Support\Facades\Cache;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class RoleAdminTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     public function test_role_admin_commands_wait_for_catalog_lock_before_runner_transaction(): void
     {
@@ -132,6 +134,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
     public function test_role_can_be_copied_and_its_capability_overrides_replay_assigned_user_versions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();
@@ -199,6 +202,7 @@ final class RoleAdminTest extends AuthorizationTestSupport
     public function test_only_the_protected_super_admin_role_is_immutable(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $actor = $this->roleManager();

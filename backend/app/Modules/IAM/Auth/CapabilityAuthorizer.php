@@ -196,13 +196,11 @@ final class CapabilityAuthorizer implements Authorizer
             return true;
         }
 
-        foreach ($this->matchingBindings($p, $capability, $businessDate) as $grant) {
-            if (! $grant->taskScoped) {
-                return true;
-            }
-        }
-
-        return false;
+        // Feature access follows the capability grant itself, matching the
+        // permission-string gate in RuoYi's `@ss.hasPermi`. Row scope is never
+        // a feature gate: it is applied by constrain()/allows() or by the
+        // owning domain query, all of which deny by default.
+        return $this->matchingBindings($p, $capability, $businessDate) !== [];
     }
 
     public function allows(Principal $p, string $capability, AnchorRef $anchor, string $businessDate): bool

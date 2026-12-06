@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -764,6 +766,38 @@ describe('DB-published page management workspace', () => {
 
     await wrapper.get('[data-testid="page-ui-permissions-dir-people"]').trigger('click')
     expect(wrapper.emitted('open-ui-permissions')?.at(-1)).toEqual(['dir-people'])
+  })
+
+  it('keeps the expand arrow and the page name on the same visual row', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages') {
+        return Promise.resolve({
+          items: [{ ...pageRows[0], name_zh: '非常长的员工档案页面名称用于验证单行省略与完整标题' }],
+          page: 1,
+          page_size: 20,
+          total: 1,
+          catalog_version: 9,
+          tree: [{ ...pageRows[0], name_zh: '非常长的员工档案页面名称用于验证单行省略与完整标题' }],
+        })
+      }
+      if (path === '/v1/system/registered-resources') return Promise.resolve(registeredResources)
+      return Promise.resolve(pagePermissionDetail)
+    })
+    const wrapper = mountWith(['iam.page.read'])
+    await flushPromises()
+    const cell = wrapper.findAll('.page-name-cell').find((entry) => entry.attributes('title') === '非常长的员工档案页面名称用于验证单行省略与完整标题')
+    expect(cell).toBeDefined()
+
+    // Element Plus puts `.el-table__expand-icon` next to the cell content. A
+    // block-level name container pushes the arrow onto its own line, so the
+    // component style must keep it inline-level. Scoped SFC styles are not
+    // applied under jsdom, so assert the authored rule in the component source.
+    const source = readFileSync(resolve(process.cwd(), 'src/modules/platform/pages/SystemPagesPage.vue'), 'utf8')
+    expect(source).toMatch(/\.page-name-cell\s*\{[^}]*display:\s*inline-flex/)
+    expect(source).toMatch(/\.page-name-cell\s*\{[^}]*vertical-align:\s*top/)
+    expect(source).toMatch(/\.page-name-cell\s*\{[^}]*flex-wrap:\s*wrap/)
+    expect(source).toMatch(/\.page-name-cell__text\s*\{[^}]*text-overflow:\s*ellipsis/)
+    expect(source).toMatch(/\.page-name-cell__technical\s*\{[^}]*flex:\s*0 0 100%/)
   })
 
   it('keeps the page name icon and title in one inline row with a readable full title', async () => {

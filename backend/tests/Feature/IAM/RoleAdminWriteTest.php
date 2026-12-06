@@ -8,6 +8,7 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\UserRole;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
+use Tests\Support\SeedsRootOrgUnit;
 
 /**
  * Volume 3 Task 7 follow-through: the role workbench needs rename and delete to
@@ -16,6 +17,8 @@ use Tests\Feature\Authorization\AuthorizationTestSupport;
  */
 final class RoleAdminWriteTest extends AuthorizationTestSupport
 {
+    use SeedsRootOrgUnit;
+
     public function test_it_renames_a_custom_role(): void
     {
         $this->systemAdmin();
@@ -32,6 +35,7 @@ final class RoleAdminWriteTest extends AuthorizationTestSupport
     {
         $this->systemAdmin();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $this->patchJson('/v1/roles/SUPER_ADMIN', ['name' => '试图改名'], $this->headers('rename-template'))
@@ -77,6 +81,7 @@ final class RoleAdminWriteTest extends AuthorizationTestSupport
     {
         $this->systemAdmin();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $this->deleteJson('/v1/roles/SUPER_ADMIN', [], $this->headers('delete-template'))

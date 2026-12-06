@@ -9,7 +9,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
 use App\Shared\Authorization\FieldProfile;
@@ -69,15 +68,8 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
         $this->freeze();
         $user = User::factory()->create(['auth_version' => 1]);
         $role = $this->createRole('HR_SPECIALIST');
-        $this->grant($role->code, 'people.employee.read', AnchorType::COMPANY);
+        $this->grant($role->code, 'people.employee.read', AnchorType::ORG_UNIT, FieldProfile::P1_INTERNAL, 77, 'FIXED', '77');
         $userRole = $this->assignRole($user, $role);
-        UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'org_unit',
-            'anchor_type' => AnchorType::ORG_UNIT->value,
-            'anchor_id' => 77,
-            'anchor_key' => '77',
-        ]);
         $direct = AuthorityBinding::factory()
             ->forPrincipal((int) $user->id, 1)
             ->anchor(AnchorType::SELF, null, FieldProfile::P0_PUBLIC)
@@ -111,16 +103,11 @@ final class AuthorizationSnapshotReplayTest extends AuthorizationTestSupport
             ->where('auth_version', 2)
             ->sole();
         $this->assertSame((string) $userRole->binding_key, (string) $replayedRole->binding_key);
-        $this->assertDatabaseHas('user_role_anchors', [
-            'user_role_id' => (int) $replayedRole->id,
-            'parameter_key' => 'org_unit',
-            'anchor_type' => AnchorType::ORG_UNIT->value,
-            'anchor_id' => 77,
-            'anchor_key' => '77',
-        ]);
         $this->assertDatabaseHas('authority_bindings', [
             'principal_id' => (int) $user->id,
             'capability_code' => 'people.employee.read',
+            'anchor_type' => AnchorType::ORG_UNIT->value,
+            'anchor_id' => 77,
             'source_type' => 'ROLE',
             'source_binding_key' => (string) $userRole->binding_key,
             'auth_version' => 2,

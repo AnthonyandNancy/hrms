@@ -8,7 +8,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Shared\Time\Clock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -26,7 +25,7 @@ final class RoleAuthorityPlanner
 
     /**
      * Effective assignments at one generation. Snapshot replay uses this to
-     * copy only the user_roles and anchors that remain authoritative.
+     * copy only the user_roles that remain authoritative.
      *
      * @return Collection<int, UserRole>
      */
@@ -47,7 +46,7 @@ final class RoleAuthorityPlanner
                 $query->where('status', 'ACTIVE'),
                 $utcDate,
             ))
-            ->with(['role', 'anchors'])
+            ->with(['role'])
             ->orderBy('id')
             ->get();
     }
@@ -106,9 +105,6 @@ final class RoleAuthorityPlanner
             }
 
             $roleGrantRows = $grants->get((string) $userRole->role_code, collect());
-            $anchors = $userRole->anchors->keyBy(
-                static fn (UserRoleAnchor $anchor): string => (string) $anchor->parameter_key,
-            );
             $window = $this->validityWindow($userRole);
 
             if ($window === null) {
@@ -122,7 +118,7 @@ final class RoleAuthorityPlanner
                     continue;
                 }
 
-                foreach ($this->grantAnchors($grant, $anchors) as [$anchorType, $anchorId, $anchorKey]) {
+                foreach ($this->grantAnchors($grant) as [$anchorType, $anchorId, $anchorKey]) {
                     $row = [
                         'principal_id' => (int) $user->id,
                         'capability_code' => (string) $grant->capability_code,
@@ -182,36 +178,15 @@ final class RoleAuthorityPlanner
     }
 
     /**
-     * @param  Collection<string, UserRoleAnchor>  $anchors
+     * A role declares either a concrete anchor (FIXED, one row per anchor) or
+     * a dynamic resolver (DYNAMIC, expanded at read time by the resolver).
+     * Dynamic declarations produce no static row here.
+     *
      * @return list<array{0: AnchorType, 1: int|null, 2: int}>
      */
-    private function grantAnchors(RoleCapability $grant, Collection $anchors): array
+    private function grantAnchors(RoleCapability $grant): array
     {
         $mode = strtoupper(trim((string) ($grant->anchor_mode ?: 'FIXED')));
-
-        if ($mode === 'BINDING') {
-            $parameterKey = trim((string) $grant->anchor_key);
-            $anchor = $parameterKey === '' ? null : $anchors->get($parameterKey);
-
-            if (! $anchor instanceof UserRoleAnchor) {
-                return [];
-            }
-
-            $anchorType = AnchorType::tryFrom(strtoupper((string) $anchor->anchor_type));
-
-            if ($anchorType === null || $anchorType->value !== strtoupper((string) $grant->anchor_type)) {
-                return [];
-            }
-
-            $anchorId = $anchor->anchor_id === null ? null : (int) $anchor->anchor_id;
-            $anchorKey = (string) ($anchor->anchor_key !== '' ? $anchor->anchor_key : ($anchorId ?? 0));
-
-            if (! $this->anchorIdentityValid($anchorType, $anchorId, $anchorKey)) {
-                return [];
-            }
-
-            return [[$anchorType, $anchorId, (int) $anchorKey]];
-        }
 
         if ($mode !== 'FIXED') {
             return [];

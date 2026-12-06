@@ -4696,11 +4696,6 @@ components:
               description: Authoritative UI_PERMISSION node configuration; empty clears it.
               items:
                 $ref: "#/components/schemas/PageUiPermissionInput"
-            parameters:
-              type: array
-              description: Optional role parameters for a USER change preview, validated using the user role binding rules.
-              items:
-                $ref: '#/components/schemas/UserRoleBindingParameterInput'
         page_code: { type: [string, 'null'] }
         capability_code: { type: [string, 'null'] }
         permission_code: { type: [string, 'null'] }
@@ -4956,16 +4951,18 @@ components:
           enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, COMPANY, CASE, PAYROLL_RUN]
         anchor_mode:
           type: string
-          enum: [FIXED, BINDING]
+          enum: [FIXED, DYNAMIC]
           default: FIXED
           description: >
-            FIXED binds a concrete anchor id when the anchor type requires one.
-            BINDING stores a parameter key and resolves concrete anchors when
-            the role is assigned to a user.
+            FIXED binds a concrete anchor id and is one row per id, so a
+            capability may carry several anchors. DYNAMIC names a code-owned
+            resolver (assigned_case, assigned_run) whose concrete objects are
+            derived from business membership at authorization time. Scope is a
+            role property; assigning a role never edits it.
         anchor_key:
           type: string
           maxLength: 64
-          description: Derived from anchor_id for FIXED; required for BINDING.
+          description: Derived from anchor_id for FIXED; names the resolver key (assigned_case, assigned_run) for DYNAMIC.
         anchor_id:
           type: [integer, "null"]
           minimum: 1
@@ -4984,9 +4981,12 @@ components:
         - version
         - purpose
         - expires_at
+        - scope
         - capabilities
       properties:
         updated_at: { type: [string, 'null'], format: date-time }
+        scope:
+          $ref: '#/components/schemas/UserRoleBindingScope'
         code: { type: string }
         name: { type: string }
         kind:
@@ -5138,23 +5138,24 @@ components:
             $ref: "#/components/schemas/CapabilityDefinition"
         read_only:
           type: boolean
-    UserRoleBindingParameterInput:
+    UserRoleBindingScope:
       type: object
-      required: [key, anchor_type, anchor_id]
-      additionalProperties: false
+      description: >
+        Read-only projection of the scope the assigned role already owns. It is
+        derived from the role definition and can never be edited through a user
+        role binding.
+      required: [mode]
       properties:
-        key: { type: string, maxLength: 64 }
-        anchor_type:
-          type: string
-          enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-        anchor_id: { type: [integer, 'null'], minimum: 1, description: Explicit null is accepted only for the eligible HR_ADMIN case parameter. }
-      if:
-        properties:
-          anchor_id: { type: 'null' }
-      then:
-        properties:
-          key: { const: case }
-          anchor_type: { const: CASE }
+        mode: { type: string, enum: [FIXED, DYNAMIC] }
+        anchors:
+          type: array
+          items:
+            type: object
+            required: [anchor_type]
+            properties:
+              anchor_type: { type: string, enum: [SELF, MANAGED, ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN, COMPANY] }
+              anchor_id: { type: [integer, 'null'], minimum: 1 }
+              label: { type: string }
     RoleMembersData:
       type: object
       required: [role_code, expected_role_version, catalog_version, current, history]
@@ -5180,29 +5181,17 @@ components:
             username: { type: string }
             display_name: { type: string }
             user_auth_version: { type: [integer, 'null'], minimum: 1 }
-    UserRoleBindingParameter:
-      type: object
-      required: [key, anchor_type, anchor_id]
-      properties:
-        key: { type: string, maxLength: 64 }
-        anchor_type:
-          type: string
-          enum: [ORG_UNIT, ORG_SUBTREE, CASE, PAYROLL_RUN]
-        anchor_id: { type: [integer, 'null'], minimum: 1, description: Null denotes an assigned-case configuration when assigned_case is true. Legacy unresolved rows may also have null. }
-        assigned_case: { type: boolean, const: true, readOnly: true, description: Server-authored marker for the assigned-case parameter. }
     UserRoleBindingRow:
       type: object
-      required: [binding_id, auth_version, role_code, role_name, state, parameters, valid_from, valid_to, granted_by, reason, source, row_version]
+      required: [binding_id, auth_version, role_code, role_name, state, scope, valid_from, valid_to, granted_by, reason, source, row_version]
       properties:
         binding_id: { type: string, minLength: 26, maxLength: 26 }
         auth_version: { type: integer, minimum: 1, description: Authorization snapshot version of this binding row }
         role_code: { type: string, maxLength: 64 }
         role_name: { type: string, maxLength: 120 }
         state: { type: string, enum: [ACTIVE, REVOKED] }
-        parameters:
-          type: array
-          items:
-            $ref: '#/components/schemas/UserRoleBindingParameter'
+        scope:
+          $ref: '#/components/schemas/UserRoleBindingScope'
         valid_from: { type: string, format: date }
         valid_to: { type: [string, 'null'], format: date }
         granted_by: { type: [integer, 'null'], minimum: 1 }
@@ -8450,7 +8439,7 @@ components:
                     properties:
                       capability: { type: string }
                       anchor_type: { type: string }
-                      anchor_mode: { type: string, enum: [FIXED, BINDING] }
+                      anchor_mode: { type: string, enum: [FIXED, DYNAMIC] }
                       anchor_key: { type: string }
                       anchor_id: { type: [integer, 'null'] }
                       field_profile: { type: string }
@@ -22026,10 +22015,6 @@ paths:
                       expected_user_version: { type: integer, minimum: 1 }
                       operation: { type: string, enum: [UPSERT, REVOKE] }
                       binding_id: { type: string, minLength: 26, maxLength: 26 }
-                      parameters:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
       responses:
@@ -27778,10 +27763,6 @@ paths:
                     properties:
                       binding_id: { type: string, minLength: 26, maxLength: 26 }
                       role_code: { type: string, maxLength: 64 }
-                      parameters:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/UserRoleBindingParameterInput'
                       valid_from: { type: string, format: date }
                       valid_to: { type: [string, 'null'], format: date }
                 reason: { type: string, minLength: 3, maxLength: 255 }

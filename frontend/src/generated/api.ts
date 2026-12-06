@@ -8906,8 +8906,6 @@ export interface components {
             proposed?: ({
                 /** @description Authoritative UI_PERMISSION node configuration; empty clears it. */
                 permissions?: components["schemas"]["PageUiPermissionInput"][];
-                /** @description Optional role parameters for a USER change preview, validated using the user role binding rules. */
-                parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
             } & {
                 [key: string]: unknown;
             }) | null;
@@ -9072,12 +9070,12 @@ export interface components {
             /** @enum {string} */
             anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "COMPANY" | "CASE" | "PAYROLL_RUN";
             /**
-             * @description FIXED binds a concrete anchor id when the anchor type requires one. BINDING stores a parameter key and resolves concrete anchors when the role is assigned to a user.
+             * @description FIXED binds a concrete anchor id and is one row per id, so a capability may carry several anchors. DYNAMIC names a code-owned resolver (assigned_case, assigned_run) whose concrete objects are derived from business membership at authorization time. Scope is a role property; assigning a role never edits it.
              * @default FIXED
              * @enum {string}
              */
-            anchor_mode: "FIXED" | "BINDING";
-            /** @description Derived from anchor_id for FIXED; required for BINDING. */
+            anchor_mode: "FIXED" | "DYNAMIC";
+            /** @description Derived from anchor_id for FIXED; names the resolver key (assigned_case, assigned_run) for DYNAMIC. */
             anchor_key?: string;
             /** @description Concrete anchor id for FIXED grants that require identity. */
             anchor_id?: number | null;
@@ -9087,6 +9085,7 @@ export interface components {
         RoleDefinition: {
             /** Format: date-time */
             updated_at?: string | null;
+            scope: components["schemas"]["UserRoleBindingScope"];
             code: string;
             name: string;
             /** @enum {string} */
@@ -9165,12 +9164,16 @@ export interface components {
             capabilities: components["schemas"]["CapabilityDefinition"][];
             read_only: boolean;
         };
-        UserRoleBindingParameterInput: {
-            key: string;
+        /** @description Read-only projection of the scope the assigned role already owns. It is derived from the role definition and can never be edited through a user role binding. */
+        UserRoleBindingScope: {
             /** @enum {string} */
-            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
-            /** @description Explicit null is accepted only for the eligible HR_ADMIN case parameter. */
-            anchor_id: number | null;
+            mode: "FIXED" | "DYNAMIC";
+            anchors?: {
+                /** @enum {string} */
+                anchor_type: "SELF" | "MANAGED" | "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN" | "COMPANY";
+                anchor_id?: number | null;
+                label?: string;
+            }[];
         };
         RoleMembersData: {
             role_code: string;
@@ -9185,18 +9188,6 @@ export interface components {
             display_name: string;
             user_auth_version: number | null;
         };
-        UserRoleBindingParameter: {
-            key: string;
-            /** @enum {string} */
-            anchor_type: "ORG_UNIT" | "ORG_SUBTREE" | "CASE" | "PAYROLL_RUN";
-            /** @description Null denotes an assigned-case configuration when assigned_case is true. Legacy unresolved rows may also have null. */
-            anchor_id: number | null;
-            /**
-             * @description Server-authored marker for the assigned-case parameter.
-             * @constant
-             */
-            readonly assigned_case?: true;
-        };
         UserRoleBindingRow: {
             binding_id: string;
             /** @description Authorization snapshot version of this binding row */
@@ -9205,7 +9196,7 @@ export interface components {
             role_name: string;
             /** @enum {string} */
             state: "ACTIVE" | "REVOKED";
-            parameters: components["schemas"]["UserRoleBindingParameter"][];
+            scope: components["schemas"]["UserRoleBindingScope"];
             /** Format: date */
             valid_from: string;
             /** Format: date */
@@ -10637,7 +10628,7 @@ export interface components {
                     capability: string;
                     anchor_type: string;
                     /** @enum {string} */
-                    anchor_mode: "FIXED" | "BINDING";
+                    anchor_mode: "FIXED" | "DYNAMIC";
                     anchor_key: string;
                     anchor_id: number | null;
                     field_profile: string;
@@ -21116,7 +21107,6 @@ export interface operations {
                         /** @enum {string} */
                         operation: "UPSERT" | "REVOKE";
                         binding_id?: string;
-                        parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
                         /** Format: date */
                         valid_from?: string;
                         /** Format: date */
@@ -25572,7 +25562,6 @@ export interface operations {
                     bindings: {
                         binding_id?: string;
                         role_code: string;
-                        parameters?: components["schemas"]["UserRoleBindingParameterInput"][];
                         /** Format: date */
                         valid_from: string;
                         /** Format: date */

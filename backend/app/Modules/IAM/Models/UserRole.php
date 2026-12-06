@@ -6,7 +6,6 @@ namespace App\Modules\IAM\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 final class UserRole extends Model
@@ -60,12 +59,6 @@ final class UserRole extends Model
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_code', 'code');
-    }
-
-    /** @return HasMany<UserRoleAnchor, $this> */
-    public function anchors(): HasMany
-    {
-        return $this->hasMany(UserRoleAnchor::class, 'user_role_id');
     }
 
     protected static function booted(): void

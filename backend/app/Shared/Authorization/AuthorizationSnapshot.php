@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  * auth_version is a snapshot generation, not a session-revocation counter.
  * Role-derived authority is never copied as rows: only current role
- * assignments/anchors and non-role bindings move forward, then the single
+ * assignments and non-role bindings move forward, then the single
  * RoleAuthorityPlanner regenerates ROLE rows for the target generation.
  */
 final class AuthorizationSnapshot
@@ -132,8 +132,8 @@ final class AuthorizationSnapshot
     }
 
     /**
-     * Copy only effective assignments and their selected anchors. The planner
-     * remains the sole authority on which role grants become effective rows.
+     * Copy only effective assignments. The planner remains the sole authority
+     * on which role grants become effective rows; scope lives on the role.
      */
     private function copyEffectiveRoles(User $user, int $fromVersion, int $toVersion): void
     {
@@ -141,12 +141,6 @@ final class AuthorizationSnapshot
             $copy = $role->replicate();
             $copy->auth_version = $toVersion;
             $copy->save();
-
-            foreach ($role->anchors as $anchor) {
-                $anchorCopy = $anchor->replicate();
-                $anchorCopy->user_role_id = (int) $copy->id;
-                $anchorCopy->save();
-            }
         }
     }
 
@@ -176,7 +170,6 @@ final class AuthorizationSnapshot
                     })
                     ->where(static fn ($expiry) => BindingValidity::whereRoleActiveOn($expiry, $utcDate));
             })
-            ->with('anchors')
             ->orderBy('id')
             ->get();
 
@@ -184,12 +177,6 @@ final class AuthorizationSnapshot
             $copy = $role->replicate();
             $copy->auth_version = $toVersion;
             $copy->save();
-
-            foreach ($role->anchors as $anchor) {
-                $anchorCopy = $anchor->replicate();
-                $anchorCopy->user_role_id = (int) $copy->id;
-                $anchorCopy->save();
-            }
         }
     }
 

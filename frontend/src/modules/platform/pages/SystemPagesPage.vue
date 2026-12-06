@@ -887,13 +887,16 @@ onMounted(async () => {
 }
 
 .page-name-cell {
-  display: flex;
-  flex-wrap: nowrap;
+  /* Element Plus renders the expand icon as a sibling inside `.cell`. A
+     block-level container pushes it onto its own line, so the name container
+     must stay inline-level for both to share a row. */
+  display: inline-flex;
+  vertical-align: top;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-width: 0;
   max-width: 100%;
-  white-space: nowrap;
 }
 
 .page-name-cell__text {
@@ -908,7 +911,7 @@ onMounted(async () => {
 }
 
 .page-name-cell__technical {
-  flex-basis: 100%;
+  flex: 0 0 100%;
   white-space: normal;
 }
 

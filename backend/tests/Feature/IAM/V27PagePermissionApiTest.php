@@ -1347,30 +1347,30 @@ final class V27PagePermissionApiTest extends TestCase
         $this->assertTrue($this->containsBlockerReason($windowPreview, 'ROLE_ASSIGNMENT_WINDOW_INVALID'));
     }
 
-    public function test_user_preview_reports_binding_anchor_actor_ceiling_and_last_super_admin_blockers(): void
+    public function test_user_preview_reports_role_anchor_actor_ceiling_and_last_super_admin_blockers(): void
     {
         [$actor, $headers] = $this->wildcardActor();
         $target = User::factory()->create(['auth_version' => 1]);
 
-        $bindingRole = $this->role('USER_PREVIEW_BINDING');
+        $escalatingRole = $this->role('USER_PREVIEW_ESCALATING');
         RoleCapability::query()->create([
-            'role_code' => (string) $bindingRole->code,
+            'role_code' => (string) $escalatingRole->code,
             'capability_code' => 'people.employee.read',
             'anchor_type' => AnchorType::ORG_UNIT->value,
-            'anchor_mode' => 'BINDING',
-            'anchor_key' => 'org_unit_id',
-            'anchor_id' => null,
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '999',
+            'anchor_id' => 999,
             'field_profile' => FieldProfile::P1_INTERNAL->value,
         ]);
+        [, $limitedPreviewHeaders] = $this->limitedActor(['iam.permission.read', 'iam.user.read']);
         $anchorPreview = $this->postJson('/v1/system/authorization/preview-change', [
             'change_type' => 'USER',
             'user_id' => (int) $target->id,
             'proposed' => [
-                'roles' => [(string) $bindingRole->code],
-                'binding_anchors' => [],
+                'roles' => [(string) $escalatingRole->code],
             ],
-        ], $headers)->assertOk()->json('data');
-        $this->assertTrue($this->containsBlockerReason($anchorPreview, 'ROLE_ANCHOR_REQUIRED'));
+        ], $limitedPreviewHeaders)->assertOk()->json('data');
+        $this->assertTrue($this->containsBlockerReason($anchorPreview, 'PRIVILEGE_ESCALATION_FORBIDDEN'));
 
         $ceilingRole = $this->role('USER_PREVIEW_CEILING');
         RoleCapability::query()->create([

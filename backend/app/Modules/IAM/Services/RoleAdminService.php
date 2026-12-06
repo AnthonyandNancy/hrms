@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\IAM\Services;
 
-use App\Modules\IAM\Authorization\AssignedCaseAuthority;
 use App\Modules\IAM\Authorization\CapabilityAvailability;
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\DynamicAnchorCatalog;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -161,10 +161,11 @@ final class RoleAdminService
                     'field_profile' => (string) $grant->field_profile,
                 ])->all();
 
-            // A copy preserves fixed anchors and BINDING parameter placeholders
-            // exactly as authored. Concrete BINDING ids live on user_role_anchors,
-            // never on the role definition.
-            $validated = $this->validateGrants($grants, allowUnboundTemplateAnchors: true);
+            // A copy preserves the source role's concrete anchors and dynamic
+            // resolver declarations exactly as authored. A source role whose
+            // fixed anchors were never resolved cannot be copied, because a
+            // scope-less fixed grant would grant nothing.
+            $validated = $this->validateGrants($grants);
             $this->adminProtection->assertRoleGrantListAllowed((int) $data['owner'], $validated);
 
             $pages = $this->rolePages->availablePageCodes((string) $source->code);
@@ -580,7 +581,7 @@ final class RoleAdminService
      * @param  list<array<string, mixed>>  $capabilities
      * @return list<array{capability: string, anchor_type: string, anchor_mode: string, anchor_key: string, anchor_id: int|null, field_profile: string}>
      */
-    public function validateGrants(array $capabilities, bool $allowUnboundTemplateAnchors = false): array
+    public function validateGrants(array $capabilities): array
     {
         $validated = [];
         $seen = [];
@@ -632,7 +633,7 @@ final class RoleAdminService
             $anchorId = is_numeric($rawAnchorId) && (int) $rawAnchorId > 0 ? (int) $rawAnchorId : null;
             $anchorKey = trim((string) ($row['anchor_key'] ?? ''));
 
-            if (! in_array($mode, ['FIXED', 'BINDING'], true)) {
+            if (! in_array($mode, ['FIXED', 'DYNAMIC'], true)) {
                 throw new ValidationException(
                     ["capabilities.{$index}.anchor_mode" => ['Unknown anchor mode.']],
                     'The given data was invalid.',
@@ -640,42 +641,46 @@ final class RoleAdminService
                 );
             }
 
-            if ($anchor->requiresAnchorId()) {
-                if ($mode === 'BINDING') {
-                    if ($anchorId !== null) {
-                        throw new ValidationException(
-                            ["capabilities.{$index}.anchor_id" => ['A BINDING grant must not carry a concrete anchor id.']],
-                            'The given data was invalid.',
-                            ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
-                        );
-                    }
-
-                    if ($anchorKey === '' || $anchorKey === '0') {
-                        throw new ValidationException(
-                            ["capabilities.{$index}.anchor_key" => ['A BINDING grant requires a parameter key.']],
-                            'The given data was invalid.',
-                            ['reason' => 'CAPABILITY_ANCHOR_KEY_REQUIRED'],
-                        );
-                    }
-                } else {
-                    if ($anchorId === null) {
-                        if (! $allowUnboundTemplateAnchors) {
-                            throw new ValidationException(
-                                ["capabilities.{$index}.anchor_id" => ['This capability anchor requires an anchor id.']],
-                                'The given data was invalid.',
-                                ['reason' => 'CAPABILITY_ANCHOR_ID_REQUIRED'],
-                            );
-                        }
-
-                        $anchorKey = '0';
-                    } else {
-                        $anchorKey = (string) $anchorId;
-                    }
-                }
-            } else {
-                if ($mode !== 'FIXED' || $anchorId !== null) {
+            if ($mode === 'DYNAMIC') {
+                if (! DynamicAnchorCatalog::supports($anchorKey)) {
                     throw new ValidationException(
-                        ["capabilities.{$index}.anchor_id" => ['This capability anchor must not carry an id or BINDING mode.']],
+                        ["capabilities.{$index}.anchor_key" => ['This capability has no such dynamic anchor resolver.']],
+                        'The given data was invalid.',
+                        ['reason' => 'CAPABILITY_ANCHOR_KEY_NOT_SUPPORTED'],
+                    );
+                }
+
+                if (! DynamicAnchorCatalog::allows($anchorKey, $anchor)) {
+                    throw new ValidationException(
+                        ["capabilities.{$index}.anchor_type" => ['The dynamic anchor resolver does not expand this anchor type.']],
+                        'The given data was invalid.',
+                        ['reason' => 'CAPABILITY_ANCHOR_TYPE_NOT_SUPPORTED'],
+                    );
+                }
+
+                if ($anchorId !== null) {
+                    throw new ValidationException(
+                        ["capabilities.{$index}.anchor_id" => ['A DYNAMIC grant must not carry a concrete anchor id.']],
+                        'The given data was invalid.',
+                        ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
+                    );
+                }
+
+                $anchorKey = (string) $anchorKey;
+            } elseif ($anchor->requiresAnchorId()) {
+                if ($anchorId === null) {
+                    throw new ValidationException(
+                        ["capabilities.{$index}.anchor_id" => ['This capability anchor requires an anchor id.']],
+                        'The given data was invalid.',
+                        ['reason' => 'CAPABILITY_ANCHOR_ID_REQUIRED'],
+                    );
+                }
+
+                $anchorKey = (string) $anchorId;
+            } else {
+                if ($anchorId !== null) {
+                    throw new ValidationException(
+                        ["capabilities.{$index}.anchor_id" => ['This capability anchor must not carry an id.']],
                         'The given data was invalid.',
                         ['reason' => 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED'],
                     );
@@ -783,7 +788,7 @@ final class RoleAdminService
             'expires_at' => $role->getAttribute('expires_at') instanceof CarbonInterface
                 ? $role->getAttribute('expires_at')->utc()->toDateString()
                 : null,
-            ...(UserRoleBindingService::allowsAssignedCase($grants) ? ['assigned_case_parameter' => AssignedCaseAuthority::PARAMETER] : []),
+            'scope' => $this->scopePayload($grants),
             'capabilities' => $grants
                 ->map(static fn (RoleCapability $grant): array => [
                     'capability' => (string) $grant->capability_code,
@@ -794,5 +799,40 @@ final class RoleAdminService
                     'field_profile' => (string) $grant->field_profile,
                 ])->all(),
         ];
+    }
+
+    /**
+     * Read-only scope summary of the role definition. Assigning a role never
+     * edits its scope, so users see this instead of an editor.
+     *
+     * @param  Collection<int, RoleCapability>  $grants
+     * @return array{mode: string, anchors: list<array{anchor_type: string, anchor_id: int|null, label: string}>}
+     */
+    private function scopePayload($grants): array
+    {
+        $mode = 'FIXED';
+        $anchors = [];
+        foreach ($grants as $grant) {
+            if (strtoupper((string) $grant->anchor_mode) === 'DYNAMIC') {
+                $mode = 'DYNAMIC';
+                $anchors[] = [
+                    'anchor_type' => strtoupper((string) $grant->anchor_type),
+                    'anchor_id' => null,
+                    'label' => (string) $grant->anchor_key,
+                ];
+
+                continue;
+            }
+
+            $anchors[] = [
+                'anchor_type' => strtoupper((string) $grant->anchor_type),
+                'anchor_id' => $grant->anchor_id === null ? null : (int) $grant->anchor_id,
+                'label' => $grant->anchor_id === null
+                    ? strtoupper((string) $grant->anchor_type)
+                    : strtoupper((string) $grant->anchor_type).' #'.(int) $grant->anchor_id,
+            ];
+        }
+
+        return ['mode' => $mode, 'anchors' => $anchors];
     }
 }

@@ -17,10 +17,12 @@ use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class RolePagesApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -120,6 +122,7 @@ final class RolePagesApiTest extends AuthorizationTestSupport
     {
         [$actor, $headers] = $this->actor();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $this->putJson('/v1/roles/SUPER_ADMIN/pages', ['pages' => ['hr-employees']], $headers)
@@ -132,6 +135,7 @@ final class RolePagesApiTest extends AuthorizationTestSupport
     {
         [$actor, $headers] = $this->actor();
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $response = $this->getJson('/v1/roles', $headers)->assertOk();

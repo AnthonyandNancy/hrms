@@ -19,10 +19,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -124,6 +126,7 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
     public function test_legacy_role_revocation_is_retired_and_preserves_the_binding(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [, $headers] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1]);
@@ -151,6 +154,7 @@ final class UserRoleAssignmentApiTest extends AuthorizationTestSupport
     public function test_overlapping_capabilities_across_two_roles_keep_both_source_bindings(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [$actor, $headers] = $this->roleManager();
         AuthorityBinding::factory()

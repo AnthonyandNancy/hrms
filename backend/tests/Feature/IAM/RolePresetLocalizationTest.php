@@ -7,15 +7,18 @@ namespace Tests\Feature\IAM;
 use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class RolePresetLocalizationTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsRootOrgUnit;
 
     public function test_install_seeds_localized_presets_except_the_employee_template(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'Synthetic preset localization'])->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         foreach (RoleTemplateCatalog::templates() as $template) {
@@ -32,6 +35,7 @@ final class RolePresetLocalizationTest extends TestCase
     public function test_upgrade_matches_both_old_fields_exactly_and_preserves_identity_and_history(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'Synthetic preset localization upgrade'])->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
 
         $old = [

@@ -20,10 +20,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Authorization\AuthorizationTestSupport;
 use Tests\Support\AuthenticatesRequests;
+use Tests\Support\SeedsRootOrgUnit;
 
 final class RoleAuthorizationApiTest extends AuthorizationTestSupport
 {
     use AuthenticatesRequests;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -195,6 +197,7 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
     public function test_protected_super_admin_authorization_is_read_only_but_ordinary_copy_keeps_available_pages_and_actions(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertSuccessful();
         [$headers] = $this->roleManager();
         $headers['Idempotency-Key'] = 'role-authorization-'.substr(hash('sha256', $this->name()), 0, 16);
@@ -435,6 +438,138 @@ final class RoleAuthorizationApiTest extends AuthorizationTestSupport
 
         $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
         $this->assertSame(0, RolePage::query()->where('role_code', $role->code)->count());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_dynamic_case_grant_is_stored_without_a_concrete_anchor_id(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_DYNAMIC_CASE');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'workflow.case.decide',
+                'anchor_type' => AnchorType::CASE->value,
+                'anchor_mode' => 'DYNAMIC',
+                'anchor_key' => 'assigned_case',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic dynamic assigned-case scope.',
+        ], [...$headers, 'Idempotency-Key' => 'role-dynamic-case'])
+            ->assertOk();
+
+        $this->assertDatabaseHas('role_capabilities', [
+            'role_code' => 'TEMP_DYNAMIC_CASE',
+            'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => 'assigned_case',
+            'anchor_id' => null,
+        ]);
+    }
+
+    public function test_binding_anchor_mode_is_rejected_as_unknown(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_BINDING_RETIRED');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => ['hr-employees'],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'people.employee.read',
+                'anchor_type' => AnchorType::ORG_UNIT->value,
+                'anchor_mode' => 'BINDING',
+                'anchor_key' => 'department',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic retired binding mode.',
+        ], [...$headers, 'Idempotency-Key' => 'role-binding-retired'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'CAPABILITY_ANCHOR_MODE_INVALID');
+
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_dynamic_grant_rejects_an_unlisted_anchor_key_and_a_mismatched_anchor_type(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_DYNAMIC_INVALID');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'workflow.case.decide',
+                'anchor_type' => AnchorType::CASE->value,
+                'anchor_mode' => 'DYNAMIC',
+                'anchor_key' => 'department',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic unlisted dynamic anchor key.',
+        ], [...$headers, 'Idempotency-Key' => 'role-dynamic-bad-key'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'CAPABILITY_ANCHOR_KEY_NOT_SUPPORTED');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'payroll.run.read',
+                'anchor_type' => AnchorType::PAYROLL_RUN->value,
+                'anchor_mode' => 'DYNAMIC',
+                'anchor_key' => 'assigned_case',
+                'anchor_id' => null,
+                'field_profile' => FieldProfile::P2_SENSITIVE->value,
+            ]],
+            'reason' => 'Synthetic dynamic anchor type mismatch.',
+        ], [...$headers, 'Idempotency-Key' => 'role-dynamic-bad-type'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'CAPABILITY_ANCHOR_TYPE_NOT_SUPPORTED');
+
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+    }
+
+    public function test_dynamic_grant_rejects_a_concrete_anchor_id(): void
+    {
+        $this->artisan('iam:sync-capabilities')->assertSuccessful();
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_DYNAMIC_WITH_ID');
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [],
+            'capabilities' => [[
+                'capability' => 'workflow.case.decide',
+                'anchor_type' => AnchorType::CASE->value,
+                'anchor_mode' => 'DYNAMIC',
+                'anchor_key' => 'assigned_case',
+                'anchor_id' => 9,
+                'field_profile' => FieldProfile::P1_INTERNAL->value,
+            ]],
+            'reason' => 'Synthetic dynamic grant with concrete id.',
+        ], [...$headers, 'Idempotency-Key' => 'role-dynamic-with-id'])
+            ->assertUnprocessable()
+            ->assertJsonPath('data.reason', 'CAPABILITY_ANCHOR_ID_NOT_ALLOWED');
+
         $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
     }
 

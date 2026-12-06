@@ -19,7 +19,7 @@ const existingBinding = {
   user_id: 2,
   username: 'member.two',
   display_name: '成员二',
-  parameters: [],
+  scope: { mode: 'FIXED', anchors: [] },
   valid_from: '2026-11-23',
   valid_to: null,
   granted_by: 1,
@@ -46,6 +46,7 @@ beforeEach(() => {
         version: 2,
         member_count: 1,
         counts: { members: 1 },
+        scope: { mode: 'FIXED', anchors: [{ anchor_type: 'COMPANY', anchor_id: null, label: 'COMPANY' }] },
         capabilities: [
           {
             capability: 'people.employee.read',
@@ -77,17 +78,18 @@ beforeEach(() => {
 })
 
 describe('role member drawer', () => {
-  it('shows and preserves assigned-case scope when updating member validity', async () => {
+  it('shows the role-owned dynamic scope and updates member validity without parameters', async () => {
     const existingAssigned = {
       ...existingBinding,
-      parameters: [{ key: 'case', anchor_type: 'CASE', anchor_id: null, assigned_case: true }],
+      scope: { mode: 'DYNAMIC', anchors: [{ anchor_type: 'CASE', anchor_id: null, label: 'assigned_case' }] },
     }
     resource.get.mockResolvedValueOnce({
       role_code: 'HR_ADMIN', expected_role_version: 2, catalog_version: 12,
       current: [existingAssigned], history: [],
     }).mockResolvedValueOnce({
-      code: 'HR_ADMIN', assigned_case_parameter: 'case',
-      capabilities: [{ capability: 'workflow.case.decide', anchor_type: 'CASE', anchor_mode: 'BINDING', anchor_key: 'case' }],
+      code: 'HR_ADMIN',
+      scope: { mode: 'DYNAMIC', anchors: [{ anchor_type: 'CASE', anchor_id: null, label: 'assigned_case' }] },
+      capabilities: [{ capability: 'workflow.case.decide', anchor_type: 'CASE', anchor_mode: 'DYNAMIC', anchor_key: 'assigned_case' }],
     })
     const wrapper = mount(RoleMembersDrawer, {
       attachTo: document.body,
@@ -95,31 +97,37 @@ describe('role member drawer', () => {
       global: { plugins: [ElementPlus] },
     })
     await flushPromises()
-    expect(wrapper.text()).toContain('按当前待办授权')
+    expect(wrapper.text()).toContain('按当前待办')
     await wrapper.get('[data-testid="member-update-validity"]').trigger('click')
     await wrapper.get('[data-testid="member-reason"]').setValue('更新待办授权有效期')
     await wrapper.get('[data-testid="member-save"]').trigger('click')
     await flushPromises()
-    expect(resource.post.mock.calls[0]?.[1].changes[0].parameters).toEqual([
-      { key: 'case', anchor_type: 'CASE', anchor_id: null },
-    ])
+    const change = resource.post.mock.calls[0]?.[1].changes[0] as Record<string, unknown>
+    expect(change).not.toHaveProperty('parameters')
+    expect(change.operation).toBe('UPSERT')
     wrapper.unmount()
   })
 
-  it('uses the shared scope dialog for BINDING members and blocks an unconfigured add', async () => {
+  it('shows the role scope read-only and never asks the operator to configure it', async () => {
     resource.get.mockResolvedValueOnce({
-      role_code: 'BINDING_ROLE', expected_role_version: 2, catalog_version: 12,
+      role_code: 'SCOPED_ROLE', expected_role_version: 2, catalog_version: 12,
       current: [], history: [],
     }).mockResolvedValueOnce({
-      code: 'BINDING_ROLE',
-      capabilities: [{ capability: 'people.employee.read', anchor_type: 'ORG_SUBTREE', anchor_mode: 'BINDING', anchor_key: 'department' }],
+      code: 'SCOPED_ROLE',
+      scope: { mode: 'FIXED', anchors: [{ anchor_type: 'ORG_SUBTREE', anchor_id: 21, label: 'ORG_SUBTREE #21' }] },
+      capabilities: [{ capability: 'people.employee.read', anchor_type: 'ORG_SUBTREE', anchor_mode: 'FIXED', anchor_key: '21', anchor_id: 21 }],
     })
     const wrapper = mount(RoleMembersDrawer, {
       attachTo: document.body,
-      props: { roleCode: 'BINDING_ROLE', roleName: '范围角色', roleVersion: 2, open: true, editable: true },
+      props: { roleCode: 'SCOPED_ROLE', roleName: '范围角色', roleVersion: 2, open: true, editable: true },
       global: { plugins: [ElementPlus] },
     })
     await flushPromises()
+    expect(wrapper.get('[data-testid="member-scope-summary"]').text()).toContain('部门及子部门')
+    expect(wrapper.get('[data-testid="member-scope-summary"]').text()).toContain('范围由角色定义维护')
+    expect(wrapper.find('[data-testid="member-scope-open"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="member-scope-pending"]').exists()).toBe(false)
+
     const userSelect = wrapper.findAllComponents({ name: 'ElSelect' })
       .find((select) => String(select.props('placeholder') ?? '').includes('输入账号'))
     await userSelect?.props('remoteMethod')('成员三')
@@ -127,8 +135,7 @@ describe('role member drawer', () => {
     userSelect?.vm.$emit('update:modelValue', 3)
     await wrapper.get('[data-testid="member-add"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="member-scope-pending"]').text()).toContain('配置后才生效')
-    expect(wrapper.find('[data-testid="member-scope-open"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="member-pending"]').text()).toContain('1 项')
     wrapper.unmount()
   })
 
@@ -190,7 +197,6 @@ describe('role member drawer', () => {
         user_id: 3,
         expected_user_version: 3,
         operation: 'UPSERT',
-        parameters: [],
         valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
         valid_to: null,
       }),

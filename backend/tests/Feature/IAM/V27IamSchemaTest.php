@@ -13,7 +13,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Shared\Architecture\ModuleBoundaryScanner;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
@@ -31,7 +30,7 @@ final class V27IamSchemaTest extends TestCase
 
     public function test_v27_schema_has_the_required_tables_columns_indexes_and_foreign_keys(): void
     {
-        foreach (['iam_pages', 'iam_page_actions', 'iam_catalog_revisions', 'user_role_anchors'] as $table) {
+        foreach (['iam_pages', 'iam_page_actions', 'iam_catalog_revisions'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "Missing table {$table}");
         }
 
@@ -82,16 +81,7 @@ final class V27IamSchemaTest extends TestCase
             'created_at',
             'updated_at',
         ]));
-        $this->assertTrue(Schema::hasColumns('user_role_anchors', [
-            'id',
-            'user_role_id',
-            'parameter_key',
-            'anchor_type',
-            'anchor_id',
-            'anchor_key',
-            'created_at',
-            'updated_at',
-        ]));
+        $this->assertFalse(Schema::hasTable('user_role_anchors'));
 
         $this->assertTrue(Schema::hasColumns('capabilities', [
             'name_zh',
@@ -126,8 +116,6 @@ final class V27IamSchemaTest extends TestCase
         $this->assertNotContains('role_code,capability_code,anchor_type', $this->indexSignatures('role_capabilities', true));
         $this->assertContains('binding_key,auth_version', $this->indexSignatures('user_roles'));
         $this->assertContains('user_id,state,auth_version', $this->indexSignatures('user_roles'));
-        $this->assertContains('user_role_id,parameter_key', $this->indexSignatures('user_role_anchors', true));
-        $this->assertContains('anchor_type,anchor_id', $this->indexSignatures('user_role_anchors'));
         $this->assertContains(
             'principal_id,capability_code,anchor_type,anchor_key,valid_from,auth_version,source_binding_key',
             $this->indexSignatures('authority_bindings', true),
@@ -140,7 +128,6 @@ final class V27IamSchemaTest extends TestCase
 
         $this->assertContains('page_code', $this->foreignKeyColumns('iam_page_actions'));
         $this->assertContains('capability_code', $this->foreignKeyColumns('iam_page_actions'));
-        $this->assertContains('user_role_id', $this->foreignKeyColumns('user_role_anchors'));
     }
 
     public function test_v27_date_shadow_columns_are_additive_nullable_dates_without_backfill(): void
@@ -239,7 +226,7 @@ final class V27IamSchemaTest extends TestCase
     {
         $owned = ModuleBoundaryScanner::TABLE_OWNERS['IAM'];
 
-        foreach (['iam_pages', 'iam_page_actions', 'iam_catalog_revisions', 'user_role_anchors'] as $table) {
+        foreach (['iam_pages', 'iam_page_actions', 'iam_catalog_revisions'] as $table) {
             $this->assertContains($table, $owned, "IAM must own {$table}");
         }
     }
@@ -330,28 +317,10 @@ final class V27IamSchemaTest extends TestCase
         ]);
     }
 
-    public function test_user_role_anchors_cascade_when_the_user_role_is_deleted(): void
+    public function test_the_binding_anchor_table_is_gone_because_scope_belongs_to_the_role(): void
     {
-        $userRole = $this->userRole(User::factory()->create(), null);
-        $anchor = UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'PRIMARY_ORG_UNIT',
-            'anchor_type' => AnchorType::ORG_UNIT->value,
-            'anchor_id' => 303,
-            'anchor_key' => '303',
-        ]);
-
-        $this->assertSame('0', (string) UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'DEFAULT',
-            'anchor_type' => AnchorType::SELF->value,
-            'anchor_id' => null,
-        ])->fresh()->anchor_key);
-        $this->assertTrue($anchor->userRole->is($userRole));
-
-        $userRole->delete();
-
-        $this->assertDatabaseMissing('user_role_anchors', ['id' => (int) $anchor->id]);
+        $this->assertFalse(Schema::hasTable('user_role_anchors'));
+        $this->assertTrue(Schema::hasTable('role_capabilities'));
     }
 
     public function test_authority_bindings_allow_the_same_effective_grant_with_different_source_binding_keys(): void

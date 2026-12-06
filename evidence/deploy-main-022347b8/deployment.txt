@@ -1,0 +1,36 @@
+deployed_at_utc=2026-12-06T09:09:35Z
+git_commit=022347b8c04a7a0577727fe8935a92781b37fed9
+compose_project=factoryhr
+http_port=5180
+release_tag=main-022347b8-20261206-cn-deploy
+previous_release_tag=main-80d2cf04-20261205-cn-deploy
+images:
+factoryhr/frontend:main-022347b8-20261206-cn-deploy 19e1e513aaf4
+factoryhr/php-app:main-022347b8-20261206-cn-deploy d10b94de848d
+backup=backups/deploy/factoryhr-pre-main-20261206T084509Z.sql.gz
+backup_sha256=31db8a0e87a583a54992b310553077c583b1c2b1419eeed2aeb523818cd6d4a2
+compose_env_backup=backups/deploy/compose.env.pre-main-022347b8.bak
+
+gate_comparison:
+  main_022347b8: PHPUnit tests=2540 assertions=70353 errors=37 failures=113 -> FAIL
+  deployed_baseline_80d2cf04: PHPUnit tests=2494 assertions=70668 errors=38 failures=138 -> FAIL
+  conclusion: the failure classes (role-template count 15 vs 14, workflow 403s, OpenAPI indentation,
+              contract counts 207/206, 256/255, arch baseline, MySQL84 integration env missing)
+              reproduce on the previously deployed commit; no new failure class introduced by 022347b8.
+  not_run: backend pint/phpstan, openapi/contract gates, frontend typecheck/lint/unit/build,
+           product audits (gate:all stopped at the first failing stage: backend:phpunit).
+runtime_verification:
+  smoke_7_checks=PASS (commit matched 022347b8c04a7a0577727fe8935a92781b37fed9)
+  health_ready=ready (db/cache/storage/migrations/installation/administrator true)
+  browser_login=demo.admin OK, dashboard rendered
+  browser_route=/system/pages/system-pages/permissions rendered title=页面业务权限, 2 permission items, 新增权限项 button visible
+  projection=catalog_version 3, menus 17, pages 38, ui platform.page-ui-permissions=[create,delete,read,update]
+data_state_after:
+  users=7 persons=17 employments=17 iam_ui_permissions=141 role_ui_permissions=198
+  published_catalog_version=3 migrations=120 pending=none
+  demo_seeds=iam:seed-demo, people:seed-demo, talent:seed-demo, demo:seed --live (all 6 domains APPLIED, 0 created)
+rollback:
+  previous images=main-80d2cf04-20261205-cn-deploy (php-app/frontend)
+  compose_env_backup=backups/deploy/compose.env.pre-main-022347b8.bak
+  db_backup=backups/deploy/factoryhr-pre-main-20261206T084509Z.sql.gz (sha256 above)
+  note: migration 2026_12_05_000200 is additive; catalog version 3 and UI/role grants are append-only records.

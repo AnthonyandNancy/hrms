@@ -62,12 +62,13 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         $approver = User::factory()->create(['auth_version' => 3]);
         $replacement = User::factory()->create();
         Role::query()->create(['code' => 'HR_ADMIN', 'name' => 'Synthetic HR role', 'purpose' => 'Test']);
-        RoleCapability::query()->create([
+        $grant = RoleCapability::query()->create([
             'role_code' => 'HR_ADMIN',
             'capability_code' => 'workflow.case.decide',
             'anchor_type' => 'CASE',
-            'anchor_mode' => 'BINDING',
-            'anchor_key' => 'case',
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '0',
+            'anchor_id' => null,
             'field_profile' => 'P1_INTERNAL',
         ]);
         $binding = UserRole::query()->create([
@@ -77,12 +78,6 @@ final class V27RoleAssigneeTest extends PeopleTestCase
             'valid_to' => '2026-11-24 00:00:00',
             'auth_version' => 3,
             'reason' => 'Synthetic test binding',
-        ]);
-        $anchor = $binding->anchors()->create([
-            'parameter_key' => 'case',
-            'anchor_type' => 'CASE',
-            'anchor_id' => null,
-            'anchor_key' => '0',
         ]);
         $case = CaseModel::query()->create([
             'case_no' => 'SYNTHETIC-APPROVAL-001',
@@ -123,10 +118,12 @@ final class V27RoleAssigneeTest extends PeopleTestCase
         ]);
         $this->assertFalse($authorizer->allows($principal, $capability, $scope, $date));
 
-        $anchor->update(['anchor_key' => 'assigned_case']);
+        // The declaration is now dynamic: membership expands to the user's cases.
+        $grant->update(['anchor_mode' => 'DYNAMIC', 'anchor_key' => 'assigned_case']);
         $this->assertTrue($authorizer->allows($principal, $capability, $scope, $date));
         $this->assertFalse($authorizer->allows($principal, $capability, new AnchorRef(AnchorType::CASE, $case->id + 1), $date));
-        $this->assertFalse($authorizer->permits($principal, $capability, $date));
+        // Feature access follows the capability grant, as in RuoYi's @ss.hasPermi.
+        $this->assertTrue($authorizer->permits($principal, $capability, $date));
         $this->assertFalse($authorizer->allows($principal, $capability, $scope, '2026-11-24'));
 
         $task->update(['assignee_user_id' => $replacement->id]);

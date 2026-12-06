@@ -16,15 +16,9 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\Session;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\AdminProtectionGuard;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Modules\IAM\Services\UserRoleBindingService;
-use App\Modules\Payroll\Authorization\EloquentPayrollRunMembershipDirectory;
-use App\Modules\Payroll\Models\PayrollRun;
-use App\Modules\Payroll\Models\PayrollScheme;
-use App\Modules\Workflow\Authorization\EloquentCaseMembershipDirectory;
-use App\Modules\Workflow\Models\CaseModel;
 use App\Shared\Authorization\AnchorRef;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
@@ -60,8 +54,8 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 1,
                 $this->publishedCatalogVersion(),
                 [
-                    ['role_code' => 'USER_SOD_BINDING_MANAGER', 'parameters' => [], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-                    ['role_code' => 'USER_SOD_AUDITOR', 'parameters' => [], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                    ['role_code' => 'USER_SOD_BINDING_MANAGER', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                    ['role_code' => 'USER_SOD_AUDITOR', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
                 ],
                 'Synthetic cumulative SoD risk without acknowledgement',
                 (int) $actor->id,
@@ -98,8 +92,8 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             1,
             $this->publishedCatalogVersion(),
             [
-                ['role_code' => 'USER_SOD_BINDING_MANAGER', 'parameters' => [], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-                ['role_code' => 'USER_SOD_AUDITOR', 'parameters' => [], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                ['role_code' => 'USER_SOD_BINDING_MANAGER', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                ['role_code' => 'USER_SOD_AUDITOR', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
             ],
             'Synthetic acknowledged cumulative SoD risk',
             (int) $actor->id,
@@ -139,7 +133,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $this->publishedCatalogVersion(),
             'bindings' => [[
                 'role_code' => 'USER_SOD_BINDING_MANAGER',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -193,7 +186,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $catalogVersion,
             'bindings' => [[
                 'role_code' => 'USER_HTTP_SUCCESS',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => null,
             ]],
@@ -215,7 +207,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $catalogVersion,
             'bindings' => [[
                 'role_code' => 'USER_HTTP_SOD_WRITER',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => null,
             ]],
@@ -256,7 +247,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $catalogVersion,
             'bindings' => [[
                 'role_code' => 'USER_HTTP_BINDING',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -300,103 +290,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame('2027-01-01', $projectedRole['valid_to']);
     }
 
-    public function test_http_assigned_case_binding_requires_explicit_null_and_preserves_marker(): void
-    {
-        $this->artisan('iam:sync-capabilities')->assertSuccessful();
-        [$actor] = $this->roleManager();
-        $this->enableMfa($actor);
-        $auth = $this->loginAs($actor);
-        $this->stepUp();
-        $headers = ['X-CSRF-Token' => $auth['csrf']];
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->seedRoleWithAnchor('HR_ADMIN', 'workflow.case.decide', 'case', AnchorType::CASE);
-        $this->seedRoleWithAnchor('UNREGISTERED_CASE_ROLE', 'workflow.case.decide', 'case', AnchorType::CASE);
-        $parameter = ['key' => 'case', 'anchor_type' => 'CASE'];
-        $assignment = ['valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'];
-        $path = '/v1/users/'.$target->id.'/role-bindings';
-        $base = [
-            'expected_version' => 1,
-            'catalog_version' => $this->publishedCatalogVersion(),
-            'reason' => 'Assign pending approval cases',
-        ];
-
-        foreach ([
-            ['HR_ADMIN', $parameter],
-            ['HR_ADMIN', [...$parameter, 'anchor_id' => '']],
-            ['HR_ADMIN', [...$parameter, 'anchor_id' => null, 'anchor_key' => 'assigned_case']],
-            ['UNREGISTERED_CASE_ROLE', [...$parameter, 'anchor_id' => null]],
-        ] as [$role, $selection]) {
-            $this->putJson($path, [...$base, 'bindings' => [[
-                ...$assignment, 'role_code' => $role, 'parameters' => [$selection],
-            ]]], $headers)->assertUnprocessable();
-        }
-        $this->assertDatabaseCount('user_role_anchors', 0);
-
-        $explicit = [...$parameter, 'anchor_id' => null];
-        $this->putJson($path, [...$base, 'bindings' => [[
-            ...$assignment, 'role_code' => 'HR_ADMIN', 'parameters' => [$explicit],
-        ]]], $headers)->assertOk()->assertJsonPath('data.bindings.0.parameters.0.assigned_case', true);
-
-        $this->assertDatabaseHas('user_role_anchors', [
-            'parameter_key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => null, 'anchor_key' => 'assigned_case',
-        ]);
-        $this->assertDatabaseMissing('authority_bindings', [
-            'principal_id' => $target->id, 'capability_code' => 'workflow.case.decide',
-        ]);
-        $this->getJson($path, $headers)->assertOk()->assertJsonPath('data.current.0.parameters.0.assigned_case', true);
-    }
-
-    public function test_assignment_preview_and_write_reject_single_case_ceiling_for_assigned_case_scope(): void
-    {
-        $this->artisan('iam:sync-capabilities')->assertSuccessful();
-        $actor = User::factory()->create(['auth_version' => 1]);
-        foreach (['iam.user.read', 'iam.user.assign-roles', 'iam.permission.read'] as $capability) {
-            AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
-                ->anchor(AnchorType::COMPANY, null, FieldProfile::P3_RESTRICTED)
-                ->create(['capability_code' => $capability]);
-        }
-        AuthorityBinding::factory()->forPrincipal((int) $actor->id, 1)
-            ->anchor(AnchorType::CASE, 41, FieldProfile::P1_INTERNAL)
-            ->create(['capability_code' => 'workflow.case.decide']);
-        $this->cases->knownCaseIds[41] = true;
-        $this->cases->casesByUser[(int) $actor->id] = [41];
-        $this->cases->memberships[41] = ['workflow.case.decide'];
-        $this->enableMfa($actor);
-        $auth = $this->loginAs($actor);
-        $this->stepUp();
-        $headers = ['X-CSRF-Token' => $auth['csrf']];
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->seedRoleWithAnchor('HR_ADMIN', 'workflow.case.decide', 'case', AnchorType::CASE);
-
-        foreach ([null, 41] as $id) {
-            $assignment = [
-                'parameters' => [['key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => $id]],
-                'valid_from' => '2026-11-23',
-                'valid_to' => '2027-01-01',
-            ];
-            $preview = $this->postJson('/v1/system/authorization/preview-change', [
-                'change_type' => 'USER',
-                'user_id' => (int) $target->id,
-                'proposed' => ['roles' => ['HR_ADMIN'], ...$assignment],
-            ], $headers)->assertOk();
-            $write = $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
-                'expected_version' => 1,
-                'catalog_version' => $this->publishedCatalogVersion(),
-                'bindings' => [['role_code' => 'HR_ADMIN', ...$assignment]],
-                'reason' => 'Synthetic case scope ceiling test',
-            ], $headers);
-
-            if ($id === null) {
-                $preview->assertJsonPath('data.blockers.0.reason', AdminProtectionGuard::REASON_ESCALATION);
-                $write->assertForbidden();
-            } else {
-                $preview->assertJsonPath('data.blockers', []);
-                $write->assertOk();
-            }
-        }
-        $this->assertDatabaseMissing('user_role_anchors', ['anchor_key' => 'assigned_case']);
-    }
-
     public function test_role_binding_http_replace_rejects_datetime_whitespace_and_empty_windows(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
@@ -412,7 +305,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $this->publishedCatalogVersion(),
             'bindings' => [[
                 'role_code' => 'USER_HTTP_STRICT_DATES',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -456,13 +348,11 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'bindings' => [
                 [
                     'role_code' => 'USER_HTTP_ATOMIC',
-                    'parameters' => [],
                     'valid_from' => '2026-11-23',
                     'valid_to' => '2027-01-01',
                 ],
                 [
                     'role_code' => 'MISSING_ROLE',
-                    'parameters' => [],
                     'valid_from' => '2026-11-23',
                     'valid_to' => null,
                 ],
@@ -558,62 +448,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $plan = app(RoleAuthorityPlanner::class)
             ->plan($target->fresh());
         $this->assertSame([], $plan['rows']);
-    }
-
-    public function test_duplicate_role_parameters_are_rejected_before_database_writes(): void
-    {
-        [$actor] = $this->roleManager();
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->organization->knownUnits[21] = true;
-        $this->organization->knownUnits[35] = true;
-        Role::query()->create([
-            'code' => 'USER_DUPLICATE_PARAMETER_ROLE',
-            'name' => 'Synthetic duplicate parameter role',
-            'kind' => 'NORMAL',
-            'status' => 'ACTIVE',
-            'version' => 1,
-            'owner' => 1,
-            'purpose' => 'Synthetic duplicate parameter validation',
-            'expires_at' => null,
-        ]);
-        foreach (['department_a', 'department_b'] as $key) {
-            RoleCapability::query()->create([
-                'role_code' => 'USER_DUPLICATE_PARAMETER_ROLE',
-                'capability_code' => 'people.employee.read',
-                'anchor_type' => 'ORG_SUBTREE',
-                'anchor_mode' => 'BINDING',
-                'anchor_key' => $key,
-                'anchor_id' => null,
-                'field_profile' => 'P1_INTERNAL',
-            ]);
-        }
-
-        try {
-            app(UserRoleBindingService::class)->replace(
-                (int) $target->id,
-                1,
-                $this->publishedCatalogVersion(),
-                [[
-                    'role_code' => 'USER_DUPLICATE_PARAMETER_ROLE',
-                    'parameters' => [
-                        ['key' => 'department_a', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21],
-                        ['key' => 'department_a', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35],
-                    ],
-                    'valid_from' => '2026-11-23',
-                    'valid_to' => '2027-01-01',
-                ]],
-                'Synthetic duplicate parameter key',
-                (int) $actor->id,
-                Request::create('/test', 'PUT'),
-            );
-            $this->fail('Duplicate parameter keys must fail validation before persistence.');
-        } catch (ValidationException $exception) {
-            $this->assertSame('BINDING_PARAMETER_DUPLICATE', $exception->details()['reason'] ?? null);
-        }
-
-        $this->assertSame(1, (int) $target->fresh()->auth_version);
-        $this->assertSame(1, (int) $target->fresh()->row_version);
-        $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $target->id]);
     }
 
     public function test_role_binding_reader_returns_current_and_history_collections(): void
@@ -715,8 +549,8 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             1,
             $this->publishedCatalogVersion(),
             [
-                ['role_code' => 'USER_BINDING_A', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-                ['role_code' => 'USER_BINDING_B', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                ['role_code' => 'USER_BINDING_A', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                ['role_code' => 'USER_BINDING_B', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
             ],
             'Synthetic initial user bindings',
             (int) $actor->id,
@@ -732,7 +566,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             [[
                 'binding_id' => $bindingA['binding_id'],
                 'role_code' => 'USER_BINDING_A',
-                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -747,7 +580,7 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame(3, $listed['current'][0]['auth_version']);
         $previousVersions = collect($listed['history'])->where('binding_id', $bindingA['binding_id'])->pluck('auth_version');
         $this->assertContains(2, $previousVersions);
-        $this->assertSame(35, $listed['current'][0]['parameters'][0]['anchor_id']);
+        $this->assertSame('FIXED', $listed['current'][0]['scope']['mode']);
         $this->assertContains($bindingB['binding_id'], array_column($listed['history'], 'binding_id'));
         $this->assertSame(3, $updated['auth_version']);
         $this->assertSame(3, $updated['row_version']);
@@ -801,7 +634,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             [[
                 'binding_id' => (string) $kept->binding_key,
                 'role_code' => 'SUPER_ADMIN',
-                'parameters' => [],
                 'valid_from' => '2026-01-01',
                 'valid_to' => '2029-12-31',
             ]],
@@ -877,7 +709,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $assignment->binding_key,
                     'role_code' => 'SUPER_ADMIN',
-                    'parameters' => [],
                     'valid_from' => '2026-01-01',
                     'valid_to' => '2026-11-24',
                 ]],
@@ -897,7 +728,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame($beforeAuditCount, DB::table('audit_events')->count());
         $this->assertSame($beforeAuthEventCount, DB::table('auth_events')->count());
         $this->assertSame($beforeSession, Session::query()->where('user_id', (int) $admin->id)->firstOrFail()->toArray());
-        $this->assertDatabaseCount('user_role_anchors', 0);
         $this->assertDatabaseCount('authority_bindings', 1);
     }
 
@@ -920,7 +750,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $assignment->binding_key,
                     'role_code' => 'USER_ORDINARY_ROLE',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-01-01',
                     'valid_to' => '2029-12-31',
                 ]],
@@ -955,7 +784,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $assignment->binding_key,
                     'role_code' => 'SUPER_ADMIN',
-                    'parameters' => [],
                     'valid_from' => '2026-11-24',
                     'valid_to' => '2029-12-31',
                 ]],
@@ -988,7 +816,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $assignment->binding_key,
                     'role_code' => 'SUPER_ADMIN',
-                    'parameters' => [],
                     'valid_from' => '2026-01-01',
                     'valid_to' => '2026-11-25',
                 ]],
@@ -1027,7 +854,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             [[
                 'binding_id' => (string) $assignment->binding_key,
                 'role_code' => 'SUPER_ADMIN',
-                'parameters' => [],
                 'valid_from' => '2026-01-01',
                 'valid_to' => '2026-11-24',
             ]],
@@ -1057,7 +883,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             $this->publishedCatalogVersion(),
             [[
                 'role_code' => 'USER_BINDING_FUTURE_REPLAY',
-                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                 'valid_from' => $futureStart,
                 'valid_to' => $futureEnd,
             ]],
@@ -1075,7 +900,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             ->where('auth_version', 2)
             ->sole();
         $this->assertSame($futureStart, CarbonImmutable::parse((string) $futureBinding->valid_from)->utc()->toDateString());
-        $this->assertDatabaseHas('user_role_anchors', ['user_role_id' => (int) $futureBinding->id, 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]);
         $this->assertDatabaseMissing('authority_bindings', [
             'principal_id' => (int) $target->id,
             'auth_version' => 2,
@@ -1125,7 +949,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             $this->publishedCatalogVersion(),
             [[
                 'role_code' => 'USER_SAME_DAY_FUTURE',
-                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -1141,7 +964,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $authority = AuthorityBinding::query()->where('principal_id', (int) $target->id)->where('auth_version', 2)->where('capability_code', 'people.employee.read')->get();
         $this->assertCount(1, $authority);
         $this->assertSame($result['bindings'][0]['binding_id'], (string) $authority[0]->source_binding_key);
-        $this->assertDatabaseHas('user_role_anchors', ['user_role_id' => (int) $bindings[0]->id, 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]);
         $listed = app(UserRoleBindingService::class)->list($target->fresh());
         $this->assertCount(1, $listed['current'], 'Same-day timestamps follow current business-date classification.');
         $this->assertCount(1, $listed['history'], 'The previous authorization generation remains historical.');
@@ -1182,7 +1004,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $future->binding_key,
                     'role_code' => 'USER_BINDING_FUTURE',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-12-01',
                     'valid_to' => '2027-01-01',
                 ]],
@@ -1218,7 +1039,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 [[
                     'binding_id' => (string) $expired->binding_key,
                     'role_code' => 'USER_BINDING_EXPIRED',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-01-01',
                     'valid_to' => '2026-02-01',
                 ]],
@@ -1251,7 +1071,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 $this->publishedCatalogVersion(),
                 [[
                     'role_code' => 'USER_BINDING_ROLE_EXPIRED',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-12-20',
                     'valid_to' => '2027-01-01',
                 ]],
@@ -1291,7 +1110,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             [[
                 'binding_id' => (string) $current->binding_key,
                 'role_code' => 'USER_BINDING_CURRENT',
-                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                 'valid_from' => '2026-01-01',
                 'valid_to' => '2027-01-01',
             ]],
@@ -1330,7 +1148,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 $this->publishedCatalogVersion(),
                 [[
                     'role_code' => 'USER_SCHEDULE_OVERLAP',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-11-23',
                     'valid_to' => '2027-01-01',
                 ]],
@@ -1350,17 +1167,15 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame($auditCount, DB::table('audit_events')->count());
         $this->assertSame($authEventCount, DB::table('auth_events')->count());
         $this->assertDatabaseCount('user_roles', 1);
-        $this->assertDatabaseCount('user_role_anchors', 1);
     }
 
-    public function test_replacement_accepts_disjoint_dates_or_anchors_and_preserves_a_schedule(): void
+    public function test_replacement_accepts_disjoint_dates_and_preserves_a_scheduled_row(): void
     {
         [$actor] = $this->roleManager();
         $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
         $this->organization->knownUnits[21] = true;
-        $this->organization->knownUnits[22] = true;
         $this->seedBindingRole('USER_SCHEDULE_DISJOINT', 'people.employee.read', 'department');
-        $scheduled = $this->createDatedRoleBinding($target, 'USER_SCHEDULE_DISJOINT', '2026-11-24 00:00:00', '2027-01-01 00:00:00', 21);
+        $scheduled = $this->createDatedRoleBinding($target, 'USER_SCHEDULE_DISJOINT', '2027-02-01 00:00:00', '2027-03-01 00:00:00', 21);
         $service = app(UserRoleBindingService::class);
 
         $result = $service->replace(
@@ -1370,27 +1185,49 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             [
                 [
                     'role_code' => 'USER_SCHEDULE_DISJOINT',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                     'valid_from' => '2026-11-23',
-                    'valid_to' => '2026-11-24',
-                ],
-                [
-                    'role_code' => 'USER_SCHEDULE_DISJOINT',
-                    'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 22]],
-                    'valid_from' => '2026-11-23',
-                    'valid_to' => '2027-01-01',
+                    'valid_to' => '2026-12-01',
                 ],
             ],
-            'Synthetic non-overlapping bindings leaving a schedule intact',
+            'Synthetic non-overlapping binding leaving a schedule intact',
             (int) $actor->id,
             Request::create('/test', 'PUT'),
         );
 
         $listed = $service->list($target->fresh());
         $this->assertSame(2, $result['auth_version']);
-        $this->assertCount(2, $listed['current']);
+        $this->assertCount(1, $listed['current']);
         $this->assertContains((string) $scheduled->binding_key, array_column($listed['history'], 'binding_id'));
         $this->assertDatabaseHas('user_roles', ['binding_key' => (string) $scheduled->binding_key, 'auth_version' => 2, 'state' => 'ACTIVE', 'revoked_at' => null]);
+    }
+
+    public function test_same_role_overlapping_windows_are_rejected_because_scope_is_now_shared(): void
+    {
+        [$actor] = $this->roleManager();
+        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
+        $this->organization->knownUnits[21] = true;
+        $this->seedBindingRole('USER_SAME_ROLE_OVERLAP', 'people.employee.read', 'department');
+        $service = app(UserRoleBindingService::class);
+
+        try {
+            $service->replace(
+                (int) $target->id,
+                1,
+                $this->publishedCatalogVersion(),
+                [
+                    ['role_code' => 'USER_SAME_ROLE_OVERLAP', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                    ['role_code' => 'USER_SAME_ROLE_OVERLAP', 'valid_from' => '2026-12-01', 'valid_to' => '2027-02-01'],
+                ],
+                'Synthetic overlapping same-role windows',
+                (int) $actor->id,
+                Request::create('/test', 'PUT'),
+            );
+            $this->fail('Two live windows for the same role must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('BINDING_OVERLAP', $exception->details()['reason'] ?? null);
+        }
+
+        $this->assertDatabaseCount('user_roles', 0);
     }
 
     public function test_expired_binding_with_deleted_role_does_not_block_replacement(): void
@@ -1411,7 +1248,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             $this->publishedCatalogVersion(),
             [[
                 'role_code' => 'USER_REPLACES_ORPHAN',
-                'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]],
                 'valid_from' => '2026-11-23',
                 'valid_to' => '2027-01-01',
             ]],
@@ -1425,169 +1261,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $listed = $service->list($target->fresh());
         $this->assertSame('USER_REPLACES_ORPHAN', $listed['current'][0]['role_code']);
         $this->assertSame('USER_EXPIRED_ORPHAN', $listed['history'][0]['role_name']);
-    }
-
-    public function test_existing_case_can_be_assigned_even_when_target_is_not_case_member(): void
-    {
-        [$actor] = $this->roleManager();
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $case = CaseModel::query()->create([
-            'case_no' => 'SYN-CASE-ROLE-BOUND',
-            'type' => 'leave.request',
-            'subject_type' => 'employment',
-            'subject_id' => 1,
-            'title' => 'Synthetic case for role scope',
-            'payload_json' => [],
-            'status' => 'SUBMITTED',
-            'effect_status' => 'NONE',
-            'requester_user_id' => (int) $actor->id,
-            'template_id' => null,
-            'template_version' => 1,
-            'template_snapshot_json' => [],
-            'business_date' => '2026-11-23',
-            'submitted_at' => $this->clock->now(),
-            'closed_at' => null,
-        ]);
-        $this->seedRoleWithAnchor('USER_CASE_SCOPE', 'workflow.case.read', 'case', AnchorType::CASE);
-
-        $cases = app(EloquentCaseMembershipDirectory::class);
-        $this->assertFalse($cases->caseExists(999999));
-        $this->assertTrue($cases->caseExists((int) $case->id));
-        $this->cases->knownCaseIds[(int) $case->id] = true;
-        $this->assertFalse($cases->isMember((int) $target->id, (int) $case->id, 'workflow.case.read'));
-
-        $result = app(UserRoleBindingService::class)->replace(
-            (int) $target->id,
-            1,
-            $this->publishedCatalogVersion(),
-            [[
-                'role_code' => 'USER_CASE_SCOPE',
-                'parameters' => [['key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => (int) $case->id]],
-                'valid_from' => '2026-11-23',
-                'valid_to' => '2027-01-01',
-            ]],
-            'Synthetic existing nonmember case assignment',
-            (int) $actor->id,
-            Request::create('/test', 'PUT'),
-        );
-
-        $this->assertCount(1, $result['bindings']);
-        $this->assertSame((int) $case->id, $result['bindings'][0]['parameters'][0]['anchor_id']);
-        $this->assertSame(2, $result['auth_version']);
-    }
-
-    public function test_existing_payroll_run_can_be_assigned_even_when_target_is_not_a_member(): void
-    {
-        [$actor] = $this->roleManager();
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $runId = $this->createPayrollRunFixture();
-        $directory = app(EloquentPayrollRunMembershipDirectory::class);
-        $this->assertFalse($directory->runExists(999999));
-        $this->assertTrue($directory->runExists($runId));
-        $this->assertFalse($directory->isMember((int) $target->id, $runId, 'payroll.run.read'));
-        $this->payroll->knownRunIds[$runId] = true;
-        $this->seedRoleWithAnchor('USER_PAYROLL_SCOPE', 'payroll.run.read', 'run', AnchorType::PAYROLL_RUN);
-
-        $result = app(UserRoleBindingService::class)->replace(
-            (int) $target->id,
-            1,
-            $this->publishedCatalogVersion(),
-            [[
-                'role_code' => 'USER_PAYROLL_SCOPE',
-                'parameters' => [['key' => 'run', 'anchor_type' => 'PAYROLL_RUN', 'anchor_id' => $runId]],
-                'valid_from' => '2026-11-23',
-                'valid_to' => '2027-01-01',
-            ]],
-            'Synthetic existing nonmember payroll-run assignment',
-            (int) $actor->id,
-            Request::create('/test', 'PUT'),
-        );
-
-        $this->assertCount(1, $result['bindings']);
-        $this->assertSame($runId, $result['bindings'][0]['parameters'][0]['anchor_id']);
-        $this->assertSame(2, $result['auth_version']);
-    }
-
-    public function test_nonexistent_payroll_run_anchor_is_rejected_atomically(): void
-    {
-        [$actor] = $this->roleManager();
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->seedRoleWithAnchor('USER_PAYROLL_SCOPE', 'payroll.run.read', 'run', AnchorType::PAYROLL_RUN);
-        Session::factory()->create(['user_id' => (int) $target->id]);
-        $beforeAuditCount = DB::table('audit_events')->count();
-        $beforeSessionCount = Session::query()->where('user_id', (int) $target->id)->count();
-        $beforeAuthEvents = DB::table('auth_events')->count();
-        $beforeRoles = DB::table('user_roles')->where('user_id', (int) $target->id)->get()->toArray();
-        $beforeAnchors = DB::table('user_role_anchors')->get()->toArray();
-
-        try {
-            app(UserRoleBindingService::class)->replace(
-                (int) $target->id,
-                1,
-                $this->publishedCatalogVersion(),
-                [[
-                    'role_code' => 'USER_PAYROLL_SCOPE',
-                    'parameters' => [['key' => 'run', 'anchor_type' => 'PAYROLL_RUN', 'anchor_id' => 999999]],
-                    'valid_from' => '2026-11-23',
-                    'valid_to' => '2027-01-01',
-                ]],
-                'Synthetic nonexistent payroll-run anchor',
-                (int) $actor->id,
-                Request::create('/test', 'PUT'),
-            );
-            $this->fail('A nonexistent payroll-run anchor must be rejected.');
-        } catch (ValidationException $exception) {
-            $this->assertSame('ANCHOR_NOT_FOUND', $exception->details()['reason'] ?? null);
-        }
-
-        $this->assertSame(1, (int) $target->fresh()->row_version);
-        $this->assertSame(1, (int) $target->fresh()->auth_version);
-        $this->assertSame($beforeRoles, DB::table('user_roles')->where('user_id', (int) $target->id)->get()->toArray());
-        $this->assertSame($beforeAnchors, DB::table('user_role_anchors')->get()->toArray());
-        $this->assertSame($beforeAuditCount, DB::table('audit_events')->count());
-        $this->assertSame($beforeAuthEvents, DB::table('auth_events')->count());
-        $this->assertSame($beforeSessionCount, Session::query()->where('user_id', (int) $target->id)->count());
-    }
-
-    public function test_nonexistent_case_anchor_is_rejected_atomically(): void
-    {
-        [$actor] = $this->roleManager();
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->seedRoleWithAnchor('USER_CASE_SCOPE', 'workflow.case.read', 'case', AnchorType::CASE);
-        Session::factory()->create(['user_id' => (int) $target->id]);
-        $beforeAuditCount = DB::table('audit_events')->count();
-        $beforeSessionCount = Session::query()->where('user_id', (int) $target->id)->count();
-        $beforeAuthEvents = DB::table('auth_events')->count();
-        $beforeRoles = DB::table('user_roles')->where('user_id', (int) $target->id)->get()->toArray();
-        $beforeAnchors = DB::table('user_role_anchors')->get()->toArray();
-
-        try {
-            app(UserRoleBindingService::class)->replace(
-                (int) $target->id,
-                1,
-                $this->publishedCatalogVersion(),
-                [[
-                    'role_code' => 'USER_CASE_SCOPE',
-                    'parameters' => [['key' => 'case', 'anchor_type' => 'CASE', 'anchor_id' => 999999]],
-                    'valid_from' => '2026-11-23',
-                    'valid_to' => '2027-01-01',
-                ]],
-                'Synthetic nonexistent case anchor',
-                (int) $actor->id,
-                Request::create('/test', 'PUT'),
-            );
-            $this->fail('A nonexistent case anchor must be rejected.');
-        } catch (ValidationException $exception) {
-            $this->assertSame('ANCHOR_NOT_FOUND', $exception->details()['reason'] ?? null);
-        }
-
-        $this->assertSame(1, (int) $target->fresh()->row_version);
-        $this->assertSame(1, (int) $target->fresh()->auth_version);
-        $this->assertSame($beforeRoles, DB::table('user_roles')->where('user_id', (int) $target->id)->get()->toArray());
-        $this->assertSame($beforeAnchors, DB::table('user_role_anchors')->get()->toArray());
-        $this->assertSame($beforeAuditCount, DB::table('audit_events')->count());
-        $this->assertSame($beforeAuthEvents, DB::table('auth_events')->count());
-        $this->assertSame($beforeSessionCount, Session::query()->where('user_id', (int) $target->id)->count());
     }
 
     public function test_historical_binding_with_deleted_role_uses_role_code_fallback(): void
@@ -1620,8 +1293,8 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
                 1,
                 $this->publishedCatalogVersion(),
                 [
-                    ['role_code' => 'USER_BINDING_A', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-                    ['role_code' => 'MISSING_ROLE', 'parameters' => [], 'valid_from' => '2026-11-23'],
+                    ['role_code' => 'USER_BINDING_A', 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
+                    ['role_code' => 'MISSING_ROLE', 'valid_from' => '2026-11-23'],
                 ],
                 'Synthetic all-or-nothing user binding test',
                 (int) $actor->id,
@@ -1635,38 +1308,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         $this->assertSame(1, (int) $target->fresh()->row_version);
         $this->assertSame(1, (int) $target->fresh()->auth_version);
         $this->assertDatabaseMissing('user_roles', ['user_id' => (int) $target->id]);
-        $this->assertDatabaseCount('user_role_anchors', 0);
-    }
-
-    public function test_each_role_binding_persists_its_own_anchor_and_stable_binding_id(): void
-    {
-        [$actor] = $this->roleManager();
-        AuthorityBinding::query()->where('principal_id', (int) $actor->id)->update(['valid_to' => '2038-01-19 03:14:06']);
-        $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->organization->knownUnits[21] = true;
-        $this->organization->knownUnits[35] = true;
-        $this->seedBindingRole('USER_BINDING_A', 'people.employee.read', 'department');
-        $this->seedBindingRole('USER_BINDING_B', 'time.attendance.read', 'department');
-        $service = app(UserRoleBindingService::class);
-        $result = $service->replace(
-            (int) $target->id,
-            1,
-            $this->publishedCatalogVersion(),
-            [
-                ['role_code' => 'USER_BINDING_A', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-                ['role_code' => 'USER_BINDING_B', 'parameters' => [['key' => 'department', 'anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]], 'valid_from' => '2026-11-23', 'valid_to' => '2027-01-01'],
-            ],
-            'Synthetic independent role anchors',
-            (int) $actor->id,
-            Request::create('/test', 'PUT'),
-        );
-
-        $this->assertCount(2, $result['bindings']);
-        $this->assertCount(2, array_unique(array_column($result['bindings'], 'binding_id')));
-        $this->assertSame(2, $result['auth_version']);
-        $this->assertSame(2, $result['row_version']);
-        $this->assertDatabaseHas('user_role_anchors', ['anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 21]);
-        $this->assertDatabaseHas('user_role_anchors', ['anchor_type' => 'ORG_SUBTREE', 'anchor_id' => 35]);
     }
 
     private function createDatedRoleBinding(
@@ -1688,13 +1329,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'state' => 'ACTIVE',
             'row_version' => 1,
             'created_at' => $this->clock->now(),
-        ]);
-        UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $binding->id,
-            'parameter_key' => 'department',
-            'anchor_type' => AnchorType::ORG_SUBTREE->value,
-            'anchor_id' => $anchorId,
-            'anchor_key' => (string) $anchorId,
         ]);
 
         return $binding;
@@ -1755,77 +1389,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
         return $binding;
     }
 
-    private function createPayrollRunFixture(): int
-    {
-        $scheme = PayrollScheme::query()->create([
-            'tenant_id' => 1,
-            'legal_entity_id' => 1,
-            'code' => 'SYNTHETIC-ROLE-SCOPE',
-            'name' => 'Synthetic payroll binding fixture',
-            'frequency' => 'MONTHLY',
-            'currency' => 'CNY',
-            'version' => 1,
-            'status' => 'ACTIVE',
-            'valid_from' => '2026-01-01',
-            'valid_to' => '9999-12-31',
-            'proration_divisor' => 'ANNUAL_DAYS_365',
-            'rounding_mode' => 'HALF_UP',
-            'overtime_multiplier' => '1.500000',
-            'allow_negative_net' => false,
-            'base_salary_cents' => 0,
-        ]);
-        $run = PayrollRun::query()->create([
-            'tenant_id' => 1,
-            'legal_entity_id' => 1,
-            'scheme_id' => (int) $scheme->id,
-            'period' => '2026-11',
-            'earning_period_start' => '2026-11-01',
-            'earning_period_end' => '2026-11-30',
-            'posting_period' => '2026-11',
-            'pay_date' => '2026-11-30',
-            'cutoff_at' => $this->clock->now(),
-            'status' => 'DRAFT',
-            'run_type' => 'REGULAR',
-            'prepared_by' => 1,
-            'rule_version' => 'SYNTHETIC-TEST',
-            'snapshot_version' => 1,
-            'correction_sequence' => 0,
-            'correction_status' => 'NONE',
-            'gross_cents' => 0,
-            'deductions_cents' => 0,
-            'net_cents' => 0,
-            'employer_cost_cents' => 0,
-            'reopen_count' => 0,
-            'payslip_status' => 'UNPUBLISHED',
-            'disbursement_status' => 'NOT_REGISTERED',
-        ]);
-
-        return (int) $run->id;
-    }
-
-    private function seedRoleWithAnchor(string $code, string $capability, string $parameter, AnchorType $anchor): void
-    {
-        Role::query()->create([
-            'code' => $code,
-            'name' => $code,
-            'kind' => 'NORMAL',
-            'status' => 'ACTIVE',
-            'version' => 1,
-            'owner' => 1,
-            'purpose' => 'Synthetic test role',
-            'expires_at' => null,
-        ]);
-        RoleCapability::query()->create([
-            'role_code' => $code,
-            'capability_code' => $capability,
-            'anchor_type' => $anchor->value,
-            'anchor_mode' => 'BINDING',
-            'anchor_key' => $parameter,
-            'anchor_id' => null,
-            'field_profile' => 'P1_INTERNAL',
-        ]);
-    }
-
     private function seedFixedBindingRole(string $code, string $capability): void
     {
         Role::query()->create([
@@ -1865,9 +1428,9 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'role_code' => $code,
             'capability_code' => $capability,
             'anchor_type' => 'ORG_SUBTREE',
-            'anchor_mode' => 'BINDING',
-            'anchor_key' => $parameter,
-            'anchor_id' => null,
+            'anchor_mode' => 'FIXED',
+            'anchor_key' => '21',
+            'anchor_id' => 21,
             'field_profile' => 'P1_INTERNAL',
         ]);
     }
@@ -1898,7 +1461,6 @@ final class V27UserRoleBindingApiTest extends AuthorizationTestSupport
             'catalog_version' => $this->publishedCatalogVersion(),
             'bindings' => [[
                 'role_code' => 'USER_HTTP_OPEN_END',
-                'parameters' => [],
                 'valid_from' => '2026-11-23',
                 'valid_to' => null,
             ]],

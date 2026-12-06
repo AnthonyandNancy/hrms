@@ -9,7 +9,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\CatalogPublicationLock;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\CapabilityWildcard;
@@ -246,7 +245,7 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         $this->assertTrue(app(\App\Modules\IAM\Services\AdminProtectionGuard::class)->isSuperAdmin((int) $target->id));
     }
 
-    public function test_canonical_role_binding_replacement_materializes_two_parameters_and_rejects_out_of_scope_unit(): void
+    public function test_role_binding_replacement_materializes_role_owned_anchors_and_rejects_a_narrower_actor(): void
     {
         $this->artisan('iam:sync-capabilities')->assertSuccessful();
         $this->organization->knownUnits[10] = true;
@@ -257,31 +256,14 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             ['iam.user.assign-roles', AnchorType::COMPANY, null, FieldProfile::P2_SENSITIVE],
             [CapabilityWildcard::WILDCARD, AnchorType::ORG_SUBTREE, 10, FieldProfile::P3_RESTRICTED],
         ], validTo: '2026-12-31 00:00:00');
-        $role = $this->ordinaryRole('TWO_PARAMETER_ROLE');
-        $this->roleCapability(
-            $role->code,
-            'people.employee.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P1_INTERNAL,
-            null,
-            'BINDING',
-            'org_unit',
-        );
-        $this->roleCapability(
-            $role->code,
-            'org.unit.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P1_INTERNAL,
-            null,
-            'BINDING',
-            'org_unit_secondary',
-        );
+        $role = $this->ordinaryRole('TWO_ANCHOR_ROLE');
+        $this->roleCapability($role->code, 'people.employee.read', AnchorType::ORG_UNIT, FieldProfile::P1_INTERNAL, 10);
+        $this->roleCapability($role->code, 'org.unit.read', AnchorType::ORG_UNIT, FieldProfile::P1_INTERNAL, 11);
         $headers = $this->loginHeaders($actor);
         $target = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
         $catalogVersion = $this->catalogVersion();
-        $binding = fn (array $parameters, string $validTo = '2026-12-15'): array => [
+        $binding = fn (string $validTo = '2026-12-15'): array => [
             'role_code' => $role->code,
-            'parameters' => $parameters,
             'valid_from' => '2026-11-23',
             'valid_to' => $validTo,
         ];
@@ -289,11 +271,8 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
         $this->putJson('/v1/users/'.$target->id.'/role-bindings', [
             'expected_version' => 1,
             'catalog_version' => $catalogVersion,
-            'reason' => 'Synthetic canonical two-anchor assignment.',
-            'bindings' => [$binding([
-                ['key' => 'org_unit', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 10],
-                ['key' => 'org_unit_secondary', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 11],
-            ])],
+            'reason' => 'Synthetic canonical role-owned anchor assignment.',
+            'bindings' => [$binding()],
         ], $headers)->assertOk();
 
         $userRole = UserRole::query()
@@ -301,9 +280,6 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             ->where('role_code', $role->code)
             ->where('auth_version', 2)
             ->sole();
-        $this->assertSame(2, UserRoleAnchor::query()
-            ->where('user_role_id', (int) $userRole->id)
-            ->count());
         $this->assertSame(2, AuthorityBinding::query()
             ->where('principal_id', (int) $target->id)
             ->where('auth_version', 2)
@@ -318,42 +294,24 @@ final class V27LegacyIamBoundaryTest extends AuthorizationTestSupport
             ->map(static fn (mixed $id): int => (int) $id)
             ->all());
 
-        $outOfScope = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
-        $this->putJson('/v1/users/'.$outOfScope->id.'/role-bindings', [
-            'expected_version' => 1,
-            'catalog_version' => $catalogVersion,
-            'reason' => 'Synthetic out-of-scope canonical assignment.',
-            'bindings' => [$binding([
-                ['key' => 'org_unit', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 10],
-                ['key' => 'org_unit_secondary', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 99],
-            ])],
-        ], $headers)
-            ->assertForbidden()
-            ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
-
         $overlong = User::factory()->create(['auth_version' => 1, 'row_version' => 1]);
         $this->putJson('/v1/users/'.$overlong->id.'/role-bindings', [
             'expected_version' => 1,
             'catalog_version' => $catalogVersion,
             'reason' => 'Synthetic validity escalation through canonical assignment.',
-            'bindings' => [$binding([
-                ['key' => 'org_unit', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 10],
-                ['key' => 'org_unit_secondary', 'anchor_type' => AnchorType::ORG_UNIT->value, 'anchor_id' => 11],
-            ], '2027-01-01')],
+            'bindings' => [$binding('2027-01-01')],
         ], $headers)
             ->assertForbidden()
             ->assertJsonPath('data.reason', 'PRIVILEGE_ESCALATION_FORBIDDEN');
 
-        foreach ([$outOfScope, $overlong] as $rejectedTarget) {
-            $this->assertDatabaseMissing('user_roles', [
-                'user_id' => (int) $rejectedTarget->id,
-                'role_code' => $role->code,
-            ]);
-            $this->assertSame(0, AuthorityBinding::query()
-                ->where('principal_id', (int) $rejectedTarget->id)
-                ->where('source_type', 'ROLE')
-                ->count());
-        }
+        $this->assertDatabaseMissing('user_roles', [
+            'user_id' => (int) $overlong->id,
+            'role_code' => $role->code,
+        ]);
+        $this->assertSame(0, AuthorityBinding::query()
+            ->where('principal_id', (int) $overlong->id)
+            ->where('source_type', 'ROLE')
+            ->count());
     }
 
     public function test_reactivating_a_disabled_user_rematerializes_role_authority_before_returning(): void

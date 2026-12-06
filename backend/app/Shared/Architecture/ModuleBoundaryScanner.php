@@ -41,7 +41,7 @@ final class ModuleBoundaryScanner
      * @var array<string, list<string>>
      */
     public const TABLE_OWNERS = [
-        'IAM' => ['users', 'sessions', 'capabilities', 'authority_bindings', 'auth_events', 'roles', 'role_capabilities', 'user_roles', 'iam_data_scope_policies', 'iam_field_policies', 'iam_pages', 'iam_page_actions', 'iam_catalog_revisions', 'iam_catalog_publication_guard', 'user_role_anchors'],
+        'IAM' => ['users', 'sessions', 'capabilities', 'authority_bindings', 'auth_events', 'roles', 'role_capabilities', 'user_roles', 'iam_data_scope_policies', 'iam_field_policies', 'iam_pages', 'iam_page_actions', 'iam_catalog_revisions', 'iam_catalog_publication_guard'],
         'People' => ['persons', 'employments', 'assignments', 'employment_terms', 'documents', 'employment_user_links', 'employment_contracts', 'contract_templates'],
         'Organization' => ['org_units', 'org_unit_closure', 'positions', 'position_qualifications', 'position_grades', 'company_profile'],
         'Lifecycle' => ['cases', 'decisions', 'effects', 'lifecycle_tasks', 'lifecycle_intents', 'onboarding_checklist_templates', 'employment_contract_versions'],

@@ -644,6 +644,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
     public function test_copy_preserves_authorization_but_not_members_and_starts_draft(): void
     {
         [$actor, $headers] = $this->admin();
+        $this->organization->knownUnits[21] = true;
         $source = Role::query()->create([
             'code' => 'COPYABLE_ROLE', 'name' => 'Copyable role', 'kind' => 'NORMAL', 'status' => 'ACTIVE',
             'version' => 1, 'owner' => (int) $actor->id, 'purpose' => 'Synthetic source role purpose.', 'expires_at' => null,
@@ -651,7 +652,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
         RolePage::query()->create(['role_code' => $source->code, 'page_code' => 'hr-employees', 'created_at' => $this->clock->now()]);
         RoleCapability::query()->create([
             'role_code' => $source->code, 'capability_code' => 'people.employee.read', 'anchor_type' => 'ORG_UNIT',
-            'anchor_mode' => 'BINDING', 'anchor_key' => 'department', 'anchor_id' => null, 'field_profile' => 'P1_INTERNAL',
+            'anchor_mode' => 'FIXED', 'anchor_key' => '21', 'anchor_id' => 21, 'field_profile' => 'P1_INTERNAL',
         ]);
         UserRole::query()->create([
             'user_id' => (int) $actor->id, 'role_code' => $source->code, 'valid_from' => $this->clock->now(),
@@ -666,7 +667,7 @@ final class V27RoleAdminApiTest extends AuthorizationTestSupport
             ->assertJsonPath('data.status', 'DRAFT');
 
         $this->assertDatabaseHas('role_pages', ['role_code' => 'COPY_RESULT', 'page_code' => 'hr-employees']);
-        $this->assertDatabaseHas('role_capabilities', ['role_code' => 'COPY_RESULT', 'anchor_mode' => 'BINDING', 'anchor_key' => 'department']);
+        $this->assertDatabaseHas('role_capabilities', ['role_code' => 'COPY_RESULT', 'anchor_mode' => 'FIXED', 'anchor_key' => '21', 'anchor_id' => 21]);
         $this->assertDatabaseMissing('user_roles', ['role_code' => 'COPY_RESULT']);
     }
 

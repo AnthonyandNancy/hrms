@@ -12,17 +12,18 @@ use App\Shared\Authorization\BindingValidity;
 use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
 use App\Shared\Health\WorkflowAssigneeConfiguration;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * Resolves a CASE-shaped dynamic anchor from case membership rather than from
+ * a concrete case id stored on a role. Any role may declare the anchor; the
+ * declaration is the scope shape, and current case membership is the scope
+ * value. No role or capability is special-cased here.
+ */
 final class AssignedCaseAuthority implements WorkflowAssigneeConfiguration
 {
-    public const ROLE = 'HR_ADMIN';
-
     public const CAPABILITY = 'workflow.case.decide';
 
-    public const PARAMETER = 'case';
-
-    public const ANCHOR_KEY = 'assigned_case';
+    public const ANCHOR_KEY = DynamicAnchorCatalog::ASSIGNED_CASE;
 
     public function __construct(
         private readonly EloquentUserAudienceDirectory $audience,
@@ -32,37 +33,46 @@ final class AssignedCaseAuthority implements WorkflowAssigneeConfiguration
 
     public static function allowsParameter(RoleCapability $grant): bool
     {
-        return $grant->role_code === self::ROLE
-            && $grant->capability_code === self::CAPABILITY
-            && $grant->anchor_type === 'CASE'
-            && $grant->anchor_mode === 'BINDING'
-            && $grant->anchor_key === self::PARAMETER
-            && $grant->anchor_id === null
-            && $grant->field_profile === 'P1_INTERNAL';
+        return $grant->anchor_type === 'CASE'
+            && $grant->anchor_mode === 'DYNAMIC'
+            && $grant->anchor_key === self::ANCHOR_KEY
+            && $grant->anchor_id === null;
     }
 
     public function isConfigured(string $date): bool
     {
-        return $this->published() && $this->configuredBindings($date)->exists();
+        return $this->published()
+            && $this->audience->activeRoleBindings($date)
+                ->whereHas('role.roleCapabilities', static fn ($query) => $query
+                    ->where('anchor_type', 'CASE')
+                    ->where('anchor_mode', 'DYNAMIC')
+                    ->where('anchor_key', self::ANCHOR_KEY)
+                    ->whereNull('anchor_id'))
+                ->exists();
     }
 
-    /** @return list<int> */
-    public function candidateIds(int $caseId, string $date): array
+    /**
+     * @return list<int>
+     */
+    public function candidateIds(int $caseId, string $date, string $capabilityCode = self::CAPABILITY): array
     {
-        if (! $this->availability->isActive(self::CAPABILITY)) {
+        if (! $this->availability->isActive($capabilityCode)) {
             return [];
         }
 
         $assigned = $this->published()
-            ? $this->configuredBindings($date)->pluck('user_roles.user_id')->all()
+            ? $this->configuredBindings($date)
+                ->whereHas('role.roleCapabilities', static fn ($query) => $query
+                    ->where('capability_code', $capabilityCode))
+                ->pluck('user_roles.user_id')
+                ->all()
             : [];
         $fixed = BindingValidity::whereActiveOn(AuthorityBinding::query(), $date)
             ->join('users', 'users.id', '=', 'authority_bindings.principal_id')
             ->whereColumn('authority_bindings.auth_version', 'users.auth_version')
-            ->where('capability_code', self::CAPABILITY)
+            ->where('capability_code', $capabilityCode)
             ->where('anchor_type', 'CASE')
             ->where('anchor_id', $caseId)
-            ->whereIn('principal_id', $this->audience->userIdsWithRoles([self::ROLE], $date))
             ->pluck('principal_id')
             ->all();
 
@@ -70,6 +80,9 @@ final class AssignedCaseAuthority implements WorkflowAssigneeConfiguration
     }
 
     /**
+     * Expand the current user's dynamic CASE declarations into one authority
+     * row per assigned case and per declaring role.
+     *
      * @return list<array{id:int,principal_id:int,capability_code:string,anchor_type:string,anchor_id:int,field_profile:string,valid_from:string,valid_to:string|null,auth_version:int,purpose_code:string,source_binding_key:string}>
      */
     public function grants(int $userId, int $authVersion, string $date): array
@@ -81,67 +94,148 @@ final class AssignedCaseAuthority implements WorkflowAssigneeConfiguration
         $bindings = $this->configuredBindings($date)
             ->where('user_roles.user_id', $userId)
             ->where('user_roles.auth_version', $authVersion)
+            ->with(['role.roleCapabilities'])
             ->orderBy('user_roles.id')
-            ->get(['user_roles.*', 'roles.expires_at as role_expires_at']);
+            ->get();
         if ($bindings->isEmpty()) {
             return [];
         }
 
+        /** @var list<array{capability:string, field_profile:string, role_code:string, binding:UserRole}> $declarations */
+        $declarations = [];
+        foreach ($bindings as $binding) {
+            $role = $binding->role;
+            if ($role === null) {
+                continue;
+            }
+
+            foreach ($role->roleCapabilities as $grant) {
+                if (! self::allowsParameter($grant)) {
+                    continue;
+                }
+
+                if (! $this->availability->isActive((string) $grant->capability_code)) {
+                    continue;
+                }
+
+                $declarations[] = [
+                    'capability' => (string) $grant->capability_code,
+                    'field_profile' => (string) $grant->field_profile,
+                    'role_code' => (string) $binding->role_code,
+                    'binding' => $binding,
+                ];
+            }
+        }
+
+        if ($declarations === []) {
+            return [];
+        }
+
+        $caseIds = $this->cases->assignedApprovalCaseIds($userId);
+
         $rows = [];
-        foreach ($this->cases->assignedApprovalCaseIds($userId) as $caseId) {
-            foreach ($bindings as $binding) {
-                $from = CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateTimeString();
-                $to = $binding->valid_to === null ? null : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateTimeString();
-                $roleExpiry = $binding->getAttribute('role_expires_at');
-                if (is_string($roleExpiry)) {
-                    $expiry = BindingValidity::dayStart(substr($roleExpiry, 0, 10));
-                    if ($to === null || $expiry < $to) {
-                        $to = $expiry;
-                    }
+        foreach ($declarations as $declaration) {
+            /** @var UserRole $binding */
+            $binding = $declaration['binding'];
+            [$from, $to] = $this->validityWindow($binding);
+            $expanded = false;
+
+            foreach ($caseIds as $caseId) {
+                if (! $this->cases->isMember($userId, (int) $caseId, $declaration['capability'])) {
+                    continue;
                 }
 
                 $rows[] = [
                     'id' => (int) $binding->id,
                     'principal_id' => $userId,
-                    'capability_code' => self::CAPABILITY,
+                    'capability_code' => $declaration['capability'],
                     'anchor_type' => 'CASE',
-                    'anchor_id' => $caseId,
-                    'field_profile' => 'P1_INTERNAL',
+                    'anchor_id' => (int) $caseId,
+                    'field_profile' => $declaration['field_profile'],
                     'valid_from' => $from,
                     'valid_to' => $to,
                     'auth_version' => $authVersion,
-                    'purpose_code' => 'ROLE_HR_ADMIN',
+                    'purpose_code' => 'ROLE_'.$declaration['role_code'],
                     'source_binding_key' => (string) $binding->binding_key,
                 ];
+                $expanded = true;
+            }
+
+            if (! $expanded) {
+                $rows[] = $this->declarationRow($declaration, $userId, $authVersion, $from, $to);
             }
         }
 
         return $rows;
     }
 
-    private function published(): bool
+    /**
+     * A declared scope with no matching object still establishes feature
+     * access, exactly as a RuoYi permission string does. The row carries no
+     * anchor id, so it can never satisfy an object-level allows() or
+     * constrain() check.
+     *
+     * @param  array{capability:string, field_profile:string, role_code:string, binding:UserRole}  $declaration
+     * @return array{id:int,principal_id:int,capability_code:string,anchor_type:string,anchor_id:null,field_profile:string,valid_from:string,valid_to:string|null,auth_version:int,purpose_code:string,source_binding_key:string}
+     */
+    private function declarationRow(array $declaration, int $userId, int $authVersion, string $from, ?string $to): array
     {
-        return $this->availability->isActive(self::CAPABILITY)
-            && RoleCapability::query()
-                ->where('role_code', self::ROLE)
-                ->where('capability_code', self::CAPABILITY)
-                ->where('anchor_type', 'CASE')
-                ->where('anchor_mode', 'BINDING')
-                ->where('anchor_key', self::PARAMETER)
-                ->whereNull('anchor_id')
-                ->where('field_profile', 'P1_INTERNAL')
-                ->exists();
+        /** @var UserRole $binding */
+        $binding = $declaration['binding'];
+
+        return [
+            'id' => (int) $binding->id,
+            'principal_id' => $userId,
+            'capability_code' => $declaration['capability'],
+            'anchor_type' => 'CASE',
+            'anchor_id' => null,
+            'field_profile' => $declaration['field_profile'],
+            'valid_from' => $from,
+            'valid_to' => $to,
+            'auth_version' => $authVersion,
+            'purpose_code' => 'ROLE_'.$declaration['role_code'],
+            'source_binding_key' => (string) $binding->binding_key,
+        ];
     }
 
-    /** @return Builder<UserRole> */
-    private function configuredBindings(string $date): Builder
+    /**
+     * @return array{0: string, 1: string|null}
+     */
+    private function validityWindow(UserRole $binding): array
+    {
+        $from = CarbonImmutable::parse((string) $binding->valid_from)->utc()->toDateTimeString();
+        $to = $binding->valid_to === null ? null : CarbonImmutable::parse((string) $binding->valid_to)->utc()->toDateTimeString();
+        $roleExpiry = $binding->role?->getAttribute('expires_at');
+        if ($roleExpiry instanceof \DateTimeInterface) {
+            $expiry = BindingValidity::dayStart(CarbonImmutable::instance($roleExpiry)->utc()->toDateString());
+            if ($to === null || $expiry < $to) {
+                $to = $expiry;
+            }
+        }
+
+        return [$from, $to];
+    }
+
+    private function published(): bool
+    {
+        return RoleCapability::query()
+            ->where('anchor_type', 'CASE')
+            ->where('anchor_mode', 'DYNAMIC')
+            ->where('anchor_key', self::ANCHOR_KEY)
+            ->whereNull('anchor_id')
+            ->exists();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<UserRole>
+     */
+    private function configuredBindings(string $date): \Illuminate\Database\Eloquent\Builder
     {
         return $this->audience->activeRoleBindings($date)
-            ->where('user_roles.role_code', self::ROLE)
-            ->whereHas('anchors', static fn (Builder $query): Builder => $query
-                ->where('parameter_key', self::PARAMETER)
+            ->whereHas('role.roleCapabilities', static fn ($query) => $query
                 ->where('anchor_type', 'CASE')
-                ->whereNull('anchor_id')
-                ->where('anchor_key', self::ANCHOR_KEY));
+                ->where('anchor_mode', 'DYNAMIC')
+                ->where('anchor_key', self::ANCHOR_KEY)
+                ->whereNull('anchor_id'));
     }
 }

@@ -6,9 +6,9 @@ namespace App\Modules\IAM\Console\Commands;
 
 use App\Modules\IAM\Authorization\CapabilityCatalog;
 use App\Modules\IAM\Authorization\CapabilityDefinition;
+use App\Modules\IAM\Authorization\DynamicAnchorCatalog;
 use App\Modules\IAM\Authorization\PageCatalogRepository;
 use App\Modules\IAM\Authorization\RegisteredResourceCatalog;
-use App\Modules\IAM\Authorization\RoleTemplateCatalog;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
@@ -1952,44 +1952,17 @@ final class SyncCatalogCommand extends Command
             return $anchorMode === 'FIXED' && $anchorId === null && $anchorKey === '0';
         }
 
-        if ($grant instanceof RoleCapability && $anchorMode === 'BINDING') {
-            $parameterKey = trim($anchorKey);
-
-            return $anchorId === null && $parameterKey !== '' && $parameterKey !== '0';
+        if ($grant instanceof RoleCapability && $anchorMode === 'DYNAMIC') {
+            return DynamicAnchorCatalog::allows($anchorKey, $anchor) && $anchorId === null;
         }
 
         if ($anchorMode !== 'FIXED') {
             return false;
         }
 
-        if ($anchorId !== null && $anchorId > 0 && $anchorKey === (string) $anchorId) {
-            return true;
-        }
-
-        return $grant instanceof RoleCapability
-            && $anchorId === null
-            && $anchorKey === '0'
-            && $this->templateAnchorPlaceholderAllowed($grant);
-    }
-
-    private function templateAnchorPlaceholderAllowed(RoleCapability $grant): bool
-    {
-        $template = RoleTemplateCatalog::find((string) $grant->role_code);
-
-        if ($template === null) {
-            return false;
-        }
-
-        $anchor = AnchorType::tryFrom((string) $grant->anchor_type);
-
-        foreach ($template->grants as $templateGrant) {
-            if ($templateGrant->capabilityCode === (string) $grant->capability_code
-                && $templateGrant->anchorType === $anchor) {
-                return true;
-            }
-        }
-
-        return false;
+        // A fixed id-bearing anchor must name its concrete id. There is no
+        // template placeholder: a scope-less fixed grant would grant nothing.
+        return $anchorId !== null && $anchorId > 0 && $anchorKey === (string) $anchorId;
     }
 
     private function anchorAllowed(string $anchorType, CapabilityDefinition $definition): bool

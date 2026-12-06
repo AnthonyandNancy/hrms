@@ -14,7 +14,7 @@ import { resourceGet, resourcePost } from '@/api/resourceClient'
 import { ApiError, errorCopy } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
 import { formatDateTimeInTimezone } from '@/utils/format'
-import { rowText, rowsFrom, type PlatformRow } from '../platformRead'
+import { isRecord, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import UserCreateDialog from '../components/UserCreateDialog.vue'
 import UserRoleDrawer, { type RoleChoice, type UserRoleRow } from '../components/UserRoleDrawer.vue'
 import UserEditDialog from '../components/UserEditDialog.vue'
@@ -201,46 +201,28 @@ async function loadRoles(): Promise<void> {
   try {
     const payload = await resourceGet<unknown>('/v1/roles')
     roleChoices.value = rowsFrom(payload, 'roles').map((role) => {
-      const capabilityRows = role.capabilities
-      const capabilities = Array.isArray(capabilityRows) ? capabilityRows : []
-      const parameters = new Map<string, string>()
-      let parameterError = !Array.isArray(capabilityRows)
-        ? '角色权限目录格式无法识别，已阻止分配。'
-        : ''
-      for (const value of capabilities) {
-        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-          parameterError = '角色权限目录格式无法识别，已阻止分配。'
-          continue
-        }
-        const grant = value as Record<string, unknown>
-        if (grant.anchor_mode === 'FIXED') continue
-        if (grant.anchor_mode !== 'BINDING') {
-          parameterError = '角色权限目录缺少有效范围模式，已阻止分配。'
-          continue
-        }
-        const key = typeof grant.anchor_key === 'string' ? grant.anchor_key.trim() : ''
-        const anchorType = typeof grant.anchor_type === 'string' ? grant.anchor_type : ''
-        if (key === '' || !['ORG_UNIT', 'ORG_SUBTREE', 'CASE', 'PAYROLL_RUN'].includes(anchorType)) {
-          parameterError = '无法识别的角色绑定范围，已阻止分配。'
-          continue
-        }
-        const previousType = parameters.get(key)
-        if (previousType !== undefined && previousType !== anchorType) {
-          parameterError = '角色目录存在冲突的绑定参数，已阻止分配。'
-          continue
-        }
-        parameters.set(key, anchorType)
-      }
-      const bindingParameters = [...parameters.entries()].map(([key, anchor_type]) => ({ key, anchor_type }))
+      const status = rowText(role, 'status', 'ACTIVE')
+      const actions = isRecord(role.actions) ? role.actions : {}
+      const safety = isRecord(role.last_superadmin_safe) ? role.last_superadmin_safe : {}
+      const assignable = status === 'ACTIVE'
+        && actions.assign_users !== false
+        && safety.can_assign_users !== false
+      const unassignableReason = status !== 'ACTIVE'
+        ? '角色已停用或未发布'
+        : (actions.assign_users === false || safety.can_assign_users === false)
+          ? '受保护角色，不能分配'
+          : undefined
+      const rawScope = isRecord(role.scope) ? role.scope : undefined
+
       return {
         code: rowText(role, 'code', ''),
         name: rowText(role, 'name', rowText(role, 'code', '')),
+        status: status as RoleChoice['status'],
+        assignable,
+        ...(unassignableReason !== undefined ? { unassignable_reason: unassignableReason } : {}),
+        ...(rawScope !== undefined ? { scope: rawScope as RoleChoice['scope'] } : {}),
         is_template: role.is_template === true,
         page_count: typeof role.page_count === 'number' ? role.page_count : undefined,
-        parameters: bindingParameters,
-        assigned_case_parameter: parameters.get('case') === 'CASE' && role.assigned_case_parameter === 'case' ? 'case' : undefined,
-        anchor_types: [...new Set(bindingParameters.map((parameter) => parameter.anchor_type))],
-        parameter_error: parameterError,
       }
     })
   } catch (reason) {

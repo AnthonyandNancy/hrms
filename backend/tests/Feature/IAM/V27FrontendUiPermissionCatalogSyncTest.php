@@ -19,11 +19,13 @@ use App\Shared\Exceptions\ConflictException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsRootOrgUnit;
 
     public function test_sync_materializes_a_directory_entry_candidate_for_each_published_directory(): void
     {
@@ -253,7 +255,9 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
     public function test_install_presets_grant_all_ui_operations_to_super_admin_and_explicit_sets_to_ordinary_roles(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic preset UI baseline'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $compiled = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
@@ -324,6 +328,7 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
     public function test_seed_role_presets_repairs_a_partial_super_admin_ui_baseline_without_duplicates(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic partial super-admin baseline'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $first = RoleUiPermission::query()
@@ -335,6 +340,7 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
         $first->delete();
         $this->assertSame($expectedCount - 1, RoleUiPermission::query()->where('role_code', 'SUPER_ADMIN')->count());
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $this->assertSame($expectedCount, RoleUiPermission::query()->where('role_code', 'SUPER_ADMIN')->count());
@@ -354,6 +360,7 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
             ->sole();
         $definition->forceFill(['state' => 'RETIRED'])->save();
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $this->assertDatabaseMissing('role_ui_permissions', [
@@ -376,6 +383,7 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
 
         try {
             try {
+                $this->seedRootOrgUnit();
                 $this->artisan('iam:seed-role-presets')->assertExitCode(1);
                 $this->fail('Role preset seeding should not run while the shared catalog lock is held.');
             } catch (ConflictException $exception) {

@@ -11,6 +11,7 @@ use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
 use App\Shared\Authorization\Authorizer;
+use App\Shared\Authorization\Contracts\CaseMembershipDirectory;
 use App\Shared\Time\Clock;
 use App\Shared\Time\FrozenClock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,6 +20,9 @@ use Tests\TestCase;
 abstract class PeopleTestCase extends TestCase
 {
     use RefreshDatabase;
+
+    /** Synthetic HR approver role used by workflow fixtures. */
+    public const CASE_APPROVER_ROLE = 'HR_ADMIN';
 
     protected FrozenClock $clock;
 
@@ -71,22 +75,25 @@ abstract class PeopleTestCase extends TestCase
 
     protected function assignCaseApprover(int $userId, string $validTo = '9999-12-31 00:00:00'): void
     {
-        Role::query()->firstOrCreate(
-            ['code' => AssignedCaseAuthority::ROLE],
-            ['name' => 'Synthetic HR approver', 'purpose' => 'Workflow approval fixture', 'status' => 'ACTIVE'],
+        $user = User::query()->findOrFail($userId);
+
+        // DYNAMIC scope is a role property: the declaration alone authorizes
+        // the feature, and concrete cases come from membership.
+        $role = Role::query()->firstOrCreate(
+            ['code' => self::CASE_APPROVER_ROLE],
+            ['name' => 'Synthetic HR approver', 'kind' => 'NORMAL', 'purpose' => 'Workflow approval fixture', 'status' => 'ACTIVE'],
         );
         RoleCapability::query()->firstOrCreate([
-            'role_code' => AssignedCaseAuthority::ROLE,
+            'role_code' => (string) $role->code,
             'capability_code' => AssignedCaseAuthority::CAPABILITY,
             'anchor_type' => 'CASE',
-            'anchor_mode' => 'BINDING',
-            'anchor_key' => AssignedCaseAuthority::PARAMETER,
+            'anchor_mode' => 'DYNAMIC',
+            'anchor_key' => AssignedCaseAuthority::ANCHOR_KEY,
             'anchor_id' => null,
             'field_profile' => 'P1_INTERNAL',
         ]);
-        $user = User::query()->findOrFail($userId);
-        $binding = UserRole::query()->firstOrCreate(
-            ['user_id' => $userId, 'role_code' => AssignedCaseAuthority::ROLE, 'valid_from' => '2026-01-01 00:00:00'],
+        UserRole::query()->firstOrCreate(
+            ['user_id' => $userId, 'role_code' => (string) $role->code, 'valid_from' => '2026-01-01 00:00:00'],
             [
                 'valid_to' => $validTo,
                 'reason' => 'Synthetic test approval assignment',
@@ -94,12 +101,14 @@ abstract class PeopleTestCase extends TestCase
                 'created_at' => $this->clock->now(),
             ],
         );
-        $binding->anchors()->firstOrCreate([
-            'parameter_key' => AssignedCaseAuthority::PARAMETER,
-            'anchor_type' => 'CASE',
-            'anchor_id' => null,
-            'anchor_key' => AssignedCaseAuthority::ANCHOR_KEY,
-        ]);
+
+        // Preload case membership so the resolver expands this user's cases.
+        if ($this->app->bound(CaseMembershipDirectory::class)) {
+            /** @var \Tests\Fakes\FakeCaseMembershipDirectory $members */
+            $members = $this->app->make(CaseMembershipDirectory::class);
+            $members->assignedApprovalCaseIdsByUser[$userId] ??= [];
+            $members->casesByUser[$userId] ??= [];
+        }
     }
 
     protected function contextWithMode(string $mode): \App\Modules\Platform\Contracts\ImportContext

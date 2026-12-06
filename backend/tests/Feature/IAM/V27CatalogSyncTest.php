@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AuthenticatesRequests;
 use Tests\Support\SeedsCapabilityStates;
+use Tests\Support\SeedsRootOrgUnit;
 use Tests\TestCase;
 
 final class V27CatalogSyncTest extends TestCase
@@ -36,6 +37,7 @@ final class V27CatalogSyncTest extends TestCase
     use AuthenticatesRequests;
     use RefreshDatabase;
     use SeedsCapabilityStates;
+    use SeedsRootOrgUnit;
 
     protected function setUp(): void
     {
@@ -1185,63 +1187,68 @@ final class V27CatalogSyncTest extends TestCase
         ]);
     }
 
-    public function test_template_role_anchor_placeholders_are_not_treated_as_security_reductions(): void
+    public function test_template_role_anchors_are_concrete_or_dynamic_and_never_placeholders(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'template baseline'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $user = User::factory()->create(['auth_version' => 1]);
         $this->currentUserRole($user, 'HR_SPECIALIST', 1);
 
-        $placeholder = RoleCapability::query()
+        $orgGrant = RoleCapability::query()
             ->where('role_code', 'HR_SPECIALIST')
             ->where('capability_code', 'people.employee.read')
             ->where('anchor_type', 'ORG_UNIT')
             ->sole();
-        $this->assertNull($placeholder->anchor_id);
-        $this->assertSame('BINDING', (string) $placeholder->anchor_mode);
-        $this->assertSame('org_unit', (string) $placeholder->anchor_key);
+        $this->assertNotNull($orgGrant->anchor_id);
+        $this->assertSame('FIXED', (string) $orgGrant->anchor_mode);
+        $this->assertSame((string) $orgGrant->anchor_id, (string) $orgGrant->anchor_key);
 
-        $this->artisan('iam:sync-catalog', ['--reason' => 'template placeholders remain valid'])
+        $caseGrant = RoleCapability::query()
+            ->where('role_code', 'HR_SPECIALIST')
+            ->where('capability_code', 'workflow.case.decide')
+            ->where('anchor_type', 'CASE')
+            ->sole();
+        $this->assertNull($caseGrant->anchor_id);
+        $this->assertSame('DYNAMIC', (string) $caseGrant->anchor_mode);
+        $this->assertSame('assigned_case', (string) $caseGrant->anchor_key);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'template anchors remain valid'])
             ->expectsOutputToContain('Catalog unchanged at version 1; no database writes were made.')
             ->assertExitCode(0);
         $this->assertSame(1, IamCatalogRevision::query()->count());
-
-        $placeholder->refresh();
-        $this->assertNull($placeholder->anchor_id);
-        $this->assertSame('BINDING', (string) $placeholder->anchor_mode);
-        $this->assertSame('org_unit', (string) $placeholder->anchor_key);
     }
 
-    public function test_binding_role_grant_survives_sync_without_reduction(): void
+    public function test_dynamic_role_grant_survives_sync_without_reduction(): void
     {
         $role = Role::query()->create([
-            'code' => 'BINDING_ROLE',
-            'name' => 'Synthetic binding role',
+            'code' => 'DYNAMIC_ROLE',
+            'name' => 'Synthetic dynamic role',
             'kind' => 'NORMAL',
             'status' => 'ACTIVE',
             'owner' => null,
-            'purpose' => 'Synthetic role proving parameterized anchor bindings.',
+            'purpose' => 'Synthetic role proving dynamic anchor declarations.',
             'expires_at' => null,
         ]);
         $grant = RoleCapability::query()->create([
             'role_code' => $role->code,
-            'capability_code' => 'people.employee.read',
-            'anchor_type' => 'ORG_UNIT',
-            'anchor_mode' => 'BINDING',
+            'capability_code' => 'workflow.case.decide',
+            'anchor_type' => 'CASE',
+            'anchor_mode' => 'DYNAMIC',
             'anchor_id' => null,
-            'anchor_key' => 'org_unit_id',
+            'anchor_key' => 'assigned_case',
             'field_profile' => FieldProfile::P1_INTERNAL->value,
         ]);
         $user = User::factory()->create(['auth_version' => 1]);
         $this->currentUserRole($user, $role->code, 1);
 
-        $this->artisan('iam:sync-catalog', ['--reason' => 'binding grant remains valid'])->assertExitCode(0);
+        $this->artisan('iam:sync-catalog', ['--reason' => 'dynamic grant remains valid'])->assertExitCode(0);
 
         $grant->refresh();
-        $this->assertSame('BINDING', (string) $grant->anchor_mode);
+        $this->assertSame('DYNAMIC', (string) $grant->anchor_mode);
         $this->assertNull($grant->anchor_id);
-        $this->assertSame('org_unit_id', (string) $grant->anchor_key);
+        $this->assertSame('assigned_case', (string) $grant->anchor_key);
         $this->assertSame(FieldProfile::P1_INTERNAL->value, (string) $grant->field_profile);
         $this->assertDatabaseMissing('audit_events', ['action' => 'iam.catalog.security_reduction']);
     }
@@ -1543,6 +1550,7 @@ final class V27CatalogSyncTest extends TestCase
             $this->assertSame((string) $menu['icon'], (string) $directory->icon_key);
         }
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
         $directoryCodes = IamPage::query()
             ->where('node_type', 'DIRECTORY')
@@ -1666,6 +1674,7 @@ final class V27CatalogSyncTest extends TestCase
         unset($oldResources['pages']['system-permissions']);
         $this->bindRegisteredResources($oldResources);
         $this->artisan('iam:sync-catalog', ['--reason' => 'system admin repair baseline'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
         $this->assertDatabaseMissing('iam_pages', ['page_code' => 'system-permissions']);
 
@@ -1692,6 +1701,7 @@ final class V27CatalogSyncTest extends TestCase
             'role_code' => 'SYSTEM_ADMIN',
             'page_code' => 'system-permissions',
         ]);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
         $this->assertDatabaseMissing('role_pages', [
             'role_code' => 'SYSTEM_ADMIN',
@@ -1774,6 +1784,7 @@ final class V27CatalogSyncTest extends TestCase
             ->pluck('page_code')
             ->map(static fn (mixed $code): string => (string) $code)
             ->all();
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $this->assertDatabaseHas('role_pages', [
@@ -1851,6 +1862,7 @@ final class V27CatalogSyncTest extends TestCase
             ->count();
         $rolePagesAfterRepair = $pageCodesAfter;
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $roleAfterSecondRun = $role->fresh();
@@ -1871,6 +1883,7 @@ final class V27CatalogSyncTest extends TestCase
     public function test_seed_role_presets_does_not_repair_system_admin_when_target_page_is_not_active(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'inactive target repair guard'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $role = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
@@ -1883,6 +1896,7 @@ final class V27CatalogSyncTest extends TestCase
         $roleVersion = (int) $role->version;
         $auditCount = AuditEvent::query()->count();
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $this->assertDatabaseMissing('role_pages', [
@@ -1897,6 +1911,7 @@ final class V27CatalogSyncTest extends TestCase
     public function test_seed_role_presets_does_not_repair_a_suspended_system_admin(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'suspended role repair guard'])->assertExitCode(0);
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $role = Role::query()->whereKey('SYSTEM_ADMIN')->sole();
@@ -1908,6 +1923,7 @@ final class V27CatalogSyncTest extends TestCase
         $roleVersion = (int) $role->version;
         $auditCount = AuditEvent::query()->count();
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')->assertExitCode(0);
 
         $this->assertDatabaseMissing('role_pages', [
@@ -1923,6 +1939,7 @@ final class V27CatalogSyncTest extends TestCase
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'seed baseline'])->assertExitCode(0);
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')
             ->expectsOutputToContain('Role presets seeded: created=')
             ->assertExitCode(0);
@@ -2010,6 +2027,7 @@ final class V27CatalogSyncTest extends TestCase
             'created_at' => now(),
         ]);
 
+        $this->seedRootOrgUnit();
         $this->artisan('iam:seed-role-presets')
             ->expectsOutputToContain('skipped')
             ->assertExitCode(0);

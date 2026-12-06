@@ -9,7 +9,6 @@ use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
 use App\Modules\IAM\Models\User;
 use App\Modules\IAM\Models\UserRole;
-use App\Modules\IAM\Models\UserRoleAnchor;
 use App\Modules\IAM\Services\AuthorizationMaterializer;
 use App\Shared\Authorization\AnchorType;
 use App\Shared\Authorization\FieldProfile;
@@ -98,62 +97,6 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
         $this->assertSame([10, 11], $rows->pluck('anchor_id')->map(static fn (mixed $id): int => (int) $id)->all());
         $this->assertSame([(string) $userRole->binding_key, (string) $userRole->binding_key], $rows->pluck('source_binding_key')->all());
         $this->assertSame(['ROLE_'.$role->code, 'ROLE_'.$role->code], $rows->pluck('purpose_code')->all());
-    }
-
-    public function test_binding_anchors_are_expanded_from_user_role_anchors_and_intersect_validity(): void
-    {
-        [$user, $role, $userRole] = $this->userWithRole('BINDING_ROLE', expiresAt: '2027-10-15 00:00:00');
-        $this->grantRoleCapability(
-            $role->code,
-            'workflow.case.decide',
-            AnchorType::CASE,
-            FieldProfile::P1_INTERNAL,
-            null,
-            'BINDING',
-            'case',
-        );
-        $this->grantRoleCapability(
-            $role->code,
-            'payroll.run.read',
-            AnchorType::PAYROLL_RUN,
-            FieldProfile::P2_SENSITIVE,
-            null,
-            'BINDING',
-            'payroll_run',
-        );
-        UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'case',
-            'anchor_type' => AnchorType::CASE->value,
-            'anchor_id' => 60,
-            'anchor_key' => '60',
-            'created_at' => $this->clock->now(),
-        ]);
-        UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'payroll_run',
-            'anchor_type' => AnchorType::PAYROLL_RUN->value,
-            'anchor_id' => 70,
-            'anchor_key' => '70',
-            'created_at' => $this->clock->now(),
-        ]);
-
-        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.binding');
-
-        $this->assertSame(2, $rebuilt);
-        $rows = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', 2)
-            ->where('source_type', 'ROLE')
-            ->orderBy('capability_code')
-            ->get();
-
-        $this->assertCount(2, $rows);
-        $this->assertSame([AnchorType::PAYROLL_RUN->value, AnchorType::CASE->value], $rows->pluck('anchor_type')->all());
-        $this->assertSame([70, 60], $rows->pluck('anchor_id')->map(static fn (mixed $id): int => (int) $id)->all());
-        $this->assertSame([(string) $userRole->binding_key, (string) $userRole->binding_key], $rows->pluck('source_binding_key')->all());
-        $this->assertSame('2027-10-15 00:00:00', $rows->first()->valid_to->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-01-01 00:00:00', $rows->first()->valid_from->format('Y-m-d H:i:s'));
     }
 
     public function test_same_capability_from_two_roles_keeps_both_sources_until_one_role_is_removed(): void
@@ -394,126 +337,22 @@ final class V27AuthorizationMaterializerTest extends AuthorizationTestSupport
             ->count());
     }
 
-    public function test_fixed_and_binding_grants_at_the_same_anchor_insert_once_with_the_strongest_profile(): void
-    {
-        [$user, $role, $userRole] = $this->userWithRole('FIXED_BINDING_OVERLAP');
-        $this->grantRoleCapability(
-            $role->code,
-            'people.employee.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P1_INTERNAL,
-            10,
-        );
-        $this->grantRoleCapability(
-            $role->code,
-            'people.employee.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P2_SENSITIVE,
-            null,
-            'BINDING',
-            'org_unit',
-        );
-        UserRoleAnchor::query()->create([
-            'user_role_id' => (int) $userRole->id,
-            'parameter_key' => 'org_unit',
-            'anchor_type' => AnchorType::ORG_UNIT->value,
-            'anchor_id' => 10,
-            'anchor_key' => '10',
-            'created_at' => $this->clock->now(),
-        ]);
-
-        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.fixed-binding-overlap');
-
-        $this->assertSame(1, $rebuilt);
-        $rows = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', 2)
-            ->where('source_type', 'ROLE')
-            ->get();
-        $this->assertCount(1, $rows);
-        $this->assertSame(FieldProfile::P2_SENSITIVE->value, (string) $rows->first()->field_profile);
-        $this->assertSame(10, (int) $rows->first()->anchor_id);
-        $audit = \App\Modules\Platform\Models\AuditEvent::query()
-            ->where('action', 'authorization.role.materialized')
-            ->where('aggregate_id', (string) $user->id)
-            ->sole();
-        $this->assertSame(1, (int) ($audit->metadata_json['deduplicated_count'] ?? -1));
-    }
-
-    public function test_two_binding_parameters_at_the_same_anchor_insert_once_with_the_strongest_profile(): void
-    {
-        [$user, $role, $userRole] = $this->userWithRole('TWO_BINDING_OVERLAP');
-        $this->grantRoleCapability(
-            $role->code,
-            'people.employee.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P1_INTERNAL,
-            null,
-            'BINDING',
-            'org_unit',
-        );
-        $this->grantRoleCapability(
-            $role->code,
-            'people.employee.read',
-            AnchorType::ORG_UNIT,
-            FieldProfile::P3_RESTRICTED,
-            null,
-            'BINDING',
-            'org_unit_secondary',
-        );
-        foreach (['org_unit', 'org_unit_secondary'] as $parameterKey) {
-            UserRoleAnchor::query()->create([
-                'user_role_id' => (int) $userRole->id,
-                'parameter_key' => $parameterKey,
-                'anchor_type' => AnchorType::ORG_UNIT->value,
-                'anchor_id' => 10,
-                'anchor_key' => '10',
-                'created_at' => $this->clock->now(),
-            ]);
-        }
-
-        $rebuilt = app(AuthorizationMaterializer::class)->rebuildForUser($user->fresh(), 'test.two-binding-overlap');
-
-        $this->assertSame(1, $rebuilt);
-        $rows = AuthorityBinding::query()
-            ->where('principal_id', (int) $user->id)
-            ->where('auth_version', 2)
-            ->where('source_type', 'ROLE')
-            ->get();
-        $this->assertCount(1, $rows);
-        $this->assertSame(FieldProfile::P3_RESTRICTED->value, (string) $rows->first()->field_profile);
-        $this->assertSame(10, (int) $rows->first()->anchor_id);
-    }
-
     public function test_materializer_and_direct_snapshot_produce_identical_role_authority(): void
     {
         $role = $this->createRole('SHARED_PLANNER_ROLE');
         $this->grantRoleCapability($role->code, 'people.employee.read', AnchorType::COMPANY);
         $this->grantRoleCapability(
             $role->code,
-            'workflow.case.decide',
-            AnchorType::CASE,
+            'payroll.run.read',
+            AnchorType::PAYROLL_RUN,
             FieldProfile::P2_SENSITIVE,
-            null,
-            'BINDING',
-            'case',
+            70,
         );
 
         $materializedUser = User::factory()->create(['auth_version' => 1]);
         $replayedUser = User::factory()->create(['auth_version' => 1]);
         $materializedRole = $this->assignRole($materializedUser, $role);
         $replayedRole = $this->assignRole($replayedUser, $role);
-
-        foreach ([$materializedRole, $replayedRole] as $userRole) {
-            UserRoleAnchor::query()->create([
-                'user_role_id' => (int) $userRole->id,
-                'parameter_key' => 'case',
-                'anchor_type' => AnchorType::CASE->value,
-                'anchor_id' => 60,
-                'anchor_key' => '60',
-                'created_at' => $this->clock->now(),
-            ]);
-        }
 
         app(AuthorizationMaterializer::class)->rebuildForUser($materializedUser->fresh(), 'test.planner.materializer');
         app(\App\Shared\Authorization\AuthorizationSnapshot::class)->replay($replayedUser->fresh(), 'test.planner.snapshot');
