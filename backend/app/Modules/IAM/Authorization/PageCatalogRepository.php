@@ -301,6 +301,7 @@ final class PageCatalogRepository
                     $items[$permissionKey] = [
                         'permission_key' => $permissionKey,
                         'label' => (string) ($permission->label_zh_override ?? $permission->label_zh),
+                        'kind' => (string) $definition['kind'],
                         'responsibility' => (string) ($permission->responsibility_zh_override ?? $permission->responsibility_zh),
                         'sort_order' => (int) ($permission->sort_order_override ?? $permission->sort_order),
                         'configured' => false,

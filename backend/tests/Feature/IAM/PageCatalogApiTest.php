@@ -65,6 +65,29 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
         $employee = collect($data['ui_nodes'])->firstWhere('page_code', 'hr-employees');
         $this->assertNotEmpty($employee['ui_permissions']);
         $this->assertContains('people.employee', array_column($employee['ui_permissions'], 'permission_key'));
+
+        $permission = collect($employee['ui_permissions'])->firstWhere('permission_key', 'people.employee');
+        $this->assertSame([
+            'permission_key',
+            'label',
+            'kind',
+            'responsibility',
+            'sort_order',
+            'configured',
+            'grantable',
+            'operations',
+        ], array_keys($permission));
+
+        $operation = collect($permission['operations'])->firstWhere('operation_key', 'read');
+        $this->assertSame([
+            'operation_key',
+            'label',
+            'configured',
+            'publication_state',
+            'grantable',
+        ], array_keys($operation));
+        $this->assertSame('ACTIVE', $operation['publication_state']);
+        $this->assertTrue($operation['grantable']);
     }
 
     public function test_catalog_returns_published_directory_hierarchy(): void

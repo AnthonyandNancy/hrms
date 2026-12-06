@@ -8283,6 +8283,8 @@ export interface components {
             data: {
                 /** @constant */
                 read_only: true;
+                /** @description Published page and directory nodes with selectable UI permission candidates. */
+                ui_nodes: components["schemas"]["PageCatalogUiNode"][];
                 catalog_version: number;
                 directories: {
                     page_code: string;
@@ -8309,6 +8311,45 @@ export interface components {
                 };
             };
             request_id: string;
+        };
+        PageCatalogUiNode: {
+            page_code: string;
+            /** @enum {string} */
+            node_type: "DIRECTORY" | "PAGE" | "DETAIL" | "SYSTEM";
+            parent_code: string | null;
+            detail_of: string | null;
+            logical_menu_code: string | null;
+            name_zh: string;
+            sort_order: number;
+            menu_visible: boolean;
+            /** @enum {string} */
+            effective_state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            grantable_page: boolean;
+            ui_permissions: components["schemas"]["PageCatalogUiPermission"][];
+            entry_permission: components["schemas"]["PageCatalogUiOperationRef"] | null;
+        };
+        PageCatalogUiPermission: {
+            permission_key: string;
+            label: string;
+            /** @enum {string} */
+            kind: "RESOURCE" | "TAB" | "SECTION" | "DIRECTORY";
+            responsibility: string;
+            sort_order: number;
+            configured: boolean;
+            grantable: boolean;
+            operations: components["schemas"]["PageCatalogUiOperation"][];
+        };
+        PageCatalogUiOperation: {
+            operation_key: string;
+            label: string;
+            configured: boolean;
+            /** @enum {string} */
+            publication_state: "DRAFT" | "ACTIVE" | "DISABLED" | "RETIRED";
+            grantable: boolean;
+        };
+        PageCatalogUiOperationRef: {
+            permission_key: string;
+            operation_key: string;
         };
         PageAdminImpact: {
             role_count: number;

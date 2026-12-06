@@ -2245,9 +2245,14 @@ components:
         message: { type: string }
         data:
           type: object
-          required: [pages, directories, assignable_page_codes, read_only, catalog_version]
+          required: [pages, directories, ui_nodes, assignable_page_codes, read_only, catalog_version]
           properties:
             read_only: { type: boolean, const: true }
+            ui_nodes:
+              type: array
+              description: Published page and directory nodes with selectable UI permission candidates.
+              items:
+                $ref: '#/components/schemas/PageCatalogUiNode'
             catalog_version: { type: integer, minimum: 0 }
             directories:
               type: array
@@ -2288,6 +2293,62 @@ components:
                   type: object
                   additionalProperties: true
         request_id: { type: string }
+    PageCatalogUiNode:
+      type: object
+      additionalProperties: false
+      required: [page_code, node_type, parent_code, detail_of, logical_menu_code, name_zh, sort_order, menu_visible, effective_state, grantable_page, ui_permissions, entry_permission]
+      properties:
+        page_code: { type: string }
+        node_type: { type: string, enum: [DIRECTORY, PAGE, DETAIL, SYSTEM] }
+        parent_code: { type: [string, 'null'] }
+        detail_of: { type: [string, 'null'] }
+        logical_menu_code: { type: [string, 'null'] }
+        name_zh: { type: string }
+        sort_order: { type: integer }
+        menu_visible: { type: boolean }
+        effective_state: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        grantable_page: { type: boolean }
+        ui_permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageCatalogUiPermission'
+        entry_permission:
+          oneOf:
+            - $ref: '#/components/schemas/PageCatalogUiOperationRef'
+            - type: 'null'
+    PageCatalogUiPermission:
+      type: object
+      additionalProperties: false
+      required: [permission_key, label, kind, responsibility, sort_order, configured, grantable, operations]
+      properties:
+        permission_key: { type: string }
+        label: { type: string }
+        kind: { type: string, enum: [RESOURCE, TAB, SECTION, DIRECTORY] }
+        responsibility: { type: string }
+        sort_order: { type: integer }
+        configured: { type: boolean }
+        grantable: { type: boolean }
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageCatalogUiOperation'
+    PageCatalogUiOperation:
+      type: object
+      additionalProperties: false
+      required: [operation_key, label, configured, publication_state, grantable]
+      properties:
+        operation_key: { type: string }
+        label: { type: string }
+        configured: { type: boolean }
+        publication_state: { type: string, enum: [DRAFT, ACTIVE, DISABLED, RETIRED] }
+        grantable: { type: boolean }
+    PageCatalogUiOperationRef:
+      type: object
+      additionalProperties: false
+      required: [permission_key, operation_key]
+      properties:
+        permission_key: { type: string }
+        operation_key: { type: string }
     Envelope:
       type: object
       required: [code, message, data, request_id]
