@@ -335,3 +335,48 @@ describe('role UI operation selection', () => {
     wrapper.unmount()
   })
 })
+
+describe('assignable role tree filtering', () => {
+  it('hides non-assignable pages and empty system directories before building the tree', async () => {
+    const uiNodes: RoleTreeUiNode[] = [
+      {
+        page_code: 'directory-people', node_type: 'DIRECTORY', name_zh: '人员', effective_state: 'ACTIVE', grantable_page: false,
+      },
+      {
+        page_code: 'directory-system', node_type: 'DIRECTORY', name_zh: '系统管理', effective_state: 'ACTIVE', grantable_page: false,
+      },
+      {
+        page_code: 'hr-employees', node_type: 'PAGE', parent_code: 'directory-people', name_zh: '员工列表', effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{
+          permission_key: 'people.employee', label: '员工档案', configured: true, grantable: true,
+          operations: [{ operation_key: 'read', label: '查看', publication_state: 'ACTIVE', grantable: true }],
+        }],
+      },
+      {
+        page_code: 'system-roles', node_type: 'PAGE', parent_code: 'directory-system', name_zh: '角色管理', effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{
+          permission_key: 'platform.system-roles', label: '角色管理', configured: true, grantable: true,
+          operations: [{ operation_key: 'read', label: '查看', publication_state: 'ACTIVE', grantable: true }],
+        }],
+      },
+    ]
+    const wrapper = mount(RoleUiPermissionTree, {
+      props: {
+        modelValue: [], pageCodes: [], explicitPageCodes: [], uiNodes,
+        assignablePageCodes: ['hr-employees'],
+      },
+      global: { plugins: [ElementPlus] },
+    })
+
+    expect(wrapper.find('[data-testid="role-ui-page-hr-employees"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="role-ui-page-system-roles"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="role-ui-directory-directory-people"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="role-ui-directory-directory-system"]').exists()).toBe(false)
+
+    await wrapper.find('input[data-testid="role-ui-tree-search"]').setValue('角色管理')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('角色管理')
+
+    wrapper.unmount()
+  })
+})

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
-import { expect, test, type Page, type Response, type TestInfo } from '@playwright/test'
+import { expect, test, type Locator, type Page, type Response, type TestInfo } from '@playwright/test'
 import { browserFetch, idempotency } from './support/sessionApi'
 
 test.use({ storageState: { cookies: [], origins: [] }, trace: 'off', screenshot: 'off' })
@@ -45,6 +45,11 @@ async function login(page: Page, username: string, password: string, mfaSecret?:
 
 async function scene(page: Page, testInfo: TestInfo, label: string): Promise<void> {
   await page.screenshot({ path: testInfo.outputPath(label + '.png'), animations: 'disabled', caret: 'hide' })
+}
+
+async function selectRole(page: Page, drawer: Locator, code: string): Promise<void> {
+  await drawer.getByTestId('role-select').click()
+  await page.locator('.el-select-dropdown__item').filter({ hasText: code }).click()
 }
 
 test('real role, page-operation and user-role closed loop', async ({ browser, baseURL }, testInfo) => {
@@ -98,7 +103,8 @@ test('real role, page-operation and user-role closed loop', async ({ browser, ba
     await row.getByTestId('assign-roles').click()
     const bindings = page.getByTestId('user-role-drawer')
     await expect(bindings).toBeVisible()
-    await bindings.getByTestId('role-add-V27_BROWSER_ROLE').click()
+    await expect(bindings).not.toContainText('业务范围')
+    await selectRole(page, bindings, 'V27_BROWSER_ROLE')
     await bindings.getByTestId('role-reason').fill('Synthetic browser role assignment success')
     const assignment = page.waitForResponse((entry) => new URL(entry.url()).pathname.endsWith('/role-bindings') && entry.request().method() === 'PUT', { timeout: 20_000 })
     await page.getByRole('button', { name: '保存', exact: true }).click()
@@ -138,7 +144,8 @@ test('real role, page-operation and user-role closed loop', async ({ browser, ba
     await sodRow.getByTestId('assign-roles').click()
     const sodDrawer = page.getByTestId('user-role-drawer')
     await expect(sodDrawer).toBeVisible()
-    await sodDrawer.getByTestId('role-add-SYSTEM_ADMIN').click()
+    await expect(sodDrawer).not.toContainText('业务范围')
+    await selectRole(page, sodDrawer, 'SYSTEM_ADMIN')
     await sodDrawer.getByTestId('role-reason').fill('Synthetic browser real SoD confirmation')
     const sodFirst = page.waitForResponse((entry) => new URL(entry.url()).pathname.endsWith('/role-bindings') && entry.request().method() === 'PUT', { timeout: 20_000 })
     await page.getByRole('button', { name: '保存', exact: true }).click()
@@ -162,7 +169,8 @@ test('real role, page-operation and user-role closed loop', async ({ browser, ba
     await toastRow.getByTestId('assign-roles').click()
     const toastDrawer = page.getByTestId('user-role-drawer')
     await expect(toastDrawer).toBeVisible()
-    await toastDrawer.getByTestId('role-add-V27_BROWSER_TOAST_ROLE').click()
+    await expect(toastDrawer).not.toContainText('业务范围')
+    await selectRole(page, toastDrawer, 'V27_BROWSER_TOAST_ROLE')
     await toastDrawer.getByTestId('role-reason').fill('Synthetic browser controlled Toast failure')
     const deletion = await browserFetch(page, 'DELETE', '/v1/roles/V27_BROWSER_TOAST_ROLE', undefined, idempotency('v27-browser-toast-role-delete'))
     expect(deletion.status, JSON.stringify(deletion.body)).toBe(200)

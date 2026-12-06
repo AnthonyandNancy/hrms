@@ -21,6 +21,7 @@ const props = defineProps<{
   pageLabels?: Record<string, string>
   pageGroups?: Record<string, string>
   uiNodes?: readonly RoleTreeUiNode[]
+  assignablePageCodes?: string[]
   disabled?: boolean
 }>()
 const emit = defineEmits<{
@@ -35,6 +36,31 @@ const has = (permissionKey: string, operation: string): boolean => selected.valu
 const operationLabel = (permissionKey: string, operation: string): string => UI_BUSINESS_PERMISSIONS.find((entry) => entry.key === permissionKey)?.operations.find((item) => item.key === operation)?.label ?? operation
 const pageLabel = (pageCode: string): string => props.pageLabels?.[pageCode] ?? UI_BUSINESS_PERMISSIONS.find((entry) => entry.pageCode === pageCode)?.label ?? pageCode
 const cascadeEnabled = computed(() => Array.isArray(props.uiNodes) && props.uiNodes.length > 0)
+const assignableUiNodes = computed<RoleTreeUiNode[]>(() => {
+  const nodes = props.uiNodes ?? []
+  if (!Array.isArray(props.assignablePageCodes)) return [...nodes]
+
+  const assignable = new Set(props.assignablePageCodes)
+  const byCode = new Map(nodes.map((node) => [node.page_code, node]))
+  const visible = new Set(nodes
+    .filter((node) => node.node_type !== 'DIRECTORY' && assignable.has(node.page_code))
+    .map((node) => node.page_code))
+
+  for (const pageCode of [...visible]) {
+    const page = byCode.get(pageCode)
+    let parentCode = page?.detail_of ?? page?.parent_code ?? null
+    const visited = new Set<string>()
+    while (parentCode && !visited.has(parentCode)) {
+      visited.add(parentCode)
+      const parent = byCode.get(parentCode)
+      if (!parent) break
+      if (parent.node_type === 'DIRECTORY') visible.add(parentCode)
+      parentCode = parent.parent_code ?? null
+    }
+  }
+
+  return nodes.filter((node) => visible.has(node.page_code))
+})
 
 const filtered = computed(() => {
   const term = query.value.trim().toLowerCase()
@@ -125,7 +151,7 @@ function fallbackUiNodes(): RoleTreeUiNode[] {
 }
 
 const syntheticDirectoryEntryPrefix = 'nav.directory.entry.'
-const roleTree = computed(() => buildRoleTree(cascadeEnabled.value ? (props.uiNodes ?? []) : fallbackUiNodes()))
+const roleTree = computed(() => buildRoleTree(cascadeEnabled.value ? assignableUiNodes.value : fallbackUiNodes()))
 function isSyntheticDirectoryEntry(node: RoleTreeNode): boolean {
   return node.kind === 'PERMISSION' && node.key.includes(syntheticDirectoryEntryPrefix)
 }

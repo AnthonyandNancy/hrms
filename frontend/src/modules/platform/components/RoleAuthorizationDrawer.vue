@@ -552,7 +552,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
           <section class="role-auth-drawer__panel" aria-label="页面业务权限">
             <h3>页面业务权限</h3>
             <p class="muted small">页面入口与页面内业务操作分别授权。目录只展示，不写为授权。</p>
-            <RoleUiPermissionTree :model-value="uiPermissions" :page-codes="displayPageCodes" :directories="uiDirectories" :page-labels="uiPageLabels" :page-groups="uiPageGroups" :ui-nodes="uiNodes" :explicit-page-codes="explicitlyGrantedPageCodes" :disabled="props.editable === false" @update:model-value="setUiPermissions" @update:page-codes="onUiPageCodes" @update:draft="setRoleTreeDraft" />
+            <RoleUiPermissionTree :model-value="uiPermissions" :page-codes="displayPageCodes" :directories="uiDirectories" :page-labels="uiPageLabels" :page-groups="uiPageGroups" :ui-nodes="uiNodes" :assignable-page-codes="assignablePageCodes" :explicit-page-codes="explicitlyGrantedPageCodes" :disabled="props.editable === false" @update:model-value="setUiPermissions" @update:page-codes="onUiPageCodes" @update:draft="setRoleTreeDraft" />
           </section>
           <section class="role-auth-drawer__panel" aria-label="页面范围与字段技术授权">
             <el-collapse v-model="technicalOpen">

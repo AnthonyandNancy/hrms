@@ -79,15 +79,16 @@ beforeEach(() => {
 })
 
 describe('V2.7 role assignment drawer', () => {
-  it('loads current and history bindings and shows the role-owned scope read-only', async () => {
+  it('loads current and history bindings without displaying business scope', async () => {
     const wrapper = mountDrawer()
     await flushPromises()
     expect(resourceGet).toHaveBeenCalledExactlyOnceWith('/v1/users/12/role-bindings')
     expect(wrapper.text()).toContain('合成员工')
     expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-history-row"]')).toHaveLength(1)
-    expect(wrapper.text()).toContain('业务范围由角色本身决定，分配时无需配置。')
-    expect(wrapper.text()).toContain('部门及子部门')
+    expect(wrapper.text()).not.toContain('业务范围')
+    expect(wrapper.text()).not.toContain('部门及子部门')
+    expect(wrapper.find('[data-testid^="binding-scope-summary-"]').exists()).toBe(false)
   })
 
   it('offers a multi-select of roles and never asks for business scope', async () => {
@@ -100,7 +101,7 @@ describe('V2.7 role assignment drawer', () => {
 
     await selectRole(wrapper, 'HR')
     expect(wrapper.findAll('[data-testid="role-binding-table"] tbody tr')).toHaveLength(1)
-    expect(wrapper.text()).toContain('部门及子部门')
+    expect(wrapper.text()).not.toContain('业务范围')
   })
 
   it('disables protected and inactive roles with a reason', async () => {
