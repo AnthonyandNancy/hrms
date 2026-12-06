@@ -94,6 +94,9 @@ export const UI_BUSINESS_PERMISSIONS: UiBusinessPermissionDefinition[] = [
   { key: 'platform.system-pages', pageCode: 'system-pages', kind: 'TAB', label: '页面管理', responsibility: '维护页面目录和发布状态', sortOrder: 200, operations: [
     { key: 'read', label: '查看页面' }, { key: 'create', label: '新增页面' }, { key: 'update', label: '编辑页面' }, { key: 'publish', label: '发布页面' }, { key: 'deactivate', label: '停用页面' },
   ] },
+  { key: 'platform.page-ui-permissions', pageCode: 'system-pages', kind: 'SECTION', label: '页面业务权限', responsibility: '维护页面注册的业务权限项和操作', sortOrder: 205, operations: [
+    { key: 'read', label: '查看业务权限' }, { key: 'create', label: '新增业务权限' }, { key: 'update', label: '编辑业务权限' }, { key: 'delete', label: '删除业务权限' },
+  ] },
   { key: 'platform.system-permissions', pageCode: 'system-permissions', kind: 'TAB', label: '权限管理', responsibility: '维护后端权限目录', sortOrder: 210, operations: [
     { key: 'read', label: '查看权限' }, { key: 'create', label: '新增权限' }, { key: 'update', label: '编辑权限' }, { key: 'delete', label: '删除权限草稿' }, { key: 'activate', label: '恢复权限' }, { key: 'deactivate', label: '停用权限' },
   ] },
@@ -132,6 +135,7 @@ export const UI_BUSINESS_CONSUMERS: Record<string, string[]> = {
   'frontend/src/modules/reporting/pages/NoticesPage.vue': ['platform.notice'],
   'frontend/src/modules/platform/pages/WorkflowCenterPage.vue': ['platform.workflow'],
   'frontend/src/modules/platform/pages/SystemPagePermissionWorkspace.vue': ['platform.system-pages'],
+  'frontend/src/modules/platform/pages/SystemPageUiPermissionsView.vue': ['platform.page-ui-permissions'],
   'frontend/src/modules/platform/pages/SystemPermissionsPage.vue': ['platform.system-permissions'],
   'frontend/src/modules/platform/pages/SystemRolesPage.vue': ['platform.system-roles'],
   'frontend/src/modules/platform/pages/SystemUsersPage.vue': ['platform.system-users'],

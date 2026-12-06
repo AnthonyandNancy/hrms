@@ -17,7 +17,7 @@ const HomeRoute = defineComponent({
  * coverage executable: a page can no longer exist without a route, capability,
  * menu metadata and an API declaration.
  */
-function registryRoute(page: PageSpec, nested = true): RouteRecordRaw {
+function registryRoute(page: PageSpec, nested = true, children: RouteRecordRaw[] = []): RouteRecordRaw {
   const loader = matureView(page.componentKey)
   // Numeric ids only. String.raw is required: a plain TS string would turn
   // \d into d and Vue Router would treat (d+) as a literal path segment.
@@ -30,6 +30,7 @@ function registryRoute(page: PageSpec, nested = true): RouteRecordRaw {
     name: page.name,
     component: loader ?? (() => import('@/components/ResourcePage.vue')),
     props: loader ? (page.path.includes(':id') ? true : false) : { page },
+    children,
     meta: {
       title: page.title ?? page.menu?.label ?? page.name,
       navKey: page.name,
@@ -47,8 +48,9 @@ const notFoundPage = PAGE_REGISTRY.find((page) => page.path === '/not-found')
 const shellPages = PAGE_REGISTRY.filter(
   (page) => page.path !== '/login' && page.path !== '/not-found',
 )
+const systemPagesEntry = PAGE_REGISTRY.find((page) => page.name === 'system-pages')
 
-if (loginPage === undefined || notFoundPage === undefined) {
+if (loginPage === undefined || notFoundPage === undefined || systemPagesEntry === undefined) {
   throw new Error('The base registry must declare /login and /not-found.')
 }
 
@@ -59,7 +61,24 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/AppShell.vue'),
     children: [
       { path: '', name: 'home', component: HomeRoute },
-      ...shellPages.map((page) => registryRoute(page)),
+      ...shellPages.map((page) => page.name === systemPagesEntry.name
+        ? registryRoute(page, true, [{
+            path: ':pageCode/permissions',
+            name: 'system-page-ui-permissions',
+            component: () => import('@/modules/platform/pages/SystemPageUiPermissionsView.vue'),
+            props: true,
+            meta: {
+              title: '页面业务权限',
+              navKey: systemPagesEntry.name,
+              pageCode: systemPagesEntry.name,
+              capability: systemPagesEntry.capability,
+              public: false,
+              menu: systemPagesEntry.menu,
+              registry: systemPagesEntry,
+              parentPageCode: systemPagesEntry.name,
+            },
+          }])
+        : registryRoute(page)),
     ],
   },
   registryRoute(notFoundPage, false),

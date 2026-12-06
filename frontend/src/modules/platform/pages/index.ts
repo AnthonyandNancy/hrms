@@ -7,6 +7,7 @@ export const PAGE_COMPONENTS = {
   'system/system-roles': () => import('./SystemRolesPage.vue'),
   'system/system-pages': () => import('./SystemPagePermissionWorkspace.vue'),
   'system/system-permissions': () => import('./SystemPermissionWorkspaceEntry.vue'),
+  'system/system-page-ui-permissions': () => import('./SystemPageUiPermissionsView.vue'),
   'workflow': () => import('./WorkflowCenterPage.vue'),
   'workflow/cases/by-id': () => import('../workflow/pages/WorkflowCaseDetailPage.vue'),
   'benefits': () => import('./BenefitsPage.vue'),

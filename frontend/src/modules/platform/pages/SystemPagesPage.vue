@@ -43,6 +43,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   'show-related-permissions': [page: RelatedPage | null]
+  'open-ui-permissions': [pageCode: string]
   'catalog-changed': []
 }>()
 
@@ -56,6 +57,7 @@ const canDelete = computed(() => session.canAction('system-pages', 'system.pages
 const canSync = computed(() => session.canAction('system-pages', 'system.pages.sync'))
 const canBindPermissions = computed(() => session.canAction('system-pages', 'system.pages.configure-permissions'))
 const canReadPermissions = computed(() => session.can('iam.permission.read'))
+const canReadUiPermissions = computed(() => session.uiCan('platform.page-ui-permissions', 'read'))
 
 const loading = ref(true)
 const loadError = ref<string | null>(null)
@@ -427,6 +429,10 @@ async function saveEdit(payload: Record<string, unknown>): Promise<void> {
 }
 
 function openPermissions(row: PageRow): void {
+  emit('open-ui-permissions', row.page_code)
+}
+
+function openTechnicalPermissions(row: PageRow): void {
   permissionPageCode.value = row.page_code
   permissionPageName.value = row.name_zh
   permissionOpen.value = true
@@ -748,13 +754,22 @@ onMounted(async () => {
               编辑
             </el-button>
             <el-button
+              v-if="canBindPermissions && canReadPermissions && canReadUiPermissions && row.type !== 'DIRECTORY'"
+              link
+              size="small"
+              :data-testid="`page-ui-permissions-${String(row.page_code ?? '')}`"
+              @click="openPermissions(row)"
+            >
+              更改权限
+            </el-button>
+            <el-button
               v-if="canBindPermissions && canReadPermissions && row.type !== 'DIRECTORY'"
               link
               size="small"
               :data-testid="`page-permissions-${String(row.page_code ?? '')}`"
-              @click="openPermissions(row)"
+              @click="openTechnicalPermissions(row)"
             >
-              业务权限
+              技术关系
             </el-button>
             <el-button
               v-if="canPublish && (row.state === 'DRAFT' || row.state === 'DISABLED')"
