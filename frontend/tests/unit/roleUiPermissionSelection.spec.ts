@@ -5,6 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSessionStore } from '@/stores/session'
 import RoleAuthorizationDrawer from '@/modules/platform/components/RoleAuthorizationDrawer.vue'
 import RoleUiPermissionTree from '@/modules/platform/components/RoleUiPermissionTree.vue'
+import {
+  applyRoleTreeChange,
+  buildRoleTree,
+  getRoleTreeCheckState,
+  type RoleTreeIndex,
+  type RoleTreeUiNode,
+} from '@/modules/platform/roleTreeSelection'
 
 const resource = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }))
 vi.mock('@/api/resourceClient', () => ({
@@ -58,6 +65,90 @@ async function mountDrawer() {
 }
 
 beforeEach(() => { vi.resetAllMocks(); mockGet(); resource.put.mockResolvedValue({ role: { version: 8 } }) })
+
+describe('role tree selection state', () => {
+  it('selects one operation and leaves its menu partially checked', () => {
+    const add = { kind: 'operation', permission_key: 'demo.menu1', operation_key: 'create' } as const
+    const edit = { kind: 'operation', permission_key: 'demo.menu1', operation_key: 'update' } as const
+    const page = { kind: 'page', page_code: 'demo-menu1' } as const
+    const index: RoleTreeIndex = new Map<string, readonly (typeof page | typeof add | typeof edit)[]>([
+      ['add', [add]],
+      ['menu-1', [page, add, edit]],
+    ])
+    const draft = applyRoleTreeChange({ pages: [], ui_permissions: [] }, { nodeKey: 'add', action: 'select' }, index)
+    expect(draft).toEqual({ pages: [], ui_permissions: [{ permission_key: 'demo.menu1', operations: ['create'] }] })
+    expect(getRoleTreeCheckState(draft, [page, add, edit])).toBe('mixed')
+    expect(getRoleTreeCheckState(draft, [edit])).toBe('unchecked')
+  })
+})
+
+describe('role tree publication projection', () => {
+  it('builds directory, page, operation and detail targets with one directory entry pair per branch', () => {
+    const nodes: RoleTreeUiNode[] = [
+      {
+        page_code: 'directory-1', node_type: 'DIRECTORY', name_zh: '目录一', parent_code: null,
+        effective_state: 'ACTIVE', grantable_page: false,
+        entry_permission: { permission_key: 'nav.directory.entry.directory-1', operation_key: 'read' },
+      },
+      {
+        page_code: 'menu-1', node_type: 'PAGE', name_zh: '菜单一', parent_code: 'directory-1',
+        effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{ permission_key: 'demo.menu1', grantable: true, configured: true, operations: [
+          { permission_key: 'demo.menu1', operation_key: 'create', publication_state: 'ACTIVE', grantable: true },
+          { permission_key: 'demo.menu1', operation_key: 'update', publication_state: 'ACTIVE', grantable: true },
+        ] }],
+      },
+      {
+        page_code: 'menu-1-detail', node_type: 'DETAIL', name_zh: '菜单一详情', parent_code: 'directory-1', detail_of: 'menu-1',
+        effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{ permission_key: 'demo.menu1.detail', grantable: true, configured: true, operations: [
+          { permission_key: 'demo.menu1.detail', operation_key: 'read', publication_state: 'ACTIVE', grantable: true },
+        ] }],
+      },
+    ]
+    const built = buildRoleTree(nodes)
+    const directory = built.byKey.get('directory:directory-1')
+    const menu = built.byKey.get('page:menu-1')
+    const detail = built.byKey.get('page:menu-1-detail')
+    expect(directory?.children.map((child) => child.key)).toEqual(expect.arrayContaining(['page:menu-1']))
+    expect(menu?.children.map((child) => child.key)).toEqual(expect.arrayContaining([
+      'permission:menu-1:demo.menu1',
+    ]))
+    expect(detail?.detail_of).toBe('menu-1')
+    const branchTargets = built.index.get('directory:directory-1') ?? []
+    expect(branchTargets.filter((target) => target.kind === 'operation' && target.permission_key === 'nav.directory.entry.directory-1')).toHaveLength(1)
+    expect(branchTargets).toEqual(expect.arrayContaining([
+      { kind: 'page', page_code: 'menu-1' },
+      { kind: 'page', page_code: 'menu-1-detail' },
+      { kind: 'operation', permission_key: 'demo.menu1', operation_key: 'create' },
+    ]))
+  })
+
+  it('keeps paused selections visible but excludes them from new branch grants', () => {
+    const nodes: RoleTreeUiNode[] = [{
+      page_code: 'paused-page', node_type: 'PAGE', name_zh: '暂停页面', effective_state: 'DISABLED', grantable_page: false,
+      ui_permissions: [{ permission_key: 'demo.paused', operations: [{ permission_key: 'demo.paused', operation_key: 'read', publication_state: 'DISABLED', grantable: false }] }],
+    }]
+    const built = buildRoleTree(nodes)
+    const key = 'page:paused-page'
+    const draft = applyRoleTreeChange({ pages: [], ui_permissions: [] }, { nodeKey: key, action: 'select' }, built.index)
+    expect(draft).toEqual({ pages: [], ui_permissions: [] })
+    expect(getRoleTreeCheckState({ pages: ['paused-page'], ui_permissions: [{ permission_key: 'demo.paused', operations: ['read'] }] }, built.index.get(key) ?? [])).toBe('disabled')
+  })
+
+  it('clears a full branch from the complete index even when presentation is filtered', () => {
+    const index: RoleTreeIndex = new Map([
+      ['directory:one', [
+        { kind: 'page', page_code: 'one' },
+        { kind: 'operation', permission_key: 'demo.one', operation_key: 'create' },
+        { kind: 'operation', permission_key: 'demo.one', operation_key: 'update' },
+      ]],
+    ])
+    expect(applyRoleTreeChange({ pages: ['one', 'two'], ui_permissions: [{ permission_key: 'demo.one', operations: ['create', 'update'] }, { permission_key: 'demo.two', operations: ['read'] }] }, { nodeKey: 'directory:one', action: 'clear' }, index)).toEqual({
+      pages: ['two'], ui_permissions: [{ permission_key: 'demo.two', operations: ['read'] }],
+    })
+  })
+})
 
 describe('role UI operation selection', () => {
   it('renders the directory to page to permission to operation hierarchy without raw page codes', async () => {
