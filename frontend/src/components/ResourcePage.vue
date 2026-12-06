@@ -199,7 +199,6 @@ onMounted(load)
   <div class="page resource-page" :data-page="props.page.name">
     <header class="page-header">
       <div class="page-header__copy">
-        <p class="page-header__breadcrumb">{{ props.page.menu?.group ?? '工作台' }}</p>
         <h1 class="page-header__title">{{ pageTitle }}</h1>
         <p class="page-header__description">{{ pageDescription }}</p>
       </div>

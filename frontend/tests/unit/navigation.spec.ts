@@ -248,6 +248,19 @@ describe('expandable navigation affordance', () => {
       expect(resolved.meta.navKey, page.path).toBe(page.name)
     }
   })
+
+  it('exposes stable breadcrumb metadata for every protected route', () => {
+    for (const page of PAGE_REGISTRY) {
+      const resolved = router.resolve(page.path.replace(/:id/g, '1'))
+
+      if (page.capability !== 'public') {
+        expect(resolved.meta.pageCode, page.path).toBe(page.name)
+      }
+      if (page.kind === 'detail') {
+        expect(resolved.meta.detailOf, page.path).toBe(page.detailOf)
+      }
+    }
+  })
 })
 
 describe('menu-only navigation model', () => {

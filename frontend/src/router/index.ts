@@ -39,6 +39,7 @@ function registryRoute(page: PageSpec, nested = true, children: RouteRecordRaw[]
       public: page.capability === 'public',
       menu: page.menu,
       registry: page,
+      detailOf: page.detailOf,
     },
   } as RouteRecordRaw
 }

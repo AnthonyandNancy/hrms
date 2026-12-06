@@ -693,7 +693,6 @@ onMounted(async () => {
     <div class="page attendance-workspace" data-page="attendance">
       <header class="page-header">
         <div class="page-header__copy">
-          <p class="page-header__breadcrumb">假勤与薪酬 · 考勤打卡</p>
           <h1 class="page-header__title">考勤工作台</h1>
           <p class="page-header__description">
             考勤明细与管理动作收敛在同一个角色化工作区；日期、范围、关账状态和计算结果均由服务端判定。

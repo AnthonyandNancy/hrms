@@ -7,7 +7,6 @@ const props = withDefaults(
   defineProps<{
     title: string
     description?: string
-    breadcrumb?: string[]
     state?: PageShellState
     stateTitle?: string
     stateDescription?: string
@@ -17,7 +16,6 @@ const props = withDefaults(
   }>(),
   {
     description: undefined,
-    breadcrumb: () => [],
     state: 'ready',
     stateTitle: undefined,
     stateDescription: undefined,
@@ -59,12 +57,6 @@ const stateCopy = computed(() => {
   <section class="page-shell" :aria-busy="props.state === 'loading' ? 'true' : undefined">
     <header class="page-shell__header">
       <div class="page-shell__copy">
-        <nav v-if="props.breadcrumb.length > 0" class="page-shell__breadcrumb" aria-label="面包屑">
-          <span v-for="(part, index) in props.breadcrumb" :key="`${part}-${index}`">
-            <span v-if="index > 0" class="page-shell__breadcrumb-separator" aria-hidden="true">/</span>
-            {{ part }}
-          </span>
-        </nav>
         <h1 class="page-shell__title">{{ props.title }}</h1>
         <p v-if="props.description" class="page-shell__description">{{ props.description }}</p>
       </div>
@@ -131,17 +123,6 @@ const stateCopy = computed(() => {
 
 .page-shell__copy {
   min-width: 0;
-}
-
-.page-shell__breadcrumb {
-  margin-bottom: var(--v25-space-1);
-  color: var(--v25-text-muted);
-  font-size: var(--v25-font-size-small);
-}
-
-.page-shell__breadcrumb-separator {
-  padding: 0 var(--v25-space-1);
-  color: var(--v25-border-strong);
 }
 
 .page-shell__title {

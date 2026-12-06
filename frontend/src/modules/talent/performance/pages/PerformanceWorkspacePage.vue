@@ -222,7 +222,6 @@ onMounted(() => {
     <div class="performance-workspace" data-page="performance-workspace">
       <header class="performance-workspace__header">
         <div>
-          <p class="performance-workspace__breadcrumb">人才 · 绩效考核</p>
           <h1 class="performance-workspace__title">绩效考核工作台</h1>
           <p class="performance-workspace__description">
             按周期查看参与人数、已提交评估与完成进度。进入周期详情可为直接下属评分；最终等级与结果发布由服务端计算和控制。
@@ -421,13 +420,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--v25-space-4);
-}
-
-.performance-workspace__breadcrumb {
-  margin: 0;
-  color: var(--v25-text-muted);
-  font-size: var(--v25-font-size-small);
-  letter-spacing: 0.08em;
 }
 
 .performance-workspace__title {

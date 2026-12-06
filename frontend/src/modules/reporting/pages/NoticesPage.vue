@@ -608,7 +608,6 @@ watch(
   <PageShell
     title="公告工作台"
     description="公告草稿、审批、发布、受众快照、阅读回执与可恢复回收站统一在此工作台完成。发布是独立动作，保存草稿不会通知任何人。"
-    :breadcrumb="['公告通知', '公告工作台']"
     :state="pageState"
     :partial-reason="partialReason"
     :request-id="errorRequestId"

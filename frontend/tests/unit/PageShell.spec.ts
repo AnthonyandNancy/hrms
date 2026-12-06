@@ -16,4 +16,13 @@ describe('PageShell', () => {
     expect(wrapper.get('.page-shell__body [data-testid="search"]').text()).toContain('搜索')
     expect(wrapper.get('.page-shell__body [data-testid="results"]').text()).toContain('结果')
   })
+
+  it('does not render page-local breadcrumbs', () => {
+    const wrapper = mount(PageShell, {
+      props: { title: '员工列表', breadcrumb: ['人事', '员工列表'] },
+    })
+
+    expect(wrapper.find('.page-shell__breadcrumb').exists()).toBe(false)
+    expect(wrapper.find('nav').exists()).toBe(false)
+  })
 })

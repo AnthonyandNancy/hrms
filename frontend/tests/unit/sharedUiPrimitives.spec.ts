@@ -514,7 +514,7 @@ describe('DataTable contract', () => {
 })
 
 describe('PageShell state contract', () => {
-  it('renders breadcrumb, partial warning and normal body without leaking API paths', () => {
+  it('does not own breadcrumbs, but keeps the partial warning and body without leaking API paths', () => {
     const wrapper = mount(PageShell, {
       global: { plugins: [ElementPlus] },
       props: {
@@ -527,7 +527,7 @@ describe('PageShell state contract', () => {
       slots: { default: '<p>body</p>' },
     })
 
-    expect(wrapper.get('.page-shell__breadcrumb').text()).toContain('劳动合同')
+    expect(wrapper.find('.page-shell__breadcrumb').exists()).toBe(false)
     expect(wrapper.text()).toContain('合同模板服务暂不可用')
     expect(wrapper.text()).not.toContain('/v1/')
     expect(wrapper.get('.page-shell__body').text()).toContain('body')

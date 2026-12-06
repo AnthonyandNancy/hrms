@@ -606,7 +606,6 @@ onMounted(() => {
     <header class="performance-detail__header">
       <div>
         <el-button text class="performance-detail__back" @click="backToWorkspace">← 返回绩效考核工作台</el-button>
-        <p class="performance-detail__breadcrumb">人才 · 绩效周期详情</p>
         <h1 class="performance-detail__title">
           <template v-if="cycle !== null">{{ cycle.name }}</template>
           <template v-else>绩效周期详情</template>
@@ -1092,13 +1091,6 @@ onMounted(() => {
   color: #1d4ed8;
   font-size: 12px;
   cursor: pointer;
-}
-
-.performance-detail__breadcrumb {
-  margin: 6px 0 0;
-  color: #64748b;
-  font-size: 11px;
-  letter-spacing: 0.08em;
 }
 
 .performance-detail__title {

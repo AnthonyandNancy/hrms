@@ -100,7 +100,6 @@ onMounted(() => {
   <div class="payroll-workspace" data-page="payroll-workspace">
       <header class="payroll-workspace__header">
         <div>
-          <p class="payroll-workspace__breadcrumb">薪酬 · 工资核算</p>
           <h1 class="payroll-workspace__title">薪资工作台</h1>
           <p class="payroll-workspace__description">
             在一个工作台完成薪资配置、批次核算、工资条与汇总报表。金额由服务端以整数分返回，
@@ -155,14 +154,6 @@ onMounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-
-.payroll-workspace__breadcrumb {
-  margin: 0;
-  color: #64748b;
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .payroll-workspace__title {

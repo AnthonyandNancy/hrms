@@ -3,6 +3,8 @@ import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, resolveC
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import PageErrorBoundary from '@/components/PageErrorBoundary.vue'
+import NavigationTabs from '@/shared/ui/NavigationTabs.vue'
+import { breadcrumbsForRoute } from '@/shared/navigation/breadcrumbs'
 import { isChunkLoadError } from '@/utils/renderErrors'
 import {
   ArrowDown,
@@ -34,11 +36,15 @@ import {
 } from '@element-plus/icons-vue'
 import { useSessionStore } from '@/stores/session'
 import { useAppStore } from '@/stores/app'
+import { useTabsStore } from '@/stores/tabs'
+import { tabKeyFor } from '@/stores/tabs'
 import type { NavigationDirectoryNode, NavigationNode } from '@/router/navigation'
+import { PAGE_REGISTRY } from '@/router/registry'
 
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
+const tabs = useTabsStore()
 
 const routeChunkLoadFailed = ref(false)
 let removeRouterErrorListener: (() => void) | null = null
@@ -53,6 +59,42 @@ watch(
     routeChunkLoadFailed.value = false
   },
 )
+
+watch(
+  () => tabKeyFor(route),
+  () => {
+    if (session.isAuthenticated) tabs.openTab(route)
+  },
+  { immediate: true },
+)
+
+watch(
+  () => session.isAuthenticated,
+  (authenticated) => {
+    if (!authenticated) tabs.resetTabs()
+  },
+  { immediate: true },
+)
+
+watch(
+  () => session.accessiblePages.map((page) => `${page.page_code}:${page.state}`).join('|'),
+  () => {
+    if (!session.isAuthenticated) return
+    const activeBefore = tabs.activeTab
+    for (const tab of [...tabs.tabs]) {
+      const pageCode = pageCodeOf(tab.routeName)
+      if (pageCode !== null && !session.canPage(pageCode)) tabs.removeTab(tab.key)
+    }
+    if (activeBefore !== null && !session.canPage(pageCodeOf(activeBefore.routeName) ?? activeBefore.routeName)) {
+      void router.push(session.landingPath)
+    }
+  },
+)
+
+function pageCodeOf(routeName: string): string | null {
+  const page = PAGE_REGISTRY.find((candidate) => candidate.name === routeName)
+  return page === undefined ? null : page.name
+}
 
 const mfaEnabled = false
 const companyLabel = computed(() => session.principal?.companyName ?? 'HRMS')
@@ -243,7 +285,7 @@ function isChildActive(node: NavigationNode): boolean {
   return node.kind === 'page' && node.navKey === currentNavKey.value
 }
 
-const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : 'HRMS'))
+const breadcrumbs = computed(() => breadcrumbsForRoute(route))
 
 function badgeFor(item: NavigationNode): string {
   if (item.kind === 'page') return ''
@@ -254,6 +296,41 @@ function badgeFor(item: NavigationNode): string {
 
 function closeMobileNav(): void {
   app.toggleMobileNav(false)
+}
+
+function activateTab(key: string): void {
+  const tab = tabs.tabs.find((candidate) => candidate.key === key)
+  if (tab === undefined || tab.key === tabs.activeKey) return
+  void router.push({ name: tab.routeName, params: paramsOf(tab.key) })
+}
+
+function paramsOf(key: string): Record<string, string> {
+  const tab = tabs.tabs.find((candidate) => candidate.key === key)
+  if (tab === undefined) return {}
+  const params: Record<string, string> = {}
+  const suffix = tab.key.startsWith(`${tab.routeName}:`) ? tab.key.slice(tab.routeName.length + 1) : ''
+  for (const part of suffix.split(',')) {
+    const [name, value] = part.split('=')
+    if (name !== undefined && value !== undefined && name !== '') params[name] = value
+  }
+  return params
+}
+
+function closeTab(key: string): void {
+  const activeBefore = tabs.activeKey
+  const nextKey = tabs.closeTab(key)
+  if (nextKey === null || activeBefore !== key) return
+  const next = tabs.tabs.find((candidate) => candidate.key === nextKey)
+  if (next !== undefined) void router.push({ name: next.routeName, params: paramsOf(next.key) })
+}
+
+function refreshActiveTab(): void {
+  if (tabs.activeKey !== null) tabs.evictCache(tabs.activeKey)
+}
+
+function cacheKeyOf(currentRoute: typeof route): string {
+  const key = tabKeyFor(currentRoute)
+  return `${key}#${tabs.refreshKeyFor(key)}`
 }
 
 function handleResize(): void {
@@ -268,6 +345,7 @@ async function handleCommand(command: string): Promise<void> {
       type: 'warning',
     })
     await session.logout()
+    tabs.resetTabs()
     await router.push({ name: 'login' })
   } else if (command === 'mfa') {
     await router.push({ name: 'login', query: { mfa: 'enroll' } })
@@ -346,7 +424,16 @@ onBeforeUnmount(() => {
         </el-button>
         <div class="topbar__context">
           <p class="topbar__eyebrow">菁禾包装 · 人力资源</p>
-          <span class="topbar__title">{{ pageTitle }}</span>
+          <nav v-if="breadcrumbs.length > 0" class="topbar__breadcrumb" aria-label="面包屑">
+            <span
+              v-for="(item, index) in breadcrumbs"
+              :key="`${item.key}-${index}`"
+              class="topbar__breadcrumb-item"
+            >
+              <span v-if="index > 0" class="topbar__breadcrumb-separator" aria-hidden="true">/</span>
+              <span :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined">{{ item.label }}</span>
+            </span>
+          </nav>
         </div>
         <div class="topbar__spacer" />
         <RouterLink to="/notices" class="topbar__notice" aria-label="查看未读公告">
@@ -374,6 +461,14 @@ onBeforeUnmount(() => {
         </el-dropdown>
       </header>
 
+      <NavigationTabs
+        :tabs="tabs.tabs"
+        :active-key="tabs.activeKey"
+        @activate="activateTab"
+        @close="closeTab"
+        @refresh="refreshActiveTab"
+      />
+
       <div v-if="session.unauthorizedMessage" class="inline-banner inline-banner--warning" role="status">
         <span>{{ session.unauthorizedMessage }}</span>
         <RouterLink to="/login">重新登录</RouterLink>
@@ -392,14 +487,20 @@ onBeforeUnmount(() => {
         </section>
         <RouterView v-else v-slot="{ Component, route: currentRoute }">
           <Transition name="v25-rise" mode="out-in">
-            <PageErrorBoundary :key="String(currentRoute.name ?? currentRoute.path)">
-              <Suspense>
-                <component :is="Component" v-if="Component" />
-                <template #fallback>
-                  <div class="route-loading" role="status">正在加载页面…</div>
-                </template>
-              </Suspense>
-            </PageErrorBoundary>
+            <KeepAlive :max="32">
+              <PageErrorBoundary :key="cacheKeyOf(currentRoute)">
+                <Suspense>
+                  <component
+                    :is="Component"
+                    v-if="Component"
+                    :key="cacheKeyOf(currentRoute)"
+                  />
+                  <template #fallback>
+                    <div class="route-loading" role="status">正在加载页面…</div>
+                  </template>
+                </Suspense>
+              </PageErrorBoundary>
+            </KeepAlive>
           </Transition>
         </RouterView>
       </main>

@@ -12,6 +12,7 @@ import type {
 } from '@/api/contracts'
 import { PAGE_REGISTRY } from '@/router/registry'
 import { useSessionStore } from '@/stores/session'
+import { useTabsStore } from '@/stores/tabs'
 
 vi.mock('@/api', () => ({
   getApi: () => ({
@@ -141,19 +142,19 @@ async function mountShell(options: {
             path: 'system/roles',
             name: 'system-roles',
             component: RoutePage,
-            meta: { title: '角色管理', navKey: 'system-roles' },
+            meta: { title: '角色管理', navKey: 'system-roles', pageCode: 'system-roles', menu: { group: '系统管理', label: '角色管理', order: 103, icon: 'Lock' } },
           },
           {
             path: 'hr/employees',
             name: 'hr-employees',
             component: RoutePage,
-            meta: { title: '员工列表', navKey: 'hr-employees' },
+            meta: { title: '员工列表', navKey: 'hr-employees', pageCode: 'hr-employees', menu: { group: '员工档案', label: '员工列表', order: 16, icon: 'User' } },
           },
           {
             path: 'payroll',
             name: 'payroll',
             component: RoutePage,
-            meta: { title: '薪资概览', navKey: 'payroll' },
+            meta: { title: '薪资概览', navKey: 'payroll', pageCode: 'payroll', menu: { group: '薪资管理', label: '薪资概览', order: 86, icon: 'Money' } },
           },
         ],
       },
@@ -181,6 +182,61 @@ function groupButton(wrapper: ReturnType<typeof mount>, label: string) {
 describe('V1.1 expandable shell menu', () => {
   beforeEach(() => {
     window.localStorage.clear()
+  })
+
+  it('registers the current protected route as one active tab without changing the search query', async () => {
+    await mountShell({ path: '/hr/employees' })
+    const tabs = useTabsStore()
+
+    expect(tabs.tabs.map((tab) => tab.key)).toEqual(['hr-employees'])
+    expect(tabs.activeKey).toBe('hr-employees')
+    expect(tabs.tabs[0]?.title).toBe('员工列表')
+  })
+
+  it('renders one accessible shell breadcrumb instead of a duplicate page title', async () => {
+    const wrapper = await mountShell({ path: '/system/roles' })
+
+    const breadcrumb = wrapper.get('nav.topbar__breadcrumb')
+    expect(breadcrumb.attributes('aria-label')).toBe('面包屑')
+    expect(breadcrumb.text()).toContain('系统管理')
+    expect(breadcrumb.text()).toContain('角色管理')
+    expect(breadcrumb.get('[aria-current="page"]').text()).toBe('角色管理')
+    expect(wrapper.find('.topbar__title').exists()).toBe(false)
+  })
+
+  it('clears tabs when the session expires', async () => {
+    await mountShell({ path: '/hr/employees' })
+    const session = useSessionStore()
+    const tabs = useTabsStore()
+    expect(tabs.tabs.map((tab) => tab.key)).toEqual(['hr-employees'])
+
+    session.$patch({ status: 'expired', principal: null })
+    await flushPromises()
+
+    expect(tabs.tabs).toEqual([])
+    expect(tabs.activeKey).toBeNull()
+  })
+
+  it('removes a tab after its page access is revoked and falls back to the landing page', async () => {
+    const wrapper = await mountShell({ path: '/hr/employees', capabilities: ['payroll.run.read'] })
+    const session = useSessionStore()
+    const tabs = useTabsStore()
+
+    session.$patch({
+      capabilities: ['payroll.run.read'],
+      pages: [{ pageCode: 'payroll', path: '/payroll' }],
+      accessiblePages: [projectedPage({
+        page_code: 'payroll',
+        path: '/payroll',
+        label: '薪资概览',
+        required_capability: 'payroll.run.read',
+      })],
+    })
+    await flushPromises()
+    await flushPromises()
+
+    expect(tabs.tabs.some((tab) => tab.key === 'hr-employees')).toBe(false)
+    expect(wrapper.vm.$route.path).toBe('/payroll')
   })
 
   it('renders the Jinghe Packaging brand across the sidebar, topbar and footer', async () => {

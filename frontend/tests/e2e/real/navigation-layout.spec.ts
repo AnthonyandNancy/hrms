@@ -121,3 +121,27 @@ test('@real sidebar groups stay aligned in the mobile drawer', async ({ page }) 
   expect(mobile.groupRight).toBeLessThanOrEqual(mobile.sidebarRight)
   expect(mobile.pageScrollWidth).toBeLessThanOrEqual(mobile.viewportWidth)
 })
+
+test('@real shell breadcrumb and keepalive tabs stay operable', async ({ page }) => {
+  await openWorkspace(page)
+
+  const breadcrumb = page.getByRole('navigation', { name: '面包屑' })
+  await expect(breadcrumb).toBeVisible()
+  await expect(breadcrumb.getByText('管理工作台')).toBeVisible()
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('管理工作台')
+
+  const tablist = page.getByRole('tablist', { name: '已打开页面' })
+  await expect(tablist).toBeVisible()
+  await expect(tablist.getByRole('tab')).toHaveCount(1)
+
+  await openDashboardGroup(page)
+  await page.getByRole('link', { name: '首页看板' }).click()
+  await expect(page.getByRole('heading', { name: '人力仪表盘', level: 1 })).toBeVisible()
+  await expect(tablist.getByRole('tab')).toHaveCount(2)
+
+  await tablist.getByRole('tab', { name: '管理工作台' }).click()
+  await expect(page.getByRole('heading', { name: '管理工作台', level: 1 })).toBeVisible()
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})

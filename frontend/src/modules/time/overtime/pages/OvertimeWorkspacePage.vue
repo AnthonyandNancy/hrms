@@ -43,7 +43,6 @@ const TABS: Array<{ name: TabName; label: string }> = [
   { name: 'settlement', label: '结算记录' },
 ]
 
-
 const LEDGER_REQUEST_COLUMNS: DataTableColumn[] = [
   { key: 'employeeLabel', label: '员工' }, { key: 'businessDateLabel', label: '业务日期' },
   { key: 'minutesLabel', label: '申报 / 确认' }, { key: 'statusLabel', label: '状态' },
@@ -327,7 +326,6 @@ onMounted(() => {
     <div class="overtime-workspace" data-page="overtime">
       <header class="overtime-workspace__header">
         <div>
-          <p class="overtime-workspace__breadcrumb">假勤与薪酬 · 加班管理</p>
           <h1 class="overtime-workspace__title">加班工作台</h1>
           <p class="overtime-workspace__description">
             申请、台账、规则、确认、调休与结算统一入口。规则使用公司生效版本；确认时快照；每条加班只结算一次。
@@ -568,12 +566,6 @@ onMounted(() => {
   align-items: flex-start;
 }
 
-.overtime-workspace__breadcrumb {
-  margin: 0 0 4px;
-  color: #64748b;
-  font-size: 11px;
-}
-
 .overtime-workspace__title {
   margin: 0 0 5px;
   font-size: 22px;
@@ -617,7 +609,6 @@ onMounted(() => {
   cursor: not-allowed;
   opacity: 0.55;
 }
-
 
 .overtime-workspace__hint {
   color: #64748b;

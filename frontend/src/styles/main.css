@@ -316,19 +316,26 @@ textarea {
   font-weight: 500;
 }
 
-.topbar__eyebrow::after {
-  padding: 0 var(--v25-space-2);
-  color: var(--v25-border-strong);
-  content: "/";
-}
-
-.topbar__title {
+.topbar__breadcrumb {
+  display: flex;
+  min-width: 0;
   overflow: hidden;
   color: var(--v25-text);
   font-size: var(--v25-font-size-base);
   font-weight: 600;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topbar__breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.topbar__breadcrumb-separator {
+  padding: 0 var(--v25-space-2);
+  color: var(--v25-border-strong);
+  font-weight: 400;
 }
 
 .topbar__spacer {

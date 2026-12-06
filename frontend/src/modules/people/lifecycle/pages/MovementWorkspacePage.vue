@@ -345,7 +345,6 @@ onMounted(() => {
     <div class="movement-workspace" data-page="movement-workspace">
       <header class="movement-workspace__header">
         <div>
-          <p class="movement-workspace__breadcrumb">员工与组织 · 员工异动</p>
           <h1 class="movement-workspace__title">员工异动工作台</h1>
           <p class="movement-workspace__description">
             统一查看入职、转正、调岗、调薪、借调与离职案例。异动是生效日导向的审批流程；批准不等于立即变更。
@@ -590,12 +589,6 @@ onMounted(() => {
   justify-content: space-between;
   gap: 16px;
   align-items: flex-start;
-}
-
-.movement-workspace__breadcrumb {
-  margin: 0 0 4px;
-  color: #64748b;
-  font-size: 12px;
 }
 
 .movement-workspace__title {

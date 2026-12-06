@@ -283,7 +283,6 @@ onMounted(load)
   <PageShell
     :title="title"
     :description="`页面编码：${props.pageCode} · ${nodeType} · ${nodeState}`"
-    :breadcrumb="['页面与权限', '页面管理', pageName || props.pageCode]"
     :state="forbidden ? 'forbidden' : loading ? 'loading' : loadError ? 'error' : 'ready'"
     :state-description="loadError ?? undefined"
     data-testid="system-page-ui-permissions-view"

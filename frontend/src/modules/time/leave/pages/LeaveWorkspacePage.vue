@@ -305,7 +305,6 @@ function sectionLabel(key: string): string {
     <div class="leave-workspace" data-page="leave">
       <header class="leave-workspace__header">
         <div>
-          <p class="leave-workspace__breadcrumb">假勤管理</p>
           <h1 class="leave-workspace__title">请假与假期余额</h1>
           <p class="leave-workspace__description">
             配置假期类型与规则、提交或代员工登记申请、核对授权范围台账、余额流水和假期日历；所有写操作由服务端进行权限、规则、冲突与工资冻结校验。
@@ -448,7 +447,6 @@ function sectionLabel(key: string): string {
           </template>
         </section>
 
-
         <section v-show="activeTab === 'types'" role="tabpanel" aria-label="假期类型" class="leave-workspace__panel">
           <LeaveTypesPanel
             :types="types"
@@ -516,12 +514,6 @@ function sectionLabel(key: string): string {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-}
-
-.leave-workspace__breadcrumb {
-  margin: 0 0 4px;
-  color: #64748b;
-  font-size: 11px;
 }
 
 .leave-workspace__title {
@@ -600,7 +592,6 @@ function sectionLabel(key: string): string {
   border: 1px solid #bfe3ca;
   border-radius: 6px;
 }
-
 
 
 .leave-workspace__hint {

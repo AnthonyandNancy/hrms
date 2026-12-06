@@ -491,7 +491,6 @@ onMounted(() => {
       <header class="payroll-detail__header">
         <div>
           <el-button link class="payroll-detail__back" @click="backToWorkspace">← 返回薪资工作台</el-button>
-          <p class="payroll-detail__breadcrumb">薪酬 · 工资批次详情</p>
           <h1 class="payroll-detail__title">
             <template v-if="detail !== null">{{ periodLabel }} 工资批次</template>
             <template v-else>工资批次详情</template>
@@ -1097,14 +1096,6 @@ onMounted(() => {
   color: #1d4ed8;
   font-size: 12px;
   font-weight: 600;
-}
-
-.payroll-detail__breadcrumb {
-  margin: 0;
-  color: #64748b;
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .payroll-detail__title {
