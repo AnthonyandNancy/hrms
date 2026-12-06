@@ -224,9 +224,9 @@ async function selectRoles(wrapper: Awaited<ReturnType<typeof mountPage>>, codes
   await flushPromises()
 }
 
-/** Element Plus teleports its dropdown; rows are counted from the scope cells. */
+/** Element Plus teleports its dropdown; rows are counted from the actual binding table. */
 function bindingRows(wrapper: Awaited<ReturnType<typeof mountPage>>) {
-  return wrapper.findAll('[data-testid^="binding-scope-summary-"]')
+  return wrapper.get('[data-testid="role-binding-table"]').findAll('tbody tr')
 }
 
 function roleOptions(wrapper: Awaited<ReturnType<typeof mountPage>>) {
@@ -262,7 +262,7 @@ describe('system users permissions management', () => {
     await flushPromises()
     await selectRoles(wrapper, ['GLOBAL_ZERO_CATALOG'])
     expect(bindingRows(wrapper)).toHaveLength(1)
-    expect(wrapper.text()).toContain('业务范围由角色本身决定')
+    expect(wrapper.text()).not.toContain('业务范围')
     await wrapper.get('[data-testid="role-reason"]').setValue('使用零版本目录')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -276,7 +276,7 @@ describe('system users permissions management', () => {
     wrapper.unmount()
   })
 
-  it('shows the role-owned scope for every assignable role without asking for parameters', async () => {
+  it('assigns multiple roles without displaying business scope and sends only the relationship', async () => {
     resourceGet.mockImplementation((path: string) => {
       if (path === '/v1/users') return Promise.resolve({ items: users, page: 1, page_size: 20, total: 1 })
       if (path === '/v1/roles') return Promise.resolve({ roles: [
@@ -296,9 +296,8 @@ describe('system users permissions management', () => {
     await flushPromises()
     await selectRoles(wrapper, ['MULTI_SCOPE', 'DYNAMIC_SCOPE'])
     expect(bindingRows(wrapper)).toHaveLength(2)
-    const summaries = wrapper.findAll('[data-testid^="binding-scope-summary-"]').map((entry) => entry.text())
-    expect(summaries.join(' ')).toContain('部门')
-    expect(summaries.join(' ')).toContain('按当前待办')
+    expect(wrapper.text()).not.toContain('业务范围')
+    expect(wrapper.findAll('[data-testid^="binding-scope-summary-"]')).toHaveLength(0)
     expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
     expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(0)
     await wrapper.get('[data-testid="role-reason"]').setValue('多范围角色只分配关系')

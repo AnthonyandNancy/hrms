@@ -42,7 +42,6 @@ type DraftBinding = {
   binding_id?: string
   role_code: string
   role_name?: string | null
-  scope?: RoleScopeSummary
   valid_from: string
   valid_to: string | null
   original_valid_from?: string | null
@@ -168,9 +167,6 @@ function toApiDate(value: string): string {
 const added = computed(() => draft.value.filter((item) => !item.binding_id))
 const removed = computed(() => rows.value.filter((row) => !draft.value.some((item) => item.binding_id === row.binding_id)))
 const hasChanges = computed(() => JSON.stringify(draft.value) !== JSON.stringify(rows.value.map(toDraft)))
-const anchorLabels: Record<string, string> = {
-  ORG_UNIT: '部门', ORG_SUBTREE: '部门及子部门', CASE: '审批事项', PAYROLL_RUN: '薪资批次', COMPANY: '全公司', SELF: '本人', MANAGED: '直属团队',
-}
 function toDraft(row: UserRoleRow): DraftBinding {
   const validFromInput = row.valid_from ? formatStrictDate(row.valid_from) : todayUtc
   const validToInput = row.valid_to ? formatStrictDate(row.valid_to) : null
@@ -179,7 +175,6 @@ function toDraft(row: UserRoleRow): DraftBinding {
     renderKey: row.binding_id ?? bindingSnapshotKey(row),
     ...(row.binding_id ? { binding_id: row.binding_id } : {}), role_code: row.role_code,
     role_name: row.role_name,
-    scope: row.scope,
     valid_from: validFromInput,
     valid_to: validToInput,
     original_valid_from: row.valid_from ?? null,
@@ -255,22 +250,6 @@ function roleLabel(code: string, publishedName?: string | null): string {
 
   return name && name !== code ? `${name}（${code}）` : code
 }
-function scopeLabel(scope: RoleScopeSummary | undefined): string {
-  if (scope === undefined) return '范围由角色定义'
-  const anchors = scope.anchors ?? []
-  if (anchors.length === 0) return '全公司'
-
-  return anchors.map((anchor) => {
-    const type = anchorLabels[anchor.anchor_type] ?? anchor.anchor_type
-    if (anchor.anchor_type === 'CASE' && anchor.anchor_id === null) return `${type} · 按当前待办`
-    if (anchor.anchor_type === 'PAYROLL_RUN' && anchor.anchor_id === null) return `${type} · 按当前批次成员`
-
-    return anchor.anchor_id === null || anchor.anchor_id === undefined ? type : `${type} · ${anchor.label ?? `#${anchor.anchor_id}`}`
-  }).join('；')
-}
-function scopeTagType(scope: RoleScopeSummary | undefined): 'info' | 'warning' {
-  return scope?.mode === 'DYNAMIC' ? 'warning' : 'info'
-}
 function queueSelectedRoles(): void {
   if (submitting.value || loading.value || loadFailed.value) return
   const pending = [...selectedRoles.value]
@@ -288,7 +267,7 @@ function queueSelectedRoles(): void {
       fail(`角色“${role.name}”已生效，请直接修改其有效期。`)
       continue
     }
-    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, scope: role.scope, valid_from: todayUtc, valid_to: null })
+    draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, role_name: role.name, valid_from: todayUtc, valid_to: null })
   }
 }
 function removeBinding(index: number): void {
@@ -446,7 +425,6 @@ async function confirmSodRisk(): Promise<void> {
       <section class="drawer-section" data-testid="role-picker">
         <div class="section-heading">
           <h3 class="section-title">选择角色</h3>
-          <span class="muted small">业务范围由角色本身决定，分配时无需配置。</span>
         </div>
         <p v-if="props.roleChoicesPermissionDenied" class="inline-warning">当前账号没有读取角色目录的权限，暂时无法分配角色。</p>
         <p v-else-if="props.roleChoicesLoading" class="muted">正在加载角色…</p>
@@ -492,14 +470,6 @@ async function confirmSodRisk(): Promise<void> {
               <div class="role-cell">
                 <strong>{{ roleLabel(row.role_code, row.role_name) }}</strong>
                 <span v-if="row.binding_id" class="muted small">{{ row.binding_id }}</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="业务范围" min-width="200">
-            <template #default="{ row }">
-              <div class="scope-cell" :data-testid="`binding-scope-summary-${row.renderKey}`">
-                <el-tag :type="scopeTagType(row.scope)" size="small" disable-transitions>{{ row.scope?.mode === 'DYNAMIC' ? '动态' : '固定' }}</el-tag>
-                <span class="scope-cell__text">{{ scopeLabel(row.scope) }}</span>
               </div>
             </template>
           </el-table-column>
@@ -612,21 +582,11 @@ async function confirmSodRisk(): Promise<void> {
   color: var(--el-color-warning);
   font-size: var(--el-font-size-extra-small);
 }
-.role-cell,
-.scope-cell {
+.role-cell {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-}
-.scope-cell {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-.scope-cell__text {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 .history-list {
   margin: 0;

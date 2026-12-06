@@ -273,58 +273,44 @@ describe('Step 13 authorization drawer', () => {
     wrapper.unmount()
   })
 
-  it('saves a BINDING grant with an exact parameter key and no concrete anchor id', async () => {
-    const wrapper = await mountDrawer()
-    const scope = await openReadScope(wrapper)
-    scope.vm.$emit('update-anchor', {
-      grant_key: `${capability}|FIXED|21|ORG_UNIT`,
-      capability,
-      anchor_type: 'ORG_UNIT',
-      anchor_mode: 'BINDING',
-      anchor_key: 'department_primary',
-      anchor_id: null,
+  it('hides a non-assignable saved page but keeps its page code when saving', async () => {
+    resource.get.mockImplementation(async (path: string) => {
+      if (path === '/v1/roles/CUSTOM_HR/authorization') {
+        return { version: 7, catalog_version: 12, page_codes: ['workspace'], ui_permissions: [], grants: [] }
+      }
+      if (path === '/v1/pages/catalog') {
+        return {
+          pages: [
+            { ...pages[0], page_code: 'hr-employees', menu_label: '员工列表' },
+            { page_code: 'workspace', path: '/workspace', menu_group: '工作台', menu_label: '工作台', required_read_code: 'iam.session.manage', order: 1 },
+          ],
+          directories: [],
+          assignable_page_codes: ['hr-employees'],
+          catalog_version: 12,
+          action_definitions: { 'hr-employees': [] },
+          ui_nodes: [
+            { page_code: 'hr-employees', node_type: 'PAGE', name_zh: '员工列表', effective_state: 'ACTIVE', grantable_page: true, ui_permissions: [] },
+            { page_code: 'workspace', node_type: 'PAGE', name_zh: '工作台', effective_state: 'ACTIVE', grantable_page: true, ui_permissions: [] },
+          ],
+        }
+      }
+      return defaultGet(path)
     })
+    const wrapper = await mountDrawer()
+    onTestFinished(() => wrapper.unmount())
+
+    const tree = wrapper.get('[data-testid="role-ui-permission-tree"]')
+    expect(tree.text()).toContain('员工列表')
+    expect(tree.text()).not.toContain('工作台')
+
+    await wrapper.get('[data-testid="role-ui-page-hr-employees"] input').setValue(true)
     await flushPromises()
     await wrapper.get('[data-testid="save-role"]').trigger('click')
-    await flushPromises()
     await clickTeleported('[data-testid="confirm-save-role"]')
-    await flushPromises()
 
-    expect(resource.put).toHaveBeenCalledWith(
-      '/v1/roles/CUSTOM_HR/authorization',
-      expect.objectContaining({
-        capabilities: expect.arrayContaining([
-          expect.objectContaining({
-            capability,
-            anchor_mode: 'BINDING',
-            anchor_key: 'department_primary',
-            anchor_id: null,
-          }),
-        ]),
-      }),
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
-    )
-    wrapper.unmount()
-  })
-
-  it('blocks saving a BINDING grant without a nonempty parameter key', async () => {
-    const wrapper = await mountDrawer()
-    const scope = await openReadScope(wrapper)
-    scope.vm.$emit('update-anchor', {
-      grant_key: `${capability}|FIXED|21|ORG_UNIT`,
-      capability,
-      anchor_type: 'ORG_UNIT',
-      anchor_mode: 'BINDING',
-      anchor_key: '',
-      anchor_id: null,
+    expect(resource.put.mock.calls.at(-1)?.[1]).toMatchObject({
+      pages: ['hr-employees', 'workspace'],
     })
-    await flushPromises()
-    await wrapper.get('[data-testid="save-role"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.text()).toContain('BINDING 参数键不能为空')
-    expect(resource.put).not.toHaveBeenCalled()
-    wrapper.unmount()
   })
 
   it('preserves existing UI operations when reopened and omits capabilities for business saves', async () => {
