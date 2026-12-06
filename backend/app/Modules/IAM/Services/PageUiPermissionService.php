@@ -383,7 +383,11 @@ final class PageUiPermissionService
         }
         $current = (int) ($query->value('version') ?? 0);
         if ($expectedVersion !== $current || $catalogVersion !== $current) {
-            throw new ConflictException('The UI permission catalog changed since it was loaded.', ['reason' => 'CATALOG_VERSION_CONFLICT', 'current_catalog_version' => $current]);
+            throw new ConflictException('The UI permission catalog changed since it was loaded.', [
+                'reason' => 'CATALOG_VERSION_CONFLICT',
+                'expected_catalog_version' => $expectedVersion,
+                'current_catalog_version' => $current,
+            ]);
         }
 
         return $current;

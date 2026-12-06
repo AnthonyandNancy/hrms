@@ -73,6 +73,21 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         $this->assertSame('PAGE_NOT_GRANTED', $this->deniedReason($projection, 'attendance'));
     }
 
+    public function test_detail_ui_operation_projects_the_detail_and_its_owning_list_page(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_UI_DETAIL');
+        $this->grantUi('PROJECTION_UI_DETAIL', 'people.employee.detail', 'read');
+
+        $projection = $this->projection($user);
+        $pages = $this->byCode($projection['accessible_pages']);
+
+        $this->assertArrayHasKey('employee-detail', $pages);
+        $this->assertArrayHasKey('hr-employees', $pages);
+        $this->assertContains('员工档案', array_column($projection['menus'], 'label'));
+        $this->assertSame([], $projection['grants']);
+        $this->assertSame([], $projection['page_actions']['employee-detail'] ?? []);
+    }
+
     public function test_directory_entry_operation_projects_only_the_directory_without_backend_capability(): void
     {
         [$user] = $this->userWithRole('PROJECTION_DIRECTORY_ENTRY');

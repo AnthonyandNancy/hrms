@@ -76,6 +76,7 @@ const routes: RouteRecordRaw[] = [
               menu: systemPagesEntry.menu,
               registry: systemPagesEntry,
               parentPageCode: systemPagesEntry.name,
+              uiPermission: { permissionKey: 'platform.page-ui-permissions', operation: 'read' },
             },
           }])
         : registryRoute(page)),
@@ -119,6 +120,9 @@ export async function pageAccessGuard(
   }
   const required = typeof to.meta.capability === 'string' ? to.meta.capability : undefined
   const pageCode = typeof to.meta.pageCode === 'string' ? to.meta.pageCode : undefined
+  const uiPermission = typeof to.meta.uiPermission === 'object' && to.meta.uiPermission !== null
+    ? to.meta.uiPermission as { permissionKey?: unknown; operation?: unknown }
+    : undefined
 
   // Public and terminal pages are never subject to a page grant. /forbidden and
   // /not-found must stay reachable, otherwise a denied page redirects to a page
@@ -129,6 +133,12 @@ export async function pageAccessGuard(
   const projectedPage = !isTerminal && pageCode !== undefined && session.uiCanPage(pageCode)
   if (!isTerminal && pageCode && !projectedPage) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'PAGE_NOT_GRANTED' } }
+  }
+  if (!isTerminal && uiPermission
+    && typeof uiPermission.permissionKey === 'string'
+    && typeof uiPermission.operation === 'string'
+    && !session.uiCan(uiPermission.permissionKey, uiPermission.operation)) {
+    return { name: 'forbidden', query: { from: to.fullPath, reason: 'UI_PERMISSION_NOT_GRANTED' } }
   }
   if (!isTerminal && required && !projectedPage && !session.can(required)) {
     return { name: 'forbidden', query: { from: to.fullPath, reason: 'ACTION_NOT_GRANTED' } }

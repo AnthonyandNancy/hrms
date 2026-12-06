@@ -143,6 +143,60 @@ final class V27PageUiPermissionApiTest extends TestCase
         ]);
     }
 
+    public function test_ui_permission_preview_rejects_a_stale_catalog_version_without_writing(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $role = Role::query()->create([
+            'code' => 'UI_PREVIEW_STALE_CATALOG',
+            'name' => '合成过期预览角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic stale catalog preview fixture.',
+            'expires_at' => null,
+        ]);
+        RoleUiPermission::query()->create([
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $auditCount = PlatformAuditEvent::query()->count();
+
+        IamCatalogRevision::query()->where('version', 9)->update(['status' => 'SUPERSEDED']);
+        IamCatalogRevision::query()->create([
+            'version' => 10,
+            'registry_digest' => str_repeat('b', 64),
+            'status' => 'PUBLISHED',
+            'actor_user_id' => null,
+            'diff_json' => [],
+            'reason' => 'Synthetic concurrent catalog publication.',
+            'published_at' => $this->clock->now(),
+        ]);
+
+        $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION',
+            'target' => ['page_code' => 'hr-employees'],
+            'catalog_version' => 9,
+            'proposed' => ['permissions' => []],
+        ], $headers)
+            ->assertConflict()
+            ->assertJsonPath('data.reason', 'CATALOG_VERSION_CONFLICT')
+            ->assertJsonPath('data.expected_catalog_version', 9)
+            ->assertJsonPath('data.current_catalog_version', 10);
+
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => $role->code,
+            'permission_key' => 'people.employee',
+            'operation_key' => 'read',
+        ]);
+        $this->assertSame(1, $role->fresh()->version);
+        $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
+    }
+
     public function test_ui_permission_preview_returns_impact_hash_and_stale_confirmation_does_not_revoke_roles(): void
     {
         [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);

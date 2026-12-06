@@ -71,11 +71,8 @@ final class PermissionProjection
 
         $pageRoles = $this->pageRoles($roles);
         $uiBusinessPermissions = $this->uiBusinessPermissions($roles, $grants);
-        $uiOwnedPages = [];
-        foreach ($uiBusinessPermissions as $permission) {
-            $uiOwnedPages[(string) $permission['page_code']] = true;
-        }
         $allPages = $this->pageCatalog->allPages();
+        $uiOwnedPages = $this->uiOwnedPages($uiBusinessPermissions, $allPages);
         $publishedCodes = [];
 
         foreach ($this->pageCatalog->publishedPages() as $page) {
@@ -485,6 +482,49 @@ final class PermissionProjection
         ksort($grouped);
 
         return array_values($grouped);
+    }
+
+    /**
+     * UI grants make their owning page and its published detail/list ancestors
+     * reachable. The closure is only for page visibility; it never creates a
+     * role_pages row or grants a backend capability.
+     *
+     * @param  list<array{permission_key: string, page_code: string, operations: list<string>}>  $permissions
+     * @param  list<array<string, mixed>>  $allPages
+     * @return array<string, true>
+     */
+    private function uiOwnedPages(array $permissions, array $allPages): array
+    {
+        $pages = [];
+        foreach ($allPages as $page) {
+            $pages[(string) $page['page_code']] = $page;
+        }
+
+        $owned = [];
+        foreach ($permissions as $permission) {
+            $pageCode = (string) $permission['page_code'];
+            $seen = [];
+            while ($pageCode !== '' && ! isset($seen[$pageCode])) {
+                $seen[$pageCode] = true;
+                $page = $pages[$pageCode] ?? null;
+                if ($page === null) {
+                    break;
+                }
+
+                $owned[$pageCode] = true;
+                $detailOf = trim((string) ($page['detail_of'] ?? ''));
+                if ($detailOf !== '') {
+                    $pageCode = $detailOf;
+
+                    continue;
+                }
+
+                $parentCode = trim((string) ($page['parent_code'] ?? ''));
+                $pageCode = $parentCode;
+            }
+        }
+
+        return $owned;
     }
 
     /**

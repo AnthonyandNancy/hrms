@@ -90,6 +90,26 @@ describe('router page and action gates', () => {
     expect(result).toBe(true)
   })
 
+  it('forbids the UI permission child route without its independent UI read grant', async () => {
+    setActivePinia(createPinia())
+    const session = authenticate({ pages: ['system-pages'], capabilities: ['iam.page.read'] })
+
+    const result = await pageAccessGuard(
+      route(
+        {
+          pageCode: 'system-pages',
+          capability: 'iam.page.read',
+          uiPermission: { permissionKey: 'platform.page-ui-permissions', operation: 'read' },
+        },
+        'system-page-ui-permissions',
+        '/system/pages/hr-employees/permissions',
+      ),
+      session,
+    )
+
+    expect(result).toMatchObject({ name: 'forbidden', query: { reason: 'UI_PERMISSION_NOT_GRANTED' } })
+  })
+
   it('redirects authenticated login and home routes to the first granted menu page', async () => {
     setActivePinia(createPinia())
     const session = authenticate({ pages: ['account'], capabilities: ['iam.session.manage'] })
