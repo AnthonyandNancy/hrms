@@ -24,6 +24,17 @@ function hash(value) {
   return createHash('sha256').update(stableStringify(value)).digest('hex')
 }
 
+export const DIRECTORY_ENTRY_TEMPLATE = Object.freeze({
+  nodeType: 'DIRECTORY',
+  permissionKeyPrefix: 'nav.directory.entry.',
+  operationKey: 'read',
+  label: '显示目录入口',
+})
+
+export function directoryEntryPermissionKey(pageCode) {
+  return DIRECTORY_ENTRY_TEMPLATE.permissionKeyPrefix + createHash('sha256').update(String(pageCode)).digest('hex')
+}
+
 export function readCatalogSource(root = repoRoot) {
   const path = join(root, SOURCE_PATH)
   const source = readFileSync(path, 'utf8')
@@ -65,6 +76,25 @@ export function validateUiBusinessPermissionCatalog(input, options = {}) {
   const consumers = options.consumers ?? input?.consumers ?? {}
   const consumerKeys = options.consumerKeys instanceof Set ? options.consumerKeys : (options.consumers !== undefined || input?.consumers !== undefined ? new Set(Object.values(consumers).flat(1)) : undefined)
   const consumed = new Set()
+  const directoryTemplates = options.directoryTemplates ?? input?.directoryTemplates
+
+  if (directoryTemplates !== undefined) {
+    const templates = Array.isArray(directoryTemplates) ? directoryTemplates : [directoryTemplates]
+    for (const template of templates) {
+      const pageCode = template?.pageCode
+      const valid = template !== null
+        && typeof template === 'object'
+        && template.nodeType === DIRECTORY_ENTRY_TEMPLATE.nodeType
+        && typeof pageCode === 'string'
+        && pageCode.length > 0
+        && template.ownerPageCode === pageCode
+        && pages.has(pageCode)
+        && template.permissionKey === directoryEntryPermissionKey(pageCode)
+        && template.operationKey === DIRECTORY_ENTRY_TEMPLATE.operationKey
+        && template.label === DIRECTORY_ENTRY_TEMPLATE.label
+      if (!valid) errors.push('INVALID_DIRECTORY_ENTRY_TEMPLATE ' + String(pageCode ?? template?.ownerPageCode ?? ''))
+    }
+  }
 
   Object.entries(consumers).forEach(([file, keys]) => {
     if (options.root === undefined && file.includes('/')) { /* repo root consumer paths are checked by caller */ }

@@ -120,6 +120,23 @@ test('rejects an altered SQL hash', () => {
   assert.match(result.errors.join('\\n'), /SQL_HASH_MISMATCH/)
 })
 
+test('rejects a directory entry template that violates ADR-0048', () => {
+  const result = validateUiBusinessPermissionCatalog(source([]), {
+    pages,
+    directoryTemplates: [{
+      nodeType: 'DIRECTORY',
+      pageCode: 'hr-employees',
+      permissionKey: 'nav.directory.entry.not-the-page-hash',
+      operationKey: 'create',
+      label: '错误目录入口',
+      ownerPageCode: 'hr-employees',
+    }],
+  })
+
+  assert.equal(result.ok, false)
+  assert.match(result.errors.join('\\n'), /INVALID_DIRECTORY_ENTRY_TEMPLATE/)
+})
+
 test('renders a PHP artifact that parses', () => {
   const compiled = compileUiBusinessPermissionCatalog(source([
     { key: 'people.employee', pageCode: 'hr-employees', kind: 'RESOURCE', label: '员工', responsibility: '员工档案', sortOrder: 10, operations: ['read', 'update'] },
