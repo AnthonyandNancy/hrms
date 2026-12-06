@@ -6,6 +6,7 @@ import { resourceGet, resourcePut } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import RolePageTree, { type RoleDirectoryOption, type RolePageOption } from './RolePageTree.vue'
 import RoleUiPermissionTree, { type RoleUiSelection } from './RoleUiPermissionTree.vue'
+import type { RoleTreeUiNode } from '../roleTreeSelection'
 import { UI_BUSINESS_PERMISSIONS } from '@/authorization/uiBusinessPermissionCatalog'
 import type { RoleActionCapability, RoleActionDefinition, RoleActionGrant } from './RoleActionMatrix.vue'
 import RoleScopeEditor, { type OrgUnitOption, type ScopeCapability, type ScopeUpdatePayload } from './RoleScopeEditor.vue'
@@ -32,6 +33,7 @@ const directories = ref<RoleDirectoryOption[]>()
 const assignablePageCodes = ref<string[]>()
 const pageReadByCode = ref<Record<string, string>>({})
 const pageActions = ref<Record<string, RoleActionDefinition[]>>({})
+const uiNodes = ref<RoleTreeUiNode[]>([])
 const explicitlyGrantedPageCodes = ref<string[]>([])
 const displayPageCodes = ref<string[]>([])
 const uiPermissions = ref<RoleUiSelection[]>([])
@@ -200,6 +202,7 @@ async function load(): Promise<void> {
     const actionPayload = (capabilityCatalog && typeof capabilityCatalog === 'object' ? capabilityCatalog : {}) as PlatformRow
     const detailPayload = (detail && typeof detail === 'object' ? detail : {}) as PlatformRow
     const rolePayload = (roleDetail && typeof roleDetail === 'object' ? roleDetail : {}) as PlatformRow
+    uiNodes.value = Array.isArray(pagePayload.ui_nodes) ? pagePayload.ui_nodes.filter((row): row is RoleTreeUiNode => row !== null && typeof row === 'object' && typeof (row as PlatformRow).page_code === 'string') : []
     pageRows.value = rowsFrom(pageCatalog, 'pages').map((row) => ({
       page_code: rowText(row, 'page_code', ''), path: rowText(row, 'path', ''), menu_group: rowText(row, 'menu_group', '其他页面'),
       parent_code: typeof row.parent_code === 'string' ? row.parent_code : null,
@@ -351,6 +354,12 @@ function onPages(codes: string[]) {
 function setUiPermissions(value: RoleUiSelection[]): void {
   if (props.editable === false) return
   uiPermissions.value = value
+  updateDisplayPageCodes()
+}
+function setRoleTreeDraft(value: { pages: string[]; ui_permissions: RoleUiSelection[] }): void {
+  if (props.editable === false) return
+  uiPermissions.value = value.ui_permissions.map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations] }))
+  setExplicitPageCodes(value.pages)
   updateDisplayPageCodes()
 }
 function onUiPageCodes(value: string[]): void {
@@ -542,7 +551,7 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
           <section class="role-auth-drawer__panel" aria-label="页面业务权限">
             <h3>页面业务权限</h3>
             <p class="muted small">页面入口与页面内业务操作分别授权。目录只展示，不写为授权。</p>
-            <RoleUiPermissionTree :model-value="uiPermissions" :page-codes="displayPageCodes" :directories="uiDirectories" :page-labels="uiPageLabels" :page-groups="uiPageGroups" :disabled="props.editable === false" @update:model-value="setUiPermissions" @update:page-codes="onUiPageCodes" />
+            <RoleUiPermissionTree :model-value="uiPermissions" :page-codes="displayPageCodes" :directories="uiDirectories" :page-labels="uiPageLabels" :page-groups="uiPageGroups" :ui-nodes="uiNodes" :explicit-page-codes="explicitlyGrantedPageCodes" :disabled="props.editable === false" @update:model-value="setUiPermissions" @update:page-codes="onUiPageCodes" @update:draft="setRoleTreeDraft" />
           </section>
           <section class="role-auth-drawer__panel" aria-label="页面范围与字段技术授权">
             <el-collapse v-model="technicalOpen">

@@ -22,11 +22,14 @@ export type RoleTreeCheckState = 'checked' | 'mixed' | 'unchecked' | 'disabled'
 export type RoleTreeNodeType = 'DIRECTORY' | 'PAGE' | 'DETAIL' | 'SYSTEM' | 'PERMISSION' | 'OPERATION'
 export type RoleTreePublicationState = 'DRAFT' | 'ACTIVE' | 'DISABLED' | 'RETIRED'
 
-export type RoleTreeUiOperation = UiOperationRef & {
+export type RoleTreeUiOperation = {
+  permission_key?: string
+  operation_key: string
   label?: string
   configured?: boolean
   publication_state?: RoleTreePublicationState | string
   grantable?: boolean
+  sort_order?: number
 }
 
 export type RoleTreeUiPermission = {
@@ -123,8 +126,9 @@ function nodeGrantable(node: RoleTreeUiNode): boolean {
 }
 
 function operationGrantable(node: RoleTreeUiNode, permission: RoleTreeUiPermission, operation: RoleTreeUiOperation): boolean {
+  const directory = node.node_type === 'DIRECTORY'
   return normaliseState(node.effective_state) === ACTIVE
-    && node.grantable_page === true
+    && (directory || node.grantable_page === true)
     && permission.configured !== false
     && permission.grantable !== false
     && operation.configured !== false
@@ -168,6 +172,7 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
   const sourceByPage = new Map(uiNodes.map((node) => [node.page_code, node]))
   const pageNodes = new Map<string, RoleTreeNode>()
   const targetByNode = new Map<string, GrantTarget[]>()
+  const seenDirectoryEntryTargets = new Set<string>()
   const seenOperationTargets = new Set<string>()
 
   for (const source of uiNodes) {
@@ -198,7 +203,8 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
         ...(state === ACTIVE ? {} : { grantable: false }),
       }
       const entryKey = targetKey(entryTarget)
-      if (!seenOperationTargets.has(entryKey)) {
+      if (!seenDirectoryEntryTargets.has(entryKey)) {
+        seenDirectoryEntryTargets.add(entryKey)
         seenOperationTargets.add(entryKey)
         ownTargets.push(entryTarget)
         const entryNode = makeNode(
@@ -212,6 +218,7 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
           source.sort_order,
         )
         pageNode.children.push(entryNode)
+        targetByNode.set(entryNode.key, [entryTarget])
       }
     }
 
@@ -232,13 +239,13 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
       const permissionTargets: GrantTarget[] = []
       for (const operation of permission.operations ?? []) {
         const grantable = operationGrantable(source, permission, operation)
-        const operationTarget = targetForOperation(operation, grantable)
+        const operationTarget = targetForOperation(permission.permission_key, operation, grantable)
         const key = targetKey(operationTarget)
         if (!seenOperationTargets.has(key)) {
           seenOperationTargets.add(key)
           permissionTargets.push(operationTarget)
-          permissionNode.children.push(makeNode(
-            operationNodeKey(source.page_code, operation),
+          const operationNode = makeNode(
+            operationNodeKey(source.page_code, { permission_key: permission.permission_key, operation_key: operation.operation_key }),
             'OPERATION',
             source,
             operation.label ?? operation.operation_key,
@@ -246,11 +253,15 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
             grantable,
             operationTarget,
             operation.sort_order,
-          ))
+          )
+          permissionNode.children.push(operationNode)
+          targetByNode.set(operationNode.key, [operationTarget])
         }
       }
       targetByNode.set(permissionNode.key, permissionTargets)
-      pageNode.children.push(permissionNode)
+      const isDirectoryEntryPermission = isDirectory
+        && source.entry_permission?.permission_key === permission.permission_key
+      if (!isDirectoryEntryPermission || permissionTargets.length > 0) pageNode.children.push(permissionNode)
       ownTargets.push(...permissionTargets)
     }
     targetByNode.set(pageNode.key, ownTargets)
@@ -290,10 +301,10 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
   return { tree: roots, nodes: [...byKey.values()], index, byKey }
 }
 
-function targetForOperation(operation: RoleTreeUiOperation, grantable: boolean): GrantTarget {
+function targetForOperation(permissionKey: string, operation: RoleTreeUiOperation, grantable: boolean): GrantTarget {
   return {
     kind: 'operation',
-    permission_key: operation.permission_key,
+    permission_key: operation.permission_key ?? permissionKey,
     operation_key: operation.operation_key,
     ...(grantable ? {} : { grantable: false }),
   }

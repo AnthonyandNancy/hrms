@@ -229,7 +229,11 @@ async function removeRole(): Promise<void> {
 }
 const roleKinds: Record<string, string> = { NORMAL: '常设', TEMPORARY: '临时', PROTECTED: '保护角色' }
 const roleStatuses: Record<string, string> = { ACTIVE: '启用', DISABLED: '停用', DRAFT: '草稿', RETIRED: '已退役' }
-function markAuthorizationSaved() { message.value = '角色授权已保存。'; void load() }
+async function markAuthorizationSaved() {
+  message.value = '角色授权已保存。'
+  await load()
+  try { await session.loadPermissions() } catch { /* the role save already succeeded; the next session refresh will recover */ }
+}
 onMounted(load)
 </script>
 

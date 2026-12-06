@@ -89,6 +89,9 @@ describe('role tree publication projection', () => {
         page_code: 'directory-1', node_type: 'DIRECTORY', name_zh: '目录一', parent_code: null,
         effective_state: 'ACTIVE', grantable_page: false,
         entry_permission: { permission_key: 'nav.directory.entry.directory-1', operation_key: 'read' },
+        ui_permissions: [{ permission_key: 'nav.directory.entry.directory-1', grantable: true, configured: true, operations: [
+          { operation_key: 'read', publication_state: 'ACTIVE', grantable: true },
+        ] }],
       },
       {
         page_code: 'menu-1', node_type: 'PAGE', name_zh: '菜单一', parent_code: 'directory-1',
@@ -147,6 +150,49 @@ describe('role tree publication projection', () => {
     expect(applyRoleTreeChange({ pages: ['one', 'two'], ui_permissions: [{ permission_key: 'demo.one', operations: ['create', 'update'] }, { permission_key: 'demo.two', operations: ['read'] }] }, { nodeKey: 'directory:one', action: 'clear' }, index)).toEqual({
       pages: ['two'], ui_permissions: [{ permission_key: 'demo.two', operations: ['read'] }],
     })
+  })
+})
+
+describe('controlled published role tree', () => {
+  it('applies an exact child operation and clears the complete branch after filtering', async () => {
+    const uiNodes: RoleTreeUiNode[] = [
+      {
+        page_code: 'directory-1', node_type: 'DIRECTORY', name_zh: '目录一', effective_state: 'ACTIVE', grantable_page: false,
+        entry_permission: { permission_key: 'nav.directory.entry.directory-1', operation_key: 'read' },
+        ui_permissions: [{ permission_key: 'nav.directory.entry.directory-1', configured: true, grantable: true, operations: [{ operation_key: 'read', publication_state: 'ACTIVE', grantable: true }] }],
+      },
+      {
+        page_code: 'menu-1', node_type: 'PAGE', parent_code: 'directory-1', name_zh: '菜单一', effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{ permission_key: 'demo.menu1', label: '权限一', configured: true, grantable: true, operations: [
+          { operation_key: 'create', label: '新增', publication_state: 'ACTIVE', grantable: true },
+          { operation_key: 'update', label: '编辑', publication_state: 'ACTIVE', grantable: true },
+        ] }],
+      },
+      {
+        page_code: 'menu-2', node_type: 'PAGE', parent_code: 'directory-1', name_zh: '菜单二', effective_state: 'ACTIVE', grantable_page: true,
+        ui_permissions: [{ permission_key: 'demo.menu2', label: '权限二', configured: true, grantable: true, operations: [{ operation_key: 'read', label: '查看', publication_state: 'ACTIVE', grantable: true }] }],
+      },
+    ]
+    const wrapper = mount(RoleUiPermissionTree, {
+      props: { modelValue: [], pageCodes: [], explicitPageCodes: [], uiNodes },
+      global: { plugins: [ElementPlus] },
+    })
+    const operation = wrapper.get('[data-testid="role-ui-operation-menu-1-demo.menu1-create"] input')
+    await operation.setValue(true)
+    await flushPromises()
+    const childDraft = wrapper.emitted('update:draft')?.at(-1)?.[0] as { pages: string[]; ui_permissions: RoleUiSelection[] }
+    expect(childDraft).toEqual({
+      pages: [], ui_permissions: [{ permission_key: 'demo.menu1', operations: ['create'] }],
+    })
+    await wrapper.setProps({ modelValue: childDraft.ui_permissions, pageCodes: childDraft.pages, explicitPageCodes: childDraft.pages })
+    expect(wrapper.get('[data-testid="role-ui-page-menu-1"] input').element).toHaveProperty('indeterminate', true)
+
+    await wrapper.find('input[data-testid="role-ui-tree-search"]').setValue('新增')
+    await flushPromises()
+    await wrapper.get('[data-testid="role-tree-clear-page:menu-1"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('update:draft')?.at(-1)?.[0]).toEqual({ pages: [], ui_permissions: [] })
+    wrapper.unmount()
   })
 })
 
