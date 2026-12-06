@@ -251,6 +251,28 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
         $this->assertContains('read', $system);
         $this->assertNotContains('create', $system);
 
+        $systemUiControls = DB::table('role_ui_permissions')
+            ->where('role_code', 'SYSTEM_ADMIN')
+            ->where('permission_key', 'platform.page-ui-permissions')
+            ->pluck('operation_key')
+            ->map(static fn (mixed $operation): string => (string) $operation)
+            ->sort()
+            ->values()
+            ->all();
+        $this->assertSame(['create', 'delete', 'read', 'update'], $systemUiControls);
+
+        $payrollApprover = DB::table('role_ui_permissions')
+            ->where('role_code', 'PAYROLL_APPROVER')
+            ->get()
+            ->map(static fn (object $row): string => $row->permission_key.'|'.$row->operation_key)
+            ->sort()
+            ->values()
+            ->all();
+        $this->assertContains('payroll.run|read', $payrollApprover);
+        $this->assertContains('payroll.run|approve', $payrollApprover);
+        $this->assertContains('payroll.run|publish', $payrollApprover);
+        $this->assertContains('payroll.run.detail|read', $payrollApprover);
+
         $existing = Role::query()->create([
             'code' => 'EXISTING_EMPTY_ROLE',
             'name' => '既有空角色',

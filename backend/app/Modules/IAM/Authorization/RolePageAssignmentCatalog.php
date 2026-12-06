@@ -91,6 +91,7 @@ final class RolePageAssignmentCatalog
         $presets = [
             'SYSTEM_ADMIN' => [
                 'platform.system-pages' => ['read'],
+                'platform.page-ui-permissions' => ['create', 'delete', 'read', 'update'],
                 'platform.system-permissions' => ['read'],
                 'platform.system-roles' => ['read'],
                 'platform.system-users' => ['read'],
@@ -141,6 +142,11 @@ final class RolePageAssignmentCatalog
             'PAYROLL_SPECIALIST' => [
                 'payroll.run' => ['read'],
                 'payroll.run.detail' => ['read'],
+                'reporting.report' => ['read'],
+            ],
+            'PAYROLL_APPROVER' => [
+                'payroll.run' => ['read', 'approve', 'publish'],
+                'payroll.run.detail' => ['read', 'publish'],
                 'reporting.report' => ['read'],
             ],
             'ATTENDANCE_SPECIALIST' => [

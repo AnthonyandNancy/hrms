@@ -10,9 +10,12 @@ use App\Modules\IAM\Http\Middleware\RequireCapability;
 use App\Modules\IAM\Models\AuthorityBinding;
 use App\Modules\IAM\Models\Capability;
 use App\Modules\IAM\Models\IamCatalogRevision;
+use App\Modules\IAM\Models\IamPage;
+use App\Modules\IAM\Models\IamUiPermission;
 use App\Modules\IAM\Models\MfaFactor;
 use App\Modules\IAM\Models\Role;
 use App\Modules\IAM\Models\RoleCapability;
+use App\Modules\IAM\Models\RoleUiPermission;
 use App\Modules\IAM\Models\User;
 use App\Modules\Organization\Models\OrgUnit;
 use App\Modules\Payroll\Models\PayrollRun;
@@ -70,6 +73,52 @@ final class InstallCommandTest extends TestCase
         $this->assertDatabaseMissing('roles', ['code' => 'EMPLOYEE']);
         $this->assertDatabaseHas('roles', ['code' => 'SUPER_ADMIN', 'kind' => 'PROTECTED', 'status' => 'ACTIVE']);
         $this->assertDatabaseHas('roles', ['code' => 'SYSTEM_ADMIN', 'kind' => 'NORMAL', 'status' => 'ACTIVE']);
+
+        $compiledUiRows = require base_path('app/Modules/IAM/Authorization/uiBusinessPermissions.generated.php');
+        $directoryCount = IamPage::query()->where('node_type', 'DIRECTORY')->where('state', 'ACTIVE')->count();
+        $this->assertSame(38, IamPage::query()->where('node_type', '!=', 'DIRECTORY')->where('state', 'ACTIVE')->count());
+        $this->assertSame(17, $directoryCount);
+        $this->assertSame(
+            count($compiledUiRows['rows']) + $directoryCount,
+            IamUiPermission::query()->where('state', 'ACTIVE')->count(),
+        );
+        $this->assertSame(
+            count($compiledUiRows['rows']),
+            RoleUiPermission::query()->where('role_code', 'SUPER_ADMIN')->count(),
+        );
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'permission_key' => 'platform.page-ui-permissions',
+            'operation_key' => 'create',
+        ]);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'permission_key' => 'platform.page-ui-permissions',
+            'operation_key' => 'delete',
+        ]);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'permission_key' => 'platform.page-ui-permissions',
+            'operation_key' => 'read',
+        ]);
+        $this->assertDatabaseHas('role_ui_permissions', [
+            'role_code' => 'SYSTEM_ADMIN',
+            'permission_key' => 'platform.page-ui-permissions',
+            'operation_key' => 'update',
+        ]);
+        foreach ([
+            ['permission_key' => 'payroll.run', 'operation_key' => 'read'],
+            ['permission_key' => 'payroll.run', 'operation_key' => 'approve'],
+            ['permission_key' => 'payroll.run', 'operation_key' => 'publish'],
+            ['permission_key' => 'payroll.run.detail', 'operation_key' => 'read'],
+            ['permission_key' => 'payroll.run.detail', 'operation_key' => 'publish'],
+        ] as $uiPermission) {
+            $this->assertDatabaseHas('role_ui_permissions', [
+                'role_code' => 'PAYROLL_APPROVER',
+                ...$uiPermission,
+            ]);
+        }
+
         $this->assertSame(1, RoleCapability::query()
             ->where('role_code', 'SUPER_ADMIN')
             ->where('capability_code', '*')
@@ -110,6 +159,10 @@ final class InstallCommandTest extends TestCase
             'calendars' => LegalEntityCalendar::query()->count(),
             'shifts' => ShiftTemplate::query()->count(),
             'mfa' => MfaFactor::query()->count(),
+            'catalog_revisions' => IamCatalogRevision::query()->orderBy('id')->get()->toArray(),
+            'pages' => IamPage::query()->orderBy('id')->get()->toArray(),
+            'ui_permissions' => IamUiPermission::query()->orderBy('id')->get()->toArray(),
+            'role_ui_permissions' => RoleUiPermission::query()->orderBy('id')->get()->toArray(),
         ];
 
         $secondExit = Artisan::call('hrms:install', $options);
@@ -122,6 +175,10 @@ final class InstallCommandTest extends TestCase
         $this->assertSame($before['calendars'], LegalEntityCalendar::query()->count());
         $this->assertSame($before['shifts'], ShiftTemplate::query()->count());
         $this->assertSame($before['mfa'], MfaFactor::query()->count());
+        $this->assertSame($before['catalog_revisions'], IamCatalogRevision::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($before['pages'], IamPage::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($before['ui_permissions'], IamUiPermission::query()->orderBy('id')->get()->toArray());
+        $this->assertSame($before['role_ui_permissions'], RoleUiPermission::query()->orderBy('id')->get()->toArray());
     }
 
     public function test_install_presets_allow_ordinary_accounts_to_complete_the_first_hire(): void
