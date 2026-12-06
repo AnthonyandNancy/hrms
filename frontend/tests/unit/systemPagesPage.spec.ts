@@ -333,6 +333,7 @@ function pageActions(...keys: string[]): Record<string, string[]> {
 function mountWith(
   capabilitiesGranted: string[],
   actionGrants: Record<string, string[]> = {},
+  uiBusinessPermissions: Array<{ permission_key: string; page_code: string; operations: string[] }> = [],
 ) {
   const pinia = createPinia()
   setActivePinia(pinia)
@@ -340,6 +341,7 @@ function mountWith(
     status: 'authenticated',
     capabilities: capabilitiesGranted,
     pageActions: actionGrants,
+    uiBusinessPermissions,
   })
   return mount(SystemPagesPage, {
     global: { plugins: [pinia, ElementPlus] },
@@ -376,11 +378,6 @@ beforeEach(() => {
   resource.put.mockResolvedValue(pagePermissionDetail)
   resource.delete.mockResolvedValue({ page_code: 'hr-departments', deleted: true, catalog_version: 10 })
 })
-
-async function openPermissionDrawer(wrapper: ReturnType<typeof mountWith>): Promise<void> {
-  await wrapper.get('[data-testid="page-permissions-hr-employees"]').trigger('click')
-  await flushPromises()
-}
 
   it('renders retired UI operations with publication state and role usage so they can be reselected', async () => {
     resource.get.mockImplementation((path: string) => {
@@ -751,64 +748,44 @@ describe('DB-published page management workspace', () => {
     expect(refreshProjection).toHaveBeenCalledTimes(1)
   })
 
-  it('opens the shared permission drawer and saves the exact Step 8 payload', async () => {
-    const wrapper = mountWith(['iam.page.read', 'iam.permission.read'], pageActions('system.pages.configure-permissions'))
-    await flushPromises()
-    const refreshProjection = vi.spyOn(useSessionStore(), 'loadPermissions').mockResolvedValue(undefined)
-    await openPermissionDrawer(wrapper)
-
-    expect(wrapper.get('[data-testid="page-permission-drawer"]').text()).toContain('该页面已关联权限')
-    expect(wrapper.get('[data-testid="page-permission-drawer"]').text()).toContain('员工档案')
-    expect(wrapper.get('[data-testid="page-permission-drawer"]').text()).toContain('共享页面 1 个')
-    await wrapper.get('[data-testid="page-permission-add-people.employee.archive"]').trigger('click')
-    await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
-    await flushPromises()
-
-    expect(resource.put).toHaveBeenCalledWith(
-      '/v1/system/pages/hr-employees/permissions',
-      {
-        expected_version: 3,
-        catalog_version: 9,
-        read_capability: 'people.employee.read',
-        actions: [
-          {
-            action_key: 'people.employee.create',
-            capability_code: 'people.employee.manage',
-            sort_order: 10,
-            state: 'ACTIVE',
-          },
-          {
-            action_key: 'people.employee.archive',
-            capability_code: 'people.employee.archive',
-            sort_order: 20,
-            state: 'ACTIVE',
-          },
-        ],
-        reason: '页面权限关系保存',
-        confirm_remove_orphans: false,
-      },
-      expect.objectContaining({ idempotencyKey: expect.any(String) }),
+  it('offers directory rows the same node permission entry without requesting legacy relations', async () => {
+    const wrapper = mountWith(
+      ['iam.page.read', 'iam.permission.read'],
+      pageActions('system.pages.configure-permissions'),
+      [{ permission_key: 'platform.page-ui-permissions', page_code: 'system-pages', operations: ['read'] }],
     )
-    expect(refreshProjection).toHaveBeenCalledTimes(1)
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="page-permissions-hr-employees"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-permissions-dir-people"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-ui-permissions-dir-people"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="page-ui-permissions-hr-employees"]').exists()).toBe(true)
+    expect(resource.get.mock.calls.filter((call) => call[0] === '/v1/system/pages/hr-employees/permissions')).toHaveLength(0)
+
+    await wrapper.get('[data-testid="page-ui-permissions-dir-people"]').trigger('click')
+    expect(wrapper.emitted('open-ui-permissions')?.at(-1)).toEqual(['dir-people'])
   })
 
-  it('reloads page permission relations and keeps the drawer open on a 409 conflict', async () => {
-    resource.put.mockRejectedValueOnce(new ApiError('CONFLICT', 'changed', { status: 409 }))
-    const wrapper = mountWith(['iam.page.read', 'iam.permission.read'], pageActions('system.pages.configure-permissions'))
+  it('keeps the page name icon and title in one inline row with a readable full title', async () => {
+    resource.get.mockImplementation((path: string) => {
+      if (path === '/v1/system/pages') {
+        return Promise.resolve({
+          items: [{ ...pageRows[0], name_zh: '非常长的员工档案页面名称用于验证单行省略与完整标题' }],
+          page: 1,
+          page_size: 20,
+          total: 1,
+          catalog_version: 9,
+          tree: [{ ...pageRows[0], name_zh: '非常长的员工档案页面名称用于验证单行省略与完整标题' }],
+        })
+      }
+      if (path === '/v1/system/registered-resources') return Promise.resolve(registeredResources)
+      return Promise.resolve(pagePermissionDetail)
+    })
+    const wrapper = mountWith(['iam.page.read'])
     await flushPromises()
-    await openPermissionDrawer(wrapper)
-    const readsBefore = resource.get.mock.calls.filter(
-      (call) => call[0] === '/v1/system/pages/hr-employees/permissions',
-    ).length
-
-    await wrapper.get('[data-testid="page-permission-save"]').trigger('click')
-    await flushPromises()
-
-    expect(
-      resource.get.mock.calls.filter((call) => call[0] === '/v1/system/pages/hr-employees/permissions'),
-    ).toHaveLength(readsBefore + 1)
-    expect(wrapper.get('[data-testid="page-permission-conflict"]').text()).toContain('重新加载')
-    expect(wrapper.find('[data-testid="page-permission-drawer"]').exists()).toBe(true)
+    const cell = wrapper.findAll('.page-name-cell').find((entry) => entry.attributes('title') === '非常长的员工档案页面名称用于验证单行省略与完整标题')
+    expect(cell).toBeDefined()
+    expect(cell?.get('.page-name-cell__text').text()).toBe('非常长的员工档案页面名称用于验证单行省略与完整标题')
   })
 
   it('gates every write control on the page action projection while keeping read access independent', async () => {
@@ -850,7 +827,7 @@ describe('DB-published page management workspace', () => {
       'system-pages-create-page',
       'system-pages-sync',
       'page-edit-hr-employees',
-      'page-permissions-hr-employees',
+      'page-ui-permissions-hr-employees',
       'page-disable-hr-employees',
       'page-publish-hr-draft-page',
       'page-delete-hr-draft-page',
@@ -870,6 +847,7 @@ describe('DB-published page management workspace', () => {
     const withActions = mountWith(
       ['iam.page.read', 'iam.permission.read'],
       pageActions(...actionGrants),
+      [{ permission_key: 'platform.page-ui-permissions', page_code: 'system-pages', operations: ['read'] }],
     )
     await flushPromises()
     for (const testId of [
@@ -877,7 +855,7 @@ describe('DB-published page management workspace', () => {
       'system-pages-create-page',
       'system-pages-sync',
       'page-edit-hr-employees',
-      'page-permissions-hr-employees',
+      'page-ui-permissions-hr-employees',
       'page-disable-hr-employees',
       'page-publish-hr-draft-page',
       'page-delete-hr-draft-page',

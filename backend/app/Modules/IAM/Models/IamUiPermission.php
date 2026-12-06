@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $permission_key
  * @property string $operation_key
  * @property string $page_code
+ * @property string $origin
  * @property string $kind
  * @property string $label_zh
  * @property string $operation_label_zh
@@ -33,7 +34,7 @@ final class IamUiPermission extends Model
 
     /** @var list<string> */
     protected $fillable = [
-        'permission_key', 'operation_key', 'page_code', 'kind', 'label_zh',
+        'permission_key', 'operation_key', 'page_code', 'origin', 'kind', 'label_zh',
         'operation_label_zh', 'responsibility_zh', 'sort_order', 'state',
         'catalog_version', 'source_hash', 'configured', 'source_present', 'label_zh_override',
         'operation_label_zh_override', 'responsibility_zh_override', 'sort_order_override',
@@ -45,6 +46,7 @@ final class IamUiPermission extends Model
             'sort_order' => 'integer',
             'sort_order_override' => 'integer',
             'catalog_version' => 'integer',
+            'origin' => 'string',
             'configured' => 'boolean',
             'source_present' => 'boolean',
         ];

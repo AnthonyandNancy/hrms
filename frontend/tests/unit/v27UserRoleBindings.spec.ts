@@ -7,6 +7,7 @@ import { ElMessage } from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/errors'
 import UserRoleDrawer from '@/modules/platform/components/UserRoleDrawer.vue'
+import RoleBindingScopeDialog from '@/modules/platform/components/RoleBindingScopeDialog.vue'
 
 const resourceGet = vi.hoisted(() => vi.fn())
 const resourcePut = vi.hoisted(() => vi.fn())
@@ -62,6 +63,20 @@ function mountDrawer(userId = 12) {
     roleChoices: [{ code: 'HR', name: '人事专员', parameters: [{ key: 'department', anchor_type: 'ORG_SUBTREE' }] }],
   }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, FormDialog: Dialog, DepartmentPicker: pickerStub, CasePicker: true, PayrollRunPicker: true } } })
 }
+
+async function configureScope(wrapper: ReturnType<typeof mountDrawer>, index: number, pickerName: 'DepartmentPicker' | 'CasePicker' | 'PayrollRunPicker' = 'DepartmentPicker') {
+  await wrapper.get(`[data-testid="binding-scope-${index}"]`).trigger('click')
+  await flushPromises()
+  const scope = wrapper.findComponent(RoleBindingScopeDialog)
+  expect(scope.exists()).toBe(true)
+  const picker = scope.findComponent({ name: pickerName })
+  expect(picker.exists()).toBe(true)
+  picker.vm.$emit('update:modelValue', 21)
+  await flushPromises()
+  await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
+  await flushPromises()
+}
+
 async function changeBindingDate(wrapper: ReturnType<typeof mountDrawer>, id: string, value: string) {
   const picker = wrapper.findAllComponents({ name: 'BusinessDatePicker' }).find((entry) => entry.vm.$attrs['data-testid'] === id)
   expect(picker).toBeDefined()
@@ -117,9 +132,8 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(0)
     await wrapper.get('[data-testid="role-add-HR"]').trigger('click')
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(1)
-    const picker = wrapper.findComponent({ name: 'DepartmentPicker' })
-    expect(picker.exists()).toBe(true)
-    picker.vm.$emit('update:modelValue', 21)
+    expect(wrapper.get('[data-testid="binding-scope-pending-0"]').text()).toContain('配置后才生效')
+    await configureScope(wrapper, 0)
     await wrapper.get('[data-testid="role-reason"]').setValue('添加合成部门授权')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
@@ -135,17 +149,20 @@ describe('V2.7 role binding editor', () => {
     expect(body.bindings[0]).not.toHaveProperty('binding_id')
   })
 
-  it('rejects impossible UTC calendar dates instead of rolling them forward', async () => {
+  it('rejects impossible UTC calendar dates with a Toast instead of rolling them forward', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     const wrapper = mountDrawer()
     await flushPromises()
     await changeBindingDate(wrapper, 'binding-from-0', '2026-02-30')
     await wrapper.get('[data-testid="role-reason"]').setValue('拒绝无效日期')
     await wrapper.get('[data-testid="save"]').trigger('click')
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效的 YYYY-MM-DD 日期')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('有效的 YYYY-MM-DD 日期'))
     expect(resourcePut).not.toHaveBeenCalled()
+    toast.mockRestore()
   })
 
   it('detects overlap using UTC calendar fields rather than browser local parsing', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     resourceGet.mockResolvedValueOnce({
       user: { id: 12, username: 'synth', display_name: '合成员工' }, expected_version: 3, catalog_version: 12,
       current: [
@@ -159,8 +176,9 @@ describe('V2.7 role binding editor', () => {
     await changeBindingDate(wrapper, 'binding-to-1', '2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('检测UTC时间重叠')
     await wrapper.get('[data-testid="save"]').trigger('click')
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('有效期不能重叠'))
     expect(resourcePut).not.toHaveBeenCalled()
+    toast.mockRestore()
   })
 
   it('ignores an older request response after switching users', async () => {
@@ -180,9 +198,7 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.text()).not.toContain('旧用户不应显示')
     expect(wrapper.text()).toContain('新用户合成')
     await wrapper.get('[data-testid="role-add-HR"]').trigger('click')
-    const picker = wrapper.findComponent({ name: 'DepartmentPicker' })
-    expect(picker.exists()).toBe(true)
-    picker.vm.$emit('update:modelValue', 21)
+    await configureScope(wrapper, 0)
     await wrapper.get('[data-testid="role-reason"]').setValue('为新用户授权')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
@@ -207,9 +223,7 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.text()).toContain('重新打开的新响应')
     expect(wrapper.text()).not.toContain('关闭后的旧响应')
     await wrapper.get('[data-testid="role-add-HR"]').trigger('click')
-    const picker = wrapper.findComponent({ name: 'DepartmentPicker' })
-    expect(picker.exists()).toBe(true)
-    picker.vm.$emit('update:modelValue', 21)
+    await configureScope(wrapper, 0)
     await wrapper.get('[data-testid="role-reason"]').setValue('重新打开后授权')
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
@@ -368,12 +382,28 @@ describe('V2.7 role binding editor', () => {
     }, global: { plugins: [ElementPlus], stubs: { FormDrawer: Drawer, DepartmentPicker: pickerStub, CasePicker: casePickerStub, PayrollRunPicker: payrollPickerStub } } })
     await flushPromises()
     for (const code of ['TWO_DEPARTMENTS', 'TWO_CASES', 'TWO_PAYROLL_RUNS']) await wrapper.get(`[data-testid="role-add-${code}"]`).trigger('click')
-    const labels = wrapper.findAll('.binding-anchor-field__label').map((label) => label.text())
-    expect(labels).toEqual(['部门（department）', '部门（org_unit）', '审批案例（department）', '审批案例（case）', '工资批次（department）', '工资批次（payroll_run）'])
-    expect(new Set(labels).size).toBe(6)
-    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(2)
-    expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(2)
-    expect(wrapper.findAllComponents({ name: 'PayrollRunPicker' })).toHaveLength(2)
+    await wrapper.get('[data-testid="binding-scope-0"]').trigger('click')
+    await flushPromises()
+    const departmentScope = wrapper.findComponent(RoleBindingScopeDialog)
+    expect(departmentScope.text()).toContain('部门（department）')
+    expect(departmentScope.text()).toContain('部门（org_unit）')
+    expect(departmentScope.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(2)
+    await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-scope-1"]').trigger('click')
+    await flushPromises()
+    const caseScope = wrapper.findComponent(RoleBindingScopeDialog)
+    expect(caseScope.text()).toContain('审批案例（department）')
+    expect(caseScope.text()).toContain('审批案例（case）')
+    expect(caseScope.findAllComponents({ name: 'CasePicker' })).toHaveLength(2)
+    await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="binding-scope-2"]').trigger('click')
+    await flushPromises()
+    const payrollScope = wrapper.findComponent(RoleBindingScopeDialog)
+    expect(payrollScope.text()).toContain('工资批次（department）')
+    expect(payrollScope.text()).toContain('工资批次（payroll_run）')
+    expect(payrollScope.findAllComponents({ name: 'PayrollRunPicker' })).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="role-binding-row"]')).toHaveLength(3)
   })
 
@@ -393,9 +423,15 @@ describe('V2.7 role binding editor', () => {
     await wrapper.get('[data-testid="save"]').trigger('click')
     expect(resourcePut).not.toHaveBeenCalled()
 
-    const choice = wrapper.findComponent({ name: 'ElCheckbox' })
+    await wrapper.get('[data-testid="binding-scope-0"]').trigger('click')
+    await flushPromises()
+    const scope = wrapper.findComponent(RoleBindingScopeDialog)
+    const choice = scope.findComponent({ name: 'ElCheckbox' })
     expect(choice.text()).toBe('按当前待办授权')
     choice.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
+    await flushPromises()
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
     expect(resourcePut.mock.calls[0]?.[1].bindings[0].parameters).toEqual([
@@ -404,6 +440,7 @@ describe('V2.7 role binding editor', () => {
   })
 
   it('compares anchor tuples independent of parameter order and ignores parameter keys like the service', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     const params = [
       { key: 'department_primary', anchor_type: 'ORG_UNIT' as const, anchor_id: 21 },
       { key: 'department_secondary', anchor_type: 'ORG_UNIT' as const, anchor_id: 35 },
@@ -420,8 +457,9 @@ describe('V2.7 role binding editor', () => {
     await changeBindingDate(wrapper, 'binding-to-1', '2026-01-03')
     await wrapper.get('[data-testid="role-reason"]').setValue('只修改别名键但anchor相同')
     await wrapper.get('[data-testid="save"]').trigger('click')
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('有效期不能重叠')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('有效期不能重叠'))
     expect(resourcePut).not.toHaveBeenCalled()
+    toast.mockRestore()
   })
 
   it('allows adjacent half-open intervals with a shared endpoint', async () => {
@@ -526,7 +564,8 @@ describe('V2.7 role binding editor', () => {
     expect(wrapper.emitted('saved')).toEqual([[]])
   })
 
-  it('does not open SoD confirmation for an unrelated 422 and shows the field feedback', async () => {
+  it('does not open SoD confirmation for an unrelated 422 and shows a Toast', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     const wrapper = mountDrawer()
     await flushPromises()
     await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
@@ -540,8 +579,9 @@ describe('V2.7 role binding editor', () => {
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-testid="user-role-sod-confirmation"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('范围')
-    expect(wrapper.get('[data-testid="role-error"]').text()).toContain('req-fields-1')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('范围'))
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('req-fields-1'))
+    toast.mockRestore()
   })
 
   it.each([
@@ -549,7 +589,8 @@ describe('V2.7 role binding editor', () => {
     ['conflict', new ApiError('CONFLICT', 'Conflict.', { status: 409, requestId: 'req-role-409', details: { reason: 'STALE_VERSION' } })],
     ['network', new ApiError('NETWORK_ERROR', 'network', { status: 0 })],
     ['server', new ApiError('INTERNAL', 'boom', { status: 500, requestId: 'req-role-500' })],
-  ])('shows actionable Chinese feedback for %s failures without closing the draft', async (_kind, failure) => {
+  ])('shows actionable Chinese Toast feedback for %s failures without closing the draft', async (_kind, failure) => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     const wrapper = mountDrawer()
     await flushPromises()
     await wrapper.get('[data-testid="binding-remove-0"]').trigger('click')
@@ -557,13 +598,16 @@ describe('V2.7 role binding editor', () => {
     resourcePut.mockRejectedValueOnce(failure)
     await wrapper.get('[data-testid="save"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-testid="role-error"]').text()).not.toBe('')
-    expect(wrapper.get('[data-testid="role-error"]').text()).not.toContain('The given data was invalid.')
+    expect(toast).toHaveBeenCalledOnce()
+    expect(String(toast.mock.calls[0]?.[0])).not.toBe('')
+    expect(String(toast.mock.calls[0]?.[0])).not.toContain('The given data was invalid.')
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect(wrapper.find('[data-testid="role-reason"]').element).toHaveProperty('value', 'Synthetic failure classification')
+    toast.mockRestore()
   })
 
   it('preserves draft and does not emit saved when the atomic replacement fails', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     const pendingPut = deferred<void>()
     resourcePut.mockImplementationOnce(() => pendingPut.promise)
     const wrapper = mountDrawer()
@@ -578,8 +622,9 @@ describe('V2.7 role binding editor', () => {
     pendingPut.reject(new ApiError('CONFLICT', 'Untrusted message', { details: { reason: 'STALE_CATALOG' } }))
     await flushPromises()
     expect(resourcePut).toHaveBeenCalledTimes(1)
-    expect(wrapper.find('[data-testid="role-error"]').exists()).toBe(true)
+    expect(toast).toHaveBeenCalledOnce()
     expect(wrapper.get('[data-testid="role-reason"]').element).toHaveProperty('value', '测试原子写入失败')
     expect(wrapper.emitted('saved')).toBeUndefined()
+    toast.mockRestore()
   })
 })

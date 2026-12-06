@@ -429,6 +429,50 @@ final class RoleUiPermissionAuthorizationApiTest extends AuthorizationTestSuppor
         $this->assertDatabaseHas('roles', ['code' => $role->code, 'version' => 1]);
     }
 
+    public function test_custom_ui_permission_can_be_granted_and_read_back_without_capability_grants(): void
+    {
+        [$headers] = $this->roleManager();
+        $role = $this->customRole('TEMP_UI_CUSTOM_GRANT');
+        IamUiPermission::query()->create([
+            'permission_key' => 'synthetic.custom.role',
+            'operation_key' => 'export',
+            'page_code' => 'hr-employees',
+            'origin' => 'CUSTOM',
+            'kind' => 'RESOURCE',
+            'label_zh' => '自定义角色权限',
+            'operation_label_zh' => '导出自定义角色数据',
+            'responsibility_zh' => '合成自定义角色职责',
+            'sort_order' => 90,
+            'state' => 'ACTIVE',
+            'configured' => true,
+            'source_present' => true,
+            'catalog_version' => $this->catalogVersion(),
+            'source_hash' => null,
+        ]);
+
+        $this->putJson('/v1/roles/'.$role->code.'/authorization', [
+            'expected_version' => 1,
+            'catalog_version' => $this->catalogVersion(),
+            'pages' => [],
+            'ui_permissions' => [['permission_key' => 'synthetic.custom.role', 'operations' => ['export']]],
+            'reason' => 'Synthetic custom UI role grant.',
+        ], [...$headers, 'Idempotency-Key' => 'ui-custom-role-grant'])
+            ->assertOk()
+            ->assertJsonPath('data.role.version', 2);
+
+        $this->assertSame(['export'], RoleUiPermission::query()
+            ->where('role_code', $role->code)
+            ->where('permission_key', 'synthetic.custom.role')
+            ->pluck('operation_key')
+            ->all());
+        $this->assertSame(0, RoleCapability::query()->where('role_code', $role->code)->count());
+        $this->getJson('/v1/roles/'.$role->code.'/authorization', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.ui_permissions', [
+                ['permission_key' => 'synthetic.custom.role', 'operations' => ['export']],
+            ]);
+    }
+
     private function catalogVersion(): int
     {
         return (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version');

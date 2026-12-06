@@ -292,7 +292,10 @@ final class PageCatalogRepository
             foreach ($permissionsByPage->get($pageCode, collect()) as $permission) {
                 $pair = $this->permissionPair((string) $permission->permission_key, (string) $permission->operation_key);
                 $definition = $definitions[$pair] ?? null;
-                if ($definition === null) {
+                if ($definition === null && (string) $permission->origin !== 'CUSTOM') {
+                    continue;
+                }
+                if ($definition === null && (string) $permission->source_hash !== '') {
                     continue;
                 }
 
@@ -301,12 +304,13 @@ final class PageCatalogRepository
                     $items[$permissionKey] = [
                         'permission_key' => $permissionKey,
                         'label' => (string) ($permission->label_zh_override ?? $permission->label_zh),
-                        'kind' => (string) $definition['kind'],
+                        'kind' => (string) ($definition['kind'] ?? $permission->kind),
                         'responsibility' => (string) ($permission->responsibility_zh_override ?? $permission->responsibility_zh),
                         'sort_order' => (int) ($permission->sort_order_override ?? $permission->sort_order),
                         'configured' => false,
                         'grantable' => $grantable,
                         'operations' => [],
+                        'origin' => (string) $permission->origin,
                     ];
                 }
 

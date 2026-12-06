@@ -89,9 +89,14 @@ describe('role tree publication projection', () => {
         page_code: 'directory-1', node_type: 'DIRECTORY', name_zh: '目录一', parent_code: null,
         effective_state: 'ACTIVE', grantable_page: false,
         entry_permission: { permission_key: 'nav.directory.entry.directory-1', operation_key: 'read' },
-        ui_permissions: [{ permission_key: 'nav.directory.entry.directory-1', grantable: true, configured: true, operations: [
-          { operation_key: 'read', publication_state: 'ACTIVE', grantable: true },
-        ] }],
+        ui_permissions: [
+          { permission_key: 'nav.directory.entry.directory-1', grantable: true, configured: true, operations: [
+            { operation_key: 'read', publication_state: 'ACTIVE', grantable: true },
+          ] },
+          { permission_key: 'demo.directory-control', label: '目录业务操作', kind: 'RESOURCE', grantable: true, configured: true, operations: [
+            { operation_key: 'export', label: '导出目录', publication_state: 'ACTIVE', grantable: true },
+          ] },
+        ],
       },
       {
         page_code: 'menu-1', node_type: 'PAGE', name_zh: '菜单一', parent_code: 'directory-1',
@@ -118,12 +123,17 @@ describe('role tree publication projection', () => {
       'permission:menu-1:demo.menu1',
     ]))
     expect(detail?.detail_of).toBe('menu-1')
+    expect(directory?.children.map((child) => child.key)).not.toContain('page:directory-1:nav.directory.entry.directory-1')
+    expect(directory?.children.map((child) => child.key)).not.toContain('permission:directory-1:nav.directory.entry.directory-1')
+    expect(directory?.children.map((child) => child.label)).not.toContain('read')
+    expect(directory?.children.map((child) => child.label)).toContain('目录业务操作')
     const branchTargets = built.index.get('directory:directory-1') ?? []
     expect(branchTargets.filter((target) => target.kind === 'operation' && target.permission_key === 'nav.directory.entry.directory-1')).toHaveLength(1)
     expect(branchTargets).toEqual(expect.arrayContaining([
       { kind: 'page', page_code: 'menu-1' },
       { kind: 'page', page_code: 'menu-1-detail' },
       { kind: 'operation', permission_key: 'demo.menu1', operation_key: 'create' },
+      { kind: 'operation', permission_key: 'demo.directory-control', operation_key: 'export' },
     ]))
   })
 

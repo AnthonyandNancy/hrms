@@ -46,6 +46,38 @@ final class V27FrontendUiPermissionCatalogSyncTest extends TestCase
         }
     }
 
+    public function test_sync_keeps_administrator_custom_ui_permissions_outside_the_compiled_whitelist(): void
+    {
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic custom sync baseline'])->assertExitCode(0);
+        IamUiPermission::query()->create([
+            'permission_key' => 'synthetic.custom.sync',
+            'operation_key' => 'export',
+            'page_code' => 'hr-employees',
+            'origin' => 'CUSTOM',
+            'kind' => 'RESOURCE',
+            'label_zh' => '同步保留自定义项',
+            'operation_label_zh' => '导出自定义项',
+            'responsibility_zh' => '合成同步保留职责',
+            'sort_order' => 90,
+            'state' => 'ACTIVE',
+            'configured' => true,
+            'source_present' => true,
+            'catalog_version' => 1,
+            'source_hash' => null,
+        ]);
+
+        $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic custom sync rerun'])->assertExitCode(0);
+
+        $this->assertDatabaseHas('iam_ui_permissions', [
+            'permission_key' => 'synthetic.custom.sync',
+            'operation_key' => 'export',
+            'origin' => 'CUSTOM',
+            'state' => 'ACTIVE',
+            'source_present' => true,
+            'configured' => true,
+        ]);
+    }
+
     public function test_sync_publishes_the_compiled_ui_whitelist_and_retires_removed_entries(): void
     {
         $this->artisan('iam:sync-catalog', ['--reason' => 'synthetic ui catalog publish'])->assertExitCode(0);

@@ -1506,9 +1506,12 @@ paths:
       description: >
         The main contract is an authoritative permissions snapshot with item
         labels, responsibility, sort order and exact operation_key/label pairs.
-        Each configured item requires at least one compiled operation;
-        permissions: [] clears this node's configuration. Only compiled entries
-        belonging to this page key may be configured. Known DRAFT, ACTIVE and
+        Each configured item requires at least one operation;
+        permissions: [] clears this node's configuration. Compiled entries must
+        belong to this page key; administrators may also create CUSTOM UI items
+        whose permission_key and operation_key are stable and unique. Custom
+        items only control UI visibility and never create a capability, API,
+        scope or field ceiling. Known DRAFT, ACTIVE and
         DISABLED nodes are editable; RETIRED nodes are read-only. Both
         expected_version and catalog_version must equal the catalog_version read
         from GET. Reductions use the deterministic impact_hash from the existing
@@ -2328,6 +2331,10 @@ components:
         sort_order: { type: integer }
         configured: { type: boolean }
         grantable: { type: boolean }
+        origin:
+          type: string
+          enum: [COMPILED, CUSTOM]
+          description: COMPILED entries come from the code-owned whitelist; CUSTOM entries were created by an administrator and affect UI visibility only.
         operations:
           type: array
           items:
@@ -3309,6 +3316,10 @@ components:
         permission_key: { type: string, maxLength: 120 }
         label: { type: string, maxLength: 160 }
         kind: { type: string, description: Code-owned UI permission kind. }
+        origin:
+          type: string
+          enum: [COMPILED, CUSTOM]
+          description: COMPILED entries come from the code-owned whitelist; CUSTOM entries were created by an administrator and affect UI visibility only.
         responsibility: { type: string, maxLength: 255 }
         sort_order: { type: integer, minimum: 0, maximum: 100000 }
         configured:

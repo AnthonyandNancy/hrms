@@ -52,7 +52,7 @@ final class PageUiPermissionService
             $node = $this->node($pageCode);
             $this->assertEditable($node);
             $rows = $this->rows($pageCode);
-            $changes = $this->requestedChanges($rows, $data);
+            $changes = $this->requestedChanges($rows, $data, $pageCode);
             $removed = $this->removedPairs($rows, $changes);
             $roleImpact = $this->roles->uiPermissionImpact($removed, $includeRoleNames);
             $blockers = $this->recoveryBlockers($removed);
@@ -87,7 +87,7 @@ final class PageUiPermissionService
             $node = $this->node($pageCode, true);
             $this->assertEditable($node);
             $rows = $this->rows($pageCode, true);
-            $changes = $this->requestedChanges($rows, $data);
+            $changes = $this->requestedChanges($rows, $data, $pageCode);
             $removed = $this->removedPairs($rows, $changes);
             $blockers = $this->recoveryBlockers($removed);
             if ($blockers !== []) {
@@ -111,12 +111,22 @@ final class PageUiPermissionService
 
             $before = $this->detail($node);
             $changedRows = $rows->filter(fn (IamUiPermission $row): bool => $this->rowChanged($row, $changes[$this->pairKey($row->permission_key, $row->operation_key)]));
-            if ($changedRows->isEmpty()) {
+            $newRows = array_filter($changes, static fn (array $change): bool => ($change['_create'] ?? false) === true);
+            if ($changedRows->isEmpty() && $newRows === []) {
                 return [...$before, 'impact_hash' => $impactHash, 'removed_operations' => [], 'revoked_role_count' => 0, 'affected_roles' => []];
             }
 
             $revocation = $this->roles->revokeUiPermissionPairs($removed, $roleImpact['impact_hash'], $actorId, (string) $data['reason']);
             $version = $this->appendRevision($pageCode, $actorId, (string) $data['reason'], $removed);
+            foreach ($newRows as $change) {
+                unset($change['_create']);
+                IamUiPermission::query()->create([
+                    ...$change,
+                    'catalog_version' => $version,
+                    'updated_at' => $this->clock->now(),
+                    'created_at' => $this->clock->now(),
+                ]);
+            }
             foreach ($changedRows as $row) {
                 $row->forceFill([
                     ...$changes[$this->pairKey($row->permission_key, $row->operation_key)],
@@ -198,7 +208,7 @@ final class PageUiPermissionService
      * @param  array<string, mixed>  $data
      * @return array<string, array<string, mixed>>
      */
-    private function requestedChanges(Collection $rows, array $data): array
+    private function requestedChanges(Collection $rows, array $data, string $pageCode): array
     {
         if (array_key_exists('permissions', $data) === array_key_exists('operations', $data)) {
             throw new ValidationException(['permissions' => ['Exactly one complete snapshot is required.']]);
@@ -209,15 +219,21 @@ final class PageUiPermissionService
             $compiled[$this->pairKey((string) $definition['permission_key'], (string) $definition['operation_key'])] = (string) $definition['page_code'];
         }
         $byPair = $rows->keyBy(fn (IamUiPermission $row): string => $this->pairKey($row->permission_key, $row->operation_key));
+        $rowsByPermission = $rows->groupBy(static fn (IamUiPermission $row): string => (string) $row->permission_key);
         $selected = [];
         $metadata = [];
+        $customRows = [];
         if (array_key_exists('permissions', $data)) {
             foreach ($data['permissions'] as $index => $permission) {
                 $key = trim($permission['permission_key']);
                 if (isset($metadata[$key])) {
                     throw new ValidationException(["permissions.{$index}" => ['Duplicate UI permission.']], details: ['reason' => 'DUPLICATE_UI_PERMISSION']);
                 }
-                if (! $rows->contains(fn (IamUiPermission $row): bool => $row->permission_key === $key && isset($compiled[$this->pairKey($row->permission_key, $row->operation_key)]))) {
+                $existingForKey = $rowsByPermission->get($key, collect());
+                $customPermission = $existingForKey->isNotEmpty()
+                    ? $existingForKey->every(static fn (IamUiPermission $row): bool => (string) $row->origin === 'CUSTOM')
+                    : $this->isCustomCandidate($key, $compiled, $pageCode, $index);
+                if (! $customPermission && ! $rows->contains(fn (IamUiPermission $row): bool => $row->permission_key === $key && isset($compiled[$this->pairKey($row->permission_key, $row->operation_key)]))) {
                     throw new ValidationException(["permissions.{$index}.permission_key" => ['Unknown UI permission for this node.']], details: ['reason' => 'UNKNOWN_UI_PERMISSION']);
                 }
                 $metadata[$key] = [
@@ -226,7 +242,30 @@ final class PageUiPermissionService
                     'sort_order_override' => (int) $permission['sort_order'],
                 ];
                 foreach ($permission['operations'] as $operationIndex => $operation) {
-                    $pair = $this->pairKey($key, trim($operation['operation_key']));
+                    $operationKey = trim($operation['operation_key']);
+                    $pair = $this->pairKey($key, $operationKey);
+                    if ($customPermission) {
+                        $this->assertCustomOperation($operationKey, $customRows, $selected, $pair, "permissions.{$index}.operations.{$operationIndex}");
+                        if ($byPair->get($pair) === null) {
+                            $customRows[$pair] = [
+                                'permission_key' => $key,
+                                'operation_key' => $operationKey,
+                                'page_code' => $pageCode,
+                                'origin' => 'CUSTOM',
+                                'kind' => 'RESOURCE',
+                                'label_zh' => $metadata[$key]['label_zh_override'] ?? $key,
+                                'operation_label_zh' => $operation['label'] === null ? $operationKey : trim($operation['label']),
+                                'responsibility_zh' => $metadata[$key]['responsibility_zh_override'] ?? '自定义页面业务权限',
+                                'sort_order' => (int) $permission['sort_order'],
+                                'configured' => true,
+                                'source_present' => true,
+                                'source_hash' => null,
+                            ];
+                        }
+                        $selected[$pair] = ['operation_label_zh_override' => $operation['label'] === null ? null : trim($operation['label'])];
+
+                        continue;
+                    }
                     $this->assertCandidate($pair, $byPair->get($pair), $compiled, $selected, "permissions.{$index}.operations.{$operationIndex}");
                     $selected[$pair] = ['operation_label_zh_override' => $operation['label'] === null ? null : trim($operation['label'])];
                 }
@@ -239,6 +278,9 @@ final class PageUiPermissionService
             }
         }
         $changes = [];
+        foreach ($customRows as $pair => $row) {
+            $changes[$pair] = [...$row, '_create' => true, 'state' => 'ACTIVE'];
+        }
         foreach ($rows as $row) {
             $pair = $this->pairKey($row->permission_key, $row->operation_key);
             $configured = isset($selected[$pair]);
@@ -260,6 +302,42 @@ final class PageUiPermissionService
         }
 
         return $changes;
+    }
+
+    /** @param array<string, string> $compiled */
+    private function isCustomCandidate(string $key, array $compiled, string $pageCode, int $index): bool
+    {
+        if (! preg_match('/^[a-z][a-z0-9_.]{2,119}$/', $key) || isset($compiled[$key."\0".'read'])) {
+            return false;
+        }
+        foreach (array_keys($compiled) as $pair) {
+            if (str_starts_with($pair, $key."\0")) {
+                return false;
+            }
+        }
+        $conflict = IamUiPermission::query()
+            ->where('permission_key', $key)
+            ->where('page_code', '!=', $pageCode)
+            ->exists();
+        if ($conflict) {
+            throw new ValidationException(["permissions.{$index}.permission_key" => ['Custom permission key already belongs to another node.']], details: ['reason' => 'CUSTOM_PERMISSION_KEY_CONFLICT', 'permission_key' => $key]);
+        }
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $customRows
+     * @param  array<string, array<string, mixed>>  $selected
+     */
+    private function assertCustomOperation(string $operationKey, array $customRows, array $selected, string $pair, string $field): void
+    {
+        if (! preg_match('/^[a-z][a-z0-9_.-]{1,63}$/', $operationKey)) {
+            throw new ValidationException([$field.'.operation_key' => ['Custom operation key is invalid.']], details: ['reason' => 'CUSTOM_OPERATION_KEY_REQUIRED', 'operation_key' => $operationKey]);
+        }
+        if (isset($selected[$pair]) || isset($customRows[$pair])) {
+            throw new ValidationException([$field => ['Duplicate UI operation.']], details: ['reason' => 'DUPLICATE_UI_OPERATION']);
+        }
     }
 
     /**
@@ -316,6 +394,9 @@ final class PageUiPermissionService
     private function rowChanged(IamUiPermission $row, array $changes): bool
     {
         foreach ($changes as $field => $value) {
+            if ($field === '_create') {
+                continue;
+            }
             if ($row->getAttribute($field) !== $value) {
                 return true;
             }
@@ -353,7 +434,8 @@ final class PageUiPermissionService
             $key = $row->permission_key;
             if (! isset($permissions[$key])) {
                 $permissions[$key] = ['permission_key' => $key, 'label' => $row->label_zh_override ?? $row->label_zh,
-                    'kind' => $row->kind, 'responsibility' => $row->responsibility_zh_override ?? $row->responsibility_zh,
+                    'kind' => $row->kind, 'origin' => (string) $row->origin,
+                    'responsibility' => $row->responsibility_zh_override ?? $row->responsibility_zh,
                     'sort_order' => $row->sort_order_override ?? $row->sort_order, 'configured' => false, 'operations' => []];
             }
             $permissions[$key]['configured'] = $permissions[$key]['configured'] || (bool) $row->configured;

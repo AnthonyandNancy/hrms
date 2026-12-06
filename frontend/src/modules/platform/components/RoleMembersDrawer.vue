@@ -4,9 +4,8 @@ import { ApiError, errorCopy } from '@/api/errors'
 import { resourceGet, resourcePost } from '@/api/resourceClient'
 import FormDrawer from '@/shared/ui/FormDrawer.vue'
 import BusinessField from '@/shared/ui/BusinessField.vue'
-import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
-import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
-import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import { ElMessage } from 'element-plus'
+import RoleBindingScopeDialog, { type RoleScopeParameter } from './RoleBindingScopeDialog.vue'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 
 type AnchorType = 'ORG_UNIT' | 'ORG_SUBTREE' | 'CASE' | 'PAYROLL_RUN'
@@ -58,9 +57,9 @@ const userSearching = ref(false)
 const selectedUserId = ref<number | null>(null)
 const addValidFrom = ref(todayUtc)
 const addValidTo = ref('')
-const addAnchors = reactive<Record<string, number | null>>({})
-const assignedCaseParameter = ref<string | null>(null)
-const addAssignedCase = ref(false)
+const scopeOpen = ref(false)
+const scopeParameters = ref<RoleScopeParameter[]>([])
+const scopeAssignedCaseParameter = ref<string | null>(null)
 const validityDrafts = reactive<Record<string, { valid_from: string; valid_to: string }>>({})
 const pending = ref<MemberChange[]>([])
 const reason = ref('')
@@ -161,9 +160,8 @@ async function load(): Promise<void> {
       }
     }
     roleParameters.value = [...parameters.values()]
-    assignedCaseParameter.value = detail.assigned_case_parameter === 'case' && parameters.get('case')?.anchor_type === 'CASE' ? 'case' : null
-    addAssignedCase.value = false
-    for (const parameter of roleParameters.value) addAnchors[parameter.key] = null
+    scopeAssignedCaseParameter.value = detail.assigned_case_parameter === 'case' && parameters.get('case')?.anchor_type === 'CASE' ? 'case' : null
+    scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
     refreshValidityDrafts()
   } catch (cause) {
     if (request === loadSequence) loadError.value = errorCopy(cause)
@@ -201,11 +199,24 @@ function validWindow(validFrom: string, validTo: string): boolean {
 }
 
 function selectedParameters(): MemberParameter[] {
-  return roleParameters.value.map((parameter) => ({
-    key: parameter.key,
-    anchor_type: parameter.anchor_type,
-    anchor_id: addAssignedCase.value && parameter.key === assignedCaseParameter.value ? null : addAnchors[parameter.key] ?? 0,
-  }))
+  return scopeParameters.value.map((parameter) => ({ ...parameter }))
+}
+function openScope(): void {
+  scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
+  scopeOpen.value = true
+}
+function saveScope(parameters: RoleScopeParameter[]): void {
+  scopeParameters.value = parameters.map((parameter) => ({ ...parameter }))
+}
+function scopeConfigured(): boolean {
+  return scopeParameters.value.every((parameter) => parameter.assigned_case === true
+    || (typeof parameter.anchor_id === 'number' && Number.isSafeInteger(parameter.anchor_id) && parameter.anchor_id > 0))
+}
+function scopeSummary(): string {
+  if (scopeParameters.value.length === 0) return '固定范围'
+  return scopeParameters.value.map((parameter) => parameter.assigned_case === true
+    ? `${parameter.key}：按当前待办`
+    : `${parameter.key}：${parameter.anchor_id !== null && parameter.anchor_id > 0 ? '#' + parameter.anchor_id : '未配置'}`).join('；')
 }
 
 function addMember(): void {
@@ -221,8 +232,9 @@ function addMember(): void {
     return
   }
   const parameters = selectedParameters()
-  if (parameters.some(({ anchor_id }) => anchor_id !== null && (!Number.isSafeInteger(anchor_id) || anchor_id < 1))) {
-    error.value = '请为角色要求的每个范围选择有效对象。'
+  if (!scopeConfigured()) {
+    error.value = '请先为角色配置业务范围。'
+    ElMessage.error(error.value)
     return
   }
   pending.value.push({
@@ -236,8 +248,7 @@ function addMember(): void {
   selectedUserId.value = null
   addValidFrom.value = todayUtc
   addValidTo.value = ''
-  addAssignedCase.value = false
-  for (const parameter of roleParameters.value) addAnchors[parameter.key] = null
+  scopeParameters.value = roleParameters.value.map((parameter) => ({ ...parameter, anchor_id: 0 }))
 }
 
 function queueRevoke(binding: MemberBinding): void {
@@ -297,10 +308,12 @@ async function save(): Promise<void> {
   message.value = ''
   if (!props.editable || pending.value.length === 0) {
     error.value = '没有需要保存的成员变更。'
+    ElMessage.error(error.value)
     return
   }
   if (reason.value.trim().length < 3) {
     error.value = '请填写至少 3 个字符的变更原因。'
+    ElMessage.error(error.value)
     return
   }
   saving.value = true
@@ -321,6 +334,7 @@ async function save(): Promise<void> {
       : stable === 'ROLE_VERSION_CONFLICT'
         ? '角色定义已变化，请刷新后重试。'
         : errorCopy(cause)
+    ElMessage.error(error.value)
   } finally {
     saving.value = false
   }
@@ -355,6 +369,17 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
       <p v-if="loadError" class="inline-error" role="alert">{{ loadError }}</p>
       <p v-if="error" class="inline-error" role="alert" data-testid="role-members-error">{{ error }}</p>
       <p v-if="message" class="inline-success" role="status">{{ message }}</p>
+      <RoleBindingScopeDialog
+        v-if="scopeOpen"
+        :model-value="scopeOpen"
+        :role-name="props.roleName"
+        :role-code="props.roleCode"
+        :parameters="scopeParameters"
+        :assigned-case-parameter="scopeAssignedCaseParameter"
+        :saving="saving"
+        @update:model-value="scopeOpen = $event"
+        @save="saveScope"
+      />
 
       <section v-if="!loadError && props.editable" class="role-members-drawer__add panel">
         <div class="panel__header"><h3 class="panel__title">添加成员</h3></div>
@@ -379,13 +404,12 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
           <BusinessField label="截止日期（不含）" prop="valid_to">
             <el-date-picker v-model="addValidTo" type="date" value-format="YYYY-MM-DD" clearable data-testid="member-add-to" />
           </BusinessField>
-          <BusinessField v-for="parameter in roleParameters" :key="parameter.key" :label="parameter.key" :prop="`anchor_${parameter.key}`">
-            <DepartmentPicker v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" :model-value="addAnchors[parameter.key] ?? null" :as-of="todayUtc" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
-            <template v-else-if="parameter.anchor_type === 'CASE'">
-              <el-checkbox v-if="parameter.key === assignedCaseParameter" v-model="addAssignedCase" data-testid="member-assigned-case">按当前待办授权</el-checkbox>
-              <CasePicker v-if="parameter.key !== assignedCaseParameter || !addAssignedCase" :model-value="addAnchors[parameter.key] ?? null" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
-            </template>
-            <PayrollRunPicker v-else :model-value="addAnchors[parameter.key] ?? null" :label="parameter.key" @update:model-value="addAnchors[parameter.key] = $event" />
+          <BusinessField label="业务范围" prop="scope">
+            <div class="role-members-drawer__scope-summary">
+              <span>{{ scopeSummary() }}</span>
+              <span v-if="!scopeConfigured()" class="inline-warning" data-testid="member-scope-pending">该角色需要配置业务范围，配置后才生效</span>
+              <el-button v-if="roleParameters.length > 0" text type="primary" size="small" data-testid="member-scope-open" @click="openScope">配置范围</el-button>
+            </div>
           </BusinessField>
           <div class="role-members-drawer__add-action">
             <el-button type="primary" data-testid="member-add" @click="addMember">加入待保存变更</el-button>
@@ -468,6 +492,13 @@ watch(() => [props.open, props.roleCode] as const, ([open]) => {
 .role-members-drawer__summary h2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin: 0; font-size: 16px; }
 .role-members-drawer__summary p { margin: 4px 0 0; }
 .role-members-drawer__add-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.role-members-drawer__scope-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .role-members-drawer__add-action { display: flex; align-items: flex-end; }
 .role-members-drawer__pending { display: grid; gap: 10px; }
 .role-members-drawer__pending-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

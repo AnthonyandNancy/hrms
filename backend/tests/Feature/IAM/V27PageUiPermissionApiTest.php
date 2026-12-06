@@ -866,6 +866,124 @@ final class V27PageUiPermissionApiTest extends TestCase
         $this->assertSame($auditCount, PlatformAuditEvent::query()->count());
     }
 
+    public function test_custom_ui_permission_item_can_be_created_read_updated_and_removed_with_role_revocation(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9,
+            'catalog_version' => 9,
+            'permissions' => [
+                ['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                    'operations' => [['operation_key' => 'read', 'label' => null]]],
+                ['permission_key' => 'synthetic.custom.item', 'label' => '自定义导出', 'responsibility' => '导出合成业务数据', 'sort_order' => 50,
+                    'operations' => [['operation_key' => 'export', 'label' => '导出数据'], ['operation_key' => 'review', 'label' => '复核数据']]],
+            ],
+            'reason' => 'Synthetic custom UI permission create.',
+        ], $this->writeHeaders($headers, 'ui-custom-create'))
+            ->assertOk()
+            ->assertJsonPath('data.permissions.1.permission_key', 'synthetic.custom.item')
+            ->assertJsonPath('data.permissions.1.origin', 'CUSTOM')
+            ->assertJsonPath('data.permissions.1.label', '自定义导出')
+            ->assertJsonPath('data.permissions.1.operations.0.operation_key', 'export');
+
+        $this->assertDatabaseHas('iam_ui_permissions', [
+            'permission_key' => 'synthetic.custom.item',
+            'operation_key' => 'export',
+            'page_code' => 'hr-employees',
+            'origin' => 'CUSTOM',
+            'configured' => true,
+            'source_hash' => null,
+        ]);
+
+        $role = Role::query()->create([
+            'code' => 'UI_CUSTOM_ROLE',
+            'name' => '合成自定义权限角色',
+            'kind' => 'NORMAL',
+            'status' => 'ACTIVE',
+            'version' => 1,
+            'owner' => null,
+            'purpose' => 'Synthetic custom UI permission role.',
+            'expires_at' => null,
+        ]);
+        RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'synthetic.custom.item', 'operation_key' => 'export']);
+        RoleUiPermission::query()->create(['role_code' => $role->code, 'permission_key' => 'synthetic.custom.item', 'operation_key' => 'review']);
+
+        $impactHash = $this->postJson('/v1/system/authorization/preview-change', [
+            'change_type' => 'UI_PERMISSION',
+            'target' => ['page_code' => 'hr-employees'],
+            'proposed' => ['permissions' => [
+                ['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                    'operations' => [['operation_key' => 'read', 'label' => null]]],
+                ['permission_key' => 'synthetic.custom.item', 'label' => '自定义导出', 'responsibility' => '导出合成业务数据', 'sort_order' => 50,
+                    'operations' => [['operation_key' => 'export', 'label' => '导出数据']]],
+            ]],
+            'catalog_version' => 10,
+        ], $headers)->assertOk()->assertJsonPath('data.affected_role_count', 1)->json('data.impact_hash');
+
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 10,
+            'catalog_version' => 10,
+            'permissions' => [
+                ['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                    'operations' => [['operation_key' => 'read', 'label' => null]]],
+                ['permission_key' => 'synthetic.custom.item', 'label' => '自定义导出', 'responsibility' => '导出合成业务数据', 'sort_order' => 50,
+                    'operations' => [['operation_key' => 'export', 'label' => '导出数据']]],
+            ],
+            'impact_hash' => $impactHash,
+            'reason' => 'Synthetic custom UI permission removal.',
+        ], $this->writeHeaders($headers, 'ui-custom-remove'))
+            ->assertOk()
+            ->assertJsonPath('data.revoked_role_count', 1);
+
+        $this->assertDatabaseMissing('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'synthetic.custom.item', 'operation_key' => 'review']);
+        $this->assertDatabaseHas('role_ui_permissions', ['role_code' => $role->code, 'permission_key' => 'synthetic.custom.item', 'operation_key' => 'export']);
+        $this->assertDatabaseHas('iam_ui_permissions', [
+            'permission_key' => 'synthetic.custom.item',
+            'operation_key' => 'review',
+            'state' => 'RETIRED',
+            'configured' => false,
+            'origin' => 'CUSTOM',
+        ]);
+    }
+
+    public function test_custom_ui_permission_identity_conflicts_and_unknown_compiled_keys_fail_closed(): void
+    {
+        [$headers] = $this->actor(['iam.permission.read', 'iam.page.bind-permission']);
+        $this->seedCatalogRevision(9);
+        $this->seedUiPage('hr-employees');
+        $this->seedUiPermissionDefinition('people.employee', 'read', 10, 'ACTIVE');
+        $this->putJson('/v1/system/pages/hr-employees/ui-permissions', [
+            'expected_version' => 9, 'catalog_version' => 9,
+            'permissions' => [['permission_key' => 'synthetic.custom.item', 'label' => '自定义', 'responsibility' => null, 'sort_order' => 10,
+                'operations' => [['operation_key' => 'read', 'label' => null]]]],
+            'reason' => 'Synthetic custom identity creation.',
+        ], $this->writeHeaders($headers, 'ui-custom-base'))->assertOk();
+
+        $version = 10;
+        foreach ([
+            ['permission_key' => 'synthetic.custom.item', 'operations' => [['operation_key' => 'read', 'label' => null], ['operation_key' => 'read', 'label' => null]]],
+            ['permission_key' => 'people.employee', 'operations' => [['operation_key' => 'synthetic-extra', 'label' => null]]],
+            ['permission_key' => 'synthetic.custom.item', 'operations' => [['operation_key' => 'read', 'label' => null]]],
+        ] as $index => $permission) {
+            $payload = ['expected_version' => $version, 'catalog_version' => $version, 'reason' => 'Synthetic invalid custom identity.',
+                'permissions' => [$permission]];
+            if ($index === 1) {
+                $payload['permissions'] = [
+                    ['permission_key' => 'people.employee', 'label' => null, 'responsibility' => null, 'sort_order' => 10,
+                        'operations' => [['operation_key' => 'read', 'label' => null]]],
+                    $permission,
+                ];
+            }
+            $this->putJson('/v1/system/pages/hr-employees/ui-permissions', $payload, $this->writeHeaders($headers, 'ui-custom-invalid-'.$index))
+                ->assertUnprocessable();
+        }
+        $this->assertSame(10, (int) IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version'));
+    }
+
     private function seedCatalogRevision(int $version): void
     {
         IamCatalogRevision::query()->create([

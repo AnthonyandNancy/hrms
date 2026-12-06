@@ -126,7 +126,7 @@ describe('system page UI permission administration', () => {
 
     await wrapper.get('[data-testid="page-ui-permission-edit-people.employee"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="page-ui-permission-operation-read"]').trigger('click')
+    await wrapper.get('[data-testid="page-ui-permission-operation-remove-0"]').trigger('click')
     await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
     await flushPromises()
 
@@ -146,13 +146,70 @@ describe('system page UI permission administration', () => {
     wrapper.unmount()
   })
 
+  it('creates and saves a custom permission item with free-form key and operation rows', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.get('[data-testid="page-ui-permission-create"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="page-ui-permission-key"]').setValue('synthetic.custom.ui')
+    await wrapper.get('[data-testid="page-ui-permission-label"]').setValue('自定义导出')
+    await wrapper.get('[data-testid="page-ui-permission-responsibility"]').setValue('导出合成数据')
+    await wrapper.get('[data-testid="page-ui-permission-operation-add"]').trigger('click')
+    await wrapper.get('[data-testid="page-ui-permission-operation-key-0"]').setValue('export')
+    await wrapper.get('[data-testid="page-ui-permission-operation-label-0"]').setValue('导出数据')
+    await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
+    await flushPromises()
+
+    expect(resource.put).toHaveBeenCalledWith('/v1/system/pages/hr-employees/ui-permissions', expect.objectContaining({
+      permissions: expect.arrayContaining([
+        expect.objectContaining({
+          permission_key: 'synthetic.custom.ui',
+          label: '自定义导出',
+          operations: [
+            expect.objectContaining({ operation_key: 'export', label: '导出数据' }),
+          ],
+        }),
+      ]),
+    }), expect.objectContaining({ idempotencyKey: expect.any(String) }))
+    wrapper.unmount()
+  })
+
+  it('shows custom item origin and the unbound-consumer warning', async () => {
+    resource.get.mockResolvedValue({
+      ...detail,
+      permissions: [
+        ...detail.permissions,
+        {
+          permission_key: 'synthetic.custom.ui',
+          label: '自定义导出',
+          kind: 'RESOURCE',
+          origin: 'CUSTOM',
+          responsibility: '导出合成数据',
+          sort_order: 50,
+          configured: true,
+          operations: [
+            { operation_key: 'export', label: '导出数据', configured: true, publication_state: 'ACTIVE', role_usage_count: 0 },
+          ],
+        },
+      ],
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    const table = wrapper.get('[data-testid="system-page-ui-permissions-table"]').text()
+    expect(table).toContain('自定义')
+    expect(table).toContain('需前端代码消费')
+    wrapper.unmount()
+  })
+
   it('saves an edited operation label inside the complete permission snapshot', async () => {
     const wrapper = mountView()
     await flushPromises()
 
     await wrapper.get('[data-testid="page-ui-permission-edit-people.employee"]').trigger('click')
     await flushPromises()
-    await wrapper.get('[data-testid="page-ui-permission-operation-label-read"]').setValue('查看员工档案')
+    await wrapper.get('[data-testid="page-ui-permission-operation-label-0"]').setValue('查看员工档案')
     await wrapper.get('[data-testid="page-ui-permission-save"]').trigger('click')
     await flushPromises()
 

@@ -179,7 +179,9 @@ final class RolePageService
             $operation = (string) $row->operation_key;
             $owner = (string) $row->page_code;
             $node = $nodes[$owner] ?? null;
-            if (($definitions[$key][$operation] ?? null) !== $owner || $node === null) {
+            $compiledOwner = $definitions[$key][$operation] ?? null;
+            $custom = (string) $row->origin === 'CUSTOM' && $compiledOwner === null;
+            if (($compiledOwner !== $owner && ! $custom) || $node === null) {
                 continue;
             }
             $active = $node['state'] === 'ACTIVE' && $node['parent_chain_active'] === true;

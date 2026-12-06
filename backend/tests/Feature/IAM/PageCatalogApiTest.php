@@ -82,6 +82,7 @@ final class PageCatalogApiTest extends AuthorizationTestSupport
             'configured',
             'grantable',
             'operations',
+            'origin',
         ], array_keys($permission));
 
         /** @var list<array<string, mixed>> $permissionOperations */

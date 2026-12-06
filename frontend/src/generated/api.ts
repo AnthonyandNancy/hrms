@@ -5137,7 +5137,7 @@ export interface paths {
         get: operations["showPageUiPermissions"];
         /**
          * Replace the full UI business permission configuration for one node
-         * @description The main contract is an authoritative permissions snapshot with item labels, responsibility, sort order and exact operation_key/label pairs. Each configured item requires at least one compiled operation; permissions: [] clears this node's configuration. Only compiled entries belonging to this page key may be configured. Known DRAFT, ACTIVE and DISABLED nodes are editable; RETIRED nodes are read-only. Both expected_version and catalog_version must equal the catalog_version read from GET. Reductions use the deterministic impact_hash from the existing UI_PERMISSION preview; stale versions or mismatched confirmation return 409 without writes. A real configuration change advances the current global catalog revision exactly once; a no-op returns the original revision. Protected recovery operations produce PROTECTED_UI_PERMISSION_IMMUTABLE blockers in preview (allowed: false) and cannot be removed by PUT (409). Re-enabled operations await role authorization. Legacy operations snapshots remain supported for exact pairs without item metadata; send exactly one of permissions or operations, not both. Requires company-scoped iam.permission.read and iam.page.bind-permission. UI configuration never accepts or grants an API, capability, scope or field ceiling.
+         * @description The main contract is an authoritative permissions snapshot with item labels, responsibility, sort order and exact operation_key/label pairs. Each configured item requires at least one operation; permissions: [] clears this node's configuration. Compiled entries must belong to this page key; administrators may also create CUSTOM UI items whose permission_key and operation_key are stable and unique. Custom items only control UI visibility and never create a capability, API, scope or field ceiling. Known DRAFT, ACTIVE and DISABLED nodes are editable; RETIRED nodes are read-only. Both expected_version and catalog_version must equal the catalog_version read from GET. Reductions use the deterministic impact_hash from the existing UI_PERMISSION preview; stale versions or mismatched confirmation return 409 without writes. A real configuration change advances the current global catalog revision exactly once; a no-op returns the original revision. Protected recovery operations produce PROTECTED_UI_PERMISSION_IMMUTABLE blockers in preview (allowed: false) and cannot be removed by PUT (409). Re-enabled operations await role authorization. Legacy operations snapshots remain supported for exact pairs without item metadata; send exactly one of permissions or operations, not both. Requires company-scoped iam.permission.read and iam.page.bind-permission. UI configuration never accepts or grants an API, capability, scope or field ceiling.
          */
         put: operations["replacePageUiPermissions"];
         post?: never;
@@ -8337,6 +8337,11 @@ export interface components {
             sort_order: number;
             configured: boolean;
             grantable: boolean;
+            /**
+             * @description COMPILED entries come from the code-owned whitelist; CUSTOM entries were created by an administrator and affect UI visibility only.
+             * @enum {string}
+             */
+            origin?: "COMPILED" | "CUSTOM";
             operations: components["schemas"]["PageCatalogUiOperation"][];
         };
         PageCatalogUiOperation: {
@@ -8772,6 +8777,11 @@ export interface components {
             label: string;
             /** @description Code-owned UI permission kind. */
             kind: string;
+            /**
+             * @description COMPILED entries come from the code-owned whitelist; CUSTOM entries were created by an administrator and affect UI visibility only.
+             * @enum {string}
+             */
+            origin?: "COMPILED" | "CUSTOM";
             responsibility: string;
             sort_order: number;
             /** @description False identifies a compiled candidate not yet configured on this node. */

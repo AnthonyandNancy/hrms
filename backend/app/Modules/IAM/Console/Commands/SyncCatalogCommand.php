@@ -863,7 +863,7 @@ final class SyncCatalogCommand extends Command
         $retired = [];
         $removed = [];
         foreach ($existing as $key => $permission) {
-            if (isset($compiledPairs[$key]) || ! $permission->source_present) {
+            if (isset($compiledPairs[$key]) || ! $permission->source_present || (string) $permission->origin === 'CUSTOM') {
                 continue;
             }
             $pair = ['permission_key' => (string) $permission->permission_key, 'operation_key' => (string) $permission->operation_key];

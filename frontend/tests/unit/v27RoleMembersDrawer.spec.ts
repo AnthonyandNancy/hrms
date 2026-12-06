@@ -106,6 +106,32 @@ describe('role member drawer', () => {
     wrapper.unmount()
   })
 
+  it('uses the shared scope dialog for BINDING members and blocks an unconfigured add', async () => {
+    resource.get.mockResolvedValueOnce({
+      role_code: 'BINDING_ROLE', expected_role_version: 2, catalog_version: 12,
+      current: [], history: [],
+    }).mockResolvedValueOnce({
+      code: 'BINDING_ROLE',
+      capabilities: [{ capability: 'people.employee.read', anchor_type: 'ORG_SUBTREE', anchor_mode: 'BINDING', anchor_key: 'department' }],
+    })
+    const wrapper = mount(RoleMembersDrawer, {
+      attachTo: document.body,
+      props: { roleCode: 'BINDING_ROLE', roleName: '范围角色', roleVersion: 2, open: true, editable: true },
+      global: { plugins: [ElementPlus] },
+    })
+    await flushPromises()
+    const userSelect = wrapper.findAllComponents({ name: 'ElSelect' })
+      .find((select) => String(select.props('placeholder') ?? '').includes('输入账号'))
+    await userSelect?.props('remoteMethod')('成员三')
+    await flushPromises()
+    userSelect?.vm.$emit('update:modelValue', 3)
+    await wrapper.get('[data-testid="member-add"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="member-scope-pending"]').text()).toContain('配置后才生效')
+    expect(wrapper.find('[data-testid="member-scope-open"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('loads current members, adds and revokes users, and saves one atomic change set', async () => {
     const wrapper = mount(RoleMembersDrawer, {
       attachTo: document.body,

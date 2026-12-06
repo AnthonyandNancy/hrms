@@ -187,6 +187,38 @@ final class V27FrontendUiPermissionProjectionTest extends TestCase
         $this->assertContains('/hr/employees', array_column($data['accessible_pages'], 'path'));
     }
 
+    public function test_custom_ui_permission_projects_as_a_ui_operation_without_capability_or_page_grant(): void
+    {
+        [$user] = $this->userWithRole('PROJECTION_UI_CUSTOM');
+        \App\Modules\IAM\Models\IamUiPermission::query()->create([
+            'permission_key' => 'synthetic.custom.projection',
+            'operation_key' => 'export',
+            'page_code' => 'hr-employees',
+            'origin' => 'CUSTOM',
+            'kind' => 'RESOURCE',
+            'label_zh' => '自定义投影项',
+            'operation_label_zh' => '导出自定义项',
+            'responsibility_zh' => '合成自定义投影职责',
+            'sort_order' => 90,
+            'state' => 'ACTIVE',
+            'configured' => true,
+            'source_present' => true,
+            'catalog_version' => (int) \App\Modules\IAM\Models\IamCatalogRevision::query()->where('status', 'PUBLISHED')->max('version'),
+            'source_hash' => null,
+        ]);
+        $this->grantUi('PROJECTION_UI_CUSTOM', 'synthetic.custom.projection', 'export');
+
+        $projection = $this->projection($user);
+        $pages = $this->byCode($projection['accessible_pages']);
+
+        $this->assertArrayHasKey('hr-employees', $pages);
+        $this->assertSame([
+            ['permission_key' => 'synthetic.custom.projection', 'page_code' => 'hr-employees', 'operations' => ['export']],
+        ], $projection['ui_business_permissions']);
+        $this->assertSame([], $projection['grants']);
+        $this->assertSame([], $projection['page_actions']['hr-employees'] ?? []);
+    }
+
     /** @return array{0: User, 1: Role, 2: UserRole} */
     private function userWithRole(string $roleCode): array
     {

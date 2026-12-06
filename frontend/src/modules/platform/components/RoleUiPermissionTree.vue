@@ -124,7 +124,11 @@ function fallbackUiNodes(): RoleTreeUiNode[] {
   return rows
 }
 
+const syntheticDirectoryEntryPrefix = 'nav.directory.entry.'
 const roleTree = computed(() => buildRoleTree(cascadeEnabled.value ? (props.uiNodes ?? []) : fallbackUiNodes()))
+function isSyntheticDirectoryEntry(node: RoleTreeNode): boolean {
+  return node.kind === 'PERMISSION' && node.key.includes(syntheticDirectoryEntryPrefix)
+}
 const roleTreeDraft = computed<RoleTreeDraft>(() => ({
   pages: [...(props.explicitPageCodes ?? props.pageCodes)],
   ui_permissions: props.modelValue.map((entry) => ({ permission_key: entry.permission_key, operations: [...entry.operations] })),
@@ -137,10 +141,13 @@ function searchable(node: RoleTreeNode): string[] {
   return [node.label, node.page_code, node.key, node.detail_of ?? '', ...targetText]
 }
 function visibleNodes(nodes: RoleTreeNode[]): RoleTreeNode[] {
-  if (!searchTerm.value) return nodes
+  const withoutSyntheticEntries = nodes
+    .filter((node) => !isSyntheticDirectoryEntry(node))
+    .map((node) => ({ ...node, children: visibleNodes(node.children) }))
+  if (!searchTerm.value) return withoutSyntheticEntries
   const term = searchTerm.value
-  return nodes.flatMap((node) => {
-    const children = visibleNodes(node.children)
+  return withoutSyntheticEntries.flatMap((node) => {
+    const children = node.children
     return searchable(node).some((entry) => entry.toLocaleLowerCase().includes(term)) || children.length > 0
       ? [{ ...node, children }]
       : []

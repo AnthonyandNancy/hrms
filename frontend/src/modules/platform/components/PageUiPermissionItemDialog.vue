@@ -19,6 +19,7 @@ export type UiPermissionItem = {
   responsibility: string
   sort_order: number
   configured: boolean
+  origin?: 'COMPILED' | 'CUSTOM'
   operations: UiPermissionOperation[]
 }
 
@@ -31,6 +32,7 @@ export type UiPermissionItemInput = {
 }
 
 type Mode = 'view' | 'create' | 'edit' | 'delete'
+type OperationDraft = { operation_key: string; label: string }
 
 const props = withDefaults(defineProps<{
   modelValue: boolean
@@ -60,15 +62,13 @@ const form = reactive({
   label: '',
   responsibility: '',
   sort_order: 0,
-  operations: [] as string[],
-  operationLabels: {} as Record<string, string>,
+  operations: [] as OperationDraft[],
 })
 
 const readOnly = computed(() => props.mode === 'view' || props.mode === 'delete')
 const title = computed(() => ({ view: '查看业务权限', create: '新增业务权限', edit: '编辑业务权限', delete: '删除业务权限' }[props.mode]))
 const selectedCandidate = computed(() => props.candidates.find((candidate) => candidate.permission_key === form.permission_key) ?? null)
 const currentItem = computed(() => props.item ?? selectedCandidate.value)
-const operationOptions = computed(() => currentItem.value?.operations ?? [])
 
 function reset(): void {
   const item = props.item
@@ -76,22 +76,31 @@ function reset(): void {
   form.label = item?.label ?? ''
   form.responsibility = item?.responsibility ?? ''
   form.sort_order = item?.sort_order ?? (props.candidates.length > 0 ? Math.max(...props.candidates.map((candidate) => candidate.sort_order), 0) + 10 : 10)
-  form.operations = item?.operations.filter((operation) => operation.configured).map((operation) => operation.operation_key) ?? []
-  form.operationLabels = Object.fromEntries((item?.operations ?? []).map((operation) => [operation.operation_key, operation.label]))
+  const configured = item?.operations.filter((operation) => operation.configured).map((operation) => ({ operation_key: operation.operation_key, label: operation.label })) ?? []
+  form.operations = configured.length > 0 ? configured : [{ operation_key: '', label: '' }]
+}
+
+function addOperation(): void {
+  form.operations.push({ operation_key: '', label: '' })
+}
+
+function removeOperation(index: number): void {
+  form.operations.splice(index, 1)
 }
 
 function input(): UiPermissionItemInput {
   const item = currentItem.value
   return {
-    permission_key: form.permission_key,
+    permission_key: form.permission_key.trim(),
     label: form.label.trim() === '' || form.label === item?.label ? null : form.label.trim(),
     responsibility: form.responsibility.trim() === '' || form.responsibility === item?.responsibility ? null : form.responsibility.trim(),
     sort_order: Number(form.sort_order) || 0,
-    operations: form.operations.map((operationKey) => {
-      const definition = item?.operations.find((operation) => operation.operation_key === operationKey)
-      const label = form.operationLabels[operationKey]?.trim() ?? ''
-      return { operation_key: operationKey, label: label === '' || label === definition?.label ? null : label }
-    }),
+    operations: form.operations
+      .map((operation) => ({
+        operation_key: operation.operation_key.trim(),
+        label: operation.label.trim() === '' ? null : operation.label.trim(),
+      }))
+      .filter((operation) => operation.operation_key !== ''),
   }
 }
 
@@ -132,10 +141,8 @@ watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const,
       </el-alert>
     </template>
     <BusinessForm v-else :model="form" :disabled="readOnly || props.saving" data-testid="page-ui-permission-form">
-      <BusinessField v-if="props.mode === 'create'" label="权限项" prop="permission_key" help="只可选择当前页面的编译候选项。">
-        <el-select v-model="form.permission_key" :disabled="readOnly || props.saving" data-testid="page-ui-permission-key">
-          <el-option v-for="candidate in props.candidates.filter((entry) => !entry.configured)" :key="candidate.permission_key" :label="`${candidate.label}（${candidate.permission_key}）`" :value="candidate.permission_key" />
-        </el-select>
+      <BusinessField label="权限项" prop="permission_key" help="权限键需在当前页面全局唯一；自定义项只控制前端显示，不产生后端能力。">
+        <el-input v-model="form.permission_key" maxlength="120" :disabled="readOnly || props.saving || props.mode !== 'create'" placeholder="例如 people.employee.export" data-testid="page-ui-permission-key" />
       </BusinessField>
       <BusinessField label="中文名称" prop="label">
         <el-input v-model="form.label" :disabled="readOnly || props.saving" data-testid="page-ui-permission-label" />
@@ -146,18 +153,20 @@ watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const,
       <BusinessField label="排序" prop="sort_order">
         <el-input-number v-model="form.sort_order" :min="0" :disabled="readOnly || props.saving" data-testid="page-ui-permission-sort-order" />
       </BusinessField>
-      <BusinessField label="操作" :span="2" help="操作选择保存为精确 permission_key + operation_key 对。">
-        <el-checkbox-group v-model="form.operations" :disabled="readOnly || props.saving" data-testid="page-ui-permission-operations">
-          <div v-for="operation in operationOptions" :key="operation.operation_key" class="page-ui-permission-operation">
-            <el-checkbox :data-testid="`page-ui-permission-operation-${operation.operation_key}`" :label="operation.operation_key" :disabled="operation.publication_state === 'RETIRED'">
-              {{ operation.label }}<span v-if="operation.publication_state === 'RETIRED'">（已退役）</span>
-            </el-checkbox>
-            <el-input v-if="form.operations.includes(operation.operation_key)" v-model="form.operationLabels[operation.operation_key]" :disabled="readOnly || props.saving" :data-testid="`page-ui-permission-operation-label-${operation.operation_key}`" placeholder="操作中文名称" />
+      <BusinessField label="操作" :span="2" help="操作键与中文名称保存为精确 permission_key + operation_key 对；编辑时键只读。">
+        <div class="page-ui-permission-operations-editor" data-testid="page-ui-permission-operations">
+          <div v-for="(operation, index) in form.operations" :key="index" class="page-ui-permission-operation">
+            <el-input v-model="operation.operation_key" :disabled="readOnly || props.saving || props.mode === 'edit'" :data-testid="`page-ui-permission-operation-key-${index}`" placeholder="操作键，如 export" />
+            <el-input v-model="operation.label" :disabled="readOnly || props.saving" :data-testid="`page-ui-permission-operation-label-${index}`" placeholder="操作中文名称" />
+            <el-button v-if="!readOnly" text type="danger" :data-testid="`page-ui-permission-operation-remove-${index}`" @click="removeOperation(index)">删除</el-button>
           </div>
-        </el-checkbox-group>
+          <el-button v-if="!readOnly" plain size="small" data-testid="page-ui-permission-operation-add" @click="addOperation">添加操作</el-button>
+        </div>
       </BusinessField>
       <div v-if="currentItem" class="muted small">
-        <span>类型：{{ currentItem.kind }}</span><span class="item-gap">候选状态：{{ currentItem.configured ? '已配置' : '未配置' }}</span>
+        <span>类型：{{ currentItem.kind }}</span>
+        <span class="item-gap">来源：{{ currentItem.origin === 'CUSTOM' ? '自定义' : '已登记' }}</span>
+        <p v-if="currentItem.origin === 'CUSTOM'" class="inline-warning">自定义权限项需前端代码消费后才会控制具体控件。</p>
       </div>
     </BusinessForm>
   </FormDialog>
@@ -165,6 +174,6 @@ watch(() => [props.modelValue, props.mode, props.item?.permission_key] as const,
 
 <style scoped>
 .item-gap { margin-left: var(--v25-space-4); }
-.page-ui-permission-operation { display: flex; align-items: center; gap: var(--v25-space-3); margin-bottom: var(--v25-space-2); }
-.page-ui-permission-operation .el-input { max-width: 240px; }
+.page-ui-permission-operations-editor { display: grid; gap: var(--v25-space-2); }
+.page-ui-permission-operation { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: var(--v25-space-3); }
 </style>

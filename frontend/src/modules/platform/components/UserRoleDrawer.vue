@@ -2,9 +2,7 @@
 import BusinessField from '@/shared/ui/BusinessField.vue'
 import BusinessDatePicker from '@/shared/ui/BusinessDatePicker.vue'
 import BusinessForm from '@/shared/ui/BusinessForm.vue'
-import DepartmentPicker from '@/shared/ui/pickers/DepartmentPicker.vue'
-import CasePicker from '@/shared/ui/pickers/CasePicker.vue'
-import PayrollRunPicker from '@/shared/ui/pickers/PayrollRunPicker.vue'
+import RoleBindingScopeDialog, { type RoleScopeParameter } from './RoleBindingScopeDialog.vue'
 import { ElMessage } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { ApiError, errorCopy } from '@/api/errors'
@@ -62,12 +60,14 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [] }>()
 const rows = ref<UserRoleRow[]>([])
 const history = ref<UserRoleRow[]>([])
 const draft = ref<DraftBinding[]>([])
-const selectedAnchors = ref<Array<Array<number | null>>>([])
+const scopeOpen = ref(false)
+const scopeIndex = ref<number | null>(null)
 const expectedVersion = ref<number | null>(null)
 const catalogVersion = ref<number | null>(null)
 const displayName = ref('')
 const reason = ref('')
-const error = ref('')
+const loadError = ref('')
+const actionError = ref('')
 const submitting = ref(false)
 const sodConfirmationOpen = ref(false)
 const sodRisks = ref<Array<{ pair?: unknown; kind?: unknown }>>([])
@@ -186,7 +186,6 @@ function toDraft(row: UserRoleRow): DraftBinding {
 function setRows(value: UserRoleRow[]): void {
   rows.value = value.map((row) => ({ ...row, parameters: (row.parameters ?? []).map((parameter) => ({ ...parameter })) }))
   draft.value = rows.value.map(toDraft)
-  selectedAnchors.value = draft.value.map((item) => item.parameters.map((parameter) => parameter.anchor_id ?? null))
 }
 async function loadBindings(): Promise<void> {
   const userId = props.userId
@@ -194,7 +193,7 @@ async function loadBindings(): Promise<void> {
   const generation = ++requestGeneration
   loading.value = true
   loadFailed.value = false
-  error.value = ''
+  loadError.value = ''
   try {
     const response = await resourceGet<unknown>(`/v1/users/${userId}/role-bindings`)
     const parsed = parseBindingResponse(response, userId)
@@ -209,11 +208,11 @@ async function loadBindings(): Promise<void> {
     rows.value = []
     history.value = []
     draft.value = []
-    selectedAnchors.value = []
     expectedVersion.value = null
     catalogVersion.value = null
     loadFailed.value = true
-    error.value = cause instanceof BindingDtoError ? '授权数据无法验证，请刷新后重试。' : errorCopy(cause)
+    loadError.value = cause instanceof BindingDtoError ? '授权数据无法验证，请刷新后重试。' : errorCopy(cause)
+    ElMessage.error(loadError.value)
   } finally {
     if (generation === requestGeneration) loading.value = false
   }
@@ -227,9 +226,9 @@ function reset(): void {
   rows.value = []
   history.value = []
   draft.value = []
-  selectedAnchors.value = []
   reason.value = ''
-  error.value = ''
+  loadError.value = ''
+  actionError.value = ''
   displayName.value = props.username
   void loadBindings()
 }
@@ -240,42 +239,53 @@ watch(() => [props.modelValue, props.userId] as const, ([open]) => {
     loading.value = false
   }
 }, { immediate: true })
+function fail(message: string): void {
+  actionError.value = message
+  ElMessage.error(message)
+}
 function addBinding(code: string): void {
   const role = props.roleChoices.find((item) => item.code === code)
-  if (submitting.value || loading.value || loadFailed.value || !role || role.parameter_error) return
+  if (submitting.value || loading.value || loadFailed.value || !role) return
+  if (role.parameter_error) {
+    fail(`角色“${role.name}”缺少有效绑定参数，不能分配。`)
+    return
+  }
   const parameters = role.parameters.map((parameter) => ({ ...parameter, anchor_id: 0 })) as BindingParameter[]
   draft.value.push({ renderKey: 'draft-' + ++nextDraftKey, role_code: code, parameters, valid_from: todayUtc, valid_to: null })
-  selectedAnchors.value.push(parameters.map(() => null))
 }
 function removeBinding(index: number): void {
   draft.value.splice(index, 1)
-  selectedAnchors.value.splice(index, 1)
 }
-function updateAnchor(index: number, parameterIndex: number, value: number | null): void {
-  if (selectedAnchors.value[index]) selectedAnchors.value[index]![parameterIndex] = value
-  const parameter = draft.value[index]?.parameters[parameterIndex]
-  if (parameter && value !== null) parameter.anchor_id = value
-  else if (parameter) parameter.anchor_id = 0
+function openScope(index: number): void {
+  if (draft.value[index] === undefined) return
+  scopeIndex.value = index
+  scopeOpen.value = true
 }
-function allowsAssignedCase(binding: DraftBinding, parameter: BindingParameter): boolean {
-  return parameter.assigned_case === true
-    || (parameter.key === 'case' && props.roleChoices.some((role) => role.code === binding.role_code && role.assigned_case_parameter === parameter.key))
+function saveScope(parameters: RoleScopeParameter[]): void {
+  const index = scopeIndex.value
+  if (index === null || draft.value[index] === undefined) return
+  draft.value[index]!.parameters = parameters.map((parameter) => ({ ...parameter })) as BindingParameter[]
+  scopeIndex.value = null
 }
-function updateAssignedCase(index: number, parameterIndex: number, assigned: boolean): void {
-  const parameter = draft.value[index]?.parameters[parameterIndex]
-  if (!parameter) return
-  if (assigned) parameter.assigned_case = true
-  else delete parameter.assigned_case
-  updateAnchor(index, parameterIndex, null)
-  if (assigned) parameter.anchor_id = null
+function scopeConfigured(parameters: BindingParameter[]): boolean {
+  return parameters.every((parameter) => parameter.assigned_case === true
+    || (typeof parameter.anchor_id === 'number' && Number.isSafeInteger(parameter.anchor_id) && parameter.anchor_id > 0))
+}
+function scopeSummary(parameters: BindingParameter[]): string {
+  if (parameters.length === 0) return '固定范围'
+  return parameters.map((parameter) => {
+    const type = anchorLabels[parameter.anchor_type] ?? parameter.anchor_type
+    if (parameter.assigned_case === true) return `${type}（${parameter.key}）· 按当前待办`
+    if (typeof parameter.anchor_id !== 'number' || parameter.anchor_id <= 0) return `${type}（${parameter.key}）· 未配置`
+    return `${type}（${parameter.key}）· #${parameter.anchor_id}`
+  }).join('；')
+}
+function assignedCaseParameter(binding: DraftBinding): string | null {
+  return props.roleChoices.find((role) => role.code === binding.role_code && role.assigned_case_parameter !== undefined)?.assigned_case_parameter ?? null
 }
 function roleLabel(code: string, publishedName?: string | null): string {
   const name = publishedName?.trim() || props.roleChoices.find((item) => item.code === code)?.name
   return name && name !== code ? `${name}（${code}）` : code
-}
-function anchorLabel(parameter: Pick<BindingParameter, 'key' | 'anchor_type'>): string {
-  const typeLabel = anchorLabels[parameter.anchor_type] ?? parameter.anchor_type
-  return `${typeLabel}（${parameter.key}）`
 }
 function hasOverlap(bindings: DraftBinding[]): boolean {
   // Match the service's scope comparison: sorted anchor type/ID pairs, not parameter names.
@@ -340,20 +350,20 @@ async function submitReplacement(payload: Record<string, unknown>, idempotencyKe
 }
 async function save(): Promise<void> {
   if (submitting.value) return
-  error.value = ''
-  if (!hasChanges.value) { error.value = '没有需要保存的授权变更。'; return }
-  if (reason.value.trim().length < 3) { error.value = '请填写至少 3 个字符的变更原因。'; return }
-  if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null || loadFailed.value || loading.value) { error.value = '授权数据尚未验证，请刷新后重试。'; return }
-  if (draft.value.some((item) => item.parameters.some((parameter) => parameter.assigned_case !== true
-    && (!Number.isSafeInteger(parameter.anchor_id) || (parameter.anchor_id ?? 0) <= 0)))) { error.value = '请选择每项授权的业务范围。'; return }
-  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { error.value = '请输入有效的 YYYY-MM-DD 日期。'; return }
+  actionError.value = ''
+  if (!hasChanges.value) { fail('没有需要保存的授权变更。'); return }
+  if (reason.value.trim().length < 3) { fail('请填写至少 3 个字符的变更原因。'); return }
+  if (props.userId === null || expectedVersion.value === null || catalogVersion.value === null || loadFailed.value || loading.value) { fail('授权数据尚未验证，请刷新后重试。'); return }
+  const unconfigured = draft.value.find((item) => !scopeConfigured(item.parameters))
+  if (unconfigured !== undefined) { fail(`请先为角色“${roleLabel(unconfigured.role_code, unconfigured.role_name)}”配置业务范围。`); return }
+  if (draft.value.some((item) => !validUtcDateTime(item.valid_from) || (item.valid_to !== null && item.valid_to !== '' && !validUtcDateTime(item.valid_to)))) { fail('请输入有效的 YYYY-MM-DD 日期。'); return }
   if (draft.value.some((item) => {
     if (!item.valid_to || item.valid_to === '') return false
     const startsAt = effectiveMillis(item, 'valid_from')
     const endsAt = effectiveMillis(item, 'valid_to')
     return startsAt === null || endsAt === null || endsAt <= startsAt
-  })) { error.value = '有效期截止日期必须晚于起始日期。'; return }
-  if (hasOverlap(draft.value)) { error.value = '相同角色和业务范围的有效期不能重叠。'; return }
+  })) { fail('有效期截止日期必须晚于起始日期。'); return }
+  if (hasOverlap(draft.value)) { fail('相同角色和业务范围的有效期不能重叠。'); return }
   const payload = buildPayload()
   const idempotencyKey = `user-role-bindings-${props.userId}-${Date.now()}`
   submitting.value = true
@@ -364,10 +374,9 @@ async function save(): Promise<void> {
       sodRisks.value = Array.isArray(cause.details.risks) ? cause.details.risks as Array<{ pair?: unknown; kind?: unknown }> : []
       pendingRetry = { idempotencyKey, payload: { ...payload } }
       sodConfirmationOpen.value = true
-      error.value = ''
+      actionError.value = ''
     } else {
-      error.value = rejectionCopy(cause)
-      ElMessage.error(error.value)
+      fail(rejectionCopy(cause))
     }
   } finally { submitting.value = false }
 }
@@ -381,8 +390,7 @@ async function confirmSodRisk(): Promise<void> {
     sodRisks.value = []
     pendingRetry = null
   } catch (cause) {
-    error.value = rejectionCopy(cause)
-    ElMessage.error(error.value)
+    fail(rejectionCopy(cause))
     sodConfirmationOpen.value = false
   } finally { submitting.value = false }
 }
@@ -392,7 +400,7 @@ async function confirmSodRisk(): Promise<void> {
   <FormDrawer :model-value="props.modelValue" :title="`分配角色 · ${displayName || props.username}`" size="lg" :confirm-loading="submitting" :confirm-disabled="loading || loadFailed || expectedVersion === null || catalogVersion === null" @update:model-value="close" @confirm="save">
     <div class="user-role-drawer" data-testid="user-role-drawer">
       <p v-if="loading" class="muted">正在读取授权…</p>
-      <p v-if="error" class="inline-error" role="alert" data-testid="role-error">{{ error }}</p>
+      <p v-if="loadError" class="inline-error" role="alert" data-testid="role-error">{{ loadError }}</p>
       <section>
         <h3 class="section-title">当前角色绑定</h3>
         <p class="muted small">有效期使用服务器 UTC 日历日期；截止日期为不包含的次日边界。</p>
@@ -405,22 +413,13 @@ async function confirmSodRisk(): Promise<void> {
               <span v-if="binding.binding_id" class="muted small">绑定 {{ binding.binding_id }}</span>
             </div>
             <BusinessForm :model="binding" :columns="2" label-position="top" :disabled="submitting">
-              <template v-for="(parameter, parameterIndex) in binding.parameters" :key="`${parameter.key}-${parameterIndex}`">
-                <div v-if="parameter.anchor_type === 'ORG_UNIT' || parameter.anchor_type === 'ORG_SUBTREE'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><DepartmentPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :as-of="todayUtc" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
-                <div v-else-if="parameter.anchor_type === 'CASE'" class="binding-anchor-field">
-                  <label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label>
-                  <el-checkbox
-                    v-if="allowsAssignedCase(binding, parameter)"
-                    :model-value="parameter.assigned_case === true"
-                    :data-testid="`binding-assigned-case-${index}`"
-                    @update:model-value="updateAssignedCase(index, parameterIndex, $event === true)"
-                  >
-                    按当前待办授权
-                  </el-checkbox>
-                  <CasePicker v-if="!parameter.assigned_case" :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" />
-                </div>
-                <div v-else-if="parameter.anchor_type === 'PAYROLL_RUN'" class="binding-anchor-field"><label class="binding-anchor-field__label">{{ anchorLabel(parameter) }}</label><PayrollRunPicker :model-value="selectedAnchors[index]?.[parameterIndex] ?? null" :label="anchorLabel(parameter)" @update:model-value="updateAnchor(index, parameterIndex, $event)" /></div>
-              </template>
+              <div class="binding-scope-summary">
+                <span>{{ scopeSummary(binding.parameters) }}</span>
+                <span v-if="!scopeConfigured(binding.parameters)" class="inline-warning" :data-testid="`binding-scope-pending-${index}`">该角色需要配置业务范围，配置后才生效</span>
+                <el-button v-if="binding.parameters.length > 0" text type="primary" size="small" :data-testid="`binding-scope-${index}`" :disabled="submitting" @click="openScope(index)">
+                  {{ scopeConfigured(binding.parameters) ? '修改范围' : '配置范围' }}
+                </el-button>
+              </div>
               <BusinessField label="有效期起（UTC 日期）" prop="valid_from"><BusinessDatePicker v-model="binding.valid_from" :data-testid="`binding-from-${index}`" /></BusinessField>
               <BusinessField label="有效期止（UTC 日期，不含）" prop="valid_to">
                 <BusinessDatePicker
@@ -450,6 +449,17 @@ async function confirmSodRisk(): Promise<void> {
       <section v-if="history.length" data-testid="role-history"><h3 class="section-title">授权历史</h3><ul class="role-list"><li v-for="item in history" :key="bindingSnapshotKey(item)" data-testid="role-binding-history-row">{{ roleLabel(item.role_code, item.role_name) }} · {{ item.valid_from ? historyDate(item.valid_from) : '未设起始时间' }} 至 {{ item.valid_to ? historyDate(item.valid_to) : '长期有效' }} · {{ item.reason ?? '' }}</li></ul></section>
       <BusinessForm :model="({ reason } as unknown as Record<string, unknown>)" :columns="1"><BusinessField label="变更原因 *" prop="reason"><el-input v-model="reason" data-testid="role-reason" maxlength="255" placeholder="至少 3 个字符" /></BusinessField></BusinessForm>
     </div>
+    <RoleBindingScopeDialog
+      v-if="scopeOpen && scopeIndex !== null && draft[scopeIndex]"
+      :model-value="scopeOpen"
+      :role-name="roleLabel(draft[scopeIndex]!.role_code, draft[scopeIndex]!.role_name)"
+      :role-code="draft[scopeIndex]!.role_code"
+      :parameters="draft[scopeIndex]!.parameters"
+      :assigned-case-parameter="assignedCaseParameter(draft[scopeIndex]!)"
+      :saving="submitting"
+      @update:model-value="scopeOpen = $event"
+      @save="saveScope"
+    />
     <FormDialog v-model="sodConfirmationOpen" title="确认职责分离风险" size="md" data-testid="user-role-sod-confirmation">
       <p>本次角色分配会形成职责分离风险。确认后将按你刚提交的同一份草稿继续保存，不会扩大其他权限。</p>
       <ul><li v-for="(risk, index) in sodRisks" :key="index">{{ riskLabel(risk) }}</li></ul>
@@ -464,7 +474,6 @@ async function confirmSodRisk(): Promise<void> {
 <style scoped>
 .user-role-drawer,
 .role-list,
-.binding-anchor-field,
 .binding-heading {
   display: flex;
   flex-direction: column;
@@ -497,10 +506,12 @@ async function confirmSodRisk(): Promise<void> {
 }
 .binding-card > .el-button { justify-self: start; }
 .binding-heading { gap: 4px; overflow-wrap: anywhere; }
-.binding-anchor-field__label {
-  font-size: var(--el-font-size-base);
-  font-weight: 600;
-  color: var(--el-text-color-regular);
+.binding-scope-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  grid-column: 1 / -1;
 }
 .diff-add,
 .diff-remove { margin-inline-start: 8px; }

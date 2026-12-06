@@ -9,7 +9,6 @@ import { resourceDelete, resourceGet, resourcePatch, resourcePost } from '@/api/
 import { useSessionStore } from '@/stores/session'
 import { nextIdempotencyKey, rowNumber, rowText, rowsFrom, type PlatformRow } from '../platformRead'
 import PageEditDrawer, { type PageEditMode, type RegisteredPageResource } from '../components/PageEditDrawer.vue'
-import PagePermissionDrawer from '../components/PagePermissionDrawer.vue'
 
 type PageRow = PlatformRow & {
   page_code: string
@@ -108,9 +107,6 @@ const editMode = ref<PageEditMode>('create-directory')
 const editPage = ref<PlatformRow | null>(null)
 const editSaving = ref(false)
 
-const permissionOpen = ref(false)
-const permissionPageCode = ref('')
-const permissionPageName = ref('')
 
 const pendingDelete = ref<PageRow | null>(null)
 const pendingDisable = ref<PageRow | null>(null)
@@ -432,12 +428,6 @@ function openPermissions(row: PageRow): void {
   emit('open-ui-permissions', row.page_code)
 }
 
-function openTechnicalPermissions(row: PageRow): void {
-  permissionPageCode.value = row.page_code
-  permissionPageName.value = row.name_zh
-  permissionOpen.value = true
-}
-
 async function publish(row: PageRow): Promise<void> {
   actionError.value = null
   message.value = ''
@@ -713,10 +703,10 @@ onMounted(async () => {
         @retry="load"
       >
         <template #cell-name_zh="{ row }">
-          <div>
-            <strong>{{ row.name_zh }}</strong>
-            <span v-if="row.locator" class="muted small"> · 定位</span>
-            <el-collapse v-if="technicalOpen" class="small muted">
+          <div class="page-name-cell" :title="String(row.name_zh ?? '')">
+            <strong class="page-name-cell__text">{{ row.name_zh }}</strong>
+            <span v-if="row.locator" class="muted small page-name-cell__locator"> · 定位</span>
+            <el-collapse v-if="technicalOpen" class="page-name-cell__technical small muted">
               <el-collapse-item title="管理员技术详情">
                 <p class="mono">{{ row.page_code }}</p>
                 <p v-if="row.description" class="muted">{{ row.description }}</p>
@@ -754,22 +744,13 @@ onMounted(async () => {
               编辑
             </el-button>
             <el-button
-              v-if="canBindPermissions && canReadPermissions && canReadUiPermissions && row.type !== 'DIRECTORY'"
+              v-if="canBindPermissions && canReadPermissions && canReadUiPermissions"
               link
               size="small"
               :data-testid="`page-ui-permissions-${String(row.page_code ?? '')}`"
               @click="openPermissions(row)"
             >
               更改权限
-            </el-button>
-            <el-button
-              v-if="canBindPermissions && canReadPermissions && row.type !== 'DIRECTORY'"
-              link
-              size="small"
-              :data-testid="`page-permissions-${String(row.page_code ?? '')}`"
-              @click="openTechnicalPermissions(row)"
-            >
-              技术关系
             </el-button>
             <el-button
               v-if="canPublish && (row.state === 'DRAFT' || row.state === 'DISABLED')"
@@ -820,14 +801,6 @@ onMounted(async () => {
       :catalog-version="catalogVersion"
       :saving="editSaving"
       @save="saveEdit"
-    />
-
-    <PagePermissionDrawer
-      v-model="permissionOpen"
-      :page-code="permissionPageCode"
-      :page-name="permissionPageName"
-      :can-write="canBindPermissions"
-      @saved="refreshAfterMutation"
     />
 
     <FormDialog
@@ -911,6 +884,32 @@ onMounted(async () => {
 
 .page-catalog__technical {
   margin-top: var(--v25-space-2);
+}
+
+.page-name-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.page-name-cell__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-name-cell__locator {
+  flex: none;
+}
+
+.page-name-cell__technical {
+  flex-basis: 100%;
+  white-space: normal;
 }
 
 .sync-preview {

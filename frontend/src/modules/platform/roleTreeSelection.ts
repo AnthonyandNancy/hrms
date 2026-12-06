@@ -207,22 +207,13 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
         seenDirectoryEntryTargets.add(entryKey)
         seenOperationTargets.add(entryKey)
         ownTargets.push(entryTarget)
-        const entryNode = makeNode(
-          operationNodeKey(source.page_code, source.entry_permission),
-          'OPERATION',
-          source,
-          source.entry_permission.operation_key,
-          state,
-          entryTarget.grantable !== false,
-          entryTarget,
-          source.sort_order,
-        )
-        pageNode.children.push(entryNode)
-        targetByNode.set(entryNode.key, [entryTarget])
       }
     }
 
     for (const permission of source.ui_permissions ?? []) {
+      const isDirectoryEntryPermission = isDirectory
+        && permission.permission_key.startsWith('nav.directory.entry.')
+      if (isDirectoryEntryPermission) continue
       const permissionGrantable = nodeGrantable(source)
         && permission.configured !== false
         && permission.grantable !== false
@@ -259,9 +250,7 @@ export function buildRoleTree(uiNodes: readonly RoleTreeUiNode[]): RoleTreeBuild
         }
       }
       targetByNode.set(permissionNode.key, permissionTargets)
-      const isDirectoryEntryPermission = isDirectory
-        && source.entry_permission?.permission_key === permission.permission_key
-      if (!isDirectoryEntryPermission || permissionTargets.length > 0) pageNode.children.push(permissionNode)
+      pageNode.children.push(permissionNode)
       ownTargets.push(...permissionTargets)
     }
     targetByNode.set(pageNode.key, ownTargets)

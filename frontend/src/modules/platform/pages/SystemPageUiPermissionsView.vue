@@ -46,6 +46,7 @@ const visibleRows = computed(() => {
 })
 const columns: DataTableColumn[] = [
   { key: 'label', label: '权限项', minWidth: 180 },
+  { key: 'originLabel', label: '来源', width: 180 },
   { key: 'responsibility', label: '业务说明', minWidth: 240 },
   { key: 'configuredOperations', label: '已配置操作', minWidth: 220 },
   { key: 'publicationState', label: '发布状态', width: 110 },
@@ -65,6 +66,7 @@ function normaliseItem(row: PlatformRow): UiPermissionItem {
     permission_key: rowText(row, 'permission_key', ''),
     label: rowText(row, 'label', '未命名权限'),
     kind: rowText(row, 'kind', 'RESOURCE'),
+    origin: rowText(row, 'origin', 'COMPILED') === 'CUSTOM' ? 'CUSTOM' : 'COMPILED',
     responsibility: rowText(row, 'responsibility', '—'),
     sort_order: rowNumber(row, 'sort_order') ?? 0,
     configured: row.configured === true,
@@ -77,6 +79,7 @@ function rowForTable(item: UiPermissionItem): PlatformRow {
   const states = item.operations.map((operation) => operation.publication_state)
   return {
     ...item,
+    originLabel: item.origin === 'CUSTOM' ? '自定义 · 需前端代码消费' : '已登记',
     configuredOperations: configured.length > 0 ? configured.map((operation) => operation.label).join('、') : '未配置',
     publicationState: states.includes('RETIRED') ? '含已退役' : '可用',
     roleUsage: configured.reduce((sum, operation) => sum + operation.role_usage_count, 0),
@@ -130,21 +133,51 @@ function snapshotWith(input: UiPermissionItemInput): UiPermissionItem[] {
   const next = catalogSnapshot.value.map((item) => ({ ...item, operations: item.operations.map((operation) => ({ ...operation })) }))
   const index = next.findIndex((item) => item.permission_key === input.permission_key)
   const source = permissions.value.find((item) => item.permission_key === input.permission_key) ?? dialogItem.value
-  if (source === undefined || source === null) return next
+  if (source === undefined || source === null) {
+    next.push({
+      permission_key: input.permission_key,
+      label: input.label ?? input.permission_key,
+      kind: 'RESOURCE',
+      origin: 'CUSTOM',
+      responsibility: input.responsibility ?? '自定义页面业务权限',
+      sort_order: input.sort_order,
+      configured: true,
+      operations: input.operations.map((operation) => ({
+        operation_key: operation.operation_key,
+        label: operation.label ?? operation.operation_key,
+        configured: true,
+        publication_state: 'ACTIVE',
+        role_usage_count: 0,
+      })),
+    })
+    return next
+  }
+  const selectedKeys = new Set(input.operations.map((operation) => operation.operation_key))
   const replacement: UiPermissionItem = {
     ...source,
     label: input.label ?? source.label,
     responsibility: input.responsibility ?? source.responsibility,
     sort_order: input.sort_order,
     configured: true,
-    operations: source.operations.map((operation) => {
-      const selected = input.operations.find((entry) => entry.operation_key === operation.operation_key)
-      return {
-        ...operation,
-        label: selected?.label ?? operation.label,
-        configured: selected !== undefined,
-      }
-    }),
+    operations: [
+      ...source.operations.map((operation) => {
+        const selected = input.operations.find((entry) => entry.operation_key === operation.operation_key)
+        return {
+          ...operation,
+          label: selected?.label ?? operation.label,
+          configured: selected !== undefined,
+        }
+      }),
+      ...input.operations
+        .filter((operation) => !source.operations.some((existing) => existing.operation_key === operation.operation_key))
+        .map((operation) => ({
+          operation_key: operation.operation_key,
+          label: operation.label ?? operation.operation_key,
+          configured: true,
+          publication_state: 'ACTIVE' as const,
+          role_usage_count: 0,
+        })),
+    ].filter((operation) => selectedKeys.has(operation.operation_key)),
   }
   if (index >= 0) next[index] = replacement
   else next.push(replacement)
@@ -270,6 +303,7 @@ onMounted(load)
       <section v-else data-testid="system-page-ui-permissions-table">
         <DataTable :columns="columns" :rows="visibleRows.map(rowForTable)" :total="visibleRows.length" :page="1" :page-size="Math.max(1, visibleRows.length)" :loading="loading" :error="loadError" row-key="permission_key" layout="fixed" empty-title="暂无候选权限项" :row-test-id="(row) => `page-ui-permission-row-${String(row.permission_key)}`" @retry="refresh">
           <template #cell-label="{ row }"><el-button link class="link-button" :data-testid="`page-ui-permission-detail-${String(row.permission_key)}`" @click="open('view', permissions.find((entry) => entry.permission_key === row.permission_key) ?? null)">{{ row.label }}</el-button><span class="muted small"> · {{ row.kind }}</span></template>
+          <template #cell-originLabel="{ row }"><span class="plain-chip">{{ row.originLabel }}</span></template>
           <template #cell-responsibility="{ row }"><span>{{ row.responsibility }}</span></template>
           <template #cell-publicationState="{ row }"><span class="plain-chip">{{ row.publicationState }}</span></template>
           <template #cell-roleUsage="{ row }"><span>{{ row.roleUsage }} 个角色</span></template>

@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import ElementPlus from 'element-plus'
+import ElementPlus, { ElMessage } from 'element-plus'
 import { defineComponent, h } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -212,6 +212,21 @@ async function mountPage(capabilities = ALL_CAPABILITIES) {
   return wrapper
 }
 
+
+async function openScopeAndPick(wrapper: Awaited<ReturnType<typeof mountPage>>, index: number, picks: Array<{ name: string; value: number }>) {
+  await wrapper.get(`[data-testid="binding-scope-${index}"]`).trigger('click')
+  await flushPromises()
+  for (const [pickIndex, pick] of picks.entries()) {
+    const pickers = wrapper.findAllComponents({ name: pick.name })
+    const picker = pickers[pickIndex] ?? pickers[0]
+    expect(picker).toBeDefined()
+    picker!.vm.$emit('update:modelValue', pick.value)
+    await flushPromises()
+  }
+  await wrapper.get('[data-testid="role-binding-scope-save"]').trigger('click')
+  await flushPromises()
+}
+
 function buttonByText(wrapper: Awaited<ReturnType<typeof mountPage>>, text: string) {
   const button = wrapper.findAll('button').find((candidate) => candidate.text().trim() === text)
   if (button === undefined) throw new Error(`Button not found: ${text}`)
@@ -268,13 +283,12 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
     await wrapper.get('[data-testid="role-add-MULTI_SCOPE"]').trigger('click')
-    const departments = wrapper.findAllComponents({ name: 'DepartmentPicker' })
-    expect(departments).toHaveLength(2)
-    const cases = wrapper.findAllComponents({ name: 'CasePicker' })
-    expect(cases).toHaveLength(1)
-    departments[0]!.vm.$emit('update:modelValue', 21)
-    departments[1]!.vm.$emit('update:modelValue', 35)
-    cases[0]!.vm.$emit('update:modelValue', 88)
+    const multiScopeIndex = wrapper.findAll('[data-testid="role-binding-row"]').length - 1
+    await openScopeAndPick(wrapper, multiScopeIndex, [
+      { name: 'DepartmentPicker', value: 21 },
+      { name: 'DepartmentPicker', value: 35 },
+      { name: 'CasePicker', value: 88 },
+    ])
     await wrapper.get('[data-testid="role-reason"]').setValue('多范围角色参数验证')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -311,8 +325,8 @@ describe('system users permissions management', () => {
     expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(0)
     expect(wrapper.findAllComponents({ name: 'CasePicker' })).toHaveLength(0)
     await wrapper.get('[data-testid="role-add-VALID_SCOPE"]').trigger('click')
-    expect(wrapper.findAllComponents({ name: 'DepartmentPicker' })).toHaveLength(1)
-    wrapper.findComponent({ name: 'DepartmentPicker' }).vm.$emit('update:modelValue', 21)
+    const validScopeIndex = wrapper.findAll('[data-testid="role-binding-row"]').length - 1
+    await openScopeAndPick(wrapper, validScopeIndex, [{ name: 'DepartmentPicker', value: 21 }])
     await wrapper.get('[data-testid="role-reason"]').setValue('只保存有效目录项')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
@@ -411,16 +425,19 @@ describe('system users permissions management', () => {
     await wrapper.find('.el-table__body [data-testid="assign-roles"]').trigger('click')
     await flushPromises()
 
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     await wrapper.find('[data-testid="role-add-PAYROLL_SPECIALIST"]').trigger('click')
     await wrapper.find('[data-testid="role-reason"]').setValue('Synthetic scoped role assignment')
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('请选择每项授权的业务范围')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('请先为角色'))
     expect(resourcePut).not.toHaveBeenCalled()
 
-    await wrapper.findComponent({ name: 'DepartmentPicker' }).vm.$emit('update:modelValue', 3)
-    await wrapper.findComponent({ name: 'PayrollRunPicker' }).vm.$emit('update:modelValue', 7)
+    await openScopeAndPick(wrapper, 1, [
+      { name: 'DepartmentPicker', value: 3 },
+      { name: 'PayrollRunPicker', value: 7 },
+    ])
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
@@ -439,6 +456,7 @@ describe('system users permissions management', () => {
       }),
       expect.objectContaining({ idempotencyKey: expect.any(String) }),
     )
+    toast.mockRestore()
   })
 
   it('keeps a late response from a previous account out of the preview and only offers close', async () => {
@@ -705,6 +723,7 @@ describe('system users permissions management', () => {
   })
 
   it('shows a Chinese role conflict and refreshes the list after a conflict', async () => {
+    const toast = vi.spyOn(ElMessage, 'error').mockImplementation(() => undefined as never)
     resourcePut.mockRejectedValueOnce(
       new ApiError('CONFLICT', 'Conflict.', {
         status: 409,
@@ -720,11 +739,12 @@ describe('system users permissions management', () => {
     await buttonByText(wrapper, '保存').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[data-testid="role-error"]').text()).toContain('授权已发生变化')
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('授权已发生变化'))
     expect(wrapper.text()).not.toContain('Conflict.')
     expect(resourcePut).toHaveBeenCalledWith('/v1/users/12/role-bindings', expect.objectContaining({ bindings: [], reason: 'Synthetic conflict' }), expect.any(Object))
     expect(resourceGet).toHaveBeenCalledWith('/v1/users/12/role-bindings')
     expect(resourceGet.mock.calls.filter(([path]) => path === '/v1/users')).toHaveLength(1)
+    toast.mockRestore()
   })
 
   it('confirms revoking every session by display name and uses the dedicated endpoint', async () => {
